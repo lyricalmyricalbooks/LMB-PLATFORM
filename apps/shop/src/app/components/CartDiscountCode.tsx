@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { getCopy } from "../features/site/storeCopy";
 import { clearSharedDiscount, rememberDiscountCode, sharedDiscount } from "../features/site/sharedDiscount";
@@ -25,7 +26,10 @@ export function CartDiscountCode({ design }: { design: any }) {
       </div>
     ) : (
       <details>
-        <summary className="fm-bag-meta cursor-pointer min-h-[44px] flex items-center">{c("cartCodeToggle")}</summary>
+        <summary className="fm-bag-meta cursor-pointer min-h-[44px] flex items-center justify-between gap-2 list-none">
+          <span>{c("cartCodeToggle")}</span>
+          <ChevronDown size={13} aria-hidden="true" className="opacity-60" />
+        </summary>
         <form className="flex flex-wrap items-end gap-2 mt-2" onSubmit={event => { event.preventDefault(); save(); }}>
           <div className="flex-1 min-w-[10rem]">
             <label className="block fm-bag-meta" htmlFor={`${id}-code`}>{c("cartCodeLabel")}</label>

@@ -11,7 +11,8 @@ import { useParams, Link, useNavigate, useLocation } from "react-router";
 import {
   ChevronLeft, ChevronRight, ShoppingBag, ArrowLeft,
   Package, Check, BookOpen, Globe, Ruler,
-  Weight, Tag, Zap, Heart, ChevronDown, Minus, Plus, Bell, Maximize2, Play
+  Weight, Tag, Zap, Heart, ChevronDown, Minus, Plus, Bell, Maximize2, Play,
+  FileText, Sparkles, Truck, MessageSquare
 } from "lucide-react";
 import { useCart, catalogUnitPrice, lineQuantityCap, backorderable } from "../../CartContext";
 import { useCurrency } from "../../CurrencyContext";
@@ -367,6 +368,7 @@ export default function BookDetail() {
   const relatedAsHeading  = tokenSource.relatedHeadingStyle === "heading";
   const pdpDetailsBelow   = (tokenSource.pdpDetailsPlacement || "below") === "below";
   const pdpSpecsRecord    = (tokenSource.pdpSpecsStyle || "record") === "record";
+  const pdpShowDetailIcons = tokenSource.pdpShowDetailIcons === true;
   const headingFontName   = tokenSource.headingFont || tokenSource.font || tokenSource.bodyFont;
   // The body font is loaded and given a real fallback: a bare family name the page never loaded drew tabs, "Frequently
   // bought together" and related products in the browser's default serif (plan "Starters on par", step 1).
@@ -868,6 +870,19 @@ export default function BookDetail() {
       <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} hideHeader={true} /></div>
     ) : null;
 
+  const detailIcon = (id: "description" | "artist" | "size" | "specs" | "policies" | "reviews") => {
+    if (!pdpShowDetailIcons) return null;
+    const cls = "shrink-0 opacity-75";
+    switch (id) {
+      case "description": return <FileText size={14} aria-hidden="true" className={cls} />;
+      case "artist": return <Sparkles size={14} aria-hidden="true" className={cls} />;
+      case "size": return <Ruler size={14} aria-hidden="true" className={cls} />;
+      case "specs": return <Package size={14} aria-hidden="true" className={cls} />;
+      case "policies": return <Truck size={14} aria-hidden="true" className={cls} />;
+      case "reviews": return <MessageSquare size={14} aria-hidden="true" className={cls} />;
+    }
+  };
+
   // Inactive tab/accordion text stays in the shop's HTML (hidden) for search engines; Studio's preview leaves it
   // out so its page scan and click-to-edit see each part once.
   const keepHiddenText = !inEditorPreview();
@@ -885,9 +900,10 @@ export default function BookDetail() {
             tabIndex={activeTab === t.id ? 0 : -1}
             onClick={() => { if (activeTab !== t.id) ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); setDetailsTab(t.id); }}
             onKeyDown={(e) => onTabKey(e, i)}
-            className="fm-pdp-tab"
+            className="fm-pdp-tab inline-flex items-center gap-2"
           >
-            {t.label}
+            {detailIcon(t.id)}
+            <span>{t.label}</span>
           </button>
         ))}
       </div>
@@ -911,7 +927,10 @@ export default function BookDetail() {
             onClick={() => { if (!openAccordions[t.id]) ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); toggleAccordion(t.id); }}
             className="w-full min-h-[56px] px-5 flex items-center justify-between gap-4 text-[10px] font-black tracking-[0.28em] uppercase text-left"
           >
-            <span>{t.label}</span>
+            <span className="inline-flex items-center gap-2.5">
+              {detailIcon(t.id)}
+              <span>{t.label}</span>
+            </span>
             <ChevronDown size={14} className={`shrink-0 transition-transform duration-300 ${openAccordions[t.id] ? "rotate-180" : ""}`} />
           </button>
           {openAccordions[t.id]
@@ -1935,35 +1954,52 @@ export default function BookDetail() {
             data-studio-target="style:productCard|copy:Product page"
             data-studio-label="Sticky add-to-bag bar"
           >
-            <div className="fm-pdp-sticky-text">
-              <span className="fm-pdp-sticky-title">{book.title}</span>
-              {retailPrice > 0 || !selectedVariant ? (
-                <span className="fm-pdp-sticky-price">
-                  {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(selectedVariant.price) : formatBookPrice(book)}
-                </span>
-              ) : null}
+            <div className="fm-pdp-sticky-inner">
+              <div className="flex items-center gap-3 min-w-0">
+                {!stickyPhoneOnly && activeUrl && (
+                  <img
+                    src={activeUrl}
+                    alt=""
+                    className="hidden sm:block w-10 h-10 object-cover shrink-0"
+                    style={{ borderRadius: `${Math.min(8, Number(productBorderRadius) || 0)}px` }}
+                  />
+                )}
+                <div className="fm-pdp-sticky-text">
+                  <span className="fm-pdp-sticky-title">{book.title}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    {selectedVariant?.name && (
+                      <span className="fm-pdp-meta">{selectedVariant.name}</span>
+                    )}
+                    {retailPrice > 0 || !selectedVariant ? (
+                      <span className="fm-pdp-sticky-price">
+                        {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(selectedVariant.price) : formatBookPrice(book)}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="fm-pdp-sticky-btn custom-btn"
+                style={{
+                  "--btn-bg": buyButton.bg,
+                  "--btn-text": buyButton.text,
+                  "--btn-border": "none",
+                  "--btn-shadow": "none",
+                  borderRadius: buttonRadius,
+                } as React.CSSProperties}
+                onClick={() => {
+                  // Choices the bar can't show (edition, add-ons, gift-card form): take the shopper back to the real button.
+                  const needsChoices = (book.variants?.length && !selectedVariant) || isGiftCard || addOns.length > 0;
+                  if (needsChoices) { buyEl?.scrollIntoView({ behavior: "smooth", block: "center" }); handleAddToCart(); return; }
+                  handleAddToCart();
+                }}
+              >
+                {added
+                  ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
+                  : <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
+              </button>
             </div>
-            <button
-              type="button"
-              className="fm-pdp-sticky-btn custom-btn"
-              style={{
-                "--btn-bg": buyButton.bg,
-                "--btn-text": buyButton.text,
-                "--btn-border": "none",
-                "--btn-shadow": "none",
-                borderRadius: buttonRadius,
-              } as React.CSSProperties}
-              onClick={() => {
-                // Choices the bar can't show (edition, add-ons, gift-card form): take the shopper back to the real button.
-                const needsChoices = (book.variants?.length && !selectedVariant) || isGiftCard || addOns.length > 0;
-                if (needsChoices) { buyEl?.scrollIntoView({ behavior: "smooth", block: "center" }); handleAddToCart(); return; }
-                handleAddToCart();
-              }}
-            >
-              {added
-                ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
-                : <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
-            </button>
           </div>
         )}
 

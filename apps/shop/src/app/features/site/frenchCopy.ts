@@ -1735,4 +1735,11 @@ export const FRENCH_COPY: Record<string, string> = {
   accountBookingsMissed: "Manquée",
   accountBookingsOpenProblem: "Nous n'avons pas pu ouvrir cette réservation. Réessayez, ou utilisez le lien dans votre courriel.",
   accountMemberAddressError: "Entrez une adresse complète au Canada ou aux États-Unis.",
+  quickViewOptionMissing: "Choisissez {option} d'abord",
+  cardSwatchesAria: "Choix de {option} disponibles",
+  cardSwatchesMore: "+{count} de plus",
+  filterDrawerTitle: "Filtrer et trier",
+  filterDrawerClose: "Fermer les filtres",
+  filterDrawerShowResults: "Afficher {count} résultats",
+  filterActiveRemove: "Retirer {filter}",
 };

@@ -36,6 +36,7 @@ import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
 import { QuickView } from "../features/site/QuickView";
+import { CardSwatches } from "../features/site/CardSwatches";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 import { SectionList, GlobalSections, TemplateSections } from "./sectionRender";
 import { SectionPageContext } from "./sectionCopy";
@@ -700,6 +701,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showSaleBadge = storefrontDesign?.showSaleBadge ?? true;
   const showSalePercent = storefrontDesign?.showSalePercent ?? false;
   const showCardHoverPhoto = storefrontDesign?.showCardHoverPhoto === true;
+  const showCardSwatches = storefrontDesign?.showCardSwatches === true;
   const showCardFormats = storefrontDesign?.showCardFormats === true;
   const showCardCreator = storefrontDesign?.showCardCreator === true;
   const showCardRating = storefrontDesign?.showCardRating === true;
@@ -1166,6 +1168,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
                           {item.genres?.[0] || item.categories?.[0] || getCopy(activeDesign, "categoryFallback")}
                         </p>
+                      )}
+                      {showCardSwatches && (
+                        <CardSwatches product={item} design={activeDesign} centered={storefrontDesign?.cardDesign === "centred"} />
                       )}
                     </div>
                   </Link>

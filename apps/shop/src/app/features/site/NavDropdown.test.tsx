@@ -80,4 +80,22 @@ describe("category drop-down panel", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(panel()).toBeNull();
   });
+
+  it("renders visual category tiles in mega-menu layout when images are present", async () => {
+    await act(async () => root.render(h(MemoryRouter, null,
+      h("header", null,
+        h(NavDropdown, {
+          design: { navDropdownLayout: "mega", copy: { navDropdownAll: "Everything" } }, label: "Shop", linkStyle: {},
+          all: { key: "all", label: "Shop", to: "/collections/all" },
+          entries: [
+            { key: "z", label: "Zines", to: "/collections/zines", imageUrl: "/z.jpg" },
+            { key: "p", label: "Poetry", to: "/collections/poetry", imageUrl: "/p.jpg" },
+          ],
+        }),
+      ),
+    )));
+    await openIt();
+    expect(panel()!.getAttribute("data-nav-mega")).toBe("true");
+    expect(panel()!.querySelectorAll("img").length).toBe(2);
+  });
 });

@@ -37,4 +37,20 @@ describe("Filter button layout", () => {
     const button = [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Filter"))!;
     expect(button.textContent).toBe("Filter3");
   });
+
+  it("opens a slide-over drawer and renders removable active filter pills in drawer mode", async () => {
+    await act(async () => root.render(h(CatalogControls, props({ catalogFilterLayout: "drawer" }, { inStockOnly: true, query: "mug" }))));
+    expect(host.querySelector('[data-filter-layout="drawer"]')).not.toBeNull();
+    const pills = host.querySelector("[data-active-filter-pills]");
+    expect(pills?.textContent).toContain("mug");
+    expect(pills?.textContent).toContain("In stock");
+    const button = [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Filter"))!;
+    await act(async () => button.click());
+    const drawer = document.querySelector("[data-filter-drawer]");
+    expect(drawer).not.toBeNull();
+    expect(drawer?.getAttribute("role")).toBe("dialog");
+    expect(drawer?.textContent).toContain("Show 6 results");
+    await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    expect(document.querySelector("[data-filter-drawer]")).toBeNull();
+  });
 });

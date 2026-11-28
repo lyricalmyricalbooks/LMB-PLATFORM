@@ -1367,3 +1367,11 @@ Squarespace demos). Step 1 fixed what was broken:
 - A services shop's version of any starter (`servicesVersion`) drops `shipping` from `starterPages`: nothing ships, so
   no Shipping & returns page. Both keeps it (`bothVersion` restores the starter's list). `starterDesign.test.ts`.
 - `scripts/starter-check.mjs` opens a services-only starter that has sample products as Both (`&kind=both`), so its shop and product pages are checked.
+
+## Shared storefront shopping upgrades (27 November 2026, PR 1)
+
+- **Swatches (`shared/productSwatches.ts`, `features/site/colorSwatches.ts`, `CardSwatches.tsx`):** maps colour/finish/wood/glaze option names to swatch colours; wired on `MainSite` and `ProductShowcaseGridSection` (`showCardSwatches`, default off) and `OptionPicker.tsx` (`pdpSwatchStyle`: `"buttons"` default | `"swatches"`).
+- **Homepage card hover + Quick View + in-modal options:** `ProductShowcaseGridSection` supports `CardHoverPhoto`, `CardSwatches`, and `QuickView`; `QuickView.tsx` now renders `OptionPicker` / edition buttons and photo thumbnails so multi-variant products can be added to the bag in the modal.
+- **Visual mega-menu (`NavDropdown.tsx`, `StoreHeader.tsx`):** `navDropdownLayout` (`"list"` default | `"mega"`) pairs menu links with up to 3 featured category photo tiles pulled from published products.
+- **Slide-out filter drawer (`CatalogControls.tsx`):** `catalogFilterLayout` adds `"drawer"` with a portal slide-over panel, focus trap, swatch dots on colour options, and removable active filter pills.
+- **PDP & booking polish:** `BookDetail.tsx` supports `pdpShowDetailIcons` (default off) and a thumbnail/variant desktop sticky bar (`pdpStickyPhoneOnly: false`); `BookTimeSection`, `ServiceMenuSection`, and `BookingTeamSection` use theme-token contrast with duration/capacity pills.

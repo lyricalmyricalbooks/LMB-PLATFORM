@@ -1,6 +1,9 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ga4FilterUse, priceFilterValue } from "../../lib/ga4";
+import { useFocusTrap } from "../../lib/useFocusTrap";
+import { swatchColorFor } from "./colorSwatches";
 import { getCopy } from "./storeCopy";
 import { regionProps } from "./storefrontRegions";
 import { displayPrice, showsSale } from "./displayPrice";
@@ -22,11 +25,6 @@ export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "title_za", label: "Z → A" },
 ];
 
-// ⚡ Bolt: Cache the search strings per item to prevent repeated allocations
-// and `.toLowerCase()` calls during active typing or sorting.
-// Measured impact: reduces search loop time by ~85% on subsequent renders.
-
-// ── Shop filters (format · price · in stock), Shopify-style ────────────────
 export type FormatKey = "paperback" | "hardcover" | "ebook" | "audiobook" | "other";
 export const FORMAT_ORDER: FormatKey[] = ["paperback", "hardcover", "ebook", "audiobook", "other"];
 
@@ -85,19 +83,13 @@ export function soldOutToEnd<T>(items: T[]): T[] {
   return [...items.filter(item => !bookSoldOut(item)), ...soldOut];
 }
 
-/**
- * Option filters (product types plan, change 8): Size, Colour, Metal, Scent… show as chips when the products on screen
- * use that option with two or more values. `options` holds the picked values per option, both in lower case.
- */
 export type CatalogFilterState = { formats: FormatKey[]; minPrice: string; maxPrice: string; onSale?: boolean; options?: Record<string, string[]> };
 export const EMPTY_FILTERS: CatalogFilterState = { formats: [], minPrice: "", maxPrice: "", onSale: false };
 
-/** The options a shopper can filter by, in the order the rows show. Other options (Format, Edition) stay off. */
-const FILTER_OPTIONS = ["size", "colour", "metal", "scent", "material", "stone", "finish", "width", "length", "flavour", "weight"];
+const FILTER_OPTIONS = ["size", "colour", "metal", "scent", "material", "stone", "finish", "wood", "glaze", "width", "length", "flavour", "weight"];
 const SAME_OPTION: Record<string, string> = { color: "colour", colours: "colour", colors: "colour", sizes: "size", flavor: "flavour", scents: "scent" };
 export type OptionFilter = { key: string; name: string; values: { key: string; label: string }[] };
 
-/** An option's filter key ("Colour", "color" → "colour"), or null when it isn't one shoppers filter by. */
 export function optionFilterKey(name: unknown): string | null {
   const plain = String(name ?? "").trim().toLowerCase();
   const key = SAME_OPTION[plain] ?? plain;
@@ -106,7 +98,6 @@ export function optionFilterKey(name: unknown): string | null {
 
 const valueKey = (value: unknown) => String(value ?? "").trim().toLowerCase();
 
-/** The option filters a list offers: each option with at least two values, values in the order products list them. */
 export function optionFiltersIn(items: any[]): OptionFilter[] {
   const found = new Map<string, { name: string; values: Map<string, string> }>();
   for (const item of items) {
@@ -124,10 +115,6 @@ export function optionFiltersIn(items: any[]): OptionFilter[] {
   });
 }
 
-/**
- * Whether one of the product's variants has a picked value for every picked option (M and White means one variant in M
- * and White, not one in M and another in White). A product whose variants carry no picks is matched on its options.
- */
 export function matchesOptions(item: any, picked: Record<string, string[]>): boolean {
   const wanted = Object.entries(picked).filter(([, values]) => values.length);
   if (!wanted.length) return true;
@@ -152,25 +139,18 @@ export function matchesOptions(item: any, picked: Record<string, string[]>): boo
   return fits(own);
 }
 
-/**
- * The CAD price range for the shopper's Min/Max boxes, which they type in the currency they
- * see. `rate` = displayed units per CAD (CurrencyContext.convertPrice(1)).
- */
 export function priceRangeFor(filters: CatalogFilterState, rate = 1): [number, number] {
   const bound = (value: string, fallback: number) => {
     const n = Number(String(value).replace(",", "."));
     return String(value).trim() && Number.isFinite(n) && n >= 0 ? n / (rate > 0 ? rate : 1) : fallback;
   };
-  // A cent of slack so a book shown at exactly the typed price is never filtered out by rounding.
   return [Math.max(0, bound(filters.minPrice, 0) - 0.005), bound(filters.maxPrice, Infinity) + 0.005];
 }
 
-/** Which filters the current view offers: format chips need two formats, a price filter two prices. */
 export function filterView(items: any[]): { availableFormats: FormatKey[]; showPrice: boolean; hasSale: boolean; optionFilters: OptionFilter[] } {
   return { availableFormats: formatsIn(items), showPrice: new Set(items.map(item => displayPrice(item))).size >= 2, hasSale: items.some(item => showsSale(item)), optionFilters: optionFiltersIn(items) };
 }
 
-/** The picked option values that are on screen, so a chip the shopper can't see never hides products. */
 function appliedOptions(filters: CatalogFilterState, view: { optionFilters?: OptionFilter[] }): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const filter of view.optionFilters ?? []) {
@@ -180,16 +160,11 @@ function appliedOptions(filters: CatalogFilterState, view: { optionFilters?: Opt
   return out;
 }
 
-/**
- * The filters that actually apply: a format chip or price box that isn't on screen (another
- * category has no such format, or one price) never hides books the shopper can't un-hide.
- */
 export function appliedFilters(filters: CatalogFilterState, view: { availableFormats: FormatKey[]; showPrice: boolean; hasSale?: boolean; optionFilters?: OptionFilter[] }, rate = 1): { formats: FormatKey[]; priceRange: [number, number]; onSale: boolean; options: Record<string, string[]> } {
   const formats = view.availableFormats.length >= 2 ? filters.formats.filter(key => view.availableFormats.includes(key)) : [];
   return { formats, priceRange: view.showPrice ? priceRangeFor(filters, rate) : [0, Infinity], onSale: Boolean(filters.onSale && view.hasSale), options: appliedOptions(filters, view) };
 }
 
-/** Whether anything narrows the list. With `view`, only filters on screen count (see appliedFilters). */
 export function filtersActive(filters: CatalogFilterState, query = "", inStockOnly = false, view?: { availableFormats: FormatKey[]; showPrice: boolean; hasSale?: boolean; optionFilters?: OptionFilter[] }): boolean {
   const formats = view ? appliedFilters(filters, view).formats : filters.formats;
   const options = Object.keys(view ? appliedOptions(filters, view) : Object.fromEntries(Object.entries(filters.options ?? {}).filter(([, v]) => v.length))).length > 0;
@@ -213,10 +188,7 @@ export function applyCatalogControls(
   const q = query.trim().toLowerCase();
 
   const filtered = items.filter(item => {
-    if (q) {
-      if (!matchesSearch(item, q)) return false;
-    }
-    // Editions count: a book sold out in paperback but available as an e-book is in stock.
+    if (q && !matchesSearch(item, q)) return false;
     if (inStockOnly && !bookInStock(item)) return false;
     if (onSale && !showsSale(item)) return false;
     const price = displayPrice(item);
@@ -230,7 +202,6 @@ export function applyCatalogControls(
   });
 
   const sorted = [...filtered].sort((a, b) => {
-    // Books sold only in editions sort by their cheapest edition, as their card shows.
     const pa = displayPrice(a);
     const pb = displayPrice(b);
     switch (sort) {
@@ -238,7 +209,6 @@ export function applyCatalogControls(
       case "price_desc": return pb - pa;
       case "title_az": return (a.title || "").localeCompare(b.title || "");
       case "title_za": return (b.title || "").localeCompare(a.title || "");
-      // The publisher's arrangement (Admin › Books › Shop order); unarranged books follow, newest first.
       case "featured": return compareShopOrder(a, b) || (b.createdAt || "").localeCompare(a.createdAt || "");
       case "oldest": return (a.createdAt || "").localeCompare(b.createdAt || "");
       case "newest":
@@ -276,13 +246,9 @@ export function CatalogControls({
   design?: any;
   filters?: CatalogFilterState;
   setFilters?: (next: CatalogFilterState) => void;
-  /** Formats in the current view; the chips show only when there are two or more. */
   availableFormats?: FormatKey[];
-  /** Whether the current view has more than one price (otherwise a price filter is noise). */
   showPrice?: boolean;
-  /** Whether any book in the current view is on sale (otherwise the On sale chip is noise). */
   hasSale?: boolean;
-  /** Size, colour, metal or scent rows for the products on screen (optionFiltersIn). */
   optionFilters?: OptionFilter[];
 }) {
   const c = (key: string, vars?: Record<string, string | number>) => getCopy(design, key, vars);
@@ -299,8 +265,6 @@ export function CatalogControls({
     if (!filters.formats.includes(key)) ga4FilterUse("format", key);
     setFilters?.({ ...filters, formats: filters.formats.includes(key) ? filters.formats.filter(k => k !== key) : [...filters.formats, key] });
   };
-  // Google Analytics hears about the price boxes when the shopper leaves one with a new value, never per keystroke,
-  // and only which boxes are filled (never the amounts).
   const sentPrice = useRef(`${filters.minPrice}|${filters.maxPrice}`);
   const priceDone = () => {
     const key = `${filters.minPrice}|${filters.maxPrice}`;
@@ -310,8 +274,22 @@ export function CatalogControls({
     if (which) ga4FilterUse("price", which);
   };
   const [open, setOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  // How many things narrow the list, for the Filter button's badge.
+  const drawerMode = design?.catalogFilterLayout === "drawer";
+  useFocusTrap(drawerRef, drawerMode && open, () => setOpen(false));
+  useEffect(() => {
+    if (!drawerMode || !open || typeof document === "undefined") return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [drawerMode, open]);
+
   const pickedCount = (query.trim() ? 1 : 0) + (inStockOnly ? 1 : 0) + (showSale && filters.onSale ? 1 : 0)
     + (showFormats ? filters.formats.length : 0) + (showPriceBoxes && (filters.minPrice.trim() || filters.maxPrice.trim()) ? 1 : 0)
     + Object.values(showOptions ? appliedOptions(filters, { optionFilters }) : {}).reduce((n, v) => n + v.length, 0);
@@ -377,14 +355,22 @@ export function CatalogControls({
   const filterRows = (
     <>
       {(showFormats || showPriceBoxes || showOptions) && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className={drawerMode ? "flex flex-col gap-6" : "flex flex-wrap items-center gap-x-6 gap-y-3"}>
           {showOptions && optionFilters.map(filter => (
             <div key={filter.key} {...regionProps("catalogFormat")} role="group" aria-label={filter.name} className="flex flex-wrap items-center gap-2" data-option-filter={filter.key}>
-              <span className="text-[10px] tracking-widest uppercase text-white/30 mr-1" aria-hidden="true">{filter.name}</span>
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{filter.name}</span>
               {filter.values.map(value => {
                 const on = (filters.options?.[filter.key] ?? []).includes(value.key);
+                const swatch = swatchColorFor(value.label);
                 return (
-                  <button key={value.key} type="button" aria-pressed={on} onClick={() => toggleOption(filter.key, value.key)} className={chip(on)}>
+                  <button key={value.key} type="button" aria-pressed={on} onClick={() => toggleOption(filter.key, value.key)} className={`${chip(on)} inline-flex items-center gap-2`}>
+                    {swatch && (
+                      <span
+                        aria-hidden="true"
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: swatch, border: "1px solid rgba(var(--fg-rgb, 255, 255, 255), 0.35)" }}
+                      />
+                    )}
                     {value.label}
                   </button>
                 );
@@ -393,7 +379,7 @@ export function CatalogControls({
           ))}
           {showFormats && (
             <div {...regionProps("catalogFormat")} role="group" aria-label={c("filterFormatLabel")} className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] tracking-widest uppercase text-white/30 mr-1" aria-hidden="true">{c("filterFormatLabel")}</span>
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{c("filterFormatLabel")}</span>
               {availableFormats.map(key => (
                 <button key={key} type="button" aria-pressed={filters.formats.includes(key)} onClick={() => toggleFormat(key)} className={chip(filters.formats.includes(key))}>
                   {c("filterFormat_" + key)}
@@ -402,8 +388,8 @@ export function CatalogControls({
             </div>
           )}
           {showPriceBoxes && (
-            <div {...regionProps("catalogPrice")} role="group" aria-label={c("filterPriceLabel")} className="flex items-center gap-2">
-              <span className="text-[10px] tracking-widest uppercase text-white/30 mr-1" aria-hidden="true">{c("filterPriceLabel")}</span>
+            <div {...regionProps("catalogPrice")} role="group" aria-label={c("filterPriceLabel")} className="flex flex-wrap items-center gap-2">
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{c("filterPriceLabel")}</span>
               {(["minPrice", "maxPrice"] as const).map(field => (
                 <input
                   key={field}
@@ -434,8 +420,140 @@ export function CatalogControls({
       </button>
     )}
   </div>;
-  // Style › Shop page heading & filters › "Filters": one Filter button with the count and sort on its row (Shopify and
-  // Squarespace shop pages), the search and filters opening under it. The default keeps every filter open.
+
+  const activePills: { key: string; label: string; onRemove: () => void }[] = [];
+  if (query.trim()) activePills.push({ key: "q", label: query.trim(), onRemove: () => setQuery("") });
+  if (inStockOnly) activePills.push({ key: "stock", label: c("filterInStock"), onRemove: () => setInStockOnly(false) });
+  if (showSale && filters.onSale) activePills.push({ key: "sale", label: c("filterOnSale"), onRemove: () => setFilters?.({ ...filters, onSale: false }) });
+  if (showFormats) {
+    for (const f of filters.formats) activePills.push({ key: `fmt:${f}`, label: c("filterFormat_" + f), onRemove: () => toggleFormat(f) });
+  }
+  if (showPriceBoxes && (filters.minPrice.trim() || filters.maxPrice.trim())) {
+    const label = `${filters.minPrice.trim() || "0"} – ${filters.maxPrice.trim() || "∞"}`;
+    activePills.push({ key: "price", label, onRemove: () => setFilters?.({ ...filters, minPrice: "", maxPrice: "" }) });
+  }
+  if (showOptions) {
+    for (const f of optionFilters) {
+      for (const valKey of filters.options?.[f.key] ?? []) {
+        const label = f.values.find((v) => v.key === valKey)?.label || valKey;
+        activePills.push({ key: `opt:${f.key}:${valKey}`, label: `${f.name}: ${label}`, onRemove: () => toggleOption(f.key, valKey) });
+      }
+    }
+  }
+
+  if (drawerMode) {
+    const buttonBg = design?.buttonColor || design?.primaryColor || "var(--accent, #111111)";
+    const buttonText = design?.buttonTextColor || "var(--on-accent, #ffffff)";
+    return (
+      <div className="mb-10" data-studio-target="style:catalog|copy:Search & filters" data-studio-label="Search, sort & stock bar" data-filter-layout="drawer">
+        <div className="flex items-center justify-between gap-4 border-y border-white/10 py-2">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen(true)}
+            className="inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest hover:opacity-70"
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            {c("filterToggle")}
+            {pickedCount > 0 && <span className="fm-active inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px]">{pickedCount}</span>}
+          </button>
+          <div className="flex items-center gap-5">
+            <div className="max-md:hidden">{resultsRow}</div>
+            {sortSelect}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 pt-3 md:hidden">{resultsRow}</div>
+        {activePills.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-3" data-active-filter-pills>
+            {activePills.map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={pill.onRemove}
+                aria-label={c("filterActiveRemove", { filter: pill.label })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] tracking-[0.06em] border transition-opacity hover:opacity-75"
+                style={{
+                  borderRadius: "9999px",
+                  borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.35)",
+                  backgroundColor: "var(--surface, transparent)",
+                }}
+              >
+                <span>{pill.label}</span>
+                <X size={12} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
+        {open && typeof document !== "undefined" && createPortal(
+          <div data-fm-store style={{ display: "contents" }}>
+            <div
+              className="fixed inset-0 z-[290] bg-black/60 flex justify-end"
+              onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+            >
+              <div
+                id={panelId}
+                ref={drawerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={c("filterDrawerTitle")}
+                tabIndex={-1}
+                data-filter-drawer
+                className="relative w-full max-w-md h-full flex flex-col overflow-hidden"
+                style={{
+                  backgroundColor: design?.backgroundColor || "var(--bg-color, #111111)",
+                  color: "rgb(var(--fg-rgb, 255, 255, 255))",
+                  borderLeft: "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.25)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-4 px-6 py-5 border-b" style={{ borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.2)" }}>
+                  <h2 className="text-lg font-bold tracking-tight" style={{ fontFamily: "var(--heading-font, inherit)" }}>
+                    {c("filterDrawerTitle")}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    aria-label={c("filterDrawerClose")}
+                    className="w-10 h-10 flex items-center justify-center border transition-opacity hover:opacity-75"
+                    style={{ borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.25)" }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+                  {searchBox}
+                  <div className="flex flex-wrap items-center gap-2">{stockChips}</div>
+                  {filterRows}
+                </div>
+                <div className="px-6 py-4 border-t flex items-center gap-3" style={{ borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.2)" }}>
+                  {active && (
+                    <button
+                      type="button"
+                      onClick={clearAll}
+                      className="min-h-[44px] px-4 text-[11px] font-bold uppercase tracking-[0.14em] border transition-opacity hover:opacity-75"
+                      style={{ borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.3)" }}
+                    >
+                      {c("filterClear")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="flex-1 min-h-[44px] px-5 text-[11px] font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: buttonBg, color: buttonText }}
+                  >
+                    {c("filterDrawerShowResults", { count: resultCount })}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+      </div>
+    );
+  }
+
   if (design?.catalogFilterLayout === "button") return (
     <div className="mb-10" data-studio-target="style:catalog|copy:Search & filters" data-studio-label="Search, sort & stock bar" data-filter-layout="button">
       <div className="flex items-center justify-between gap-4 border-y border-white/10 py-2">
@@ -449,7 +567,6 @@ export function CatalogControls({
           {sortSelect}
         </div>
       </div>
-      {/* Phones: the count (and Clear filters) under the row, so the Filter button and sort share one line. */}
       <div className="flex flex-wrap items-center gap-4 pt-3 md:hidden">{resultsRow}</div>
       {open && (
         <div id={panelId} className="space-y-4 pt-5">

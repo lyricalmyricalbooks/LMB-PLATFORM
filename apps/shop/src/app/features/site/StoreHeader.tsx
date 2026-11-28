@@ -56,6 +56,20 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
 /** A category's own page (`/collections/<slug>`); shop-mode links carry it so crawlers reach every collection. */
 const collectionPath = (name: string) => `/collections/${slugify(name)}`;
 
+/** First product photo for each category name (lowercased), used when navDropdownLayout === "mega". */
+function categoryImageMap(books: Book[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const b of books || []) {
+    const url = (b as any)?.photos?.[0]?.url;
+    if (!url) continue;
+    for (const c of [...((b as any)?.categories || []), ...((b as any)?.genres || [])]) {
+      const key = String(c || "").trim().toLowerCase();
+      if (key && !map.has(key)) map.set(key, url);
+    }
+  }
+  return map;
+}
+
 // ── Sticker-pill navigation (navStyle: "stickers", shop mode) ────────────────────────────────────────
 // Asymmetric radius, slight per-pill rotation, hover straighten + scale and a cycling active palette.
 const STICKER_ROTATIONS = [-2, 1.5, 2, -1, 1, -1.5];
@@ -438,7 +452,7 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
     <>
       {shop
         ? <ShopHeader design={design} pages={pages} books={books} shop={shop} onSearch={openSearch} />
-        : <PageHeader design={design} pages={pages} onSearch={openSearch} />}
+        : <PageHeader design={design} pages={pages} books={books} onSearch={openSearch} />}
       {searchUsed.current && <Suspense fallback={null}><SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} books={searchBooks} design={shop ? shop.surface : design} categories={searchCategories} /></Suspense>}
       {/* Section groups shown on every page: under the header, and the pop-up (Studio › Page). */}
       <GroupSections design={design} group="headerSections" books={searchBooks} />
@@ -461,11 +475,12 @@ function HeaderSearchBox({ design, copyDesign, onSearch }: { design: any; copyDe
   );
 }
 
-function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; onSearch: () => void }) {
+function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Page[]; books: Book[]; onSearch: () => void }) {
   const location = useLocation();
   const { cartCount, setIsCartOpen } = useCart();
   const storefront = layerDesign(design, design?.storefront);
   const categories = storefront.categories || design?.categories || [];
+  const catImages = useMemo(() => categoryImageMap(books), [books]);
   const navItems = useMemo(
     () => buildNavItems(categories, pages, storefront.navOrder),
     [categories, pages, storefront.navOrder],
@@ -508,7 +523,7 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
       stickers={false}
       pageTarget={(item) => routed(`/page/${item.page.slug}`, item.label, item.key)}
       categoryTarget={(item) => routed(`/collections/${slugify(item.label)}`, item.label, item.key)}
-      childTarget={(k) => routed(`/collections/${slugify(k.name)}`, k.name, `cat:${k.id}`)}
+      childTarget={(k) => ({ ...routed(`/collections/${slugify(k.name)}`, k.name, `cat:${k.id}`), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
     />
   );
 
@@ -602,6 +617,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // Categories and in-menu pages share one header bar; Studio › Menus › Header bar order sets the sequence.
   const navOrder = design?.navOrder || sf?.navOrder;
   const navItems = useMemo(() => buildNavItems(categories, pages || [], navOrder), [categories, pages, navOrder]);
+  const catImages = useMemo(() => categoryImageMap(books), [books]);
   const headerRowRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navRightRef = useRef<HTMLElement>(null);
@@ -677,8 +693,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       stickers={stickers}
       activeLink={location.pathname}
       pageTarget={(item) => ({ key: item.key, label: item.label, to: `/page/${item.page.slug}`, active: location.pathname.endsWith(`/page/${item.page.slug}`) })}
-      categoryTarget={(item) => ({ key: item.key, label: item.label, to: collectionPath(item.label), active: activeName === item.label, onSelect: () => pick(item.category) })}
-      childTarget={(k) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k) })}
+      categoryTarget={(item) => ({ key: item.key, label: item.label, to: collectionPath(item.label), active: activeName === item.label, onSelect: () => pick(item.category), imageUrl: catImages.get(String(item.label || "").trim().toLowerCase()) })}
+      childTarget={(k) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
     />
   );
   const navBar = barOf(primaryNav, navRef);
@@ -758,7 +774,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                       linkStyle={{ color: headerTextColor, fontSize: "inherit", fontWeight: "inherit", opacity: branchActive ? 1 : 0.7, ...ownNavLinkStyle(sf, branchActive), ...(stickers ? stickerPillStyle(sf, index, branchActive) : {}) }}
                       className={`hover:!opacity-100${stickers ? " fm-sticker-pill" : ""}`}
                       all={{ key: `${catName}:all`, label: catName, to: collectionPath(catName), active: isActive, onSelect: () => pick(cat) }}
-                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k) }))}
+                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) }))}
                     />
                   );
                 }
