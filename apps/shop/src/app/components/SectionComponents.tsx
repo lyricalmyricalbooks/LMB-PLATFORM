@@ -4,7 +4,11 @@ import { quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
 import { type CSSProperties, createContext, useContext, useEffect, useId, useRef, useState } from "react";
-import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation } from "lucide-react";
+import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye } from "lucide-react";
+import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
+import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
+import { CardSwatches } from "../features/site/CardSwatches";
+import { QuickView } from "../features/site/QuickView";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
 import { resolveStaffNoteRows } from "../features/site/staffNotes";
@@ -1832,14 +1836,19 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
 
 export function ProductShowcaseGridSection({ settings, books, onProductClick, enableAnimations }: any) {
   const sc = useSectionCopy();
+  const design = useSectionDesign() || {};
   const { formatBookPrice } = useCurrency();
   const { addToCart } = useCart();
+  const [quickViewBook, setQuickViewBook] = useState<any>(null);
   const items = useSectionBooks(books, settings).slice(0, Math.max(1, Math.min(24, settings.productLimit ?? 12)));
   const cols = Math.max(1, Math.min(4, settings.columnsDesktop ?? 3));
   const mobileCols = Math.max(1, Math.min(2, settings.columnsMobile ?? 1));
   const aspect = aspectRatioValue(settings.imageAspectRatio, "4 / 5");
   const overlayColor = settings.overlayColor || "";
   const overlayOpacity = Math.max(0, Math.min(1, settings.overlayOpacity ?? 0.22));
+  const showHoverPhoto = design?.showCardHoverPhoto === true;
+  const showSwatches = design?.showCardSwatches === true;
+  const showQuickView = design?.showQuickView === true;
   const gridId = `showcase-grid-${settings.__sectionId || "section"}`;
 
   const openBook = (book: any) => onProductClick?.(book);
@@ -1901,6 +1910,16 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                       />
                     ) : <NoPhoto title={book.title} />}
                     <PhotoToneDefs photo={book.photos?.[0]} />
+                    {showHoverPhoto && !soldOut && (() => {
+                      const second = cardHoverPhoto(book);
+                      return second ? (
+                        <CardHoverPhoto
+                          photo={second}
+                          sizes={gridPhotoSizes([{ from: 0, cols: mobileCols }, { from: 1024, cols }], { photo: second, frame: aspect })}
+                          className="object-cover transition-[opacity,transform] duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                        />
+                      ) : null;
+                    })()}
                     {overlayColor && overlayOpacity > 0 && (
                       <div
                         aria-hidden="true"
@@ -1916,6 +1935,24 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                       >
                         {category}
                       </span>
+                    )}
+                    {/* Quick view trigger on hover/focus/touch when Quick view is enabled */}
+                    {showQuickView && (
+                      <button
+                        type="button"
+                        aria-label={`${sc("quickViewButton")}: ${book.title}`}
+                        onClick={(e: any) => { e.stopPropagation(); setQuickViewBook(book); }}
+                        aria-haspopup="dialog"
+                        className="absolute z-[2] right-3 top-3 w-8 h-8 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] border flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+                        style={{
+                          borderRadius: "9999px",
+                          backgroundColor: "var(--bg-color, #111111)",
+                          color: "rgb(var(--fg-rgb, 255, 255, 255))",
+                          borderColor: "rgba(var(--border-rgb, 255, 255, 255), 0.35)",
+                        }}
+                      >
+                        <Eye size={14} aria-hidden="true" />
+                      </button>
                     )}
                     {/* Coming soon books have nothing to add yet: the card links to their page and its signup. */}
                     {settings.showQuickAdd !== false && !quick.comingSoon && (
@@ -1961,12 +1998,16 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                   {settings.showFormatLine !== false && book.format && (
                     <p className="mt-0.5 text-xs fm-muted">{book.format}</p>
                   )}
+                  {showSwatches && (
+                    <CardSwatches product={book} design={design} centered={design?.cardDesign === "centred"} />
+                  )}
                 </div>
               </AnimationContainer>
             );
           })}
         </div>
       </div>
+      {quickViewBook && <QuickView book={quickViewBook} design={design} onClose={() => setQuickViewBook(null)} />}
     </section>
   );
 }
@@ -2441,26 +2482,41 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
         <style>{`.fm-booktime-grid{display:grid;gap:20px;grid-template-columns:1fr;}@media ${UP_TO.mobile}{.fm-booktime-grid{grid-template-columns:1fr !important;}}`}</style>
         <ul className="fm-booktime-grid list-none m-0 p-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {services.map((s) => (
-            <li key={s.id} className="flex flex-col gap-3 p-6 border border-white/15 bg-white/[0.03] text-left" style={{ borderRadius: "var(--rp-card-radius, 0px)" }}>
-              {s.photo && <img src={s.photo} alt="" loading="lazy" decoding="async" className="w-full aspect-[4/3] object-cover" style={{ borderRadius: "var(--rp-card-radius, 0px)" }} />}
+            <li key={s.id} className="flex flex-col gap-3.5 p-6 border text-left transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none"
+              style={{ borderRadius: "var(--rp-card-radius, 0px)", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
+              {s.photo && (
+                <div className="overflow-hidden" style={{ borderRadius: "var(--rp-card-radius, 0px)" }}>
+                  <img src={s.photo} alt="" loading="lazy" decoding="async" className="w-full aspect-[4/3] object-cover transition-transform duration-500 hover:scale-[1.03] motion-reduce:transform-none" />
+                </div>
+              )}
               <div className="flex items-start justify-between gap-4">
-                <h3 className="text-xl font-bold text-white leading-tight" style={hStyle(settings)}>{s.name}</h3>
+                <h3 className="text-xl font-bold leading-tight" style={{ color: "rgb(var(--fg-rgb))", ...hStyle(settings) }}>{s.name}</h3>
                 {settings.showPrice !== false && (
-                  <span className="shrink-0 text-xs font-bold tracking-[0.08em] text-white whitespace-nowrap" translate="no" style={bStyle(settings)}>
+                  <span className="shrink-0 text-sm font-bold tracking-[0.04em] whitespace-nowrap tabular-nums" translate="no" style={{ color: "rgb(var(--fg-rgb))", ...bStyle(settings) }}>
                     {(() => { const shown = cardPrice(s, peopleFor(info, s.id)); return shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: bookingMoney(shown.minor, currency) }) : shown.minor > 0 ? bookingMoney(shown.minor, currency) : c("bookTimeFree"); })()}
                   </span>
                 )}
               </div>
-              {settings.showDescription !== false && s.description && <p className="text-sm text-white/60 leading-relaxed" style={bStyle(settings)}>{s.description}</p>}
+              {settings.showDescription !== false && s.description && <p className="text-sm leading-relaxed" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{s.description}</p>}
               {settings.showLength !== false && (
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] tracking-[0.12em] uppercase text-white/60" style={bStyle(settings)}>
-                  <span className="inline-flex items-center gap-1.5"><Clock size={12} aria-hidden="true" /> {lengthText(s.minutes)}</span>
-                  {s.location && <span className="inline-flex items-center gap-1.5"><MapPin size={12} aria-hidden="true" /> {s.location}</span>}
-                  {(s.places || 1) > 1 && <span className="inline-flex items-center gap-1.5"><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}</span>}
-                </p>
+                <div className="flex flex-wrap gap-2 text-[11px] tracking-[0.06em]" style={{ color: "rgb(var(--fg-rgb))", ...bStyle(settings) }}>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.4)", backgroundColor: "var(--bg-color, transparent)" }}>
+                    <Clock size={12} aria-hidden="true" /> {lengthText(s.minutes)}
+                  </span>
+                  {s.location && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.4)", backgroundColor: "var(--bg-color, transparent)" }}>
+                      <MapPin size={12} aria-hidden="true" /> {s.location}
+                    </span>
+                  )}
+                  {(s.places || 1) > 1 && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.4)", backgroundColor: "var(--bg-color, transparent)" }}>
+                      <Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}
+                    </span>
+                  )}
+                </div>
               )}
               <a href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${settings.buttonLabel ?? fb("BookTimeSection.buttonLabel")}: ${s.name}`}
-                className="mt-auto self-start inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase"
+                className="mt-auto self-start inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase transition-opacity hover:opacity-90"
                 style={{ backgroundColor: settings.accentColor || "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)", ...btnS(settings) }}>
                 {settings.buttonLabel ?? fb("BookTimeSection.buttonLabel")}
               </a>
@@ -2494,28 +2550,39 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
         <BookingHeading settings={settings} type="ServiceMenuSection" enableAnimations={enableAnimations} />
         {groupServices(services).map(({ group, services: inGroup }, gi, all) => (
         <div key={group || "-"} className={gi ? "mt-10" : ""}>
-        {(all.length > 1 || group) && <p className="fm-svc-menu-group mb-3 text-[11px] tracking-[0.2em] font-bold uppercase text-white/60" style={bStyle(settings)}>{group || c("bookTimeGroupOther")}</p>}
-        <ul className="list-none m-0 p-0 border-t border-white/15">
+        {(all.length > 1 || group) && <p className="fm-svc-menu-group mb-3 text-[11px] tracking-[0.2em] font-bold uppercase" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{group || c("bookTimeGroupOther")}</p>}
+        <ul className="list-none m-0 p-0 border-t" style={{ borderColor: "rgba(var(--border-rgb), 0.35)" }}>
           {inGroup.map((s) => { const shown = cardPrice(s, peopleFor(info, s.id)); return (
-            <li key={s.id} className="grid items-start gap-x-6 gap-y-2 py-6 border-b border-white/15 text-left" style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
-              <div className="min-w-0">
-                <h3 className="text-lg md:text-xl font-bold text-white leading-snug" style={hStyle(settings)}>{s.name}</h3>
-                {settings.showLength !== false && (
-                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] tracking-[0.12em] uppercase text-white/60" style={bStyle(settings)}>
-                    <span className="inline-flex items-center gap-1.5"><Clock size={12} aria-hidden="true" /> {lengthText(s.minutes)}</span>
-                    {(s.places || 1) > 1 && <span className="inline-flex items-center gap-1.5"><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}</span>}
-                  </p>
+            <li key={s.id} className="grid items-start gap-x-6 gap-y-3 py-6 border-b text-left transition-colors" style={{ gridTemplateColumns: "minmax(0, 1fr) auto", borderColor: "rgba(var(--border-rgb), 0.35)" }}>
+              <div className="min-w-0 flex items-start gap-4">
+                {s.photo && (
+                  <img src={s.photo} alt="" loading="lazy" decoding="async" className="hidden sm:block w-14 h-14 object-cover shrink-0 mt-0.5" style={{ borderRadius: "var(--rp-card-radius, 4px)" }} />
                 )}
-                {settings.showDescription !== false && s.description && <p className="mt-2 text-sm text-white/60 leading-relaxed" style={bStyle(settings)}>{s.description}</p>}
+                <div className="min-w-0">
+                  <h3 className="text-lg md:text-xl font-bold leading-snug" style={{ color: "rgb(var(--fg-rgb))", ...hStyle(settings) }}>{s.name}</h3>
+                  {settings.showLength !== false && (
+                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] tracking-[0.06em]" style={{ color: "rgb(var(--fg-rgb))", ...bStyle(settings) }}>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
+                        <Clock size={11} aria-hidden="true" /> {lengthText(s.minutes)}
+                      </span>
+                      {(s.places || 1) > 1 && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
+                          <Users size={11} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {settings.showDescription !== false && s.description && <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{s.description}</p>}
+                </div>
               </div>
               <div className="flex flex-col items-end gap-3 text-right">
-                <span className="text-base font-bold text-white whitespace-nowrap" translate="no" style={bStyle(settings)}>
+                <span className="text-base font-bold whitespace-nowrap tabular-nums" translate="no" style={{ color: "rgb(var(--fg-rgb))", ...bStyle(settings) }}>
                   {shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: bookingMoney(shown.minor, currency) }) : shown.minor > 0 ? bookingMoney(shown.minor, currency) : c("bookTimeFree")}
-                  {shown.minor > 0 && !!s.taxMinor && <small className="block text-[11px] font-normal text-white/60">{c("bookTimePlusTax")}</small>}
+                  {shown.minor > 0 && !!s.taxMinor && <small className="block text-[11px] font-normal" style={{ color: "var(--muted, rgb(var(--fg-rgb)))" }}>{c("bookTimePlusTax")}</small>}
                 </span>
                 {settings.showBook !== false && (
                   <a href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}
-                    className="inline-flex min-h-11 items-center px-5 py-2 text-[10px] tracking-[0.3em] font-bold uppercase" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
+                    className="inline-flex min-h-11 items-center px-5 py-2 text-[10px] tracking-[0.3em] font-bold uppercase transition-opacity hover:opacity-90" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
                     {book}
                   </a>
                 )}
@@ -2549,19 +2616,19 @@ export function BookingTeamSection({ settings, enableAnimations }: any) {
           {people.map((p) => {
             const label = personWords(words, p.name);
             return (
-              <li key={p.id} className="flex flex-col items-start gap-4 p-6 border border-white/15 bg-white/[0.03] text-left" style={{ borderRadius: "var(--rp-card-radius, 0px)" }}>
+              <li key={p.id} className="flex flex-col items-start gap-4 p-6 border text-left" style={{ borderRadius: "var(--rp-card-radius, 0px)", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--surface, transparent)" }}>
                 {p.photo ? (
-                  <img src={p.photo} alt="" loading="lazy" decoding="async" className="w-20 h-20 rounded-full object-cover border border-white/15" />
+                  <img src={p.photo} alt="" loading="lazy" decoding="async" className="w-20 h-20 object-cover border" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.35)" }} />
                 ) : (
-                  <span aria-hidden="true" className="grid place-items-center w-14 h-14 rounded-full border border-white/15 bg-white/[0.06] text-xl font-bold text-white" style={hStyle(settings)}>
+                  <span aria-hidden="true" className="grid place-items-center w-14 h-14 border text-xl font-bold" style={{ borderRadius: "9999px", borderColor: "rgba(var(--border-rgb), 0.35)", backgroundColor: "var(--bg-color, transparent)", color: "rgb(var(--fg-rgb))", ...hStyle(settings) }}>
                     {p.name.trim().charAt(0).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <h3 className="text-xl font-bold text-white leading-tight" style={hStyle(settings)}>{p.name}</h3>
-                  {p.bio && <p className="mt-2 text-sm text-white/80 leading-relaxed" style={bStyle(settings)}>{p.bio}</p>}
+                  <h3 className="text-xl font-bold leading-tight" style={{ color: "rgb(var(--fg-rgb))", ...hStyle(settings) }}>{p.name}</h3>
+                  {p.bio && <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgb(var(--fg-rgb))", opacity: 0.88, ...bStyle(settings) }}>{p.bio}</p>}
                   {settings.showServices !== false && (
-                    <p className="mt-2 text-sm text-white/60 leading-relaxed" style={bStyle(settings)}>{p.services.length ? p.services.join(" · ") : c("bookTimeTeamAll")}</p>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{p.services.length ? p.services.join(" · ") : c("bookTimeTeamAll")}</p>
                   )}
                 </div>
                 <a href={siteHref(bookWithHref(p.id))} className="mt-auto inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase" style={bookButtonStyle(settings)}>

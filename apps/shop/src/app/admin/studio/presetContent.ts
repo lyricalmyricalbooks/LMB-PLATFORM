@@ -47,6 +47,12 @@ export type StarterSampleProduct = {
   maker?: string;
   /** Up to three option lists (Size, Colour…); the product gets one variant for each combination. */
   options?: ProductOption[];
+  /** Optional product kind ("other", "clothing", "book"…) and structured spec rows for Details. */
+  kind?: string;
+  material?: string;
+  care?: string;
+  dimensions?: string;
+  specs?: { label: string; value: string }[];
 };
 
 const sampleSlug = (title: string) => title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -70,6 +76,11 @@ export function starterSampleBooks(preset: any): any[] {
       retailPrice: p.price, stockLevel: 8, status: "published", isFeatured: i < 4, featured: i < 4,
       categories: [p.category || "Featured"], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => ({ id: n ? `s${i + 1}-${n + 1}` : `s${i + 1}`, url, alt: p.title })),
       description: p.description || "A sample product. Your own products take its place once you add them.",
+      ...(p.kind ? { kind: p.kind } : {}),
+      ...(p.material ? { material: p.material } : {}),
+      ...(p.care ? { care: p.care } : {}),
+      ...(p.dimensions ? { dimensions: p.dimensions } : {}),
+      ...(Array.isArray(p.specs) && p.specs.length ? { extraDetails: p.specs } : {}),
       ...(options.length ? { options, variants } : {}),
       ...(sizeGuide && options.some((o) => /^size$/i.test(o.name)) ? { sizeChart: sizeGuide } : {}),
       createdAt: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(), sample: true,

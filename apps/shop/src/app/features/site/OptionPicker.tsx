@@ -1,8 +1,8 @@
 // Option buttons on the product page (plan 10.2): one row of choices per option (Size, Colour), for a product saved
-// with options (src/shared/productOptions.ts `usesOptionPicker`). A book with editions keeps the editions list in
-// BookDetail.tsx. The buttons reuse the edition chips' look (`fm-pdp-chip`, Studio › Style › Product page), the option
-// names and values are the press's own words, and a value that can't lead to something in stock is marked sold out.
+// with options (src/shared/productOptions.ts `usesOptionPicker`). When Studio › Style › Book page · buy box & details
+// › Colour & finish option style is "swatches", swatchable options render visual colour circles.
 import { getCopy } from "./storeCopy";
+import { isSwatchOptionName, swatchColorFor } from "./colorSwatches";
 import { productOptions, valueAvailable, type OptionPicks } from "../../../shared/productOptions";
 
 /** A variant can be bought when it has copies, or takes orders while out (back-order). */
@@ -17,24 +17,62 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
   align: "start" | "center";
 }) {
   const options = productOptions(product);
+  const useSwatches = design?.pdpSwatchStyle === "swatches";
   return (
     <div className={`flex flex-col gap-4 w-full ${align === "center" ? "items-center" : "items-start"}`}>
       {options.map((option, i) => {
         const labelId = `pdp-option-${i}-label`;
+        const swatchColors = useSwatches && isSwatchOptionName(option.name)
+          ? option.values.map((v) => ({ value: v, color: swatchColorFor(v) }))
+          : null;
+        const asSwatches = !!swatchColors && swatchColors.every((s) => s.color !== null);
         return (
           <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
             <span id={labelId} className="fm-pdp-meta">
               {option.name}{picks[option.name] ? `: ${picks[option.name]}` : ""}
             </span>
             <div role="group" aria-labelledby={labelId} className={`flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}`}>
-              {option.values.map((value) => {
+              {option.values.map((value, idx) => {
                 const open = valueAvailable(product, picks, option.name, value, variantBuyable);
+                const selected = picks[option.name] === value;
+                if (asSwatches) {
+                  const hex = swatchColors![idx].color!;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => onPick(option.name, value)}
+                      aria-pressed={selected}
+                      aria-label={open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}
+                      title={value}
+                      data-soldout={!open}
+                      data-swatch={value}
+                      className="fm-pdp-swatch relative w-9 h-9 rounded-full p-1 flex items-center justify-center transition-transform"
+                      style={{
+                        borderRadius: "9999px",
+                        border: selected
+                          ? "2px solid rgb(var(--fg-rgb, 255, 255, 255))"
+                          : "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.45)",
+                        opacity: open ? 1 : 0.45,
+                      }}
+                    >
+                      <span
+                        className="w-full h-full rounded-full block"
+                        style={{
+                          borderRadius: "9999px",
+                          backgroundColor: hex,
+                          border: "1px solid rgba(var(--fg-rgb, 255, 255, 255), 0.2)",
+                        }}
+                      />
+                    </button>
+                  );
+                }
                 return (
                   <button
                     key={value}
                     type="button"
                     onClick={() => onPick(option.name, value)}
-                    aria-pressed={picks[option.name] === value}
+                    aria-pressed={selected}
                     aria-label={open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}
                     data-soldout={!open}
                     className="fm-pdp-chip"

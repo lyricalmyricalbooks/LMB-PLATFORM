@@ -9,10 +9,11 @@ describe("quick view helpers", () => {
     expect(long.length).toBeLessThanOrEqual(51);
     expect(quickViewBlurb(undefined)).toBe("");
   });
-  it("sends books that need a choice to their own page", () => {
-    expect(quickViewNeedsChoice({ variants: [{}, {}] })).toBe(true);
+  it("keeps products with add-ons, gift cards, or bundles on their own page while allowing in-modal variants", () => {
+    expect(quickViewNeedsChoice({ variants: [{}, {}] })).toBe(false);
     expect(quickViewNeedsChoice({ addOns: [{}] })).toBe(true);
     expect(quickViewNeedsChoice({ productType: "giftCard" })).toBe(true);
+    expect(quickViewNeedsChoice({ bundleItems: [{}] })).toBe(true);
     expect(quickViewNeedsChoice({ variants: [{}] })).toBe(false);
   });
 });

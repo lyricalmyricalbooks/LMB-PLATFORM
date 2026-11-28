@@ -34,4 +34,10 @@ describe("option buttons (plan 10.2)", () => {
   it("shows the choose-first message as an alert", () => {
     expect(html({}, "Please choose a Size first.")).toContain('role="alert"');
   });
+  it("renders visual colour swatches when pdpSwatchStyle is swatches", () => {
+    const out = renderToStaticMarkup(<OptionPicker design={{ pdpSwatchStyle: "swatches" }} product={shirt} picks={{ Size: "M", Colour: "Black" }} onPick={() => {}} align="start" />);
+    expect(out).toContain('data-swatch="Black"');
+    expect(out).toContain('data-swatch="White"');
+    expect(out).toContain("fm-pdp-swatch");
+  });
 });

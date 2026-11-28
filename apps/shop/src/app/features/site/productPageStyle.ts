@@ -297,7 +297,8 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-qty output{min-width:40px;display:grid;place-items:center;font-family:${metaFont};font-size:15px;border-inline:1px solid ${cardDivider};padding:0 .6em;white-space:nowrap;}`;
   css += `${S} .fm-pdp-sq{width:52px;height:52px;flex:none;display:grid;place-items:center;background:transparent;border:2px solid rgba(var(--border-rgb), 0.6);color:rgb(var(--fg-rgb));}`;
   // Sticky add-to-bag bar (pdpStickyBar): fixed to the bottom edge, in the page's own colours.
-  css += `${S} .fm-pdp-sticky{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:${outlineW} solid ${outline};}`;
+  css += `${S} .fm-pdp-sticky{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:${outlineW} solid ${outline};}`;
+  css += `${S} .fm-pdp-sticky-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}`;
   css += `${S} .fm-pdp-sticky-text{display:flex;flex-direction:column;min-width:0;}`;
   css += `${S} .fm-pdp-sticky-title{font-family:${titleFont};font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgb(var(--fg-rgb));}`;
   css += `${S} .fm-pdp-sticky-price{font-family:${priceFont};color:${color(d, "pdpPriceColor", "rgb(var(--fg-rgb))")};}`;

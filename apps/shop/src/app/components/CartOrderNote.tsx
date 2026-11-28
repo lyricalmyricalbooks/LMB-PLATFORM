@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { getCopy } from "../features/site/storeCopy";
 import { bagNote, rememberBagNote, ORDER_NOTE_MAX } from "../features/site/bagNote";
@@ -11,7 +12,10 @@ export function CartOrderNote({ design }: { design: any }) {
   const c = (key: string, vars?: Record<string, string | number>) => getCopy(design, key, vars);
   return <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag order note" className="fm-bag-pad fm-bag-rule border-t py-4">
     <details open={note.trim() ? true : undefined}>
-      <summary className="fm-bag-meta cursor-pointer min-h-[44px] flex items-center">{c("cartNoteToggle")}</summary>
+      <summary className="fm-bag-meta cursor-pointer min-h-[44px] flex items-center justify-between gap-2 list-none">
+        <span>{c("cartNoteToggle")}</span>
+        <ChevronDown size={13} aria-hidden="true" className="opacity-60" />
+      </summary>
       <label className="block fm-bag-meta mt-2" htmlFor={`${id}-note`}>{c("cartNoteLabel")}</label>
       <textarea id={`${id}-note`} className="fm-bag-input w-full mt-2" rows={3} maxLength={ORDER_NOTE_MAX}
         aria-describedby={`${id}-help`} value={note}
