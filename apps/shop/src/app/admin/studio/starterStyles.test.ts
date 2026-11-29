@@ -7,11 +7,11 @@ import { offeredStyles, STARTER_SITES } from "../lookGallery";
 const theme = (id: string) => (THEME_LIBRARY as any[]).find((t) => t.id === id);
 
 describe("starter styles (next starters plan phase 2)", () => {
-  it("gives every starter three styles, its own first, with unique ids", () => {
+  it("gives every starter four styles, its own first, with unique ids", () => {
     for (const id of STARTER_SITES) {
       const styles = stylesFor(id);
-      expect(styles.length, id).toBe(3);
-      expect(new Set(styles.map((s) => s.id)).size, id).toBe(3);
+      expect(styles.length, id).toBe(4);
+      expect(new Set(styles.map((s) => s.id)).size, id).toBe(4);
       expect(styles[0].global, `${id}: the first style is the starter as it ships`).toBeUndefined();
       expect(styles[0].sections).toBeUndefined();
     }
@@ -66,8 +66,8 @@ describe("starter styles (next starters plan phase 2)", () => {
   });
 
   it("lets the control room hide a style, never the starter's own", () => {
-    expect(offeredStyles("aurel-editorial").map((s) => s.id)).toEqual(["cobalt", "sand", "night"]);
-    expect(offeredStyles("aurel-editorial", { hiddenStyles: ["aurel-editorial/sand", "aurel-editorial/cobalt"] }).map((s) => s.id)).toEqual(["cobalt", "night"]);
+    expect(offeredStyles("aurel-editorial").map((s) => s.id)).toEqual(["cobalt", "sand", "night", "oxblood"]);
+    expect(offeredStyles("aurel-editorial", { hiddenStyles: ["aurel-editorial/sand", "aurel-editorial/cobalt"] }).map((s) => s.id)).toEqual(["cobalt", "night", "oxblood"]);
     expect(offeredStyles("press-atlas")).toEqual([]);
   });
 });

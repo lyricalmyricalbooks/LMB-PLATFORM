@@ -34,8 +34,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 12, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 13, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 14, date: "2026-11-28", note: "Colour swatches on product cards and product pages, Quick view with option choices, a slide-out filter drawer, hover photo swap, and sticky Add to bag on computers too." },
+      { version: 15, date: "2026-11-29", note: "Added the Ochre fourth colourway with Fraunces display typography and warm parchment bands." },
     ],
-    looks: { terracotta: "1imn3mi", sage: "7yiro5", night: "1tb3g1t" },
+    looks: { terracotta: "1imn3mi", sage: "7yiro5", night: "1tb3g1t", ochre: "1hz64yo" },
   },
   "juniper-catalogue": {
     releases: [
@@ -50,8 +51,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 9, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 10, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 11, date: "2026-11-28", note: "Quick view with option choices, a slide-out filter drawer, hover photo swap, discount box and picks in the bag, and sticky Add to bag on computers too." },
+      { version: 12, date: "2026-11-29", note: "Added the Crimson fourth colourway with Syne display headings and bone-and-crimson contrast." },
     ],
-    looks: { acid: "1edun97", blueprint: "f75iuy", night: "2lmzul" },
+    looks: { acid: "1edun97", blueprint: "f75iuy", night: "2lmzul", crimson: "hlaq5q" },
   },
   "aurel-editorial": {
     releases: [
@@ -68,8 +70,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 12, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 13, date: "2026-11-28", note: "Visual category mega-menu, hide-on-scroll header, colour swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 14, date: "2026-11-29", note: "Added the Oxblood fourth colourway with Newsreader serif headings and wine accents." },
     ],
-    looks: { cobalt: "1dz5j3p", sand: "uw1q3p", night: "j7nbnt" },
+    looks: { cobalt: "1dz5j3p", sand: "uw1q3p", night: "j7nbnt", oxblood: "82yvfk" },
   },
   "starter-gallery": {
     releases: [
@@ -89,8 +92,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 15, date: "2026-11-28", note: "Transparent sticky header, glaze swatches, 2x product photo zoom, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 16, date: "2026-11-28", note: "Framed museum exhibition poster opening, warm alabaster and bronze palette, and plinth borders around product photos." },
+      { version: 17, date: "2026-11-29", note: "Added the Slate fourth colourway and refined eyebrow and footer tracking." },
     ],
-    looks: { linen: "13oo4bd", stone: "ewkddy", night: "jyte6j" },
+    looks: { linen: "13oo4bd", stone: "ewkddy", night: "jyte6j", slate: "1wz5wsp" },
   },
   "starter-warehouse": {
     releases: [
@@ -111,8 +115,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 16, date: "2026-11-28", note: "Crisp pure-white default backdrop, visual category mega-menu, colour and size swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 17, date: "2026-11-28", note: "Full-bleed 3-slide dark slideshow opening and bold structural borders around product frames." },
+      { version: 18, date: "2026-11-29", note: "Added the Olive fourth colourway with Space Grotesk headings and tightened card metadata craft." },
     ],
-    looks: { signal: "bgrh7i", cobalt: "12ax78j", night: "wlyesq" },
+    looks: { signal: "bgrh7i", cobalt: "12ax78j", night: "wlyesq", olive: "6zndw7" },
   },
   "starter-larder": {
     releases: [
@@ -133,8 +138,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 16, date: "2026-11-28", note: "Visual category mega-menu, Quick view with option choices, a slide-out filter drawer, order note and picks in the bag, and sticky Add to bag on computers too." },
       { version: 17, date: "2026-11-28", note: "Forest green and gold split opening with image on the left, circular aisle photos, and butter-cream backdrop." },
+      { version: 18, date: "2026-11-29", note: "Added the Berry fourth colourway and soft linen-framed padding on product cards." },
     ],
-    looks: { harvest: "1002iyu", olive: "lgn7n5", night: "aoc3do" },
+    looks: { harvest: "1002iyu", olive: "lgn7n5", night: "aoc3do", berry: "1fktn7t" },
   },
   "starter-salon": {
     releases: [
@@ -152,8 +158,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
       { version: 13, date: "2026-11-28", note: "Bespoke studio and service photos, clearer duration and booking pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 14, date: "2026-11-28", note: "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners." },
+      { version: 15, date: "2026-11-29", note: "Added the Dusk fourth colourway and refined eyebrow and masthead spacing." },
     ],
-    looks: { sage: "syelmo", blush: "1tqg884", night: "1ej8dbn" },
+    looks: { sage: "syelmo", blush: "1tqg884", night: "1ej8dbn", dusk: "189wdnl" },
   },
   "starter-workshop": {
     releases: [
@@ -171,8 +178,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
       { version: 13, date: "2026-11-28", note: "Bespoke pottery studio photos, glaze swatches, clearer class-size and duration pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 14, date: "2026-11-28", note: "Tighter opening headline so the 5-photo studio mosaic appears right away, plus tactile riso-style card borders." },
+      { version: 15, date: "2026-11-29", note: "Added the Cobalt fourth colourway and bolder navigation and metadata typography." },
     ],
-    looks: { sunny: "1l8tjed", mint: "qckh8s", night: "1kgf3bj" },
+    looks: { sunny: "1l8tjed", mint: "qckh8s", night: "1kgf3bj", cobalt: "l8rxfp" },
   },
   "starter-commission": {
     releases: [
@@ -191,8 +199,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 14, date: "2026-11-28", note: "Espresso is now the default dark look (with Walnut and Chalk as light styles), plus wood swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 15, date: "2026-11-28", note: "Moody full-bleed workshop opening photo followed by a workshop craft stats counter band." },
+      { version: 16, date: "2026-11-29", note: "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking." },
     ],
-    looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409" },
+    looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409", cedar: "4e97ca" },
   },
 };
 

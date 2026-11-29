@@ -149,7 +149,7 @@ test("a style can be hidden from shops, never a starter's own; shops get the lis
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   assert.deepEqual((await w.shopData.get("moth-press", STARTERS_DOC)).hiddenStyles, ["juniper-catalogue/night", "aurel-editorial/sand"]);
   const aurel = saved.body.starters.find((s) => s.id === "aurel-editorial");
-  assert.deepEqual(aurel.styles.map((s) => [s.id, s.shown, s.own]), [["cobalt", true, true], ["sand", false, false], ["night", true, false]]);
+  assert.deepEqual(aurel.styles.map((s) => [s.id, s.shown, s.own]), [["cobalt", true, true], ["sand", false, false], ["night", true, false], ["oxblood", true, false]]);
   // Showing the style again is a change; saving the same again is not.
   assert.equal((await w.ask(ADMIN, "/api/control/starters/save", { starters })).body.changed, false);
   const back = await w.ask(ADMIN, "/api/control/starters/save", { starters: choice() });
