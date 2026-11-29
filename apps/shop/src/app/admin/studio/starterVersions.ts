@@ -88,8 +88,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 14, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 15, date: "2026-11-28", note: "Transparent sticky header, glaze swatches, 2x product photo zoom, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 16, date: "2026-11-28", note: "Framed museum exhibition poster opening, warm alabaster and bronze palette, and plinth borders around product photos." },
     ],
-    looks: { linen: "5auagr", stone: "wf24m1", night: "11hb5em" },
+    looks: { linen: "13oo4bd", stone: "ewkddy", night: "jyte6j" },
   },
   "starter-warehouse": {
     releases: [
@@ -109,6 +110,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 16, date: "2026-11-28", note: "Crisp pure-white default backdrop, visual category mega-menu, colour and size swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 17, date: "2026-11-28", note: "Full-bleed 3-slide dark slideshow opening and bold structural borders around product frames." },
     ],
     looks: { signal: "bgrh7i", cobalt: "12ax78j", night: "wlyesq" },
   },
@@ -130,8 +132,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 16, date: "2026-11-28", note: "Visual category mega-menu, Quick view with option choices, a slide-out filter drawer, order note and picks in the bag, and sticky Add to bag on computers too." },
+      { version: 17, date: "2026-11-28", note: "Forest green and gold split opening with image on the left, circular aisle photos, and butter-cream backdrop." },
     ],
-    looks: { harvest: "1qd5fun", olive: "lgn7n5", night: "aoc3do" },
+    looks: { harvest: "1002iyu", olive: "lgn7n5", night: "aoc3do" },
   },
   "starter-salon": {
     releases: [
@@ -148,8 +151,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions." },
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
       { version: 13, date: "2026-11-28", note: "Bespoke studio and service photos, clearer duration and booking pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 14, date: "2026-11-28", note: "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners." },
     ],
-    looks: { blush: "z9afs7", sage: "1j1xc2f", night: "1ej8dbn" },
+    looks: { sage: "syelmo", blush: "1tqg884", night: "1ej8dbn" },
   },
   "starter-workshop": {
     releases: [
@@ -166,6 +170,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions." },
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
       { version: 13, date: "2026-11-28", note: "Bespoke pottery studio photos, glaze swatches, clearer class-size and duration pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 14, date: "2026-11-28", note: "Tighter opening headline so the 5-photo studio mosaic appears right away, plus tactile riso-style card borders." },
     ],
     looks: { sunny: "1l8tjed", mint: "qckh8s", night: "1kgf3bj" },
   },
@@ -185,6 +190,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 12, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 13, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
       { version: 14, date: "2026-11-28", note: "Espresso is now the default dark look (with Walnut and Chalk as light styles), plus wood swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
+      { version: 15, date: "2026-11-28", note: "Moody full-bleed workshop opening photo followed by a workshop craft stats counter band." },
     ],
     looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409" },
   },

@@ -680,6 +680,7 @@ export const GALLERY_CSS = lookCss({
   extra: `
 ${S} header[data-section="navigation"] .fm-logo{letter-spacing:.3em !important;text-transform:uppercase;font-weight:400 !important;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
+${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);border:1px solid rgba(var(--border-rgb),.7);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;}
 `,
@@ -694,7 +695,7 @@ export const WAREHOUSE_CSS = lookCss({
   priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
-${S} .fm-card .fm-photo-frame{background:var(--surface);}
+${S} .fm-card .fm-photo-frame{background:var(--surface);border:2px solid rgb(var(--fg-rgb));}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
@@ -712,6 +713,7 @@ export const LARDER_CSS = lookCss({
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
+${S} section[data-section="multicolumn"] img{border-radius:999px;aspect-ratio:1;object-fit:cover;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
 `,
 });
@@ -719,9 +721,9 @@ ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigatio
 /** Salon (25 November 2026): appointments. A light serif, airy spacing, pill buttons, soft photo corners. */
 export const SALON_CSS = lookCss({
   hWeight: "500", hLine: "1", hSpace: "-.01em", navLine: "transparent",
-  photoRadius: "6px", cardHover: "translate:0 0;", hoverPhoto: "scale:1.02;",
+  photoRadius: "18px", cardHover: "translate:0 0;", hoverPhoto: "scale:1.02;",
   titleCss: "font-size:1.3rem;font-weight:500;", priceCss: "font-size:.85rem;letter-spacing:.04em;",
-  btnRadius: "999px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "6px", inputRadius: "8px", footLine: HAIR_U,
+  btnRadius: "999px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "18px", inputRadius: "8px", footLine: HAIR_U,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} header[data-section="navigation"] .fm-logo{font-style:italic;font-weight:500 !important;}
@@ -738,6 +740,7 @@ export const WORKSHOP_CSS = lookCss({
   btnRadius: "14px", btnCase: "none", btnShadow: "drop", btnX: "3px", btnCss: "font-weight:700;letter-spacing:0;", corner: "16px", inputRadius: "12px",
   glassRadius: "16px", footCurve: "24px", footLine: HAIR_N,
   extra: `
+${S} .fm-card{border:2px solid rgb(var(--fg-rgb));box-shadow:3px 3px 0 rgb(var(--fg-rgb));}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));line-height:.95;letter-spacing:-.03em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 42px);}}
