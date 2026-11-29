@@ -1407,7 +1407,7 @@ await check("Site styles shows the starter's own colour versions, a hidden one i
   await page.locator("[data-studio-site-styles]").waitFor();
   const colours = page.locator("[data-studio-site-styles] [role=radiogroup]").first();
   const ids = await colours.locator("[data-starter-style]").evaluateAll(els => els.map(e => e.getAttribute("data-starter-style")));
-  if (ids.join() !== "cobalt,night") throw new Error(`the colours offered are ${ids.join()} (Sand is hidden)`);
+  if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Sand is hidden)`);
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
   await colours.locator("[data-starter-style='night']").click();
   await colours.locator("[data-starter-style='night'][aria-checked=true]").waitFor({ timeout: 5000 });

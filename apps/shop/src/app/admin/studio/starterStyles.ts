@@ -52,11 +52,11 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         footerText: "#ece6da", announce: "#8fa8ff", announceText: "#121722" , overlay: "#000000" }),
         navLinkActiveColor: "#8fa8ff" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
-    { id: "oxblood", name: "Oxblood", swatches: ["#f5efe9", "#301319", "#8c1d32"], feels: ["classic", "bold"],
+    { id: "oxblood", name: "Oxblood", swatches: ["#f5efe9", "#301319", "#8c1d32"], feels: ["classic"],
       global: { ...palette({ bg: "#f5efe9", text: "#301319", accent: "#8c1d32", second: "#e7dcd3", surface: "#e7dcd3", muted: "#5f494c",
         border: "#cfbeba", button: "#301319", buttonText: "#f5efe9", hover: "#8c1d32", hoverText: "#ffffff", footer: "#301319",
         footerText: "#f5efe9", announce: "#8c1d32", announceText: "#ffffff" }),
-        navLinkActiveColor: "#8c1d32", headingFont: "Newsreader", bodyFont: "Plus Jakarta Sans", headingWeight: 500 } },
+        navLinkActiveColor: "#8c1d32", headingFont: "Newsreader", bodyFont: "Manrope", headingWeight: 500 } },
   ],
   "juniper-slow-season": [
     { id: "terracotta", name: "Terracotta", swatches: ["#f9f7f0", "#151613", "#bd5238"], feels: ["classic"] },
@@ -85,7 +85,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#f6f1e4", text: "#1c1812", accent: "#9e6612", second: "#ebe1c7", surface: "#e4d8ba", muted: "#574f40",
         border: "#cfc3a7", button: "#1c1812", buttonText: "#f6f1e4", hover: "#9e6612", hoverText: "#ffffff", footer: "#1c1812",
         footerText: "#f6f1e4", announce: "#9e6612", announceText: "#ffffff" }),
-        headingFont: "Fraunces", headingWeight: 600, bodyFont: "DM Sans" },
+        headingFont: "DM Serif Display", headingWeight: 400, bodyFont: "DM Sans" },
       sections: {
         BigIntroSection: { bgColor: "#ebe1c7" },
         FeatureDuoSection: { leftBgColor: "#9e6612", rightBgColor: "#d6c8a5" },
@@ -187,7 +187,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
     { id: "cedar", name: "Cedar", swatches: ["#1c1512", "#f2e8dc", "#c86d44"], feels: ["bold", "classic"],
       global: { ...palette({ bg: "#1c1512", text: "#f2e8dc", accent: "#c86d44", second: "#382820", surface: "#261c18", muted: "#b5a69b", border: "#42322b", button: "#f2e8dc", buttonText: "#1c1512", hover: "#c86d44", hoverText: "#1c1512", footer: "#120d0b", footerText: "#f2e8dc", footerHeading: "#c86d44", checkout: "#c86d44", overlay: "#000000" }),
-        navLinkActiveColor: "#c86d44", headingFont: "Fraunces", headingWeight: 400, bodyFont: "Inter" } },
+        navLinkActiveColor: "#c86d44", headingFont: "Instrument Serif", headingWeight: 400, bodyFont: "Inter" } },
   ],
 };
 

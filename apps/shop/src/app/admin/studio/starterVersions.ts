@@ -36,7 +36,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-28", note: "Colour swatches on product cards and product pages, Quick view with option choices, a slide-out filter drawer, hover photo swap, and sticky Add to bag on computers too." },
       { version: 15, date: "2026-11-29", note: "Added the Ochre fourth colourway with Fraunces display typography and warm parchment bands." },
     ],
-    looks: { terracotta: "1imn3mi", sage: "7yiro5", night: "1tb3g1t", ochre: "s6ncjd" },
+    looks: { terracotta: "1imn3mi", sage: "7yiro5", night: "1tb3g1t", ochre: "1hz64yo" },
   },
   "juniper-catalogue": {
     releases: [
@@ -72,7 +72,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-28", note: "Visual category mega-menu, hide-on-scroll header, colour swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 14, date: "2026-11-29", note: "Added the Oxblood fourth colourway with Newsreader serif headings and wine accents." },
     ],
-    looks: { cobalt: "1dz5j3p", sand: "uw1q3p", night: "j7nbnt", oxblood: "12wkz9m" },
+    looks: { cobalt: "1dz5j3p", sand: "uw1q3p", night: "j7nbnt", oxblood: "82yvfk" },
   },
   "starter-gallery": {
     releases: [
@@ -201,7 +201,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-28", note: "Moody full-bleed workshop opening photo followed by a workshop craft stats counter band." },
       { version: 16, date: "2026-11-29", note: "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking." },
     ],
-    looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409", cedar: "1hz466n" },
+    looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409", cedar: "4e97ca" },
   },
 };
 
