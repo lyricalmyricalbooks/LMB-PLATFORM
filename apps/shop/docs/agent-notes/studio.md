@@ -1375,3 +1375,8 @@ Squarespace demos). Step 1 fixed what was broken:
 - **Visual mega-menu (`NavDropdown.tsx`, `StoreHeader.tsx`):** `navDropdownLayout` (`"list"` default | `"mega"`) pairs menu links with up to 3 featured category photo tiles pulled from published products.
 - **Slide-out filter drawer (`CatalogControls.tsx`):** `catalogFilterLayout` adds `"drawer"` with a portal slide-over panel, focus trap, swatch dots on colour options, and removable active filter pills.
 - **PDP & booking polish:** `BookDetail.tsx` supports `pdpShowDetailIcons` (default off) and a thumbnail/variant desktop sticky bar (`pdpStickyPhoneOnly: false`); `BookTimeSection`, `ServiceMenuSection`, and `BookingTeamSection` use theme-token contrast with duration/capacity pills.
+
+- **28 November 2026 — All 9 starters upgraded (`feat/nine-starters-upgrade`)**:
+  - Designed comparative palette/type matrix and 6 elevated desktop frames in Figma (`l0HEt5t74TzcWV6rDFFLVI`).
+  - Generated and optimized 13 bespoke JPGs (<= 150 KB each) for `public/starters/salon/`, `public/starters/workshop/`, and `public/starters/commission/about.jpg`, replacing `/samples/` references in `starterPages.ts` and `themeLibrary.ts`.
+  - Flipped `starter-commission` to dark-first Espresso (`#16130f` bg, `#efe8dc` text, `#c99a6b` oak accent; light `walnut` & `chalk` styles with `overlay: "#ffffff"`), pushed `starter-warehouse` to pure `#ffffff`, enabled `showCardHoverPhoto`, `showQuickView`, `catalogFilterLayout: "drawer"`, `pdpStickyPhoneOnly: false`, `pdpShowDetailIcons`, swatches, and visual mega-menus across the 9 starters, cleared `AWAITING_YES` in `lookGallery.ts` and `control-room/starterSites.js`, bumped `STARTER_VERSIONS`, and regenerated all 27 thumbnails (`scripts/starter-thumbs.mjs`).

@@ -30,7 +30,7 @@ describe("platform starters", () => {
     const all = builtLooks(choice).map(t => t.id);
     expect(all.slice(-2)).toEqual(["juniper-catalogue", "aurel-editorial"]);
     expect(all).not.toContain("juniper-slow-season");
-    expect(builtLooks().length).toBe(all.length + 1);
+    expect(builtLooks().length).toBe(all.length + STARTER_SITES.length - 2);
     expect(filterLooks(builtLooks(choice), "websites").map(t => t.id)).toEqual(["juniper-catalogue", "aurel-editorial"]);
   });
 });

@@ -674,8 +674,8 @@ ${S} .fm-footer-brand > p:first-of-type span{color:var(--accent-2);font-family:v
  * spaced capitals, prices set small under the title, thin text-link buttons. */
 export const GALLERY_CSS = lookCss({
   hWeight: "400", hLine: ".95", hSpace: "-.03em", navLine: "transparent",
-  hoverPhoto: "scale:1.02;", cardHover: "translate:0 0;",
-  titleCss: "font-weight:400;font-size:1.5rem;letter-spacing:-.02em;", priceCss: "font-size:.78rem;letter-spacing:.08em;",
+  hoverPhoto: "scale:1.02;", cardHover: "translate:0 -2px;",
+  titleCss: "font-weight:400;font-size:1.5rem;letter-spacing:-.02em;", priceCss: "font-size:.78rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.16em;font-size:.7rem;font-weight:500;", corner: "0px", footLine: HAIR_U,
   extra: `
 ${S} header[data-section="navigation"] .fm-logo{letter-spacing:.3em !important;text-transform:uppercase;font-weight:400 !important;}
@@ -691,9 +691,10 @@ export const WAREHOUSE_CSS = lookCss({
   hWeight: "400", hCase: "uppercase", hLine: ".9", hSpace: "-.01em", navRule: "2px", navLine: K("outline", "rgb(var(--fg-rgb))"),
   frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;",
   titleCase: "uppercase", titleCss: "font-size:.92rem;font-weight:400;letter-spacing:.01em;",
-  priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;",
+  priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
+${S} .fm-card .fm-photo-frame{background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
@@ -745,14 +746,15 @@ ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));l
 
 /** Commission (25 November 2026): made to order and enquiries. An editorial serif, framed photos, underlined links. */
 export const COMMISSION_CSS = lookCss({
-  hWeight: "400", hLine: "1", hSpace: "-.02em", navLine: HAIR_N,
-  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 0;", hoverPhoto: "scale:1.01;",
-  titleCss: "font-size:1.25rem;font-weight:400;font-style:italic;", priceCss: "font-size:.8rem;letter-spacing:.06em;",
+  hWeight: "400", hLine: "1.02", hSpace: "-.02em", navLine: HAIR_N,
+  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;", hoverPhoto: "scale:1.02;",
+  titleCss: "font-size:1.25rem;font-weight:400;font-style:italic;", priceCss: "font-size:.82rem;letter-spacing:.06em;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "0px", footLine: HAIR_N,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card .fm-photo-frame{padding:.5rem;background:var(--surface);}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.02em;text-transform:none;}
+${S} .fm-split-title{letter-spacing:-.025em;line-height:1;}
+${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.03em;text-transform:none;}
 `,
 });
 

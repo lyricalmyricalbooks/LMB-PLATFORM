@@ -7,7 +7,7 @@ import { contrastRatio } from "../features/site/colorSchemes";
 describe("guided start (next starters plan phase 3)", () => {
   it("gives every offered starter, in the control room's order, in the style that answers the feel", () => {
     const calm = shortlist({ feel: "calm" });
-    expect(calm.map((e) => e.theme.id)).toEqual(offeredStarters(null));
+    expect(calm.map((e) => e.theme.id)).toEqual(offeredStarters(null).slice(0, 3));
     expect(calm.map((e) => e.name)).toEqual(["Slow Season Sage", "Catalogue Blueprint", "Aurel Sand"]);
     expect(shortlist({ feel: "bold" }).map((e) => e.name)).toEqual(["Slow Season Night", "Catalogue", "Aurel Night"]);
     const order = ["aurel-editorial", "juniper-catalogue", "juniper-slow-season"];

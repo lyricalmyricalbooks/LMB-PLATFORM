@@ -33,8 +33,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 12, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 13, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 14, date: "2026-11-28", note: "Colour swatches on product cards and product pages, Quick view with option choices, a slide-out filter drawer, hover photo swap, and sticky Add to bag on computers too." },
     ],
-    looks: { terracotta: "6oln3j", sage: "opq30q", night: "5oyfo6" },
+    looks: { terracotta: "1imn3mi", sage: "7yiro5", night: "1tb3g1t" },
   },
   "juniper-catalogue": {
     releases: [
@@ -48,8 +49,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 8, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 9, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 10, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 11, date: "2026-11-28", note: "Quick view with option choices, a slide-out filter drawer, hover photo swap, discount box and picks in the bag, and sticky Add to bag on computers too." },
     ],
-    looks: { acid: "1z01t8i", blueprint: "1mk2uyp", night: "neb9s4" },
+    looks: { acid: "1edun97", blueprint: "f75iuy", night: "2lmzul" },
   },
   "aurel-editorial": {
     releases: [
@@ -65,8 +67,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 10, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 12, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 13, date: "2026-11-28", note: "Visual category mega-menu, hide-on-scroll header, colour swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { cobalt: "pdqolk", sand: "7so6rc", night: "638qfw" },
+    looks: { cobalt: "1dz5j3p", sand: "uw1q3p", night: "j7nbnt" },
   },
   "starter-gallery": {
     releases: [
@@ -84,8 +87,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 12, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 13, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 14, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 15, date: "2026-11-28", note: "Transparent sticky header, glaze swatches, 2x product photo zoom, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { linen: "i9px0u", stone: "hzykvg", night: "1vjftd" },
+    looks: { linen: "5auagr", stone: "wf24m1", night: "11hb5em" },
   },
   "starter-warehouse": {
     releases: [
@@ -104,8 +108,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 14, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 16, date: "2026-11-28", note: "Crisp pure-white default backdrop, visual category mega-menu, colour and size swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { signal: "lrkzrf", cobalt: "a06hsu", night: "kfqo3p" },
+    looks: { signal: "bgrh7i", cobalt: "12ax78j", night: "wlyesq" },
   },
   "starter-larder": {
     releases: [
@@ -124,8 +129,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 14, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 15, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 16, date: "2026-11-28", note: "Visual category mega-menu, Quick view with option choices, a slide-out filter drawer, order note and picks in the bag, and sticky Add to bag on computers too." },
     ],
-    looks: { harvest: "1r81u7q", olive: "8bk79k", night: "1o5rnlf" },
+    looks: { harvest: "1qd5fun", olive: "lgn7n5", night: "aoc3do" },
   },
   "starter-salon": {
     releases: [
@@ -141,8 +147,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 10, date: "2026-11-26", note: "Footers: a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search." },
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions." },
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
+      { version: 13, date: "2026-11-28", note: "Bespoke studio and service photos, clearer duration and booking pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { blush: "x80omb", sage: "forjjn", night: "16ft1jj" },
+    looks: { blush: "z9afs7", sage: "1j1xc2f", night: "1ej8dbn" },
   },
   "starter-workshop": {
     releases: [
@@ -158,8 +165,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 10, date: "2026-11-26", note: "Footers: a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search." },
       { version: 11, date: "2026-11-27", note: "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions." },
       { version: 12, date: "2026-11-27", note: "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box." },
+      { version: 13, date: "2026-11-28", note: "Bespoke pottery studio photos, glaze swatches, clearer class-size and duration pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { sunny: "od8w6f", mint: "1dcjmzi", night: "mgm881" },
+    looks: { sunny: "1l8tjed", mint: "qckh8s", night: "1kgf3bj" },
   },
   "starter-commission": {
     releases: [
@@ -176,8 +184,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-26", note: "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products." },
       { version: 12, date: "2026-11-27", note: "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections." },
       { version: 13, date: "2026-11-27", note: "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box." },
+      { version: 14, date: "2026-11-28", note: "Espresso is now the default dark look (with Walnut and Chalk as light styles), plus wood swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
     ],
-    looks: { walnut: "shdc21", chalk: "1vld71x", night: "6m4ffk" },
+    looks: { espresso: "11lfumz", walnut: "12txx7y", chalk: "184x409" },
   },
 };
 
