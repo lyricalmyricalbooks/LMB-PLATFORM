@@ -52,6 +52,11 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         footerText: "#ece6da", announce: "#8fa8ff", announceText: "#121722" , overlay: "#000000" }),
         navLinkActiveColor: "#8fa8ff" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "oxblood", name: "Oxblood", swatches: ["#f5efe9", "#301319", "#8c1d32"], feels: ["classic", "bold"],
+      global: { ...palette({ bg: "#f5efe9", text: "#301319", accent: "#8c1d32", second: "#e7dcd3", surface: "#e7dcd3", muted: "#5f494c",
+        border: "#cfbeba", button: "#301319", buttonText: "#f5efe9", hover: "#8c1d32", hoverText: "#ffffff", footer: "#301319",
+        footerText: "#f5efe9", announce: "#8c1d32", announceText: "#ffffff" }),
+        navLinkActiveColor: "#8c1d32", headingFont: "Newsreader", bodyFont: "Plus Jakarta Sans", headingWeight: 500 } },
   ],
   "juniper-slow-season": [
     { id: "terracotta", name: "Terracotta", swatches: ["#f9f7f0", "#151613", "#bd5238"], feels: ["classic"] },
@@ -76,6 +81,17 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         StoryOrbitSection: { colorSchemeId: "scheme-default", bgColor: "#22291f", accentColor: "#e9d870" },
         NewsletterSection: { bgColor: "#23211b" },
       } },
+    { id: "ochre", name: "Ochre", swatches: ["#f6f1e4", "#1c1812", "#9e6612"], feels: ["classic", "calm"],
+      global: { ...palette({ bg: "#f6f1e4", text: "#1c1812", accent: "#9e6612", second: "#ebe1c7", surface: "#e4d8ba", muted: "#574f40",
+        border: "#cfc3a7", button: "#1c1812", buttonText: "#f6f1e4", hover: "#9e6612", hoverText: "#ffffff", footer: "#1c1812",
+        footerText: "#f6f1e4", announce: "#9e6612", announceText: "#ffffff" }),
+        headingFont: "Fraunces", headingWeight: 600, bodyFont: "DM Sans" },
+      sections: {
+        BigIntroSection: { bgColor: "#ebe1c7" },
+        FeatureDuoSection: { leftBgColor: "#9e6612", rightBgColor: "#d6c8a5" },
+        StoryOrbitSection: { bgColor: "#242119", accentColor: "#ecc874" },
+        NewsletterSection: { bgColor: "#ebe1c7" },
+      } },
   ],
   "juniper-catalogue": [
     { id: "acid", name: "Acid", swatches: ["#e7e8e2", "#161815", "#d8ff43"], feels: ["bold"] },
@@ -90,6 +106,11 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         footerText: "#ecebe3", footerHeading: "#d8ff43", checkout: "#ecebe3" , overlay: "#000000" }),
         navLinkActiveColor: "#ecebe3" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "crimson", name: "Crimson", swatches: ["#eceae4", "#161414", "#b52122"], feels: ["bold"],
+      global: { ...palette({ bg: "#eceae4", text: "#161414", accent: "#b52122", second: "#ffd4c2", surface: "#dfdcd3", muted: "#524c4c",
+        border: "#bfbab0", button: "#161414", buttonText: "#eceae4", hover: "#b52122", hoverText: "#ffffff", footer: "#161414",
+        footerText: "#eceae4", footerHeading: "#ffd4c2", checkout: "#b52122" }),
+        navLinkActiveColor: "#b52122", headingFont: "Syne", headingWeight: 700, bodyFont: "Inter" } },
   ],
   "starter-gallery": [
     { id: "linen", name: "Linen", swatches: ["#f7f5f0", "#111111", "#8a6642"], feels: ["calm", "classic"] },
@@ -99,6 +120,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
     { id: "night", name: "Night", swatches: ["#141414", "#ecebe6", "#c9a27a"], feels: ["bold"],
       global: { ...palette({ bg: "#141414", text: "#ecebe6", accent: "#c9a27a", second: "#262624", surface: "#1f1f1e", muted: "#a5a39d", border: "#363634", button: "#ecebe6", buttonText: "#141414", hover: "#c9a27a", hoverText: "#141414", footer: "#0c0c0c", footerText: "#ecebe6", footerHeading: "#262624", checkout: "#ecebe6", overlay: "#000000" }),
         navLinkActiveColor: "#ecebe6" } },
+    { id: "slate", name: "Slate", swatches: ["#edf0f3", "#182028", "#3d5e78"], feels: ["calm", "classic"],
+      global: { ...palette({ bg: "#edf0f3", text: "#182028", accent: "#3d5e78", second: "#dde3e8", surface: "#e1e6eb", muted: "#4c5661", border: "#c4ccd4", button: "#182028", buttonText: "#edf0f3", hover: "#3d5e78", hoverText: "#ffffff", footer: "#182028", footerText: "#edf0f3", footerHeading: "#edf0f3", checkout: "#182028" }),
+        navLinkActiveColor: "#3d5e78", headingFont: "Cormorant Garamond", headingWeight: 500, bodyFont: "Inter" } },
   ],
   "starter-warehouse": [
     { id: "signal", name: "Signal", swatches: ["#ffffff", "#111111", "#d63f12"], feels: ["bold"] },
@@ -109,6 +133,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#101010", text: "#efefea", accent: "#ff6a3d", second: "#ffe14a", surface: "#1c1c1b", muted: "#a8a8a1", border: "#333331", button: "#efefea", buttonText: "#101010", hover: "#ff6a3d", hoverText: "#101010", footer: "#080808", footerText: "#efefea", footerHeading: "#ffe14a", checkout: "#efefea", overlay: "#000000" }),
         navLinkActiveColor: "#efefea", announcementBg: "#ffe14a", announcementColor: "#101010" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "olive", name: "Olive", swatches: ["#f2f1ea", "#1a2015", "#486122"], feels: ["classic"],
+      global: { ...palette({ bg: "#f2f1ea", text: "#1a2015", accent: "#486122", second: "#e2e69c", surface: "#e5e4d8", muted: "#4c5344", border: "#c4c5b5", button: "#1a2015", buttonText: "#f2f1ea", hover: "#486122", hoverText: "#ffffff", footer: "#1a2015", footerText: "#f2f1ea", footerHeading: "#e2e69c", announce: "#e2e69c", announceText: "#1a2015", checkout: "#1a2015" }),
+        navLinkActiveColor: "#486122", headingFont: "Space Grotesk", headingWeight: 700, bodyFont: "Archivo" } },
   ],
   "starter-larder": [
     { id: "harvest", name: "Harvest", swatches: ["#fbf4e4", "#1e3a2b", "#b83c1c"], feels: ["classic"] },
@@ -119,6 +146,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#1b1410", text: "#f6ecdd", accent: "#f0a35e", second: "#f0c96b", surface: "#271e18", muted: "#b9ab9a", border: "#3d3129", button: "#f6ecdd", buttonText: "#1b1410", hover: "#f0a35e", hoverText: "#1b1410", footer: "#120d0a", footerText: "#f6ecdd", footerHeading: "#f0c96b", checkout: "#f6ecdd", overlay: "#000000" }),
         navLinkActiveColor: "#f6ecdd", announcementBg: "#f0c96b", announcementColor: "#1b1410" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "berry", name: "Berry", swatches: ["#f8efe9", "#26121b", "#7a2040"], feels: ["classic", "bold"],
+      global: { ...palette({ bg: "#f8efe9", text: "#26121b", accent: "#7a2040", second: "#ead3c8", surface: "#eedfd6", muted: "#5b444d", border: "#d4bfb5", button: "#7a2040", buttonText: "#ffffff", hover: "#26121b", hoverText: "#f8efe9", footer: "#26121b", footerText: "#f8efe9", footerHeading: "#ead3c8", announce: "#26121b", announceText: "#f8efe9", checkout: "#7a2040" }),
+        navLinkActiveColor: "#7a2040", headingFont: "Playfair Display", headingWeight: 600, bodyFont: "Work Sans" } },
   ],
   "starter-salon": [
     { id: "sage", name: "Sage", swatches: ["#eef2ec", "#1d241f", "#6e3545"], feels: ["calm"] },
@@ -128,6 +158,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
     { id: "night", name: "Night", swatches: ["#17131a", "#f1eaf0", "#d8a1b4"], feels: ["bold"],
       global: { ...palette({ bg: "#17131a", text: "#f1eaf0", accent: "#d8a1b4", second: "#3a2f3d", surface: "#221c25", muted: "#b2a7b0", border: "#3a323d", button: "#f1eaf0", buttonText: "#17131a", hover: "#d8a1b4", hoverText: "#17131a", footer: "#0e0b10", footerText: "#f1eaf0", footerHeading: "#3a2f3d", checkout: "#f1eaf0", overlay: "#000000" }),
         navLinkActiveColor: "#f1eaf0" } },
+    { id: "dusk", name: "Dusk", swatches: ["#efecf2", "#1d1824", "#6b3865"], feels: ["calm", "classic"],
+      global: { ...palette({ bg: "#efecf2", text: "#1d1824", accent: "#6b3865", second: "#e0d9e6", surface: "#e4deea", muted: "#524b59", border: "#cabfd4", button: "#1d1824", buttonText: "#efecf2", hover: "#6b3865", hoverText: "#ffffff", footer: "#1d1824", footerText: "#efecf2", footerHeading: "#e0d9e6", checkout: "#6b3865", overlay: "#ffffff" }),
+        navLinkActiveColor: "#6b3865", headingFont: "Cormorant Garamond", headingWeight: 500, bodyFont: "Nunito" } },
   ],
   "starter-workshop": [
     { id: "sunny", name: "Sunny", swatches: ["#fff1c7", "#1d1b2e", "#d2471c"], feels: ["bold"] },
@@ -138,6 +171,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#14131f", text: "#f4f1ff", accent: "#ff8a5c", second: "#ffd166", surface: "#1f1d2e", muted: "#aeaac2", border: "#35324a", button: "#f4f1ff", buttonText: "#14131f", hover: "#ff8a5c", hoverText: "#14131f", footer: "#0b0a13", footerText: "#f4f1ff", footerHeading: "#ffd166", checkout: "#f4f1ff", overlay: "#000000" }),
         navLinkActiveColor: "#f4f1ff" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "cobalt", name: "Cobalt", swatches: ["#eff3fa", "#101b33", "#1e4ed8"], feels: ["bold", "classic"],
+      global: { ...palette({ bg: "#eff3fa", text: "#101b33", accent: "#1e4ed8", second: "#ffe066", surface: "#e1e8f5", muted: "#44506b", border: "#c0cde3", button: "#101b33", buttonText: "#eff3fa", hover: "#1e4ed8", hoverText: "#ffffff", footer: "#101b33", footerText: "#eff3fa", footerHeading: "#ffe066", checkout: "#1e4ed8" }),
+        navLinkActiveColor: "#1e4ed8", headingFont: "Space Grotesk", headingWeight: 700, bodyFont: "Nunito" } },
   ],
   "starter-commission": [
     { id: "espresso", name: "Espresso", swatches: ["#16130f", "#efe8dc", "#c99a6b"], feels: ["bold", "classic"] },
@@ -149,6 +185,9 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#f6f6f4", text: "#1a1a1a", accent: "#3d5a73", second: "#d8dde2", surface: "#e8e9e6", muted: "#53524f", border: "#cfd0cc", button: "#1a1a1a", buttonText: "#f6f6f4", hover: "#3d5a73", hoverText: "#ffffff", footer: "#1a1a1a", footerText: "#f6f6f4", footerHeading: "#d8dde2", checkout: "#3d5a73", overlay: "#ffffff" }),
         navLinkActiveColor: "#3d5a73", headingFont: "Playfair Display", headingWeight: 500, bodyFont: "Familjen Grotesk" },
       sections: { NewsletterSection: { colorSchemeId: "scheme-default" } } },
+    { id: "cedar", name: "Cedar", swatches: ["#1c1512", "#f2e8dc", "#c86d44"], feels: ["bold", "classic"],
+      global: { ...palette({ bg: "#1c1512", text: "#f2e8dc", accent: "#c86d44", second: "#382820", surface: "#261c18", muted: "#b5a69b", border: "#42322b", button: "#f2e8dc", buttonText: "#1c1512", hover: "#c86d44", hoverText: "#1c1512", footer: "#120d0b", footerText: "#f2e8dc", footerHeading: "#c86d44", checkout: "#c86d44", overlay: "#000000" }),
+        navLinkActiveColor: "#c86d44", headingFont: "Fraunces", headingWeight: 400, bodyFont: "Inter" } },
   ],
 };
 

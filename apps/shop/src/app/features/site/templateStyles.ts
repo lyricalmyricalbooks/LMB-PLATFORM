@@ -684,6 +684,8 @@ ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigatio
 ${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;}
+${S} .fm-eyebrow{letter-spacing:.18em;}
+${S} footer a{letter-spacing:.04em;}
 `,
 });
 
@@ -698,6 +700,7 @@ export const WAREHOUSE_CSS = lookCss({
   extra: `
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
+${S} .fm-card-meta{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 40px);}}
@@ -713,7 +716,8 @@ export const LARDER_CSS = lookCss({
   btnRadius: "999px", btnCase: "none", btnCss: "letter-spacing:.01em;font-weight:600;", corner: "14px", inputRadius: "12px", footLine: HAIR_U,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card .fm-photo-frame{background:var(--surface);}
+${S} .fm-card .fm-photo-frame{padding:.35rem;background:var(--surface);}
+${S} .fm-eyebrow{letter-spacing:.12em;}
 ${S} section[data-section="multicolumn"] img{border-radius:999px;aspect-ratio:1;object-fit:cover;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
 `,
@@ -727,7 +731,8 @@ export const SALON_CSS = lookCss({
   btnRadius: "999px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "18px", inputRadius: "8px", footLine: HAIR_U,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} header[data-section="navigation"] .fm-logo{font-style:italic;font-weight:500 !important;}
+${S} .fm-eyebrow{letter-spacing:.16em;}
+${S} header[data-section="navigation"] .fm-logo{font-style:italic;font-weight:500 !important;letter-spacing:-.01em !important;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:12px;letter-spacing:.12em;text-transform:uppercase;}
 `,
 });
@@ -744,6 +749,8 @@ export const WORKSHOP_CSS = lookCss({
   extra: `
 ${S} section[data-section="big-intro"]{padding-top:1.75rem !important;padding-bottom:1.25rem !important;}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
+${S} .fm-card-meta{font-weight:700;letter-spacing:.04em;}
+${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-weight:700;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));line-height:.95;letter-spacing:-.03em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 42px);}}
 `,
@@ -758,7 +765,9 @@ export const COMMISSION_CSS = lookCss({
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card .fm-photo-frame{padding:.5rem;background:var(--surface);}
+${S} .fm-eyebrow{letter-spacing:.16em;}
 ${S} .fm-split-title{letter-spacing:-.025em;line-height:1;}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.02em !important;font-weight:400 !important;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.03em;text-transform:none;}
 `,
 });
