@@ -90,7 +90,7 @@ describe("the booking starters show their own price list and team", () => {
       expect(bookingSamples.starterTeam.length, starter).toBeGreaterThanOrEqual(2);
       for (const s of bookingSamples.starterServices) {
         expect(s.name).not.toMatch(/example|sample/i);
-        expect(s.photo).toMatch(/^\/demo\/samples\//);
+        expect(s.photo).toMatch(new RegExp(`^/demo/starters/${starter.replace("starter-", "")}/`));
         expect(s.priceMinor).toBeGreaterThan(0);
       }
     }
