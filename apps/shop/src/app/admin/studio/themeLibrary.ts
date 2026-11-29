@@ -987,7 +987,7 @@ export const THEME_LIBRARY = withStarterPages([
       ],
       sections: {
         heroPage: [
-          { type: "BigIntroSection", settings: { eyebrow: "Pottery classes in the east end", title: "Learn something,\nmake something.", body: "Wheel and hand-building classes for complete beginners and old hands. Eight people at most, clay and firing included.", headingSize: 54, paddingTop: 28, paddingBottom: 20 } },
+          { type: "BigIntroSection", settings: { eyebrow: "Pottery classes in the east end", title: "Learn something,\nmake something.", body: "Wheel and hand-building classes for complete beginners and old hands. Eight people at most, clay and firing included.", headingSize: 54 } },
           { type: "ImageCollageSection", settings: { title: "", layout: "mosaic", gap: 16, showCaptions: false, items: [
             { imageUrl: "/starters/workshop/opening.jpg", alt: "The pottery studio with wheels and shelves", caption: "", linkUrl: "" },
             { imageUrl: "/starters/workshop/wheel.jpg", alt: "Hands throwing stoneware on a pottery wheel", caption: "", linkUrl: "" },

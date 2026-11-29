@@ -741,6 +741,7 @@ export const WORKSHOP_CSS = lookCss({
   glassRadius: "16px", footCurve: "24px", footLine: HAIR_N,
   extra: `
 ${S} .fm-card{border:2px solid rgb(var(--fg-rgb));box-shadow:3px 3px 0 rgb(var(--fg-rgb));}
+${S} section[data-section="big-intro"]{padding-top:1.75rem !important;padding-bottom:1.25rem !important;}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));line-height:.95;letter-spacing:-.03em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 42px);}}
