@@ -859,7 +859,7 @@ export const THEME_LIBRARY = withStarterPages([
           { type: "SlideshowSection", settings: { autoplay: true, autoplaySpeed: 5500, colorSchemeId: "scheme-inverse", slides: [
             { eyebrow: "New knits every Thursday", title: "Knitwear for the long cold", subtitle: "Over 200 sweaters, cardigans and tees, in stock and sent out the same day.", ctaText: "Shop the new things", ctaUrl: "/collections/all", imageUrl: "/starters/warehouse/opening.jpg", overlayOpacity: 0.65 },
             { eyebrow: "Small-run Portuguese merino", title: "Built to last twenty winters", subtitle: "Made in one run and never discounted later.", ctaText: "Browse sweaters", ctaUrl: "/collections/all", imageUrl: "/starters/warehouse/shelves.jpg", overlayOpacity: 0.65 },
-            { eyebrow: "Heavyweight organic cotton", title: "Same-day dispatch before 2 pm", subtitle: "Free shipping over $75 and prepaid 30-day returns.", ctaText: "See all goods", ctaUrl: "/collections/all", imageUrl: "/starters/warehouse/fisherman-knit.jpg", overlayOpacity: 0.65 },
+            { eyebrow: "Heavyweight organic cotton", title: "Ships the same day before 2 pm", subtitle: "Free shipping over $75 and prepaid 30-day returns.", ctaText: "See all goods", ctaUrl: "/collections/all", imageUrl: "/starters/warehouse/fisherman-knit.jpg", overlayOpacity: 0.65 },
           ] } },
           { type: "CollectionListSection", settings: { title: "Shop by category", columns: 4, align: "left", containerWidth: "full", mobileColumns: 2 } },
           { type: "MarqueeSection", settings: { text: "New in every Thursday ✳ Free returns ✳ Sent out the same day", separator: "✳", still: false, fontSize: 36, speed: 30, uppercase: true, bold: true, letterSpacing: 0, background: "#111111", color: "#ffe14a" } },

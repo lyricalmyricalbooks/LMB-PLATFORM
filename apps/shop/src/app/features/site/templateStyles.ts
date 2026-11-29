@@ -674,13 +674,14 @@ ${S} .fm-footer-brand > p:first-of-type span{color:var(--accent-2);font-family:v
  * spaced capitals, prices set small under the title, thin text-link buttons. */
 export const GALLERY_CSS = lookCss({
   hWeight: "400", hLine: ".95", hSpace: "-.03em", navLine: "transparent",
+  frameW: "1px", frameLine: K("outline", "rgba(var(--border-rgb),.7)"),
   hoverPhoto: "scale:1.02;", cardHover: "translate:0 -2px;",
   titleCss: "font-weight:400;font-size:1.5rem;letter-spacing:-.02em;", priceCss: "font-size:.78rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.16em;font-size:.7rem;font-weight:500;", corner: "0px", footLine: HAIR_U,
   extra: `
 ${S} header[data-section="navigation"] .fm-logo{letter-spacing:.3em !important;text-transform:uppercase;font-weight:400 !important;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
-${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);border:1px solid rgba(var(--border-rgb),.7);}
+${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;}
 `,
@@ -690,12 +691,12 @@ ${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase
  * price tags in the accent, flat square buttons. */
 export const WAREHOUSE_CSS = lookCss({
   hWeight: "400", hCase: "uppercase", hLine: ".9", hSpace: "-.01em", navRule: "2px", navLine: K("outline", "rgb(var(--fg-rgb))"),
-  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;",
+  frameW: "2px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
   titleCase: "uppercase", titleCss: "font-size:.92rem;font-weight:400;letter-spacing:.01em;",
   priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
-${S} .fm-card .fm-photo-frame{background:var(--surface);border:2px solid rgb(var(--fg-rgb));}
+${S} .fm-card .fm-photo-frame{background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
@@ -735,12 +736,12 @@ ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigatio
  * small drop shadow. */
 export const WORKSHOP_CSS = lookCss({
   hWeight: "700", hLine: ".95", hSpace: "-.03em", navLine: HAIR_N,
+  frameW: "2px", frameLine: K("outline", "rgb(var(--fg-rgb))"),
   cardBox: "var(--surface)", cardPad: ".6rem", cardRadius: "16px", photoRadius: "12px",
   titleCss: "font-size:1.1rem;font-weight:700;", priceCss: "font-weight:600;",
   btnRadius: "14px", btnCase: "none", btnShadow: "drop", btnX: "3px", btnCss: "font-weight:700;letter-spacing:0;", corner: "16px", inputRadius: "12px",
   glassRadius: "16px", footCurve: "24px", footLine: HAIR_N,
   extra: `
-${S} .fm-card{border:2px solid rgb(var(--fg-rgb));box-shadow:3px 3px 0 rgb(var(--fg-rgb));}
 ${S} section[data-section="big-intro"]{padding-top:1.75rem !important;padding-bottom:1.25rem !important;}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));line-height:.95;letter-spacing:-.03em;}
