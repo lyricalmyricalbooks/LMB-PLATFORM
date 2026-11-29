@@ -2811,8 +2811,13 @@ div.rp-listcard-main { cursor: default; }
 .rp-colour-dots { display: flex; }
 .rp-colour-dots i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--rp-surface), inset 0 0 0 1px var(--rp-border); }
 .rp-colour-dots i + i { margin-left: -6px; }
-.rp-starter-preview { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto 1fr; background: var(--rp-canvas); }
+.rp-starter-preview { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto auto 1fr; background: var(--rp-canvas); }
 .rp-starter-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 18px; background: var(--rp-surface); border-bottom: 1px solid var(--rp-divider); }
+.rp-starter-preview-pages { display: flex; align-items: center; gap: 6px; padding: 8px 18px; overflow-x: auto; background: var(--rp-surface-sunken); border-bottom: 1px solid var(--rp-divider); scrollbar-width: thin; }
+.rp-starter-preview-pages-label { font-size: var(--rp-text-xs); font-weight: 600; color: var(--rp-text-muted); margin-right: 4px; white-space: nowrap; }
+.rp-starter-preview-page { min-height: 30px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: var(--rp-text-sm); cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.rp-starter-preview-page:hover { border-color: var(--rp-border-strong); }
+.rp-starter-preview-page[aria-current="page"] { background: var(--rp-text); color: var(--rp-surface); border-color: var(--rp-text); font-weight: 600; }
 .rp-starter-preview-name { display: grid; gap: 2px; }
 .rp-starter-preview-name strong { font-size: var(--rp-text-lg); color: var(--rp-text); letter-spacing: -0.02em; }
 .rp-starter-preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -2832,6 +2837,7 @@ div.rp-listcard-main { cursor: default; }
   .rp-website-mine { padding: 14px; }
   .rp-website-grid { grid-template-columns: 1fr; }
   .rp-starter-preview-bar { padding: 10px 12px; }
+  .rp-starter-preview-pages { padding: 8px 12px; }
   .rp-starter-preview-stage { padding: 0; }
   .rp-starter-preview-stage iframe { border-radius: 0; }
 }
