@@ -42,7 +42,7 @@ const choice = (overrides = {}) => ALL.map((id) => ({ id, shown: true, fresh: fa
 
 test("new starters wait for the owner's yes in the shop and here alike", () => {
   const gallery = readFileSync(new URL("../apps/shop/src/app/admin/lookGallery.ts", import.meta.url), "utf8");
-  assert.deepEqual([...AWAITING_YES], JSON.parse(gallery.match(/export const AWAITING_YES = (\[[^\]]*\])/)[1]));
+  assert.deepEqual([...AWAITING_YES], JSON.parse(gallery.match(/export const AWAITING_YES(?::[^=]+)? = (\[[^\]]*\])/)[1]));
   assert.deepEqual(starterRows(null).filter((s) => s.state === "waiting").map((s) => s.id), [...AWAITING_YES]);
 });
 
@@ -117,7 +117,8 @@ test("the sweep does nothing while nothing was ever saved", async () => {
 
 test("a starter the shop added after the last save waits hidden; ids the shop no longer has are dropped", () => {
   const record = { order: ["juniper-catalogue", "old-gone", "juniper-slow-season"], hidden: [], fresh: ["old-gone"], known: ["juniper-catalogue", "juniper-slow-season", "old-gone"] };
-  assert.deepEqual(starterRows(record).map((s) => [s.id, s.state]), [["juniper-catalogue", "shown"], ["juniper-slow-season", "shown"], ["aurel-editorial", "waiting"], ...AWAITING_YES.map((id) => [id, "waiting"])]);
+  const added = ALL.filter((id) => id !== "juniper-catalogue" && id !== "juniper-slow-season").map((id) => [id, "waiting"]);
+  assert.deepEqual(starterRows(record).map((s) => [s.id, s.state]), [["juniper-catalogue", "shown"], ["juniper-slow-season", "shown"], ...added]);
   assert.deepEqual(shopDocOf(record).known, ["juniper-catalogue", "juniper-slow-season"]);
   assert.equal(cleanRecord(null), null);
   assert.deepEqual(recordFrom(choice(), "a", "t").known, ALL);

@@ -31,21 +31,21 @@ import { PLANS } from "../setup/steps.js";
 
 /** The shop's starters, in the shop's own order (lookGallery.ts STARTER_SITES), with the names it shows. */
 export const STARTERS = Object.freeze([
-  { id: "juniper-slow-season", name: "Slow Season", version: 13, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }] },
-  { id: "juniper-catalogue", name: "Catalogue", version: 10, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }] },
-  { id: "aurel-editorial", name: "Aurel", version: 12, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }] },
-  { id: "starter-gallery", name: "Gallery", version: 14, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }] },
-  { id: "starter-warehouse", name: "Warehouse", version: 15, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }] },
-  { id: "starter-larder", name: "Larder", version: 15, styles: [{ id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
-  { id: "starter-salon", name: "Salon", version: 12, styles: [{ id: "blush", name: "Blush" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }] },
-  { id: "starter-workshop", name: "Workshop", version: 12, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }] },
-  { id: "starter-commission", name: "Commission", version: 13, styles: [{ id: "walnut", name: "Walnut" }, { id: "chalk", name: "Chalk" }, { id: "night", name: "Night" }] },
+  { id: "juniper-slow-season", name: "Slow Season", version: 14, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }] },
+  { id: "juniper-catalogue", name: "Catalogue", version: 11, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }] },
+  { id: "aurel-editorial", name: "Aurel", version: 13, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }] },
+  { id: "starter-gallery", name: "Gallery", version: 15, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }] },
+  { id: "starter-warehouse", name: "Warehouse", version: 16, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }] },
+  { id: "starter-larder", name: "Larder", version: 16, styles: [{ id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
+  { id: "starter-salon", name: "Salon", version: 13, styles: [{ id: "blush", name: "Blush" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }] },
+  { id: "starter-workshop", name: "Workshop", version: 13, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }] },
+  { id: "starter-commission", name: "Commission", version: 14, styles: [{ id: "espresso", name: "Espresso" }, { id: "walnut", name: "Walnut" }, { id: "chalk", name: "Chalk" }] },
 ]);
 /**
  * Starters added in round three (25 November 2026) wait for the owner's yes: with no saved record they show as
  * "waiting" here and shops don't offer them (the shop's lookGallery.ts AWAITING_YES mirrors this list).
  */
-export const AWAITING_YES = Object.freeze(["starter-gallery", "starter-warehouse", "starter-larder", "starter-salon", "starter-workshop", "starter-commission"]);
+export const AWAITING_YES = Object.freeze([]);
 /** Every style that can be hidden (all but each starter's own), as `starter/style`. */
 const HIDEABLE_STYLES = STARTERS.flatMap((s) => s.styles.slice(1).map((x) => `${s.id}/${x.id}`));
 const styleList = (value) => [...new Set((Array.isArray(value) ? value : []).filter((id) => HIDEABLE_STYLES.includes(id)))];
