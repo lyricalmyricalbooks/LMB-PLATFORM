@@ -1,3 +1,5 @@
+import { inEditorPreview } from "../../lib/trackingGuard";
+
 // Contact-form submissions → Firestore `contactMessages` (create-only for the public,
 // see firestore.rules). The `onContactMessage` Cloud Function emails each one to the shop.
 export type ContactMessageInput = {
@@ -23,6 +25,8 @@ export function buildContactMessage(input: ContactMessageInput) {
 }
 
 export async function submitContactMessage(input: ContactMessageInput) {
+  // The Studio and Online store previews run the real storefront: never write a real message from a preview.
+  if (inEditorPreview()) return;
   const [{ addDoc, collection, serverTimestamp }, { liteDb }] = await Promise.all([
     import("firebase/firestore/lite"),
     import("../../../lib/firestoreLite"),

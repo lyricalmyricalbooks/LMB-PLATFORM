@@ -30,7 +30,56 @@ type Props = {
   onClose: () => void;
 };
 
+export type PreviewPageLink = { id: string; label: string; path?: string; overlay?: "cart" };
+
+/** Pages an owner can jump to directly in Online store › Preview for the active `Show as` mode. */
+export function previewPagesFor(kind: StarterKind, firstProductPath: string | null, hasShipping: boolean): PreviewPageLink[] {
+  const pages: PreviewPageLink[] = [{ id: "home", label: "Home", path: "/" }];
+  if (kind !== "services") {
+    pages.push({ id: "shop", label: "Shop", path: "/collections/all" });
+    if (firstProductPath) pages.push({ id: "product", label: "Product", path: firstProductPath });
+  }
+  if (kind !== "products") pages.push({ id: "book", label: "Book a time", path: "/book" });
+  pages.push({ id: "about", label: "About", path: "/page/about" });
+  if (kind !== "services" && hasShipping) pages.push({ id: "shipping", label: "Shipping", path: "/page/shipping" });
+  pages.push({ id: "contact", label: "Contact", path: "/page/contact" });
+  if (kind !== "services") pages.push({ id: "bag", label: "Bag", overlay: "cart" });
+  pages.push({ id: "missing", label: "404", path: "/no-such-page" });
+  return pages;
+}
+
 const KINDS: StarterKind[] = ["products", "services", "both"];
+
+function installPreviewNavGuard(win: Window | null | undefined, onPath: (pathname: string) => void) {
+  if (!win) return;
+  try {
+    const w = win as any;
+    const sync = () => onPath(win.location.pathname || "/");
+    if (!w.__starterPreviewNavGuard) {
+      w.__starterPreviewNavGuard = true;
+      for (const method of ["pushState", "replaceState"] as const) {
+        const orig = win.history[method].bind(win.history);
+        win.history[method] = (data: any, unused: string, url?: string | URL | null) => {
+          let nextUrl = url;
+          if (nextUrl != null) {
+            try {
+              const parsed = new URL(String(nextUrl), win.location.href);
+              if (parsed.origin === win.location.origin) {
+                parsed.searchParams.set("preview", "true");
+                nextUrl = parsed.pathname + parsed.search + parsed.hash;
+              }
+            } catch { /* ignore malformed relative urls */ }
+          }
+          const res = orig(data, unused, nextUrl);
+          sync();
+          return res;
+        };
+      }
+      win.addEventListener("popstate", sync);
+    }
+    sync();
+  } catch { /* cross-origin or detached iframe */ }
+}
 
 export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, settings, sells, choice, current, onUse, onClose }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -38,6 +87,7 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
   const [showAs, setShowAs] = useState<ShowAs>(firstShowAs);
   const [phone, setPhone] = useState(false);
   const [ready, setReady] = useState(false);
+  const [currentPath, setCurrentPath] = useState("/");
   const theme = useMemo(() => starterTheme(id, style), [id, style]);
   const name = theme ? styledName(theme) : "";
 
@@ -51,7 +101,8 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     // Every starter brings its own sample products (Salon and Workshop too, for Products or Both); the general set is
     // only a fallback for a look without any.
     const own = starterSampleBooks(theme);
-    const books = showAs.kind === "services" ? [] : own.length ? own : sampleShopBooks("other");
+    const sellsProducts = showAs.kind !== "services";
+    const books = !sellsProducts ? [] : own.length ? own : sampleShopBooks("other");
     const brand = theme.content?.sampleBrand || settings?.info?.name || "";
     const shelves = starterShelves(books);
     const brandLine = typeof theme.global?.catalogIntro === "string" ? { footerAbout: theme.global.catalogIntro } : {};
@@ -63,20 +114,46 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
       categories: shelves,
       showUnderConstruction: false,
     };
-    const bookings = showAs.kind === "products" ? { starterServices: [], starterTeam: [] } : starterBookingSamples(theme);
-    const takesBookings = bookings.starterServices.length > 0;
+    const takesBookings = showAs.kind !== "products";
+    const bookings = !takesBookings ? { starterServices: [], starterTeam: [] } : starterBookingSamples(theme);
     const shown = {
       ...settings,
-      ...(showAs.kind === "both" ? { sellsProducts: true } : {}),
-      ...(takesBookings ? { bookingsLive: true } : {}),
+      sellsProducts,
+      bookingsLive: takesBookings,
       ...(brand ? { info: { ...(settings?.info || {}), name: brand } } : {}),
     };
     return { ...buildPreviewState(shown, design, starterSamplePages(shaped), books), ...bookings, shippingProfiles: sampleShipping(books) };
   }, [theme, showAs, settings, sells]);
 
+  const firstProductPath = state?.books?.[0] ? `/books/${state.books[0].slug || state.books[0].id}` : null;
+  const hasShipping = Boolean(state?.pages?.some((p: any) => String(p?.slug || "").startsWith("shipping")));
+  const pageLinks = useMemo(() => previewPagesFor(showAs.kind, firstProductPath, hasShipping), [showAs.kind, firstProductPath, hasShipping]);
+
+  const navigateIframe = (path: string) => {
+    const win = frame.current?.contentWindow;
+    if (!win) return;
+    try {
+      const target = new URL(path, win.location.origin);
+      target.searchParams.set("preview", "true");
+      win.history.pushState(null, "", target.pathname + target.search);
+      win.dispatchEvent(new PopStateEvent("popstate"));
+      win.scrollTo(0, 0);
+      setCurrentPath(target.pathname);
+    } catch { /* ignore */ }
+  };
+
+  const openBagInIframe = () => {
+    const win = frame.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay: "cart" } }));
+    } catch { /* ignore */ }
+  };
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow || e.data?.type !== "PREVIEW_READY") return;
+      installPreviewNavGuard(frame.current?.contentWindow, setCurrentPath);
       setReady(true);
       if (state) deliverPreviewState(frame.current?.contentWindow, state, window.location.origin);
     };
@@ -84,6 +161,11 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     return () => window.removeEventListener("message", onMessage);
   }, [state]);
   useEffect(() => { if (ready && state) deliverPreviewState(frame.current?.contentWindow, state, window.location.origin); }, [ready, state]);
+  useEffect(() => {
+    if (!ready) return;
+    const valid = pageLinks.some((p) => p.path && (p.path === currentPath || (p.id === "product" && currentPath.startsWith("/books/"))));
+    if (!valid && currentPath !== "/") navigateIframe("/");
+  }, [showAs.kind, ready, pageLinks, currentPath]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -134,9 +216,26 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
           <IconButton label="Close preview" onClick={onClose}><X size={18} aria-hidden /></IconButton>
         </div>
       </div>
+      <nav aria-label="Preview pages" className="rp-starter-preview-pages">
+        <span className="rp-starter-preview-pages-label">Pages</span>
+        {pageLinks.map((p) => {
+          const active = p.path ? (p.path === currentPath || (p.id === "product" && currentPath.startsWith("/books/"))) : false;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className="rp-starter-preview-page"
+              aria-current={active ? "page" : undefined}
+              onClick={() => (p.overlay === "cart" ? openBagInIframe() : p.path && navigateIframe(p.path))}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </nav>
       <div className="rp-starter-preview-stage" data-device={phone ? "phone" : "computer"}>
         {!ready && <p className="rp-starter-preview-loading" role="status">Opening {name}…</p>}
-        <iframe ref={frame} src={src} title={`${name} preview`} style={{ opacity: ready ? 1 : 0 }} />
+        <iframe ref={frame} src={src} title={`${name} preview`} onLoad={() => installPreviewNavGuard(frame.current?.contentWindow, setCurrentPath)} style={{ opacity: ready ? 1 : 0 }} />
       </div>
     </div>
   );
