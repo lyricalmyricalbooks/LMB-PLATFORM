@@ -1028,7 +1028,7 @@ function ServiceMeta({ service, currency, c, paidWith = "" }: { service: Booking
   return (
     <p className="mt-4 fm-book-meta fm-track-mono">
       <span><Clock size={12} aria-hidden="true" /> {shownLength(service.minutes, service.lengthAtLeast)}</span>
-      <span translate="no">{paidWith || (varies ? c("bookTimePriceVaries") : service.priceMinor > 0 ? moneyText(service.priceMinor, currency) : c("bookTimeFree"))}{!paidWith && !varies && !!service.taxMinor && service.priceMinor > 0 && <> {c("bookTimePlusTax")}</>}</span>
+      <span translate="no">{paidWith || (varies ? c("bookTimePriceVaries") : service.priceMinor > 0 ? (service.priceShown === "from" ? c("bookTimeFromPrice", { price: moneyText(service.priceMinor, currency) }) : moneyText(service.priceMinor, currency)) : c("bookTimeFree"))}{!paidWith && !varies && !!service.taxMinor && service.priceMinor > 0 && <> {c("bookTimePlusTax")}</>}</span>
       {(service.atClient || service.location) && <span><MapPin size={12} aria-hidden="true" /> {service.atClient ? c("bookTimeAtYourPlace") : service.location}</span>}
       {(service.places || 1) > 1 && <span><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: service.places! })}</span>}
       {service.approval && <span>{c("bookTimeRequestTag")}</span>}
