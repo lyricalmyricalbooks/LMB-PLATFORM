@@ -37,7 +37,7 @@ import { setupSummary } from "./setupPresses.js";
 import { sellsFacts, sellsLine } from "./shopSells.js";
 import { sellsOf } from "../shared/sells/sells.js";
 import { testShopDocs } from "../setup/test-catalogue.js";
-import { testStudioDocs } from "../setup/test-studio-data.js";
+import { testStudioDocs, testStudioStart } from "../setup/test-studio-data.js";
 import { writeTestSamples } from "../setup/test-sample-data.js";
 import { SAMPLE_PLAN_DOC, testShopPlanDocument } from "../services/billing/sampleBilling.js";
 import { testShopKind, testShopServices, testShopWords } from "../setup/testShopPlace.js";
@@ -514,6 +514,8 @@ export function createControlRoom({
       const docs = [...testShopDocs(kind), ...(testShopServices(row) ? testStudioDocs() : [])];
       await log(shopId, "test-shop-reset", { by, books: docs.map((d) => d.path) });
       for (const { path, data } of docs) await shopData.set(shopId, path, data);
+      // The services test shop goes back to Products and services, services first (its other setup answers kept).
+      if (testShopServices(row)) await shopData.set(shopId, "firstWeek/start", testStudioStart(await shopData.get(shopId, "firstWeek/start")));
       const stockroom = stockroomData && (await stockroomData.ready(shopId)) ? stockroomData : null;
       const samples = await writeTestSamples({ shop: shopData, stockroom }, shopId, kind, { replace: true, now: now(), pressName: row.pressName, currency: row.currency });
       // Sample billing (services/billing/sampleBilling.js): the plan copy that opens Settings › Plan and Billing, with

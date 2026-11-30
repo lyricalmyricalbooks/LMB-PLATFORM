@@ -66,3 +66,28 @@ test("the services test shop gets the general catalogue plus services and openin
   assert.ok(paths.includes("books/test-tote-bag"), "the release check can still buy from it");
   assert.equal(testCatalogue({ ...TEST_SHOPS[1], currency: "CAD" }).shopDocs.some((doc) => doc.path.startsWith("booking")), false, "no other test shop gets bookings");
 });
+
+test("the services test shop is a believable salon: groups, photos, a team, every way to pay, and services first (make bookings real)", async () => {
+  const { testStudioDocs, testStudioStart } = await import("./test-studio-data.js");
+  const docs = testStudioDocs();
+  const services = docs.filter((d) => d.path.startsWith("bookingServices/")).map((d) => d.data);
+  assert.equal(services.length, 8);
+  assert.deepEqual([...new Set(services.map((s) => s.group))], ["Cuts", "Colour", "Care", "Classes"]);
+  for (const s of services.filter((s) => s.photo)) assert.match(s.photo, /^https:\/\/lmb-test-studio\.web\.app\/starters\/salon\/[a-z]+\.jpg$/);
+  // Each photo is one the shop serves.
+  const { existsSync } = await import("node:fs");
+  for (const s of services.filter((s) => s.photo)) assert.ok(existsSync(new URL(`../apps/shop/public/starters/salon/${s.photo.split("/").pop()}`, import.meta.url)), s.photo);
+  assert.deepEqual([...new Set(services.map((s) => s.payment))].sort(), ["atShop", "deposit", "free", "full"]);
+  assert.ok(services.some((s) => s.holdCard && s.lateFeeMinor > 0), "a card on file with a missed-visit fee");
+  assert.ok(services.some((s) => s.processMinutes > 0), "processing time");
+  assert.ok(services.some((s) => s.places > 1 && s.classTimes.length), "a weekly class");
+  const settings = docs.find((d) => d.path === "bookingSettings/main").data;
+  assert.equal(settings.staff.length, 3);
+  for (const person of settings.staff) {
+    assert.ok(person.bio, `${person.name} has a few words for the booking page`);
+    for (const id of person.serviceIds) assert.ok(services.some((s) => s.id === id), `${person.name} does ${id}`);
+  }
+  // Products and services, services first; every other answer kept.
+  assert.deepEqual(testStudioStart({ sells: "hair", name: "Test Studio", sellsProducts: false }), { sells: "hair", name: "Test Studio", sellsProducts: true, leadSide: "services" });
+  assert.deepEqual(testStudioStart(null), { sells: "hair", sellsProducts: true, leadSide: "services" });
+});
