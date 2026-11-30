@@ -5,7 +5,7 @@ plan 1.32). Plain Node 22 ES modules; Playwright drives the browser.
 
 | File | What it does |
 | --- | --- |
-| `checks.js` | The eight checks, in order: pages load, test-card purchase, payment arrives, stock drops in the shop and the stockroom, order email, admin sign-in, refund, clean-up. |
+| `checks.js` | The nine checks, in order: pages load, test-card purchase, payment arrives, stock drops in the shop and the stockroom, order email, admin sign-in, refund, clean-up, and on the services test shop (Test Studio) a free booking made as a client and cancelled again (skipped on the other shops). |
 | `runner.js` | Runs them on one shop, stops at the first failure, and records every run in the registry (`recordReleaseCheck`) and the shop's audit log. Refuses any shop not marked `testShop` and `testMode` in the registry, or not live. |
 | `browser.js` | Playwright driving the real pages: buys with Stripe's test card, opens the stockroom and the admin signed in as the test owner (the sign-in is put where Firebase keeps a signed-in user), and keeps the stockroom open so it brings the order in. |
 | `shop-clients.js` | The reads the checks make on the test shop's database and the stockroom's named database, and the refund through the shop's own `refundOrder`. |

@@ -97,6 +97,7 @@ Runs automatically after each update reaches the test shop. Any failure stops th
 | 6 | Admin sign-in with the test owner account | dashboard loads, the new order is listed |
 | 7 | Refund the order | Stripe shows the refund; stock goes back up |
 | 8 | Clean-up | test orders older than 7 days are deleted |
+| 9 | Book a free time, then cancel it (Test Studio only) | the booking is saved as confirmed for the test inbox, then shows as cancelled; a missing free service is put back first |
 
 Checks 4 and 7 rely on the shop's test-shop mark (`SHOP_TEST_SHOP="true"`, written by setup step 8 for this shop only,
 plan 1.31): here a sandbox checkout holds stock, a sandbox payment takes it and a refund puts it back, like a live
