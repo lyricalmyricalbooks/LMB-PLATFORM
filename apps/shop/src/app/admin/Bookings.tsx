@@ -1395,6 +1395,7 @@ function ShareDialog({ services, settings, live, shopName, onClose }: { services
                 <li key={place.from}>
                   <strong>{place.name}</strong>
                   <p>{place.where}</p>
+                  {place.steps && <ol className="bkg-share-steps">{place.steps.map((step) => <li key={step}>{step}</li>)}</ol>}
                   <div className="bkg-share-link"><code>{placeLink}</code><SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} aria-label={`Copy the ${place.name} link`} onClick={() => void copyText(placeLink, `${place.name} link`)}>Copy</SecondaryButton></div>
                 </li>
               );
