@@ -2355,7 +2355,7 @@ await check("ticking an add-on on the Book a time page lengthens the visit and s
   const extras = frame.locator("[data-store-region=bookingsExtras]");
   await extras.waitFor({ timeout: 10000 });
   await extras.locator("input[type=checkbox]").first().check();
-  await extras.getByText("1 h 30 min").waitFor({ timeout: 5000 });
+  await extras.getByText("1 hr 30 min").waitFor({ timeout: 5000 });
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().click({ timeout: 10000 });
   if (process.env.STUDIO_SHOTS) await frame.locator("[data-store-region=bookingsTimes]").screenshot({ path: `${process.env.STUDIO_SHOTS}/booking-extras.png` });
   await frame.locator("[data-store-region=bookingsTimes] button.fm-track-btn:not([disabled])").first().click();
@@ -2373,8 +2373,8 @@ await check("each person's own price and length show on the Book a time page and
   const people = frame.locator(".fm-book-people");
   await people.waitFor({ timeout: 10000 });
   const ana = people.locator("button", { hasText: "Ana" });
-  await ana.locator(".fm-book-person-rate", { hasText: "1 h 15 min" }).waitFor({ timeout: 5000 });
-  await people.locator("button", { hasText: "1 h" }).first().waitFor({ timeout: 5000 });
+  await ana.locator(".fm-book-person-rate", { hasText: "1 hr 15 min" }).waitFor({ timeout: 5000 });
+  await people.locator("button", { hasText: "1 hr" }).first().waitFor({ timeout: 5000 });
   await ana.click();
   if (await ana.getAttribute("aria-pressed") !== "true") throw new Error("Ana isn't picked");
   if (process.env.STUDIO_SHOTS) await people.screenshot({ path: `${process.env.STUDIO_SHOTS}/booking-person-prices.png` });
