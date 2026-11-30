@@ -7,7 +7,8 @@
 // Words are plain and the brand's own; never an email address, a review or a made-up press quote.
 
 /** One of a booking starter's own services, shown in its price list and on Book a time in a preview. */
-export type StarterService = { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number };
+export type StarterService = { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number;
+  /** How the price and length show (booking menu plan, part 2): "From $150", "2 hr+". */ priceShown?: "from"; longer?: boolean };
 /** One person on a booking starter's team. */
 export type StarterTeamMember = { name: string; bio: string };
 
@@ -99,7 +100,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     contact: { title: "Send us a message", subtitle: "We reply within a day.", buttonLabel: "Send message", map: { title: "Find the studio", address: "Dundas Street West, Toronto" } },
     services: [
       { name: "Cut and finish", minutes: 60, price: 72, description: "A consultation, wash, cut and blow-dry. Bring a photo if you have one in mind.", group: "Cuts", photo: "/starters/salon/cut.jpg" },
-      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour with a gloss, then a cut-in finish.", group: "Colour", photo: "/starters/salon/colour.jpg" },
+      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour with a gloss, then a cut-in finish. Longer or thicker hair takes more time and colour.", group: "Colour", photo: "/starters/salon/colour.jpg", priceShown: "from", longer: true },
       { name: "Gloss and tone", minutes: 45, price: 70, description: "Refreshes colour and shine between full colour visits.", group: "Colour", photo: "/starters/salon/colour.jpg" },
       { name: "Calming facial", minutes: 45, price: 85, description: "Cleanse, mask and a slow massage, with products chosen for your skin.", group: "Care", photo: "/starters/salon/facial.jpg" },
       { name: "Gel manicure", minutes: 40, price: 45, description: "Shape, cuticle care and a gel colour that lasts two weeks.", group: "Care", photo: "/starters/salon/manicure.jpg" },
@@ -191,6 +192,7 @@ export function starterBookingSamples(look: any): { starterServices: any[]; star
     starterServices: services.map((s, i) => ({
       id: `starter-service-${i + 1}`, name: s.name, description: s.description, minutes: s.minutes, priceMinor: Math.round(s.price * 100),
       payment: "full", location: "The studio", group: s.group, photo: s.photo, ...(s.places && s.places > 1 ? { places: s.places } : {}),
+      ...(s.priceShown ? { priceShown: s.priceShown } : {}), ...(s.longer ? { lengthAtLeast: true } : {}),
     })),
     starterTeam: team.map((t, i) => ({ id: `starter-team-${i + 1}`, name: t.name, bio: t.bio, serviceIds: [] })),
   };

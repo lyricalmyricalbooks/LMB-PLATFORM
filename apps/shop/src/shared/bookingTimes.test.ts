@@ -86,6 +86,13 @@ describe("cleaning what the owner typed", () => {
     expect(cleanService({ name: " Studio visit ", minutes: "45", payment: "full", priceMinor: 2500, gapAfter: 15 }, "visit")).toMatchObject({ id: "visit", name: "Studio visit", minutes: 45, priceMinor: 2500, payment: "full", gapAfter: 15, active: true });
     expect(cleanService({ name: "Free chat", minutes: 20, payment: "free", priceMinor: 999 })).toMatchObject({ priceMinor: 0, payment: "free" });
     expect(cleanService({ name: "", minutes: 30 })).toEqual({ problem: expect.stringMatching(/name/) });
+    // How the price shows (booking menu plan, part 2): Price varies never on a price the card takes in full.
+    expect(cleanService({ name: "Colour", minutes: 90, payment: "atShop", priceMinor: 9000, priceShown: "varies", lengthAtLeast: true })).toMatchObject({ priceShown: "varies", lengthAtLeast: true });
+    expect(cleanService({ name: "Colour", minutes: 90, payment: "deposit", priceMinor: 9000, depositMinor: 2000, priceShown: "varies" })).toMatchObject({ priceShown: "varies" });
+    expect(cleanService({ name: "Colour", minutes: 90, payment: "full", priceMinor: 9000, priceShown: "varies" })).not.toHaveProperty("priceShown");
+    expect(cleanService({ name: "Colour", minutes: 90, payment: "full", priceMinor: 9000, priceShown: "from" })).toMatchObject({ priceShown: "from" });
+    expect(cleanService({ name: "Chat", minutes: 20, payment: "free", priceShown: "from", lengthAtLeast: "yes" })).not.toHaveProperty("priceShown");
+    expect(cleanService({ name: "Chat", minutes: 20, payment: "free", lengthAtLeast: "yes" })).not.toHaveProperty("lengthAtLeast");
     expect(cleanService({ name: "x", minutes: 2 })).toEqual({ problem: expect.stringMatching(/5 minutes/) });
     expect(cleanService({ name: "x", minutes: 30, payment: "full", priceMinor: 10 })).toEqual({ problem: expect.stringMatching(/0.50/) });
   });

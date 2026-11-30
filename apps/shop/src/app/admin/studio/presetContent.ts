@@ -31,7 +31,7 @@ export type PresetContent = {
   /** The starter's own words for its starter pages, by Studio › Pages starter id (starterPages.ts). */
   pageWords?: Partial<Record<string, string>>;
   /** A booking starter's own price list and team, shown in previews and demos in place of the general samples. */
-  sampleServices?: { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number }[];
+  sampleServices?: { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number; priceShown?: "from"; longer?: boolean }[];
   sampleTeam?: { name: string; bio: string }[];
 };
 

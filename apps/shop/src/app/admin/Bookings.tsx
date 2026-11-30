@@ -2512,8 +2512,8 @@ function ServicesPanel({ services, rooms, onChanged, startAdding = false, onStar
                   <h3>{s.name}</h3>
                   {!s.active && <StatusBadge tone="neutral">Hidden</StatusBadge>}
                 </div>
-                <p className="bkg-service-meta">{s.gapBefore ? `${s.gapBefore} min before + ` : ""}{(s.lengths || []).length >= 2 ? (s.lengths || []).map((l) => lengthName(l)).join(" / ") : `${s.minutes} min`}{s.gapAfter ? ` + ${s.gapAfter} min rest` : ""}{processingStretch(s, 0) ? ` · ${s.processMinutes} min processing` : ""}{s.places > 1 ? ` · class of ${s.places}` : ""}{rooms.find((r) => r.id === s.roomId) ? ` · ${rooms.find((r) => r.id === s.roomId)!.name}` : ""}</p>
-                <p className="bkg-service-price">{(s.lengths || []).length >= 2 && s.priceMinor > 0 ? `From ${moneyText(Math.min(...(s.lengths || []).map((l) => l.priceMinor)), SHOP_CURRENCY)}` : s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}{s.payment === "deposit" ? <span className="bkg-service-pay">{moneyText(depositOf(s), SHOP_CURRENCY)} deposit</span> : s.payment === "atShop" ? <span className="bkg-service-pay">Paid at the visit</span> : null}{s.holdCard ? <span className="bkg-service-pay">Card on file · {moneyText(s.lateFeeMinor, SHOP_CURRENCY)} if missed</span> : null}{s.chargeTax && s.priceMinor > 0 ? <span className="bkg-service-pay">Plus tax</span> : null}{s.meet && s.places <= 1 ? <span className="bkg-service-pay">Video call</span> : null}{s.atClient ? <span className="bkg-service-pay">At the client's place</span> : null}{offersPack(s) ? <span className="bkg-service-pay">Pack of {s.packVisits} · {moneyText(s.packPriceMinor, SHOP_CURRENCY)}</span> : null}{s.rebookWeeks ? <span className="bkg-service-pay">Rebook reminder · {rebookSpan(s.rebookWeeks)}</span> : null}</p>
+                <p className="bkg-service-meta">{s.gapBefore ? `${s.gapBefore} min before + ` : ""}{(s.lengths || []).length >= 2 ? (s.lengths || []).map((l) => lengthName(l)).join(" / ") : `${s.minutes} min`}{s.lengthAtLeast ? "+" : ""}{s.gapAfter ? ` + ${s.gapAfter} min rest` : ""}{processingStretch(s, 0) ? ` · ${s.processMinutes} min processing` : ""}{s.places > 1 ? ` · class of ${s.places}` : ""}{rooms.find((r) => r.id === s.roomId) ? ` · ${rooms.find((r) => r.id === s.roomId)!.name}` : ""}</p>
+                <p className="bkg-service-price">{s.priceShown === "varies" && s.priceMinor > 0 && s.payment !== "full" ? "Price varies" : ((s.lengths || []).length >= 2 || s.priceShown === "from") && s.priceMinor > 0 ? `From ${moneyText(Math.min(s.priceMinor, ...(s.lengths || []).map((l) => l.priceMinor)), SHOP_CURRENCY)}` : s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}{s.payment === "deposit" ? <span className="bkg-service-pay">{moneyText(depositOf(s), SHOP_CURRENCY)} deposit</span> : s.payment === "atShop" ? <span className="bkg-service-pay">Paid at the visit</span> : null}{s.holdCard ? <span className="bkg-service-pay">Card on file · {moneyText(s.lateFeeMinor, SHOP_CURRENCY)} if missed</span> : null}{s.chargeTax && s.priceMinor > 0 ? <span className="bkg-service-pay">Plus tax</span> : null}{s.meet && s.places <= 1 ? <span className="bkg-service-pay">Video call</span> : null}{s.atClient ? <span className="bkg-service-pay">At the client's place</span> : null}{offersPack(s) ? <span className="bkg-service-pay">Pack of {s.packVisits} · {moneyText(s.packPriceMinor, SHOP_CURRENCY)}</span> : null}{s.rebookWeeks ? <span className="bkg-service-pay">Rebook reminder · {rebookSpan(s.rebookWeeks)}</span> : null}</p>
                 {s.description && <p className="bkg-service-desc">{s.description}</p>}
                 <div className="bkg-service-actions">
                   <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton>
@@ -2632,6 +2632,9 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
     // The postal code starts a visit at the client's place travels to, as typed ("M6G, M5V").
     areasText: (service.areas || []).join(", "),
   });
+  // How the price shows (booking menu plan, part 2): "Price varies" only when the card isn't charged the whole price.
+  const shownAs = form.priceShown === "varies" && form.pay === "full" ? undefined : form.priceShown;
+  const priceWords = Number(form.price) > 0 ? moneyText(Math.round(Number(form.price) * 100), SHOP_CURRENCY) : "";
   // Card on file: only where something is left to charge (not paid in full), and only on Stripe.
   const paidInFull = Number(form.price) > 0 && form.pay === "full";
   const square = paysOnSquare();
@@ -2693,6 +2696,8 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         packDays: sellPack ? Number(packLasts) || 0 : 0,
         packAnyClass: sellPack && !!rest.packAnyClass,
         introPriceMinor: priceMinor > 0 ? Math.round(Number(intro || 0) * 100) : 0,
+        priceShown: priceMinor > 0 && (rest.priceShown === "from" || (rest.priceShown === "varies" && pay !== "full")) ? rest.priceShown : undefined,
+        lengthAtLeast: !!rest.lengthAtLeast,
         lengths: sized ? lengths : [],
         extras: rest.places > 1 || (rest.courseDates || []).length ? [] : rows.filter((x) => x.name.trim()).map((x) => ({
           id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes || 0)), priceMinor: priceMinor > 0 ? Math.round(Number(x.price || 0) * 100) : 0,
@@ -2716,6 +2721,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
             {[0, 5, 10, 15, 30, 45, 60].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : "None"}</option>)}
           </SelectField>
         </div>
+        <Toggle label={`It can take longer (shows ${lengthName({ name: "", minutes: Number(lengthRows.length ? lengthRows[lengthRows.length - 1].minutes || form.minutes : form.minutes) || form.minutes })}+)`} checked={!!form.lengthAtLeast} onChange={(v) => set("lengthAtLeast", v)} />
         {!group && !course && (
           <SelectField label="Time before" hint="Set-up or travel time, kept free before each booking." value={String(form.gapBefore || 0)} onChange={(e) => set("gapBefore", Number(e.target.value))}>
             {GAP_BEFORE_CHOICES.concat(form.gapBefore && !GAP_BEFORE_CHOICES.includes(form.gapBefore) ? [form.gapBefore] : [])
@@ -2769,6 +2775,21 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
                 </SelectField>
               </div>
             )}
+          </fieldset>
+        )}
+        {Number(form.price) > 0 && (
+          <fieldset className="bkg-questions">
+            <legend>How the price shows</legend>
+            <div className="bkg-seg bkg-seg-3" role="radiogroup" aria-label="How the price shows">
+              <button type="button" role="radio" aria-checked={!shownAs} onClick={() => set("priceShown", undefined)}>{priceWords}</button>
+              <button type="button" role="radio" aria-checked={shownAs === "from"} onClick={() => set("priceShown", "from")}>From {priceWords}</button>
+              <button type="button" role="radio" aria-checked={shownAs === "varies"} disabled={form.pay === "full"} onClick={() => set("priceShown", "varies")}>Price varies</button>
+            </div>
+            <p className="bkg-questions-hint">{shownAs === "from"
+              ? "Clients see this as the lowest price. The final price can be higher."
+              : shownAs === "varies"
+                ? form.pay === "deposit" ? "Clients see Price varies and pay only the deposit when they book. You take the rest at the visit." : "Clients see Price varies and pay nothing online. You take payment at the visit."
+                : form.pay === "full" ? "Clients see the exact price. To show Price varies, take a deposit or payment at the visit." : "Clients see the exact price."}</p>
           </fieldset>
         )}
         {Number(form.price) > 0 && (

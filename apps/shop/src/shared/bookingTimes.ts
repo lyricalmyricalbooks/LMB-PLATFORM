@@ -83,6 +83,14 @@ export type BookingService = {
    * least MIN_CARD_MINOR and below the price; not with a pack). Left out: no first-visit price.
    */
   introPriceMinor?: number;
+  /**
+   * How the price shows on the booking page (booking menu plan, part 2): "from" (the price is the lowest, "From $45") or
+   * "varies" (set at the visit, "Price varies"; only with a deposit or paying at the visit, so the card is never charged
+   * a price the page didn't show). Left out: the price shows as it is. Display only; charges are unchanged.
+   */
+  priceShown?: "from" | "varies";
+  /** The visit can run longer than its length (booking menu plan, part 2): the page shows "1 hr 30 min+". Display only. */
+  lengthAtLeast?: boolean;
   /** The room or chair the service needs (Services plan phase 4): "" for none. Two bookings never share a room. */
   roomId: string;
   /**
@@ -877,6 +885,10 @@ export function cleanService(raw: unknown, id = ""): BookingService | { problem:
     // A class pass: a weekly class's pack that books any weekly class.
     ...(packVisits >= 2 && !courseDates.length && places >= 2 && s.packAnyClass === true ? { packAnyClass: true } : {}),
     ...(introPriceMinor ? { introPriceMinor } : {}),
+    // How the price shows: "From" on any priced service; "Price varies" only when the card isn't charged the whole price.
+    ...(payment !== "free" && s.priceShown === "from" ? { priceShown: "from" as const } : {}),
+    ...((payment === "deposit" || payment === "atShop") && s.priceShown === "varies" ? { priceShown: "varies" as const } : {}),
+    ...(s.lengthAtLeast === true ? { lengthAtLeast: true } : {}),
     roomId: text(s.roomId, 40).replace(/[^A-Za-z0-9_-]/g, ""),
     chargeTax: payment !== "free" && s.chargeTax === true,
     rebookWeeks: whole(s.rebookWeeks, 0, MAX_REBOOK_WEEKS, 0),

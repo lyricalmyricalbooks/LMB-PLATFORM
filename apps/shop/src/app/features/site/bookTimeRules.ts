@@ -19,6 +19,8 @@ export type BookingServiceView = { id: string; name: string; description: string
   /** A class that runs only with at least this many signed up (otherwise cancelled and refunded). */ minPlaces?: number;
   /** Its pack is a class pass: it books any weekly class. */ packAnyClass?: boolean;
   /** What someone new to the shop pays the first time (the server decides who is new). */ introPriceMinor?: number;
+  /** How the price shows (booking menu plan, part 2): "from" ("From $45") or "varies" (set at the visit). */ priceShown?: "from" | "varies";
+  /** The visit can run longer than its length: "1 hr 30 min+". */ lengthAtLeast?: boolean;
   /** Add-ons and options the client may tick: each adds minutes and, on a paid service, money. */ extras?: BookingExtraView[];
   /** Service options (plan 4, 2.2): the lengths it comes in, each with its own price; the first is the service's own. */ lengths?: BookingLengthView[] };
 /** One length of a service with options. */
@@ -103,12 +105,15 @@ export const ratesDiffer = (service: BookingServiceView, people: readonly Bookin
  * What a service card shows as its price (plan 4, 2.3): the lowest the client could pay, and whether that is a "from"
  * price because the lengths, or the people who do it, cost different amounts. Display only.
  */
-export function cardPrice(service: BookingServiceView, people: readonly BookingPerson[] = []): { minor: number; from: boolean } {
-  if ((service.lengths?.length || 0) >= 2) return { minor: fromPrice(service), from: true };
+export function cardPrice(service: BookingServiceView, people: readonly BookingPerson[] = []): { minor: number; from: boolean; varies: boolean } {
+  const varies = service.priceShown === "varies" && service.priceMinor > 0;
+  if ((service.lengths?.length || 0) >= 2) return { minor: fromPrice(service), from: true, varies };
   const prices = [service.priceMinor, ...people.map((p) => asPerson(service, p).priceMinor)];
   const minor = Math.min(...prices);
-  return { minor, from: prices.some((p) => p !== minor) };
+  return { minor, from: service.priceShown === "from" || prices.some((p) => p !== minor), varies };
 }
+/** A length as the page shows it, with "+" when the visit can run longer: "1 hr 30 min+". */
+export const shownLength = (minutes: number, atLeast?: boolean): string => `${lengthText(minutes)}${atLeast ? "+" : ""}`;
 export { groupServices } from "../../../shared/bookingTimes";
 /** The people a client may pick for a service: those who do it (an empty list of services means every one). */
 export const peopleFor = (info: Pick<BookingInfo, "staff" | "staffPick"> | null | undefined, serviceId: string): BookingPerson[] =>

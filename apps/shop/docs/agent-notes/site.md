@@ -1156,3 +1156,13 @@ clamped lines, price · length, notes in a small line, photo right). With the sh
 "Back to store" bar is left out. `StoreChrome`'s `bookingHeader` turns the default phone tabs into the one-row menu button
 on `/book`, and the header's Book a time button hides on `/book` itself. `lengthText`/`lengthName` write "1 hr 30 min".
 The release check clicks `.fm-book-service, .fm-book-row`.
+
+### Honest prices and lengths (30 November 2026, Booking menu plan part 2)
+
+A service may carry `priceShown` ("from" on any priced service; "varies" only with payment `deposit` or `atShop`, so the
+card is never charged a whole price the page didn't show) and `lengthAtLeast` ("1 hr 30 min+"). `cleanService` keeps
+them, `bookingInfo` passes them to the page, both display only (charges are unchanged). `cardPrice` returns `varies`;
+the page writes Text & labels `bookTimePriceVaries` and, for a deposit, `bookTimeDepositVaries`, and leaves out the
+tax line and the price total for a varies service. `shownLength` adds the "+". The admin's service editor has How the
+price shows and It can take longer; the Salon starter's Full colour shows "From" and "2 hr+" (`StarterService`).
+A varies booking's rest is still worked out from the stored price: the owner marks it paid at the visit.
