@@ -218,12 +218,22 @@ export function moneyText(minor: number, currency: string): string {
   }
 }
 
-/** "45 min", "1 h", "1 h 30 min". */
+/** "45 min", "1 hr", "1 hr 30 min": the way a salon's menu writes a length (Booking menu plan, part 1). */
 export function lengthText(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${h} hr ${m} min` : `${h} hr`;
+}
+
+/**
+ * The one place every listed service is at, shown once above the menu instead of on each row ("" when they differ,
+ * when any is at the client's place, or when none names a place).
+ */
+export function sharedLocation(services: readonly { location?: string; atClient?: boolean }[]): string {
+  const first = services[0]?.location || "";
+  if (!first || services.some((s) => s.atClient || (s.location || "") !== first)) return "";
+  return first;
 }
 
 /** The days a picker page shows, from `from`, never past the last bookable day. */

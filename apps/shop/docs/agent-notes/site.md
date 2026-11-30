@@ -1146,3 +1146,13 @@ from the page's final address after redirects. This had stopped every test shop 
 
 ### Book a time button in the header (make bookings real, part 1, 30 November 2026)
 A website that leads with booking (`servicesStorefront.ts` `leadsWithBooking`: type Services, or Both with `settings/website.shopLead` not "products"; a shop whose type was never copied leads when it sells services) shows a "Book a time" button in the bag's style (`[data-header-book]`, `bookingsLive.ts` `useBookingsLead`) instead of the faint calendar icon; beside a bag it is hidden on phones, where the phone menu's tab carries it. The server copies `leadSide` to `shopLead` (`functions/sellsSync.js`); `adminApi.updateSettings` never writes it. A services website turns off a starter's Shop link (nothing on sale). `goodsWords` keeps "Book a time" / "Book an appointment" (never "Product a time"). The demo sets `shopKind`/`shopLead` and takes bookings when shown as Services or Both.
+
+### Booking menu (30 November 2026, Booking menu plan part 1, https://claude.ai/artifact/Srxk7RuXo14fh8KykLnyFr)
+
+Studio › Book a time page › Service list (`bookingsLayout`, group `bookingsPage`): `menu` (default) or `cards` (the old
+boxes). `bookingsMenu(design)` (`features/site/bookingsMenu.ts`) reads it, page canvas first. In the menu, the service step
+has no steps bar and a modest title with the one shared place (`sharedLocation`); each service is a `.fm-book-row` (name, two
+clamped lines, price · length, notes in a small line, photo right). With the shop header showing, the page's own
+"Back to store" bar is left out. `StoreChrome`'s `bookingHeader` turns the default phone tabs into the one-row menu button
+on `/book`, and the header's Book a time button hides on `/book` itself. `lengthText`/`lengthName` write "1 hr 30 min".
+The release check clicks `.fm-book-service, .fm-book-row`.

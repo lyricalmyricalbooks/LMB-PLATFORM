@@ -361,6 +361,8 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   // A website that leads with booking shows a Book a time button in the bag's style; others keep the small icon.
   const bookingsLead = useBookingsLead();
   const showBookings = bookingsLinkShown(bookingsLive, flags);
+  // On the booking page itself the button would point at the page it's on: the logo and menu are enough there.
+  const onBookPage = /\/book\/?$/.test(useLocation().pathname);
   const eventsLive = useEventsLive();
   const classesLive = useClassesLive();
   const givingLive = useGivingLive();
@@ -422,7 +424,7 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </Link>
       )}
       {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
-      {showBookings && bookingsLead && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
+      {showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
       {cartButton}
     </>
   );
