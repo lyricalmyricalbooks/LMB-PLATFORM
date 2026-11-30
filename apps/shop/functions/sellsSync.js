@@ -14,6 +14,14 @@ function shopKindAnswer(doc) {
   return doc?.sellsProducts === true ? "both" : "services";
 }
 
+/**
+ * Which half of a Products and services shop comes first ("services" unless the owner said products, as the admin's
+ * leadSideOf). The storefront reads it as settings/website `shopLead` (servicesStorefront.ts leadsWithBooking).
+ */
+function shopLeadAnswer(doc) {
+  return doc?.leadSide === "products" ? "products" : "services";
+}
+
 /** The shop's current answer in a firstWeek/start doc, or "" when there is none. */
 function sellsAnswer(doc) {
   const answer = doc?.sells || doc?.publishes;
@@ -25,7 +33,7 @@ function sellsAnswer(doc) {
  * Firestore steps (index.js), passed in so the rule is tested without Firebase. A failed step is logged, never thrown,
  * so one side never stops the other. A shop made before the copy existed gets it the next time the doc changes.
  */
-async function syncSells({ before, after, readWebsiteSells, writeWebsiteSells, writeStockroomWords, readWebsiteKind = null, writeWebsiteKind = null, warn = console.warn }) {
+async function syncSells({ before, after, readWebsiteSells, writeWebsiteSells, writeStockroomWords, readWebsiteKind = null, writeWebsiteKind = null, readWebsiteLead = null, writeWebsiteLead = null, warn = console.warn }) {
   const answer = sellsAnswer(after);
   if (!answer) return { website: false, stockroom: false };
   // The type goes with it (a change of type can keep the same answer, so it is checked on its own).
@@ -35,6 +43,15 @@ async function syncSells({ before, after, readWebsiteSells, writeWebsiteSells, w
       if ((await readWebsiteKind()) !== kind) await writeWebsiteKind(kind);
     } catch (err) {
       warn("Couldn't copy the shop's type to its website:", err?.message || err);
+    }
+  }
+  // And which half of a Products and services shop leads, so its website can put Book a time first.
+  if (readWebsiteLead && writeWebsiteLead) {
+    try {
+      const lead = shopLeadAnswer(after);
+      if ((await readWebsiteLead()) !== lead) await writeWebsiteLead(lead);
+    } catch (err) {
+      warn("Couldn't copy which side of the shop leads to its website:", err?.message || err);
     }
   }
   const changed = answer !== sellsAnswer(before);
@@ -54,4 +71,4 @@ async function syncSells({ before, after, readWebsiteSells, writeWebsiteSells, w
   }
 }
 
-module.exports = { sellsAnswer, shopKindAnswer, syncSells };
+module.exports = { sellsAnswer, shopKindAnswer, shopLeadAnswer, syncSells };

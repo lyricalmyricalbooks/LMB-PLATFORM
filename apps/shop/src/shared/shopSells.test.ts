@@ -55,3 +55,15 @@ describe("hasPublisherTools", () => {
     for (const a of ["clothing", "jewelry", "prints", "other"]) expect(hasPublisherTools(a)).toBe(false);
   });
 });
+
+describe("the Bookings button keeps its word in a shop that sells things (make bookings real)", () => {
+  it("never turns Book a time into Product a time", async () => {
+    const { goodsWords, servicesWords } = await import("./shopSells");
+    expect(goodsWords("Book a time")).toBe("Book a time");
+    expect(goodsWords("BOOK A TIME")).toBe("BOOK A TIME");
+    expect(goodsWords("Book an appointment")).toBe("Book an appointment");
+    // The thing a shop sells still changes.
+    expect(goodsWords("Add book")).toBe("Add product");
+    expect(servicesWords("Book a time with our customers")).toBe("Book a time with our clients");
+  });
+});

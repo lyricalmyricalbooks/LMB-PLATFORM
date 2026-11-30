@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sync from "./sellsSync";
-const { sellsAnswer, shopKindAnswer, syncSells } = sync;
+const { sellsAnswer, shopKindAnswer, shopLeadAnswer, syncSells } = sync;
 
 function fakes(websiteSells = undefined) {
   const writes = { website: [], stockroom: [] };
@@ -58,5 +58,21 @@ describe("what the shop sells reaches the storefront and the stockroom (plan 12.
     expect(f.writes).toEqual({ website: [], stockroom: [] });
     await syncSells({ before: { sells: "hair", sellsProducts: true }, after: { sells: "hair", sellsProducts: true }, ...f, readWebsiteKind: async () => saved, writeWebsiteKind: async (k) => { kinds.push(k); } });
     expect(kinds).toEqual(["both"]);
+  });
+
+  it("which side leads reaches the website, services unless the owner said products (make bookings real)", async () => {
+    expect(shopLeadAnswer({ sells: "hair", sellsProducts: true })).toBe("services");
+    expect(shopLeadAnswer({ sells: "hair", sellsProducts: true, leadSide: "products" })).toBe("products");
+    expect(shopLeadAnswer(null)).toBe("services");
+    const leads = [];
+    let saved;
+    const f = fakes("hair");
+    const io = { readWebsiteLead: async () => saved, writeWebsiteLead: async (l) => { leads.push(l); saved = l; } };
+    await syncSells({ before: { sells: "hair" }, after: { sells: "hair", sellsProducts: true, leadSide: "products" }, ...f, ...io });
+    await syncSells({ before: { sells: "hair" }, after: { sells: "hair", sellsProducts: true, leadSide: "products" }, ...f, ...io });
+    expect(leads).toEqual(["products"]);
+    const warned = [];
+    await syncSells({ before: { sells: "hair" }, after: { sells: "hair" }, ...f, readWebsiteLead: async () => { throw new Error("offline"); }, writeWebsiteLead: async () => {}, warn: (...a) => warned.push(a.join(" ")) });
+    expect(warned.join()).toContain("leads");
   });
 });

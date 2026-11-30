@@ -15,7 +15,7 @@ import { isLiveBook } from "./liveBook";
 import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS } from "./headerLayout";
-import { bookingsLinkShown, useBookingsLive } from "./bookingsLive";
+import { bookingsLinkShown, useBookingsLead, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
@@ -345,7 +345,7 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
  * `flags` holds the hide switches (page mode reads them from the layered storefront design, shop mode
  * from the site design); `copyDesign` holds Text & labels and the customer-accounts switch.
  */
-function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount, showAdmin, cartButton }: {
+function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
   flags: any;
   copyDesign: any;
   color: string;
@@ -354,8 +354,13 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   wishlistCount: number;
   showAdmin: boolean;
   cartButton: ReactNode;
+  /** The "Book a time" button a website that leads with booking shows beside (or instead of) the bag. */
+  bookButton: ReactNode;
 }) {
   const bookingsLive = useBookingsLive();
+  // A website that leads with booking shows a Book a time button in the bag's style; others keep the small icon.
+  const bookingsLead = useBookingsLead();
+  const showBookings = bookingsLinkShown(bookingsLive, flags);
   const eventsLive = useEventsLive();
   const classesLive = useClassesLive();
   const givingLive = useGivingLive();
@@ -368,7 +373,7 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
           <Search size={14} />
         </button>
       )}
-      {bookingsLinkShown(bookingsLive, flags) && (
+      {showBookings && !bookingsLead && (
         <Link to="/book" aria-label={getCopy(copyDesign, "bookTimeNavLink")} title={getCopy(copyDesign, "bookTimeNavLink")} data-header-bookings style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <CalendarDays size={14} aria-hidden="true" />
         </Link>
@@ -416,6 +421,8 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
           <span data-studio-copy="navAdmin">{getCopy(copyDesign, "navAdmin")}</span>
         </Link>
       )}
+      {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
+      {showBookings && bookingsLead && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
       {cartButton}
     </>
   );
@@ -569,6 +576,16 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
               onSearch={onSearch}
               wishlistCount={0}
               showAdmin={showAdmin}
+              bookButton={
+                <Link
+                  to="/book"
+                  data-header-book
+                  className="fm-hdr-book store-btn-primary flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
+                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
+                >
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{getCopy(design, "bookTimeNavLink")}</span>
+                </Link>
+              }
               cartButton={!storefront.hideCartButton && (
                 <button
                   onClick={() => setIsCartOpen(true)}
@@ -828,6 +845,22 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 onSearch={onSearch}
                 wishlistCount={wishlistCount}
                 showAdmin={showSys}
+                bookButton={
+                  <Link
+                    to="/book"
+                    data-header-book
+                    className={`fm-hdr-book flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
+                    style={{
+                      backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+                      color: buttonStyle === "solid" ? buttonText : buttonBg,
+                      border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+                      borderRadius: buttonRadius,
+                      ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(-2deg)" } : {}),
+                    }}
+                  >
+                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{getCopy(design, "bookTimeNavLink")}</span>
+                  </Link>
+                }
                 cartButton={showBag && (
                   <button
                     onClick={() => setIsCartOpen(true)}
