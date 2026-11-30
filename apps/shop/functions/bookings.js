@@ -2182,7 +2182,7 @@ function bookingActions({
           // With "anyone available" the page lists them (the Your team section) but offers no choice; with names hidden, nobody.
           staff: booksByPerson(settings) && settings.teamShown !== "hidden" ? settings.staff.filter((p) => p.active).map(({ id, name, serviceIds, rates, photo, bio }) => ({ id, name, serviceIds, ...(rates?.length ? { rates } : {}), ...(photo ? { photo } : {}), ...(bio ? { bio } : {}) })) : [],
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
-          services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, extras, lengths, group, photo, approval, atClient, areas, meet }, i) => ({
+          services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet }, i) => ({
             id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places,
             // The owner accepts each booking first (plan 4, 2.5): the page says it is a request.
             ...(approval ? { approval: true } : {}),
@@ -2205,6 +2205,9 @@ function bookingActions({
             ...(minPlaces ? { minPlaces } : {}),
             ...(packAnyClass ? { packAnyClass } : {}),
             ...(introPriceMinor ? { introPriceMinor } : {}),
+            // How the price and length show (booking menu plan, part 2): "From $45", "Price varies", "1 hr 30 min+".
+            ...(priceShown ? { priceShown } : {}),
+            ...(lengthAtLeast ? { lengthAtLeast: true } : {}),
             // Sales tax added when booked: the tax on the full price (the page shows "plus tax"; a code lowers it).
             ...(taxes[i] ? { taxMinor: taxes[i].taxMinor, ...(taxPpm ? { taxPpm } : {}) } : {}),
             ...(holdCard && canHoldCard() ? { holdCard: true, lateFeeMinor } : {}),

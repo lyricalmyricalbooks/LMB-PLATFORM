@@ -689,6 +689,10 @@ function cleanService(raw, id = "") {
         // A class pass: a weekly class's pack that books any weekly class.
         ...(packVisits >= 2 && !courseDates.length && places >= 2 && s.packAnyClass === true ? { packAnyClass: true } : {}),
         ...(introPriceMinor ? { introPriceMinor } : {}),
+        // How the price shows: "From" on any priced service; "Price varies" only when the card isn't charged the whole price.
+        ...(payment !== "free" && s.priceShown === "from" ? { priceShown: "from" } : {}),
+        ...((payment === "deposit" || payment === "atShop") && s.priceShown === "varies" ? { priceShown: "varies" } : {}),
+        ...(s.lengthAtLeast === true ? { lengthAtLeast: true } : {}),
         roomId: text(s.roomId, 40).replace(/[^A-Za-z0-9_-]/g, ""),
         chargeTax: payment !== "free" && s.chargeTax === true,
         rebookWeeks: whole(s.rebookWeeks, 0, exports.MAX_REBOOK_WEEKS, 0),

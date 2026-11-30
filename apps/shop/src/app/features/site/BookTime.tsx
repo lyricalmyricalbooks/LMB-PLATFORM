@@ -25,7 +25,7 @@ import {
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
   dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, whenText, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,
-  peopleFor, sharedLocation, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
+  peopleFor, sharedLocation, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, shownLength, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
 } from "./bookTimeRules";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
@@ -336,7 +336,8 @@ function NewBooking({ c }: { c: Copy }) {
           <section key={group || "-"} className="fm-book-group" aria-labelledby={all.length > 1 || group ? `fm-book-group-${gi}` : undefined}>
           {(all.length > 1 || group) && <h2 {...regionProps("bookingsGroup")} id={`fm-book-group-${gi}`} className="fm-book-group-name fm-track-mono">{group || c("bookTimeGroupOther")}</h2>}
           {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); const pick = () => { setListed(s); setStart(""); setAnswers({}); setProblems({}); setError(""); setStep("time"); };
-            const price = shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree");
+            const price = shown.varies ? c("bookTimePriceVaries") : shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree");
+            const taxed = !!s.taxMinor && shown.minor > 0 && !shown.varies;
             const notes = serviceNotes(s, currency, c);
             if (menu) return (
             <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-row" data-photo={s.photo ? "true" : undefined} onClick={pick}>
@@ -344,7 +345,7 @@ function NewBooking({ c }: { c: Copy }) {
                 <h3>{s.name}</h3>
                 {s.description && <p>{s.description}</p>}
                 <span className="fm-book-row-meta" translate="no">
-                  {[`${price}${s.taxMinor && shown.minor > 0 ? ` ${c("bookTimePlusTax")}` : ""}`, lengthsText(s), (s.places || 1) > 1 ? c("bookTimeClassSize", { count: s.places! }) : "", here ? "" : s.atClient ? c("bookTimeAtYourPlace") : s.location || ""].filter(Boolean).join(" · ")}
+                  {[`${price}${taxed ? ` ${c("bookTimePlusTax")}` : ""}`, lengthsText(s), (s.places || 1) > 1 ? c("bookTimeClassSize", { count: s.places! }) : "", here ? "" : s.atClient ? c("bookTimeAtYourPlace") : s.location || ""].filter(Boolean).join(" · ")}
                 </span>
                 {notes.length > 0 && <span className="fm-book-row-note" translate="no">{notes.join(" · ")}</span>}
               </span>
@@ -355,7 +356,7 @@ function NewBooking({ c }: { c: Copy }) {
             <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-service" data-photo={s.photo ? "true" : undefined} onClick={pick}>
               {s.photo && <img className="fm-book-service-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               <h3>{s.name}</h3>
-              <span className="fm-book-price" translate="no">{price}{!!s.taxMinor && <small> {c("bookTimePlusTax")}</small>}</span>
+              <span className="fm-book-price" translate="no">{price}{taxed && <small> {c("bookTimePlusTax")}</small>}</span>
               {s.description && <p>{s.description}</p>}
               <span className="fm-book-meta fm-track-mono">
                 <span><Clock size={12} aria-hidden="true" /> {lengthsText(s)}</span>
@@ -583,15 +584,15 @@ function NewBooking({ c }: { c: Copy }) {
             {run && <Row label={c("bookTimeRunRow")} value={`${c("bookTimeRunVisitCount", { count: run.visits })} · ${runGap(run.everyWeeks, c)}`} />}
             {service.location && <Row label={c("bookTimeWhere")} value={service.location} />}
             {applied && <Row label={c("bookTimeDiscount")} value={`${applied.code} −${moneyText(applied.discountMinor, currency)}`} />}
-            {!pack && taxMinor > 0 && <Row label={c("bookTimeTax")} value={moneyText(taxMinor, currency)} />}
+            {!pack && taxMinor > 0 && service.priceShown !== "varies" && <Row label={c("bookTimeTax")} value={moneyText(taxMinor, currency)} />}
             {gift && <Row label={c("bookTimeGiftCard")} value={`••••${gift.last4} −${moneyText(gift.giftMinor, currency)}`} />}
             {pack && <Row label={c("bookTimePackLabelRow")} value={c("bookTimePackApplied", { last4: pack.last4, left: pack.left })} />}
             <div className="fm-track-total">
               <span className="fm-track-mono">{c("bookTimePaid")}</span>
-              <strong translate="no">{pack ? c("bookTimePackPaid") : priced.priceMinor > 0 ? moneyText(priced.priceMinor, currency) : c("bookTimeFree")}</strong>
+              <strong translate="no">{pack ? c("bookTimePackPaid") : priced.priceMinor > 0 && service.priceShown === "varies" ? c("bookTimePriceVaries") : priced.priceMinor > 0 ? moneyText(priced.priceMinor, currency) : c("bookTimeFree")}</strong>
             </div>
             {maybeIntro && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{c("bookTimeIntroNote", { price: moneyText((service.introPriceMinor || 0) + extrasMoney, currency) })}</p>}
-            {!pack && takesDeposit(priced) && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{c("bookTimeDepositNote", { deposit: moneyText(upFrontMinor(priced), currency), rest: moneyText(priced.priceMinor - upFrontMinor(priced), currency) })}</p>}
+            {!pack && takesDeposit(priced) && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{depositNote(priced, currency, c, false)}</p>}
             {!pack && priced.priceMinor > 0 && !paysUpFront(priced) && <p className="mt-2 text-sm leading-6 fm-muted">{c("bookTimePayAtShop")}</p>}
             {run && <p className="mt-2 text-sm leading-6 fm-muted">{c("bookTimeRunNote")}</p>}
             <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 mt-5 cursor-pointer" onClick={() => setStep("time")}>
@@ -999,7 +1000,7 @@ function Loading({ c }: { c: Copy }) {
 function lengthsText(s: BookingServiceView): string {
   const all = (s.lengths?.length || 0) >= 2 ? s.lengths!.map((l) => l.minutes) : [s.minutes];
   const lo = Math.min(...all), hi = Math.max(...all);
-  return lo === hi ? lengthText(lo) : `${lengthText(lo)} – ${lengthText(hi)}`;
+  return lo === hi ? shownLength(lo, s.lengthAtLeast) : `${lengthText(lo)} – ${shownLength(hi, s.lengthAtLeast)}`;
 }
 
 /** What a client should know before picking a service: first-visit price, class minimum, course, how and when it's paid, packs. */
@@ -1009,17 +1010,25 @@ function serviceNotes(s: BookingServiceView, currency: string, c: Copy): string[
     s.minPlaces ? c("bookTimeClassMinimum", { count: s.minPlaces }) : "",
     s.courseStarts?.length ? (s.joining ? c("bookTimeCourseLate", { count: s.courseStarts.length, of: s.joining.of }) : c("bookTimeCourseCount", { count: s.courseStarts.length })) : "",
     s.priceMinor > 0 && !paysUpFront(s) ? c("bookTimePayAtShop") : "",
-    takesDeposit(s) ? c("bookTimeDepositNote", { deposit: moneyText(upFrontMinor(withTax(s)), currency), rest: moneyText(withTax(s).priceMinor - upFrontMinor(withTax(s)), currency) }) : "",
+    takesDeposit(s) ? depositNote(s, currency, c) : "",
     s.holdCard ? c("bookTimeCardNote", { fee: moneyText(s.lateFeeMinor || 0, currency) }) : "",
     s.packVisits ? `${c("bookTimePackOffer", { visits: s.packVisits, price: `${moneyText(s.packPriceMinor || 0, currency)}${s.taxMinor ? ` ${c("bookTimePlusTax")}` : ""}` })}${s.packAnyClass ? ` · ${c("bookTimePackAnyClass")}` : ""}` : "",
   ].filter(Boolean);
 }
 
+/** The deposit line: what is taken now and what is left, or "the rest" when the price is set at the visit. */
+function depositNote(s: BookingServiceView, currency: string, c: Copy, addTax = true): string {
+  const p = addTax ? withTax(s) : s;
+  const deposit = moneyText(upFrontMinor(p), currency);
+  return s.priceShown === "varies" ? c("bookTimeDepositVaries", { deposit }) : c("bookTimeDepositNote", { deposit, rest: moneyText(p.priceMinor - upFrontMinor(p), currency) });
+}
+
 function ServiceMeta({ service, currency, c, paidWith = "" }: { service: BookingServiceView; currency: string; c: Copy; paidWith?: string }) {
+  const varies = service.priceShown === "varies" && service.priceMinor > 0;
   return (
     <p className="mt-4 fm-book-meta fm-track-mono">
-      <span><Clock size={12} aria-hidden="true" /> {lengthText(service.minutes)}</span>
-      <span translate="no">{paidWith || (service.priceMinor > 0 ? moneyText(service.priceMinor, currency) : c("bookTimeFree"))}{!paidWith && !!service.taxMinor && service.priceMinor > 0 && <> {c("bookTimePlusTax")}</>}</span>
+      <span><Clock size={12} aria-hidden="true" /> {shownLength(service.minutes, service.lengthAtLeast)}</span>
+      <span translate="no">{paidWith || (varies ? c("bookTimePriceVaries") : service.priceMinor > 0 ? (service.priceShown === "from" ? c("bookTimeFromPrice", { price: moneyText(service.priceMinor, currency) }) : moneyText(service.priceMinor, currency)) : c("bookTimeFree"))}{!paidWith && !varies && !!service.taxMinor && service.priceMinor > 0 && <> {c("bookTimePlusTax")}</>}</span>
       {(service.atClient || service.location) && <span><MapPin size={12} aria-hidden="true" /> {service.atClient ? c("bookTimeAtYourPlace") : service.location}</span>}
       {(service.places || 1) > 1 && <span><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: service.places! })}</span>}
       {service.approval && <span>{c("bookTimeRequestTag")}</span>}

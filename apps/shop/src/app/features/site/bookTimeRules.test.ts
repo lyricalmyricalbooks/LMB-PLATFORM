@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOpenDay, groupTimes, lengthText, manageFromSearch, wantedFromSearch, sectionServices, monthLabel, pageDays, pageStep, paysUpFront, withCode, takesDeposit, peopleFor, asPerson, ratesDiffer, withPicked, showNoteBox, cardPrice } from "./bookTimeRules";
+import { firstOpenDay, groupTimes, lengthText, manageFromSearch, wantedFromSearch, sectionServices, monthLabel, pageDays, pageStep, paysUpFront, withCode, takesDeposit, peopleFor, asPerson, ratesDiffer, withPicked, showNoteBox, cardPrice, shownLength } from "./bookTimeRules";
 
 const ZONE = "America/Toronto";
 
@@ -141,14 +141,23 @@ describe("showNoteBox", () => {
 describe("prices on service cards (plan 4, 2.3)", () => {
   const base = { id: "cut", name: "Cut", description: "", minutes: 45, priceMinor: 4000, payment: "atShop" as const, location: "" };
   it("says From the cheapest length", () => {
-    expect(cardPrice({ ...base, lengths: [{ id: "a", name: "", minutes: 30, priceMinor: 3000 }, { id: "b", name: "", minutes: 60, priceMinor: 5000 }] })).toEqual({ minor: 3000, from: true });
+    expect(cardPrice({ ...base, lengths: [{ id: "a", name: "", minutes: 30, priceMinor: 3000 }, { id: "b", name: "", minutes: 60, priceMinor: 5000 }] })).toEqual({ minor: 3000, from: true, varies: false });
   });
   it("says From when the people who do it charge different amounts, and the plain price when they don't", () => {
     const junior = { id: "j", name: "Jo", serviceIds: [], rates: [{ serviceId: "cut", priceMinor: 3500 }] };
     const senior = { id: "s", name: "Sam", serviceIds: [], rates: [{ serviceId: "cut", priceMinor: 5500 }] };
-    expect(cardPrice(base, [junior, senior])).toEqual({ minor: 3500, from: true });
-    expect(cardPrice(base, [{ id: "x", name: "Al", serviceIds: [] }])).toEqual({ minor: 4000, from: false });
-    expect(cardPrice(base)).toEqual({ minor: 4000, from: false });
+    expect(cardPrice(base, [junior, senior])).toEqual({ minor: 3500, from: true, varies: false });
+    expect(cardPrice(base, [{ id: "x", name: "Al", serviceIds: [] }])).toEqual({ minor: 4000, from: false, varies: false });
+    expect(cardPrice(base)).toEqual({ minor: 4000, from: false, varies: false });
+  });
+  it("says From or Price varies when the owner chose it (booking menu plan, part 2)", () => {
+    expect(cardPrice({ ...base, priceShown: "from" })).toEqual({ minor: 4000, from: true, varies: false });
+    expect(cardPrice({ ...base, priceShown: "varies" })).toEqual({ minor: 4000, from: false, varies: true });
+    expect(cardPrice({ ...base, priceMinor: 0, payment: "free", priceShown: "varies" }).varies).toBe(false);
+  });
+  it("adds a + to a length that can run longer", () => {
+    expect(shownLength(90, true)).toBe("1 hr 30 min+");
+    expect(shownLength(45)).toBe("45 min");
   });
 });
 
