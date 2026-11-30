@@ -139,8 +139,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-11-28", note: "Visual category mega-menu, Quick view with option choices, a slide-out filter drawer, order note and picks in the bag, and sticky Add to bag on computers too." },
       { version: 17, date: "2026-11-28", note: "Forest green and gold split opening with image on the left, circular aisle photos, and butter-cream backdrop." },
       { version: 18, date: "2026-11-29", note: "Added the Berry fourth colourway and soft linen-framed padding on product cards." },
+      { version: 19, date: "2026-11-30", note: "A new design, Berry Market: an opening on your colour with four photos, a delivery strip, three steps to build a box, questions beside a photo and a rounded footer card with the sign-up. Berry comes first." },
     ],
-    looks: { harvest: "1002iyu", olive: "lgn7n5", night: "aoc3do", berry: "1fktn7t" },
+    looks: { berry: "1wr9mcs", harvest: "2m01j7", olive: "12t9luv", night: "vpc5uz" },
   },
   "starter-salon": {
     releases: [

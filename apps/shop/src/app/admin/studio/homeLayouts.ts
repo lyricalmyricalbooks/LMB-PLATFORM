@@ -190,10 +190,11 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-larder",
     name: "Larder",
-    description: "Food and drink: a centred headline on a big photo, a ticker, the pantry, your story and questions.",
+    description: "Food and drink: an opening on your colour with four photos, a delivery strip, three steps, the shelf and questions beside a photo.",
     sections: [
-      { type: "ImageBannerSection", settings: { eyebrow: "A short line about your shop", title: "Your headline, made well.", body: "Say what you make.", height: "large", contentPosition: "center-center", textAlign: "center", ctaText: "Shop the pantry", ctaUrl: "/collections/all", secondaryCtaText: "" } },
-      { type: "MarqueeSection", settings: { text: "Your first message  \u2022  A second short line" } },
+      { type: "SplitOpeningSection", settings: { panel: "button", linkStyle: "buttons", layout: "image-left", eyebrow: "A short line about your shop", title: "Your headline, made well.", body: "Say what you make and when it arrives.", ctaText: "Shop the pantry", ctaUrl: "/collections/all", secondaryCtaText: "", cornerRadius: "xl", outerGap: 24 } },
+      { type: "MarqueeSection", settings: { still: true, uppercase: false, bold: false, fontSize: 14, separator: "\u2022", text: "Your first message  \u2022  A second short line  \u2022  A third" } },
+      { type: "MulticolumnSection", settings: { title: "How it works", cardStyle: "cards", numbered: true, columns: 3, align: "left" } },
       { type: "ProductShowcaseGridSection", settings: { title: "From the pantry" } },
       { type: "FAQSection", settings: { title: "Good to know" } },
     ],

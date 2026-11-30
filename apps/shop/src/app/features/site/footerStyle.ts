@@ -26,8 +26,10 @@ export function footerLinksAlign(d: any): FooterLinksAlign {
  *   - "line":     one quiet line: the name and every link in a single row, no headings or about words.
  *   - "centred":  everything stacked down the middle.
  *   - "contact":  a large band first with the shop's email and where to find it, then the links.
+ *   - "card":     a rounded card set in from the page edges, with the newsletter sign-up where the name and about words
+ *                 sit (Larder's Berry Market design, 30 November 2026). The separate newsletter box above it goes away.
  */
-export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact"] as const;
+export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card"] as const;
 export type FooterDesign = (typeof FOOTER_DESIGNS)[number];
 export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "", label: "Columns: name and about on the left, link groups beside (default)" },
@@ -35,6 +37,7 @@ export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "line", label: "One line: name and links in a single quiet row" },
   { value: "centred", label: "Centred: everything stacked down the middle" },
   { value: "contact", label: "Contact first: your email and address large, then the links" },
+  { value: "card", label: "Card: a rounded card with the newsletter sign-up beside the links" },
 ];
 export function footerDesign(d: any): FooterDesign {
   return (FOOTER_DESIGNS as readonly string[]).includes(d?.footerDesign) ? d.footerDesign : "";
@@ -73,6 +76,18 @@ export function footerDesignCss(d: any = {}): string {
         + `${s} .fm-footer-contact-big{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(28px, 4.4vw, 64px);line-height:1.02;letter-spacing:-.02em;overflow-wrap:normal;color:inherit;}`
         + `${s} .fm-footer-contact-big a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em;}`
         + `${s} .fm-footer-contact .fm-footer-heading{display:block;margin-bottom:14px;}`;
+    case "card":
+      return `${s}{margin:0 12px 12px;border-radius:24px !important;border-top:0 !important;overflow:hidden;}`
+        + `@media (min-width:768px){${s}{margin:0 40px 40px;border-radius:32px !important;}}`
+        + `${s} .fm-footer-main{padding-top:56px;}`
+        + `${s} .fm-footer-brand{max-width:520px;border:0 !important;padding-right:0 !important;justify-self:start !important;margin-inline:0 !important;align-items:flex-start !important;text-align:left !important;}`
+        + `${s} .fm-footer-signup h3{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(26px, 2.6vw, 38px);font-weight:400 !important;line-height:1.15;letter-spacing:-.01em;color:inherit;}`
+        + `${s} .fm-footer-signup{border-top:0 !important;padding:0 !important;margin:0 !important;}`
+        + `${s} .fm-footer-signup p[data-empty]{display:none;}`
+        + `${s} .fm-footer-signup p{color:inherit !important;opacity:.82;letter-spacing:0 !important;font-size:14px;}`
+        + `${s} .fm-footer-signup input{background:var(--bg-color, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;border-color:transparent !important;font-size:13px;}`
+        + `${s} .fm-footer-signup input::placeholder{color:rgba(var(--fg-rgb, 34, 34, 34), .55);opacity:1;}`
+        + `${s} .fm-footer-signup .fm-newsletter-btn{background:var(--accent-2, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;}`;
     default:
       return "";
   }
