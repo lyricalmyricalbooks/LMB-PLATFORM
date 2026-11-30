@@ -18,6 +18,7 @@ import { pageInFooter } from "./footerNavigation";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
+import { NewsletterBox } from "./NewsletterBox";
 
 // ──────────────────────────────
 // The one storefront footer (Studio 2.0 · 2.1): home, catalog, collections, product, custom pages,
@@ -97,6 +98,8 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
               style={{ width: footerLogoWidth, maxWidth: "100%" }}
             />
           )}
+          {/* Footer design › Card: the newsletter sign-up takes the place of the name and about words. */}
+          {design === "card" && !d.hideNewsletter ? <NewsletterBox design={d} inFooter /> : <>
           {footerLogoSrc && footerLogoMode === "image" ? null : d?.wordmarkStyle === "two-part" ? (
             <p className="fm-footer-name text-white text-xl" style={{ fontFamily: wordmarkFontFamily, fontWeight: d?.wordmarkWeight ?? 600, letterSpacing: "-0.01em" }}>
               <span data-studio-style-text="wordmarkPrimary">{d.wordmarkPrimary ?? nameWords.first}</span> <span data-studio-style-text="wordmarkSecondary" style={wordmarkSecondaryStyle(d)}>{d.wordmarkSecondary ?? nameWords.rest}</span>
@@ -108,6 +111,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           <p className="leading-relaxed max-w-xs" data-empty={footerAbout.trim() ? undefined : ""}>
             <span data-studio-copy="footerAbout">{footerAbout}</span>
           </p>
+          </>}
           {grouped && d.showFooterLocation !== false && <p data-studio-target="copy:Footer|style:footer" data-studio-label="Footer location" data-empty={footerLocation.trim() ? undefined : ""}><span data-studio-copy="footerLocation">{footerLocation}</span></p>}
           {socialInBrand && socialIcons.length > 0 && <div className="fm-footer-social flex flex-wrap items-center gap-2.5" data-studio-target="style:footer" data-studio-label="Social media icons">{socialIcons}</div>}
         </div>

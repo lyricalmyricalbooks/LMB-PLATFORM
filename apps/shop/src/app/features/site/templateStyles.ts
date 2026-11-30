@@ -710,16 +710,24 @@ ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigatio
 
 /** Larder (25 November 2026): food and drink. A warm serif, products on soft rounded tiles, rounded buttons. */
 export const LARDER_CSS = lookCss({
-  hWeight: "400", hLine: "1", hSpace: "-.02em", navLine: HAIR_U,
+  hWeight: "400", hLine: "1.04", hSpace: "-.015em", navLine: HAIR_U,
   photoRadius: "14px", cardHover: "translate:0 -3px;",
-  titleCss: "font-size:1.2rem;font-weight:400;", priceCss: "font-weight:600;",
+  titleCss: "font-family:var(--body-font, inherit);font-size:.92rem;font-weight:600;letter-spacing:0;", priceCss: "font-weight:600;color:var(--accent);",
   btnRadius: "999px", btnCase: "none", btnCss: "letter-spacing:.01em;font-weight:600;", corner: "14px", inputRadius: "12px", footLine: HAIR_U,
+  // Berry Market (30 November 2026): photos without a frame, plain question rows with a + mark, a calmer opening title.
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card .fm-photo-frame{padding:.35rem;background:var(--surface);}
+${S} .fm-card .fm-photo-frame{padding:0;background:transparent;}
 ${S} .fm-eyebrow{letter-spacing:.12em;}
-${S} section[data-section="multicolumn"] img{border-radius:999px;aspect-ratio:1;object-fit:cover;}
+${S} .fm-split-title{line-height:1.04;letter-spacing:-.015em;}
+${S} .fm-faq-list details[class][id]{background:transparent !important;border:0 !important;border-bottom:1px solid rgba(var(--border-rgb),.9) !important;border-radius:0 !important;padding:20px 0 !important;}
+${S} .fm-faq-list summary{list-style:none;display:block;padding-right:40px;font-weight:600;background-image:linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent));background-repeat:no-repeat;background-size:14px 1.5px,1.5px 14px;background-position:right 4px center,right 10.25px center;}
+${S} .fm-faq-list summary::-webkit-details-marker{display:none;}
+${S} .fm-faq-list summary::marker{content:none;}
+${S} .fm-faq-list details[open] summary{background-size:14px 1.5px,0 0;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
+${S} .fm-card-price-wrap{color:var(--accent);font-weight:600;opacity:1;}
+@media (max-width:767px){${S} div:has(> .fm-card-title + .fm-card-price-wrap){flex-direction:column;align-items:flex-start;gap:2px;}}
 `,
 });
 

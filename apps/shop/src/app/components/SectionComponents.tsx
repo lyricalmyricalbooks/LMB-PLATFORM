@@ -777,10 +777,14 @@ export function FAQSection({ settings, enableAnimations }: any) {
     const el = document.getElementById(id);
     if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: "start" }); }
   }, []);
+  // A side photo (Larder's Berry Market design): the title and photo on the left, the questions on the right.
+  const side = Boolean(settings.imageUrl);
   return (
     <section style={bgStyle(settings)}>
-      <div className={`py-24 px-6 mx-auto ${mw(settings, "max-w-4xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+      <div className={`py-24 px-6 mx-auto ${mw(settings, side ? "max-w-6xl" : "max-w-4xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
+          <div className={side ? "fm-faq-side" : undefined}>
+          <div className={side ? "fm-faq-aside" : undefined}>
           <div className="mb-8">
             <h2 className="text-3xl font-bold tracking-tight uppercase leading-tight text-white" style={hStyle(settings)} data-theme-field="title">
               {settings.title ?? fb("FAQSection.title")}
@@ -789,6 +793,13 @@ export function FAQSection({ settings, enableAnimations }: any) {
               <p className="mt-3 text-white/60 text-sm leading-relaxed" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>
             )}
           </div>
+          {side && (
+            <div className="fm-faq-photo">
+              <StyledImage fieldKey="imageUrl" settings={settings} src={settings.imageUrl} alt={settings.imageAlt || ""} sizes="(min-width: 768px) 40vw, 100vw" />
+            </div>
+          )}
+          </div>
+          <div className={side ? "fm-faq-list" : undefined}>
           {settings.showSearch && (
             <div className="mb-6">
               <label htmlFor={searchId} className="sr-only">{settings.searchPlaceholder ?? fb("FAQSection.searchPlaceholder")}</label>
@@ -828,6 +839,8 @@ export function FAQSection({ settings, enableAnimations }: any) {
               <a href={siteHref(contactUrl)} className="underline text-white/80" style={bStyle(settings)} data-theme-field="contactText">{settings.contactText ?? fb("FAQSection.contactText")}</a>
             </p>
           )}
+          </div>
+          </div>
           {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(ld) }} />}
         </AnimationContainer>
       </div>
@@ -936,6 +949,10 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
   const size = Number(settings.titleSizePx) || 0;
   const sizeMobile = Number(settings.titleSizePxMobile) || 0;
   const photoRight = settings.layout !== "image-left";
+  // Photo collage (Larder, 30 November 2026): with a second, third or fourth photo the photo side becomes a 2×2 grid.
+  const collage = (["photo2", "photo3", "photo4"] as const).filter((k) => settings[`${k}Url`]).map((k) => [`${k}Url`, `${k}Alt`]);
+  // Two pill buttons instead of the underlined link (Larder).
+  const buttons = settings.linkStyle === "buttons";
   const vars: Record<string, string> = {
     "--fm-split-accent": accent,
     // The size is the size on a wide screen (1440px); narrower screens scale it down so a long word never runs into the photo.
@@ -944,7 +961,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
     ...(settings.photoBgColor ? { "--fm-split-photo-bg": settings.photoBgColor } : {}),
   };
   return (
-    <section className={`fm-split ${photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
+    <section className={`fm-split ${photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}${settings.panel === "button" ? " fm-split-panel" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
       <div className="fm-split-copy" data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-split-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
@@ -953,9 +970,16 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
             {settings.accentWord && <><br /><i className="fm-split-accent" data-theme-field="accentWord">{settings.accentWord}</i></>}
           </h1>
         </AnimationContainer>
-        <div className="fm-split-foot">
+        <div className={`fm-split-foot${buttons ? " fm-split-foot-buttons" : ""}`}>
           {settings.body && <p className="fm-split-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-          {settings.ctaText && (
+          {buttons ? (
+            (settings.ctaText || settings.secondaryCtaText) && (
+              <div className="fm-split-buttons">
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-split-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              </div>
+            )
+          ) : settings.ctaText && (
             <a href={siteHref(settings.ctaUrl)} className="fm-split-link">
               <span data-theme-field="ctaText">{settings.ctaText}</span>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
@@ -963,8 +987,14 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
           )}
         </div>
       </div>
-      <div className="fm-split-photo">
-        {settings.imageUrl ? (
+      <div className={`fm-split-photo${collage.length ? " fm-split-collage" : ""}`}>
+        {collage.length ? (
+          [["imageUrl", "imageAlt"], ...collage].map(([key, altKey], i) => settings[key] && (
+            <div key={key} className="fm-split-tile">
+              <StyledImage src={settings[key]} settings={settings} fieldKey={key} loading={i < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={i === 0 ? "high" : undefined} sizes="(min-width: 768px) 27vw, 50vw" alt={settings[altKey] || ""} />
+            </div>
+          ))
+        ) : settings.imageUrl ? (
           <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="(min-width: 768px) 54vw, 100vw" alt={settings.imageAlt || ""} />
         ) : (
           <div className="fm-split-empty">{sc("sectionNoImage")}</div>
@@ -1199,6 +1229,27 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             </div>
           )}
         </AnimationContainer>
+        {settings.cardStyle === "cards" ? (
+          // Step cards (Larder, 30 November 2026): a photo across the top, an optional number, the title and a line; the
+          // last card takes the second colour. Colours from the theme tokens, CSS `.fm-mc-*`.
+          <ol className="fm-mc-cards" style={{ "--fm-mc-cols": cols } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-card">
+                {item.imageUrl && (
+                  <div className="fm-mc-photo">
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
+                  </div>
+                )}
+                <div className="fm-mc-text">
+                  {settings.numbered && <span className="fm-mc-number" aria-hidden="true">{idx + 1}</span>}
+                  <h3 className="fm-mc-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+                  {item.body && <p className="fm-mc-body" style={bStyle(settings)}>{item.body}</p>}
+                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-link">{item.linkText}</a>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
         <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {items.map((item: any, idx: number) => (
             <AnimationContainer key={idx} enabled={enableAnimations} delay={idx * 0.1}>
@@ -1233,6 +1284,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             </AnimationContainer>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

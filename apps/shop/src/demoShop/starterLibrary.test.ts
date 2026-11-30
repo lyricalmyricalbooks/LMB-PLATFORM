@@ -40,7 +40,8 @@ describe("starter library", () => {
     const larder = libraryEntries(everyone).find((e) => e.id === "starter-larder")!;
     expect(liveHref(larder, "olive")).toBe("/demo/?starter=starter-larder&style=olive&sells=home");
     expect(joinHref(larder, "olive")).toBe("/join/?starter=starter-larder&style=olive&name=Larder+Olive");
-    expect(joinHref(larder, "harvest")).toBe("/join/?starter=starter-larder&style=harvest&name=Larder");
+    expect(joinHref(larder, "harvest")).toBe("/join/?starter=starter-larder&style=harvest&name=Larder+Harvest");
+    expect(joinHref(larder, "berry")).toBe("/join/?starter=starter-larder&style=berry&name=Larder");
   });
 
   it("falls back to the ready starters when the record can't be read", async () => {

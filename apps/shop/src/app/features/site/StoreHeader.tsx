@@ -14,7 +14,7 @@ import { PHONE_MAX } from "./breakpoints";
 import { isLiveBook } from "./liveBook";
 import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
-import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS } from "./headerLayout";
+import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
 import { bookingsLinkShown, useBookingsLead, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
@@ -540,6 +540,7 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
       {revealOnScrollUp && <style>{HEADER_REVEAL_CSS}</style>}
       {layout === "rail" && <style>{RAIL_HEADER_CSS}</style>}
       {market && <style>{MARKET_HEADER_CSS}</style>}
+      {layout === "shelf" && <style>{SHELF_HEADER_CSS}</style>}
       <header
         data-section="navigation"
         data-hdr-layout={layout}
@@ -565,7 +566,7 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
           {centered && (phoneMenu
             ? <div className="flex flex-1 order-1"><PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} /></div>
             : <div className="flex-1 order-1" aria-hidden="true" />)}
-          {market && <HeaderSearchBox design={storefront} copyDesign={design} onSearch={onSearch} />}
+          {(market || layout === "shelf") && <HeaderSearchBox design={storefront} copyDesign={design} onSearch={onSearch} />}
           <div data-hdr-fixed className={`${centered ? "order-3 flex-1 " : ""}flex shrink-0 flex-nowrap items-center justify-end gap-2 sm:gap-6 md:gap-8`} data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart">
             {storefront.menus?.header?.length > 0 && <div className="mr-2"><StoreMenu items={storefront.menus.header} design={storefront} /></div>}
             <HeaderActions
@@ -735,6 +736,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       {revealOnScrollUp && <style>{HEADER_REVEAL_CSS}</style>}
       {layout === "rail" && <style>{RAIL_HEADER_CSS}</style>}
       {market && <style>{MARKET_HEADER_CSS}</style>}
+      {layout === "shelf" && <style>{SHELF_HEADER_CSS}</style>}
       <AnnouncementBar design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} shop />
       <header
         data-section="navigation"
@@ -830,7 +832,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             {/* On phones the middle column takes the room left between the menu and the icons, so a long name wraps there
                 instead of running under them; computers keep the logo exactly centred. */}
             {logoPosition === "center" && <div className={`${around ? "" : "flex-1 "}flex min-w-0 justify-center text-center`}>{logo}</div>}
-            {market && <HeaderSearchBox design={design} copyDesign={design} onSearch={onSearch} />}
+            {(market || layout === "shelf") && <HeaderSearchBox design={design} copyDesign={design} onSearch={onSearch} />}
             <div data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart" className={`flex shrink-0 flex-nowrap gap-2 sm:gap-6 md:gap-8 items-center flex-1 justify-end ${logoPosition === "right" ? "flex-initial" : ""}`}>
               {logoPosition === "right" && logo}
               {around && <div className="mr-auto hidden md:block md:pl-10">{barOf(around.right, navRightRef)}</div>}

@@ -19,7 +19,7 @@ export const STARTER_STRENGTHS: Record<string, { size: CatalogueSize; strengths:
   "aurel-editorial": { size: "few", strengths: ["A magazine-style opening", "Large product photos with room to breathe", "A story about your workshop"] },
   "starter-gallery": { size: "few", strengths: ["Each product shown like a piece on a wall", "Quiet type that lets photos lead", "A photo shoppers can buy straight from"] },
   "starter-warehouse": { size: "range", strengths: ["Shop by category right under the opening", "New arrivals in a dense, framed grid", "Categories two to a row on phones"] },
-  "starter-larder": { size: "either", strengths: ["Three promises right under the opening", "A box or bundle offer with its own photo", "Questions answered before people buy"] },
+  "starter-larder": { size: "either", strengths: ["Four photos beside your opening words", "Three steps that explain how ordering works", "Questions answered beside a photo"] },
   "starter-salon": { size: "services", strengths: ["A price list people can book from", "Your team with their own photos", "Opening hours and where to find you"] },
   "starter-workshop": { size: "services", strengths: ["Upcoming classes with dates and places left", "What every class includes, at a glance", "A friendly, bright look"] },
   "starter-commission": { size: "few", strengths: ["Recent work shown large", "How a commission works, step by step", "An enquiry form on the home page"] },

@@ -102,6 +102,30 @@
   .fm-split.fm-split-photo-first .fm-split-copy { order: 0; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .fm-split-link, .fm-split-plus { transition: none; } }
+/* Photo collage and pill buttons (Larder Berry Market, 30 November 2026). */
+.fm-split-collage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: var(--fm-split-gap, 12px); padding: var(--fm-split-gap, 12px); background: transparent; }
+.fm-split-collage > .fm-split-tile { position: relative; overflow: hidden; border-radius: var(--fm-split-tile-radius, 14px); min-height: 0; }
+.fm-split-collage > .fm-split-tile > div { position: absolute; inset: 0; }
+.fm-split-collage > .fm-split-tile:first-child { position: relative; inset: auto; }
+.fm-split-foot-buttons { margin-top: 0; width: min(520px, 100%); }
+.fm-split-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.fm-split-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 999px; border: 1.5px solid currentColor; background: rgb(var(--fg-rgb)); color: var(--bg-color); font-size: 15px; font-weight: 600; transition: transform .2s, opacity .2s; }
+.fm-split-btn:hover { transform: translateY(-1px); opacity: .92; }
+.fm-split-btn-ghost { background: transparent; color: inherit; }
+@media (max-width: 767px) {
+  .fm-split:has(.fm-split-collage) { grid-template-columns: minmax(0, 1fr); }
+  .fm-split-collage, .fm-split.fm-split-photo-first .fm-split-collage { height: auto; min-height: 0; aspect-ratio: 1; }
+  .fm-split-buttons { width: 100%; }
+  .fm-split-btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .fm-split-btn { transition: none; } }
+/* "Background: your button colour" (Larder Berry Market): the whole opening sits on the button colour, words in the
+   button's word colour, the main button inverted. */
+.fm-split-panel { background: var(--btn-bg, var(--accent)); color: var(--btn-text, #fff); }
+.fm-split-panel .fm-split-copy { justify-content: center; }
+.fm-split-panel .fm-split-body { color: inherit; opacity: .88; }
+.fm-split-panel .fm-split-btn { background: var(--btn-text, #fff); color: var(--btn-bg, var(--accent)); border-color: var(--btn-text, #fff); }
+.fm-split-panel .fm-split-btn-ghost { background: transparent; color: var(--btn-text, #fff); }
 
 /* Slow Season starter sections (24 November 2026). Theme tokens only; a section's colour scheme or colour fields set
    its colours. */
@@ -166,3 +190,24 @@
 }
 @keyframes fm-dot-hello { 0% { transform: scale(0.6); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
 .fm-lookbook-slider { scrollbar-width: thin; }
+
+/* Step cards (MulticolumnSection, card style; Larder Berry Market, 30 November 2026). */
+.fm-mc-cards { display: grid; grid-template-columns: repeat(var(--fm-mc-cols, 3), minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
+.fm-mc-card { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--fm-mc-radius, 20px); background: var(--surface); border: 1px solid rgba(var(--fg-rgb), .1); }
+.fm-mc-card:last-child:not(:first-child) { background: var(--accent-2); border-color: transparent; }
+.fm-mc-photo { aspect-ratio: 16 / 10; overflow: hidden; }
+.fm-mc-text { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px 26px; }
+.fm-mc-number { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 6px; border-radius: 999px; background: var(--accent); color: var(--btn-text, var(--bg-color)); font-size: 13px; font-weight: 700; }
+.fm-mc-title { margin: 0; font-family: var(--heading-font); font-size: 1.6rem; line-height: 1.15; color: rgb(var(--fg-rgb)); }
+.fm-mc-body { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(var(--fg-rgb), .72); }
+.fm-mc-link { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) { .fm-mc-cards { grid-template-columns: 1fr; } }
+
+/* FAQ with a side photo (Larder's Berry Market design, 30 November 2026): title and photo on the left, questions on
+   the right; stacked on phones. Only when the section has a photo. */
+.fm-faq-side { display: grid; gap: 32px; }
+.fm-faq-photo { overflow: hidden; border-radius: var(--fm-faq-radius, 20px); aspect-ratio: 4 / 3; }
+.fm-faq-photo img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 768px) {
+  .fm-faq-side { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+}

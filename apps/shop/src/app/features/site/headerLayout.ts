@@ -12,12 +12,15 @@
  *   - "market":  a big-range shop: the logo on the left, a search box in the middle, the icons on the right and every
  *                link in a full-width row below (starter design upgrade, 26 November 2026). The box opens the same search
  *                drawer as the search icon; on phones it draws like "modern".
+ *   - "shelf":   the logo and links on the left, a rounded search box and the bag on the right, all in one bar (Larder's
+ *                Berry Market design, 30 November 2026). The box opens the same search drawer; on phones it draws like
+ *                "modern".
  *
  * Left empty (every existing shop), the header follows the shop page layout exactly as it did before: Modern draws
  * the modern header, anything else the classic one. Choosing a layout here never changes the shop page grid.
  */
 
-export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market"] as const;
+export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market", "shelf"] as const;
 export type HeaderLayout = (typeof HEADER_LAYOUTS)[number];
 
 /** The Studio choices for Header layout; the empty value keeps following the shop page layout. */
@@ -29,6 +32,7 @@ export const HEADER_LAYOUT_OPTIONS: { value: "" | HeaderLayout; label: string }[
   { value: "minimal", label: "Minimal: logo and bag, links behind a Menu button" },
   { value: "rail", label: "Side menu: shop name and links down the left on computers" },
   { value: "market", label: "Search bar: logo, a search box in the middle, links in a row below" },
+  { value: "shelf", label: "Search beside the bag: logo and links on the left, a search box and bag on the right" },
 ];
 
 /** Computers wide enough for the side menu; below this the "rail" header draws as the one-bar header. */
@@ -68,4 +72,17 @@ export const MARKET_HEADER_CSS = `header[data-hdr-layout="market"] .fm-hdr-searc
   + `header[data-hdr-layout="market"] .fm-hdr-searchbox>span{opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
   + `header[data-hdr-layout="market"] .fm-hdr-searchbox:hover{border-color:currentColor;}`
   + `header[data-hdr-layout="market"] .fm-hdr-search-icon{display:none !important;}`
+  + `}`;
+
+/**
+ * The "shelf" header's search box: a rounded box just before the bag, computers only (phones keep the search icon).
+ * Colours come from the header's own text colour and the theme's border token.
+ */
+export const SHELF_HEADER_CSS = `header[data-hdr-layout="shelf"] .fm-hdr-searchbox{display:none;}`
+  + `@media (min-width:768px){`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox{display:flex;flex:0 1 260px;min-width:160px;min-height:40px;margin-left:auto;align-items:center;gap:10px;padding:0 16px;border:1px solid rgba(var(--border-rgb), 0.9);border-radius:999px;background:transparent;font-size:13px;text-align:left;cursor:text;}`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox>span{opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox:hover{border-color:currentColor;}`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-search-icon{display:none !important;}`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-row>div:first-child,header[data-hdr-layout="shelf"] .fm-hdr-row>div:last-child{flex:0 1 auto;}`
   + `}`;
