@@ -38,7 +38,7 @@ export const STARTERS = Object.freeze([
   { id: "starter-warehouse", name: "Warehouse", version: 18, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
   { id: "starter-larder", name: "Larder", version: 18, styles: [{ id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }, { id: "berry", name: "Berry" }] },
   { id: "starter-salon", name: "Salon", version: 15, styles: [{ id: "sage", name: "Sage" }, { id: "blush", name: "Blush" }, { id: "night", name: "Night" }, { id: "dusk", name: "Dusk" }] },
-  { id: "starter-workshop", name: "Workshop", version: 15, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
+  { id: "starter-workshop", name: "Workshop", version: 16, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
   { id: "starter-commission", name: "Commission", version: 16, styles: [{ id: "espresso", name: "Espresso" }, { id: "walnut", name: "Walnut" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
 ]);
 /**

@@ -987,7 +987,8 @@ export const THEME_LIBRARY = withStarterPages([
       ],
       sections: {
         heroPage: [
-          { type: "BigIntroSection", settings: { eyebrow: "Pottery classes in the east end", title: "Learn something,\nmake something.", body: "Wheel and hand-building classes for complete beginners and old hands. Eight people at most, clay and firing included.", headingSize: 54 } },
+          { type: "SplitOpeningSection", settings: { eyebrow: "Pottery classes in the east end", title: "Learn something,", accentWord: "make something.", body: "Wheel and hand-building classes for complete beginners and old hands. Eight people at most, clay and firing included.", ctaText: "Reserve a spot", ctaUrl: "/book", imageUrl: "/starters/workshop/opening.jpg", imageAlt: "The pottery studio with wheels and shelves", layout: "image-right" } },
+          { type: "BookTimeSection", settings: { eyebrow: "Coming up", title: "Classes with places left", maxServices: 6, showPrice: true, showDescription: true, showLength: true, showAll: true, align: "left" } },
           { type: "ImageCollageSection", settings: { title: "", layout: "mosaic", gap: 16, showCaptions: false, items: [
             { imageUrl: "/starters/workshop/opening.jpg", alt: "The pottery studio with wheels and shelves", caption: "", linkUrl: "" },
             { imageUrl: "/starters/workshop/wheel.jpg", alt: "Hands throwing stoneware on a pottery wheel", caption: "", linkUrl: "" },
@@ -995,7 +996,6 @@ export const THEME_LIBRARY = withStarterPages([
             { imageUrl: "/starters/workshop/glazing.jpg", alt: "Dipped ceramic test tiles beside glaze buckets", caption: "", linkUrl: "" },
             { imageUrl: "/starters/workshop/group.jpg", alt: "Communal pine table set for a group pottery class", caption: "", linkUrl: "" },
           ] } },
-          { type: "BookTimeSection", settings: { eyebrow: "Coming up", title: "Classes with places left", maxServices: 6, showPrice: true, showDescription: true, showLength: true, showAll: true, align: "left" } },
           { type: "MulticolumnSection", settings: { title: "What every class includes", columns: 3, align: "left", colorSchemeId: "scheme-accent", mobileColumns: 1, items: [
             { title: "01 · Eight people at most", body: "Small groups, so the teacher can help everyone at the wheel." },
             { title: "02 · Everything included", body: "Clay, tools, aprons, glazes, two firings and plenty of tea." },
