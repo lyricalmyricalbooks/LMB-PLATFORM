@@ -1166,3 +1166,13 @@ the page writes Text & labels `bookTimePriceVaries` and, for a deposit, `bookTim
 tax line and the price total for a varies service. `shownLength` adds the "+". The admin's service editor has How the
 price shows and It can take longer; the Salon starter's Full colour shows "From" and "2 hr+" (`StarterService`).
 A varies booking's rest is still worked out from the stored price: the owner marks it paid at the visit.
+
+### A service's own page (30 November 2026, Booking menu plan part 3)
+
+With the menu layout, picking a service goes to step `about` (`ServiceAbout` in `BookTime.tsx`) at `/book?about=<id>`
+(`wantedFromSearch().about`), then Choose a time goes to `?service=<id>` (the times, as before). `pageSearch` swaps
+those params and keeps the rest (`with`, the preview flag), so Back moves times → details → menu (an effect on
+`wanted.about`). The page shows the photo (sticky beside the words on desktop, on top on a phone), the description,
+lengths, add-ons and Good to know (`serviceNotes`, request note, cancel rule), with the button sticky at the phone's
+foot. Words: `bookTimeAllServices`, `bookTimeChooseTime`, `bookTimeGoodToKnow`. The boxes layout still goes straight
+to the times. Studio checks and the release check press Choose a time after picking a service.
