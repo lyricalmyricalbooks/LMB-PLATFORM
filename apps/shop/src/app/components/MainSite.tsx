@@ -1,6 +1,6 @@
 import { m, AnimatePresence } from "motion/react";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Heart, Zap } from "lucide-react";
+import { Heart, Plus, Zap } from "lucide-react";
 import { queryFromSearch } from "../features/site/searchResultsLink";
 import { catalogStateInUrlOn, catalogUrlSearch, readCatalogUrl } from "../features/site/catalogUrlState";
 import { inEditorPreview } from "../lib/trackingGuard";
@@ -223,6 +223,7 @@ function TypographyTokens({ design }: { design: any }) {
   let css = `
 [data-fm-store]{
   --body-font:'${t.body}',sans-serif;
+  --heading-font:'${t.heading}',sans-serif;
   font-family:'${t.body}',sans-serif;
   font-size:${t.base}px;
   line-height:${t.lineHeight};
@@ -617,6 +618,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showSoldOutBadge = storefrontDesign?.showSoldOutBadge ?? true;
   // Studio › Style › Product cards & grid › Quick add button (off by default).
   const showQuickAdd = storefrontDesign?.showQuickAdd === true;
+  const quickAddRound = storefrontDesign?.quickAddStyle === "round";
   // Shopify-style quick view: off until the owner switches it on in Studio.
   const showQuickView = storefrontDesign?.showQuickView === true;
   const [quickViewBook, setQuickViewBook] = useState<any>(null);
@@ -1016,8 +1018,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           </span>
                         )}
                       </div>
-                      {/* Hover overlay — show "VIEW" instead of add directly */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                      {/* Hover overlay — show "VIEW" instead of add directly (not beside the round +, which already adds) */}
+                      {!(showQuickAdd && quickAddRound) && <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                         <span
                           style={{
                             backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
@@ -1029,7 +1031,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         >
                           {isOutOfStock ? soldOutLabel : isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : storefrontCtaText}
                         </span>
-                      </div>
+                      </div>}
                     </div>
                     <div
                       data-studio-target="style:products"
@@ -1101,6 +1103,26 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                     // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
                     const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
                     const choice = quickAddChoice(item);
+                    if (quickAddRound) {
+                      // A round + on the photo's corner (Style › Book cards in the shop grid › Add to bag button style): a
+                      // layer the photo's size sits over the card, so the button lands on the photo whatever its shape.
+                      if (!needsChoice && !choice.inStock) return null;
+                      const roundClass = "fm-card-quickadd-round pointer-events-auto absolute right-3 bottom-3 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full flex items-center justify-center text-lg leading-none transition-[background-color,color] shadow-sm";
+                      const roundStyle = { backgroundColor: "var(--bg-color, #ffffff)", color: "rgb(var(--fg-rgb, 17, 17, 17))" };
+                      return (
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-[2]" style={{ aspectRatio: imageAspectStyle }}>
+                          {needsChoice ? (
+                            <Link to={productHref(slug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" aria-label={`${getCopy(activeDesign, "quickAddChoose")}: ${item.title}`} className={roundClass} style={roundStyle}>
+                              <Plus size={16} aria-hidden="true" />
+                            </Link>
+                          ) : (
+                            <button type="button" data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" aria-label={getCopy(activeDesign, "sectionQuickAddAria", { title: item.title })} onClick={() => addToCart(item, choice.variant)} className={roundClass} style={roundStyle}>
+                              <Plus size={16} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
                     const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
                     if (needsChoice || !choice.inStock) {
                       return needsChoice ? <Link to={productHref(slug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(activeDesign, "quickAddChoose")}</Link> : null;

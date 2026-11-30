@@ -421,8 +421,11 @@ export const productPageFontNames = (d: any): string[] =>
  *   - "hero":      one wide photo across the page, the details centred underneath.
  *   - "editorial": words first: a huge title and the details, then the photos below, like a magazine page.
  *   - "split":     the screen halved: the photo fills one side, the details sit on a tinted panel on the other.
+ *   - "market":    the open page made soft (Larder, 30 November 2026): a rounded photo with rounded thumbnails, the label
+ *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
+ *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -430,6 +433,7 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "hero", label: "Wide photo: one photo across the page, details centred below" },
   { value: "editorial", label: "Magazine: huge title and details first, photos below" },
   { value: "split", label: "Half and half: photo on one side, details on a tinted panel" },
+  { value: "market", label: "Market: rounded photos, soft labels, plain ruled details" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -468,6 +472,27 @@ export function productPageLayoutCss(d: any): string {
         + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) !important;}`
         + `${L} .fm-pdp-info{position:static !important;max-width:980px;}`
         + `${L} .fm-pdp-photos{max-width:980px !important;justify-self:start !important;}}`;
+    case "market":
+      return open + `${L} .fm-pdp-caption{padding-inline:0;}`
+        + `${L} .fm-pdp-card-section{border-top:0 !important;}`
+        + `${L} .fm-pdp-tagrow{padding-left:0;}`
+        + `${L} .fm-pdp-tag{padding:0;background:transparent !important;border:0 !important;color:var(--accent) !important;font-size:11px;font-weight:600;letter-spacing:.16em;}`
+        + `${L} .fm-pdp-tag svg{display:none;}`
+        + `${L} .fm-pdp-price{color:var(--accent) !important;font-family:var(--body-font, inherit) !important;font-weight:600 !important;letter-spacing:0 !important;}`
+        + `${L} .fm-pdp-tax-note{text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;}`
+        + `${L} .fm-pdp-cta button,${L} .fm-pdp-cta button *{text-transform:none !important;letter-spacing:.01em !important;font-size:15px !important;font-weight:600 !important;}`
+        + `${L} .fm-pdp-qty{border-width:1px !important;border-color:rgba(var(--border-rgb), 1) !important;border-radius:999px;overflow:hidden;}`
+        + `${L} .fm-pdp-qty output{border-inline:0;}`
+        + `${L} .fm-pdp-chip{border-width:1px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;}`
+        + `${L} .fm-pdp-ship-by{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:14px;background:var(--accent-2);color:var(--accent);text-transform:none !important;letter-spacing:0 !important;font-size:14px !important;font-weight:600;}`
+        + `${L} .fm-pdp-ship-by *{text-transform:none !important;letter-spacing:0 !important;}`
+        + `${L} .fm-pdp-panel{border:0 !important;border-bottom:1px solid rgba(var(--border-rgb), 1) !important;border-radius:0 !important;}`
+        + `${L} .fm-pdp-panel > button{padding-left:0;padding-right:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;}`
+        + `${L} .fm-pdp-panel > button svg:first-child{display:none;}`
+        + `${L} .fm-pdp-panel > div{padding-left:0 !important;padding-right:0 !important;}`
+        + `${L} .fm-pdp-frame{border-radius:16px !important;overflow:hidden;}`
+        + `${L} .fm-pdp-thumb{border-radius:12px !important;}`
+        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:none !important;}}`;
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`
         + `${L} .fm-pdp-card{border:0;box-shadow:none;border-radius:0;}`

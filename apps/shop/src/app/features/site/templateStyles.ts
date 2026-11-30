@@ -726,7 +726,20 @@ ${S} .fm-faq-list summary::-webkit-details-marker{display:none;}
 ${S} .fm-faq-list summary::marker{content:none;}
 ${S} .fm-faq-list details[open] summary{background-size:14px 1.5px,0 0;}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
-${S} .fm-card-price-wrap{color:var(--accent);font-weight:600;opacity:1;}
+${S} [data-studio-label="Search, sort & stock bar"] > div > div *{text-transform:none;letter-spacing:0;font-size:14px;}
+${S} [data-store-region="notFoundCode"]{font-family:var(--body-font, inherit) !important;font-size:12px !important;font-weight:600 !important;letter-spacing:.16em;opacity:1 !important;color:var(--accent);}
+${S} [data-store-region="notFoundHeading"]{font-size:clamp(40px, 5vw, 64px);line-height:1.04;letter-spacing:-.015em;}
+${S} [data-store-region="notFoundProducts"] .fm-card > span:first-child{border-radius:${v("photo-radius", "14px")};}
+${S} [data-store-region="notFoundProducts"] .fm-card-price{color:var(--accent);font-weight:600;opacity:1;}
+${S} [data-studio-label="Category chips"] > *{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;padding:9px 18px;border-color:rgba(var(--border-rgb),1);}
+${S} [data-studio-label="Category chips"] > button:first-child{text-transform:lowercase;}
+${S} [data-studio-label="Category chips"] > button:first-child::first-letter{text-transform:uppercase;}
+${S} [data-studio-label="Category chips"] > [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--btn-text, var(--bg-color));}
+${S} [data-studio-label="Search, sort & stock bar"] > div{border-top:0;border-bottom:0;}
+${S} [data-studio-label="Search, sort & stock bar"] button,${S} [data-studio-label="Search, sort & stock bar"] select{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;}
+${S} [data-studio-label="Search, sort & stock bar"] > div > button:first-child{padding:0 18px;border:1px solid rgb(var(--fg-rgb));border-radius:999px;}
+${S} .fm-pdp-crumb{border-bottom:0 !important;}
+${S} .fm-pdp-crumb,${S} .fm-pdp-crumb *{text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;}
 @media (max-width:767px){${S} div:has(> .fm-card-title + .fm-card-price-wrap){flex-direction:column;align-items:flex-start;gap:2px;}}
 `,
 });

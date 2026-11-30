@@ -38,7 +38,7 @@ export function NotFoundPicks({ design, books }: { design: any; books?: any[] })
             className="flex-1 min-w-0 min-h-[48px] px-4 bg-transparent border"
             style={{ borderColor: "var(--border-color, currentColor)", borderRadius: "var(--btn-radius, 0px)" }}
           />
-          <button type="submit" className="fm-btn min-h-[48px] px-5 inline-flex items-center gap-2" style={{ background: "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)" }}>
+          <button type="submit" className="fm-btn store-btn-primary min-h-[48px] px-5 inline-flex items-center gap-2" style={{ background: "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)" }}>
             <Search size={16} aria-hidden="true" />
             {getCopy(design, "notFoundSearchButton")}
           </button>
