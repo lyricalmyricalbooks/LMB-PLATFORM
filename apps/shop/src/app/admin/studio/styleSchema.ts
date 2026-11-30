@@ -245,6 +245,14 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     ],
   },
   {
+    id: "bookingsPage",
+    title: "Book a time page",
+    hint: "The page where clients book an appointment. Words: Text & labels › Bookings page.",
+    fields: [
+      { key: "bookingsLayout", label: "Service list", kind: "select", options: [{ value: "menu", label: "Menu: quiet rows with a photo on the right, like a salon's price list" }, { value: "cards", label: "Cards: a bold box for each service" }], defaultValue: "menu" },
+    ],
+  },
+  {
     id: "products",
     title: "Book cards in the shop grid",
     fields: [

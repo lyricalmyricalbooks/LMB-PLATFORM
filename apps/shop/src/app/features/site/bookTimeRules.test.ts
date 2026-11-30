@@ -26,8 +26,8 @@ describe("Book a time page rules", () => {
   });
   it("says how long and how it's paid", () => {
     expect(lengthText(45)).toBe("45 min");
-    expect(lengthText(60)).toBe("1 h");
-    expect(lengthText(90)).toBe("1 h 30 min");
+    expect(lengthText(60)).toBe("1 hr");
+    expect(lengthText(90)).toBe("1 hr 30 min");
     expect(paysUpFront({ payment: "full", priceMinor: 0 })).toBe(false);
     expect(paysUpFront({ payment: "full", priceMinor: 2500 })).toBe(true);
   });

@@ -729,7 +729,7 @@ function lengthName(length) {
     if (length.name)
         return length.name;
     const h = Math.floor(length.minutes / 60), m = length.minutes % 60;
-    return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+    return h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`;
 }
 /**
  * The service as booked in the length the client chose (an id; none = the first): its minutes and price are that

@@ -27,7 +27,7 @@ const NOT_STYLE_CONTROLS = new Set([
   "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder",
   "secondaryNavKeys", // Studio Navigation > Header order manages page row placement.
   "colorSchemes", "hero", "headerLinks", "sectionPresets", "heroPage", "storefront", "productPage",
-  "collectionPage", "cartPage", "page", "page404", "typeScale", "mobileOverrides", "themeLibraryPreset",
+  "collectionPage", "cartPage", "bookingsPage", "page", "page404", "typeScale", "mobileOverrides", "themeLibraryPreset",
   "fontSize", "data", "id", "trim", "logoUrl", "footerBadges", "sharedBlocks",
   // Section groups (Page › shared sections) and Announcement messages (their own Studio editor).
   "headerSections", "overlaySections", "announcements",

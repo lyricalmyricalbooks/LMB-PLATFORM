@@ -40,7 +40,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
   { id: "buy", title: "Bag, checkout & accounts", blurb: "Everything after a shopper presses Add to bag.",
     groups: ["cartDrawer", "checkout", "accounts"] },
   { id: "pages", title: "Custom pages & features", blurb: "Pages like About or Journal, and switching whole features on or off.",
-    groups: ["customPages", "elements"] },
+    groups: ["customPages", "bookingsPage", "elements"] },
   { id: "bottom", title: "Bottom of every page", blurb: "The footer: links, social icons and small print.",
     groups: ["footer", "paymentIcons"] },
   { id: "popups", title: "Pop-ups & notices", blurb: "Windows and little messages that appear on top of the page.",
@@ -79,7 +79,7 @@ export const CATEGORY_PAGES: Record<string, { template?: string; overlay?: Studi
   products: { template: "storefront" }, catalog: { template: "storefront" }, labels: { template: "productPage" },
   catalogLayout: { template: "storefront" }, productPage: { template: "productPage" }, productCard: { template: "productPage" },
   cartDrawer: { overlay: "cart" }, checkout: { template: "cartPage" }, accounts: { template: "accountPage" },
-  customPages: { template: "page" },
+  customPages: { template: "page" }, bookingsPage: { template: "bookingsPage" },
 };
 
 /** One plain-English line under each category name (falls back to the group's own hint). */
@@ -105,6 +105,7 @@ export const GROUP_BLURBS: Record<string, string> = {
   cartDrawer: "The bag that slides in from the side: size, colours, book rows and the checkout button.",
   checkout: "The checkout page: colours, fonts, form fields and what the order summary shows.",
   accounts: "Turn customer accounts (sign-in and order history) on or off.",
+  bookingsPage: "The Book a time page: a calm menu of your services, or a bold card for each.",
   customPages: "One look for every page you create (About, Journal…): title, text, width and the line under the title.",
   layout: "How wide your content is and the space around it.",
   tokens: "Shop-wide scales for text size, spacing, rounded corners and the keyboard focus ring.",

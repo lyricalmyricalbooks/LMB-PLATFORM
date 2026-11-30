@@ -3,6 +3,7 @@ import { layerDesign } from "./designModel";
 import { StoreFooter } from "./StoreFooter";
 import { StoreHeader } from "./StoreHeader";
 import { useSiteData } from "./useSiteData";
+import { bookingsMenu } from "./bookingsMenu";
 
 /** Pages that had their own small title bar and no shop header before Studio 2.0 · 2.1. */
 export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "page404";
@@ -35,11 +36,23 @@ export function StoreChrome({ surface, children }: { surface: UtilitySurface; ch
   const { settings, pages, books, loading } = useSiteData();
   const design = settings?.design;
   const visible = !loading && storeChromeVisible(design, surface);
+  const header = surface === "bookingsPage" ? bookingHeader(design) : design;
   return (
     <div data-fm-store={visible ? true : undefined} data-store-chrome={surface} className={visible ? "fm-page flex min-h-screen flex-col" : "contents"}>
-      {visible && <StoreHeader design={design} pages={pages || []} books={books || []} />}
+      {visible && <StoreHeader design={header} pages={pages || []} books={books || []} />}
       <InStoreChrome.Provider value={visible}>{children}</InStoreChrome.Provider>
       {visible && <StoreFooter settings={settings} pages={pages || []} />}
     </div>
   );
+}
+
+/**
+ * The booking menu's header on a phone (Booking menu plan, part 1): the logo and a menu button on one row, so the
+ * first service sits near the top of the screen, as on a salon's own booking page opened from Instagram. Only when the
+ * shop keeps the default tabs across the top; a menu style the owner picked stays.
+ */
+export function bookingHeader(design: any): any {
+  if (!design || !bookingsMenu(design)) return design;
+  const style = design.storefront?.mobileNavStyle ?? design.mobileNavStyle ?? "tabs";
+  return style === "tabs" ? { ...design, storefront: { ...design.storefront, mobileNavStyle: "icon" } } : design;
 }

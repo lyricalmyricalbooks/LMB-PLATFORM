@@ -7,7 +7,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type F
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Star, Users } from "lucide-react";
 import { useSEO } from "../../lib/seo";
-import { StoreChrome } from "./StoreChrome";
+import { StoreChrome, useInStoreChrome } from "./StoreChrome";
+import { bookingsMenu } from "./bookingsMenu";
 import { bookEmbedded, bookingFrom, closeEmbed, goToPayment } from "./bookEmbed";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
@@ -24,7 +25,7 @@ import {
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
   dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, whenText, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,
-  peopleFor, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
+  peopleFor, sharedLocation, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
 } from "./bookTimeRules";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
@@ -49,6 +50,8 @@ const daysInMonth = (month: string): number => [31, 29, 31, 30, 31, 30, 31, 31, 
 
 /** True while the page is framed on another website by the Book button (bookEmbed.ts). */
 const Embedded = createContext(false);
+/** True when Studio's Book a time page › Service list is the menu (the default; bookingsMenu.ts). */
+const MenuLayout = createContext(true);
 
 export default function BookTime() {
   const location = useLocation();
@@ -78,23 +81,27 @@ function BookTimeContent() {
   // A pack's own page: the link in its email, and where the card page sends the customer back after buying one.
   const packCode = useMemo(() => packFromSearch(location.search), [location.search]);
   useSEO({ title: c("bookTimeTitle"), description: c("bookTimeSubtitle"), noindex: !!manage || !!packCode || !!earlier });
+  const menu = bookingsMenu(design);
+  // With the menu and the shop's own header above, the page's "Back to store" bar is a second header: the logo goes home.
+  const inChrome = useInStoreChrome();
+  const ownBar = embedded || !menu || !inChrome;
 
   return (
-    <div data-fm-store data-studio-target="copy:Bookings page|style:colors" data-studio-label="Book a time page" className="fm-track min-h-screen fm-page text-white font-sans relative pb-24">
+    <div data-fm-store data-studio-target="copy:Bookings page|style:bookingsPage|style:colors" data-studio-label="Book a time page" className="fm-track min-h-screen fm-page text-white font-sans relative pb-24">
       <StorefrontThemeStyle design={design} />
       <style>{TRACKING_CSS}</style>
       <style>{BOOK_TIME_CSS}</style>
       <div {...regionProps("bookingsGlow")} aria-hidden="true" className="fm-track-strip" />
-      <nav {...regionProps("bookingsHeader")} className="relative z-10 border-b-2 fm-track-rule">
+      {ownBar && <nav {...regionProps("bookingsHeader")} className="relative z-10 border-b-2 fm-track-rule">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between gap-4">
           {embedded
             ? <button type="button" onClick={closeEmbed} className="fm-track-link fm-track-mono"><ArrowLeft size={14} aria-hidden="true" /> {c("bookTimeEmbedClose")}</button>
             : <Link to="/" className="fm-track-link fm-track-mono"><ArrowLeft size={14} aria-hidden="true" /> {c("bookTimeBack")}</Link>}
           <span className="fm-track-mono">{c("bookTimeEyebrow")}</span>
         </div>
-      </nav>
-      <main className="max-w-3xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
-        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <NewBooking c={c} />}
+      </nav>}
+      <main className={`max-w-3xl mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><NewBooking c={c} /></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -108,6 +115,7 @@ type Step = "service" | "time" | "details";
 
 function NewBooking({ c }: { c: Copy }) {
   const embedded = useContext(Embedded);
+  const menu = useContext(MenuLayout);
   const navigate = useNavigate();
   // The waiting list's email links here with the service and day already chosen.
   const { search } = useLocation();
@@ -289,9 +297,13 @@ function NewBooking({ c }: { c: Copy }) {
     }
   };
 
+  // The menu opens on the services themselves (Booking menu plan, part 1): a modest title, the one place they're all at,
+  // and no steps until one is picked.
+  const menuList = menu && step === "service";
+  const here = menuList ? sharedLocation(offered) : "";
   return (
     <div>
-      <ol {...regionProps("bookingsSteps")} className="fm-book-steps" aria-label={c("bookTimeTitle")}>
+      {!menuList && <ol {...regionProps("bookingsSteps")} className="fm-book-steps" aria-label={c("bookTimeTitle")}>
         {steps.map((s, i) => {
           const at = steps.indexOf(step);
           const state = i < at ? "done" : i === at ? "current" : "next";
@@ -301,40 +313,55 @@ function NewBooking({ c }: { c: Copy }) {
             </li>
           );
         })}
-      </ol>
-      <div {...regionProps("bookingsIntro")} className="mb-8">
+      </ol>}
+      {menuList ? (
+        <div {...regionProps("bookingsIntro")} className="fm-book-menu-intro">
+          <h1 ref={headingRef} tabIndex={-1} className="fm-book-menu-title outline-none">{c("bookTimeTitle")}</h1>
+          {here && <p className="fm-book-menu-place"><MapPin size={14} aria-hidden="true" /> {here}</p>}
+        </div>
+      ) : <div {...regionProps("bookingsIntro")} className="mb-8">
         <p className="fm-track-mono mb-3">{c("bookTimeEyebrow")}</p>
         <h1 ref={headingRef} tabIndex={-1} className="fm-track-display text-5xl sm:text-6xl outline-none">
           {step === "service" || !service ? c("bookTimeTitle") : service.name}
         </h1>
         {step === "service" && <p className="mt-4 text-base leading-7 fm-muted">{c("bookTimeSubtitle")}</p>}
         {step !== "service" && service && <ServiceMeta service={withCode(service, step === "details" ? applied : null)} currency={currency} c={c} paidWith={step === "details" && pack ? c("bookTimePackPaid") : ""} />}
-      </div>
+      </div>}
 
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
 
       {step === "service" && (
-        <div {...regionProps("bookingsServices")} className="fm-book-list">
+        <div {...regionProps("bookingsServices")} className="fm-book-list" data-layout={menu ? "menu" : "cards"}>
           {groupServices(offered).map(({ group, services: inGroup }, gi, all) => (
           <section key={group || "-"} className="fm-book-group" aria-labelledby={all.length > 1 || group ? `fm-book-group-${gi}` : undefined}>
           {(all.length > 1 || group) && <h2 {...regionProps("bookingsGroup")} id={`fm-book-group-${gi}`} className="fm-book-group-name fm-track-mono">{group || c("bookTimeGroupOther")}</h2>}
-          {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); return (
-            <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-service" data-photo={s.photo ? "true" : undefined} onClick={() => { setListed(s); setStart(""); setAnswers({}); setProblems({}); setError(""); setStep("time"); }}>
+          {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); const pick = () => { setListed(s); setStart(""); setAnswers({}); setProblems({}); setError(""); setStep("time"); };
+            const price = shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree");
+            const notes = serviceNotes(s, currency, c);
+            if (menu) return (
+            <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-row" data-photo={s.photo ? "true" : undefined} onClick={pick}>
+              <span className="fm-book-row-text">
+                <h3>{s.name}</h3>
+                {s.description && <p>{s.description}</p>}
+                <span className="fm-book-row-meta" translate="no">
+                  {[`${price}${s.taxMinor && shown.minor > 0 ? ` ${c("bookTimePlusTax")}` : ""}`, lengthsText(s), (s.places || 1) > 1 ? c("bookTimeClassSize", { count: s.places! }) : "", here ? "" : s.atClient ? c("bookTimeAtYourPlace") : s.location || ""].filter(Boolean).join(" · ")}
+                </span>
+                {notes.length > 0 && <span className="fm-book-row-note" translate="no">{notes.join(" · ")}</span>}
+              </span>
+              {s.photo && <img className="fm-book-row-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
+            </button>
+            );
+            return (
+            <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-service" data-photo={s.photo ? "true" : undefined} onClick={pick}>
               {s.photo && <img className="fm-book-service-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               <h3>{s.name}</h3>
-              <span className="fm-book-price" translate="no">{shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree")}{!!s.taxMinor && <small> {c("bookTimePlusTax")}</small>}</span>
+              <span className="fm-book-price" translate="no">{price}{!!s.taxMinor && <small> {c("bookTimePlusTax")}</small>}</span>
               {s.description && <p>{s.description}</p>}
               <span className="fm-book-meta fm-track-mono">
-                <span><Clock size={12} aria-hidden="true" /> {(s.lengths?.length || 0) >= 2 ? s.lengths!.map((l) => lengthText(l.minutes)).join(" · ") : lengthText(s.minutes)}</span>
+                <span><Clock size={12} aria-hidden="true" /> {lengthsText(s)}</span>
                 {(s.atClient || s.location) && <span><MapPin size={12} aria-hidden="true" /> {s.atClient ? c("bookTimeAtYourPlace") : s.location}</span>}
                 {(s.places || 1) > 1 && <span><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}</span>}
-                {!!s.introPriceMinor && s.introPriceMinor < s.priceMinor && <span translate="no">{c("bookTimeIntroPrice", { price: moneyText(s.introPriceMinor, currency) })}</span>}
-                {!!s.minPlaces && <span>{c("bookTimeClassMinimum", { count: s.minPlaces })}</span>}
-                {!!s.courseStarts?.length && <span>{s.joining ? c("bookTimeCourseLate", { count: s.courseStarts.length, of: s.joining.of }) : c("bookTimeCourseCount", { count: s.courseStarts.length })}</span>}
-                {s.priceMinor > 0 && !paysUpFront(s) && <span>{c("bookTimePayAtShop")}</span>}
-                {takesDeposit(s) && <span translate="no">{c("bookTimeDepositNote", { deposit: moneyText(upFrontMinor(withTax(s)), currency), rest: moneyText(withTax(s).priceMinor - upFrontMinor(withTax(s)), currency) })}</span>}
-                {s.holdCard && <span translate="no">{c("bookTimeCardNote", { fee: moneyText(s.lateFeeMinor || 0, currency) })}</span>}
-                {!!s.packVisits && <span translate="no">{c("bookTimePackOffer", { visits: s.packVisits, price: `${moneyText(s.packPriceMinor || 0, currency)}${s.taxMinor ? ` ${c("bookTimePlusTax")}` : ""}` })}{s.packAnyClass ? ` · ${c("bookTimePackAnyClass")}` : ""}</span>}
+                {notes.map((n) => <span key={n} translate="no">{n}</span>)}
               </span>
             </button>
           ); })}
@@ -968,6 +995,26 @@ function Loading({ c }: { c: Copy }) {
 }
 
 /** The chosen service's line under its heading: length, price (after a discount code, or "Paid with your pack"), place. */
+/** A service's lengths for its listing: "45 min", or "45 min – 1 hr 30 min" when it comes in several. */
+function lengthsText(s: BookingServiceView): string {
+  const all = (s.lengths?.length || 0) >= 2 ? s.lengths!.map((l) => l.minutes) : [s.minutes];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  return lo === hi ? lengthText(lo) : `${lengthText(lo)} – ${lengthText(hi)}`;
+}
+
+/** What a client should know before picking a service: first-visit price, class minimum, course, how and when it's paid, packs. */
+function serviceNotes(s: BookingServiceView, currency: string, c: Copy): string[] {
+  return [
+    s.introPriceMinor && s.introPriceMinor < s.priceMinor ? c("bookTimeIntroPrice", { price: moneyText(s.introPriceMinor, currency) }) : "",
+    s.minPlaces ? c("bookTimeClassMinimum", { count: s.minPlaces }) : "",
+    s.courseStarts?.length ? (s.joining ? c("bookTimeCourseLate", { count: s.courseStarts.length, of: s.joining.of }) : c("bookTimeCourseCount", { count: s.courseStarts.length })) : "",
+    s.priceMinor > 0 && !paysUpFront(s) ? c("bookTimePayAtShop") : "",
+    takesDeposit(s) ? c("bookTimeDepositNote", { deposit: moneyText(upFrontMinor(withTax(s)), currency), rest: moneyText(withTax(s).priceMinor - upFrontMinor(withTax(s)), currency) }) : "",
+    s.holdCard ? c("bookTimeCardNote", { fee: moneyText(s.lateFeeMinor || 0, currency) }) : "",
+    s.packVisits ? `${c("bookTimePackOffer", { visits: s.packVisits, price: `${moneyText(s.packPriceMinor || 0, currency)}${s.taxMinor ? ` ${c("bookTimePlusTax")}` : ""}` })}${s.packAnyClass ? ` · ${c("bookTimePackAnyClass")}` : ""}` : "",
+  ].filter(Boolean);
+}
+
 function ServiceMeta({ service, currency, c, paidWith = "" }: { service: BookingServiceView; currency: string; c: Copy; paidWith?: string }) {
   return (
     <p className="mt-4 fm-book-meta fm-track-mono">
