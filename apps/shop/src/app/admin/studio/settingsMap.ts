@@ -206,7 +206,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Book covers", keys: ["catalogTitleTransform", "catalogImageFit", "catalogImageFocalX", "catalogImageFocalY"] },
   ],
   cartDrawer: [
-    { title: "Size & position", keys: ["cartDrawerSide", "cartDrawerWidth", "cartDrawerPadding"] },
+    { title: "Size & position", keys: ["cartDrawerDesign", "cartDrawerSide", "cartDrawerWidth", "cartDrawerPadding"] },
     { title: "After adding a book", keys: ["cartAddAction", "cartAddNoticeSeconds"] },
     { title: "Colours & outline", keys: ["cartDrawerBg", "cartDrawerText", "cartDrawerMuted", "cartDrawerSurface", "cartDrawerBorder", "cartDrawerEdgeColor", "cartDrawerEdgeWidth", "cartDrawerShadowColor", "cartDrawerShadowOffset", "cartDrawerBackdropColor", "cartDrawerBackdropBlur"] },
     { title: "Heading & fonts", keys: ["cartDrawerTitleFont", "cartDrawerTitleSize", "cartDrawerTitleCase", "cartDrawerMetaFont", "cartDrawerMetaSize", "cartDrawerMetaCase", "cartDrawerShowCount"] },

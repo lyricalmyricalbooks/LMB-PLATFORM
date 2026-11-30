@@ -36,7 +36,7 @@ export const STARTERS = Object.freeze([
   { id: "aurel-editorial", name: "Aurel", version: 14, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
   { id: "starter-gallery", name: "Gallery", version: 17, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }, { id: "slate", name: "Slate" }] },
   { id: "starter-warehouse", name: "Warehouse", version: 18, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
-  { id: "starter-larder", name: "Larder", version: 20, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
+  { id: "starter-larder", name: "Larder", version: 21, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
   { id: "starter-salon", name: "Salon", version: 15, styles: [{ id: "sage", name: "Sage" }, { id: "blush", name: "Blush" }, { id: "night", name: "Night" }, { id: "dusk", name: "Dusk" }] },
   { id: "starter-workshop", name: "Workshop", version: 16, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
   { id: "starter-commission", name: "Commission", version: 16, styles: [{ id: "espresso", name: "Espresso" }, { id: "walnut", name: "Walnut" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
