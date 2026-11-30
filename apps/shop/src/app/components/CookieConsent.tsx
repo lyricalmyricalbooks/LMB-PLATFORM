@@ -45,7 +45,11 @@ export function CookieConsent() {
   const design = useLiveDesign();
   const c = (key: string) => getCopy(design, key);
   // The admin is the owner's own workspace (and on phones the banner would cover its bottom bar): no banner there.
-  const onAdmin = /^\/admin(?:\/|$)/.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  const onAdmin = /^\/admin(?:\/|$)/.test(pathname);
+  // The booking page, often opened from an Instagram link on a phone (Booking menu plan, part 4): a slim bar at the foot
+  // instead of the panel, with room kept for it below the page, so it never covers the services. Customize opens the panel.
+  const slim = /^\/book\/?$/.test(pathname) && !showDetails;
 
   // Studio preview: Studio opens the banner on request (Page › Pop-overs › Cookie banner) even when
   // this browser has already answered it, and an answer given in the preview is never saved.
@@ -92,6 +96,38 @@ export function CookieConsent() {
   // covers about a quarter of the screen; from 768px up every class below is exactly the desktop look.
   const btn = "max-md:min-h-11 max-md:max-w-full max-md:whitespace-nowrap border-2 border-[var(--rp-outline)] px-2.5 py-3 text-[10px] font-black uppercase tracking-[0.08em] md:px-4 md:tracking-[0.2em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]";
   const primary = `flex-1 md:min-w-[130px] ${btn} bg-[var(--btn-bg)] text-[var(--btn-text)] shadow-[3px_3px_0_var(--rp-shadow-color)] transition-transform hover:-translate-y-0.5`;
+  if (slim) return (
+    <>
+    <AnimatePresence>
+      {!decided && (
+        <m.div {...regionProps("cookiePanel")}
+          data-fm-store
+          data-cookie-bar
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 40, opacity: 0 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          role="dialog"
+          aria-label={c("cookieAria")}
+          aria-modal="false"
+          className="fixed bottom-0 left-0 right-0 z-[150] border-t-2 border-[var(--rp-outline)] bg-[var(--bg-color)] px-4 py-3 text-[rgb(var(--fg-rgb))] md:px-8"
+        >
+          <StorefrontThemeStyle design={design} />
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2">
+            <p {...regionProps("cookieBody")} className="min-w-0 flex-1 basis-56 text-[13px] leading-snug text-[var(--muted)]">{c("cookieBarText")}</p>
+            <div {...regionProps("cookieActions")} className="flex items-center gap-2">
+              <button onClick={() => decide({ analytics: false, marketing: false })} className={`min-h-11 ${btn} bg-[var(--bg-color)] text-[rgb(var(--fg-rgb))]`}>{c("cookieReject")}</button>
+              <button onClick={() => decide({ analytics: true, marketing: true })} className={`min-h-11 ${btn} bg-[var(--btn-bg)] text-[var(--btn-text)]`}>{c("cookieAcceptAll")}</button>
+              <button onClick={() => setShowDetails(true)} className="min-h-11 px-1.5 text-[12px] text-[var(--muted)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">{c("cookieCustomize")}</button>
+            </div>
+          </div>
+        </m.div>
+      )}
+    </AnimatePresence>
+    {/* Room below the page for the bar, so the last service and the page's foot can scroll above it. */}
+    {!decided && <div aria-hidden className="h-28 md:h-20" />}
+    </>
+  );
   return (
     <AnimatePresence>
       {!decided && (

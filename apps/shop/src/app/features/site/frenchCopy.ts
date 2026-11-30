@@ -392,6 +392,7 @@ export const FRENCH_COPY: Record<string, string> = {
   cookieReject: "Refuser",
   cookieSave: "Enregistrer mes choix",
   cookieCustomize: "Personnaliser",
+  cookieBarText: "Nous utilisons des cookies pour faire fonctionner cette page et, si vous êtes d'accord, pour l'améliorer.",
   maintenanceTag: "De retour bientôt",
   maintenanceTitle: "En maintenance",
   maintenanceMessage: "Nous mettons notre archive à jour. Revenez bientôt.",

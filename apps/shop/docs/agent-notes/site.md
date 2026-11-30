@@ -1176,3 +1176,11 @@ those params and keeps the rest (`with`, the preview flag), so Back moves times 
 lengths, add-ons and Good to know (`serviceNotes`, request note, cancel rule), with the button sticky at the phone's
 foot. Words: `bookTimeAllServices`, `bookTimeChooseTime`, `bookTimeGoodToKnow`. The boxes layout still goes straight
 to the times. Studio checks and the release check press Choose a time after picking a service.
+
+### Made for the Instagram tap (30 November 2026, Booking menu plan part 4)
+
+On `/book` the cookie notice (`components/CookieConsent.tsx`) is a slim full-width bar (`data-cookie-bar`: the
+`cookieBarText` words, Reject, Accept all, Customize opening the full panel), with a spacer below the page of the bar's
+height so it never sits over the last service. Every other page keeps the panel. Bookings › Share lists Instagram's
+three steps (`SOCIAL_PLACES[].steps` in `admin/bookingsView.ts`: copy the link, Edit profile › Links › Add external
+link, a story Link sticker) above its `from=instagram` link.

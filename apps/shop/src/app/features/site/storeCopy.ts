@@ -451,6 +451,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "cookieReject", label: "Reject button", default: "Reject" },
       { key: "cookieSave", label: "Save button", default: "Save choices" },
       { key: "cookieCustomize", label: "Customize link", default: "Customize" },
+      { key: "cookieBarText", label: "Slim bar on the booking page", default: "We use cookies to keep this page working and, if you agree, to improve it." },
     ],
   },
   {

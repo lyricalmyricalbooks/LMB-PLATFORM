@@ -690,8 +690,13 @@ export function bookingShareLink(pageUrl: string, pick: { service?: string; pers
  * Where to put the booking link on each place clients find the shop (plan 4, 2.7). Each gets its own link, so Figures
  * can say where bookings came from. The steps name what each site calls the place today.
  */
-export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "facebook" | "google">; name: string; where: string }[] = [
-  { from: "instagram", name: "Instagram", where: "Edit profile, then Add action buttons, then Book now. Paste the link, or put it in your bio." },
+export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "facebook" | "google">; name: string; where: string; steps?: string[] }[] = [
+  // Most clients arrive from an Instagram tap on a phone (Booking menu plan, part 4): three steps, in Instagram's own words.
+  { from: "instagram", name: "Instagram", where: "Most clients find a salon or studio here. Three steps:", steps: [
+    "Copy your Instagram link below.",
+    "In Instagram, tap Edit profile, then Links, then Add external link. Paste it and call it Book a time.",
+    "In a story, add a Link sticker with the same link, so people can book straight from it.",
+  ] },
   { from: "facebook", name: "Facebook", where: "On your Page, Edit action button, then Book now, then Link to website. Paste the link." },
   { from: "google", name: "Google", where: "In your Business Profile, Edit profile, then Booking links. Paste the link so it shows on Search and Maps." },
 ];
