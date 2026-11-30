@@ -24,15 +24,18 @@ async function setup({ faults, row = {}, orders } = {}) {
   return { registry, auditLog, shop, run, lines };
 }
 
-test("the eight checks are numbered in order", () => {
-  assert.deepEqual(CHECKS.map((c) => c.number), [1, 2, 3, 4, 5, 6, 7, 8]);
+test("the nine checks are numbered in order", () => {
+  assert.deepEqual(CHECKS.map((c) => c.number), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
-test("a healthy test shop passes all eight checks, and the run is logged in the registry and the audit log", async () => {
+test("a healthy test shop passes all nine checks, and the run is logged in the registry and the audit log", async () => {
   const { registry, auditLog, shop, run } = await setup();
   const result = await run();
   assert.equal(result.ok, true, result.error);
-  assert.deepEqual(result.results.map((r) => r.status), Array(8).fill("passed"));
+  assert.deepEqual(result.results.map((r) => r.status), Array(9).fill("passed"));
+  // The book test shop takes no bookings: check 9 says so and books nothing.
+  assert.equal(result.results[8].detail.skipped, "this test shop takes no bookings");
+  assert.ok(!shop.world.calls.some((c) => c.startsWith("bookFree")));
   const { world } = shop;
   // The sale moved both counts, and the refund put both back.
   assert.equal(world.books[BOOK].stockLevel, TEST_STOCK);
@@ -72,7 +75,7 @@ for (const [fault, failedCheck, words] of [
     assert.equal(result.ok, false);
     assert.equal(result.failedCheck, failedCheck);
     assert.match(result.error, words);
-    assert.deepEqual(result.results.map((r) => r.status), [...Array(failedCheck - 1).fill("passed"), "failed", ...Array(8 - failedCheck).fill("not-run")]);
+    assert.deepEqual(result.results.map((r) => r.status), [...Array(failedCheck - 1).fill("passed"), "failed", ...Array(9 - failedCheck).fill("not-run")]);
     assert.equal(shop.world.browserClosed, true, "the browser is closed after a failure too");
     const [entry] = await registry.readReleaseChecks(ID);
     assert.equal(entry.failedCheck, failedCheck);
@@ -116,7 +119,7 @@ test("a sold-out, hidden or missing test item is put back before the checks, log
     change(shop.world.books);
     const result = await run();
     assert.equal(result.ok, true, `${why}: ${result.error}`);
-    assert.deepEqual(result.results.map((r) => r.status), Array(8).fill("passed"), why);
+    assert.deepEqual(result.results.map((r) => r.status), Array(9).fill("passed"), why);
     assert.equal(shop.world.calls.filter((c) => c.startsWith("putBook:")).length, 1, why);
     assert.equal(shop.world.books[BOOK].status, "published");
     assert.equal(shop.world.books[BOOK].stockLevel, TEST_STOCK, "bought once and refunded, from the starter count");
@@ -182,7 +185,7 @@ test("while the test shop can't take a card, the purchase checks wait and the st
   const result = await run();
   assert.equal(result.ok, true, result.error);
   assert.match(result.waiting, /no payments connected/);
-  assert.deepEqual(result.results.map((r) => r.status), ["passed", "passed", "waiting", "waiting", "waiting", "passed", "waiting", "passed"]);
+  assert.deepEqual(result.results.map((r) => r.status), ["passed", "passed", "waiting", "waiting", "waiting", "passed", "waiting", "passed", "passed"]);
   assert.ok(shop.world.calls.includes("openStockroom:owner@example.com"), "the stockroom still opens as the test owner");
   assert.ok(!shop.world.calls.includes("buy"), "nothing is bought");
   assert.ok(lines.some((line) => /test purchase waits/.test(line)));
@@ -198,3 +201,44 @@ test("card payments wait until the profile names the platform's Stripe test publ
   assert.equal(cardPaymentsWaiting(stripe({ testPublishableKey: "pk_test_abcdefghijklmnop" })), null);
   assert.equal(cardPaymentsWaiting({ payments: { provider: "square", mode: "platform" } }), null);
 });
+
+// Check 9 alone on the services test shop (its product checks run on the general sample, as the book shop's above).
+async function bookingCheck(faults = []) {
+  const registry = fakeRegistry();
+  await registry.createShop(ID, { shopId: ID, testShop: true, testMode: true, status: "live", publishes: "hair" });
+  const shop = fakeTestShop({ faults });
+  const clock = fakeClock();
+  const result = await runReleaseCheck({
+    shopId: ID, registry, auditLog: fakeAuditLog(), clients: { ...shop.clients, profile: {} }, inbox: INBOX,
+    now: clock.now, wait: waiter({ now: clock.now, sleep: clock.sleep }), checks: CHECKS.filter((c) => c.number === 9),
+  });
+  return { shop, result };
+}
+
+test("the services test shop books a free time as a client and cancels it, even while card payments wait (make bookings real)", async () => {
+  const { shop, result } = await bookingCheck();
+  assert.equal(result.ok, true, result.error);
+  const [nine] = result.results;
+  assert.equal(nine.status, "passed");
+  assert.equal(nine.detail.bookingId, "BOOK-1");
+  assert.ok(shop.world.calls.includes("bookFree:Test Consultation"));
+  assert.equal(shop.world.bookings["BOOK-1"].status, "cancelled");
+  assert.equal(shop.world.bookings["BOOK-1"].customer.email, INBOX);
+  // The free sample service wasn't there, so it was put back first, as the sample data has it.
+  assert.ok(shop.world.calls.indexOf("putBookingService:test-consultation") < shop.world.calls.indexOf("bookFree:Test Consultation"));
+  assert.equal(shop.world.bookingServices["test-consultation"].payment, "free");
+  assert.match(nine.detail.putBack, /put back/);
+});
+
+for (const [fault, words] of [
+  ["booking-page-broken", /finished without a booking/],
+  ["booking-not-saved", /the booking being saved didn't happen/],
+  ["cancel-ignored", /the booking showing as cancelled didn't happen/],
+]) {
+  test(`a services test shop fails check 9 when ${fault}`, async () => {
+    const { result } = await bookingCheck([fault]);
+    assert.equal(result.ok, false);
+    assert.equal(result.failedCheck, 9);
+    assert.match(result.error, words);
+  });
+}
