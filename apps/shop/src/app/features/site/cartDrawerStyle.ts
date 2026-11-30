@@ -35,6 +35,44 @@ export function cartDrawerFontNames(design: any): string[] {
   return [d.cartDrawerTitleFont, d.cartDrawerMetaFont].filter((n) => has(n)).map(String);
 }
 
+/**
+ * Style › Bag › Bag design › Soft (Larder's Berry Market, 30 November 2026): no lines between the bag's sections, a round
+ * close button, a rounded meter, rounded photos, names and prices in the body font, a hairline pill for quantities,
+ * buttons in plain words, the ships-by line on a tinted card and an empty bag with a round icon and two picks side by side.
+ * Colours, sizes and fonts still come from the bag's own controls and the theme's tokens.
+ */
+function softBagCss(titleFont: string): string {
+  const body = "var(--body-font, inherit)";
+  return [
+    // Hairlines: the dividers' own colour, softened, so a dark divider colour still reads as a quiet line.
+    `${S}{--bag-hair:color-mix(in srgb, var(--bag-rule) 22%, transparent);}`,
+    `${S} .fm-bag-rule{border-color:transparent;}`,
+    `${S} .fm-bag-item + .fm-bag-item{border-top-color:var(--bag-hair);}`,
+    `${S} .fm-bag-head{padding-bottom:8px;}`,
+    `${S} .fm-bag-close{border:1px solid var(--bag-hair);border-radius:999px;}`,
+    `${S} .fm-bag-track{border:0;border-radius:999px;}`,
+    `${S} .fm-bag-fill{border-radius:999px;}`,
+    `${S} .fm-bag-thumb{border-radius:12px;aspect-ratio:1/1;outline:0;}`,
+    `${S} .fm-bag-name,${S} .fm-bag-line{font-family:${body};font-weight:600;text-transform:none;letter-spacing:0;line-height:1.3;}`,
+    `${S} .fm-bag-qty[data-style]{background:transparent;border:1px solid var(--bag-hair);border-radius:999px;}`,
+    `${S} .fm-bag-qty[data-style] .fm-bag-qty-n{border:0;}`,
+    `${S} .fm-bag-qty-btn{border-radius:999px;}`,
+    `${S} .fm-bag-ship-by{padding:12px 16px;border-radius:14px;background:var(--accent-2, var(--bag-surface));color:var(--accent, inherit);font-weight:600;}`,
+    `${S} .fm-bag-upsell{border:1px solid var(--bag-hair);border-radius:16px;box-shadow:none;}`,
+    `${S} .fm-bag-upsell-btn,${S} .fm-bag-cta{font-family:${body};letter-spacing:.01em;text-transform:none;box-shadow:none;}`,
+    `${S} .fm-bag-cta{font-size:16px;font-weight:600;}`,
+    `${S} .fm-bag-cta:not(:disabled):hover{transform:none;filter:brightness(1.08);}`,
+    `${S} .fm-bag-summary{border-top:1px solid var(--bag-hair);}`,
+    `${S} .fm-bag-total-n{font-family:${body};font-weight:600;}`,
+    `${S} .fm-bag-empty-icon{border:0;border-radius:999px;background:var(--accent-2, var(--bag-surface));color:var(--accent, inherit);width:72px;height:72px;}`,
+    `${S} .fm-bag-empty-text{font-family:${titleFont};font-size:28px;line-height:1.1;letter-spacing:0;text-transform:none;color:inherit;}`,
+    `${S} .fm-bag-empty-picks ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}`,
+    `${S} .fm-bag-empty-picks ul > *{margin:0;flex-direction:column;align-items:stretch;padding:0;gap:8px;border:0;background:transparent;}`,
+    `${S} .fm-bag-empty-picks .fm-bag-thumb{width:100% !important;aspect-ratio:4/3;border-radius:14px;}`,
+    `${S} .fm-bag-empty-picks .fm-bag-upsell-btn{width:100%;min-height:40px;}`,
+  ].join("");
+}
+
 export function cartDrawerCss(design: any): string {
   const d = design || {};
   // Style › Colour schemes › Shopping bag: while the bag follows a scheme, the scheme's
@@ -121,6 +159,7 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-total-n{font-family:${titleFont};font-size:${totalSize}px;line-height:1;}`,
     `${S} .fm-bag-badges > *{border:1px solid var(--bag-rule);}`,
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
+    d.cartDrawerDesign === "soft" ? softBagCss(titleFont) : "",
     // Whole screen (Slides in from › Whole screen): the bag covers the page and its rows sit in a centred column.
     d.cartDrawerSide === "full" ? `.fm-bag[data-bag-full]>*:not(style):not(link){width:100%;max-width:760px;margin-inline:auto;}` : "",
   ].join("");

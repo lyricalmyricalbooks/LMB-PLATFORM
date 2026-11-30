@@ -433,7 +433,7 @@ export function CartDrawer() {
                       <ShoppingBag size={24} aria-hidden="true" />
                     </div>
                   )}
-                  <p className="fm-bag-meta">{getCopy(design, "cartEmpty")}</p>
+                  <p className="fm-bag-meta fm-bag-empty-text">{getCopy(design, "cartEmpty")}</p>
                   {showEmptyButton && (
                     <button onClick={continueShopping} className="fm-bag-cta px-6 min-w-[220px] flex items-center justify-center gap-3">
                       {getCopy(design, "cartContinue")}

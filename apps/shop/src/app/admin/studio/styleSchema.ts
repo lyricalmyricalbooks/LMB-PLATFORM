@@ -850,6 +850,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     hint: "The bag that slides in when a shopper adds a book. Leave colours blank to follow the main palette; words are in Text & labels › Cart.",
     fields: [
       // Panel
+      { key: "cartDrawerDesign", label: "Bag design", kind: "select", defaultValue: "", options: [{ value: "", label: "Order slip: ruled rows and outlined parts" }, { value: "soft", label: "Soft: rounded parts, no lines between sections" }] },
       { key: "cartDrawerSide", label: "Slides in from", kind: "select", defaultValue: "right", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "full", label: "Whole screen (rises from the bottom)" }] },
       { key: "cartDrawerWidth", label: "Bag width", kind: "range", defaultValue: 460, min: 320, max: 640, step: 10, suffix: "px" },
       { key: "cartDrawerPadding", label: "Inner side spacing", kind: "range", defaultValue: 28, min: 12, max: 48, step: 2, suffix: "px" },
