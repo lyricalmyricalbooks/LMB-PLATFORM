@@ -12,16 +12,18 @@ const base = process.env.DEMO_URL || "http://localhost:5199";
 const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5 });
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5, reducedMotion: "reduce" });
 const jobs = STARTERS.flatMap((s) => s.styles.map((style) => [s.id, style.id]));
-for (let i = 0; i < jobs.length; i += 6) {
-  await Promise.all(jobs.slice(i, i + 6).map(async ([starter, style]) => {
+for (let i = 0; i < jobs.length; i += 3) {
+  await Promise.all(jobs.slice(i, i + 3).map(async ([starter, style]) => {
     const page = await context.newPage();
     await page.goto(`${base}/demo.html?starter=${starter}&style=${style}&frame=1`);
-    await page.waitForTimeout(2500);
+    await page.waitForSelector("[data-fm-store]", { timeout: 20000 });
     // The demo's router reads the address it was opened at: send it home.
     await page.evaluate(() => { history.pushState(null, "", "/"); dispatchEvent(new PopStateEvent("popstate")); });
-    await page.waitForTimeout(3500);
+    await page.waitForSelector("[data-fm-store] section", { timeout: 20000 });
+    await page.evaluate(() => document.fonts?.ready);
+    await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}${starter}-${style}.jpg`, type: "jpeg", quality: 72 });
     await page.close();
     console.log(starter, style);
