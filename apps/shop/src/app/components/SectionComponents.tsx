@@ -16,6 +16,11 @@ import { textGradientStyle, hoverEffectClassName, hoverEffectGlowStyle, imageFil
 import { resolveSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { fb } from "./sectionFallbacks";
+import { catalogFulfillmentItems } from "../features/site/checkoutFulfillment";
+import { bagFreeShipThreshold, bestFreeShipThreshold, offerFreeShipThreshold, shippableBagTotal } from "../features/site/freeShipThreshold";
+import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
+import { loadAutomaticOffers } from "../features/site/automaticOffersLoad";
+import { inEditorPreview } from "../lib/trackingGuard";
 import { bookingInfoOnce } from "../features/site/bookTimeAsk";
 import { isBookingPreview } from "../features/site/bookTimePreview";
 import { useBookingsLive } from "../features/site/bookingsLive";
@@ -919,7 +924,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white" style={hStyle(settings)} data-theme-field="title">
                 {settings.title ?? fb("ImageWithTextSection.title")}
               </h2>
-              <p className="text-white/60 leading-relaxed" style={bStyle(settings)} data-theme-field="body">
+              <p className="text-white/60 leading-relaxed whitespace-pre-line" style={bStyle(settings)} data-theme-field="body">
                 {settings.body ?? fb("ImageWithTextSection.body")}
               </p>
               {settings.ctaText && (
@@ -2424,6 +2429,7 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
       setStatus("error");
     }
   };
+  if (settings.layout === "card") return <ContactCard settings={settings} enableAnimations={enableAnimations} form={form} set={set} status={status} submit={submit} />;
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings, "max-w-2xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -2467,6 +2473,100 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
               </button>
             </form>
           )}
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+
+/** "What is it about?" choices: one per line in Studio, always ending in the Other choice (owner's rule, 26 November 2026). */
+export function contactChoices(text: unknown, other: string): string[] {
+  const list = String(text || "").split("\n").map((t) => t.trim()).filter(Boolean);
+  if (!list.length) return [];
+  return list.some((t) => t.toLowerCase() === other.trim().toLowerCase()) ? list : [...list, other];
+}
+
+/** Visit hours: one line each, "Days | Times". */
+export function visitHourRows(text: unknown): { days: string; times: string }[] {
+  return String(text || "").split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+    const [days, ...rest] = line.split("|");
+    return { days: days.trim(), times: rest.join("|").trim() };
+  });
+}
+
+/** Contact form as a card with labels over the fields, and a Visit card beside it (Larder's Berry Market contact page). */
+function ContactCard({ settings, enableAnimations, form, set, status, submit }: any) {
+  const label = (k: string) => settings[k] ?? fb(`ContactFormSection.${k}`);
+  const choices = settings.showSubject ? contactChoices(settings.subjectChoices, label("otherChoice")) : [];
+  const hours = visitHourRows(settings.visitHours);
+  const visit = Boolean(settings.visitTitle || settings.visitAddress || hours.length);
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-10 md:py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          <div className={`grid gap-6 items-start ${visit ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "max-w-3xl"}`}>
+            <div className="fm-contact-card">
+              {settings.eyebrow && <p className="fm-contact-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ContactFormSection.title")}</h2>
+              {settings.subtitle && <p className="fm-contact-muted mt-2" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+              {status === "sent" ? (
+                <div className="fm-contact-done" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
+              ) : (
+                <form className="mt-6 grid gap-5" onSubmit={submit}>
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={form.website} onChange={set("website")} />
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <label className="fm-contact-field"><span data-theme-field="nameLabel">{label("nameLabel")}</span>
+                      <input type="text" required maxLength={120} autoComplete="name" placeholder={settings.namePlaceholder ?? fb("ContactFormSection.namePlaceholder")} value={form.name} onChange={set("name")} className="fm-contact-input" /></label>
+                    <label className="fm-contact-field"><span data-theme-field="emailLabel">{label("emailLabel")}</span>
+                      <input type="email" required maxLength={254} autoComplete="email" placeholder={settings.emailPlaceholder ?? fb("ContactFormSection.emailPlaceholder")} value={form.email} onChange={set("email")} className="fm-contact-input" /></label>
+                  </div>
+                  {settings.showPhone && (
+                    <label className="fm-contact-field"><span data-theme-field="phoneLabel">{label("phoneLabel")}</span>
+                      <input type="tel" maxLength={40} autoComplete="tel" placeholder={settings.phonePlaceholder ?? fb("ContactFormSection.phonePlaceholder")} value={form.phone} onChange={set("phone")} className="fm-contact-input" /></label>
+                  )}
+                  {settings.showSubject && (
+                    <label className="fm-contact-field"><span data-theme-field="subjectLabel">{label("subjectLabel")}</span>
+                      {choices.length ? (
+                        <select value={form.subject || choices[0]} onChange={set("subject")} className="fm-contact-input">
+                          {choices.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      ) : (
+                        <input type="text" maxLength={200} placeholder={settings.subjectPlaceholder ?? fb("ContactFormSection.subjectPlaceholder")} value={form.subject} onChange={set("subject")} className="fm-contact-input" />
+                      )}
+                    </label>
+                  )}
+                  <label className="fm-contact-field"><span data-theme-field="messageLabel">{label("messageLabel")}</span>
+                    <textarea required maxLength={5000} rows={5} placeholder={settings.messagePlaceholder ?? fb("ContactFormSection.messagePlaceholder")} value={form.message} onChange={set("message")} className="fm-contact-input resize-none" /></label>
+                  {status === "error" && <p className="fm-contact-error" role="alert" data-theme-field="errorMessage">{settings.errorMessage ?? fb("ContactFormSection.errorMessage")}</p>}
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={{ ...(settings.accentColor ? { backgroundColor: settings.accentColor } : {}), ...btnS(settings) }}>
+                      <span data-theme-field="buttonLabel">{status === "sending" ? (settings.sendingLabel ?? fb("ContactFormSection.sendingLabel")) : (settings.buttonLabel ?? fb("ContactFormSection.buttonLabel"))}</span>
+                    </button>
+                    {settings.note && <p className="fm-contact-muted text-[13px]" data-theme-field="note">{settings.note}</p>}
+                  </div>
+                </form>
+              )}
+            </div>
+            {visit && (
+              <aside className="fm-contact-card" aria-label={settings.visitTitle ?? fb("ContactFormSection.visitTitle")}>
+                {settings.visitAddress && (
+                  <div className="fm-contact-pin">
+                    <span className="fm-contact-pin-dot" aria-hidden="true" />
+                    <span className="fm-contact-pin-label" data-theme-field="visitAddress">{settings.visitAddress}</span>
+                  </div>
+                )}
+                <h3 className="fm-contact-title mt-6 text-[28px]" style={hStyle(settings)} data-theme-field="visitTitle">{settings.visitTitle ?? fb("ContactFormSection.visitTitle")}</h3>
+                {hours.length > 0 && (
+                  <dl className="mt-4 grid gap-2 text-[14px]" data-theme-field="visitHours">
+                    {hours.map((h, i) => (
+                      <div key={i} className="flex justify-between gap-4"><dt className="fm-contact-muted">{h.days}</dt><dd className="text-right">{h.times}</dd></div>
+                    ))}
+                  </dl>
+                )}
+              </aside>
+            )}
+          </div>
         </AnimationContainer>
       </div>
     </section>
@@ -2838,6 +2938,26 @@ export function ClientReviewsSection({ settings, enableAnimations }: any) {
 
 export function MapSection({ settings, enableAnimations }: any) {
   const query = settings.address ?? fb("MapSection.address");
+  if (settings.design === "card") {
+    const line = [settings.address, settings.subtitle].filter(Boolean).join(" \u00b7 ");
+    return (
+      <section style={bgStyle(settings)}>
+        <div className={`py-10 md:py-14 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <AnimationContainer enabled={enableAnimations}>
+            <div className="fm-visit-band">
+              <div>
+                <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("MapSection.title")}</h2>
+                {line && <p className="fm-contact-muted mt-2 text-[14px]" style={bStyle(settings)} data-theme-field="subtitle">{line}</p>}
+              </div>
+              <a className="fm-contact-send" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" style={btnS(settings)} data-theme-field="buttonText">
+                {settings.buttonText ?? fb("MapSection.buttonText")}
+              </a>
+            </div>
+          </AnimationContainer>
+        </div>
+      </section>
+    );
+  }
   const src = `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
   return (
     <section style={bgStyle(settings)}>
@@ -3880,6 +4000,29 @@ function boxLine(book: any): string {
   return first.length > 90 ? "" : first;
 }
 
+/**
+ * How far the whole bag is from free delivery, by the same rules as the bag's own bar (Settings › Shipping's free-delivery
+ * amount, or a free-shipping offer anyone gets), so the box never promises what checkout won't give. null = no rule.
+ */
+function useFreeDeliveryLeft(cart: any[], books: any[], on: boolean): number | null {
+  const [profiles, setProfiles] = useState<any[] | null>(null);
+  const [offers, setOffers] = useState<any[] | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    loadShippingProfiles().then((p) => { if (live) setProfiles(p); });
+    if (!inEditorPreview()) loadAutomaticOffers().then((o) => { if (live) setOffers(o); });
+    return () => { live = false; };
+  }, [on]);
+  if (!on || !cart?.length) return null;
+  const items = catalogFulfillmentItems(cart, new Map((books || []).map((b: any) => [b.id, b])));
+  if (items && !items.some((i) => i.physical)) return null;
+  const threshold = bestFreeShipThreshold(bagFreeShipThreshold(profiles, true), offerFreeShipThreshold(offers));
+  if (threshold == null) return null;
+  const bagTotal = cart.reduce((n: number, l: any) => n + (l.price || 0) * (l.quantity || 0), 0);
+  return Math.max(0, threshold - shippableBagTotal(items, bagTotal));
+}
+
 export function BuildBoxSection({ settings, books, onProductClick, enableAnimations }: any) {
   const design = useSectionDesign();
   const { cart, addToCart, removeFromCart } = useCart();
@@ -3894,6 +4037,8 @@ export function BuildBoxSection({ settings, books, onProductClick, enableAnimati
   const count = lines.reduce((n: number, l: any) => n + (l.quantity || 0), 0);
   const total = lines.reduce((n: number, l: any) => n + (l.price || 0) * (l.quantity || 0), 0);
   const inBox = (book: any) => lines.some((l: any) => l.id === book.id);
+  const freeLeft = useFreeDeliveryLeft(cart || [], books || [], settings.showFreeDelivery !== false);
+  const freeLine = freeLeft == null || !count ? "" : freeLeft > 0 ? `${formatPrice(freeLeft)} ${word("freeAwayText")}` : word("freeDoneText");
   const takeOut = (book: any) => { for (const l of lines.filter((x: any) => x.id === book.id)) removeFromCart(l.lineKey || l.id, l.lineKey ? undefined : l.variantId); };
   const firstOpen = lists.findIndex((list: any[]) => !list.some(inBox));
   const current = firstOpen === -1 ? steps.length : firstOpen;
@@ -3987,6 +4132,7 @@ export function BuildBoxSection({ settings, books, onProductClick, enableAnimati
               </ul>
             ) : <p className="mt-4 text-sm fm-muted" data-theme-field="emptyText">{word("emptyText")}</p>}
             <div className="fm-box-total mt-4 pt-4 flex justify-between gap-3"><span data-theme-field="totalLabel">{word("totalLabel")}</span><span translate="no">{formatPrice(total)}</span></div>
+            {freeLine && <p className="fm-box-free mt-3" data-free={freeLeft === 0 ? "" : undefined} data-theme-field="freeAwayText" translate="no">{freeLine}</p>}
             {nextButton("mt-4 w-full")}
             {settings.note && <p className="mt-3 text-xs text-center fm-muted" data-theme-field="note">{settings.note}</p>}
           </aside>
@@ -3995,7 +4141,7 @@ export function BuildBoxSection({ settings, books, onProductClick, enableAnimati
       <div className="fm-box-bar lg:hidden sticky bottom-0 z-[5] flex items-center justify-between gap-4 px-6 py-4" role="status">
         <div className="min-w-0">
           <p className="font-semibold">{word("boxTitle")}{count ? ` · ${count}` : ""}</p>
-          <p className="text-xs opacity-80" translate="no">{count ? `${formatPrice(total)} ${word("soFarText")}` : word("emptyText")}</p>
+          <p className="text-xs opacity-80" translate="no">{count ? `${formatPrice(total)} ${word("soFarText")}${freeLine ? ` · ${freeLine}` : ""}` : word("emptyText")}</p>
         </div>
         {nextButton("shrink-0 px-6")}
       </div>

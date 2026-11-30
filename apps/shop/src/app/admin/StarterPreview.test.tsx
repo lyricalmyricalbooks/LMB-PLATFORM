@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { previewPagesFor, StarterPreview } from "./StarterPreview";
+import { previewPagesFor, previewPathKey, sampleSearchWord, StarterPreview } from "./StarterPreview";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,6 +28,15 @@ describe("StarterPreview walkthrough & page switcher", () => {
     expect(previewPagesFor("both", "/books/mug", true).map((p) => p.label)).toEqual([
       "Home", "Shop", "Product", "Book a time", "About", "Shipping", "Contact", "Bag", "404",
     ]);
+    // Larder has a Build a box page, and product starters get a sample search.
+    expect(previewPagesFor("products", "/books/loaf", true, { box: true, searchWord: "jam" }).map((p) => p.path)).toEqual([
+      "/", "/collections/all", "/books/loaf", "/page/build-a-box", "/collections/all?q=jam", "/page/about", "/page/shipping", "/page/contact", undefined, "/no-such-page",
+    ]);
+    expect(previewPagesFor("services", null, false, { box: true, searchWord: "jam" }).map((p) => p.id)).not.toContain("search");
+    expect(previewPathKey("/collections/all", "?preview=true&q=jam")).toBe("/collections/all?q=jam");
+    expect(previewPathKey("/page/about", "?preview=true")).toBe("/page/about");
+    expect(sampleSearchWord([{ title: "Country sourdough" }, { title: "Sour cherry jam" }])).toBe("jam");
+    expect(sampleSearchWord([])).toBe("");
   });
 
   it("enables bookingsLive on product starters when switched to Services and keeps ?preview=true when jumping pages", async () => {

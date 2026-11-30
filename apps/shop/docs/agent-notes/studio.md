@@ -1396,3 +1396,11 @@ Squarespace demos). Step 1 fixed what was broken:
 - Starter pages can be `starterOnly` (`pageStarters.ts`): offered to starters through `content.starterPages`, never in
   Studio › Pages › Add page. Larder's `box` page carries a `page:build-a-box` template (the section plus a
   `PageContentSection` with `showTitle: false`, so the page title is not drawn twice).
+- Part 5: Larder's own `page:about` and `page:contact` templates in `themeLibrary.ts` win over the shared ones from
+  `starterPageSections` (`withStarterPages` now spreads the starter's sections last). New reusable options:
+  ContactFormSection `layout: "card"` (labels over fields, `subjectChoices` one per line with Other always added last by
+  `contactChoices`, a Visit card from `visitTitle`/`visitAddress`/`visitHours` "Days | Times" lines) and MapSection
+  `design: "card"` (a tinted card with a Google Maps directions link, no embedded map). ImageWithText bodies keep line
+  breaks. Build a box shows how far the whole bag is from free delivery by the bag's own rules (`useFreeDeliveryLeft`,
+  `freeShipThreshold.ts`); never a fixed number. Online store › Preview adds Build a box (when the starter has that page)
+  and a sample search (`sampleSearchWord`, `previewPathKey` keeps `?q=` so the Search button lights up).
