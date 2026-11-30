@@ -11,7 +11,8 @@
 //   wait(what, test, { timeoutMs }) resolves with test()'s first truthy answer, or throws "<what> didn't happen in …"
 //   state          what earlier checks found (orderId, stock before), for later ones
 import { TEST_PRINTED_IDS, stockedIds, testShopDocs } from "../setup/test-catalogue.js";
-import { testShopKind } from "../setup/testShopPlace.js";
+import { testShopKind, testShopServices } from "../setup/testShopPlace.js";
+import { testStudioDocs } from "../setup/test-studio-data.js";
 
 /** The book test shop's item the check buys. */
 export const BOOK = TEST_PRINTED_IDS[0];
@@ -22,6 +23,10 @@ export const PAID_WITHIN_MS = 60_000;
 export const STOCKROOM_WITHIN_MS = 5 * 60_000;
 export const REFUND_WITHIN_MS = 2 * 60_000;
 export const KEEP_TEST_ORDERS_DAYS = 7;
+/** The free service a services test shop's check books (setup/test-studio-data.js). */
+export const FREE_SERVICE = "Test Consultation";
+const FREE_SERVICE_ID = "test-consultation";
+export const BOOKED_WITHIN_MS = 60_000;
 
 const stockOf = (book) => (book && Number.isFinite(Number(book.stockLevel)) ? Number(book.stockLevel) : null);
 
@@ -185,6 +190,29 @@ export const CHECKS = [
       const old = await ctx.shopData.testOrdersBefore(cutoff);
       for (const id of old) await ctx.shopData.removeOrder(id);
       return { removed: old.length };
+    },
+  },
+  {
+    number: 9,
+    name: "Book a free time as a client, then cancel it (services test shop)",
+    // No card needed, so it runs while card payments wait. A shop that takes no bookings has nothing to book.
+    async run(ctx) {
+      if (!testShopServices(ctx.shop)) return { skipped: "this test shop takes no bookings" };
+      // The free service is the shop's own sample: when someone changed or hid it, it goes back first (like the item).
+      const sample = testStudioDocs().find((doc) => doc.path === `bookingServices/${FREE_SERVICE_ID}`).data;
+      const current = await ctx.shopData.bookingService(FREE_SERVICE_ID);
+      const putBack = !current || current.active === false || current.payment !== "free" || current.name !== FREE_SERVICE;
+      if (putBack) await ctx.shopData.putBookingService(FREE_SERVICE_ID, sample);
+      const { bookingId, key } = await ctx.browser.bookFree({ siteUrl: ctx.urls.site, service: FREE_SERVICE, email: ctx.inbox });
+      // The shop's server saved it for the right person: what the owner's calendar and the reminders read.
+      const saved = await ctx.wait("the booking being saved", async () => {
+        const found = await ctx.shopData.booking(bookingId);
+        return found?.status === "confirmed" ? found : null;
+      }, { timeoutMs: BOOKED_WITHIN_MS });
+      if (String(saved.customer?.email || "").toLowerCase() !== ctx.inbox.toLowerCase()) throw new Error("the booking was saved for someone else");
+      await ctx.browser.cancelBooking({ siteUrl: ctx.urls.site, bookingId, key });
+      await ctx.wait("the booking showing as cancelled", async () => (await ctx.shopData.booking(bookingId))?.status === "cancelled", { timeoutMs: BOOKED_WITHIN_MS });
+      return { bookingId, when: saved.start ?? null, ...(putBack ? { putBack: `${FREE_SERVICE} was missing or changed, so it was put back` } : {}) };
     },
   },
 ];

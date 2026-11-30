@@ -13,6 +13,8 @@ export function fakeTestShop({ faults = [], orders = {} } = {}) {
     books: Object.fromEntries(TEST_PRINTED_IDS.map((id) => [id, { status: "published", stockLevel: TEST_STOCK, trackInventory: true }])),
     orders: structuredClone(orders),
     emailLog: [],
+    bookings: {},
+    bookingServices: {},
     stockroom: { open: false, onHand: Object.fromEntries(TEST_PRINTED_IDS.map((id) => [id, TEST_STOCK])), published: false, websiteOrders: {} },
     calls: [],
     browserClosed: false,
@@ -55,6 +57,19 @@ export function fakeTestShop({ faults = [], orders = {} } = {}) {
       world.calls.push("adminShowsOrder");
       return !has("admin-hidden") && Boolean(world.orders[orderId]);
     },
+    // Check 9: a free booking on the Book a time page, then its cancel from the booking's own page.
+    async bookFree({ service, email }) {
+      world.calls.push(`bookFree:${service}`);
+      if (has("booking-page-broken")) throw new Error("the Book a time page finished without a booking");
+      const bookingId = `BOOK-${Object.keys(world.bookings).length + 1}`;
+      world.bookings[bookingId] = { status: has("booking-not-saved") ? "held" : "confirmed", customer: { name: "Release Check", email }, start: "2026-12-01T15:00:00.000Z" };
+      return { bookingId, key: "k" };
+    },
+    async cancelBooking({ bookingId }) {
+      world.calls.push(`cancelBooking:${bookingId}`);
+      if (!has("cancel-ignored")) world.bookings[bookingId].status = "cancelled";
+      return true;
+    },
     async walkAdmin() {
       world.calls.push("walkAdmin");
       return { problems: has("admin-pages-broken") ? ["#settings/google on a laptop: shows an error"] : [] };
@@ -66,6 +81,12 @@ export function fakeTestShop({ faults = [], orders = {} } = {}) {
   const shopData = {
     order: async (id) => structuredClone(world.orders[id] ?? null),
     book: async (id) => structuredClone(world.books[id] ?? null),
+    booking: async (id) => structuredClone(world.bookings[id] ?? null),
+    bookingService: async (id) => structuredClone(world.bookingServices[id] ?? null),
+    async putBookingService(id, data) {
+      world.calls.push(`putBookingService:${id}`);
+      world.bookingServices[id] = structuredClone(data);
+    },
     orderEmails: async (id) => world.emailLog.filter((e) => e.orderId === id),
     testOrdersBefore: async (iso) => Object.entries(world.orders).filter(([, o]) => o.isTest === true && o.sandboxPayment === true && o.createdAt < iso).map(([id]) => id),
     async removeOrder(id) {

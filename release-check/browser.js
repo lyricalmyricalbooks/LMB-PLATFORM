@@ -182,6 +182,52 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
     },
 
     /**
+     * Check 9 (a services test shop): book the free service on the Book a time page as a client would, on the first
+     * free time, and come back with the booking's id and its manage key (the page moves to /book?booking=<id>&key=<key>,
+     * the same link the confirmation email carries).
+     */
+    async bookFree({ siteUrl, service, name = "Release Check", email }) {
+      const page = await newPage();
+      try {
+        await page.goto(`${siteUrl}/book`);
+        await rejectCookies(page);
+        await page.locator(".fm-book-service").filter({ hasText: service }).first().click({ force: true });
+        // The first day with times is picked for the client; its first time is the earliest free one.
+        const time = page.locator("main button").filter({ hasText: /^\s*\d{1,2}:\d{2}\s*(AM|PM)?\s*$/i }).first();
+        await time.waitFor();
+        await time.click({ force: true });
+        await page.locator("main button").filter({ hasText: /continue/i }).first().click({ force: true });
+        await page.fill("#bt-name", name);
+        await page.fill("#bt-email", email);
+        await page.locator("main button[type=submit]").first().click({ force: true });
+        await page.waitForURL(/[?&]booking=[^&]+&key=/, { timeout: Math.max(timeoutMs, 60_000) });
+        const url = new URL(page.url());
+        const bookingId = url.searchParams.get("booking");
+        const key = url.searchParams.get("key");
+        if (!bookingId || !key) throw new Error("the Book a time page finished without a booking");
+        if (await errorPanel(page)) throw new Error("the booking page shows its error panel after booking");
+        return { bookingId, key };
+      } finally {
+        await page.close();
+      }
+    },
+
+    /** Check 9: cancel that booking from its own page (the link in the client's email), as the client would. */
+    async cancelBooking({ siteUrl, bookingId, key }) {
+      const page = await newPage();
+      try {
+        await page.goto(`${siteUrl}/book?booking=${encodeURIComponent(bookingId)}&key=${encodeURIComponent(key)}`);
+        await rejectCookies(page);
+        await page.locator("[data-book-cancel]").first().click({ force: true });
+        await page.locator("[data-book-cancel-yes]").first().click({ force: true });
+        await page.locator("[data-book-cancelled]").first().waitFor({ timeout: Math.max(timeoutMs, 60_000) });
+        return true;
+      } finally {
+        await page.close();
+      }
+    },
+
+    /**
      * Check 4: the stockroom open and signed in as the test owner. It brings website orders in by itself only while
      * open (runWebsiteImport), so the page stays open until `close()`.
      */

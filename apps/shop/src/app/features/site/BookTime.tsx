@@ -1582,7 +1582,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         <p className="fm-track-mono mb-3">{c("bookTimeEyebrow")}</p>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="fm-track-display text-5xl sm:text-6xl">{title}</h1>
-          <span className="fm-track-stamp" data-state={stamp}>{booking.serviceName}</span>
+          <span className="fm-track-stamp" data-state={stamp} data-book-cancelled={booking.status === "cancelled" ? "" : undefined}>{booking.serviceName}</span>
         </div>
         <p className="mt-4 text-base leading-7 fm-muted" role="status">
           {booking.status === "confirmed" ? c("bookTimeConfirmedText", { email: booking.email })
@@ -1695,7 +1695,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
           {booking.canChange ? (
             <div className="fm-book-actions">
               {canMove && <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer" onClick={() => { setMode("move"); setError(""); setNotice(""); }}>{c("bookTimeMove")}</button>}
-              <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer" onClick={() => { setMode("cancel"); setError(""); setNotice(""); }}>{c("bookTimeCancel")}</button>
+              <button type="button" data-book-cancel className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer" onClick={() => { setMode("cancel"); setError(""); setNotice(""); }}>{c("bookTimeCancel")}</button>
             </div>
           ) : <p className="text-sm leading-6 fm-muted">{c("bookTimeTooLate")}</p>}
           {booking.canChange && <p className="text-sm leading-6 fm-muted">{c("bookTimeCancelRule", { hours: booking.cancelHours })}</p>}
@@ -1751,7 +1751,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
             {booking.payment === "pack" && <p>{c("bookTimePackCancelBack")}</p>}
           </div>
           <div className="fm-book-actions">
-            <button type="button" className="fm-track-btn" disabled={busy} onClick={() => void act("bookingCancel")}>
+            <button type="button" data-book-cancel-yes className="fm-track-btn" disabled={busy} onClick={() => void act("bookingCancel")}>
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} {c(laterLeft ? "bookTimeCancelJustThis" : "bookTimeCancelYes")}
             </button>
             {laterLeft > 0 && (
