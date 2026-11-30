@@ -1143,3 +1143,6 @@ from the page's final address after redirects. This had stopped every test shop 
   preview, so the owner can still pick that part).
 - The bag's shipping words (`cartEstimateNotice`, `cartEstimateNone`, `cartDeliveryNote`) and the empty bag
   (`cartEmpty`, "Your bag is empty.") are plain words now, French twins too. Shops that typed their own keep theirs.
+
+### Book a time button in the header (make bookings real, part 1, 30 November 2026)
+A website that leads with booking (`servicesStorefront.ts` `leadsWithBooking`: type Services, or Both with `settings/website.shopLead` not "products"; a shop whose type was never copied leads when it sells services) shows a "Book a time" button in the bag's style (`[data-header-book]`, `bookingsLive.ts` `useBookingsLead`) instead of the faint calendar icon; beside a bag it is hidden on phones, where the phone menu's tab carries it. The server copies `leadSide` to `shopLead` (`functions/sellsSync.js`); `adminApi.updateSettings` never writes it. A services website turns off a starter's Shop link (nothing on sale). `goodsWords` keeps "Book a time" / "Book an appointment" (never "Product a time"). The demo sets `shopKind`/`shopLead` and takes bookings when shown as Services or Both.

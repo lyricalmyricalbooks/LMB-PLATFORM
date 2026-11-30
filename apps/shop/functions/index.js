@@ -3570,6 +3570,8 @@ exports.onMoveFinished = onDocumentWritten(
       writeStockroomWords: answer => require("./inventoryLinkStore").writeSellsWords(answer),
       readWebsiteKind: async () => (await website.get()).get("shopKind"),
       writeWebsiteKind: kind => website.set({ shopKind: kind }, { merge: true }),
+      readWebsiteLead: async () => (await website.get()).get("shopLead"),
+      writeWebsiteLead: lead => website.set({ shopLead: lead }, { merge: true }),
     });
     if (!before || !after) return;
     const { justFinished, moveCounts, moveDoneEmail } = require("./moveDone");

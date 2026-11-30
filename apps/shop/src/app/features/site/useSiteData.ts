@@ -1,4 +1,4 @@
-import { setBookingsLive } from "./bookingsLive";
+import { setBookingsLead, setBookingsLive } from "./bookingsLive";
 import { setEventsLive } from "./eventsLive";
 import { setClassesLive } from "./classesLive";
 import { setGivingLive } from "./supportLive";
@@ -31,7 +31,7 @@ import { loadCatalog, newestFirst } from "./loadCatalog";
 import { currentStorefrontData, fetchStorefrontDataFile } from "./storefrontDataFile";
 import { inThemePreview, loadThemePreview } from "./themePreview";
 import { withShopStartFor } from "../../admin/sells";
-import { withServicesStorefront } from "./servicesStorefront";
+import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
 import { setProductSells } from "../../lib/productHref";
 
@@ -313,6 +313,9 @@ export function useSiteData() {
   useEffect(() => { setShopSocial(settings); }, [settings]);
   // A services shop with nothing on sale: a booking website, without the bag, wishlist, currency or shipping links.
   const shown = useMemo(() => withServicesStorefront(started, sellableBooks.length), [started, sellableBooks.length]);
+  // A website that leads with booking shows a Book a time button in the header (bookingsLive.ts).
+  const bookingsLead = leadsWithBooking(settings as any, sellableBooks.length);
+  useEffect(() => { setBookingsLead(bookingsLead); }, [bookingsLead]);
   // A shop whose type is Services shows none of the products it had as a product shop: a product address then reads
   // "not found" and the grids are empty, the same set the site map lists (scripts/sitemapData.mjs listedProducts).
   const listedBooks = useMemo(() => ((settings as any)?.shopKind === "services" ? [] : sellableBooks), [settings, sellableBooks]);

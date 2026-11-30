@@ -20,3 +20,19 @@ export const useBookingsLive = () => useSyncExternalStore(subscribe, () => live,
 
 /** The header and phone-menu link: bookings are on and the owner hasn't hidden it (Style › Header › Icons & buttons). */
 export const bookingsLinkShown = (isLive: boolean, flags: any) => isLive && !flags?.hideHeaderBookings;
+
+// Whether the website leads with booking (servicesStorefront.ts leadsWithBooking): then the header shows a "Book a time"
+// button in the bag's place instead of the small calendar icon.
+let lead = false;
+const leadListeners = new Set<() => void>();
+
+export function setBookingsLead(next: boolean) {
+  if (next === lead) return;
+  lead = next;
+  leadListeners.forEach((l) => l());
+}
+
+const subscribeLead = (l: () => void) => { leadListeners.add(l); return () => { leadListeners.delete(l); }; };
+
+/** True while the website leads with booking. */
+export const useBookingsLead = () => useSyncExternalStore(subscribeLead, () => lead, () => false);

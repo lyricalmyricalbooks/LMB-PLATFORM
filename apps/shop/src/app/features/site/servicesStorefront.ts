@@ -25,10 +25,27 @@ export function withServicesStorefront<T extends Record<string, any>>(settings: 
   if (!settings || !isServicesStorefront(settings.sells, productCount, settings.shopKind)) return settings;
   const design: Record<string, any> = { ...(settings.design || {}) };
   for (const key of HIDDEN_UNTIL_SET) if (design[key] === undefined) design[key] = true;
+  // Nothing is on sale, so a "Shop" link in the menu (some starters set one) would open an empty page.
+  design.navShopLink = "off";
   const out: Record<string, any> = { ...settings, design, servicesStorefront: true };
   if (settings.policies && typeof settings.policies === "object") {
     out.policies = { ...settings.policies };
     for (const key of SHIPPING_POLICIES) delete out.policies[key];
   }
   return out as T;
+}
+
+/**
+ * Whether the website leads with booking (make bookings real, part 1): a services website, or a Products and services
+ * shop whose owner said most customers come for the services (settings/website `shopLead`, copied by the server from
+ * firstWeek/start `leadSide`; services when not said, as in the admin's leadSideOf). Such a website shows a "Book a
+ * time" button where a product shop shows its bag, instead of a small calendar icon. A product shop never leads.
+ */
+export function leadsWithBooking(settings: Record<string, any> | null | undefined, productCount: number): boolean {
+  if (!settings || settings.shopKind === "products") return false;
+  if (settings.shopKind === "services") return true;
+  if (settings.shopKind === "both") return settings.shopLead !== "products";
+  // A shop whose type was never copied: a services shop leads, with products on sale too (a Both shop's default).
+  if (!sellsServices(settings.sells)) return false;
+  return isServicesStorefront(settings.sells, productCount, settings.shopKind) || settings.shopLead !== "products";
 }

@@ -69,7 +69,9 @@ const GOODS_SWAPS: [RegExp, string][] = [
 
 /** Words for a shop or product that isn't books: book → product, author → maker. */
 export function goodsWords(text: string): string {
-  return GOODS_SWAPS.reduce((out, [from, to]) => out.replace(from, to), text);
+  // "Book a time" is the Bookings button in any shop that takes bookings, never the thing it sells.
+  const kept = text.replace(/\b(b)(ook) (a time|an appointment)\b/gi, "$1\u0000$2 $3");
+  return GOODS_SWAPS.reduce((out, [from, to]) => out.replace(from, to), kept).replaceAll("\u0000", "");
 }
 
 // A services shop has clients, not customers or shoppers. "Product" stays: a services shop that also sells a few

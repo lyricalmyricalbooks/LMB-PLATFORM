@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isServicesStorefront, withServicesStorefront } from "./servicesStorefront";
+import { isServicesStorefront, leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { automaticFooterItems } from "./footerNavigation";
 
 const salon = { sells: "hair", design: {}, policies: { shipping: "We ship.", returns: "Returns.", privacy: "Private." } };
@@ -41,5 +41,29 @@ describe("services storefront", () => {
     expect(ids).not.toContain("footer-track");
     expect(ids).toContain("footer-book");
     expect(automaticFooterItems({ design: {} }, []).map(i => i.id)).toContain("footer-track");
+  });
+
+  it("turns off a starter's Shop link, since nothing is on sale", () => {
+    expect(withServicesStorefront({ ...salon, design: { navShopLink: "link" } }, 0).design.navShopLink).toBe("off");
+    const shop = { sells: "clothing", design: { navShopLink: "link" } };
+    expect(withServicesStorefront(shop, 4).design.navShopLink).toBe("link");
+  });
+
+  it("leads with booking for services websites and services-first Products and services shops", () => {
+    expect(leadsWithBooking({ sells: "hair" }, 0)).toBe(true);
+    expect(leadsWithBooking({ sells: "hair", shopKind: "services" }, 6)).toBe(true);
+    // Products and services: services first unless the owner said products.
+    expect(leadsWithBooking({ sells: "hair", shopKind: "both" }, 6)).toBe(true);
+    expect(leadsWithBooking({ sells: "hair", shopKind: "both", shopLead: "services" }, 6)).toBe(true);
+    expect(leadsWithBooking({ sells: "hair", shopKind: "both", shopLead: "products" }, 6)).toBe(false);
+    // The type decides over the words of what it sells (a Both shop that says it sells clothing).
+    expect(leadsWithBooking({ sells: "clothing", shopKind: "both" }, 6)).toBe(true);
+    // A services shop made before the type was copied, with products on sale (the old test studio): services first.
+    expect(leadsWithBooking({ sells: "hair" }, 7)).toBe(true);
+    // Product shops never lead with booking, even with bookings switched on.
+    expect(leadsWithBooking({ sells: "clothing" }, 0)).toBe(false);
+    expect(leadsWithBooking({ sells: "hair", shopKind: "products" }, 3)).toBe(false);
+    expect(leadsWithBooking({ sells: "books" }, 3)).toBe(false);
+    expect(leadsWithBooking(null, 0)).toBe(false);
   });
 });
