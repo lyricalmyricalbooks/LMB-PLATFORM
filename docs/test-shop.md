@@ -36,6 +36,11 @@ that sells books and on one that doesn't before any press gets it:
   system" (16 November 2026), listed under Clients. It has no sample appointments or staff yet: book one on the shop
   itself; staff come with staff calendars. It also holds the general shop's starter products, out of its menu, so the release check buys from it like
   the others. "Make the test shop" makes it with the other three.
+  **A believable salon (30 November 2026, make bookings real part 2):** eight services in four groups (Cuts, Colour, Care,
+  Classes) with the Salon starter's photos, a team of three with a few words each (Sam, Riya, Noor), and every way to pay
+  (free, in full, a deposit, pay at the shop with a card kept on file and a missed-visit fee), add-ons, a pack of visits,
+  processing time and a weekly class. The control room's Reset also sets it to Products and services with services first
+  (`testStudioStart`), so its website and admin lead with booking while the release check still buys a product.
 
 ### Sample records
 
