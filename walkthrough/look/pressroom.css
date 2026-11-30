@@ -224,7 +224,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-breadcrumbs button:hover { color: var(--rp-primary-text); text-decoration: underline; }
 .rp-breadcrumbs [aria-current="page"] { color: var(--rp-primary-text); }
 .rp-page-title { font-family: var(--rp-font-display); font-style: italic; font-weight: 600; font-size: var(--rp-text-3xl); line-height: 1.02; letter-spacing: -0.01em; margin: 0; color: var(--rp-text); overflow-wrap: anywhere; }
-.rp-page-desc { margin: 10px 0 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-base); line-height: 1.55; }
+.rp-page-desc { margin: 10px 0 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-base); line-height: 1.55; text-wrap: pretty; }
 .rp-page-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 /* A page's own main buttons land in this spot in the header (PageActions); an empty spot takes no room. */
 .rp-page-actions-slot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2063,6 +2063,12 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) { border: 1.5px dashed var(--rp-border-strong); border-radius: 22px; padding: 56px 24px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-state-icon { display: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-state-title { font-family: var(--rp-font-body); font-style: normal; font-weight: 700; font-size: var(--rp-text-lg); }
+/* The dashed edge is for an empty place (something to add). A problem or a wait sits on a plain white tile, not a drop
+   zone, and its Try again is a white pill like the page's other buttons on cream. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]):is([data-tone="danger"], [role="status"]) { border: 0; background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-btn-secondary { border: 0; background: var(--rp-surface); color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline])[data-tone="danger"] .rp-btn-secondary { background: var(--rp-input-bg); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
 
 /* Colophon Home (overview board): period pills, figures as white tiles, widgets as white cards. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-wb-seg { gap: 6px; }

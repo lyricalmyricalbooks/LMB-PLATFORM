@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Checkbox, DataTable, Dialog, Drawer, EmptyState, InkButton, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
+import { Checkbox, DataTable, Dialog, Drawer, EmptyState, InkButton, PageActions, PrimaryButton, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { StockistMoveDialog, type MoveKind } from "./StockistMoveDialog";
@@ -254,10 +254,11 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
   );
   return (
     <div className="rp-sk">
-      {canWrite && <div className="rp-stock-add"><SecondaryButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</SecondaryButton></div>}
+      {canWrite && <PageActions><PrimaryButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</PrimaryButton></PageActions>}
       {view.stockists.length ? (<>
         <ul className="rp-sk-tiles" aria-label="Stockists at a glance">
-          <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong></li>
+          <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong>
+            <small>{((n) => (n === 1 ? "At 1 shop" : `At ${n} shops`))(view.stockists.filter((s) => s.onShelf > 0).length)}</small></li>
           <li className="rp-sk-tile" data-tone="apricot"><span>Sold, not paid yet</span><strong>{moneyText(summary.owed) || "Nothing"}</strong>
             <small>{summary.pendingUnits === 1 ? w("1 copy") : w(`${summary.pendingUnits} copies`)}</small></li>
           <li className="rp-sk-tile" data-tone="mint"><span>Settled this year</span><strong>{moneyText(summary.settledThisYear) || "Nothing yet"}</strong>

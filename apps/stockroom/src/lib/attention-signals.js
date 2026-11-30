@@ -173,7 +173,7 @@ function moneySignals(book, s, out, ctx) {
       label: 'A store owes you money',
       detail: `${owingStores} ${owingStores === 1 ? 'store owes' : 'stores owe'} you ${fmt(owed, cur)} for copies of ${book.title} they've sold.`,
       bookId: book.id,
-      fix: { label: 'Open consignment', ...openBook(book.id, 'consignment') },
+      fix: { label: 'Open stockists', ...openBook(book.id, 'consignment') },
     });
   }
 

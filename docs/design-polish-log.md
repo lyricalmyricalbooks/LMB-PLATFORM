@@ -173,3 +173,29 @@ paying), the sign-in boxes, help, status, trust, terms and the front door's firs
 - Plan & billing: the plan price shows three times (tile, Your plan, How you pay).
 - Your shops: "Delete my account" sits a few pixels in from the buttons above it.
 - Front page: the "three simple steps" heading leaves a tall gap beside its short paragraph.
+
+## 30 November 2026 (catch-up for 28 November, desktop; phone checked)
+
+**Screens reviewed** (shop admin fixture, the stockroom side, desktop 1440 and phone 390): Stock and sales, Stockists,
+Insights, Bookkeeping › Transactions (bank feed) and Reports, To-do, All sales, Record a sale, Till, Sales spreadsheet.
+Emails were left to the 29 November run (PR #1106).
+
+**Fixed** (one PR)
+- Stockists: "Add a stockist" floated alone as plain words above the tiles; it is the page's button by the title.
+- Stockists: "Copies out with stockists" had no line under its number, so the number sat lower than its neighbours';
+  it says how many shops hold copies, and every tile's words start at the top.
+- Bank feed: the category box covered the end of "Not in your records yet"; the actions get room and the box shrinks
+  instead of overlapping.
+- All sales: "Best channel" has its line ("56% of copies sold"), noted 18 November.
+- To-do: the rows sat a little left of their card's heading; they line up. "Open consignment" says "Open stockists",
+  the menu's own word.
+- Till: "Tap a book to add it." sat on the line above Total; it has room.
+- A page that couldn't load (Sales spreadsheet, and any other error or loading box) showed a dashed edge like a drop zone
+  and a plain-words "Try again"; it sits on a white tile with a pill button. Empty places keep the dashed edge.
+- Page lines under titles avoid leaving one word alone on the last line where the browser can.
+
+**Noticed, left for later**
+- Bank feed: bank names arrive in capitals ("EXAMPLE POST #4471 TORONTO") and wrap over two lines.
+- Insights and All sales can name different best channels (90 days against the period shown); worth one label.
+- Record a sale: the save bar covers the Price field while you scroll the form on a laptop.
+- To-do: the item count pill shows groups ("1") while the line says "4 paid orders".

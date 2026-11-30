@@ -38,7 +38,7 @@
 .rp-till-pay { display: grid; }
 .rp-till-pay .rp-btn { width: 100%; justify-content: center; border-radius: 999px; }
 
-.rp-till-none { margin: 16px 0 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
+.rp-till-none { margin: 12px 0 18px; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
 .rp-till-warn { margin: 10px 0 0; color: var(--rp-text); font-size: var(--rp-text-sm); }
 .rp-till-sold { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 14px; border-radius: var(--rp-radius); background: var(--rp-surface); font-size: var(--rp-text-sm); }
 .rp-till-upload { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
