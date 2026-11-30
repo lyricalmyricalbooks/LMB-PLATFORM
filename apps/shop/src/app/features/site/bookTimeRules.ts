@@ -352,9 +352,23 @@ export function manageFromSearch(search: string): { id: string; key: string } | 
 }
 
 /** The service and day a waiting-list email links to (`/book?service=…&day=…`), each empty when missing or misshapen. */
-export function wantedFromSearch(search: string): { service: string; day: string; offer: string; offerKey: string; person: string } {
+/**
+ * The booking page's address with a service's details page (`about`) or its times (`service`) chosen, keeping the rest
+ * (`with`, a preview flag): moving between the menu, a details page and the times never drops who was picked.
+ */
+export function pageSearch(search: string, pick: { about?: string; service?: string }): string {
+  const q = new URLSearchParams(search);
+  q.delete("about"); q.delete("service"); q.delete("day"); q.delete("offer"); q.delete("offerKey");
+  if (pick.about) q.set("about", pick.about);
+  if (pick.service) q.set("service", pick.service);
+  const out = q.toString();
+  return out ? `?${out}` : "";
+}
+export function wantedFromSearch(search: string): { service: string; day: string; offer: string; offerKey: string; person: string; about: string } {
   const q = new URLSearchParams(search);
   const service = q.get("service") || "";
+  // A service's own details page (Booking menu plan, part 3): `/book?about=<id>`.
+  const about = q.get("about") || "";
   // Someone picked already (the team section's "Book with …" button).
   const person = q.get("with") || "";
   const day = q.get("day") || "";
@@ -366,6 +380,7 @@ export function wantedFromSearch(search: string): { service: string; day: string
     service: /^[A-Za-z0-9_-]{1,60}$/.test(service) ? service : "", day: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "",
     offer: held ? offer : "", offerKey: held ? offerKey : "",
     person: /^[A-Za-z0-9_-]{1,60}$/.test(person) ? person : "",
+    about: /^[A-Za-z0-9_-]{1,60}$/.test(about) ? about : "",
   };
 }
 
