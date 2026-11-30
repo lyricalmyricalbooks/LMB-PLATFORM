@@ -956,9 +956,9 @@ describe("lengths and prices (one service in several lengths)", () => {
     expect(cleanLengths(many)).toHaveLength(MAX_LENGTHS);
   });
   it("names a length by its own name, else its time", () => {
-    expect(lengthName({ name: "", minutes: 90 })).toBe("1 h 30 min");
+    expect(lengthName({ name: "", minutes: 90 })).toBe("1 hr 30 min");
     expect(lengthName({ name: "", minutes: 45 })).toBe("45 min");
-    expect(lengthName({ name: "", minutes: 120 })).toBe("2 h");
+    expect(lengthName({ name: "", minutes: 120 })).toBe("2 hr");
     expect(lengthName({ name: "Long", minutes: 90 })).toBe("Long");
   });
   it("books the chosen length (none = the first) and refuses an unknown one", () => {

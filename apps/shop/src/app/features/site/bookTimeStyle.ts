@@ -9,6 +9,8 @@
 //   fm-book-checkin           the check-in code (QR + letters) on a confirmed booking; -done once checked in
 //   fm-book-stars / -star     the review's five star buttons (data-on: filled up to the chosen one)
 //   fm-book-code              the discount code box (applied: a ruled slip line; -row: the field + Apply button)
+//   fm-book-row               a service in the menu layout (Studio › Book a time page › Service list): name, two lines
+//                             of description, price · length, photo on the right, a hairline between (fm-book-list[data-layout=menu])
 const S = ".fm-track";
 
 export const BOOK_TIME_CSS = [
@@ -140,5 +142,23 @@ export const BOOK_TIME_CSS = [
   `${S} .fm-book-empty{padding:28px 0;text-align:center;}`,
   `${S} textarea.fm-track-input{min-height:110px;padding:14px 16px;resize:vertical;}`,
   `${S} .fm-book-error{margin:6px 0 0;font-size:13px;color:var(--danger, currentColor);}`,
+  `${S} .fm-book-menu-intro{margin:0 0 8px;}`,
+  `${S} .fm-book-menu-title{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.01em;}`,
+  `${S} .fm-book-menu-place{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:15px;color:var(--muted, currentColor);}`,
+  `${S} .fm-book-list[data-layout="menu"]{gap:0;}`,
+  `${S} .fm-book-list[data-layout="menu"] .fm-book-group{gap:0;}`,
+  `${S} .fm-book-list[data-layout="menu"] .fm-book-group + .fm-book-group{margin-top:12px;}`,
+  `${S} .fm-book-list[data-layout="menu"] .fm-book-group-name{margin:0;padding:18px 0 6px;border:0;font-family:var(--heading-font, inherit);font-size:20px;line-height:1.2;letter-spacing:0;text-transform:none;font-weight:700;}`,
+  `${S} .fm-book-row{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;width:100%;text-align:left;padding:22px 0;margin:0;background:none;border:0;border-bottom:1px solid color-mix(in srgb, currentColor 16%, transparent);border-radius:0;color:inherit;font:inherit;cursor:pointer;}`,
+  `${S} .fm-book-row[data-photo]{grid-template-columns:minmax(0,1fr) 112px;}`,
+  `${S} .fm-book-row-text{display:block;min-width:0;}`,
+  `${S} .fm-book-row h3{margin:0 0 6px;font-family:inherit;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:0;text-transform:none;}`,
+  `${S} .fm-book-row p{margin:0 0 8px;font-size:15px;line-height:1.55;color:var(--muted, currentColor);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}`,
+  `${S} .fm-book-row-meta{display:block;font-size:15px;line-height:1.5;}`,
+  `${S} .fm-book-row-note{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--muted, currentColor);}`,
+  `${S} .fm-book-row-photo{width:112px;height:112px;object-fit:cover;border-radius:10px;}`,
+  `${S} .fm-book-row:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;}`,
+  `${S} .fm-book-row:focus-visible{outline:2px solid var(--rp-focus, var(--accent));outline-offset:4px;}`,
+  `@media (max-width:520px){${S} .fm-book-row{gap:16px;padding:18px 0;}${S} .fm-book-row[data-photo]{grid-template-columns:minmax(0,1fr) 92px;}${S} .fm-book-row-photo{width:92px;height:92px;}${S} .fm-book-row h3{font-size:18px;}}`,
   `@media (prefers-reduced-motion:reduce){${S} .fm-book-service{transition:none;}${S} .fm-book-service:hover{transform:none;}}`,
 ].join("\n");

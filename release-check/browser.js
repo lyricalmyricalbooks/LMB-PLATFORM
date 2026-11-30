@@ -191,7 +191,7 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
       try {
         await page.goto(`${siteUrl}/book`);
         await rejectCookies(page);
-        await page.locator(".fm-book-service").filter({ hasText: service }).first().click({ force: true });
+        await page.locator(".fm-book-service, .fm-book-row").filter({ hasText: service }).first().click({ force: true });
         // The first day with times is picked for the client; its first time is the earliest free one.
         const time = page.locator("main button").filter({ hasText: /^\s*\d{1,2}:\d{2}\s*(AM|PM)?\s*$/i }).first();
         await time.waitFor();

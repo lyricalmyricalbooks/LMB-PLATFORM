@@ -915,7 +915,7 @@ export function cleanLengths(raw: unknown, priced = true): BookingLength[] {
 export function lengthName(length: Pick<BookingLength, "name" | "minutes">): string {
   if (length.name) return length.name;
   const h = Math.floor(length.minutes / 60), m = length.minutes % 60;
-  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+  return h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`;
 }
 
 /**
