@@ -13,8 +13,8 @@ export type StarterService = { name: string; minutes: number; price: number; des
 export type StarterTeamMember = { name: string; bio: string };
 
 export type StarterPageSet = {
-  /** Page words by Studio › Pages starter id (about, contact, shipping): plain HTML, headings and paragraphs only. */
-  words: Partial<Record<"about" | "contact" | "shipping", string>>;
+  /** Page words by Studio › Pages starter id (about, contact, shipping, box): plain HTML, headings and paragraphs only. */
+  words: Partial<Record<"about" | "contact" | "shipping" | "box", string>>;
   /** The About page's photo band. */
   about: { eyebrow: string; title: string; body: string; photo: string; alt: string; ctaText: string; ctaUrl: string };
   /** The Contact page's form heading, and where the shop is when it has a place to visit (a map). */
@@ -85,6 +85,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     words: {
       about: page(h2("One oven and a sourdough starter"), p("We opened in 2016 with one oven and a sourdough starter from a grandmother's kitchen. We still bake every loaf by hand, starting at four in the morning."), h2("The pantry"), p("Alongside the bread we roast coffee on Mondays and stock jam, tea, oil and chocolate from producers we visit ourselves."), h2("Delivery across the city"), p("Order by 8 pm and it arrives the next morning, still wrapped in paper.")),
       contact: page(h2("Write to us"), p("Questions about an order, a cake or an allergy: we reply the same day."), h2("Visit the bakery"), p("Tuesday to Sunday, 7 am to 3 pm. The bread is usually gone by one on Saturdays."), h2("Cafés and restaurants"), p("We bake for a few cafés nearby. Tell us what you need and how often.")),
+      box: page(h2("When it arrives"), p("Order by 8 pm and your box arrives the next morning between 7 and 10. Prefer to collect it? Choose pick-up at checkout and it's ready at the bakery from 7 am.")),
       shipping: page(h2("Delivery"), p("Order by 8 pm for delivery the next morning anywhere in the city. Delivery is $6, and free on orders over $60."), h2("Pick up"), p("Choose pick-up at checkout and collect from the bakery from 7 am the next day."), h2("Something not right?"), p("Write to us the same day with your order number and we'll replace it or refund it.")),
     },
     about: { eyebrow: "Baked at 4 am", title: "Everything by hand, every morning", body: "Sourdough, rye and a short list of pastries, baked before the city wakes up.", photo: "/starters/larder/baker.jpg", alt: "A baker shaping loaves on a floured table", ctaText: "See the larder", ctaUrl: "/collections/all" },

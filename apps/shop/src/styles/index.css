@@ -213,3 +213,43 @@
 }
 /* Round + on shop cards (Style › Book cards in the shop grid › “Add to bag” button style: round, 30 November 2026). */
 .fm-card-quickadd-round:hover,.fm-card-quickadd-round:focus-visible{background-color:var(--accent) !important;color:var(--btn-text, #fff) !important;}
+
+/* Build a box (Larder Berry Market, 30 November 2026): step pills, product cards with Add to box / Remove, the box panel
+   on computers and a bar pinned to the bottom of the section on phones. Colours come from the theme's tokens only. */
+.fm-box-title { font-family: var(--heading-font, inherit); font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.015em; }
+.fm-box-heading { font-family: var(--heading-font, inherit); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; }
+.fm-box-step { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 18px 6px 8px; border-radius: 999px; border: 1px solid rgba(var(--border-rgb, var(--fg-rgb)), 0.35); background: var(--surface, transparent); font-size: 15px; font-weight: 500; color: inherit; text-decoration: none; }
+.fm-box-step[data-state="done"] { background: var(--accent-2, var(--surface)); border-color: transparent; }
+.fm-box-step[data-state="now"] { background: var(--accent); border-color: var(--accent); color: var(--btn-text, var(--bg-color)); }
+.fm-box-step-n { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--accent-2, var(--surface)); color: var(--accent); }
+.fm-box-step[data-state="done"] .fm-box-step-n { background: var(--accent); color: var(--btn-text, var(--bg-color)); }
+.fm-box-step[data-state="now"] .fm-box-step-n { background: var(--bg-color); color: var(--accent); }
+.fm-box-step:not([href]) { cursor: default; }
+.fm-box-step-line { width: 32px; height: 1px; background: rgba(var(--border-rgb, var(--fg-rgb)), 0.45); }
+.fm-box-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; border: 1px solid rgba(var(--border-rgb, var(--fg-rgb)), 0.3); background: var(--surface, transparent); }
+.fm-box-card[data-in-box] { border: 2px solid var(--accent); }
+.fm-box-name { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.fm-box-price { color: var(--accent); font-weight: 600; font-size: 15px; }
+.fm-box-desc { font-size: 13px; line-height: 1.45; }
+.fm-box-badge { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent); color: var(--btn-text, var(--bg-color)); }
+.fm-box-btn { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; transition: filter .15s ease; }
+.fm-box-btn[data-kind="add"] { background: rgb(var(--fg-rgb)); color: var(--bg-color); }
+.fm-box-btn[data-kind="remove"] { background: var(--accent-2, var(--surface)); color: var(--accent); }
+.fm-box-btn:disabled { opacity: .45; cursor: not-allowed; }
+.fm-box-btn:not(:disabled):hover { filter: brightness(1.12); }
+.fm-box-panel { padding: 24px; border-radius: 20px; border: 1px solid rgba(var(--border-rgb, var(--fg-rgb)), 0.3); background: var(--surface, transparent); }
+.fm-box-photo { border-radius: 14px; }
+.fm-box-total { border-top: 1px solid rgba(var(--border-rgb, var(--fg-rgb)), 0.3); font-weight: 600; font-size: 17px; }
+.fm-box-next { display: flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 999px; background: var(--accent); color: var(--btn-text, var(--bg-color)); font-weight: 600; text-decoration: none; }
+.fm-box-next[aria-disabled] { opacity: .5; cursor: not-allowed; }
+.fm-box-bar { background: rgb(var(--fg-rgb)); color: var(--bg-color); }
+.fm-box-bar .fm-box-next { background: var(--bg-color); color: rgb(var(--fg-rgb)); min-height: 44px; }
+.fm-box-step:focus-visible, .fm-box-btn:focus-visible, .fm-box-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Four in a row: name above price, no short line, so narrow cards stay tidy. */
+[data-cols="4"] > .fm-box-card .fm-box-meta { flex-direction: column; align-items: flex-start; gap: 2px; }
+[data-cols="4"] > .fm-box-card .fm-box-desc { display: none; }
+@media (max-width: 767px) {
+  .fm-box-step { min-height: 40px; padding: 4px 14px 4px 5px; gap: 8px; font-size: 14px; }
+  .fm-box-step-n { width: 26px; height: 26px; font-size: 12px; }
+  .fm-box-name, .fm-box-price { font-size: 14px; }
+}

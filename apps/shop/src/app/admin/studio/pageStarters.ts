@@ -14,6 +14,8 @@ export type PageStarter = {
   showInNav: boolean;
   /** Linked from the footer only (when showInNav is off). */
   showInFooter?: boolean;
+  /** Arrives only with a starter that brings its sections (Build a box); not offered under New page. */
+  starterOnly?: boolean;
 };
 
 const h2 = (t: string) => `<h2>${t}</h2>`;
@@ -50,6 +52,11 @@ export const PAGE_STARTERS: PageStarter[] = [
     id: "submissions", label: "Submissions", summary: "What you're looking for and how to send work.", outline: ["What we're looking for", "How to submit", "What happens next"],
     title: "Submissions", slug: "submissions", showInNav: true,
     body: [h2("What we're looking for"), p("[The kinds of work you publish, and anything you don't take.]"), h2("How to submit"), p("[What to send, in which format, and where.]"), h2("What happens next"), p("[How long replies take and whether you reply to everyone.]")].join(""),
+  },
+  {
+    id: "box", label: "Build a box", summary: "Shoppers fill a box in steps, then choose delivery at checkout.", outline: ["Steps", "Your box"],
+    title: "Build a box", slug: "build-a-box", showInNav: true, starterOnly: true,
+    body: [h2("Steps"), p("[What shoppers pick at each step.]"), h2("Your box"), p("[When it arrives and how delivery or pick-up works.]")].join(""),
   },
   {
     id: "journal", label: "Journal", summary: "A page for news, notes and behind-the-scenes posts.", outline: ["Latest", "From the archive"],

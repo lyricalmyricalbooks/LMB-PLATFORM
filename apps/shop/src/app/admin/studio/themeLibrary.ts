@@ -893,7 +893,7 @@ export const THEME_LIBRARY = withStarterPages([
     palettePreset: "larder", font: "DM Sans", buttonStyle: "solid", productCardStyle: "minimal", productHoverEffect: "zoom", imageAspectRatio: "4:3",
     productColumnsDesktop: 4, productColumnsMobile: 2, cardRadius: 16, productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-larder",
     content: {
-      starterPages: ["about", "shipping", "contact"],
+      starterPages: ["box", "about", "shipping", "contact"],
       sampleBrand: "Rye & Salt",
       sampleProducts: [
         { title: "Country sourdough", price: 9, photo: "/starters/larder/sourdough.jpg", morePhotos: ["/starters/larder/sourdough-2.jpg"], category: "Bread", description: "Slow-proved for 36 hours with stone-ground flour, baked dark. Keeps four days in a paper bag." },
@@ -907,7 +907,7 @@ export const THEME_LIBRARY = withStarterPages([
       ],
       sections: {
         heroPage: [
-          { type: "SplitOpeningSection", settings: { panel: "button", linkStyle: "buttons", layout: "image-left", phonePhotoFirst: true, eyebrow: "Bread, coffee and good things", title: "Good things for the table, delivered tomorrow.", accentWord: "", body: "Build a box from our bakery and pantry by 8 pm and it\u2019s on your step by 10 the next morning.", ctaText: "Build your box", ctaUrl: "/collections/all", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all",
+          { type: "SplitOpeningSection", settings: { panel: "button", linkStyle: "buttons", layout: "image-left", phonePhotoFirst: true, eyebrow: "Bread, coffee and good things", title: "Good things for the table, delivered tomorrow.", accentWord: "", body: "Build a box from our bakery and pantry by 8 pm and it\u2019s on your step by 10 the next morning.", ctaText: "Build your box", ctaUrl: "/page/build-a-box", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all",
             imageUrl: "/starters/larder/sourdough-2.jpg", imageAlt: "A sliced sourdough loaf on a board", photo2Url: "/starters/larder/jam.jpg", photo2Alt: "A jar of jam with fresh strawberries", photo3Url: "/starters/larder/coffee-2.jpg", photo3Alt: "A cup of coffee beside roasted beans", photo4Url: "/starters/larder/chocolate-2.jpg", photo4Alt: "Squares of dark chocolate with sea salt",
             titleSizePx: 64, titleSizePxMobile: 40, cornerRadius: "xl", outerGap: 24 } },
           { type: "MarqueeSection", settings: { still: true, uppercase: false, bold: false, fontSize: 14, separator: "\u2022", text: "Next delivery: Tomorrow, 7\u201310 am  \u2022  Order by 8 pm for the next morning  \u2022  Free delivery: On boxes over $40  \u2022  Delivering to: All of Toronto" } },
@@ -923,6 +923,15 @@ export const THEME_LIBRARY = withStarterPages([
             { question: "Do you have gluten-free options?", answer: "Our kitchen uses wheat flour every day, so we can\u2019t promise anything is free of gluten. The coffee, tea, jam and oil are naturally gluten-free." },
             { question: "Can I send a box as a gift?", answer: "Yes. Add the address at checkout and write a gift note: we leave prices out of the box." },
           ] } },
+        ],
+        "page:build-a-box": [
+          { type: "BuildBoxSection", settings: { title: "Build a box", body: "Three steps, and it arrives tomorrow morning. Free delivery on boxes over $40.", stepsLabel: "Steps", lastStepLabel: "Choose a morning", lastStepShort: "Morning", columns: 3,
+            boxTitle: "Your box", imageUrl: "/starters/larder/gift-box.jpg", imageAlt: "A gift box of bread, jam and tea", emptyText: "Pick a loaf to start your box.", totalLabel: "So far", soFarText: "so far", nextText: "Next: choose a morning", note: "You choose delivery or pick-up, and the morning, at checkout.",
+            addText: "Add to box", removeText: "Remove", inBoxText: "In your box", viewText: "Choose", soldOutText: "Sold out", failedText: "That couldn\u2019t be added. Try again in a moment.", showPrices: true, showDescriptions: true, items: [
+              { label: "Pick your bread", shortLabel: "Bread", title: "1. Pick your bread", body: "Choose one or two loaves. Every loaf is baked the morning it leaves.", productCategory: "Bread", productSort: "", productLimit: 3 },
+              { label: "Add from the pantry", shortLabel: "Pantry", title: "2. Add from the pantry", body: "Jam, tea, oil and chocolate from producers we visit ourselves.", productCategory: "Pantry", productSort: "", productLimit: 4, columns: 4 },
+            ] } },
+          { type: "PageContentSection", settings: { showTitle: false, showBody: true } },
         ],
       },
       productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }],

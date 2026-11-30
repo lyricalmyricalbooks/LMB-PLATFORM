@@ -377,7 +377,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           <p className="text-xs font-bold">Start from</p>
           <p className="text-[11px] text-neutral-500">Each one opens with headings and [prompts] to replace, as a draft shoppers can't see. Nothing is saved until you press Save.</p>
           <div className="grid grid-cols-2 gap-2">
-            {PAGE_STARTERS.map((starter, i) => (
+            {PAGE_STARTERS.filter((starter) => !starter.starterOnly).map((starter, i) => (
               <button key={starter.id} type="button" autoFocus={i === 0} data-page-starter={starter.id} onClick={() => openStarter(starter)}
                 className="text-left border border-neutral-300 rounded-md p-2 hover:border-neutral-900 focus-visible:border-neutral-900 space-y-1">
                 <span className="block text-xs font-bold">{starter.label}</span>

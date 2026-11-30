@@ -61,3 +61,21 @@ it("addToCart refuses a Coming soon book", async () => {
   expect(cart!.cart).toEqual([]);
   await act(async () => root.unmount());
 });
+
+// Build a box shows each pick in its own panel, so a quiet add keeps the bag shut; a normal add opens it.
+it("a quiet add puts the line in the bag without opening it", async () => {
+  localStorage.clear();
+  const container = document.createElement("div");
+  document.body.replaceChildren(container);
+  let cart: ReturnType<typeof useCart> | null = null;
+  function Probe() { cart = useCart(); return null; }
+  const root = createRoot(container);
+  await act(async () => { root.render(<CartProvider><Probe /></CartProvider>); });
+  const book = { id: "loaf", title: "Loaf", retailPrice: 9, stockLevel: 5 };
+  await act(async () => { cart!.addToCart(book, undefined, 1, { quiet: true }); });
+  expect(cart!.cart[0].quantity).toBe(1);
+  expect(cart!.isCartOpen).toBe(false);
+  await act(async () => { cart!.addToCart(book); });
+  expect(cart!.isCartOpen).toBe(true);
+  await act(async () => root.unmount());
+});

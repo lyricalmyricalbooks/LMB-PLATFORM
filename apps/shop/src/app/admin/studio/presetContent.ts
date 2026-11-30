@@ -111,6 +111,7 @@ export const PRESET_SECTION_TEMPLATES: Record<string, string> = {
   // A starter's own About and Contact pages (plan "Starters on par", step 2): shown when the page with that address exists.
   "page:about": "About page",
   "page:contact": "Contact page",
+  "page:build-a-box": "Build a box page",
 };
 
 /** Where a preset's section list goes: a section group is a root list, any other id is a page template. */
