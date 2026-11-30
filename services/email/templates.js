@@ -22,8 +22,28 @@ const MONO = "'DM Mono','Courier New',Courier,monospace";
 /** Where the identity line goes (withIdentity): just before it, at the foot of the email, outside the tiles. */
 const FOOT = "<!--colophon-foot-->";
 
-const pillButton = ([label, url]) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 8px 6px 0;display:inline-table;border-collapse:separate"><tr><td bgcolor="${BENTO.ink}" style="background:${BENTO.ink};border-radius:999px"><a href="${escapeHtml(safeLink(url))}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:${BENTO.ink};color:#ffffff;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none">${escapeHtml(label)}</a></td></tr></table>`;
+// The first button is the main step (an ink pill); any after it are outlined, so the eye lands on the main one first.
+const pillButton = ([label, url], i) => {
+  const fill = i === 0 ? BENTO.ink : BENTO.tile;
+  const color = i === 0 ? "#ffffff" : BENTO.ink;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 8px 6px 0;display:inline-table;border-collapse:separate"><tr><td bgcolor="${fill}" style="background:${fill};border-radius:999px"><a href="${escapeHtml(safeLink(url))}" style="display:inline-block;padding:${i === 0 ? "13px 24px" : "11px 22px"};border-radius:999px;background:${fill};${i === 0 ? "" : `border:2px solid ${BENTO.ink};`}color:${color};font-family:${FONT};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none">${escapeHtml(label)}</a></td></tr></table>`;
+};
+
+// A reference such as COL-0042 or T-1042 stays on one line instead of breaking at its dash.
+const CODE = String.raw`\b(?=[\w-]*\d)\w+(?:-\w+)+\b`;
+const nowrap = (code) => `<span style="white-space:nowrap">${code}</span>`;
+const keepCodes = (words) => escapeHtml(words).replace(new RegExp(CODE, "g"), nowrap);
+
+/**
+ * Words in the email body: an https address in them is a link (so "Turn it off here: https://…" can be tapped, and a
+ * trailing full stop stays outside it), a reference keeps its dash, and a line break the writer typed (a support
+ * answer, a request) stays a break.
+ */
+const prose = (words) => escapeHtml(words)
+  .replace(new RegExp(String.raw`(https:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])|${CODE}`, "g"), (match, url) => url
+    ? `<a href="${url}" style="color:${BENTO.ink};text-decoration:underline;overflow-wrap:anywhere">${url}</a>`
+    : nowrap(match))
+  .replace(/\r?\n/g, "<br>");
 
 /** A sign-off's "reply to this email" sentence, in English or French. */
 const ASKS_FOR_REPLY = /reply to this email|répondez à ce courriel/i;
@@ -38,7 +58,10 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     footer = footer.slice(0, footer.indexOf(". ") + 1) || footer;
   }
   const text = [greeting, ...paragraphs, ...buttons.map(([label, url]) => `${label}: ${safeLink(url)}`), footer].filter(Boolean).join("\n\n");
-  const para = (p) => `<p style="margin:0 0 14px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">${escapeHtml(p)}</p>`;
+  // A "• " line is a list item: it hangs its dot and sits closer to the items around it than a paragraph does.
+  const para = (p) => p.startsWith("• ")
+    ? `<p style="margin:0 0 8px;padding-left:16px;text-indent:-16px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">•&nbsp;&nbsp;${prose(p.slice(2))}</p>`
+    : `<p style="margin:0 0 14px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BENTO.ink}">${prose(p)}</p>`;
   const codeBox = code
     ? `<div style="margin:6px 0 20px;padding:18px 20px;border-radius:16px;background:${BENTO.page};font-family:${MONO};font-size:32px;line-height:1.2;font-weight:500;letter-spacing:0.18em;color:${BENTO.ink};text-align:center">${escapeHtml(code)}</div>`
     : "";
@@ -49,7 +72,7 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BENTO.page}" style="background:${BENTO.page}"><tr><td align="center" style="padding:28px 12px">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;border-collapse:separate">`,
     `<tr><td style="padding:0 4px 12px"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:${BENTO.ink};color:${BENTO.page};font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:0.01em">Colophon</span></td></tr>`,
-    `<tr><td bgcolor="${BENTO.mint}" style="background:${BENTO.mint};border-radius:24px;padding:26px 28px"><div style="font-family:${FONT};font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.01em;color:${BENTO.ink}">${escapeHtml(subject)}</div></td></tr>`,
+    `<tr><td bgcolor="${BENTO.mint}" style="background:${BENTO.mint};border-radius:24px;padding:26px 28px"><div style="font-family:${FONT};font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.01em;color:${BENTO.ink}">${keepCodes(subject)}</div></td></tr>`,
     `<tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`,
     `<tr><td bgcolor="${BENTO.tile}" style="background:${BENTO.tile};border-radius:24px;padding:28px 28px 22px">`,
     greeting ? para(greeting) : "",
@@ -57,7 +80,7 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     buttons.length ? `<div style="padding:10px 0 8px">${buttons.map(pillButton).join("")}</div>` : "",
     footer ? `<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid ${BENTO.line};font-family:${FONT};font-size:13px;line-height:1.5;color:${BENTO.muted}">${escapeHtml(footer)}</p>` : "",
     `</td></tr>`,
-    `<tr><td style="padding:16px 8px 0;font-family:${MONO};font-size:11px;line-height:1.6;color:${BENTO.faint}">${FOOT}</td></tr>`,
+    `<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${BENTO.faint}">${FOOT}</td></tr>`,
     `</table></td></tr></table></div>`,
   ].join("");
   return { subject, text, html };
