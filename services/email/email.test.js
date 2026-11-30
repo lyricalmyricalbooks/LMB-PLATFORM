@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createEmailService, cleanName, fromLine } from "./index.js";
 import { GMAIL_SEND_SCOPE, GMAIL_SEND_URL, encodeAddress, gmailClient } from "./gmail.js";
 import { handleShopEmail, hashServiceKey, serviceKeyMatches } from "./http.js";
-import { TEMPLATES } from "./templates.js";
+import { TEMPLATES, layout } from "./templates.js";
 import { fakeGmailFetch, fakeSentLog , pretendEmailEnv } from "./fakes.js";
 import { fakeRegistry } from "../../setup/fakes.js";
 import { OWNER_WELCOME } from "../../setup/later-steps.js";
@@ -339,4 +339,19 @@ test("an email that already asks for a reply doesn't ask again in its footer; a 
   const code = TEMPLATES["sign-in-code"]({ code: "042917" }, { settings });
   assert.match(code.html, /font-size:32px[^>]*>042917<\/div>/);
   assert.doesNotMatch(plain.html, /font-size:32px/);
+});
+
+test("email body: links can be tapped, references keep their dash, typed breaks stay, the second button is outlined", () => {
+  const parts = layout({
+    subject: "Your receipt (COL-0042)",
+    paragraphs: ["Turn it off here: https://platform.example/off?a=1&b=2. Thanks.", "First line\nSecond <b>line</b>", "• One thing"],
+    buttons: [["Main", "https://platform.example/a"], ["Other", "https://platform.example/b"]],
+  });
+  assert.match(parts.html, /<a href="https:\/\/platform\.example\/off\?a=1&amp;b=2"[^>]*>https:\/\/platform\.example\/off\?a=1&amp;b=2<\/a>\. Thanks\./);
+  assert.match(parts.html, /<span style="white-space:nowrap">COL-0042<\/span>/);
+  assert.match(parts.html, /First line<br>Second &lt;b&gt;line&lt;\/b&gt;/);
+  assert.match(parts.html, /text-indent:-16px[^>]*>•&nbsp;&nbsp;One thing/);
+  assert.match(parts.html, /background:#1f1e1b;color:#ffffff[^>]*>Main</);
+  assert.match(parts.html, /border:2px solid #1f1e1b;color:#1f1e1b[^>]*>Other</);
+  assert.equal(parts.text.includes("<"), true); // the plain part is the words as written, untouched
 });

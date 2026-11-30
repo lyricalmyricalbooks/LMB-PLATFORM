@@ -173,3 +173,26 @@ paying), the sign-in boxes, help, status, trust, terms and the front door's firs
 - Plan & billing: the plan price shows three times (tile, Your plan, How you pay).
 - Your shops: "Delete my account" sits a few pixels in from the buttons above it.
 - Front page: the "three simple steps" heading leaves a tall gap beside its short paragraph.
+
+## 30 November 2026 (emails, desktop first)
+
+**Screens reviewed** (every platform email layout rendered locally at desktop 1440 and phone 390): welcome, sign-in code,
+trial ending, payment failed, receipt, invite, support answer, weekly summary, account deleted, shop check-up, app closed.
+
+**Fixed** (one PR, in the shared email layout, so every platform email gets it)
+- Two buttons were two equal black pills, so "See this bill" and "See your bills" fought for the eye; the first stays
+  black and any after it are outlined.
+- An https address in the words ("Turn it off here: https://…") was plain text; it is an underlined link now, with
+  the full stop left outside it.
+- A support answer written in paragraphs arrived as one block; the writer's line breaks are kept.
+- References such as COL-0042 and T-1042 broke at their dash across two lines (in the title and the words); they stay
+  on one line.
+- List lines ("• Moth Press is waiting on setup") were spaced like paragraphs and wrapped under their dot; they sit
+  closer together and wrap under the words.
+- The address line under the email was in typewriter type and sat a few pixels in from the Colophon tag; it is in the
+  email's own type and lines up with the tag.
+
+**Noticed, left for later**
+- Shop check-up: "To do:" and "Good:" lines read as plain sentences; a tick or a dot per line would scan faster.
+- Health alert and new-device emails weren't rendered today (need sample data with the right shape).
+- The sign-in code box uses a typewriter face that most inboxes don't have, so it falls back to Courier.
