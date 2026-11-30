@@ -211,3 +211,5 @@
 @media (min-width: 768px) {
   .fm-faq-side { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
 }
+/* Round + on shop cards (Style › Book cards in the shop grid › “Add to bag” button style: round, 30 November 2026). */
+.fm-card-quickadd-round:hover,.fm-card-quickadd-round:focus-visible{background-color:var(--accent) !important;color:var(--btn-text, #fff) !important;}
