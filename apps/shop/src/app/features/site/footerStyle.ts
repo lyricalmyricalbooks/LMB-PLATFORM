@@ -87,7 +87,7 @@ export function footerDesignCss(d: any = {}): string {
         + `${s} .fm-footer-signup p{color:inherit !important;opacity:.82;letter-spacing:0 !important;font-size:14px;}`
         + `${s} .fm-footer-signup input{background:var(--bg-color, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;border-color:transparent !important;font-size:13px;}`
         + `${s} .fm-footer-signup input::placeholder{color:rgba(var(--fg-rgb, 34, 34, 34), .55);opacity:1;}`
-        + `${s} .fm-footer-signup .fm-newsletter-btn{background:var(--accent-2, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;box-shadow:none !important;}`;
+        + `${s} .fm-footer-signup .fm-newsletter-btn{background:var(--accent-2, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;}`;
     default:
       return "";
   }

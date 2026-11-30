@@ -81,7 +81,7 @@ export const MARKET_HEADER_CSS = `header[data-hdr-layout="market"] .fm-hdr-searc
 export const SHELF_HEADER_CSS = `header[data-hdr-layout="shelf"] .fm-hdr-searchbox{display:none;}`
   + `@media (min-width:768px){`
   + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox{display:flex;flex:0 1 260px;min-width:160px;min-height:40px;margin-left:auto;align-items:center;gap:10px;padding:0 16px;border:1px solid rgba(var(--border-rgb), 0.9);border-radius:999px;background:transparent;font-size:13px;text-align:left;cursor:text;}`
-  + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox>span{opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
+  + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox>span{opacity:.78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
   + `header[data-hdr-layout="shelf"] .fm-hdr-searchbox:hover{border-color:currentColor;}`
   + `header[data-hdr-layout="shelf"] .fm-hdr-search-icon{display:none !important;}`
   + `header[data-hdr-layout="shelf"] .fm-hdr-row>div:first-child,header[data-hdr-layout="shelf"] .fm-hdr-row>div:last-child{flex:0 1 auto;}`
