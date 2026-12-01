@@ -1,4 +1,5 @@
 import { catName, categoryNames } from "./navItems";
+import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { describedAlt } from "./photoAlt";
 import { inEditorPreview } from "../../lib/trackingGuard";
 import { relatedRow } from "./relatedArtist";
@@ -994,17 +995,18 @@ export default function BookDetail() {
     return (
       <div
         data-fm-store data-studio-target="style:productPage|copy:Product page" data-studio-label="Product page"
-        className="min-h-screen flex flex-col items-center justify-center gap-6"
+        className="fm-missing min-h-screen flex flex-col items-center justify-center gap-6"
         style={{
           backgroundColor: storefrontBg,
           color: storefrontText,
         }}
       >
+        <StorefrontThemeStyle design={settings?.design} />
         <Package size={48} strokeWidth={1} style={{ color: `${storefrontText}33` }} />
-        <p className="text-sm tracking-[0.3em] uppercase" style={{ color: `${storefrontText}80` }}>{getCopy(settings?.design, "bookNotFound")}</p>
+        <p className="fm-missing-text text-sm tracking-[0.3em] uppercase" style={{ color: `${storefrontText}80` }}>{getCopy(settings?.design, "bookNotFound")}</p>
         <Link
           to="/"
-          className="text-[10px] font-black tracking-[0.4em] px-8 py-3 transition-all uppercase custom-btn"
+          className="fm-missing-btn text-[10px] font-black tracking-[0.4em] px-8 py-3 transition-all uppercase custom-btn"
           style={{
             "--btn-bg": buttonStyle === "solid" ? buttonBg : "transparent",
             "--btn-text": buttonStyle === "solid" ? buttonText : buttonBg,

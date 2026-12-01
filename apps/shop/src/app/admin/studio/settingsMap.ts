@@ -133,7 +133,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
   tokens: [
     { title: "Type scale", keys: ["typeScale", "typeScaleBase", "typeScaleFluid"] },
     { title: "Spacing", keys: ["spaceUnit", "phoneSpaceScale"] },
-    { title: "Corners", keys: ["radiusScale"] },
+    { title: "Corners & page style", keys: ["radiusScale", "utilityPagesDesign"] },
     { title: "Focus & pressed states", keys: ["focusRingWidth", "inputFocusColor", "buttonPress"] },
   ],
   schemes: [

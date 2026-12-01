@@ -2,6 +2,7 @@ import { googleFontHref } from "./fonts";
 import { storefrontOverridesCss, storefrontOverridesFontNames } from "./StorefrontOverrides";
 import { buildStorefrontTokenVars, RISO_CHECKOUT_DARK_CSS, STOREFRONT_TOKEN_CSS, hexToRgbTriplet } from "./themeTokens";
 import { themeStyleCss } from "./templateStyles";
+import { softPagesCss } from "./softPagesStyle";
 
 /**
  * Drop-in <style> block that wires the semantic token layer onto any storefront
@@ -114,7 +115,7 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
   return (
     <>
       {fontNames.map(n => <link key={n} rel="stylesheet" href={googleFontHref(n)} />)}
-      <style>{css}{overridesCss}{customCss}{checkoutCss}{lightThemePaperCss}{darkCheckoutCss}{checkoutTypeCss}</style>
+      <style>{css}{overridesCss}{customCss}{checkoutCss}{lightThemePaperCss}{darkCheckoutCss}{checkoutTypeCss}{softPagesCss(d)}</style>
     </>
   );
 }
