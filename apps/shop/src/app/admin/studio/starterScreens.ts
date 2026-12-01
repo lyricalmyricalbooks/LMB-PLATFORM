@@ -8,6 +8,7 @@
 // follows the shop's own wording), by its Studio region (`region`), or opens a page (`go`). Special pages:
 //   "product"          the first product on the shop page
 //   "product-options"  the first product whose card says "Choose options"
+//   "product-sold-out" the first product whose card says it is sold out (each starter's sample shop has one)
 //   "category"         the first category button on the shop page
 // A screen that the preview shop can't reach yet carries `pending` with the plan part that makes it reachable; the
 // check lists those instead of failing, and the test makes sure each one names its part.
@@ -36,6 +37,8 @@ export type StarterScreen = {
   size?: "phone" | "desktop";
   /** Only when the starter turns this on (a Style key in its `global` that must not be false). */
   whenOn?: string;
+  /** Only when the starter turns this on (a Style key in its `global` that is off unless set, such as the announcement bar). */
+  whenSet?: string;
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
   whenPage?: string;
   steps: ScreenStep[];
@@ -59,7 +62,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "category", group: "Shop pages", name: "One category", kinds: ["products", "both"], steps: [{ go: "category" }], shows: { css: "main" } },
   { id: "product", group: "Shop pages", name: "Product page", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { css: "main" } },
   { id: "product-options", group: "Shop pages", name: "Product with many options", kinds: ["products", "both"], steps: [{ go: "product-options" }], shows: { css: "main" } },
-  { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [], shows: { css: "main" }, pending: "part 2: every sample set gets a sold-out product" },
+  { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [{ go: "product-sold-out" }], shows: { css: "main" } },
   { id: "search", group: "Shop pages", name: "Search pop-up and results", steps: [...SEARCH, { fill: { region: "searchField" }, text: "a" }], shows: { region: "searchPanel" } },
   { id: "search-empty", group: "Shop pages", name: "Search, nothing found", steps: [...SEARCH, { fill: { region: "searchField" }, text: "zzqxv" }], shows: { region: "searchEmpty" } },
   { id: "missing", group: "Shop pages", name: "Missing page (404)", steps: [{ go: "/no-such-page" }], shows: { region: "notFoundPanel" } },
@@ -70,9 +73,9 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }], shows: { dialog: true } },
   { id: "added", group: "Bag and buying", name: "“Added to bag” message", kinds: ["products", "both"], steps: ADD_ONE, shows: { css: "main" } },
   { id: "checkout", group: "Bag and buying", name: "Checkout: address, delivery, pay", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/checkout" }], shows: { region: "checkoutForm" } },
-  { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [], shows: { region: "checkoutSuccess" }, pending: "part 2: the preview shop gets a sample paid order" },
+  { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [{ go: "/checkout?success=true&order_id=sample&preview=true" }], shows: { region: "checkoutSuccess" } },
   { id: "track", group: "Bag and buying", name: "Track an order", steps: [{ go: "/track" }], shows: { region: "trackingForm" } },
-  { id: "back-in-stock", group: "Bag and buying", name: "Back-in-stock sign-up", kinds: ["products", "both"], steps: [], shows: { css: "main" }, pending: "part 2: every sample set gets a sold-out product" },
+  { id: "back-in-stock", group: "Bag and buying", name: "Back-in-stock sign-up", kinds: ["products", "both"], whenOn: "showBackInStock", steps: [{ go: "product-sold-out" }], shows: { css: ".fm-pdp-alert-heading" } },
 
   // Frame
   { id: "header", group: "Frame", name: "Header on computer", size: "desktop", steps: [{ go: "/" }], shows: { css: "header" } },
@@ -80,8 +83,8 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], steps: [], shows: { css: "header" }, pending: "part 2: the check learns to open the drop-down for each header design" },
-  { id: "announcement", group: "Frame", name: "Announcement bar", steps: [], shows: { css: "header" }, pending: "part 2: the check finds the bar for each header design" },
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
   { id: "about", group: "Pages and sign-ups", name: "About", steps: [{ go: "/page/about" }], shows: { css: PAGE_BODY } },
@@ -89,15 +92,16 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "shipping", group: "Pages and sign-ups", name: "Shipping and returns page", kinds: ["products", "both"], whenPage: "/page/shipping", steps: [{ go: "/page/shipping" }], shows: { css: PAGE_BODY } },
   { id: "cookies", group: "Pages and sign-ups", name: "Cookie bar", steps: [{ go: "/" }, { click: { label: "footerCookieSettings" } }], shows: { region: "cookiePanel" } },
   { id: "signup-popup", group: "Pages and sign-ups", name: "Sign-up pop-up", steps: [], shows: { dialog: true }, pending: "part 6: Larder's sign-up pop-up is drawn and added to its sample shop" },
-  { id: "form-states", group: "Pages and sign-ups", name: "Form sent and form error", steps: [], shows: { css: "main" }, pending: "part 2: the check sends the contact form empty, then filled" },
+  { id: "form-sent", group: "Pages and sign-ups", name: "Contact form sent", whenPage: "/page/contact", steps: [{ go: "/page/contact" }, { fill: { css: 'form input[autocomplete="name"]' }, text: "Sam Lee" }, { fill: { css: 'form input[type="email"]' }, text: "sam@example.org" }, { fill: { css: "form textarea" }, text: "Do you bake on Sundays?" }, { click: { css: 'form button[type="submit"]' } }], shows: { css: '[data-theme-field="successMessage"]' } },
+  { id: "form-error", group: "Pages and sign-ups", name: "Contact form error", steps: [], shows: { css: '[data-theme-field="errorMessage"]' }, pending: "part 6: the preview can show the form's error words (a preview never sends, so it never fails)" },
 
   // Account
   { id: "account", group: "Account", name: "Sign in and my orders", steps: [{ go: "/account" }], shows: { region: "accountIntro" } },
   { id: "wishlist", group: "Account", name: "Wishlist", steps: [{ go: "/wishlist" }], shows: { region: "wishlistHeader" } },
-  { id: "quick-view", group: "Account", name: "Quick view", kinds: ["products", "both"], whenOn: "showQuickView", steps: [], shows: { dialog: true }, pending: "part 2: the check opens Quick view on starters that turn it on" },
+  { id: "quick-view", group: "Account", name: "Quick view", kinds: ["products", "both"], whenOn: "showQuickView", steps: [{ go: "/collections/all" }, { hover: { css: "main article.fm-card" } }, { click: { label: "quickViewButton" } }], shows: { dialog: true } },
 
   // Services and extras (only when the shop has them)
-  { id: "book", group: "Services and extras", name: "Book a time", kinds: ["services", "both"], steps: [{ go: "/book" }], shows: { region: "bookingsLayout" } },
+  { id: "book", group: "Services and extras", name: "Book a time", kinds: ["services", "both"], steps: [{ go: "/book" }], shows: { region: "bookingsIntro" } },
 
   // The existing features a starter shows off
   { id: "build-a-box", group: "Feature it shows off", name: "Build a box", kinds: ["products", "both"], whenPage: "/page/build-a-box", steps: [{ go: "/page/build-a-box" }], shows: { css: PAGE_BODY } },
@@ -114,5 +118,6 @@ export function screensFor(kind: StarterKind, size: "phone" | "desktop", global:
   return STARTER_SCREENS.filter((s) =>
     (!s.kinds || s.kinds.includes(kind)) &&
     (!s.size || s.size === size) &&
-    (!s.whenOn || global[s.whenOn] !== false));
+    (!s.whenOn || global[s.whenOn] !== false) &&
+    (!s.whenSet || global[s.whenSet] === true));
 }

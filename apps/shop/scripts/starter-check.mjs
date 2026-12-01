@@ -17,7 +17,8 @@
 // shown, on a page error, sideways scroll, words to replace, a broken picture, or a pop-up wider than the screen.
 // Screens the preview shop can't reach yet are listed with the plan part that reaches them.
 //   SCREENS=all …                                      walk every starter's screens (a report: slow, ~2 min each)
-//   SCREENS=off …                                      skip the screen walk
+//   SCREENS=off …                                      skip the screen walk (CI job `shop-speed`)
+//   SCREENS=only …                                     only the screen walk of the fully checked starters (CI job `starter-screens`)
 //   SCREEN_IDS=bag,search …                            only these screens (while fixing one)
 //   STARTER_SHOTS=dir …                                save a picture of every screen (<starter>-<size>-<screen>.png)
 import { chromium } from "playwright";
@@ -53,7 +54,8 @@ const { STARTER_INFO } = await server.ssrLoadModule("/src/demoShop/starterLibrar
 const { screensFor, FULLY_CHECKED_STARTERS } = await server.ssrLoadModule("/src/app/admin/studio/starterScreens.ts");
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
-const starters = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)));
+const screensOnly = process.env.SCREENS === "only";
+const starters = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)) && (!screensOnly || FULLY_CHECKED_STARTERS.includes(t.id)));
 if (!starters.length) throw new Error("no starters to check");
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -66,7 +68,7 @@ for (const starter of starters) {
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
   const sells = (starter.content?.sampleProducts || []).length > 0;
-  for (const size of SIZES) {
+  for (const size of screensOnly ? [] : SIZES) {
     // Reduced motion: sections that fade in on scroll are on screen at once.
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
     const page = await context.newPage();
@@ -137,7 +139,13 @@ if (pending.size) console.log(`Screens not reachable in the preview shop yet:\n$
 // The screen walk. Kept below the page checks so the shared helpers above stay as they were.
 async function walkScreens(starter, sells) {
   const info = STARTER_INFO[starter.id]?.kinds || ["products"];
-  const kind = !info.includes("products") ? (sells ? "both" : "services") : "products";
+  // Each kind of shop that can pick the starter: a product starter also opens for shops that sell and take bookings
+  // (Both), a services starter for Both when it has sample products.
+  const kinds = info.includes("products") ? ["products", "both"] : sells ? ["services", "both"] : ["services"];
+  for (const kind of kinds) await walkKind(starter, kind);
+}
+
+async function walkKind(starter, kind) {
   const query = kind === "products" ? "" : `&kind=${kind}`;
   const shots = process.env.STARTER_SHOTS;
   if (shots) (await import("node:fs")).mkdirSync(shots, { recursive: true });
@@ -148,7 +156,7 @@ async function walkScreens(starter, sells) {
     const found = {}; // special pages, found once per size from the shop page
     const ids = (process.env.SCREEN_IDS || "").split(",").filter(Boolean);
     for (const screen of screensFor(kind, size.tag, starter.global || {}).filter((s) => !ids.length || ids.includes(s.id))) {
-      const where = `${starter.id} ${size.tag} ${screen.id} (${screen.name})`;
+      const where = `${starter.id}${kind === "products" ? "" : ` (${kind})`} ${size.tag} ${screen.id} (${screen.name})`;
       if (screen.pending) { pending.add(`${screen.name}: ${screen.pending}`); continue; }
       const page = await context.newPage();
       const errors = [];
@@ -176,6 +184,9 @@ async function walkScreens(starter, sells) {
         found[name] = await page.evaluate((n) => {
           const links = [...document.querySelectorAll("main a[href]")].map((a) => ({ a, path: new URL(a.href).pathname }));
           if (n === "product") return links.find((l) => /\/(products|books)\//.test(l.path))?.path || null;
+          // A product's card: the largest box around its link that holds no other product.
+          const card = (a) => { let el = a; while (el.parentElement && el.parentElement !== document.body && el.parentElement.querySelectorAll('a[href*="/products/"], a[href*="/books/"]').length === el.querySelectorAll('a[href*="/products/"], a[href*="/books/"]').length) el = el.parentElement; return el; };
+          if (n === "product-sold-out") return links.find((l) => /\/(products|books)\//.test(l.path) && /sold out/i.test(card(l.a).textContent || ""))?.path || null;
           if (n === "product-options") return links.find((l) => /\/(products|books)\//.test(l.path) && /choose options/i.test(`${l.a.getAttribute("aria-label") || ""} ${l.a.textContent}`))?.path || null;
           return links.find((l) => /^\/collections\/(?!all\b)/.test(l.path))?.path || null;
         }, name);
@@ -240,7 +251,7 @@ async function walkScreens(starter, sells) {
         if (seen.overflow) problems.push(`${where}: a pop-up runs off the screen`);
         for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
         for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
-        if (shots) await page.screenshot({ path: `${shots}/${starter.id}-${size.tag}-${screen.id}.png` });
+        if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
       }
       for (const e of errors) problems.push(`${where}: page error: ${e}`);
       await page.close();

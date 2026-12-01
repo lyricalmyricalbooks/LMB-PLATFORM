@@ -71,7 +71,7 @@ import { productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
-import { previewSampleCart } from "./features/site/previewSampleCart";
+import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -1730,6 +1730,14 @@ export function Checkout() {
 
     let cancelled = false;
     const { orderId: oid, stripeSessionId, stripeIntentId, settledUrl, paypal: isPayPalReturn, manual: isManualReturn, previousPaid: isPreviousPaid } = landing;
+    // The preview's sample paid order: its Order confirmed screen, with nothing read, charged or cleared (the address
+    // keeps ?preview=true, so it is never settled like a real return).
+    if (oid === PREVIEW_ORDER_ID && inEditorPreview()) {
+      dispatchFlow({ type: "landed", orderId: oid, manual: false, previousPaid: false });
+      setSuccessOrder(previewSampleOrder((window as any).__studioPreviewState?.books || []));
+      dispatchFlow({ type: "orderSeen", paymentStatus: "paid" });
+      return;
+    }
     // Drop the one-time return flags so a refresh doesn't replay this landing. A PayPal return keeps its token in the
     // URL until the capture has run, so a refresh mid-capture retries it instead of losing the payment.
     if (!isPayPalReturn) window.history.replaceState(null, "", settledUrl);
