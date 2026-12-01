@@ -53,6 +53,8 @@ export type StarterSampleProduct = {
   care?: string;
   dimensions?: string;
   specs?: { label: string; value: string }[];
+  /** Sold out in the sample shop, so its sold-out page and back-in-stock sign-up can be seen (starter playbook part 2). */
+  soldOut?: boolean;
 };
 
 const sampleSlug = (title: string) => title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -69,11 +71,13 @@ export function starterSampleBooks(preset: any): any[] {
   return list.map((p, i) => {
     const options = (p.options || []).filter((o) => o.values.length > 0);
     const variants = optionCombinations(options).map((picks, v) => ({
-      id: `v${v + 1}`, name: variantLabel(options, picks), options: picks, price: p.price, stockLevel: 8,
+      id: `v${v + 1}`, name: variantLabel(options, picks), options: picks, price: p.price, stockLevel: p.soldOut ? 0 : 8,
     }));
     return {
       id: `starter-sample-${i + 1}`, slug: sampleSlug(p.title), title: p.title, authorName: p.maker || "", author: p.maker || "",
-      retailPrice: p.price, stockLevel: 8, status: "published", isFeatured: i < 4, featured: i < 4,
+      // Only a sold-out sample counts its stock: the others stay "not tracked", so no stock line appears on their pages.
+      ...(p.soldOut ? { trackInventory: true } : {}),
+      retailPrice: p.price, stockLevel: p.soldOut ? 0 : 8, status: "published", isFeatured: i < 4, featured: i < 4,
       categories: [p.category || "Featured"], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => ({ id: n ? `s${i + 1}-${n + 1}` : `s${i + 1}`, url, alt: p.title })),
       description: p.description || "A sample product. Your own products take its place once you add them.",
       ...(p.kind ? { kind: p.kind } : {}),
@@ -213,10 +217,29 @@ export function applyPresetSections(design: any, preset: PresetLike, meta: (type
   }
   const blocks = preset?.content?.productBlocks;
   if (Array.isArray(blocks) && blocks.length) {
-    const productInfoBlocks = blocks.map((b, i) => ({ id: `${b.type}-${i}`, type: b.type, ...(b.hidden ? { hidden: true } : {}), ...(b.settings ? { settings: wordedSettings(b.settings, w) } : {}) }));
+    const listed = blocks.map((b, i) => ({ id: `${b.type}-${i}`, type: b.type, ...(b.hidden ? { hidden: true } : {}), ...(b.settings ? { settings: wordedSettings(b.settings, w) } : {}) }));
+    const productInfoBlocks = withNeededBlocks(listed);
     next = { ...next, productPage: { ...(next.productPage || {}), productInfoBlocks } };
   }
   return next;
+}
+
+/**
+ * Blocks that show only when a product needs them (a box set's books, add-ons, a gift card's amounts, the back-in-stock
+ * sign-up on a sold-out product). A starter lists the blocks of its own sample products; the shop's products may need
+ * the others, and a saved list brings missing ones back hidden (productBlocks), which left a real shop's gift cards with
+ * no amounts and its sold-out products with no sign-up (found by the starter screen check, 1 December 2026). So the
+ * ones a starter leaves out go in beside Add to bag, shown.
+ */
+const NEEDED_BEFORE_BUY = ["boxSet", "addOns", "giftCard"];
+const NEEDED_AFTER_BUY = ["backInStock"];
+export function withNeededBlocks<T extends { id: string; type: string }>(blocks: T[]): (T | { id: string; type: string })[] {
+  const has = new Set(blocks.map((b) => b.type));
+  const before = NEEDED_BEFORE_BUY.filter((t) => !has.has(t)).map((type) => ({ id: type, type }));
+  const after = NEEDED_AFTER_BUY.filter((t) => !has.has(t)).map((type) => ({ id: type, type }));
+  const buy = blocks.findIndex((b) => b.type === "buy");
+  if (buy < 0) return [...blocks, ...before, ...after];
+  return [...blocks.slice(0, buy), ...before, blocks[buy], ...after, ...blocks.slice(buy + 1)];
 }
 
 /** The draft pages to add for the preset's starters: one per starter whose address no page uses yet. */

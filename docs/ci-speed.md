@@ -7,6 +7,7 @@ Julian: "GitHub takes too long to merge, help improve and make it faster". Befor
 | --- | --- | --- |
 | `shop-speed` (speed budget, then every starter page by page) | 10 to 14 min, the slowest job of every run | Both scripts open three pages at once (`SPEED_WORKERS`, `STARTER_WORKERS`, default 3; `--update` stays one at a time) |
 | `shop-studio (1)` | 8.5 to 9.5 min while shards 2 and 3 took 5 | The "every part's buttons" checks (4½ and 3 minutes as one check each) are split by row into 3 and 2 checks, and Studio runs on 4 machines (`STUDIO_SHARD=k/4`) |
+| `starter-screens` (every screen of the fully checked starters, added the same day) | ~9 min for Larder alone (local) | Its kinds of shop and both widths walk at once: 532s → 179s locally |
 | `shop-accessibility (1)` | 5 to 6 min (shards 2, 3: 3) | `test:template-buttons` moved to `shop-admin-phone` |
 | `windows (shop)` | 5 to 7 min | The shop's tests split in two (`vitest run --shard=k/2`) |
 | Waiting for a machine | 1 to 4 min per job when two PRs ran together: 22 jobs per run against GitHub's 20 machines at once, plus a full run for every merge to main | See below |

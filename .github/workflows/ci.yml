@@ -319,6 +319,39 @@ jobs:
       # Plan "Starters on par", step 9: every starter website page by page at desktop and phone width (no sideways
       # scroll, no words left to replace, its own fonts, every picture loads; scripts/starter-check.mjs).
       - run: pnpm run test:starters
+        env:
+          SCREENS: "off"
+
+  # Starter playbook part 1 (1 December 2026): every screen a shopper can reach on the fully checked starters
+  # (starterScreens.ts FULLY_CHECKED_STARTERS), at desktop and phone width, as each kind of shop that can pick it.
+  starter-screens:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/shop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/shop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm exec playwright install chromium
+          if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
+            timeout 600 pnpm exec playwright install-deps chromium
+          fi
+      - run: pnpm run test:starters
+        env:
+          SCREENS: only
 
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.

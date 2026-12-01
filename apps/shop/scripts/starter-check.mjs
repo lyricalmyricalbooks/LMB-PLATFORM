@@ -11,6 +11,17 @@
 //   STARTERS=aurel-editorial,starter-salon …          only these
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
 //   STARTER_WORKERS=1 …                               starters checked at once (default 3, each in its own window)
+//
+// Then every screen a shopper can reach (the screen list, `src/app/admin/studio/starterScreens.ts`: the bag, checkout,
+// search, menus, pop-ups, account…) for the starters in `FULLY_CHECKED_STARTERS`, at both widths, each from a fresh
+// page so an open drawer or a full bag never leaks into the next screen. A screen fails when it can't be reached or
+// shown, on a page error, sideways scroll, words to replace, a broken picture, or a pop-up wider than the screen.
+// Screens the preview shop can't reach yet are listed with the plan part that reaches them.
+//   SCREENS=all …                                      walk every starter's screens (a report: slow, ~2 min each)
+//   SCREENS=off …                                      skip the screen walk (CI job `shop-speed`)
+//   SCREENS=only …                                     only the screen walk of the fully checked starters (CI job `starter-screens`)
+//   SCREEN_IDS=bag,search …                            only these screens (while fixing one)
+//   STARTER_SHOTS=dir …                                save a picture of every screen (<starter>-<size>-<screen>.png)
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
@@ -41,12 +52,16 @@ const base = server.resolvedUrls.local[0].replace(/\/$/, "");
 const origin = new URL(base).origin;
 const { THEME_LIBRARY } = await server.ssrLoadModule("/src/app/admin/studio/themeLibrary.ts");
 const { STARTER_INFO } = await server.ssrLoadModule("/src/demoShop/starterLibrary.ts");
+const { screensFor, FULLY_CHECKED_STARTERS } = await server.ssrLoadModule("/src/app/admin/studio/starterScreens.ts");
+const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
-const starters = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)));
+const screensOnly = process.env.SCREENS === "only";
+const starters = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)) && (!screensOnly || FULLY_CHECKED_STARTERS.includes(t.id)));
 if (!starters.length) throw new Error("no starters to check");
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const problems = [];
+const pending = new Set();
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
 async function checkStarter(starter) {
@@ -54,7 +69,7 @@ async function checkStarter(starter) {
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
   const sells = (starter.content?.sampleProducts || []).length > 0;
-  for (const size of SIZES) {
+  for (const size of screensOnly ? [] : SIZES) {
     // Reduced motion: sections that fade in on scroll are on screen at once.
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
     const page = await context.newPage();
@@ -106,7 +121,9 @@ async function checkStarter(starter) {
     }
     await context.close();
   }
-  console.log(`${starter.id}: checked`);
+  const walk = process.env.SCREENS === "all" || (process.env.SCREENS !== "off" && FULLY_CHECKED_STARTERS.includes(starter.id));
+  if (walk) await walkScreens(starter, sells);
+  console.log(`${starter.id}: checked${walk ? ", every screen" : ""}`);
 }
 
 // A few starters at once, each in its own browser window (the waits below are most of the time, not the machine).
@@ -118,9 +135,137 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 
 await browser.close();
 await server.close();
+if (pending.size && problems.length) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
 if (problems.length) {
   console.log(`\n${problems.length} problem${problems.length === 1 ? "" : "s"} on the starter websites:`);
   for (const p of [...new Set(problems)].sort()) console.log(`- ${p}`);
   process.exit(1);
 }
 console.log(`Starters OK: ${starters.length} starters × ${PAGES.length} pages × desktop and phone.`);
+if (pending.size) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
+
+// The screen walk. Kept below the page checks so the shared helpers above stay as they were.
+async function walkScreens(starter, sells) {
+  const info = STARTER_INFO[starter.id]?.kinds || ["products"];
+  // Each kind of shop that can pick the starter: a product starter also opens for shops that sell and take bookings
+  // (Both), a services starter for Both when it has sample products.
+  const kinds = info.includes("products") ? ["products", "both"] : sells ? ["services", "both"] : ["services"];
+  // Every kind at once, each in its own windows: Larder's walk took 9 minutes one after the other.
+  await Promise.all(kinds.map((kind) => walkKind(starter, kind)));
+}
+
+async function walkKind(starter, kind) {
+  const query = kind === "products" ? "" : `&kind=${kind}`;
+  const shots = process.env.STARTER_SHOTS;
+  if (shots) (await import("node:fs")).mkdirSync(shots, { recursive: true });
+  const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Desktop and phone at once, each in its own window (the screen walk is mostly waiting).
+  await Promise.all(SIZES.map(async (size) => {
+    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
+    await context.route("**/*", (r) => (new URL(r.request().url()).origin === origin || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
+    const found = {}; // special pages, found once per size from the shop page
+    const ids = (process.env.SCREEN_IDS || "").split(",").filter(Boolean);
+    for (const screen of screensFor(kind, size.tag, starter.global || {}).filter((s) => !ids.length || ids.includes(s.id))) {
+      const where = `${starter.id}${kind === "products" ? "" : ` (${kind})`} ${size.tag} ${screen.id} (${screen.name})`;
+      if (screen.pending) { pending.add(`${screen.name}: ${screen.pending}`); continue; }
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      let opened = null; // the panel the last clicked button opens (aria-controls)
+      const target = (t) => {
+        if ("label" in t) {
+          const names = [...new Set([getCopy(starter, t.label), getCopy({}, t.label)])].filter(Boolean).map(escape);
+          // The words may sit beside others in the button (the search box's hint, a "Bag" caption beside the icon).
+          const name = new RegExp(`(^|\\W)(${names.join("|")})(\\W|$)`, "i");
+          return page.getByRole("button", { name }).or(page.getByRole("link", { name })).filter({ visible: true }).first();
+        }
+        if ("region" in t) return page.locator(`[data-store-region="${t.region}"]`).filter({ visible: true }).first();
+        if ("opened" in t && opened) return page.locator(`[id="${opened}"]`).filter({ visible: true }).first();
+        if ("dialog" in t || "opened" in t) return page.locator('[role="dialog"], dialog[open]').filter({ visible: true }).last();
+        return page.locator(t.css).filter({ visible: true }).first();
+      };
+      const go = async (to) => {
+        await page.evaluate((t) => { history.pushState(null, "", t); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, to);
+        await page.waitForTimeout(1200);
+      };
+      const special = async (name) => {
+        if (found[name] !== undefined) return found[name];
+        await go("/collections/all");
+        found[name] = await page.evaluate((n) => {
+          const links = [...document.querySelectorAll("main a[href]")].map((a) => ({ a, path: new URL(a.href).pathname }));
+          if (n === "product") return links.find((l) => /\/(products|books)\//.test(l.path))?.path || null;
+          // A product's card: the largest box around its link that holds no other product.
+          const card = (a) => { let el = a; while (el.parentElement && el.parentElement !== document.body && el.parentElement.querySelectorAll('a[href*="/products/"], a[href*="/books/"]').length === el.querySelectorAll('a[href*="/products/"], a[href*="/books/"]').length) el = el.parentElement; return el; };
+          if (n === "product-sold-out") return links.find((l) => /\/(products|books)\//.test(l.path) && /sold out/i.test(card(l.a).textContent || ""))?.path || null;
+          if (n === "product-options") return links.find((l) => /\/(products|books)\//.test(l.path) && /choose options/i.test(`${l.a.getAttribute("aria-label") || ""} ${l.a.textContent}`))?.path || null;
+          return links.find((l) => /^\/collections\/(?!all\b)/.test(l.path))?.path || null;
+        }, name);
+        return found[name];
+      };
+      // A category is a link on some shop pages and a chip ("Bread (2)") on others: the second chip, after "All".
+      const openCategory = async () => {
+        await go("/collections/all");
+        const chips = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
+        if (await chips.count() < 2) return false;
+        await chips.nth(1).click();
+        await page.waitForTimeout(900);
+        return true;
+      };
+      let problem = null;
+      try {
+        await page.goto(`${base}/demo.html?starter=${starter.id}&frame=1${query}`);
+        await page.waitForSelector("header", { timeout: 60000 });
+        await page.waitForTimeout(800);
+        for (const step of screen.steps) {
+          if ("go" in step) {
+            if (step.go === "category" && await openCategory()) continue;
+            const path = step.go.startsWith("/") ? step.go : await special(step.go);
+            if (!path) { problem = `no ${step.go} on the shop page`; break; }
+            await go(path);
+            if (screen.whenPage && step.go === screen.whenPage && await page.locator('[data-store-region="notFoundPanel"]').isVisible()) { problem = "skip"; break; }
+          } else if ("click" in step) {
+            const button = target(step.click);
+            opened = await button.getAttribute("aria-controls", { timeout: 5000 });
+            await button.click({ timeout: 5000 });
+            await page.waitForTimeout(900);
+          } else if ("hover" in step) {
+            await target(step.hover).hover({ timeout: 5000 });
+            await page.waitForTimeout(600);
+          } else if ("fill" in step) {
+            const box = target(step.fill);
+            const field = (await box.evaluate((el) => /^(INPUT|TEXTAREA)$/.test(el.tagName), null, { timeout: 5000 })) ? box : box.locator("input,textarea").first();
+            await field.fill(step.text, { timeout: 5000 });
+            await page.waitForTimeout(1200);
+          } else if ("press" in step) {
+            await page.keyboard.press(step.press);
+            await page.waitForTimeout(500);
+          }
+        }
+        if (!problem) await target(screen.shows).waitFor({ state: "visible", timeout: 6000 }).catch(() => { problem = "not shown after its steps"; });
+      } catch (e) {
+        problem = `couldn't reach it: ${String(e.message || e).split("\n")[0]}`;
+      }
+      if (problem === "skip") { await page.close(); continue; }
+      if (problem) problems.push(`${where}: ${problem}`);
+      else {
+        const seen = await page.evaluate(() => {
+          const dialogs = [...document.querySelectorAll('[role="dialog"], dialog[open]')].filter((d) => d.getClientRects().length);
+          return {
+            wide: document.documentElement.scrollWidth - innerWidth,
+            text: document.body.innerText,
+            overflow: dialogs.map((d) => d.getBoundingClientRect()).filter((r) => r.width > 0 && (r.left < -1 || r.right > innerWidth + 1)).length,
+            broken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.currentSrc && !i.currentSrc.startsWith("data:") && new URL(i.currentSrc).origin === location.origin).map((i) => i.currentSrc),
+          };
+        });
+        if (seen.wide > 1) problems.push(`${where}: ${seen.wide}px wider than the screen`);
+        if (seen.overflow) problems.push(`${where}: a pop-up runs off the screen`);
+        for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
+        for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
+        if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
+      }
+      for (const e of errors) problems.push(`${where}: page error: ${e}`);
+      await page.close();
+    }
+    await context.close();
+  }));
+}

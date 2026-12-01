@@ -27,3 +27,16 @@ export function previewSampleCart(books: any[]): CartItem[] {
   }
   return [];
 }
+
+/** The order number of the preview's sample paid order (`/checkout?success=true&order_id=sample` in a preview). */
+export const PREVIEW_ORDER_ID = "sample";
+
+/**
+ * A display-only paid order for the preview's "Order confirmed" screen (starter playbook part 2), so Studio and the
+ * starter check can see it. Never saved or sent; real shoppers never reach it (Checkout only builds it in a preview).
+ */
+export function previewSampleOrder(books: any[]) {
+  const items = previewSampleCart(books);
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return { id: PREVIEW_ORDER_ID, paymentStatus: "paid", items, subtotal: total, total, sample: true };
+}

@@ -71,7 +71,7 @@ import { productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
-import { previewSampleCart } from "./features/site/previewSampleCart";
+import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -335,6 +335,20 @@ export function Checkout() {
         applyFavicon(design);
         // The payment method follows the loaded settings (effect below), keeping the shopper's own choice.
       } catch (err) {
+        // A preview that brings its own shop (the sample shops behind every starter, which read nothing) checks out
+        // with that shop's look, name and products instead of the plain default page.
+        const own = new URLSearchParams(window.location.search).get("preview") === "true" ? (window as any).__studioPreviewState : null;
+        if (own?.settings) {
+          const started = withShopStartFor(own.settings, shopProfile.name);
+          const design = (window as any).__studioPreviewDesign || started?.design;
+          setShippingProfiles(Array.isArray(own.shippingProfiles) ? own.shippingProfiles : []);
+          setTaxRates(activeTaxRates(own.settings));
+          setBooks(Array.isArray(own.books) ? own.books : []);
+          setCatalogState("ready");
+          setSettings({ ...started, design: resolveSurfaceDesign(design, "/checkout") });
+          applyFavicon(design);
+          return;
+        }
         console.error("Failed to load checkout settings", err);
         setCatalogState("failed");
       }
@@ -1716,6 +1730,14 @@ export function Checkout() {
 
     let cancelled = false;
     const { orderId: oid, stripeSessionId, stripeIntentId, settledUrl, paypal: isPayPalReturn, manual: isManualReturn, previousPaid: isPreviousPaid } = landing;
+    // The preview's sample paid order: its Order confirmed screen, with nothing read, charged or cleared (the address
+    // keeps ?preview=true, so it is never settled like a real return).
+    if (oid === PREVIEW_ORDER_ID && inEditorPreview()) {
+      dispatchFlow({ type: "landed", orderId: oid, manual: false, previousPaid: false });
+      setSuccessOrder(previewSampleOrder((window as any).__studioPreviewState?.books || []));
+      dispatchFlow({ type: "orderSeen", paymentStatus: "paid" });
+      return;
+    }
     // Drop the one-time return flags so a refresh doesn't replay this landing. A PayPal return keeps its token in the
     // URL until the capture has run, so a refresh mid-capture retries it instead of losing the payment.
     if (!isPayPalReturn) window.history.replaceState(null, "", settledUrl);
