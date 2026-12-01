@@ -10,6 +10,7 @@
 //   node scripts/starter-check.mjs                    every starter (CI job `shop-speed` runs it)
 //   STARTERS=aurel-editorial,starter-salon …          only these
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
+//   STARTER_WORKERS=1 …                               starters checked at once (default 3, each in its own window)
 //
 // Then every screen a shopper can reach (the screen list, `src/app/admin/studio/starterScreens.ts`: the bag, checkout,
 // search, menus, pop-ups, account…) for the starters in `FULLY_CHECKED_STARTERS`, at both widths, each from a fresh
@@ -63,7 +64,7 @@ const problems = [];
 const pending = new Set();
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-for (const starter of starters) {
+async function checkStarter(starter) {
   const heading = family(starter.global?.headingFont);
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
@@ -125,12 +126,19 @@ for (const starter of starters) {
   console.log(`${starter.id}: checked${walk ? ", every screen" : ""}`);
 }
 
+// A few starters at once, each in its own browser window (the waits below are most of the time, not the machine).
+const workers = Math.max(1, Number(process.env.STARTER_WORKERS) || 3);
+const queue = [...starters];
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+  for (let starter = queue.shift(); starter; starter = queue.shift()) await checkStarter(starter);
+}));
+
 await browser.close();
 await server.close();
 if (pending.size && problems.length) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
 if (problems.length) {
   console.log(`\n${problems.length} problem${problems.length === 1 ? "" : "s"} on the starter websites:`);
-  for (const p of [...new Set(problems)]) console.log(`- ${p}`);
+  for (const p of [...new Set(problems)].sort()) console.log(`- ${p}`);
   process.exit(1);
 }
 console.log(`Starters OK: ${starters.length} starters × ${PAGES.length} pages × desktop and phone.`);
@@ -142,7 +150,8 @@ async function walkScreens(starter, sells) {
   // Each kind of shop that can pick the starter: a product starter also opens for shops that sell and take bookings
   // (Both), a services starter for Both when it has sample products.
   const kinds = info.includes("products") ? ["products", "both"] : sells ? ["services", "both"] : ["services"];
-  for (const kind of kinds) await walkKind(starter, kind);
+  // Every kind at once, each in its own windows: Larder's walk took 9 minutes one after the other.
+  await Promise.all(kinds.map((kind) => walkKind(starter, kind)));
 }
 
 async function walkKind(starter, kind) {
@@ -150,7 +159,8 @@ async function walkKind(starter, kind) {
   const shots = process.env.STARTER_SHOTS;
   if (shots) (await import("node:fs")).mkdirSync(shots, { recursive: true });
   const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  for (const size of SIZES) {
+  // Desktop and phone at once, each in its own window (the screen walk is mostly waiting).
+  await Promise.all(SIZES.map(async (size) => {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
     await context.route("**/*", (r) => (new URL(r.request().url()).origin === origin || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
     const found = {}; // special pages, found once per size from the shop page
@@ -257,5 +267,5 @@ async function walkKind(starter, kind) {
       await page.close();
     }
     await context.close();
-  }
+  }));
 }

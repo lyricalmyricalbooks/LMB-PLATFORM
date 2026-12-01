@@ -711,7 +711,7 @@ writes its border into `--template-btn-border`, and the outline knobs' shared `r
 Shadows work the same way: `--template-btn-shadow` (base, hover and pressed), and the three shadow knobs share an
 important rule that skips Add to bag's Glow animation (`.fm-cta-glow`). Template button selectors come from
 `BUTTON_CLASSES` (`BTN`, `BTN_HOVER`, `BTN_ACTIVE`), which includes the page newsletter button `.fm-newsletter-btn`
-(MainSite). `scripts/template-buttons-check.mjs` (`pnpm run test:template-buttons`, CI job `shop-accessibility`)
+(MainSite). `scripts/template-buttons-check.mjs` (`pnpm run test:template-buttons`, CI job `shop-admin-phone` since 1 December 2026)
 checks the bag, Add to bag and newsletter buttons on every template in Chromium. Studio shows one note above the
 template-only controls while Print style isn't a template (`templateNote.ts`). Choose your look draws each look over
 the press's own design (`lookPreview(theme, design)` = what Use this look leaves). Studio › Themes cards draw the press's own covers

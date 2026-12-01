@@ -30,6 +30,8 @@ Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never d
 the rules jobs (`shop-rules`, `stockroom-rules`, `waitlist-rules`: the real rules engine via
 `apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), and the browser checks
 (`release-check-browser`, `walkthrough-browser`, `demo-keeps-stockroom`).
+A **skipped** check counts as passed when merging: a `changes` job skips the stockroom checks when a PR can't affect
+them, a newer push cancels the older run, and a push to main runs only the quick checks (`docs/ci-speed.md`).
 
 ## Rules
 
