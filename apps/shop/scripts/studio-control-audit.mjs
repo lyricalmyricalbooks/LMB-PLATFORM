@@ -10,6 +10,9 @@
 //   AUDIT_CHECK=1                                         (CI: compare with scripts/studio-control-baseline/ and
 //                                                          fail when a control that worked stops, or a new one isn't listed)
 //   AUDIT_UPDATE=1                                        (rewrite the baseline from this run, keeping its reasons)
+//   AUDIT_STARTER=starter-larder                          (audit a starter shop: Studio as a shop sees it right after
+//                                                          picking that starter; lists the controls that change the plain
+//                                                          look but not this starter, the ones its own styles beat)
 //   AUDIT_SHARD=2/4                                       (CI: this machine's share of the controls; each shard opens its
 //                                                          own Studio, and every control and section device is in exactly one)
 // Results: "visible" (something on the page moved or changed colour), "css-only" (the page's
@@ -17,10 +20,15 @@
 // "dom-only" (markup changed, nothing drawn), "none" (nothing at all happened).
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readBaseline, writeBaseline } from "./studioControlBaseline.mjs";
 
-const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE) ? { controls: readBaseline() } : null;
+const STARTER = process.env.AUDIT_STARTER || "";
+// A starter's own list: the controls that reach the plain look but not this starter, each waiting for a fix or a reason.
+const starterFile = STARTER ? new URL(`./studio-control-starter-baseline/${STARTER}.json`, import.meta.url) : null;
+const starterKnown = starterFile && existsSync(starterFile) ? JSON.parse(readFileSync(starterFile, "utf8")) : {};
+const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE || STARTER) ? { controls: readBaseline() } : null;
+const studioPage = `${"/studio-fixture.html?live=1"}${STARTER ? `&starter=${encodeURIComponent(STARTER)}` : ""}`;
 const RANK = { none: 0, "dom-only": 1, "css-only": 2, visible: 3 };
 /** What the baseline expects of a control: its result, or "none" with the reason it can't show on the fixture. */
 const expected = (id) => {
@@ -43,10 +51,10 @@ const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
 page.on("pageerror", e => console.warn("[studio error]", e.message));
-await page.goto(`${base}/studio-fixture.html?live=1`).catch(() => {});
+await page.goto(`${base}${studioPage}`).catch(() => {});
 await page.waitForTimeout(6000); // first visit: Vite finishes bundling and may reload once
 async function openStudio() {
-  await page.goto(`${base}/studio-fixture.html?live=1`);
+  await page.goto(`${base}${studioPage}`);
   await page.getByText("Preview connected").first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(1500);
 }
@@ -55,12 +63,12 @@ await openStudio();
 const frame = () => page.frames().find(f => f !== page.mainFrame() && f.url().includes("preview=true"));
 
 const fields = await page.evaluate(async () => {
-  const { STYLE_GROUPS } = await import("/src/app/admin/studio/styleSchema.ts");
+  const { STYLE_GROUPS, needFor } = await import("/src/app/admin/studio/styleSchema.ts");
   const { CATEGORY_PAGES } = await import("/src/app/admin/studio/settingsMap.ts");
   return STYLE_GROUPS.flatMap(g => g.fields.map(f => ({
     group: g.id, groupTitle: g.title, key: f.key, label: f.label, kind: f.kind,
     min: f.min, max: f.max, step: f.step, defaultValue: f.defaultValue,
-    options: (f.options || []).map(o => o.value), where: CATEGORY_PAGES[g.id] || null,
+    options: (f.options || []).map(o => o.value), where: CATEGORY_PAGES[g.id] || null, need: needFor(f.key)?.key || null,
   })));
 });
 const sectionFields = await page.evaluate(async () => {
@@ -330,7 +338,34 @@ await browser.close();
 await server?.close();
 
 const idOf = (r) => r.id || r.key;
-if (process.env.AUDIT_UPDATE) {
+if (STARTER) {
+  // Controls that reach the plain look (the baseline) but do nothing on this starter: its own styles beat the owner.
+  // A control whose switch the starter leaves off (Studio says "Shows once … is on") is waiting, not beaten.
+  const waiting = (r) => r.need && baselineState?.design?.[r.need] === false;
+  const beaten = results.filter(r => r.status === "none" && expected(idOf(r)) && expected(idOf(r)) !== "none" && !waiting(r));
+  console.log(`\n${STARTER}: ${beaten.length} control(s) change the plain look but not this starter:`);
+  for (const r of beaten) console.log(`- ${r.groupTitle} › ${r.label} (${idOf(r)}) on ${r.route}${r.overlay ? ` (${r.overlay})` : ""} ${r.device}`);
+  const ran = new Set(results.filter(r => r.status !== "error").map(idOf));
+  if (process.env.AUDIT_UPDATE) {
+    // This run's controls are replaced; another shard's entries are kept.
+    const next = Object.fromEntries(Object.entries(starterKnown).filter(([id]) => !ran.has(id)));
+    for (const r of beaten) next[idOf(r)] = starterKnown[idOf(r)] || `TODO: ${r.groupTitle} › ${r.label}`.slice(0, 160);
+    writeFileSync(starterFile, JSON.stringify(Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1) + "\n");
+    console.log(`${STARTER}: list updated (${Object.keys(next).length} controls)`);
+  }
+  if (process.env.AUDIT_CHECK) {
+    const fresh = beaten.filter(r => !(idOf(r) in starterKnown));
+    if (fresh.length) {
+      console.error(`\n${fresh.length} control(s) stopped answering on ${STARTER}:\n- ${fresh.map(r => `${r.groupTitle} › ${r.label} (${idOf(r)})`).join("\n- ")}`);
+      process.exit(1);
+    }
+    const fixed = Object.keys(starterKnown).filter(id => ran.has(id) && !beaten.some(r => idOf(r) === id));
+    if (fixed.length) console.log(`Now answering on ${STARTER}; take them off its list with AUDIT_UPDATE=1: ${fixed.join(", ")}`);
+    console.log(`Every control that answered on ${STARTER} still does.`);
+    process.exit(0);
+  }
+}
+if (process.env.AUDIT_UPDATE && !STARTER) {
   // Keep each "none" control's written reason; a new one gets TODO, which studioControlBaseline.test.ts refuses.
   // A partial run (AUDIT_ONLY) keeps every other entry; studioControlBaseline.test.ts catches stale ones.
   const controls = { ...baselineFile.controls };

@@ -93,6 +93,17 @@ Aurel Night). Shops see them as swatches on the starter's card in Studio › The
 - Fix every difference, then show the owner the real screenshots.
 - Once the owner says yes, open Control room › Shops › Setting up › Starter websites, tick Show (and Mark New) and save.
 
+## Studio fit (1 December 2026)
+- Studio measures "Changed" against the starter (`styleDefaults` in `themeSwitch.ts`): a fresh shop on the starter shows no
+  changed controls, and a changed one offers "Use <starter>'s value".
+- A control that only shows once another switch is on (announcement bar, social icons) waits for it: add the pair to
+  `NEEDS` in `styleSchema.ts`, and Studio says so once with Turn it on.
+- Run the control audit on the starter before a release: `AUDIT_STARTER=<id> AUDIT_CHECK=1 node scripts/studio-control-audit.mjs`
+  (4 shards with `AUDIT_SHARD=k/4`, about 10 minutes). It fails when a control that changes the plain look does nothing
+  on the starter and isn't on `scripts/studio-control-starter-baseline/<id>.json`. Fix the starter's styles (never add a
+  forced rule: `forcedRules.test.ts` only lets their number go down), then take the control off the list with
+  `AUDIT_UPDATE=1`.
+
 ## Pick its own frame (26 November 2026)
 Give the new starter's `global` a header layout, product page design, card design, shop page layout, footer design and
 bag side that, with its heading typeface and background, share at most two parts with any other starter.

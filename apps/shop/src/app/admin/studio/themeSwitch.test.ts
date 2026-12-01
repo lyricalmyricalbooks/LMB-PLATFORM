@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { defaultSettings } from "../defaultSettings";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { themedDesign } from "./themeLook";
-import { applyLook, bringBack, lookSignature, ownEdits, resetToLook, switchSummary, themeSwitchReport, updatedTheme, updateLookKeepingEdits } from "./themeSwitch";
+import { applyLook, bringBack, lookSignature, ownEdits, resetToLook, starterName, styleDefaults, switchSummary, themeSwitchReport, updatedTheme, updateLookKeepingEdits } from "./themeSwitch";
 
 const BASE = defaultSettings().design;
 const theme = (id: string): any => THEME_LIBRARY.find((t: any) => t.id === id);
@@ -85,5 +85,29 @@ describe("theme switch report", () => {
   it("gives the plain summary for kept-only switches", () => {
     const { report } = sw({ ...BASE, footerColumnGap: 120, wordmarkSize: 3.2 }, "press-broadsheet");
     expect(switchSummary(report)).toBe("2 of your style changes carried over; “Broadsheet” replaced none of them.");
+  });
+});
+
+describe("Style controls measure changes against the starter (three layers)", () => {
+  it("a starter's own values are not the owner's changes, and Reset gives the starter's value back", async () => {
+    const { changedCounts, defaultFor, isChanged } = await import("./settingsMap");
+    const { STYLE_GROUPS } = await import("./styleSchema");
+    const larder = applyLook(BASE, theme("starter-larder"));
+    const base = styleDefaults(larder, BASE);
+    expect(changedCounts(STYLE_GROUPS, larder, base).total).toBe(0);
+    expect(changedCounts(STYLE_GROUPS, larder, BASE).total).toBeGreaterThan(0);
+    const field: any = STYLE_GROUPS.flatMap((g) => g.fields).find((f) => f.key === "headingFont");
+    const mine = { ...larder, headingFont: "Oswald" };
+    expect(isChanged(field, mine, styleDefaults(mine, BASE))).toBe(true);
+    expect(defaultFor(field, styleDefaults(mine, BASE))).toBe(larder.headingFont);
+    expect(starterName(mine)).toBe(larder.themeBase.name);
+  });
+
+  it("a design with no starter keeps the plain defaults", () => {
+    expect(styleDefaults(BASE, BASE)).toBe(BASE);
+    expect(starterName(BASE)).toBeNull();
+    // A base left over from another look (the preset changed by hand) is ignored.
+    const larder = applyLook(BASE, theme("starter-larder"));
+    expect(styleDefaults({ ...larder, themeLibraryPreset: "press-broadsheet" }, BASE)).toBe(BASE);
   });
 });

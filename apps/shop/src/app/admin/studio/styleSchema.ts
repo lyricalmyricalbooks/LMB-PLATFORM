@@ -25,6 +25,24 @@ export type StyleField =
 
 export type StyleGroup = { id: string; title: string; hint?: string; fields: StyleField[] };
 
+/**
+ * Controls that only show on the shop once another switch is on (a starter may ship with that switch off, like Larder's
+ * announcement bar). Studio says so beside the control and offers to turn the switch on; the control audit counts a
+ * control whose switch is off as waiting, not broken.
+ */
+const NEEDS: { match: RegExp; key: string; label: string }[] = [
+  { match: /^announcementSpeed$/, key: "announcementScrolling", label: "Scrolling ticker" },
+  { match: /^announcement/, key: "showAnnouncement", label: "Show announcement bar" },
+  { match: /^footerSocialPlace$/, key: "showSocialInFooter", label: "Show your social media icons" },
+];
+/** The switch a control waits for, if any. */
+export const needFor = (key: string) => NEEDS.find((n) => n.match.test(key)) || null;
+/** The switch a control waits for, when that switch is off in `design`; else null. */
+export function unmetNeed(key: string, design: any): { key: string; label: string } | null {
+  const need = needFor(key);
+  return need && design?.[need.key] === false ? { key: need.key, label: need.label } : null;
+}
+
 /** "No scheme": the part keeps the theme's own colours. */
 export const NO_SCHEME = { value: "", label: "Website colours (no scheme)" };
 /** A colour-scheme select (Style › Colour schemes) with the design's current schemes as choices. */
