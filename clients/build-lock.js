@@ -37,7 +37,8 @@ export function buildLock({ now = () => Date.now(), sleep = (ms) => new Promise(
         await file.close();
         return mine;
       } catch (error) {
-        if (error?.code !== "EEXIST") throw error;
+        // Windows answers EPERM, not EEXIST, while another deploy's lock is still being removed: busy, look again.
+        if (error?.code !== "EEXIST" && !(error?.code === "EPERM" && process.platform === "win32")) throw error;
       }
       let text = null;
       let holder = null;
