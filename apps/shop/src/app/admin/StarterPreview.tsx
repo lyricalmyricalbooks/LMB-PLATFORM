@@ -16,6 +16,7 @@ import { wordsFor } from "../../shared/shopSells";
 import { getSectionMeta } from "./ThemeEditorExtensions";
 import { coloursOf, KIND_WORDS, starterTheme, type ShowAs } from "./websiteChoice";
 import type { StarterChoice } from "./lookGallery";
+import { queryFromSearch } from "../features/site/searchResultsLink";
 
 type Props = {
   id: string;
@@ -30,14 +31,30 @@ type Props = {
   onClose: () => void;
 };
 
+/** A word from the sample products for the Search stop: the last word of the second product's name ("jam"), or none. */
+export function sampleSearchWord(books: any[] | null | undefined): string {
+  const title = String(books?.[1]?.title || books?.[0]?.title || "").trim();
+  const word = title.split(/\s+/).filter((w) => w.length > 2).pop() || "";
+  return word.toLowerCase();
+}
+
 export type PreviewPageLink = { id: string; label: string; path?: string; overlay?: "cart" };
 
+/** Where the preview is, as the page buttons name it: the path plus a search's words (the Search stop), nothing else. */
+export function previewPathKey(pathname: string, search = ""): string {
+  const q = queryFromSearch(search);
+  return (pathname || "/") + (q ? `?q=${encodeURIComponent(q)}` : "");
+}
+
 /** Pages an owner can jump to directly in Online store › Preview for the active `Show as` mode. */
-export function previewPagesFor(kind: StarterKind, firstProductPath: string | null, hasShipping: boolean): PreviewPageLink[] {
+export function previewPagesFor(kind: StarterKind, firstProductPath: string | null, hasShipping: boolean, more: { box?: boolean; searchWord?: string } = {}): PreviewPageLink[] {
   const pages: PreviewPageLink[] = [{ id: "home", label: "Home", path: "/" }];
   if (kind !== "services") {
     pages.push({ id: "shop", label: "Shop", path: "/collections/all" });
     if (firstProductPath) pages.push({ id: "product", label: "Product", path: firstProductPath });
+    // A starter with a Build a box page (Larder) walks it too, and every product starter shows a sample search.
+    if (more.box) pages.push({ id: "box", label: "Build a box", path: "/page/build-a-box" });
+    if (more.searchWord) pages.push({ id: "search", label: "Search", path: previewPathKey("/collections/all", `?q=${encodeURIComponent(more.searchWord)}`) });
   }
   if (kind !== "products") pages.push({ id: "book", label: "Book a time", path: "/book" });
   pages.push({ id: "about", label: "About", path: "/page/about" });
@@ -54,7 +71,7 @@ function installPreviewNavGuard(win: Window | null | undefined, onPath: (pathnam
   if (!win) return;
   try {
     const w = win as any;
-    const sync = () => onPath(win.location.pathname || "/");
+    const sync = () => onPath(previewPathKey(win.location.pathname, win.location.search));
     if (!w.__starterPreviewNavGuard) {
       w.__starterPreviewNavGuard = true;
       for (const method of ["pushState", "replaceState"] as const) {
@@ -127,7 +144,9 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
 
   const firstProductPath = state?.books?.[0] ? `/books/${state.books[0].slug || state.books[0].id}` : null;
   const hasShipping = Boolean(state?.pages?.some((p: any) => String(p?.slug || "").startsWith("shipping")));
-  const pageLinks = useMemo(() => previewPagesFor(showAs.kind, firstProductPath, hasShipping), [showAs.kind, firstProductPath, hasShipping]);
+  const hasBox = Boolean(state?.pages?.some((p: any) => p?.slug === "build-a-box"));
+  const searchWord = sampleSearchWord(state?.books);
+  const pageLinks = useMemo(() => previewPagesFor(showAs.kind, firstProductPath, hasShipping, { box: hasBox, searchWord }), [showAs.kind, firstProductPath, hasShipping, hasBox, searchWord]);
 
   const navigateIframe = (path: string) => {
     const win = frame.current?.contentWindow;
@@ -138,7 +157,7 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
       win.history.pushState(null, "", target.pathname + target.search);
       win.dispatchEvent(new PopStateEvent("popstate"));
       win.scrollTo(0, 0);
-      setCurrentPath(target.pathname);
+      setCurrentPath(previewPathKey(target.pathname, target.search));
     } catch { /* ignore */ }
   };
 
@@ -163,7 +182,9 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
   useEffect(() => { if (ready && state) deliverPreviewState(frame.current?.contentWindow, state, window.location.origin); }, [ready, state]);
   useEffect(() => {
     if (!ready) return;
-    const valid = pageLinks.some((p) => p.path && (p.path === currentPath || (p.id === "product" && currentPath.startsWith("/books/"))));
+    // Any search on the shop page stays (only the path counts here); the buttons light up on the exact stop.
+    const bare = currentPath.split("?")[0];
+    const valid = pageLinks.some((p) => p.path && (p.path.split("?")[0] === bare || (p.id === "product" && bare.startsWith("/books/"))));
     if (!valid && currentPath !== "/") navigateIframe("/");
   }, [showAs.kind, ready, pageLinks, currentPath]);
   useEffect(() => {

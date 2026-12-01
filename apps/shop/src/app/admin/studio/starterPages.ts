@@ -83,10 +83,10 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-larder": {
     words: {
-      about: page(h2("One oven and a sourdough starter"), p("We opened in 2016 with one oven and a sourdough starter from a grandmother's kitchen. We still bake every loaf by hand, starting at four in the morning."), h2("The pantry"), p("Alongside the bread we roast coffee on Mondays and stock jam, tea, oil and chocolate from producers we visit ourselves."), h2("Delivery across the city"), p("Order by 8 pm and it arrives the next morning, still wrapped in paper.")),
-      contact: page(h2("Write to us"), p("Questions about an order, a cake or an allergy: we reply the same day."), h2("Visit the bakery"), p("Tuesday to Sunday, 7 am to 3 pm. The bread is usually gone by one on Saturdays."), h2("Cafés and restaurants"), p("We bake for a few cafés nearby. Tell us what you need and how often.")),
+      about: page(h2("Delivery across the city"), p("Order by 8 pm and it arrives the next morning, still wrapped in paper. Prefer to collect it? Choose pick-up at checkout.")),
+      contact: page(h2("Cafés and restaurants"), p("We bake for a few cafés nearby. Tell us what you need and how often, and we'll send a weekly list.")),
       box: page(h2("When it arrives"), p("Order by 8 pm and your box arrives the next morning between 7 and 10. Prefer to collect it? Choose pick-up at checkout and it's ready at the bakery from 7 am.")),
-      shipping: page(h2("Delivery"), p("Order by 8 pm for delivery the next morning anywhere in the city. Delivery is $6, and free on orders over $60."), h2("Pick up"), p("Choose pick-up at checkout and collect from the bakery from 7 am the next day."), h2("Something not right?"), p("Write to us the same day with your order number and we'll replace it or refund it.")),
+      shipping: page(h2("Delivery"), p("Order by 8 pm for delivery the next morning anywhere in the city. Delivery is $5, and free on orders over $40."), h2("Pick up"), p("Choose pick-up at checkout and collect from the bakery from 7 am the next day."), h2("Something not right?"), p("Write to us the same day with your order number and we'll replace it or refund it.")),
     },
     about: { eyebrow: "Baked at 4 am", title: "Everything by hand, every morning", body: "Sourdough, rye and a short list of pastries, baked before the city wakes up.", photo: "/starters/larder/baker.jpg", alt: "A baker shaping loaves on a floured table", ctaText: "See the larder", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply the same day.", buttonLabel: "Send message", map: { title: "Visit the bakery", address: "Roncesvalles Avenue, Toronto" } },
@@ -174,7 +174,8 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
       content: {
         ...content,
         pageWords: set.words,
-        sections: { ...(content.sections || {}), ...starterPageSections(look.id) },
+        // A starter's own page sections (Larder's bakery and contact pages) win over the shared About and Contact ones.
+        sections: { ...starterPageSections(look.id), ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
       },
