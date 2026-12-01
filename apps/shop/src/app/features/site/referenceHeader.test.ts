@@ -30,6 +30,6 @@ describe("the default (Reference) shop header", () => {
     expect(ownNavLinkStyle({ navLinkColor: "#ff0000", navLinkSize: 14, navLinkTransform: "uppercase" }, false))
       .toEqual({ color: "#ff0000", fontSize: "14px", textTransform: "uppercase" });
     expect(ownNavLinkStyle({ navLinkColor: "#ff0000", navLinkActiveColor: "#00ff00", navLinkOpacity: 0.5 }, true)).toEqual({ color: "#00ff00" });
-    expect(ownNavLinkStyle({ navLinkOpacity: 0.5 }, false)).toEqual({ opacity: 0.5 });
+    expect(ownNavLinkStyle({ navLinkOpacity: 0.5 }, false)).toEqual({ opacity: 0.5, "--fm-nav-dim": 0.5 });
   });
 });

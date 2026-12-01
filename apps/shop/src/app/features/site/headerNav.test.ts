@@ -71,3 +71,13 @@ describe("side-margin content width", () => {
     expect(contentMaxWidth({ fullWidth: true, contentWidthMode: "margins" })).toBe("100%");
   });
 });
+
+describe("owner's link brightness against a look", () => {
+  it("marks a dimmed link only when the owner set the brightness", async () => {
+    const { navLinkStyle, ownNavLinkStyle, NAV_DIM_VAR } = await import("./headerNav");
+    expect((navLinkStyle({}, false) as any)[NAV_DIM_VAR]).toBeUndefined();
+    expect((navLinkStyle({ navLinkOpacity: 0.4 }, false) as any)[NAV_DIM_VAR]).toBe(0.4);
+    expect((navLinkStyle({ navLinkOpacity: 0.4 }, true) as any)[NAV_DIM_VAR]).toBeUndefined();
+    expect((ownNavLinkStyle({ navLinkOpacity: 0.5 }, false) as any)[NAV_DIM_VAR]).toBe(0.5);
+  });
+});

@@ -12,6 +12,10 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "r
 export const navActiveColor = (design: any): string =>
   design?.navLinkActiveColor || "var(--link-hover-color, var(--accent))";
 
+/** Marks a header link whose brightness the owner set, so a look's "links at full strength" rule leaves it alone. */
+export const NAV_DIM_VAR = "--fm-nav-dim";
+const ownerSet = (v: any) => v !== undefined && v !== null && v !== "";
+
 export function navLinkStyle(design: any, active: boolean, color?: string): CSSProperties {
   const d = design || {};
   const idle = Math.max(0.1, Math.min(1, Number(d.navLinkOpacity ?? 0.6)));
@@ -25,7 +29,8 @@ export function navLinkStyle(design: any, active: boolean, color?: string): CSSP
     textTransform: (d.navLinkTransform ?? "uppercase") as CSSProperties["textTransform"],
     opacity: active ? 1 : idle,
     whiteSpace: "nowrap",
-  };
+    ...(!active && ownerSet(d.navLinkOpacity) ? { [NAV_DIM_VAR]: idle } : {}),
+  } as CSSProperties;
 }
 
 /**
@@ -42,7 +47,10 @@ export function ownNavLinkStyle(design: any, active: boolean): CSSProperties {
   if (set(d.navLinkWeight)) style.fontWeight = Number(d.navLinkWeight);
   if (set(d.navLinkSpacing)) style.letterSpacing = `${d.navLinkSpacing}em`;
   if (set(d.navLinkTransform)) style.textTransform = d.navLinkTransform as CSSProperties["textTransform"];
-  if (!active && set(d.navLinkOpacity)) style.opacity = Math.max(0.1, Math.min(1, Number(d.navLinkOpacity)));
+  if (!active && set(d.navLinkOpacity)) {
+    style.opacity = Math.max(0.1, Math.min(1, Number(d.navLinkOpacity)));
+    (style as any)[NAV_DIM_VAR] = style.opacity;
+  }
   return style;
 }
 

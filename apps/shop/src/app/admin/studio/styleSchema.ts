@@ -34,6 +34,9 @@ const NEEDS: { match: RegExp; key: string; label: string }[] = [
   { match: /^announcementSpeed$/, key: "announcementScrolling", label: "Scrolling ticker" },
   { match: /^announcement/, key: "showAnnouncement", label: "Show announcement bar" },
   { match: /^footerSocialPlace$/, key: "showSocialInFooter", label: "Show your social media icons" },
+  { match: /^cartDrawerShow(Secure|Tracked|Returns)Badge$/, key: "showCartTrustBadges", label: "Secure / Tracked / Returns badges" },
+  { match: /^backToTopPosition$/, key: "showBackToTop", label: "Show a “Back to top” button once shoppers scroll down" },
+  { match: /^pdpShowBackArrow$/, key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb" },
 ];
 /** The switch a control waits for, if any. */
 export const needFor = (key: string) => NEEDS.find((n) => n.match.test(key)) || null;
@@ -610,7 +613,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "productAlignment", label: "Text alignment", kind: "select", options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }] },
       { key: "productTitleSize", label: "Title size", kind: "select", defaultValue: "large", options: [{ value: "medium", label: "Medium" }, { value: "large", label: "Large" }, { value: "xlarge", label: "Xlarge" }] },
       { key: "productSubtitleWeight", label: "Subtitle weight", kind: "select", options: [{ value: "light", label: "Light" }, { value: "medium", label: "Medium" }, { value: "bold", label: "Bold" }] },
-      { key: "productImageMaxWidth", label: "Photo size (max width)", kind: "range", min: 320, max: 900, step: 10, suffix: "px" },
+      { key: "productImageMaxWidth", label: "Photo size (max width)", kind: "range", min: 320, max: 900, step: 10, suffix: "px", defaultValue: 560 },
       { key: "productImageAspect", label: "Photo shape (proportions)", kind: "select", options: [{ value: "grid", label: "Same as shop grid" }, ...PHOTO_RATIO_OPTIONS] },
       { key: "productImageFrameMode", label: "Frame size (adapt to each photo)", kind: "select", options: [{ value: "fixed", label: "Same shape for every photo" }, { value: "orientation", label: "Smart: portrait, square or landscape frame per photo" }, { value: "exact", label: "Match each photo exactly (no cropping)" }] },
       { key: "productImageAspectLandscape", label: "Shape for landscape photos (smart frames)", kind: "select", options: PHOTO_RATIO_OPTIONS },
@@ -661,7 +664,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     title: "Book page · buy box & details",
     hint: "The bordered buy card, photo rail and caption, breadcrumb and the Description / Details / Reviews tabs. Leave a colour empty to follow your website's colours.",
     fields: [
-      { key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb", kind: "toggle" },
+      { key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb", kind: "toggle", defaultValue: true },
       { key: "pdpShowBackArrow", label: "Show the arrow before the “Back” link", kind: "toggle", defaultValue: true },
       { key: "pdpShowBreadcrumb", label: "Show breadcrumb (Shop / category / title)", kind: "toggle" },
       { key: "pdpCardBg", label: "Card background", kind: "color" },

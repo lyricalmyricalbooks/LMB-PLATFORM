@@ -11,6 +11,15 @@ describe("controls that wait for a switch", () => {
     expect(unmetNeed("showAnnouncement", { showAnnouncement: false })).toBeNull();
   });
 
+  it("bag badges wait for the badge row, the Back arrow for the Back link", () => {
+    for (const k of ["cartDrawerShowSecureBadge", "cartDrawerShowTrackedBadge", "cartDrawerShowReturnsBadge"]) {
+      expect(unmetNeed(k, { showCartTrustBadges: false })).toMatchObject({ key: "showCartTrustBadges" });
+    }
+    expect(unmetNeed("pdpShowBackArrow", { pdpShowBackLink: false })).toMatchObject({ key: "pdpShowBackLink" });
+    expect(unmetNeed("pdpShowBackArrow", {})).toBeNull();
+    expect(unmetNeed("backToTopPosition", { showBackToTop: false })).toMatchObject({ key: "showBackToTop" });
+  });
+
   it("every switch a control waits for is itself a Style control", () => {
     const keys = new Set(STYLE_GROUPS.flatMap((g) => g.fields.map((f) => f.key)));
     for (const key of keys) {
