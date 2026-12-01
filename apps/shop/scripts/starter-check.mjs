@@ -10,6 +10,7 @@
 //   node scripts/starter-check.mjs                    every starter (CI job `shop-speed` runs it)
 //   STARTERS=aurel-editorial,starter-salon …          only these
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
+//   STARTER_WORKERS=1 …                               starters checked at once (default 3, each in its own window)
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
@@ -48,7 +49,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const problems = [];
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-for (const starter of starters) {
+async function checkStarter(starter) {
   const heading = family(starter.global?.headingFont);
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
@@ -108,11 +109,18 @@ for (const starter of starters) {
   console.log(`${starter.id}: checked`);
 }
 
+// A few starters at once, each in its own browser window (the waits below are most of the time, not the machine).
+const workers = Math.max(1, Number(process.env.STARTER_WORKERS) || 3);
+const queue = [...starters];
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+  for (let starter = queue.shift(); starter; starter = queue.shift()) await checkStarter(starter);
+}));
+
 await browser.close();
 await server.close();
 if (problems.length) {
   console.log(`\n${problems.length} problem${problems.length === 1 ? "" : "s"} on the starter websites:`);
-  for (const p of [...new Set(problems)]) console.log(`- ${p}`);
+  for (const p of [...new Set(problems)].sort()) console.log(`- ${p}`);
   process.exit(1);
 }
 console.log(`Starters OK: ${starters.length} starters × ${PAGES.length} pages × desktop and phone.`);

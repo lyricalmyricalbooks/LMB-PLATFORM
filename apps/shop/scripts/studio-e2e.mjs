@@ -4,7 +4,7 @@
 //   STUDIO_URL=http://localhost:5173 node scripts/studio-e2e.mjs
 //   CHROMIUM_PATH=/path/to/chrome …        (use an already installed Chromium)
 //   STUDIO_SHOTS=dir …                     (save a screenshot per check)
-//   STUDIO_SHARD=2/3 …                     (CI: run every third check, starting with the second; the checks are
+//   STUDIO_SHARD=2/4 …                     (CI: run every fourth check, starting with the second; the checks are
 //                                           independent, each opens its own page, so shards can run on separate machines)
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -1937,7 +1937,9 @@ await check("View website opens the shop in a new tab with the draft and says wh
 
 // Every part listed in Page: its row, its Style / Words shortcuts and every link button in the inspector
 // must open a settings panel, and a Style element panel must hold at least one control.
-async function checkPartButtons(page) {
+// `part`/`parts`: this check tries every parts-th row starting at row `part` (counted from 0), so one page's buttons
+// are split over several checks, and so over several CI machines (the book page alone took 4½ minutes as one check).
+async function checkPartButtons(page, part = 0, parts = 1) {
   const dead = [];
   const openLayout = async () => {
     await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page"]').click();
@@ -1959,7 +1961,7 @@ async function checkPartButtons(page) {
   };
   await openLayout();
   const rows = await page.locator(".studio-structure-row").count();
-  for (let i = 0; i < rows; i++) {
+  for (let i = part; i < rows; i += parts) {
     await openLayout();
     const row = page.locator(".studio-structure-row").nth(i);
     if (!await row.count()) break;
@@ -1984,25 +1986,30 @@ async function checkPartButtons(page) {
       await landed(`${label} › ${name}`);
     }
   }
-  if (rows < 5 || clicked < 20) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
-  console.log(`  checked ${clicked} buttons on ${rows} parts`);
+  if (rows < 5 || clicked < 20 / parts) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
+  console.log(`  checked ${clicked} buttons on ${Math.ceil((rows - part) / parts)} of ${rows} parts`);
   if (dead.length) throw new Error(`buttons that open nothing: ${dead.join(" · ")}`);
 }
 
-await check("every part's Style, Words and inspector buttons open real settings (Home)", desktop, async page => {
-  await expectText(page, "Preview connected", 30000);
-  await page.waitForTimeout(1500);
-  await checkPartButtons(page);
-}, "?live=1");
+// Split in parts (one check each, so they land on different CI shards): Home has ~20 parts, the book page ~30.
+for (let part = 0; part < 2; part++) {
+  await check(`every part's Style, Words and inspector buttons open real settings (Home, part ${part + 1} of 2)`, desktop, async page => {
+    await expectText(page, "Preview connected", 30000);
+    await page.waitForTimeout(1500);
+    await checkPartButtons(page, part, 2);
+  }, "?live=1");
+}
 
-await check("every part's Style, Words and inspector buttons open real settings (book page)", desktop, async page => {
-  await expectText(page, "Preview connected", 30000);
-  const frame = page.frames().find(f => /preview=true/.test(f.url()));
-  const slug = await frame.evaluate(() => window.__studioPreviewState?.books?.[0]?.slug);
-  await frame.goto(new URL(`/books/${slug}?preview=true`, frame.url()).href);
-  await page.waitForTimeout(3000);
-  await checkPartButtons(page);
-}, "?live=1");
+for (let part = 0; part < 3; part++) {
+  await check(`every part's Style, Words and inspector buttons open real settings (book page, part ${part + 1} of 3)`, desktop, async page => {
+    await expectText(page, "Preview connected", 30000);
+    const frame = page.frames().find(f => /preview=true/.test(f.url()));
+    const slug = await frame.evaluate(() => window.__studioPreviewState?.books?.[0]?.slug);
+    await frame.goto(new URL(`/books/${slug}?preview=true`, frame.url()).href);
+    await page.waitForTimeout(3000);
+    await checkPartButtons(page, part, 3);
+  }, "?live=1");
+}
 
 await check("phone-sized editor loads without errors", { width: 390, height: 844 }, async page => {
   await page.waitForTimeout(1500);

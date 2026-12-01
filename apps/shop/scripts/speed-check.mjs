@@ -6,6 +6,7 @@
 //   node scripts/speed-check.mjs --update    write the numbers (they only go down once written)
 //   SPEED_THEMES=press-riso,…                only these themes (for a quick look)
 //   CHROMIUM_PATH=/path/to/chrome …          use an installed Chromium
+//   SPEED_WORKERS=1 …                        themes measured at once (default 3; --update always measures one at a time)
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -54,12 +55,20 @@ async function measure(theme, path, ready) {
 const themes = only.length ? all.filter((id) => only.includes(id)) : all;
 if (!themes.length) throw new Error("no themes to measure");
 
-const found = {};
-for (const theme of themes) {
-  found[`${theme} home`] = await measure(theme, "/", ".fm-card-title");
-  found[`${theme} book`] = await measure(theme, "/books/night-songs", ".fm-pdp-title");
-  console.log(`${theme}: measured`);
-}
+// A few themes at once (each in its own browser window): the numbers are counts, not timings, so they don't depend on
+// how busy the machine is, and the check takes about a third of the time. The stored numbers are written one at a time.
+const workers = update ? 1 : Math.max(1, Number(process.env.SPEED_WORKERS) || 3);
+const measured = {};
+const queue = [...themes];
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+  for (let theme = queue.shift(); theme; theme = queue.shift()) {
+    measured[`${theme} home`] = await measure(theme, "/", ".fm-card-title");
+    measured[`${theme} book`] = await measure(theme, "/books/night-songs", ".fm-pdp-title");
+    console.log(`${theme}: measured`);
+  }
+}));
+// Same order as one at a time (theme list order), whatever finished first.
+const found = Object.fromEntries(themes.flatMap((t) => [`${t} home`, `${t} book`].map((k) => [k, measured[k]])));
 await browser.close();
 await server.close();
 

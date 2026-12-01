@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# Faster merging (1 December 2026, docs/ci-speed.md): a new push to a pull request stops the run for its older push (only
+# the newest one can be merged). A push to main is never stopped.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # The check workflows themselves (docs/research/2026-11-03-github-tools.md): zizmor reads every file in .github/workflows for
   # the known ways a workflow gets taken over (a pull request title run as a command, a token left on disk, a third-party
@@ -22,6 +28,53 @@ jobs:
         with:
           persist-credentials: false
       - run: pipx run zizmor==1.32.0 --format=github --min-severity=medium .github/workflows .github/dependabot.yml
+
+  # What the pull request changed, so checks that can't be affected are skipped (a skipped check counts as passed).
+  # Careful by default: anything not on the lists below runs everything, and so does a push to main or a failed diff.
+  # stockroom: the stockroom's own checks. They read apps/stockroom, profile/ and two shop files (bookkeepingCsv,
+  # src/shared/taxBooks), so a change only in the rest of apps/shop, control-room/, release-check/ or docs skips them.
+  # waitlist: the waitlist rules check, only when waitlist/ or the workflows change.
+  # windows: the Windows machines to start (the shop's tests split in two; the stockroom part only when stockroom is true).
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stockroom: ${{ steps.diff.outputs.stockroom }}
+      waitlist: ${{ steps.diff.outputs.waitlist }}
+      windows: ${{ steps.diff.outputs.windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A pull request is checked out as its merge with main: the first parent is main, so the diff is the PR.
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          stockroom=true
+          waitlist=true
+          if [ "$EVENT" = pull_request ] && files=$(git diff --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
+            stockroom=false
+            waitlist=false
+            while IFS= read -r f; do
+              case "$f" in
+                apps/shop/src/shared/*|apps/shop/src/app/admin/bookkeepingCsv*) stockroom=true ;;
+                apps/shop/*|control-room/*|release-check/*|docs/*) ;;
+                apps/stockroom/*) stockroom=true ;;
+                *.md) ;;
+                *) stockroom=true ;;
+              esac
+              case "$f" in
+                waitlist/*|.github/*) waitlist=true ;;
+              esac
+            done <<< "$files"
+          fi
+          windows='[{"part":"platform"},{"part":"shop","shard":"1/2"},{"part":"shop","shard":"2/2"}'
+          if [ "$stockroom" = true ]; then windows="$windows"',{"part":"stockroom"}'; fi
+          windows="$windows]"
+          echo "stockroom=$stockroom waitlist=$waitlist windows=$windows"
+          { echo "stockroom=$stockroom"; echo "waitlist=$waitlist"; echo "windows=$windows"; } >> "$GITHUB_OUTPUT"
 
   test:
     runs-on: ubuntu-latest
@@ -37,6 +90,7 @@ jobs:
   # The release check's browser driver against stand-in pages on the runner (release-check/local-proof.js): the
   # purchase, the stockroom opened as the test owner, the admin and the refund. Never reaches a real shop.
   release-check-browser:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,6 +113,7 @@ jobs:
   # The walkthrough (plan 9.11) in a real browser: the start page, then every walkthrough page on it as the person it
   # signs in as, with no page error and no failed call (walkthrough/browser-check.js). Pretend data only.
   walkthrough-browser:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -122,6 +177,7 @@ jobs:
   # in apps/shop/scripts/a11y-baseline.json, which only goes down. Sample books only: no shop data, payments or email.
   # Split across three machines (every third theme each, A11Y_SHARD), so it takes about a third of the time.
   shop-accessibility:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -154,21 +210,19 @@ jobs:
       - run: pnpm run test:a11y
         env:
           A11Y_SHARD: ${{ matrix.shard }}/3
-      # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.
-      - run: pnpm run test:template-buttons
-        if: matrix.shard == 1
 
   # Studio (the shop designer) clicked through in a real browser (apps/shop/scripts/studio-e2e.mjs): the real editor over
   # in-memory data (studio-fixture.html), so nothing is read from or saved to a shop. These checks came with the shop's
   # code but ran nowhere here until 13 November 2026, and five had gone stale. Split across three machines
-  # (STUDIO_SHARD: every third check each; each check opens its own page).
+  # (STUDIO_SHARD: every fourth check each, on four machines since 1 December 2026; each check opens its own page).
   shop-studio:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: apps/shop
@@ -194,11 +248,12 @@ jobs:
           fi
       - run: pnpm run test:studio
         env:
-          STUDIO_SHARD: ${{ matrix.shard }}/3
+          STUDIO_SHARD: ${{ matrix.shard }}/4
 
   # Plan 13.11: the shop admin's busiest pages at phone width in a real browser (apps/shop/scripts/admin-phone-check.mjs):
   # each opens with content, does not scroll sideways and does not crash. Sample orders and books only; nothing real is read.
   shop-admin-phone:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -227,9 +282,14 @@ jobs:
       - run: pnpm run test:admin-phone
       # Plan 23.29: a whole move from an old shop, clicked through in the real admin (scripts/move-check.mjs).
       - run: pnpm run test:move
+      # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.
+      # (Moved here from the first accessibility machine on 1 December 2026, which it made the slowest of the three.)
+      - run: pnpm run test:template-buttons
 
   # Plan 14.5: every theme's home and book page at phone width stays inside its stored budget (apps/shop/scripts/speed-check.mjs).
+  # Both scripts open three pages at once (SPEED_WORKERS, STARTER_WORKERS), which took this job from ~11 to ~5 minutes.
   shop-speed:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -263,6 +323,8 @@ jobs:
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.
   stockroom-phone:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.stockroom == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -289,6 +351,8 @@ jobs:
 
   # The platform's copy of the stockroom (apps/stockroom).
   stockroom:
+    needs: changes
+    if: needs.changes.outputs.stockroom == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -314,13 +378,15 @@ jobs:
   # `/`-only path, a POSIX-only command or a case-only file name clash fails before merge. Line endings stay as committed
   # (Windows' git would otherwise turn them into CRLF and every text comparison with them).
   windows:
+    needs: changes
     runs-on: windows-latest
     timeout-minutes: 40
-    # Three machines at once (the platform, the shop, the stockroom) instead of one after the other.
+    # Machines at once instead of one after the other: the platform, the shop's tests in two halves (vitest --shard) and
+    # the stockroom (only when it could be affected; the list comes from the changes job).
     strategy:
       fail-fast: false
       matrix:
-        part: [platform, shop, stockroom]
+        include: ${{ fromJSON(needs.changes.outputs.windows) }}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -350,7 +416,7 @@ jobs:
       - name: Shop tests
         if: matrix.part == 'shop'
         working-directory: apps/shop
-        run: pnpm test
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}
       - name: Stockroom packages
         if: matrix.part == 'stockroom'
         working-directory: apps/stockroom
@@ -392,6 +458,8 @@ jobs:
   # The stockroom copy's three rule files against the real rules engines (apps/stockroom/scripts/rules-emulator.mjs):
   # who counts as the publisher (owner address or owner role, verified; not staff), and authors keep their own book.
   stockroom-rules:
+    needs: changes
+    if: needs.changes.outputs.stockroom == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -422,6 +490,8 @@ jobs:
 
   # The waitlist page's storage (waitlist/firestoreStore.js) against waitlist/firestore.rules in the Firestore emulator.
   waitlist-rules:
+    needs: changes
+    if: needs.changes.outputs.waitlist == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -444,6 +514,7 @@ jobs:
   # Plan 5.0e: the local demo (`npm run demo`) keeps the stockroom's own database between runs. Starts the real demo,
   # writes to the stockroom's database, stops it with Ctrl+C, starts it again and finds the change (demo/keep-check.js).
   demo-keeps-stockroom:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
