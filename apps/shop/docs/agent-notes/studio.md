@@ -1465,3 +1465,17 @@ Plan https://claude.ai/artifact/CB6QuBxhyQkyBgC3VKwcQB (Julian's yes, 1 December
   sample value is removed (the one-time tidy for shops that picked a starter earlier; words the owner typed differ, so
   they stay). The seven starters whose looks changed got a release (the update offer does the tidy).
 
+
+## No made-up promises (1 December 2026, plan "Starters on a real shop", step 2)
+
+`features/site/promises.ts`: `isPromise` (an amount, a clock time, a delivery day or a delivery area), `generalBannerLine`
+/ `generalBannerText` (a free-shipping line becomes "Free shipping|delivery over {freeShippingOver}", any other promise
+line is dropped) and `fillBannerText` (the storefront swaps the token for the shop's amount, `shopFreeShipThreshold`
+over the shipping rules, and drops the line when there is none).
+- Real shops: `applyPresetSections(..., { general: true })` (from `applyStarter` without `sample`, and `applyHomeShape`)
+  runs `generalSettings` on each section: a `MarqueeSection` keeps only lines a real shop can stand behind; a banner with
+  none left is not added. The sample shop keeps the brand's lines.
+- `MarqueeSection` reads the token through `useFreeShippingOver` (loads shipping rules only when the text asks).
+- `SectionList` leaves out a sample banner (`sampleBanner`: `sample: true` and a type in `SAMPLE_BANNER_TYPES`) outside
+  the preview, so a starter's banner reaches shoppers only once the owner edits it (or keeps it, step 4).
+- `starterDesign.test.ts` checks every starter: no amount, time or delivery day reaches a real shop's banner.

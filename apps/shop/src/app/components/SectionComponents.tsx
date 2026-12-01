@@ -17,7 +17,8 @@ import { resolveSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { fb } from "./sectionFallbacks";
 import { catalogFulfillmentItems } from "../features/site/checkoutFulfillment";
-import { bagFreeShipThreshold, bestFreeShipThreshold, offerFreeShipThreshold, shippableBagTotal } from "../features/site/freeShipThreshold";
+import { bagFreeShipThreshold, bestFreeShipThreshold, offerFreeShipThreshold, shippableBagTotal, shopFreeShipThreshold } from "../features/site/freeShipThreshold";
+import { fillBannerText, FREE_SHIPPING_TOKEN } from "../features/site/promises";
 import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { loadAutomaticOffers } from "../features/site/automaticOffersLoad";
 import { inEditorPreview } from "../lib/trackingGuard";
@@ -1152,9 +1153,30 @@ export function RichTextSection({ settings, enableAnimations }: any) {
 // SCROLLING TEXT (marquee)
 // ──────────────────────────────
 
+/**
+ * The shop's free-shipping amount, formatted, for a banner line that asks for it (`{freeShippingOver}`, promises.ts);
+ * null while the shipping rules load or when the shop has no rule that makes every option free. Reads nothing unless asked.
+ */
+function useFreeShippingOver(needed: boolean): string | null {
+  const { formatPrice } = useCurrency();
+  const [threshold, setThreshold] = useState<number | null>(null);
+  useEffect(() => {
+    if (!needed) return;
+    let live = true;
+    loadShippingProfiles().then((profiles) => { if (live) setThreshold(profiles ? shopFreeShipThreshold(profiles) : null); });
+    return () => { live = false; };
+  }, [needed]);
+  // A round amount reads as one in a banner ("CA$ 75", not "CA$ 75.00").
+  return threshold != null ? formatPrice(threshold).replace(/[.,]00$/, "") : null;
+}
+
 export function MarqueeSection({ settings }: any) {
-  const text = settings.text ?? fb("MarqueeSection.text");
   const separator = settings.separator || "·";
+  const written = String(settings.text ?? fb("MarqueeSection.text"));
+  // No made-up promises: the shop's own free-shipping amount, and the line left out when it has none.
+  const freeOver = useFreeShippingOver(written.includes(FREE_SHIPPING_TOKEN));
+  const text = fillBannerText(written, separator, freeOver);
+  if (!text.trim()) return null;
   const speed = Math.max(5, Math.min(120, settings.speed ?? 20));
   const fontSize = Math.max(10, Math.min(120, settings.fontSize ?? 28));
   const bold = settings.bold ?? true;

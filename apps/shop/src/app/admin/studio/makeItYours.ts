@@ -200,7 +200,7 @@ export function homeShapes(design: any, sells?: string | null): HomeShape[] {
 
 /** The homepage in one shape: its sections replace Home's in the draft (in the shop's words, with sample photos). */
 export function applyHomeShape(design: any, shape: HomeShape, meta: SectionMetaLookup, w: (t: string) => string = (t) => t, samples?: StarterPhotos): any {
-  return applyPresetSections(design, { content: { sections: { heroPage: shape.sections } } }, meta, w, samples);
+  return applyPresetSections(design, { content: { sections: { heroPage: shape.sections } } }, meta, w, samples, { general: true });
 }
 
 /** The shape Home has now (same section types in the same order), or "". */
