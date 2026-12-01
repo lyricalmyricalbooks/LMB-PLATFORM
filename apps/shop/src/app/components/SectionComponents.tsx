@@ -2411,8 +2411,9 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
     if (status === "sending") return;
     // Bots fill the hidden field; pretend success so they move on.
     if (form.website) { setStatus("sent"); return; }
-    // Never send from the Studio preview — show the thank-you state instead.
-    if (typeof window !== "undefined" && /[?&]preview=true/.test(window.location.search)) { setStatus("sent"); return; }
+    // Never send from the Studio preview: show the thank-you state instead, or the error words when the
+    // preview's address asks for them (`form=error`), so the owner and the starter checks can see that state too.
+    if (typeof window !== "undefined" && /[?&]preview=true/.test(window.location.search)) { setStatus(/[?&]form=error/.test(window.location.search) ? "error" : "sent"); return; }
     setStatus("sending");
     try {
       await submitContactMessage({

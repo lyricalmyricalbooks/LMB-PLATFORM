@@ -1,7 +1,7 @@
 // Studio › Style › Design scales › Corners & page style › "Search, saved list, sign-in, checkout and order pages"
 // (`utilityPagesDesign`). The default keeps each page's own look (ruled lines, small capitals, offset shadows).
 // "soft" (Larder's Berry Market, Figma "Larder C · Berry Market — every page") turns the search pop-up, the saved
-// list, sign-in, checkout, the back-in-stock signup, the order-confirmed and order-tracking pages (and the help page, which shares their look),
+// list, the pop-up, sign-in, checkout, the back-in-stock signup, the order-confirmed and order-tracking pages (and the help page, which shares their look),
 // the shop's "nothing matches" box and the missing-product page into the soft look the bag already has (cartDrawerStyle.ts › softBagCss): white cards with a hairline and round
 // corners, pill fields and buttons, headings in the heading font in sentence case, small labels in the body font.
 //
@@ -244,6 +244,27 @@ function signupBoxSoftCss(): string {
   ].join("\n");
 }
 
+// The pop-up (PopupSections, Figma 73:2): a rounded card with the photo beside the words, a round close button,
+// the title in the heading font and the email field above a full-width pill button. Style › Pop-up's colours,
+// outline and width still apply (they are inline styles on the card).
+function popupCss(): string {
+  const P = `${X} .fm-popup`;
+  return [
+    `${P}{border-radius:28px;box-shadow:0 30px 80px rgba(var(--fg-rgb), .22);}`,
+    `${PHONE}{${P}{border-radius:24px;}}`,
+    `${P} > button:first-child{top:16px;right:16px;width:40px;height:40px;border-radius:999px;background:var(--surface);border:1px solid ${hair};}`,
+    `${P} section > div > div:first-child img{height:100%;object-fit:cover;}`,
+    `${P} [data-theme-field=eyebrow]{${small}font-size:12px;font-weight:600;}`,
+    `${P} h2[data-theme-field=title]{${heading}font-size:clamp(28px, 3vw, 34px);line-height:1.12;}`,
+    `${P} [data-theme-field=description]{${small}font-size:15px;line-height:1.55;}`,
+    `${P} form{flex-direction:column;gap:10px;}`,
+    `${P} [data-theme-field=smallPrint]{${small}font-size:12px;}`,
+    `${P} form input{${field}background:var(--surface);color:rgb(var(--fg-rgb));min-height:48px;padding:0 20px;font-size:15px;}`,
+    `${P} form input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${P} form button[type=submit]{${berry}width:100%;}`,
+  ].join("\n");
+}
+
 function emptyStatesCss(): string {
   const M = `:is(${X}.fm-missing, ${X} .fm-missing)`;
   return [
@@ -258,7 +279,7 @@ function emptyStatesCss(): string {
 /** The soft look for search, the saved list, sign-in, checkout, order pages and empty states; "" unless chosen. */
 export function softPagesCss(design: any): string {
   if (design?.utilityPagesDesign !== "soft") return "";
-  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), emptyStatesCss()].join("\n");
+  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), emptyStatesCss()].join("\n");
 }
 
 /** The soft "Notify me" signup on product pages (BookDetail draws its own styles, not the shop frame's). */

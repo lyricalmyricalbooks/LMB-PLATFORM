@@ -112,6 +112,7 @@ export const PRESET_SECTION_TEMPLATES: Record<string, string> = {
   // Every-page section groups (starter websites step 3): what sits under the header and above the footer on every page.
   headerSections: "Under the header (every page)",
   globalSections: "Above the footer (every page)",
+  overlaySections: "Pop-up (every page)",
   // A starter's own About and Contact pages (plan "Starters on par", step 2): shown when the page with that address exists.
   "page:about": "About page",
   "page:contact": "Contact page",

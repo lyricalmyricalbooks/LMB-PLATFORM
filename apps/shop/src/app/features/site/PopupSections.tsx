@@ -95,7 +95,7 @@ export function PopupSections({ design, books = [] }: { design: any; books?: any
       onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={getCopy(design, "popupLabel")} tabIndex={-1}
         data-studio-target="style:popup|copy:Sections" data-studio-label="Pop-up"
-        className="relative max-h-[90vh] w-full overflow-auto" style={{
+        className="fm-popup relative max-h-[90vh] w-full overflow-auto" style={{
           maxWidth: width,
           background: design?.popupBg || "var(--bg-color, Canvas)",
           color: design?.popupTextColor || "rgb(var(--fg-rgb, 255, 255, 255))",
