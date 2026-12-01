@@ -88,18 +88,36 @@ describe("a starter's own shop words", () => {
     for (const t of THEME_LIBRARY as any[]) for (const key of Object.keys(t.content?.shopWords || {})) expect(copyKeys.has(key), `${t.id}: ${key}`).toBe(true);
   });
 
-  it("fill in for a new shop, and never over the owner's own", () => {
-    expect(applyStarter({}, larder, getSectionMeta).copy.newsletterHeading).toBe("Fresh from the oven, every Thursday");
-    const mine = applyStarter({ copy: { newsletterHeading: "Our list" } }, larder, getSectionMeta);
+  it("fill in only the starter's sample shop, never over the owner's own", () => {
+    expect(applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true }).copy.newsletterHeading).toBe("Fresh from the oven, every Thursday");
+    const mine = applyStarter({ copy: { newsletterHeading: "Our list" } }, larder, getSectionMeta, undefined, undefined, { sample: true });
     expect(mine.copy.newsletterHeading).toBe("Our list");
     expect(mine.copy.coContinue).toBe("Keep shopping");
   });
 
-  it("leave with the starter when the shop picks another, unless the owner changed them", () => {
-    const onLarder = applyStarter({}, larder, getSectionMeta);
-    onLarder.copy.coThanks = "Thanks, friend";
-    const moved = applyStarter(onLarder, other, getSectionMeta);
+  it("stay out of a real shop: general words, and the shop page heading reads Shop all", () => {
+    const real = applyStarter({}, larder, getSectionMeta);
+    expect(real.copy?.newsletterHeading).toBeUndefined();
+    expect(real.catalogHeading).toBe("Shop all");
+    expect(real.catalogIntro).toBeUndefined();
+    expect(real.announcementText).toBeUndefined();
+    const sample = applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true });
+    expect(sample.catalogHeading).toBe("The larder");
+    expect(sample.catalogIntro).toMatch(/Bread baked/);
+  });
+
+  it("left on a shop from an earlier pick are tidied, and the owner's own words stay", () => {
+    const before = { ...applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true }) };
+    before.copy = { ...before.copy, coThanks: "Thanks, friend" };
+    const tidied = applyStarter(before, larder, getSectionMeta);
+    expect(tidied.copy.newsletterHeading).toBeUndefined();
+    expect(tidied.copy.coThanks).toBe("Thanks, friend");
+    expect(tidied.catalogHeading).toBe("Shop all");
+    const moved = applyStarter(before, other, getSectionMeta);
     expect(moved.copy.newsletterHeading).toBeUndefined();
     expect(moved.copy.coThanks).toBe("Thanks, friend");
+    const own = applyStarter({ catalogIntro: "Plants and pots from our greenhouse." }, larder, getSectionMeta);
+    expect(own.catalogIntro).toBe("Plants and pots from our greenhouse.");
+    expect(applyStarter({ catalogHeading: "Our plants" }, larder, getSectionMeta).catalogHeading).toBe("Our plants");
   });
 });

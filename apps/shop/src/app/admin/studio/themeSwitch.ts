@@ -8,7 +8,7 @@ import { isSurfaceKey, writeDesignValue } from "../../features/site/designModel"
 import { readStyle, STYLE_GROUPS, type StyleField } from "./styleSchema";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { styledName, withStyle } from "./starterStyles";
-import { themedDesign, themeLookKeys } from "./themeLook";
+import { themedDesign, themeLookKeys, withoutSampleWords } from "./themeLook";
 import { releasesSince, starterVersion, type StarterRelease } from "./starterVersions";
 import { applyThemeKeysToSurfaces } from "../themeScope";
 
@@ -206,6 +206,8 @@ export function starterUpdate(design: any): StarterUpdate | null {
 
 /** Apply `theme` and store it as the design's base (Use this look). */
 export function applyLook(design: any, theme: any, surfaceIds?: string[]): any {
+  // A starter's sample shop words left from an earlier pick go first, so no look brings another brand's words along.
+  design = withoutSampleWords(design);
   const look = themeLookKeys(theme, design);
   return { ...applyThemeKeysToSurfaces(design, look, surfaceIds), themeBase: themeBaseFor(theme, look) };
 }
