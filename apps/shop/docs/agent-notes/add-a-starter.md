@@ -1,8 +1,22 @@
-# Adding a starter website (recipe, 24 November 2026)
+# Adding a starter website (recipe, 24 November 2026; playbook 1 December 2026)
 
-A starter is a whole website a shop can start from: a look, its sections on each page, its every-page bands, its buy
-box, starter pages, and sample content that fills it. Plan: https://claude.ai/artifact/QLdTWuXRYpba8FPrUQU3Q8. Budget
-about 2 to 3 days per starter. Existing shops are never changed by a new starter.
+**Read first: the starter playbook** (https://claude.ai/artifact/Mthn75yNavnPxC392tvM8u, Julian, 1 December 2026). It
+replaces the order of work below; the steps here are the technical how-to for its stages. The playbook in short:
+1. Brief (what the shop sells, which existing features it shows off; a starter is a design, never a feature).
+2. Three Figma directions; Julian picks one.
+3. Draw **every screen on the screen list** (`studio/starterScreens.ts`, about 35: bag, checkout, order confirmed,
+   search, menus, sold out, account, pop-ups…), each with its states, plus a style sheet. A Figma file of 10 home
+   and product screens left Larder with loose ends.
+4. A build plan; Julian approves it.
+5. Build in order: look, frame, pages, pop-ups and states, then the existing feature it shows off. New looks are always
+   Studio choices; words for any shop (no book words in a general shop).
+6. Robot checks: `scripts/starter-check.mjs` walks every screen at desktop and phone, as each kind of shop, with an
+   accessibility check per screen (`scripts/starter-screens-a11y-baseline.json`) and Escape closing every pop-up. Add the
+   id to `FULLY_CHECKED_STARTERS` once every screen is built; CI job `starter-screens` then guards it.
+7. A 30-minute owner test in Studio, a side-by-side sheet against Figma, a release (`starterVersions.ts`), and Julian's
+   yes on the contact sheet.
+
+Budget about 9 days per starter, most of it stages 3 and 5. Existing shops are never changed by a new starter.
 
 ## 1. Read the design
 - Open the Figma (or mockup) file and list every part: page bands top to bottom, fonts, colours, buttons, cards, photo
@@ -18,15 +32,16 @@ about 2 to 3 days per starter. Existing shops are never changed by a new starter
   - `sections` for every page it shapes, plus `headerSections` / `globalSections` for the every-page bands
   - `productBlocks` for the buy box
   - `starterPages` (ids from `pageStarters.ts`)
-- Words describe the spot ("Your headline"), never a made-up maker or story. Add the id to the NEUTRAL list in
-  `neutralStarters.test.ts`.
+- A starter is a finished sample shop for its own made-up brand (`content.sampleBrand`, real words, products with a
+  shelf and two sentences; never "Your headline" or "Example …": `sampleShops.test.ts`). Give one sample product
+  `soldOut: true` so its sold-out page and back-in-stock box can be checked.
 - Add any new font to `FONT_CHOICES` in the weights the look uses.
 - Pick the look's feel in `lookFeel` (`admin/lookGallery.ts`).
 
 ## 3. Samples
-- The page band photos and example products come from the shop's sample set (`admin/starterSamples.ts`), so a starter
-  needs no photos of its own. If it does ship its own (`content.sampleProducts`, `public/starters/<id>/`), keep each
-  photo under about 150 KB, and list every photo with its licence.
+- A starter ships its own sample products and photos (`content.sampleProducts`, `public/starters/<id>/`): keep each
+  photo under about 150 KB, and list every photo with its licence. Looks without their own sample shop take the shop's
+  sample set (`admin/starterSamples.ts`).
 - A new kind of shop needs a new sample set: photos in `public/samples/<set>/` from Unsplash's free licence (never
   `plus.` photos), lines in `public/samples/LICENSE.md`, and the set in `starterSamples.ts`.
 - Check the services version: `starterForShop(theme, "hair")` should give a price list, Book a time cards and opening
