@@ -107,7 +107,7 @@ function wishlistCss(): string {
 function emptyStatesCss(): string {
   const M = `:is(${X}.fm-missing, ${X} .fm-missing)`;
   return [
-    `${X} [data-store-region=catalogEmptyMessage]{${card}${heading}font-size:28px;line-height:1.2;color:rgb(var(--fg-rgb));padding:56px 24px;margin:8px 0 32px;}`,
+    `${X} [data-store-region=catalogEmptyMessage]{${card}${heading}font-size:clamp(22px, 3vw, 28px) !important;line-height:1.2;color:rgb(var(--fg-rgb));padding:56px 24px;margin:8px 0 32px;}`,
     `${M}{padding:48px 20px;}`,
     `${M} > svg{display:none;}`,
     `${M} .fm-missing-text{${heading}font-size:clamp(32px, 5vw, 48px);line-height:1.1;text-align:center;color:rgb(var(--fg-rgb)) !important;}`,
