@@ -11,6 +11,7 @@
 import { applyPresetSections, presetPagesToAdd, presetSections, presetStarterPages, type StarterPhotos } from "./presetContent";
 import { applyLook } from "./themeSwitch";
 import { shopKind } from "../../../shared/shopSells";
+import { starterShopWords } from "./starterPages";
 
 /** Section metadata lookup (ThemeEditorExtensions `getSectionMeta`), passed in so this file stays pure. */
 export type SectionMetaLookup = (type: string) => any;
@@ -21,7 +22,22 @@ export type SectionMetaLookup = (type: string) => any;
  * design and starter always give the same result, so applying a starter twice is the same as once.
  */
 export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos): any {
-  return applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples);
+  return withStarterShopWords(applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples), theme);
+}
+
+/**
+ * The starter's own Text & labels words (`content.shopWords`) under the shop's own: a word the owner typed always wins.
+ * Another starter's word still standing as that starter wrote it is dropped first, so a shop that started on Larder and
+ * picks another starter doesn't keep the bakery's footer line. Applying the same starter twice changes nothing more.
+ */
+export function withStarterShopWords(design: any, theme: any): any {
+  const own: Record<string, string> = theme?.content?.shopWords || {};
+  const copy = design?.copy && typeof design.copy === "object" ? design.copy : {};
+  const others = Object.entries(starterShopWords()).filter(([id]) => id !== theme?.id).map(([, words]) => words);
+  const kept = Object.fromEntries(Object.entries(copy).filter(([key, text]) => !others.some((words) => key in words && words[key] === text)));
+  const next = { ...own, ...kept };
+  if (!Object.keys(own).length && Object.keys(kept).length === Object.keys(copy).length) return design;
+  return { ...design, copy: next };
 }
 
 /** What a starter sets up, for the picker card and the control room: page names and starter page titles. */

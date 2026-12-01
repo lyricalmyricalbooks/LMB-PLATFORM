@@ -960,6 +960,7 @@ export const THEME_LIBRARY = withStarterPages([
           { type: "ContactFormSection", settings: { layout: "card", title: "Send us a message", subtitle: "", buttonLabel: "Send message", showPhone: false, showSubject: true,
             nameLabel: "Your name", emailLabel: "Email", subjectLabel: "What is it about?", subjectChoices: "An order\nA cake or an allergy\nCaf\u00e9s and restaurants", otherChoice: "Other", messageLabel: "Message",
             namePlaceholder: "Sam Rivera", emailPlaceholder: "you@example.com", messagePlaceholder: "Tell us what you need\u2026", note: "Usually answered within a few hours.",
+            successMessage: "Thanks, it\u2019s with us. We reply the same day, usually within a few hours.",
             visitTitle: "Visit the bakery", visitAddress: "Roncesvalles Avenue", visitHours: "Tuesday to Sunday | 7 am \u2013 3 pm\nMonday | Closed, we bake for the week" } },
           { type: "FAQSection", settings: { title: "Before you order", subtitle: "Delivery, freshness and allergies, answered.", showSearch: false, imageUrl: "/starters/larder/baker.jpg", imageAlt: "A baker shaping dough by the oven", items: [
             { question: "Where do you deliver?", answer: "Anywhere within the city limits. Free over $40, otherwise $5." },

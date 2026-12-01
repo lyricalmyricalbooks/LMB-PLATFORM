@@ -1426,3 +1426,12 @@ can be `soldOut` (stock 0, tracked); Larder's Sour cherry jam is. Checkout in a 
 confirmed. Screens gained `whenSet` (an opt-in Style key, such as `showAnnouncement`). The walk runs each kind of shop
 that can pick the starter (products and Both; services and Both). CI: `shop-speed` runs the page checks with
 `SCREENS=off`; job `starter-screens` runs `SCREENS=only` (~10 min for Larder).
+
+## Starter's own shop words (1 December 2026, starter playbook part 7)
+
+A starter can bring its own Text & labels words where the general ones don't fit its brand: `StarterPageSet.shopWords`
+in `starterPages.ts`, copied to `content.shopWords` by `withStarterPages`. `applyStarter` fills them under the shop's own
+`design.copy` (`withStarterShopWords`): an owner's word always wins, and another starter's word still standing exactly as
+that starter wrote it is dropped first, so switching starters doesn't keep the old brand's lines. Every key must be in
+`COPY_SCHEMA` (`starterDesign.test.ts`). Larder uses it for the footer sign-up, the thank-you page and the back-in-stock
+box; its contact form's sent message is the section's own `successMessage`.
