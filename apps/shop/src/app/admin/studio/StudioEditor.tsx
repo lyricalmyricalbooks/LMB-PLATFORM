@@ -24,7 +24,7 @@ import {
   resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
 } from "./studioModel";
 import { menuLinksTo, redirectsAfterRename, renamePageInMenus } from "./pageRename";
-import { STATIC_SURFACES, STYLE_GROUPS as BOOK_STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, type StyleField, type StyleGroup } from "./styleSchema";
+import { STATIC_SURFACES, STYLE_GROUPS as BOOK_STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, unmetNeed, type StyleField, type StyleGroup } from "./styleSchema";
 import { StudioColorSchemes } from "./StudioColorSchemes";
 import { StudioScalePreview } from "./StudioScalePreview";
 import { applyGridMessage } from "./gridPlacement";
@@ -39,7 +39,7 @@ import { sampleSectionsLeft } from "./presetContent";
 import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterPhotos } from "./starterPhotos";
-import { ownEdits, resetToLook, starterUpdate, updateLookKeepingEdits, type SwitchItem } from "./themeSwitch";
+import { ownEdits, resetToLook, starterName as starterNameOf, starterUpdate, styleDefaults, updateLookKeepingEdits, type SwitchItem } from "./themeSwitch";
 import { ESSENTIALS, essentialCopyField, essentialStyleField } from "./essentials";
 import { StudioMakeItYours } from "./StudioMakeItYours";
 import { StudioSiteStyles } from "./StudioSiteStyles";
@@ -427,6 +427,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [workspace] = useState<Workspace>(() => openedWorkspace ?? { draft: settings?.draftDesign ?? settings?.design, rev: 0, savedThemes: settings?.savedThemes || [] });
   const [hist, setHist] = useState(() => initHistory(normalizeDesign(settings?.draftDesign ?? settings?.design, defaults)));
   const design = hist.present;
+  // Style controls measure "changed" against the starter the shop was made from (themeSwitch.styleDefaults).
+  const starterBase = useMemo(() => styleDefaults(design, defaults), [design?.themeBase, design?.themeLibraryPreset, defaults]);
+  const starter = starterNameOf(design);
   // Search titles in Pages are measured in the draft's tab-title format (Text & labels › Site & sharing).
   const pageTitleFormat = useCallback((title: string) => getCopy(design, "siteTitleFormat", { title }), [design]);
   const [savedDraft, setSavedDraft] = useState<any>(design);
@@ -861,15 +864,23 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const suffix = region ? f.key.slice(('regions.' + regionKey(region.id, "", regionFieldDevice(f.key))).length) : "";
     const effective = region ? regionValue(values, region.id, suffix, regionFieldDevice(f.key))
       : (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(defaults, f.key);
-    const differs = !region && !local && isChanged(f, design, defaults);
+    const differs = !region && !local && isChanged(f, design, starterBase);
+    // A starter's own value counts as unchanged; resetting puts the starter's value back (styleDefaults).
+    const fromStarter = differs && starter && readStyle(design.themeBase.look, f.key) !== undefined;
     // All pages shows the shop-wide value; say so when the previewed page draws its own instead.
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
     const templateNote = region ? null : templateOnlyNote(f.key, design);
+    const waiting = region ? null : unmetNeed(f.key, design);
     return (
-      <div key={f.key} className="studio-field" data-style-key={f.key} data-template-only={templateNote ? "" : undefined}>
+      <div key={f.key} className="studio-field" data-style-key={f.key} data-template-only={templateNote ? "" : undefined} data-waits={waiting?.key}>
         {/* Said once, above the first template-only control in a list (studio.css hides it on the ones after). */}
         {templateNote && <p className="studio-template-note" data-template-note role="note">{templateNote}</p>}
+        {waiting && <div className="studio-field-status" data-needs={waiting.key}>
+          <small>These settings show on your website once “{waiting.label}” is on.</small>
+          <button type="button" className="studio-reset" aria-label={`Turn on ${waiting.label}`}
+            onClick={() => change(d => writeDesignValue(d, waiting.key, true, "all"), { label: `Turn on ${waiting.label}` })}>Turn it on</button>
+        </div>}
         <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
           onChange={v => setScopedStyle(g.id, f.key, v)}
           uploadFile={uploadStudioImage} />
@@ -894,9 +905,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onClick={() => change(d => tuned.paths.reduce((next, path) => applyGlobalStyle(next, path, undefined, surfaceIds), d), { label: `Clear ${tuned.label} element setting` })}>Use this control instead</button>
         </div>}
         {differs && <div className="studio-field-status">
-          <small>Changed from default</small>
-          <button type="button" className="studio-reset" aria-label={`Reset to default: ${f.label}`}
-            onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}>Reset to default</button>
+          <small>{fromStarter ? `Changed from ${starter}` : "Changed from default"}</small>
+          <button type="button" className="studio-reset" aria-label={`${fromStarter ? `Use ${starter}'s value` : "Reset to default"}: ${f.label}`}
+            onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, starterBase))}>{fromStarter ? `Use ${starter}'s value` : "Reset to default"}</button>
         </div>}
       </div>
     );
@@ -2158,8 +2169,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const visibleStyleGroups = filterSettingGroups(STYLE_GROUPS, styleSearch, styleCategory);
   // Style home: task headings over the same categories, with "changed" counts.
   // "N changed" badges walk every Style field: only while Style is open (Phase 4).
-  const changed = useMemo(() => leftTab === "style" ? changedCounts(STYLE_GROUPS, design, defaults) : { total: 0, byGroup: {} as Record<string, number> },
-    [leftTab, design, defaults]);
+  const changed = useMemo(() => leftTab === "style" ? changedCounts(STYLE_GROUPS, design, starterBase) : { total: 0, byGroup: {} as Record<string, number> },
+    [leftTab, design, starterBase]);
   const themeHome: HomeHeading[] = THEME_HEADINGS.map(h => ({ ...h, categories: h.groups.map(id => {
     const group = STYLE_GROUPS.find(g => g.id === id);
     return { id, title: EXTRA_STYLE_CATEGORIES[id]?.title || group?.title || id, blurb: blurbFor(group, id), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]) };
@@ -2389,7 +2400,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                       <section key={g.id} className="studio-subsection">
                         <div className="studio-changed-group"><strong>{g.title}</strong>
                           <button type="button" className="studio-reset" onClick={() => setStyleCategory(g.id)}>Open category</button></div>
-                        <div className="studio-subsection-body">{changedFields(g, design, defaults).map(f => renderStyleField(g, f))}</div>
+                        <div className="studio-subsection-body">{changedFields(g, design, starterBase).map(f => renderStyleField(g, f))}</div>
                       </section>
                     ))}
                   </div>}
@@ -2405,7 +2416,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                         values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} /></div>
                     : subs.map((sub, i) => (
                       <SettingsSubsection key={sub.title || i} title={sub.title} count={sub.fields.length}
-                        changed={sub.fields.filter(f => isChanged(f, design, defaults)).length}
+                        changed={sub.fields.filter(f => isChanged(f, design, starterBase)).length}
                         defaultOpen={i === 0 || subs.length <= 2} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}>
                         {sub.fields.map(f => renderStyleField(group, f))}
                       </SettingsSubsection>

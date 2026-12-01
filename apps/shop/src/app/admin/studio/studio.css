@@ -740,6 +740,11 @@ ul.studio-update-notes { padding-left: 18px; }
 /* Template-only controls while the shop is on Riso Press or Standard: one note above the run, not one per control. */
 .studio-template-note { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--rp-border-strong); background: var(--rp-surface-2); font-size: 12px; line-height: 1.4; color: var(--rp-text); }
 .studio-field[data-template-only] ~ .studio-field[data-template-only] .studio-template-note { display: none; }
+/* "Shows once … is on" is said once, beside the first control that waits for that switch (StudioEditor renderStyleField). */
+.studio-field[data-waits="showAnnouncement"] ~ .studio-field[data-waits="showAnnouncement"] [data-needs],
+.studio-field[data-waits="announcementScrolling"] ~ .studio-field[data-waits="announcementScrolling"] [data-needs],
+.studio-field[data-waits="showSocialInFooter"] ~ .studio-field[data-waits="showSocialInFooter"] [data-needs] { display: none; }
+.studio-field [data-needs] { margin-bottom: 12px; }
 
 /* Essentials (plan 1.27): the first settings, one short card per step. */
 .studio-essentials { display: grid; gap: 12px; padding: 12px 16px 24px; }

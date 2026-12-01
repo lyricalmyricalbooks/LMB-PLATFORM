@@ -2235,6 +2235,30 @@ await check("a books shop still reads book words in Style", desktop, async page 
   await expectText(page, "Book cards in the shop grid");
 }, "#designer?tab=style");
 
+await check("a starter shop's Style controls count only the owner's changes, and reset to the starter's value", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  if (await page.getByText(/Changed from (default|Larder)/).count()) throw new Error("a fresh Larder shop shows changed controls");
+  await page.getByLabel("Search style settings").fill("heading font");
+  const field = page.locator('[data-style-key="headingFont"]').first();
+  const font = field.locator("select");
+  const larder = await font.inputValue();
+  await font.selectOption("Oswald");
+  await field.getByText("Changed from Larder").waitFor({ timeout: 5000 });
+  await field.getByRole("button", { name: /^Use Larder's value/ }).click();
+  await page.waitForTimeout(300);
+  if (await font.inputValue() !== larder) throw new Error(`reset gave ${await font.inputValue()}, not Larder's ${larder}`);
+}, "?starter=starter-larder#designer?tab=style");
+
+await check("a control whose switch is off says so once, and Turn it on shows it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByLabel("Search style settings").fill("announcement");
+  const notes = page.locator('[data-needs="showAnnouncement"]:visible');
+  if (await notes.count() !== 1) throw new Error(`expected one note for the announcement bar, saw ${await notes.count()}`);
+  await notes.getByRole("button", { name: "Turn on Show announcement bar" }).click();
+  await page.waitForTimeout(400);
+  if (await page.locator('[data-needs="showAnnouncement"]').count()) throw new Error("the note stayed after turning the bar on");
+}, "?starter=starter-larder#designer?tab=style");
+
 await check("the Book a time page opens in the designer with sample services, click-to-edit parts and its header link", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();

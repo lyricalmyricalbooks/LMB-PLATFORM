@@ -93,6 +93,29 @@ export function startingLook(design: any, defaults: any): any {
   return prev ? themedDesign(prev, defaults || {}) : null;
 }
 
+const plainObject = (v: any) => v && typeof v === "object" && !Array.isArray(v);
+const mergeOver = (under: any, over: any): any => {
+  if (!plainObject(under) || !plainObject(over)) return over === undefined ? under : over;
+  const out: any = { ...under };
+  for (const [k, v] of Object.entries(over)) out[k] = mergeOver(under[k], v);
+  return out;
+};
+
+/**
+ * What a Style control counts as "unchanged" for this design: the starter's own value where the starter it was made
+ * from sets one, else the platform default. So a Larder shop's controls show "Changed" only for the owner's own edits,
+ * and resetting one puts Larder's value back, never the plain default (three layers: platform, starter, owner).
+ */
+export function styleDefaults(design: any, defaults: any): any {
+  const base: ThemeBase | undefined = design?.themeBase;
+  if (!base || base.id !== design?.themeLibraryPreset || !plainObject(base.look)) return defaults;
+  return mergeOver(defaults || {}, base.look);
+}
+
+/** The starter's name when the design has one (for "Use Larder's"), else null. */
+export const starterName = (design: any): string | null =>
+  design?.themeBase && design.themeBase.id === design?.themeLibraryPreset ? design.themeBase.name || null : null;
+
 /** The value the look (or else the starting design) gives a setting. */
 const lookValue = (key: string, look: any, defaults: any) => {
   const own = look ? readStyle(look, key) : undefined;
