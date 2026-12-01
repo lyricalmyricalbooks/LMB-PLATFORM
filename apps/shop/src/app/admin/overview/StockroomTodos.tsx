@@ -109,7 +109,7 @@ export function stockroomRunRows(state: StockroomTodoState, words: (text: string
       <RunRow key={`stockroom-${g.group || "other"}`} kind={words(g.kind)} label={words(g.label)} one={words(g.one)} count={g.items.length} loading={false}
         detail={first ? `${words(first.label)}${more > 0 ? ` and ${more} more` : ""}` : ""}
         onOpen={() => (g.items.length === 1 ? stockroomBridge.openPage("todo", { todo: first.id }) : stockroomBridge.openPage("todo"))}
-        openLabel={g.items.length === 1 ? "Open it" : "Open the to-do list"} />
+        openLabel={g.items.length === 1 ? "Open it" : "See them all"} />
     );
   });
   return { rows, count: state.items.length };

@@ -1168,7 +1168,7 @@ export function OrderDetail({
                   }}
                 >
                   <dt>{k}</dt>
-                  <dd className="rp-mono" style={{ margin: 0 }}>
+                  <dd className="rp-money" style={{ margin: 0 }}>
                     {v}
                   </dd>
                 </div>
@@ -1185,20 +1185,20 @@ export function OrderDetail({
                 <dt>
                   <strong>{giftCardPaid(order) > 0 ? "Paid by card / PayPal" : "Total"}</strong>
                 </dt>
-                <dd className="rp-mono" style={{ margin: 0, fontWeight: 700 }}>
+                <dd className="rp-money" style={{ margin: 0, fontWeight: 700 }}>
                   {money(order.total)}
                 </dd>
               </div>
               {order.expectedAmountMinor != null && String(order.expectedCurrency || SHOP_CURRENCY).toUpperCase() !== SHOP_CURRENCY && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                   <dt>Charged in {String(order.expectedCurrency).toUpperCase()}</dt>
-                  <dd className="rp-mono" style={{ margin: 0 }}>{formatMinor(Number(order.expectedAmountMinor), order.expectedCurrency)}</dd>
+                  <dd className="rp-money" style={{ margin: 0 }}>{formatMinor(Number(order.expectedAmountMinor), order.expectedCurrency)}</dd>
                 </div>
               )}
               {refundedMinor(order) > 0 && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                   <dt>Refunded</dt>
-                  <dd className="rp-mono" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order), chargedOf(order).currency)}</dd>
+                  <dd className="rp-money" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order), chargedOf(order).currency)}</dd>
                 </div>
               )}
             </dl>
@@ -1244,7 +1244,7 @@ export function OrderDetail({
                 {issuedGiftCards(order).map((card) => (
                   <li key={card.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                     <a href={`#gift-cards/${encodeURIComponent(card.id)}`} className="rp-mono" style={{ color: "inherit", textDecoration: "underline" }}>••••{card.last4}</a>
-                    <span className="rp-mono">{money((Number(card.minor) || 0) / 100)}</span>
+                    <span className="rp-money">{money((Number(card.minor) || 0) / 100)}</span>
                     {card.recipientEmail && <span className="rp-hint" style={{ flexBasis: "100%", overflowWrap: "anywhere" }}>To {card.recipientEmail}</span>}
                   </li>
                 ))}

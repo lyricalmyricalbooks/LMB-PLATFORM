@@ -196,3 +196,28 @@ trial ending, payment failed, receipt, invite, support answer, weekly summary, a
 - Shop check-up: "To do:" and "Good:" lines read as plain sentences; a tick or a dot per line would scan faster.
 - Health alert and new-device emails weren't rendered today (need sample data with the right shape).
 - The sign-in code box uses a typewriter face that most inboxes don't have, so it falls back to Courier.
+
+## 1 December 2026 (desktop only)
+
+**Screens reviewed** (shop admin fixture, desktop 1440, phone glanced at): Home, Messages, an order, Books, Discounts,
+Settings › Team, Emails and Your data.
+
+**Fixed** (one PR)
+- Every drop-down in the admin (a team member's role, the invite form's Role and the rest) had lost its arrow under
+  the field fill, so it read as a text box; the arrow is back.
+- Messages: dates read "Dec 1, 2026, 8:42 a.m." like an order's, instead of "12/1/2026, 8:39:32 AM"; "Read & reply"
+  and "Open" are one width and the icons sit in fixed places, so the buttons line up down the list.
+- Team: the account holder's Owner tag ends where the role boxes below it end.
+- Emails (and any page that can't load or is loading): a plain white card instead of the dashed "nothing here yet"
+  box, with Try again as the cream pill instead of bare words.
+- Order: Payment summary and the items' prices were small typewriter figures beside larger labels; they are in the
+  page's own type, lined up. Store credit's line sat low under its title with the button tight under it.
+- Home: Payments and Books to-dos stacked their buttons on two rows ("Open the to-do list"); "See them all" keeps every
+  tile's buttons on one row.
+- Empty states inside a card (Your data › No open requests and others) are shorter, without the empty band.
+
+**Noticed, left for later**
+- Books: format and dashes are typewriter type, so the table's dashes look shorter than the price column's.
+- Messages: the search box has an outline while every other page's search is a filled pill.
+- Order: Store credit sits above Customer in the right column; the mockup puts Customer first.
+- Your data: Download data and Delete data look disabled until an email is typed, with no hint why.
