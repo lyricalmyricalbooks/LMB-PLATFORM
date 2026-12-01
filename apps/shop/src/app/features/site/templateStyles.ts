@@ -186,9 +186,9 @@ const BTN_SHADOW = (x: string, y: string, colour: string) => `calc(${v("btn-shad
 const NO_BTN_SHADOW = (colour: string) => `calc(${v("btn-shadow", "0")} * ${v("shadow-x", "3px")}) calc(${v("btn-shadow", "0")} * ${v("shadow-x", "3px")}) 0 ${colour}`;
 
 /** The pieces every template shares: a readable floor for faint words, focus rings and reduced motion. */
-/** Faint words (white/20…/50 classes) never fade below a readable level. */
+/** Faint words (white/20…/60 classes) never fade below a readable level (/60 was lighter than /50: 4.46:1 on Larder). */
 const FAINT_FLOOR_CSS = `
-${[["20", 0.7], ["25", 0.7], ["30", 0.7], ["40", 0.72], ["50", 0.75]].map(([n, a]) => `${S} .text-white\\/${n}{color:rgba(var(--fg-rgb),${a});}`).join("\n")}
+${[["20", 0.7], ["25", 0.7], ["30", 0.7], ["40", 0.72], ["50", 0.75], ["60", 0.75]].map(([n, a]) => `${S} .text-white\\/${n}{color:rgba(var(--fg-rgb),${a});}`).join("\n")}
 ${S} .fm-card-price-old{opacity:.75 !important;}
 `;
 const TEMPLATE_BASE_CSS = `${FAINT_FLOOR_CSS}

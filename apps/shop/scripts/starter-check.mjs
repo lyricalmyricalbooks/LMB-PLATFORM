@@ -23,6 +23,8 @@
 //   STARTER_SHOTS=dir …                                save a picture of every screen (<starter>-<size>-<screen>.png)
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { createRequire } from "node:module";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const LEFTOVER = [
   /\bYour (headline|press|shop name|story|collection)\b/i,
@@ -61,6 +63,13 @@ if (!starters.length) throw new Error("no starters to check");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const problems = [];
 const pending = new Set();
+// Accessibility of every screen the walk opens (starter playbook part 3): axe-core, WCAG 2.1 A and AA, like a11y-check.mjs,
+// but on the opened bag, menus and pop-ups too. Known problems sit in the baseline (`<starter> <size> <screen> <rule>`:
+// nodes); more fails. A11Y_UPDATE=1 writes the counts found (only to lower them, or for a starter joining the walk).
+const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const A11Y_BASELINE = new URL("./starter-screens-a11y-baseline.json", import.meta.url);
+const a11yKnown = existsSync(A11Y_BASELINE) ? JSON.parse(readFileSync(A11Y_BASELINE, "utf8")) : {};
+const a11yFound = {};
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
 for (const starter of starters) {
@@ -128,6 +137,13 @@ for (const starter of starters) {
 await browser.close();
 await server.close();
 if (pending.size && problems.length) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
+if (process.env.A11Y_UPDATE) {
+  const merged = { ...a11yKnown };
+  for (const key of Object.keys(merged)) if (only.length ? only.some((id) => key.startsWith(`${id} `)) : true) delete merged[key];
+  Object.assign(merged, a11yFound);
+  writeFileSync(A11Y_BASELINE, `${JSON.stringify(Object.fromEntries(Object.entries(merged).sort()), null, 2)}\n`);
+  console.log(`Wrote ${Object.keys(a11yFound).length} known accessibility problems to the baseline.`);
+}
 if (problems.length) {
   console.log(`\n${problems.length} problem${problems.length === 1 ? "" : "s"} on the starter websites:`);
   for (const p of [...new Set(problems)]) console.log(`- ${p}`);
@@ -252,6 +268,22 @@ async function walkKind(starter, kind) {
         for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
         for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
         if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
+        await page.addScriptTag({ path: AXE });
+        const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
+          .violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") || "" })));
+        const a11yWhere = `${starter.id}${kind === "products" ? "" : ` (${kind})`} ${size.tag} ${screen.id}`;
+        for (const v of violations) {
+          const key = `${a11yWhere} ${v.id}`;
+          a11yFound[key] = v.nodes;
+          if (v.nodes > (a11yKnown[key] || 0)) problems.push(`${where}: accessibility: ${v.help} (${v.nodes} × e.g. ${v.sample}; known ${a11yKnown[key] || 0})`);
+        }
+        // Keyboard: a pop-up closes on Escape (a shopper without a mouse is never stuck in a drawer or menu).
+        if ("dialog" in screen.shows) {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(700);
+          const stillOpen = await page.locator('[role="dialog"], dialog[open]').filter({ visible: true }).count();
+          if (stillOpen) problems.push(`${where}: Escape doesn't close the pop-up`);
+        }
       }
       for (const e of errors) problems.push(`${where}: page error: ${e}`);
       await page.close();

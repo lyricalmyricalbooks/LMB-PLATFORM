@@ -4089,12 +4089,13 @@ export function BuildBoxSection({ settings, books, onProductClick, enableAnimati
                     const needsChoice = notForSale(book) || (Array.isArray(book.variants) && book.variants.length > 1) || (Array.isArray(book.addOns) && book.addOns.length > 0) || book.preorder === true || book.productType === "giftCard";
                     return (
                       <div key={book.id} className="fm-card fm-box-card relative" data-in-box={chosen ? "" : undefined}>
-                        <a href={productCardHref(book)} aria-label={book.title} onClick={(e) => followInPage(e, () => onProductClick?.(book))} className="block relative overflow-hidden" style={{ aspectRatio: "4 / 3" }}>
+                        <a href={productCardHref(book)} aria-label={chosen ? `${book.title}, ${word("inBoxText")}` : book.title} onClick={(e) => followInPage(e, () => onProductClick?.(book))} className="block relative overflow-hidden" style={{ aspectRatio: "4 / 3" }}>
                           {book.photos?.[0]?.url ? (
                             <img src={book.photos[0].url} {...photoSrcSet(book.photos[0], gridPhotoSizes([{ from: 0, cols: 2 }, { from: 1024, cols: stepCols(step) + 1 }], { photo: book.photos[0], frame: "4 / 3" }))} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" style={framingStyle(book.photos[0])} />
                           ) : <NoPhoto title={book.title} />}
                           <PhotoToneDefs photo={book.photos?.[0]} />
-                          {chosen && <span className="fm-box-badge">{"✓ "}{word("inBoxText")}</span>}
+                          {/* The photo link's name says it is in the box too, so the words a shopper sees are the words read aloud. */}
+                          {chosen && <span className="fm-box-badge"><span aria-hidden="true">{"✓ "}</span>{word("inBoxText")}</span>}
                         </a>
                         <div className="p-3 md:p-4 flex flex-col gap-1 flex-1">
                           <div className="fm-box-meta flex items-baseline justify-between gap-2">
