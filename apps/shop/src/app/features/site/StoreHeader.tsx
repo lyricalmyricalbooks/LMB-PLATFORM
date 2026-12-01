@@ -141,6 +141,10 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
   activeLink?: string;
 }) {
   const linkClass = `transition-all hover:!opacity-100 hover-text-accent ${stickers ? "fm-sticker-pill" : ""}`;
+  // The header's page links, the second column of a "Two link columns and one large photo" drop-down.
+  const more = design?.navDropdownLayout === "columns"
+    ? items.filter((item): item is NavItem & { kind: "page" } => item.kind === "page").map(pageTarget).slice(0, 8)
+    : [];
   return (
     <nav
       ref={navRef}
@@ -163,7 +167,7 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
           const on = own.active || entries.some((entry) => entry.active);
           return <NavDropdown key={item.key} design={design} copyDesign={copyDesign} label={item.label}
             linkStyle={{ ...navLinkStyle(design, on, color), ...(stickers ? stickerPillStyle(design, index, on) : {}) }}
-            className={linkClass} all={{ ...own, key: `${item.key}:all` }} entries={entries} />;
+            className={linkClass} all={{ ...own, key: `${item.key}:all` }} entries={entries} more={more} />;
         }
         if (item.kind === "page") {
           const target = pageTarget(item);
@@ -192,7 +196,7 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
               linkStyle={{ ...navLinkStyle(design, branchActive, color), ...(stickers ? stickerPillStyle(design, index, branchActive) : {}) }}
               className={linkClass}
               all={{ ...own, key: `${item.key}:all` }}
-              entries={entries}
+              entries={entries} more={more}
             />
           );
         }

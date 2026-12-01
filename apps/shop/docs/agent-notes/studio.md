@@ -1435,3 +1435,17 @@ in `starterPages.ts`, copied to `content.shopWords` by `withStarterPages`. `appl
 that starter wrote it is dropped first, so switching starters doesn't keep the old brand's lines. Every key must be in
 `COPY_SCHEMA` (`starterDesign.test.ts`). Larder uses it for the footer sign-up, the thank-you page and the back-in-stock
 box; its contact form's sent message is the section's own `successMessage`.
+
+## Three layouts from Larder's Figma for every starter (1 December 2026, starter playbook part 7)
+
+Julian chose to build Larder's three remaining layout gaps as Studio choices any website can use (Larder v26 turns them on):
+- **Book a time › Service list › Photo cards** (`bookingsLayout: "tiles"`, `bookingsTiles()` in `bookingsMenu.ts`): the menu rows drawn
+  as cards, photo on top, groups as headings, a "Book a time" pill (`bookTimeTileButton`). CSS in `bookTimeStyle.ts`; the soft look
+  keeps the group heading big (`softPagesStyle.ts`, `h2.fm-book-group-name.fm-track-mono`).
+- **Category drop-down style › Two link columns and one large photo** (`navDropdownLayout: "columns"`, `NavDropdown.tsx`): the
+  categories under the drop-down's own name, the header's page links under `navDropdownMoreHeading` (passed as `more` from the
+  category bar, at most 8), and the active or first category with a photo as one big feature (`navDropdownFeatureCaption`,
+  `navDropdownFeatureLink`, both take `{category}`). Works without photos (columns only).
+- **Phone menu: sub-categories fold under a +** (`phoneMenuFoldSubs`, `FoldItem` in `MobileStorefrontNav.tsx`): starts open when a
+  sub-category is the page on screen; the button reads `navMenuShowSubs` / `navMenuHideSubs`. Screen `phone-menu-fold` in
+  `starterScreens.ts` (only for starters that turn it on).

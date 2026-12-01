@@ -146,8 +146,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 23, date: "2026-12-01", note: "Berry Market checkout, sign-in, order tracking and thank-you pages in soft rounded cards, a small rounded Sold out label on photos and a pink Notify me box on sold-out products." },
       { version: 24, date: "2026-12-01", note: "A Thursday-list sign-up pop-up with a photo of the baker, and the bakery's own classes (Sourdough morning, Bread for beginners, Cake tasting) when you also take bookings." },
       { version: 25, date: "2026-12-01", note: "Filters open in a side drawer, and the cookie panel, the phone menu and the Shop drop-down get Larder's soft rounded look." },
+      { version: 26, date: "2026-12-01", note: "Classes show as photo cards, the Shop drop-down has two link columns and a big photo, and the phone menu folds the categories away under a +." },
     ],
-    looks: { berry: "qunx0p", harvest: "j669ts", olive: "1w4ryzo", night: "1g4a6fc" },
+    looks: { berry: "1uipmiw", harvest: "1fn3u67", olive: "1aavkpv", night: "1djm18n" },
   },
   "starter-salon": {
     releases: [
