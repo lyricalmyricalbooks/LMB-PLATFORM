@@ -204,3 +204,12 @@ describe("book title on phones", () => {
     expect(titleFitSize(undefined)).toBe("");
   });
 });
+
+describe("photo size against a fill-the-column layout", () => {
+  it("open, market and split layouts cap the photos at the owner's size when one is set", async () => {
+    const mod: any = await import("./productPageStyle");
+    const src = Object.values(mod).filter((v) => typeof v === "function").map(String).join("\n");
+    expect(src).not.toContain(".fm-pdp-photos{max-width:none !important");
+    expect(src).toContain("max-width:var(--pdp-photo-max, none) !important");
+  });
+});

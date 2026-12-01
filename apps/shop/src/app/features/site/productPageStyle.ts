@@ -456,11 +456,11 @@ export function productPageLayoutCss(d: any): string {
   switch (layout) {
     case "open":
       return open + `${L} .fm-pdp-caption{padding-inline:0;}`
-        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) !important;gap:56px !important;}${L} .fm-pdp-photos{max-width:none !important;}}`;
+        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) !important;gap:56px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`;
     case "hero":
       return open + centred
         + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) !important;}`
-        + `${L} .fm-pdp-photos{max-width:none !important;justify-self:stretch !important;}`
+        + `${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;justify-self:stretch !important;}`
         + `${L} .fm-pdp-frame{aspect-ratio:16/9 !important;}`
         + `${L} .fm-pdp-info{position:static !important;max-width:760px;margin-inline:auto;}}`;
     case "editorial":
@@ -492,12 +492,12 @@ export function productPageLayoutCss(d: any): string {
         + `${L} .fm-pdp-panel > div{padding-left:0 !important;padding-right:0 !important;}`
         + `${L} .fm-pdp-frame{border-radius:16px !important;overflow:hidden;}`
         + `${L} .fm-pdp-thumb{border-radius:12px !important;}`
-        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:none !important;}}`;
+        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`;
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`
         + `${L} .fm-pdp-card{border:0;box-shadow:none;border-radius:0;}`
         + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:0 !important;align-items:stretch !important;}`
-        + `${L} .fm-pdp-photos{max-width:none !important;}${L} .fm-pdp-frame{aspect-ratio:4/5 !important;}`
+        + `${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}${L} .fm-pdp-frame{aspect-ratio:4/5 !important;}`
         + `${L} .fm-pdp-card-section{padding-left:56px;padding-right:56px;}`
         + `${L} .fm-pdp-card-section:first-child{padding-top:64px;}}`;
     default:

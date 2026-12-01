@@ -28,3 +28,14 @@ describe("full storefront templates", () => {
     expect(templateStyleId({ themeStyle: "riso" })).toBe("");
   });
 });
+
+describe("looks leave the owner's link brightness alone", () => {
+  it("every full-strength link rule skips a link the owner dimmed", async () => {
+    const { LARDER_CSS } = await import("./templateStyles");
+    const { NAV_DIM_VAR } = await import("./headerNav");
+    const all = [MARQUEE_CSS, SHELF_CSS, ATLAS_CSS, MOSAIC_CSS, ARCH_CSS, MARKET_CSS, INDEX_CSS, LARDER_CSS].join("\n");
+    const rules = all.split("\n").filter((l) => l.includes('[class*="opacity-"]') && l.includes("opacity:1 !important"));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r).toContain(`:not([style*="${NAV_DIM_VAR}"])`);
+  });
+});

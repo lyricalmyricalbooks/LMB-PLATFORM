@@ -1531,7 +1531,12 @@ export default function BookDetail() {
               ref={photoColumnRef}
               onPointerEnter={warmGallery} onTouchStart={warmGallery} onFocus={warmGallery}
               className={`fm-pdp-photos w-full min-w-0 mx-auto lg:mx-0 lg:justify-self-end${stickyPhotos ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
-              style={{ maxWidth: productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0) }}
+              style={{
+                maxWidth: productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
+                // A layout that lets the photos fill their column still takes the owner's own Photo size (max width).
+                ...(storefrontDesign.productImageMaxWidth != null && storefrontDesign.productImageMaxWidth !== ""
+                  ? { "--pdp-photo-max": `${productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0)}px` } : {}),
+              } as React.CSSProperties}
             >
               {productImageLayout === "slider" ? (
                 <div className="fm-pdp-media" data-thumbs={showThumbRail ? pdpThumbPosition : "none"}>

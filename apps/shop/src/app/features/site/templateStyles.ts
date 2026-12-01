@@ -24,8 +24,14 @@
 // literal, skips a knob, or is missing from the Print style list, the theme library or the home layouts.
 // ─────────────────────────────────────────────────────────────────────────────
 import { RISO_STOREFRONT_CSS, risoGrainCss, type StorefrontTokenInput } from "./themeTokens";
+import { NAV_DIM_VAR } from "./headerNav";
 import { RADIUS_SCALES } from "./designTokens";
 import { PHOTO_OUTLINES } from "./photoShapes";
+/**
+ * Looks show every header link at full strength. A link the owner dimmed (Navigation links › Inactive link brightness)
+ * carries NAV_DIM_VAR in its style, so those rules skip it and the owner's brightness wins.
+ */
+const OWN_DIM = `:not([style*="${NAV_DIM_VAR}"])`;
 
 /** Every template, with the name the Print style list shows. Add a new template here first. */
 export const TEMPLATE_STYLES = [
@@ -247,7 +253,7 @@ const HAIR_S = "rgba(var(--fg-rgb),.16)";
 export const SHELF_CSS = `
 ${S} h1,${S} h2,${S} h3{line-height:1.02;letter-spacing:0;font-weight:var(--rp-heading-weight,400);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px;}
 ${S} .fm-card .fm-photo-frame{border-radius:${v("photo-radius", "6px 12px 12px 6px")} !important;box-shadow:0 14px 24px -16px rgba(var(--fg-rgb),.55);transition:translate .25s ease,box-shadow .25s ease;}
 ${S} .fm-card:hover .fm-photo-frame{translate:0 -4px;box-shadow:0 20px 28px -16px rgba(var(--fg-rgb),.6);}
@@ -274,7 +280,7 @@ ${S} .fm-footer-heading{font-weight:700;letter-spacing:.06em;}
 const HAIR_A = "rgba(var(--fg-rgb),.16)";
 export const ATLAS_CSS = `
 ${S} h1,${S} h2,${S} h3{line-height:1.08;letter-spacing:-.01em;font-weight:var(--rp-heading-weight,600);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button,select),${S} button[data-store-region^="catalog"],${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.82);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", "1px")} solid ${HAIR_A};}
 ${S} .fm-ref-catbar{text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;font-weight:600;}
@@ -303,7 +309,7 @@ ${S} .fm-announce{text-transform:uppercase;letter-spacing:.1em;}
 const INK = v("outline", "rgb(var(--fg-rgb))");
 export const MOSAIC_CSS = `
 ${S} h1,${S} h2,${S} h3{line-height:.98;letter-spacing:-.015em;font-weight:var(--rp-heading-weight,800);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button,select),${S} button[data-store-region^="catalog"],${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.82);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", "3px")} solid ${INK};}
 ${S} .fm-ref-catbar{font-weight:800;letter-spacing:.04em;}
@@ -337,7 +343,7 @@ ${S} .fm-footer-heading{font-weight:800;letter-spacing:.08em;}
 const HAIR_R = "rgba(var(--fg-rgb),.2)";
 export const ARCH_CSS = `
 ${S} h1,${S} h2,${S} h3{line-height:1.05;letter-spacing:0;font-weight:var(--rp-heading-weight,500);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button,select),${S} button[data-store-region^="catalog"],${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.82);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", "1px")} solid ${HAIR_R};}
 ${S} a[aria-current]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
@@ -372,7 +378,7 @@ const TILT = v("tilt", "1.2deg");
 const CARD_X = `calc(${v("shadow-x", "4px")} * 1.5)`;
 export const MARKET_CSS = `
 ${S} h1,${S} h2,${S} h3{text-transform:${v("heading-case", "uppercase")};line-height:.92;letter-spacing:-.015em;font-weight:var(--rp-heading-weight,400);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button:not(.fm-active),select),${S} button[data-store-region^="catalog"]:not(.fm-active),${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.86);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", "4px")} solid ${INK_K};}
 ${S} .fm-ref-catbar{text-transform:uppercase;letter-spacing:.04em;font-weight:800;}
@@ -407,7 +413,7 @@ ${S} .fm-announce{text-transform:uppercase;letter-spacing:.06em;}
 const INK_I = v("outline", "rgb(var(--fg-rgb))");
 export const INDEX_CSS = `
 ${S} h1,${S} h2,${S} h3{line-height:1;letter-spacing:-.02em;font-weight:var(--rp-heading-weight,700);}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button:not(.fm-active),select),${S} button[data-store-region^="catalog"]:not(.fm-active),${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.86);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", "2px")} solid ${INK_I};}
 ${S} .fm-ref-catbar{text-transform:uppercase;letter-spacing:.08em;font-size:.74rem;font-weight:600;}
@@ -468,7 +474,7 @@ ${BTN_ACTIVE}{translate:0 ${y};--template-btn-shadow:${BTN_SHADOW("0px", "0px", 
   const grid = '[data-studio-label="Product grid"]';
   return `
 ${S} h1,${S} h2,${S} h3{text-transform:${v("heading-case", o.hCase ?? "none")};line-height:${o.hLine ?? "1.02"};letter-spacing:${o.hSpace ?? "-.01em"};font-weight:var(--rp-heading-weight,${o.hWeight ?? "600"});}
-${S} header[data-section="navigation"] [class*="opacity-"],${S} a[class*="hover:!opacity-100"]{opacity:1 !important;}
+${S} header[data-section="navigation"] [class*="opacity-"]${OWN_DIM},${S} a[class*="hover:!opacity-100"]${OWN_DIM}{opacity:1 !important;}
 ${S} [data-store-region^="catalog"] :is(button:not(.fm-active),select),${S} button[data-store-region^="catalog"]:not(.fm-active),${S} select[data-store-region^="catalog"]{color:rgba(var(--fg-rgb),.86);}
 ${S} header[data-section="navigation"]{background-color:var(--bg-color);border-bottom:${v("rule-w", rule)} solid ${line};}
 ${S} .fm-ref-catbar{text-transform:uppercase;letter-spacing:.1em;font-size:.74rem;font-weight:600;}
