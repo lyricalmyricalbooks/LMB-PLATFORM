@@ -18,6 +18,7 @@ import { SHOP_BREAK_WORDS, type ShopBreak } from "../features/site/shopBreak";
 import { BootSplash } from "./BootSplash";
 import { buildStorefrontTokenVars, STOREFRONT_TOKEN_CSS } from "../features/site/themeTokens";
 import { themeStyleCss } from "../features/site/templateStyles";
+import { softPagesCss } from "../features/site/softPagesStyle";
 import { wantsHome } from "../features/site/homeLink";
 import { getCopy } from "../features/site/storeCopy";
 import { preorderActive } from "../features/site/preorder";
@@ -263,6 +264,7 @@ function TypographyTokens({ design }: { design: any }) {
 /* Semantic token layer: remaps white/black alpha utilities + fm-* helpers. */
 ${STOREFRONT_TOKEN_CSS}
 ${themeStyleCss(design)}
+${softPagesCss(design)}
 `;
   if (t.typeScale) {
     const size = (steps: number) => Math.round(t.base * Math.pow(t.typeScale, steps) * 10) / 10;
