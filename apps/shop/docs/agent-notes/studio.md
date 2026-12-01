@@ -1404,3 +1404,15 @@ Squarespace demos). Step 1 fixed what was broken:
   breaks. Build a box shows how far the whole bag is from free delivery by the bag's own rules (`useFreeDeliveryLeft`,
   `freeShipThreshold.ts`); never a fixed number. Online store › Preview adds Build a box (when the starter has that page)
   and a sample search (`sampleSearchWord`, `previewPathKey` keeps `?q=` so the Search button lights up).
+
+## Starter screen list and full check (1 December 2026, starter playbook part 1)
+
+Plan https://claude.ai/artifact/Mthn75yNavnPxC392tvM8u. `studio/starterScreens.ts` lists every screen a shopper can reach
+on a starter (35, grouped as in the plan) with the steps that reach it in the preview shop and what must show; a screen
+the preview can't reach yet carries `pending: "part N: …"`. `scripts/starter-check.mjs` walks the list, each screen from a
+fresh page, for the starters in `FULLY_CHECKED_STARTERS` (Larder first; `SCREENS=all` walks every starter as a report,
+`SCREEN_IDS` narrows, `STARTER_SHOTS=dir` saves pictures). Targets: `label` (a Text & labels key, matched by accessible
+name in the starter's or the default words), `region` (`data-store-region`), `dialog`, `opened` (the `aria-controls` panel
+of the last clicked button) or `css`. Custom pages draw no `<main>`, so they show by their first heading. The walk found
+the preview checkout falling back to the default page ("Your Press"): Checkout now uses `__studioPreviewState` when its
+reads fail in a preview (real shops unchanged). A starter joins `FULLY_CHECKED_STARTERS` only once every screen is built.
