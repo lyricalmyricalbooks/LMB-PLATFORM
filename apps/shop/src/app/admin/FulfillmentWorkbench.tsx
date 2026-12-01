@@ -422,7 +422,7 @@ export function FulfillmentWorkbench({
                 {(() => {
                   const p = linePricing(item);
                   return (
-                    <span className="rp-hint rp-mono" style={{ display: "block" }}>
+                    <span className="rp-hint rp-money" style={{ display: "block" }}>
                       {cad(p.unit)} each{p.base != null && p.addOns.length ? ` (${cad(p.base)} + ${p.addOns.map((a) => `${a.label} ${cad(a.price)}`).join(" + ")})` : ""}
                       <br />
                       {cad(p.total)}

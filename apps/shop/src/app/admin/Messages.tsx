@@ -19,6 +19,11 @@ import {
 const BookAgainDialog = lazy(() => import("./Bookings").then((m) => ({ default: m.BookAgainDialog })));
 
 // Messages sent from the storefront Contact Form section (collection `contactMessages`).
+/** "Dec 1, 2026, 8:39 a.m.", the way an order's date reads, instead of the browser's "12/1/2026, 8:39:32 AM". */
+function sentAt(d: Date): string {
+  return d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
+}
+
 export type ContactMessage = {
   id: string;
   name: string;
@@ -255,7 +260,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                               {isUnread(m) && <StatusBadge tone="warning">New</StatusBadge>}
                               {hasReplied(m) && <StatusBadge tone="success">Replied</StatusBadge>}
                               {m.status === "archived" && <StatusBadge tone="neutral">Archived</StatusBadge>}
-                              {when && <time dateTime={when.toISOString()}>{when.toLocaleString()}</time>}
+                              {when && <time dateTime={when.toISOString()}>{sentAt(when)}</time>}
                             </div>
                             <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: isUnread(m) ? 700 : 600 }}>
                               <button type="button" className="rp-disclosure" onClick={() => toggleOpen(m)} aria-expanded={expanded} aria-controls={panelId}
@@ -271,12 +276,14 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                             </p>
                           </div>
                         </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
-                          <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)}>
+                        {/* Fixed slots, so every row's buttons line up down the list (a row with no "mark unread" keeps its gap). */}
+                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) repeat(3, 40px)", gap: 4, alignItems: "center", justifyItems: "end" }}>
+                          <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)} style={{ width: "100%" }}>
                             {expanded ? "Close" : hasReplied(m) ? "Open" : "Read & reply"}
                           </SecondaryButton>
-                          {!isUnread(m) && m.status !== "archived" && (
-                            <IconButton label={`Mark message from ${m.name} unread`} onClick={() => setStatuses([m], "new")}><MailOpen size={18} aria-hidden /></IconButton>)}
+                          {!isUnread(m) && m.status !== "archived"
+                            ? <IconButton label={`Mark message from ${m.name} unread`} onClick={() => setStatuses([m], "new")}><MailOpen size={18} aria-hidden /></IconButton>
+                            : <span aria-hidden />}
                           {m.status === "archived"
                             ? <IconButton label={`Move message from ${m.name} back to inbox`} onClick={() => setStatuses([m], restoredStatus(m))}><ArchiveRestore size={18} aria-hidden /></IconButton>
                             : <IconButton label={`Archive message from ${m.name}`} onClick={() => archive([m])}><Archive size={18} aria-hidden /></IconButton>}
@@ -294,7 +301,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                           )}
                           {(m.replies || []).map((r, i) => (
                             <div key={i} className="rp-card" style={{ padding: 12, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
-                              <div className="rp-hint">You replied · {new Date(r.at).toLocaleString()}</div>
+                              <div className="rp-hint">You replied · {sentAt(new Date(r.at))}</div>
                               <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.body}</p>
                             </div>
                           ))}

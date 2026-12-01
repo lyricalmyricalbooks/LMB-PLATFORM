@@ -298,6 +298,10 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-input[aria-invalid="true"], .rp-select[aria-invalid="true"], .rp-textarea[aria-invalid="true"] { border-color: var(--rp-danger); }
 .rp-textarea { min-height: 112px; resize: vertical; }
 .rp-select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+/* Every drop-down shows its arrow (mockup "▾"): the field fills set later (and the older form reset's !important one)
+   wiped it, so Role, Country and the rest read as text boxes. The fill colour stays theirs. */
+.admin-reso[data-admin-theme] select.rp-select { padding-right: 36px !important; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50% !important; background-size: 5px 5px !important; background-repeat: no-repeat !important; }
 .rp-search { position: relative; }
 .rp-search .rp-input { padding-left: 40px; }
 .rp-search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--rp-text-subtle); pointer-events: none; }
@@ -362,6 +366,8 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-list > li:last-child { border-bottom: 0; }
 .rp-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: var(--rp-text-xs); color: var(--rp-text-subtle); }
 .rp-mono { font-family: var(--rp-font-mono); font-size: var(--rp-text-xs); }
+/* Money in the page's own type at its own size, figures lined up (mockup: totals are Archivo; mono is for ids and labels). */
+.rp-money { font-variant-numeric: tabular-nums; }
 
 /* ── List card (redesign, 11 November 2026): a white card of rows, a name and a small line on the left, a status chip
    and a ⋯ menu on the right (Discounts; the mockup's other list pages reuse it). The name is the row's button. ── */
@@ -2185,7 +2191,12 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone="warn"]) { background: var(--rp-warning-tint); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone="danger"]) { background: var(--rp-danger-tint); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone]) :is(.rp-metric-label, .rp-metric-value, .rp-metric-foot) { color: var(--rp-on-tile); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-state:not([data-inline]) { border: 0; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-state:not([data-inline]) { border: 0; padding: 28px 24px; }
+/* A page that is loading or couldn't load is not empty: a plain white card, not the dashed "nothing here yet" box, so
+   its Try again shows as the cream pill instead of bare words on the cream page. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:is([data-tone="danger"], [role="status"]):not([data-inline]) { border-color: transparent; border-style: solid; background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state[data-tone="danger"]:not([data-inline]) .rp-btn-secondary { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state[data-tone="danger"]:not([data-inline]) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
 /* Figures are Archivo 600 like the mockup's tiles, and chips are words on colour with no tick or cross before them. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric-value { font-family: var(--rp-font-body); font-weight: 600; letter-spacing: -0.03em; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-badge > span[aria-hidden="true"]:first-child { display: none; }
@@ -2298,6 +2309,8 @@ div.rp-listcard-main { cursor: default; }
 .rp-team-who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rp-team-who small { display: block; font-size: 12px; color: var(--rp-text-subtle); }
 .rp-team-role { flex: none; padding: 4px 12px; border-radius: 999px; background: var(--rp-canvas); font-size: 13px; }
+/* The account holder has no ⋯ menu; their tag keeps its place, so it ends where the role boxes below end. */
+.rp-team-row[data-holder] .rp-team-role { margin-right: 56px; }
 .rp-team-who small[data-invited] { color: var(--rp-warning-text, var(--rp-text-subtle)); }
 .rp-team-who .rp-team-mail { margin-top: 1px; }
 .rp-team-you { font-style: normal; color: var(--rp-text-subtle); }
