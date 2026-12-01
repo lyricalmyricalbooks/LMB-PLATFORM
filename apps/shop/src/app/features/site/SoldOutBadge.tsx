@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 // The "sold out" mark on book photos (shop grid, wishlist, product page). One component so every
 // surface follows Studio › Style › Product cards & grid › Sold-out badge:
-//   soldOutBadgeStyle    tag (default) · stamp · band · classic (the old small box)
+//   soldOutBadgeStyle    tag (default) · stamp · band · classic (the old small box) · pill (a small rounded label)
 //   soldOutBadgeBg       badge / stamp ink colour (empty = the look's own colour)
 //   soldOutBadgeText     badge text colour (empty = the look's own colour)
 //   soldOutBadgeSize     text size in px (0 = automatic)
@@ -10,15 +10,15 @@ import type { CSSProperties } from "react";
 //   soldOutPhotoFade     how much the photo is greyed/dimmed, 0–90 % (empty = the look's default)
 // The words come from `soldOutLabel` (Style › Badges & shop labels › Sold-out text).
 
-export type SoldOutLook = "tag" | "stamp" | "band" | "classic";
-export const SOLD_OUT_LOOKS: SoldOutLook[] = ["tag", "stamp", "band", "classic"];
+export type SoldOutLook = "tag" | "stamp" | "band" | "classic" | "pill";
+export const SOLD_OUT_LOOKS: SoldOutLook[] = ["tag", "stamp", "band", "classic", "pill"];
 
 export function soldOutLook(design: any): SoldOutLook {
   const v = design?.soldOutBadgeStyle;
   return SOLD_OUT_LOOKS.includes(v) ? v : "tag";
 }
 
-const DEFAULT_FADE: Record<SoldOutLook, number> = { tag: 35, stamp: 60, band: 55, classic: 0 };
+const DEFAULT_FADE: Record<SoldOutLook, number> = { tag: 35, stamp: 60, band: 55, classic: 0, pill: 0 };
 
 /** 0–0.9: how much the photo of a sold-out book is knocked back. */
 export function soldOutFade(design: any): number {
@@ -120,6 +120,32 @@ export function SoldOutBadge({ design, label, scale = 1 }: { design: any; label:
           backgroundColor: bg || design?.badgeBgSecondary || "var(--badge-bg-secondary, #e0e0e0)",
           color: fg || design?.badgeTextSecondary || "var(--badge-text-secondary, #000000)",
           ...(Number(design?.soldOutBadgeSize) > 0 ? { fontSize: Number(design.soldOutBadgeSize) } : {}),
+        }}
+        {...common}
+      >
+        {label}
+      </span>
+    );
+  }
+
+  if (look === "pill") {
+    // A small rounded label inside the photo's corner, in the body font (Larder, Figma 72:150).
+    return (
+      <span
+        className="fm-soldout fm-soldout-pill absolute pointer-events-none"
+        style={{
+          ...corner(design),
+          margin: Math.round(14 * scale),
+          fontFamily: "var(--body-font, inherit)",
+          fontSize: size(design, 12, Math.min(scale, 1.15)),
+          fontWeight: 600,
+          textTransform: "none",
+          letterSpacing: 0,
+          lineHeight: 1.2,
+          color: fg || "var(--accent, #8e2b4e)",
+          backgroundColor: bg || "var(--surface, #ffffff)",
+          padding: "0.5em 1em",
+          borderRadius: 999,
         }}
         {...common}
       >

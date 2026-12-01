@@ -143,8 +143,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-11-30", note: "Berry Market shop and product pages: sentence-case chips and a pill Filter, a round + on each photo, prices in your colour, rounded product photos with plain details rows, and a softer missing page." },
       { version: 21, date: "2026-11-30", note: "Berry Market bag: no lines between its parts, a round close button, rounded photos and quantity pills, the delivery day on a soft card, a plain Proceed to checkout button and two picks side by side when the bag is empty." },
       { version: 22, date: "2026-12-01", note: "Berry Market search and saved list: a rounded search pop-up with photo results and aisle buttons, a soft saved list, and softer nothing-matches and missing-product pages." },
+      { version: 23, date: "2026-12-01", note: "Berry Market checkout, sign-in, order tracking and thank-you pages in soft rounded cards, a small rounded Sold out label on photos and a pink Notify me box on sold-out products." },
     ],
-    looks: { berry: "1afsu12", harvest: "1nl91b1", olive: "1we6s5d", night: "msy345" },
+    looks: { berry: "jv7mep", harvest: "1741gug", olive: "19l7dho", night: "126r9rk" },
   },
   "starter-salon": {
     releases: [

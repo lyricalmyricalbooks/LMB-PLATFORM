@@ -94,6 +94,7 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
 import { productPageCss, productPageFontNames, productPageLayout, titleFitSize } from "./productPageStyle";
+import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
@@ -412,6 +413,7 @@ export default function BookDetail() {
     ${STOREFRONT_TOKEN_CSS}
     ${themeStyleCss(tokenSource as any)}
     ${productPageCss(tokenSource)}
+    ${softSignupBoxCss(tokenSource)}
   `;
 
   const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true });
