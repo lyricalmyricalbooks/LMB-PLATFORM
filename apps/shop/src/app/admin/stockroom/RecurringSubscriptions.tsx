@@ -45,7 +45,7 @@ export function RecurringSubscriptionsCard({ taxCenter, onSaved, autoPost = true
     if (!postDueCharges(taxCenter, at).posted && subs.every((s) => s.id)) return;
     void (async () => {
       let count = 0;
-      const r = await saveTaxCenter((tc) => { const out = postDueCharges(tc, new Date()); count = out.posted; return out.taxCenter; }, "");
+      const r = await saveTaxCenter((tc) => { const out = postDueCharges(tc, now ?? new Date()); count = out.posted; return out.taxCenter; }, "");
       if (r.ok && r.taxCenter) { onSaved(r.taxCenter); if (count) setNote({ tone: "ok", text: `${count} due ${count === 1 ? "charge was" : "charges were"} added to the ledger.` }); }
       else setNote(r.note);
     })();
@@ -61,7 +61,7 @@ export function RecurringSubscriptionsCard({ taxCenter, onSaved, autoPost = true
     const clash = !dup && isDuplicateSub(taxCenter, editing.form, editing.id);
     if (clash) { setDup(clash); return; }
     const { form, id } = editing;
-    const ok = await save((tc) => postDueCharges(saveSub(tc, form, id), new Date()).taxCenter, id ? "Subscription updated." : "Subscription added. Charges already due are in the ledger.");
+    const ok = await save((tc) => postDueCharges(saveSub(tc, form, id), now ?? new Date()).taxCenter, id ? "Subscription updated." : "Subscription added. Charges already due are in the ledger.");
     if (ok) setEditing(null);
   }
   const currencies = [...new Set([base, ...EXPENSE_CURRENCIES])];
