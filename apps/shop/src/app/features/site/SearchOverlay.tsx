@@ -61,13 +61,13 @@ function Marked({ text, query }: { text: string; query: string }) {
 
 // New in the shop: 2 columns on phones, 4 on wider screens, then 4 inside the wide left column (about 44% of the drawer).
 const NEW_IN_SIZES = gridPhotoSizes([{ from: 0, cols: 2 }, { from: 640, cols: 4 }, { from: 768, cols: 9 }], { frame: "3 / 4" });
-const capClass = "font-mono text-[10.5px] tracking-[0.2em] uppercase text-white/40";
-const chipClass = "border border-white/20 px-3 py-1.5 text-xs text-white/70 hover:border-white hover:text-white";
-const linkRowClass = "flex items-baseline justify-between gap-3 border-b border-white/10 py-2 text-[15px] text-white hover:text-white";
+const capClass = "fm-search-cap font-mono text-[10.5px] tracking-[0.2em] uppercase text-white/40";
+const chipClass = "fm-search-chip border border-white/20 px-3 py-1.5 text-xs text-white/70 hover:border-white hover:text-white";
+const linkRowClass = "fm-search-row flex items-baseline justify-between gap-3 border-b border-white/10 py-2 text-[15px] text-white hover:text-white";
 
 function Column({ heading, count, children, attrs }: { heading: string; count?: number; children: ReactNode; attrs?: Record<string, string> }) {
   return (
-    <div {...attrs} className="fm-search-col grid min-w-0 content-start gap-3 px-5 py-5 md:px-7 md:pb-6">
+    <div {...attrs} data-empty={count === 0 ? "" : undefined} className="fm-search-col grid min-w-0 content-start gap-3 px-5 py-5 md:px-7 md:pb-6">
       <h3 className={`${capClass} m-0 flex items-baseline justify-between`}>
         <span>{heading}</span>
         {count !== undefined && <span>{count}</span>}
@@ -223,7 +223,7 @@ export function SearchOverlay({
               {browse.map(cat => (
                 <Link key={cat.category.id} to={collectionPath(cat.name)} onClick={onClose} className={`${linkRowClass} ${cat.child ? "pl-4" : ""}`}>
                   <span className="min-w-0 truncate">{cat.name}</span>
-                  <span className="font-mono text-[11px] text-white/40">{cat.count}</span>
+                  <span className="fm-search-n font-mono text-[11px] text-white/40">{cat.count}</span>
                 </Link>
               ))}
             </div>
@@ -259,7 +259,7 @@ export function SearchOverlay({
   } else if (nothingFound) {
     body = (
       <div {...regionProps("searchEmpty")} className="grid max-w-[60ch] gap-3.5 px-5 py-8 md:px-7 md:py-10">
-        <p className="m-0 text-3xl uppercase leading-none text-white md:text-[34px]" style={{ fontFamily: DISPLAY_FONT, fontWeight: 400 }}>
+        <p className="fm-search-none m-0 text-3xl uppercase leading-none text-white md:text-[34px]" style={{ fontFamily: DISPLAY_FONT, fontWeight: 400 }}>
           {c("searchNoResults", { query: trimmed })}
         </p>
         <p className="m-0 text-sm text-white/60">{c("searchNoResultsHint")}</p>
@@ -287,13 +287,13 @@ export function SearchOverlay({
                     to={productHref(bookSlug(b))}
                     onClick={close}
                     onMouseEnter={() => setActive(idx)}
-                    className={`-mx-2 grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3.5 border-2 p-2 text-white ${idx === active ? "border-white bg-white/5" : ""}`}
+                    className={`fm-search-hit -mx-2 grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3.5 border-2 p-2 text-white ${idx === active ? "border-white bg-white/5" : ""}`}
                     style={idx === active ? undefined : { borderColor: "transparent" }}
                   >
                     {coverBox(b, 96, "w-11")}
                     <span className="min-w-0">
                       <span className="fm-card-title block truncate text-[15px] font-bold leading-tight" data-studio-target="style:products" data-studio-label="Card title & price"><Marked text={b.title || ""} query={trimmed} /></span>
-                      <span className="block truncate text-xs text-white/60">
+                      <span className="fm-search-sub block truncate text-xs text-white/60">
                         {credit && <span {...regionProps("searchAuthor")}><Marked text={credit} query={trimmed} /></span>}
                         {credit && format && " · "}
                         {format}
@@ -317,7 +317,7 @@ export function SearchOverlay({
                 {artists.map(a => (
                   <Link key={a.name} to={searchResultsPath(a.name)} onClick={close} className={linkRowClass}>
                     <span className="min-w-0 truncate"><Marked text={a.name} query={trimmed} /></span>
-                    <span className="flex-none font-mono text-[11px] text-white/40">{a.count === 1 ? c("searchArtistBook") : c("searchArtistBooks", { count: a.count })}</span>
+                    <span className="fm-search-n flex-none font-mono text-[11px] text-white/40">{a.count === 1 ? c("searchArtistBook") : c("searchArtistBooks", { count: a.count })}</span>
                   </Link>
                 ))}
               </div>
@@ -329,14 +329,14 @@ export function SearchOverlay({
                 {catMatches.map(cat => (
                   <Link key={cat.category.id} to={collectionPath(cat.name)} onClick={close} className={linkRowClass}>
                     <span className="min-w-0 truncate"><Marked text={cat.name} query={trimmed} /></span>
-                    <span className="flex-none font-mono text-[11px] text-white/40">{cat.count}</span>
+                    <span className="fm-search-n flex-none font-mono text-[11px] text-white/40">{cat.count}</span>
                   </Link>
                 ))}
               </div>
             )}
           </Column>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 px-5 py-3 font-mono text-[11px] text-white/40 md:px-7">
+        <div className="fm-search-foot flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 px-5 py-3 font-mono text-[11px] text-white/40 md:px-7">
           <span {...regionProps("searchKeys")} className="fm-search-keys max-md:hidden">
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> {c("searchKeyMove")} · <Kbd>{c("searchKeyEnter")}</Kbd> {c("searchKeyOpen")} · <Kbd>{c("searchKeyEsc")}</Kbd> {c("searchKeyClose")}
           </span>
@@ -363,7 +363,7 @@ export function SearchOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm"
+          className="fm-search-backdrop fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm"
           onClick={onClose}
           ref={dialogRef}
           role="dialog"
@@ -381,7 +381,7 @@ export function SearchOverlay({
             onClick={e => e.stopPropagation()}
           >
             {/* Phones floor input text at max(16px, 1em) (index.css), so the row carries the typing line's phone size. */}
-            <div className="flex items-center gap-4 border-b border-white/10 px-4 py-4 text-[26px] md:px-7 md:py-5 md:text-base">
+            <div className="fm-search-top flex items-center gap-4 border-b border-white/10 px-4 py-4 text-[26px] md:px-7 md:py-5 md:text-base">
               <span {...regionProps("searchPrompt")} className={`${capClass} flex-none max-md:hidden`}>{c("searchPrompt")}</span>
               <input {...regionProps("searchField")}
                 ref={inputRef}
@@ -419,7 +419,7 @@ export function SearchOverlay({
                 aria-label={c("searchCloseAria")}
                 className="flex-none border-2 border-white px-2.5 py-1.5 font-mono text-[11px] tracking-[0.14em] text-white hover:bg-white/10 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:text-base"
               >
-                <span className="max-md:hidden">{c("searchCloseLabel")} </span><span aria-hidden="true">✕</span>
+                <span className="fm-search-close-word max-md:hidden">{c("searchCloseLabel")} </span><span aria-hidden="true">✕</span>
               </button>
             </div>
             {body}
