@@ -8,7 +8,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Star, Users } from "lucide-react";
 import { useSEO } from "../../lib/seo";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
-import { bookingsMenu } from "./bookingsMenu";
+import { bookingsMenu, bookingsTiles } from "./bookingsMenu";
 import { bookEmbedded, bookingFrom, closeEmbed, goToPayment } from "./bookEmbed";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
@@ -52,6 +52,8 @@ const daysInMonth = (month: string): number => [31, 29, 31, 30, 31, 30, 31, 31, 
 const Embedded = createContext(false);
 /** True when Studio's Book a time page › Service list is the menu (the default; bookingsMenu.ts). */
 const MenuLayout = createContext(true);
+/** True when the menu shows each service as a photo card, side by side (Service list › Photo cards; bookingsMenu.ts). */
+const TilesLayout = createContext(false);
 
 export default function BookTime() {
   const location = useLocation();
@@ -101,7 +103,7 @@ function BookTimeContent() {
         </div>
       </nav>}
       <main className={`max-w-3xl mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
-        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><NewBooking c={c} /></MenuLayout.Provider>}
+        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -117,6 +119,7 @@ type Step = "service" | "about" | "time" | "details";
 function NewBooking({ c }: { c: Copy }) {
   const embedded = useContext(Embedded);
   const menu = useContext(MenuLayout);
+  const tiles = useContext(TilesLayout);
   const navigate = useNavigate();
   // The waiting list's email links here with the service and day already chosen.
   const { search } = useLocation();
@@ -347,7 +350,7 @@ function NewBooking({ c }: { c: Copy }) {
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
 
       {step === "service" && (
-        <div {...regionProps("bookingsServices")} className="fm-book-list" data-layout={menu ? "menu" : "cards"}>
+        <div {...regionProps("bookingsServices")} className="fm-book-list" data-layout={tiles ? "tiles" : menu ? "menu" : "cards"}>
           {groupServices(offered).map(({ group, services: inGroup }, gi, all) => (
           <section key={group || "-"} className="fm-book-group" aria-labelledby={all.length > 1 || group ? `fm-book-group-${gi}` : undefined}>
           {(all.length > 1 || group) && <h2 {...regionProps("bookingsGroup")} id={`fm-book-group-${gi}`} className="fm-book-group-name fm-track-mono">{group || c("bookTimeGroupOther")}</h2>}
@@ -366,6 +369,7 @@ function NewBooking({ c }: { c: Copy }) {
                 {notes.length > 0 && <span className="fm-book-row-note" translate="no">{notes.join(" · ")}</span>}
               </span>
               {s.photo && <img className="fm-book-row-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
+              {tiles && <span className="fm-book-row-cta" aria-hidden="true">{c("bookTimeTileButton")}</span>}
             </button>
             );
             return (

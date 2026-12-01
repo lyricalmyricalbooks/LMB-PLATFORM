@@ -146,6 +146,8 @@ function trackingCss(): string {
     `${T} [data-store-region=checkoutSuccessHeader] .fm-track-rule{border-top:0;padding-top:0;margin-top:12px;}`,
     `${T} [data-store-region=trackingHeader]{border-bottom-width:1px;border-color:${hair};}`,
     `${T} .fm-track-mono{${small}font-size:13px;font-weight:500;}`,
+    // Book a time: a group of services (Classes, Tastings) is a heading, not a small label.
+    `${T} h2.fm-book-group-name.fm-track-mono{${heading}font-size:24px;line-height:1.2;color:rgb(var(--fg-rgb));}`,
     `${T} .fm-track-display{${heading}line-height:1.05;}`,
     `${T} .fm-track-card{${card}}`,
     `${T} .fm-track-input{${field}min-height:52px;padding:0 20px;}`,
@@ -323,6 +325,11 @@ function menusCss(): string {
     `${L} > div > a:first-child,${L} > a[style]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;font-size:32px;line-height:1.1;}`,
     `${L} > div > a:first-child::after,${L} > a[style]::after{content:"\\2192";font:400 20px/1 var(--body-font, inherit);color:var(--accent);}`,
     `${L} > div > a:not(:first-child){padding:8px 0 8px 16px;font-size:16px;}`,
+    // Style › Header layout › "Sub-categories fold under a +": the big link and a round + in one row, the arrow left out.
+    `${L} > .fm-menu-fold .fm-menu-fold-row > a{display:block;padding:18px 0;font-size:32px;line-height:1.1;}`,
+    `${L} > .fm-menu-fold .fm-menu-fold-btn{margin-right:0;border:1px solid ${hair};color:var(--accent);}`,
+    `${L} > .fm-menu-fold .fm-menu-fold-subs > a{display:block;padding:8px 0 8px 16px;font-size:16px;}`,
+    `${L} > .fm-menu-fold .fm-menu-fold-subs > a:last-child{margin-bottom:14px;}`,
     `${L} > div > a:last-child:not(:first-child){margin-bottom:14px;}`,
     `${L} > hr{display:none;}`,
     `${L} > :is(button, a:not([style])){margin-inline:24px;padding:10px 0;font-size:15px;}`,

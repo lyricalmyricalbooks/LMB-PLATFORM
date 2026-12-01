@@ -59,7 +59,7 @@ export function headerInheritance(el: Element, schemeColours = false): CSSProper
  * A header category (or Shop drop-down) that opens a list or visual mega-menu on computers.
  * Rendered in a portal on <body> so sticky header backdrop-filter never traps fixed positioning.
  */
-export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, studioTarget = true }: {
+export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, more = [], studioTarget = true }: {
   design: any;
   /** Design holding Text & labels (defaults to `design`). */
   copyDesign?: any;
@@ -69,6 +69,8 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   /** The parent category itself ("All"). */
   all: NavDropdownEntry;
   entries: NavDropdownEntry[];
+  /** The header's other links, shown as a second column when navDropdownLayout === "columns". */
+  more?: NavDropdownEntry[];
   studioTarget?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -84,9 +86,14 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   const headerScheme = elementScheme(design, "header");
   const items = design?.navDropdownHideAll ? entries : [{ ...all, label: getCopy(copyDesign ?? design, "navDropdownAll") }, ...entries];
   const featured = entries.filter((entry) => !!entry.imageUrl).slice(0, 3);
-  const isMega = design?.navDropdownLayout === "mega"
-    && featured.length > 0
-    && (typeof window === "undefined" || window.innerWidth >= 768);
+  const wide = typeof window === "undefined" || window.innerWidth >= 768;
+  // Style › Navigation links › "Two link columns and one large photo": a heading over the categories, the header's
+  // other links under a second heading, and the first category with a photo as one big feature.
+  const isColumns = design?.navDropdownLayout === "columns" && wide;
+  const feature = isColumns ? (entries.find((entry) => entry.active && entry.imageUrl) || featured[0]) : undefined;
+  const isMega = design?.navDropdownLayout === "mega" && featured.length > 0 && wide;
+  const isWide = isMega || isColumns;
+  const panelWidth = isColumns ? (more.length && feature ? 760 : 560) : 640;
   const studioHooks = studioTarget ? { "data-studio-target": "menus:categories|style:navlinks", "data-studio-label": "Category drop-down" } : {};
 
   const place = () => {
@@ -94,13 +101,13 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
     if (r) {
       const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
       const desiredLeft = Math.max(8, r.left - 12);
-      const maxLeft = isMega ? Math.max(8, vw - Math.min(640, vw - 16) - 8) : Math.max(8, vw - 220);
+      const maxLeft = isWide ? Math.max(8, vw - Math.min(panelWidth, vw - 16) - 8) : Math.max(8, vw - 220);
       setPos({ top: r.bottom + 10, left: Math.min(desiredLeft, maxLeft) });
     }
     if (btnRef.current) setInherited(headerInheritance(btnRef.current, Boolean(headerScheme)));
     setGaMenu(wrapRef.current?.closest("[data-ga-menu]")?.getAttribute("data-ga-menu") || undefined);
   };
-  useLayoutEffect(() => { if (open) place(); }, [open, isMega]);
+  useLayoutEffect(() => { if (open) place(); }, [open, isWide]);
 
   useEffect(() => {
     if (!open) return;
@@ -165,23 +172,25 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
     top: pos?.top ?? 0,
     left: pos?.left ?? 0,
     zIndex: 70,
-    minWidth: isMega ? 540 : 180,
-    maxWidth: isMega ? "min(640px, calc(100vw - 16px))" : undefined,
-    width: isMega ? "min(640px, calc(100vw - 16px))" : undefined,
+    minWidth: isWide ? Math.min(540, panelWidth) : 180,
+    maxWidth: isWide ? `min(${panelWidth}px, calc(100vw - 16px))` : undefined,
+    width: isWide ? `min(${panelWidth}px, calc(100vw - 16px))` : undefined,
     ...inherited,
     backgroundColor: panelBg,
     backgroundImage: "none",
     border: `${borderWidth}px solid ${borderColor}`,
     borderRadius: panelRadius,
-    padding: isMega ? "16px" : "10px 0",
+    padding: isColumns ? "24px" : isMega ? "16px" : "10px 0",
   };
+  const panelText = design?.headerMenuPanelTextColor || design?.navDropdownTextColor || linkStyle.color;
+  const columnHeading: CSSProperties = { color: panelText, opacity: 0.6, fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 8px" };
   const itemStyle = (active?: boolean): CSSProperties => ({
     ...linkStyle,
     color: active ? navActiveColor(design) : design?.headerMenuPanelTextColor || design?.navDropdownTextColor || linkStyle.color,
     textTransform: (design?.navDropdownTransform || linkStyle.textTransform) as CSSProperties["textTransform"],
     opacity: active ? 1 : Math.max(0.1, Math.min(1, Number(design?.navLinkOpacity ?? 0.6)) + 0.25),
     display: "block",
-    padding: isMega ? "8px 12px" : "10px 24px",
+    padding: isColumns ? "7px 0" : isMega ? "8px 12px" : "10px 24px",
     textAlign: "left",
     width: "100%",
   });
@@ -229,7 +238,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
           role="menu"
           data-fm-store
           data-nav-dropdown-panel
-          data-nav-mega={isMega ? "true" : undefined}
+          data-nav-mega={isMega ? "true" : isColumns ? "columns" : undefined}
           data-ga-menu={gaMenu}
           style={panelStyle}
           onMouseEnter={hoverOpen}
@@ -238,7 +247,40 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
           onBlur={onFocusOut}
           {...studioHooks}
         >
-          {isMega ? (
+          {isColumns ? (
+            <div className="fm-nav-columns grid items-start gap-8"
+              style={{ gridTemplateColumns: [ "minmax(140px, 1fr)", more.length ? "minmax(140px, 1fr)" : "", feature ? "minmax(220px, 1.5fr)" : "" ].filter(Boolean).join(" ") }}>
+              <div className="flex flex-col">
+                <p className="fm-nav-col-heading" style={columnHeading}>{label}</p>
+                {items.map(renderLinkItem)}
+              </div>
+              {more.length > 0 && (
+                <div className="flex flex-col">
+                  <p className="fm-nav-col-heading" style={columnHeading}>{getCopy(copyDesign ?? design, "navDropdownMoreHeading")}</p>
+                  {more.map(renderLinkItem)}
+                </div>
+              )}
+              {feature && (() => {
+                const words = (key: string) => getCopy(copyDesign ?? design, key).replace(/\{category\}/g, feature.label);
+                const body = (
+                  <>
+                    <span className="block aspect-[4/3] w-full overflow-hidden" style={{ borderRadius: panelRadius ? `calc(${panelRadius} * 0.6)` : undefined, backgroundColor: "var(--surface, transparent)" }}>
+                      <img src={feature.imageUrl} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                    </span>
+                    <span className="mt-3 block text-[15px] font-semibold leading-snug" style={{ color: panelText }}>{words("navDropdownFeatureCaption")}</span>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[14px] underline-offset-4 group-hover:underline" style={{ color: "var(--accent, currentColor)" }}>
+                      {words("navDropdownFeatureLink")} <span aria-hidden="true">→</span>
+                    </span>
+                  </>
+                );
+                return feature.to ? (
+                  <Link key={`feature-${feature.key}`} role="menuitem" to={feature.to} onClick={(e) => follow(e, feature)} className="group block text-left">{body}</Link>
+                ) : (
+                  <button key={`feature-${feature.key}`} role="menuitem" type="button" onClick={() => pick(feature)} className="group block w-full text-left">{body}</button>
+                );
+              })()}
+            </div>
+          ) : isMega ? (
             <div className="grid gap-4 items-start" style={{ gridTemplateColumns: "minmax(160px, 200px) minmax(0, 1fr)" }}>
               <div className="flex flex-col">{items.map(renderLinkItem)}</div>
               <div

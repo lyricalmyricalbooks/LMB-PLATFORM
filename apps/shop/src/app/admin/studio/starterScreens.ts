@@ -84,6 +84,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   // Frame
   { id: "header", group: "Frame", name: "Header on computer", size: "desktop", steps: [{ go: "/" }], shows: { css: "header" } },
   { id: "phone-menu", group: "Frame", name: "Phone menu, open", size: "phone", steps: [{ go: "/" }, { click: { label: "navMenu" } }], shows: { dialog: true } },
+  { id: "phone-menu-fold", group: "Frame", name: "Phone menu, sub-categories unfolded", size: "phone", whenSet: "phoneMenuFoldSubs", steps: [{ go: "/" }, { click: { label: "navMenu" } }, { click: { css: ".fm-menu-fold-btn" } }], shows: { css: ".fm-menu-fold-subs" } },
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },

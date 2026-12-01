@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Menu as MenuIcon, X } from "lucide-react";
+import { Menu as MenuIcon, Minus, Plus, X } from "lucide-react";
 import { accountsEnabled } from "./customerAccounts";
 import { Link, useLocation } from "react-router";
 import { navActiveColor } from "./headerNav";
@@ -52,10 +52,14 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   if (!everywhere && mobileNavStyle(d) === "tabs") return <MobileNavTabs design={design} d={d} groups={groups} bookings={bookings} showThemeToggle={showThemeToggle} pathname={pathname} slug={slug} social={menuSocial} />;
   // The menu's links, drawn by the drop-down and by the full-screen panel (`big` for the main links in the panel).
   const links = (close: () => void, big?: { className: string; style: CSSProperties }) => <>
-    {primary.map(item => { const to = itemPath(item, slug); const own = here(to); return <div key={item.key}>
-      <Link className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style }}>{item.label}</Link>
-      {item.kind !== "page" && item.children.filter(c => c.showInNav !== false).map(c => <Link key={c.id} className={`${linkClass} pl-10`} onClick={close} to={`/collections/${slug(c.name)}`} {...here(`/collections/${slug(c.name)}`)}>{c.name}</Link>)}
-    </div>; })}
+    {primary.map(item => {
+      const to = itemPath(item, slug); const own = here(to);
+      const main = <Link className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style }}>{item.label}</Link>;
+      const subs = item.kind !== "page" ? item.children.filter(c => c.showInNav !== false).map(c => <Link key={c.id} className={`${linkClass} pl-10`} onClick={close} to={`/collections/${slug(c.name)}`} {...here(`/collections/${slug(c.name)}`)}>{c.name}</Link>) : [];
+      // Style › Header & announcement bar › "Phone menu: sub-categories fold under a +": the category's own link, and a + that shows its sub-categories.
+      if (d.phoneMenuFoldSubs === true && subs.length > 0) return <FoldItem key={item.key} design={design} label={item.label} main={main} subs={subs} startOpen={subs.some(s => s.props["aria-current"])} />;
+      return <div key={item.key}>{main}{subs}</div>;
+    })}
     {d.showSecondaryNavigation !== false && groups.secondary.length > 0 && <div role="group" aria-label={getCopy(design, "secondaryNavigationAria")} className="border-t border-current/20" data-studio-target="menus:header-order|style:header|copy:Header" data-studio-label="Publisher navigation">
       {groups.secondary.map(item => item.kind === "page" && <Link key={item.key} className={linkClass} onClick={close} to={`/page/${item.page.slug}`} {...here(`/page/${item.page.slug}`)}>{item.label}</Link>)}
     </div>}
@@ -139,6 +143,22 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
           {links(close, big)}
         </nav>
       </div>, document.body)}
+  </div>;
+}
+
+/** A phone-menu category whose sub-categories fold away under a + beside it (Style › Header & announcement bar). */
+function FoldItem({ design, label, main, subs, startOpen }: { design: any; label: string; main: ReactNode; subs: ReactNode[]; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const name = (key: string) => String(getCopy(design, key) ?? "").replace("{category}", label);
+  return <div className="fm-menu-fold" data-open={open ? "true" : undefined}>
+    <div className="fm-menu-fold-row flex items-center [&>a]:min-w-0 [&>a]:flex-1">
+      {main}
+      <button type="button" className="fm-menu-fold-btn mr-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:opacity-70"
+        aria-expanded={open} aria-label={name(open ? "navMenuHideSubs" : "navMenuShowSubs")} onClick={() => setOpen(o => !o)}>
+        {open ? <Minus size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+      </button>
+    </div>
+    {open && <div className="fm-menu-fold-subs">{subs}</div>}
   </div>;
 }
 
