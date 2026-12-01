@@ -1,7 +1,8 @@
-// Studio › Style › Design scales › Corners & page style › "Search, saved list, sign-in, checkout and order pages"
+// Studio › Style › Design scales › Corners & page style › "Pop-ups, menus, search, sign-in, checkout and order pages"
 // (`utilityPagesDesign`). The default keeps each page's own look (ruled lines, small capitals, offset shadows).
 // "soft" (Larder's Berry Market, Figma "Larder C · Berry Market — every page") turns the search pop-up, the saved
 // list, the pop-up, sign-in, checkout, the back-in-stock signup, the order-confirmed and order-tracking pages (and the help page, which shares their look),
+// the cookie panel, the filter drawer, the phone menu and the big Shop drop-down (1 December 2026),
 // the shop's "nothing matches" box and the missing-product page into the soft look the bag already has (cartDrawerStyle.ts › softBagCss): white cards with a hairline and round
 // corners, pill fields and buttons, headings in the heading font in sentence case, small labels in the body font.
 //
@@ -265,6 +266,73 @@ function popupCss(): string {
   ].join("\n");
 }
 
+/** The cookie panel and the booking page's slim cookie bar (CookieConsent.tsx; Figma Larder "Cookie bar"). */
+function cookieCss(): string {
+  const K = "[data-fm-store].fm-cookie:not(#fm-soft)";
+  const B = `${K} :is(.fm-cookie-accept,.fm-cookie-reject,.fm-cookie-save,.fm-cookie-more)`;
+  return [
+    `${K}{${card}border:0;box-shadow:0 24px 64px rgba(var(--fg-rgb), .2);padding:20px;}`,
+    `${WIDE}{${K}:not(.fm-cookie-bar){padding:28px;max-width:26rem;}}`,
+    `${K}.fm-cookie-bar{border-radius:0;border-top:1px solid ${hair};box-shadow:0 -8px 32px rgba(var(--fg-rgb), .08);padding:12px 20px;}`,
+    `${K} .fm-cookie-tag{${small}rotate:0deg;border:0;background:transparent;box-shadow:none;padding:0;color:var(--accent);font-size:12px;font-weight:600;}`,
+    `${K} .fm-cookie-title{${heading}font-size:clamp(22px, 2.4vw, 26px);line-height:1.15;}`,
+    `${K} .fm-cookie-body{${small}font-size:14px;line-height:1.55;font-weight:400;}`,
+    `${K} .fm-cookie-choices{border-width:1px 0;border-color:${hair};font-size:13px;}`,
+    `${K} .fm-cookie-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}`,
+    `${K} .fm-cookie-actions > .fm-cookie-accept{grid-column:1 / -1;}`,
+    `${B}{${outline}min-height:44px;padding:0 18px;font-size:14px;box-shadow:none;translate:none;text-decoration:none;white-space:nowrap;}`,
+    `${K} :is(.fm-cookie-accept,.fm-cookie-save){background:var(--accent);color:var(--on-accent, #fff);border-color:var(--accent);}`,
+    `${B}:hover{border-color:var(--accent);}`,
+    `${B}:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}`,
+  ].join("\n");
+}
+
+/** The shop's filter drawer (CatalogControls.tsx, Filters › "Filter button that opens a side drawer"; Figma Larder "Filter"). */
+function filterDrawerCss(): string {
+  const F = `${X} [data-filter-drawer]`;
+  return [
+    `${X} div:has(> [data-filter-drawer]){background:rgba(var(--fg-rgb), .28);}`,
+    `${F}{box-shadow:-24px 0 64px rgba(var(--fg-rgb), .16);}`,
+    `${F} > div:first-child{border-bottom:0;padding-top:24px;}`,
+    `${F} > div:first-child h2{${heading}font-size:28px;line-height:1.1;}`,
+    `${F} > div:first-child button{width:40px;height:40px;border-radius:999px;background:var(--surface);}`,
+    `${F} [role=group]{gap:8px;padding-bottom:20px;border-bottom:1px solid ${hair};}`,
+    `${F} [role=group] > span[aria-hidden]{${small}font-size:14px;font-weight:600;color:rgb(var(--fg-rgb));margin-bottom:4px;}`,
+    `${F} button[aria-pressed]{${outline}min-height:40px;padding:0 16px;font-size:14px;font-weight:500;}`,
+    `${F} button[aria-pressed=true]{background:var(--accent);color:var(--on-accent, #fff);border-color:var(--accent);}`,
+    `${F} input{${field}min-height:44px;}`,
+    `${F} input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${F} [role=group] input{width:auto;flex:1 1 0;min-width:0;padding:0 18px;}`,
+    `${F} > div:last-child{border-top:0;gap:10px;padding-bottom:24px;}`,
+    `${F} > div:last-child button{${outline}flex:0 0 auto;}`,
+    `${F} > div:last-child button:last-child{${berry}flex:1 1 auto;}`,
+  ].join("\n");
+}
+
+/** The full-screen phone menu (MobileStorefrontNav.tsx PhonePanelMenu) and the big Shop drop-down (NavDropdown.tsx). */
+function menusCss(): string {
+  const M = "[data-fm-store].fm-menu-panel:not(#fm-soft)";
+  const L = `${M} .fm-menu-panel-links`;
+  const D = "[data-fm-store][data-nav-mega]:not(#fm-soft)";
+  return [
+    `${M} > div:first-of-type{border-bottom:0;min-height:80px;padding-right:20px;}`,
+    `${M} > div:first-of-type > span{${heading}font-size:24px;color:var(--accent);}`,
+    `${M} > div:first-of-type > button{width:44px;height:44px;border-radius:999px;border:1px solid ${hair};}`,
+    `${L}{padding:0 0 24px;}`,
+    `${L} > :is(div, a[style]){margin-inline:24px;border-bottom:1px solid ${hair};}`,
+    `${L} > div > a:first-child,${L} > a[style]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;font-size:32px;line-height:1.1;}`,
+    `${L} > div > a:first-child::after,${L} > a[style]::after{content:"\\2192";font:400 20px/1 var(--body-font, inherit);color:var(--accent);}`,
+    `${L} > div > a:not(:first-child){padding:8px 0 8px 16px;font-size:16px;}`,
+    `${L} > div > a:last-child:not(:first-child){margin-bottom:14px;}`,
+    `${L} > hr{display:none;}`,
+    `${L} > :is(button, a:not([style])){margin-inline:24px;padding:10px 0;font-size:15px;}`,
+    `${L} > a[style] + :is(button, a:not([style])),${L} > div + :is(button, a:not([style])){margin-top:auto;padding-top:28px;}`,
+    `${D}{box-shadow:0 24px 64px rgba(var(--fg-rgb), .14);}`,
+    `${D} .group > div:first-child{border-radius:14px;}`,
+    `${D} .group > span{${small}font-size:14px;font-weight:600;margin-top:4px;}`,
+  ].join("\n");
+}
+
 function emptyStatesCss(): string {
   const M = `:is(${X}.fm-missing, ${X} .fm-missing)`;
   return [
@@ -279,7 +347,7 @@ function emptyStatesCss(): string {
 /** The soft look for search, the saved list, sign-in, checkout, order pages and empty states; "" unless chosen. */
 export function softPagesCss(design: any): string {
   if (design?.utilityPagesDesign !== "soft") return "";
-  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), emptyStatesCss()].join("\n");
+  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss()].join("\n");
 }
 
 /** The soft "Notify me" signup on product pages (BookDetail draws its own styles, not the shop frame's). */
