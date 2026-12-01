@@ -71,11 +71,16 @@ export function checkoutSlipCss(design: any): string {
   const accent = "var(--accent)";
   const head = has(d.checkoutHeadingFont) ? font(d.checkoutHeadingFont) : "var(--heading-font, inherit)";
   const meta = font(has(d.checkoutMetaFont) ? d.checkoutMetaFont : "DM Mono");
-  const fieldBg = color(d, "checkoutFieldBg", "var(--surface, rgba(var(--fg-rgb), .05))");
+  // The soft page style (Studio › Corners & page style, softPagesStyle.ts) starts the fields as pills on the page colour;
+  // the field controls below still win when the owner sets them.
+  const soft = d.utilityPagesDesign === "soft";
+  const fieldBg = color(d, "checkoutFieldBg", soft ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
-  const fieldBorder = color(d, "checkoutFieldBorder", "rgba(var(--fg-rgb), .32)");
+  const fieldBorder = color(d, "checkoutFieldBorder", soft ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
   const fieldH = num(d, "checkoutFieldHeight", 48, 40, 64);
-  const radius = `${num(d, "checkoutInputRadius", 0, 0, 24)}px`;
+  const radius = has(d.checkoutInputRadius) || !soft ? `${num(d, "checkoutInputRadius", 0, 0, 24)}px` : "999px";
+  const suggestEdge = soft ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
+  const suggestRadius = soft ? "16px" : "0";
   const headerRule = num(d, "checkoutHeaderRuleWidth", 2, 0, 6);
   const titleSize = num(d, "checkoutPageTitleSize", 64, 32, 96);
   const sectionSize = num(d, "checkoutSectionTitleSize", 24, 16, 40);
@@ -133,8 +138,8 @@ export function checkoutSlipCss(design: any): string {
     // Fields with their label above
     `${P} .fm-co-field{display:flex;flex-direction:column;gap:8px;min-width:0;position:relative;}`,
     `${P} .fm-co-label{color:var(--co-muted);}`,
-    `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:1px solid ${fieldBorder} !important;border-radius:${radius} !important;font:400 16px/24px var(--body-font, inherit);outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
-    `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;}`,
+    `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:1px solid ${fieldBorder} !important;border-radius:var(--co-field-r, ${radius}) !important;font:400 16px/24px var(--body-font, inherit);outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
+    `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;${soft && !has(d.checkoutInputRadius) ? "--co-field-r:20px;" : ""}}`,
     `${P} .fm-co-input::placeholder{color:rgba(var(--fg-rgb), .4);}`,
     `${P} .fm-co-input:not(#fm-studio):focus{border-color:${accent} !important;box-shadow:inset 0 0 0 1px ${accent};outline:none;}`,
     `${P} .fm-co-input:not(#fm-studio)[aria-invalid="true"]{border-color:var(--danger, #e8402a) !important;}`,
@@ -142,7 +147,7 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-select .fm-co-input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer;}`,
     `${P} .fm-co-chevron{position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:${fg};}`,
     // Address / country suggestions
-    `${P} .fm-address-suggest{border:2px solid ${fg} !important;border-radius:0 !important;background:${fieldBg} !important;box-shadow:none !important;}`,
+    `${P} .fm-address-suggest{border:${suggestEdge} !important;border-radius:${suggestRadius} !important;background:${fieldBg} !important;box-shadow:none !important;}`,
     `${P} .fm-address-suggest [aria-selected="true"] > button,${P} .fm-address-suggest button[aria-selected="true"]{background:rgba(var(--fg-rgb), .08);}`,
     `${P} .fm-co-box{border:1px solid var(--co-rule);padding:12px 16px;}`,
     // Choices: delivery rates, and payment methods in list style

@@ -1,13 +1,14 @@
-// Studio › Style › Design scales › Corners & page style › "Search pop-up, saved list and empty pages"
+// Studio › Style › Design scales › Corners & page style › "Search, saved list, sign-in, checkout and order pages"
 // (`utilityPagesDesign`). The default keeps each page's own look (ruled lines, small capitals, offset shadows).
 // "soft" (Larder's Berry Market, Figma "Larder C · Berry Market — every page") turns the search pop-up, the saved
-// list, the shop's "nothing matches" box and the missing-product page into the soft look the bag already has (cartDrawerStyle.ts › softBagCss): white cards with a hairline and round
+// list, sign-in, checkout, the back-in-stock signup, the order-confirmed and order-tracking pages (and the help page, which shares their look),
+// the shop's "nothing matches" box and the missing-product page into the soft look the bag already has (cartDrawerStyle.ts › softBagCss): white cards with a hairline and round
 // corners, pill fields and buttons, headings in the heading font in sentence case, small labels in the body font.
 //
 // CSS only, tokens only: every colour is a theme variable, so all four Larder colour versions (and any shop that
 // picks it) follow their palette. Written words never come from here; they stay in Text & labels.
 // Each rule starts with `[data-fm-store]:not(#fm-soft)` so it outranks the pages' own class rules (Tailwind,
-// templateStyles) wherever those are injected; `!important` appears only where the page sets an inline
+// templateStyles, checkoutSlipCss, TRACKING_CSS) wherever those are injected; `!important` appears only where the page sets an inline
 // style or an `!important` of its own.
 
 const X = "[data-fm-store]:not(#fm-soft)";
@@ -104,6 +105,145 @@ function wishlistCss(): string {
   ].join("\n");
 }
 
+function accountCss(): string {
+  const A = `${X} [data-store-region=accountLogin]`;
+  return [
+    `${X} [data-store-region=accountGlow]{display:none;}`,
+    `${A}{${card}border-radius:28px;padding:44px 40px;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:480px;}`,
+    `${PHONE}{${A}{padding:32px 20px;border-radius:24px;}}`,
+    `${A} [data-store-region=accountIntro]{text-align:left;}`,
+    `${A} [data-store-region=accountIntro] > div:first-child{display:none;}`,
+    `${A} h1{${heading}font-size:44px;line-height:1.05;}`,
+    `${A} h2{${heading}font-size:28px;line-height:1.15;}`,
+    `${A} [data-store-region=accountIntro] p{margin:0;max-width:none;font-size:15px;}`,
+    `${A} button{${pill}min-height:52px;}`,
+    `${A} > button.fm-active{${outline}min-height:52px;}`,
+    `${A} form button[type=submit],${A} [role=status] > button:first-of-type{${berry}min-height:52px;}`,
+    `${A} [role=status] > button:last-of-type{min-height:44px;background:none;border:0;color:var(--muted);font-weight:500;}`,
+    `${A} [aria-hidden=true] > div{border-color:${hair};}`,
+    `${A} [aria-hidden=true] > span{${small}font-size:13px;color:var(--muted);}`,
+    `${A} label{${small}font:600 14px/1.3 var(--body-font, inherit);color:rgb(var(--fg-rgb));}`,
+    `${A} input{${field}height:52px;}`,
+    `${A} input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${A} form p{text-align:left;font-size:13px;}`,
+    `${A} a{${small}font-size:14px;color:var(--muted);}`,
+  ].join("\n");
+}
+
+function trackingCss(): string {
+  const T = `${X}.fm-track`;
+  return [
+    `${T} .fm-track-strip{display:none;}`,
+    `${T}{--t-mono:var(--body-font, inherit);}`,
+    `${T} .fm-track-ledger .font-mono{font-family:var(--body-font, inherit);font-weight:600;color:rgb(var(--fg-rgb));}`,
+    `${T} .fm-track-ledger .fm-track-total .font-mono{${heading}font-size:28px;color:var(--accent);}`,
+    `${T} .fm-track-ledger .fm-track-row:has(+ .fm-track-total){border-bottom:0;}`,
+    // Order confirmed (Figma 72:41): the thank-you sits open on the page, centred, above the order card.
+    `${T} .fm-track-card[data-store-region=checkoutSuccessHeader]{background:none;border:0;box-shadow:none;text-align:center;padding:8px 0 0;}`,
+    `${T} [data-store-region=checkoutSuccessHeader] > div:first-child{flex-direction:column-reverse;align-items:center;gap:16px;}`,
+    `${T} [data-store-region=checkoutSuccessHeading]{font-size:clamp(40px, 6vw, 56px);margin-top:12px;}`,
+    `${T} [data-store-region=checkoutSuccessHeader] .fm-track-rule{border-top:0;padding-top:0;margin-top:12px;}`,
+    `${T} [data-store-region=trackingHeader]{border-bottom-width:1px;border-color:${hair};}`,
+    `${T} .fm-track-mono{${small}font-size:13px;font-weight:500;}`,
+    `${T} .fm-track-display{${heading}line-height:1.05;}`,
+    `${T} .fm-track-card{${card}}`,
+    `${T} .fm-track-input{${field}min-height:52px;padding:0 20px;}`,
+    `${T} .fm-track-input:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${T} .fm-track-btn{${berry}min-height:52px;}`,
+    `${T} .fm-track-btn:hover:not(:disabled){transform:none;box-shadow:none;filter:brightness(1.06);}`,
+    `${T} .fm-track-btn-ghost{${outline}}`,
+    `${T} .fm-track-stamp{transform:none;border:0;border-radius:999px;background:var(--accent-2);${small}font-size:13px;padding:6px 14px;}`,
+    `${T} .fm-track-notice{border:1px solid currentColor;border-radius:16px;}`,
+    `${T} .fm-track-dot{border-width:1px;border-radius:999px;}`,
+    `${T} .fm-track-step[data-current="true"] .fm-track-dot{box-shadow:none;}`,
+    `${T} .fm-track-step{border-top-width:1px;}`,
+    `${T} .fm-track-rule{border-top-width:1px;border-color:${hair};}`,
+    `${T} .fm-track-thumb{border:0;border-radius:12px;}`,
+    `${T} .fm-track-ledger .fm-track-row{border-bottom:1px solid ${hair};}`,
+    `${T} .fm-track-ledger .fm-track-total{border-top:1px solid ${hair};}`,
+  ].join("\n");
+}
+
+function checkoutCss(): string {
+  const C = `${X}.fm-co`;
+  const tick = `background:var(--accent-2);border-color:var(--accent);color:rgb(var(--fg-rgb));`;
+  return [
+    `${C} .fm-co-header{border-bottom:1px solid ${hair};}`,
+    `${C} .fm-co-mono{${small}font-size:13px;line-height:18px;font-weight:500;}`,
+    `${C} .fm-co-title{${heading}}`,
+    `${C} .fm-co-brand{${heading}}`,
+    `${C} .fm-co-paybar{border-top:1px solid ${hair};box-shadow:0 -12px 32px rgba(var(--fg-rgb), .06);}`,
+    `${C} .fm-co-section{${card}padding:28px;gap:20px;}`,
+    `${PHONE}{${C} .fm-co-section{padding:20px 16px;border-radius:20px;}}`,
+    `${C} .fm-co-section-head{border-bottom:0;padding-bottom:0;align-items:center;gap:12px;}`,
+    `${C} .fm-co-marker{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:999px;background:var(--accent);color:var(--on-accent, #fff);font:600 13px/1 var(--body-font, inherit);letter-spacing:0;}`,
+    `${C} .fm-co-h2{${heading}letter-spacing:0;font-size:24px;}`,
+    `${C} .fm-co-label{${small}font:600 13px/18px var(--body-font, inherit);color:rgb(var(--fg-rgb));}`,
+    `${C} .fm-co-input:not(#fm-studio){padding:0 20px;}`,
+    `${C} .fm-co-input:not(#fm-studio):focus{box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${C} .fm-address-suggest{overflow:hidden;}`,
+    `${C} .fm-co-box,${C} .fm-co-empty{border-color:${hair};border-radius:16px;}`,
+    `${C} .fm-co-choices{display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;}`,
+    `${C} .fm-co-choice,${C} .fm-co-choice + .fm-co-choice{border:1px solid ${hair};border-radius:16px;background:var(--surface);}`,
+    `${C} .fm-co-choice:has(input:checked){outline:0;${tick}box-shadow:inset 0 0 0 1px var(--accent);}`,
+    `${C} .fm-co-choice-price{${small}font-weight:600;}`,
+    `${C} .fm-co-seg,${C} .fm-co-pickup-days,${C} .fm-co-pay[data-pay-tabs="tabs"]{gap:8px;}`,
+    `${C} :is(.fm-co-seg-btn,.fm-co-pickup-day),${C} .fm-co-pay[data-pay-tabs="tabs"] .fm-co-pay-tab,`
+      + `${C} :is(.fm-co-seg-btn + .fm-co-seg-btn,.fm-co-pickup-day + .fm-co-pickup-day),${C} .fm-co-pay[data-pay-tabs="tabs"] .fm-co-pay-tab + .fm-co-pay-tab`
+      + `{border:1px solid ${hair};border-radius:999px;${small}}`,
+    `${C} .fm-co-pickup-day{border-radius:16px;}`,
+    `${C} :is(.fm-co-seg-btn[aria-pressed="true"],.fm-co-pickup-day[aria-pressed="true"],.fm-co-tip-choice:has(input:checked),.fm-co-pickup-time:has(input:checked)),`
+      + `${C} .fm-co-pay[data-pay-tabs="tabs"] .fm-co-pay-tab:has(input:checked){${tick}}`,
+    `${C} :is(.fm-co-tip-choice,.fm-co-pickup-time){border-color:${hair};border-radius:14px;}`,
+    `${C} :is(.fm-co-tip-amt,.fm-co-pickup-time){${small}}`,
+    `${C} .fm-co-pay[data-pay-tabs="list"] .fm-co-pay-tab{border-color:${hair};border-radius:16px;}`,
+    `${C} .fm-co-pay[data-pay-tabs="list"] > * + .fm-co-pay-tab{border-top:1px solid ${hair};margin-top:8px;}`,
+    `${C} .fm-co-pay[data-pay-tabs="list"] .fm-co-pay-tab:has(input:checked){outline:0;${tick}}`,
+    `${C} .fm-co-pay[data-pay-tabs="list"] .fm-co-pay-body{border:0;}`,
+    `${C} .fm-co-brands span{border-color:${hair};border-radius:6px;${small}}`,
+    `${C} .fm-co-paybtn{${berry}width:100%;justify-content:center;box-shadow:none;font-size:17px;}`,
+    `${C} .fm-co-paybtn:active:not(:disabled){transform:none;}`,
+    `${C} .fm-co-btn-outline{${outline}min-height:0;}`,
+    // The order summary: a white card, no outline shadow, no ruled rows.
+    `${C} .fm-co-slip{${card}overflow:hidden;}`,
+    `${C} .fm-co-slip-head{border-bottom:0;padding:28px 28px 8px;}`,
+    `${C} .fm-co-slip-title{${heading}letter-spacing:0;font-size:28px;}`,
+    `${C} .fm-co-lines{padding:0 28px;}`,
+    `${C} .fm-co-line{border-bottom:0;padding:10px 0;align-items:center;}`,
+    `${C} .fm-co-thumb{aspect-ratio:1 / 1;border-radius:12px;}`,
+    `${C} .fm-co-line-title{font-weight:500;font-size:15px;}`,
+    `${C} :is(.fm-co-line-price,.fm-co-ledger dd){${small}font-weight:600;}`,
+    `${C} .fm-co-codes{border-bottom:1px solid ${hair};padding:12px 28px 16px;}`,
+    `${C} .fm-co-ledger{padding:16px 28px;}`,
+    `${C} .fm-co-total{margin:0 28px;border-top:1px solid ${hair};}`,
+    `${C} .fm-co-total-label{${heading}letter-spacing:0;font-size:22px;}`,
+    `${C} .fm-co-total-amount{${heading}letter-spacing:0;color:var(--accent);}`,
+    `${C} .fm-co-slip-extra{padding:0 28px 20px;}`,
+    `${C} .fm-co-slip-foot{background:transparent;color:var(--muted);text-align:center;padding:0 28px 24px;}`,
+    `${C} .fm-co-slipbar{border:1px solid ${hair};border-radius:20px;box-shadow:none;background:var(--surface);}`,
+    `${C} :is(.fm-co-slipbar-title,.fm-co-slipbar-total){${heading}letter-spacing:0;}`,
+    `${C} .fm-co-covers img{border-radius:8px;}`,
+  ].join("\n");
+}
+
+// The back-in-stock and coming-soon signup (BackInStockForm, Figma 72:150): a soft pink card, the heading in the
+// heading font, a pill field and a pill button. One class below Studio's "Notify me" signup box controls
+// (productPageStyle.ts › signupBoxCss), so an owner's colour, corner or spacing there still wins.
+function signupBoxSoftCss(): string {
+  const A = "[data-fm-store] div.fm-pdp-alert";
+  return [
+    `${A}{background:var(--accent-2);border:0;border-radius:24px;padding:24px;}`,
+    `${PHONE}{${A}{padding:20px;border-radius:20px;}}`,
+    `${A} p.fm-pdp-alert-heading{${heading}font-size:24px;line-height:1.2;color:rgb(var(--fg-rgb));}`,
+    `${A} form{gap:10px;margin-top:14px;}`,
+    `${A} input.fm-pdp-alert-input{${field}background:var(--surface);min-height:48px;padding:0 20px;}`,
+    `${A} input.fm-pdp-alert-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${A} button.fm-pdp-alert-btn{${berry}font-size:15px;}`,
+    `${A} button.fm-pdp-alert-btn:hover:not(:disabled){background:var(--accent);filter:brightness(1.06);}`,
+    `${A} p[role]{${small}font-size:14px;opacity:1;color:rgb(var(--fg-rgb));}`,
+  ].join("\n");
+}
+
 function emptyStatesCss(): string {
   const M = `:is(${X}.fm-missing, ${X} .fm-missing)`;
   return [
@@ -115,8 +255,13 @@ function emptyStatesCss(): string {
   ].join("\n");
 }
 
-/** The soft look for the search pop-up, the saved list and the empty states; "" unless chosen. */
+/** The soft look for search, the saved list, sign-in, checkout, order pages and empty states; "" unless chosen. */
 export function softPagesCss(design: any): string {
   if (design?.utilityPagesDesign !== "soft") return "";
-  return [searchCss(), wishlistCss(), emptyStatesCss()].join("\n");
+  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), emptyStatesCss()].join("\n");
+}
+
+/** The soft "Notify me" signup on product pages (BookDetail draws its own styles, not the shop frame's). */
+export function softSignupBoxCss(design: any): string {
+  return design?.utilityPagesDesign === "soft" ? signupBoxSoftCss() : "";
 }
