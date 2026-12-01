@@ -135,6 +135,8 @@ export function Members() {
               <p className="mbr-price"><span>{money(p.priceMinor)}</span> {everyText(p.interval)}</p>
               {p.trialDays > 0 && <p className="mbr-meta">{p.trialDays === 1 ? "1 day free" : `${p.trialDays} days free`} before the first payment</p>}
               {p.memberPercent > 0 && <p className="mbr-meta">Members pay {p.memberPercent}% less for your products</p>}
+              {(p.bookingPercent || 0) > 0 && <p className="mbr-meta">Members pay {p.bookingPercent}% less for appointments</p>}
+              {(p.includedVisits || 0) > 0 && <p className="mbr-meta">Includes {p.includedVisits} {p.includedVisits === 1 ? "visit" : "visits"} per month</p>}
               {p.box && <p className="mbr-meta">{boxText(p.box)}</p>}
               {p.gifts && p.gifts.length > 0 && <p className="mbr-meta">Can be given as a gift: {p.gifts.map((g) => `${g.months} months ${money(g.priceMinor)}`).join(", ")}</p>}
               {p.perks.length > 0 && <ul className="mbr-perks">{p.perks.map((perk, i) => <li key={i}>{perk}</li>)}</ul>}
@@ -268,6 +270,10 @@ function PlanDrawer({ start, money, onClose, onSaved }: { start: AdminPlan | nul
         {fixed && <p className="mbr-hint">The price and how often it's paid stay as they are, because members joined at that price. To change them, make a new plan and hide this one.</p>}
         <TextField label="Free days before the first payment (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_TRIAL_DAYS} days.`} value={form.trial} error={err("trial")} onChange={(e) => set({ trial: e.target.value })} />
         <TextField label="Member price: % off your products (optional)" inputMode="numeric" placeholder="0" hint={`Members pay this much less for every product at checkout, worked out by the shop when they're signed in. Gift cards stay at full price. Up to ${MAX_MEMBER_PERCENT}%.`} value={form.percent} error={err("percent")} onChange={(e) => set({ percent: e.target.value })} />
+        <div className="mbr-two">
+          <TextField label="Service discount % (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_MEMBER_PERCENT}% off appointments.`} value={form.bookingPercent} onChange={(e) => set({ bookingPercent: e.target.value })} />
+          <TextField label="Included visits per month" inputMode="numeric" placeholder="0" hint="0 to 31 included visits." value={form.includedVisits} onChange={(e) => set({ includedVisits: e.target.value })} />
+        </div>
         <TextArea label="What members get (optional)" rows={4} hint={`One line each, up to ${MAX_PERKS}. Shown as a list on your Membership page.`} value={form.perks} error={err("perks")} onChange={(e) => set({ perks: e.target.value })} />
         <fieldset className="mbr-box">
           <legend className="sr-only">Box</legend>

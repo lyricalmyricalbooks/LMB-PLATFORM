@@ -10,6 +10,10 @@ export type AdminPlan = {
   currency: string; hidden: boolean; members: number;
   /** Whole percent off the shop's products for members at checkout (0: none). */
   memberPercent: number;
+  /** Booking perks (plan 5, phase 5): % off service appointments and monthly included visits. */
+  bookingPercent?: number;
+  includedVisits?: number;
+  includedServiceIds?: string[];
   /** Ships a box every month (M3a). */
   box?: PlanBox;
   /** Can be given as a gift (M5): the price of each length, paid once. */
@@ -34,7 +38,7 @@ export type BoxWarning = { planId: string; planName: string; cutoffDay: number; 
 export type MembersTotals = { members: number; monthlyMinor: number; pastDue: number };
 export type MembersList = { currency: string; ready: boolean; square?: boolean; plans: AdminPlan[]; members: AdminMember[]; totals: MembersTotals; boxWarnings?: BoxWarning[] };
 /** What the plan form sends (shared/membershipRules `cleanPlan` checks it on the server). */
-export type PlanInput = { name: string; description: string; perks: string[]; interval: PlanInterval; priceMinor: number; trialDays: number; hidden: boolean; memberPercent: number; box: PlanBox | null; gifts?: boolean };
+export type PlanInput = { name: string; description: string; perks: string[]; interval: PlanInterval; priceMinor: number; trialDays: number; hidden: boolean; memberPercent: number; bookingPercent?: number; includedVisits?: number; includedServiceIds?: string[]; box: PlanBox | null; gifts?: boolean };
 export type MembersAdminOp = "list" | "savePlan" | "endNow" | "refresh" | "hint" | "payments" | "posts" | "savePost" | "deletePost";
 /** A post for members (M5b): `planIds` empty means every plan. */
 export type MemberPost = { id: string; title: string; body: string; planIds: string[]; publishedAt: string; updatedAt: string; emailedTo: number; emailedAt: string };

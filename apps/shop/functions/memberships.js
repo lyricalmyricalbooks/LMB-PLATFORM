@@ -135,6 +135,9 @@ const WORDS = {
 /** A plan as anyone sees it. */
 const publicPlan = (id, p, currency) => ({
   id, name: p.name, description: p.description || "", perks: p.perks || [], interval: p.interval, priceMinor: p.priceMinor, trialDays: p.trialDays || 0, memberPercent: percentOf(p), currency,
+  ...(p.bookingPercent > 0 ? { bookingPercent: p.bookingPercent } : {}),
+  ...(p.includedVisits > 0 ? { includedVisits: p.includedVisits } : {}),
+  ...(Array.isArray(p.includedServiceIds) && p.includedServiceIds.length ? { includedServiceIds: p.includedServiceIds } : {}),
   ...(p.box ? { box: p.box } : p.gifts === true ? { gifts: GIFT_MONTHS.map((months) => ({ months, priceMinor: giftPriceMinor(p, months) })) } : {}),
 });
 /** The address the card page took (Stripe's older and newer places for it), cleaned; null when there is none (M3a). */

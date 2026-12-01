@@ -130,6 +130,13 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   if (action === "bookingInfo") {
     return { on: true, zone, currency, cancelHours: 24, maxDaysAhead: 60, today, services: services(), codes: true, giftCards: true, texts: true, promoTexts: true, birthday: true, hours: SAMPLE_HOURS, reviews: SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
   }
+  if (action === "bookingMemberBenefit") {
+    return { ok: true, member: null };
+  }
+  if (action === "bookingNextAvailable") {
+    const nextDay = addDays(today, weekdayOf(today) === 6 ? 2 : 1);
+    return { on: true, found: true, day: nextDay, start: new Date(zonedTime(nextDay, TIMES[0], zone)).toISOString() };
+  }
   if (action === "bookingTimes") {
     const from = typeof body.from === "string" ? body.from : today;
     const count = Math.min(14, Math.max(1, Number(body.days) || 7));

@@ -10,21 +10,22 @@ import { PromoTextsTile } from "./PromoTextsTile";
 import { OtherCalendarsTile } from "./OtherCalendarsTile";
 import { BookingHooksTile } from "./BookingHooksTile";
 import { PastVisitsDialog } from "./PastVisitsDialog";
+import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, DoorOpen, UserRound, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Plus, Printer, QrCode, Trash2, Video, X } from "lucide-react";
+import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserRound, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Trash2, Video, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   Checkbox, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
   SaveBar, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { ClientFormFacts } from "./clientForm";
-import { bookingsAdmin, followBookings, followRequests, readBookingSetup, readBookingsBetween, type Booking, type PackRow, type Waiting } from "./bookingsApi";
+import { bookingsAdmin, followBookings, followRequests, readBookingSetup, readBookingsBetween, type Booking, type ClientSummary, type PackRow, type Waiting } from "./bookingsApi";
 import { ShiftsPanel } from "./ShiftsPanel";
 import { RotaPanel } from "./RotaPanel";
 import type { ShiftRow } from "./shifts";
 import { hoursText } from "../../shared/timeClock";
-import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, blockWhen, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow } from "./bookingsView";
-import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, MAX_FREE_LATE_FEE, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, MAX_PACK_VISITS, MAX_PACK_DAYS, DEFAULT_BOOKING_SETTINGS, MAX_CLASS_TIMES, MAX_COURSE_DATES, MAX_PLACES, DECIDE_HOURS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, runsOnline, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_RUN_DAYS, MAX_EXTRAS, MAX_EXTRA_MINUTES, MAX_LENGTHS, MAX_GROUP_LENGTH, groupServices, lengthName, withLength, withExtras, forPerson, processingStretch, visitName, visitPlan, type BookingExtra, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, approvalAllowed, APPROVAL_HOURS, cleanAreas, confirmState, MISS_YOU_WEEKS } from "../../shared/bookingTimes";
+import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, blockWhen, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow, monthStartOf, shiftMonth, monthLabel, monthGrid, filterBookings, EMPTY_BOOKING_FILTER, rebookInitial, type CalendarView, type BookingFilter } from "./bookingsView";
+import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, MAX_FREE_LATE_FEE, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, MAX_PACK_VISITS, MAX_PACK_DAYS, DEFAULT_BOOKING_SETTINGS, MAX_CLASS_TIMES, MAX_COURSE_DATES, MAX_PLACES, DECIDE_HOURS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, runsOnline, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_RUN_DAYS, MAX_EXTRAS, MAX_EXTRA_MINUTES, MAX_LENGTHS, MAX_GROUP_LENGTH, groupServices, lengthName, withLength, withExtras, forPerson, processingStretch, visitName, visitPlan, type BookingExtra, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, approvalAllowed, APPROVAL_HOURS, cleanAreas, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { paysOnSquare } from "../../lib/shopProfile";
@@ -38,7 +39,6 @@ import { ServiceImportDialog } from "./ServiceImportDialog";
 import "./bookings.css";
 
 type Tab = "calendar" | "services" | "packs" | "team" | "hours" | "figures" | "pay" | "rota";
-type CalendarView = "week" | "day" | "list";
 const VIEW_KEY = "colophon.bookings.view";
 const ZONE = shopTimeZone();
 const today = () => dayOf(Date.now(), ZONE);
@@ -67,21 +67,34 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   const [blocking, setBlocking] = useState<{ start?: string; staffId?: string } | null>(null);
   const [blockShown, setBlockShown] = useState<BlockedBand | null>(null);
   const [switching, setSwitching] = useState(false);
-  // Week or list, remembered on this computer.
-  const [view, setView] = useState<CalendarView>(() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "list" || v === "day" ? v : "week"; } catch { return "week"; } });
+  // Week, team day, month or list, remembered on this computer.
+  const [view, setView] = useState<CalendarView>(() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "list" || v === "day" || v === "month" ? v : "week"; } catch { return "week"; } });
+  const [month, setMonth] = useState(() => monthStartOf(today()));
+  const [filter, setFilter] = useState<BookingFilter>(EMPTY_BOOKING_FILTER);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistRows, setWaitlistRows] = useState<Waiting[]>([]);
+  const [rebookData, setRebookData] = useState<Partial<BookAgain> | null>(null);
   // The team's day: one column per person (shown once the shop lists people). Moving it to another week moves the week.
   const [teamDayShown, setTeamDayShown] = useState(today);
   const showDay = (d: string) => { setTeamDayShown(d); if (weekStartOf(d) !== monday) setMonday(weekStartOf(d)); };
   const pickView = (v: CalendarView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private window: not remembered */ } };
 
+  const reloadWaitlist = () => {
+    const from = today();
+    bookingsAdmin<{ waiting: Waiting[] }>("waitlist", { from, to: addDays(from, 30) })
+      .then((r) => setWaitlistRows(r.waiting || []))
+      .catch(() => {});
+  };
   const reloadSetup = () => readBookingSetup().then((s) => { setSetup(s); setSetupError(""); }).catch((e) => setSetupError(e?.message || "Couldn't load your bookings."));
-  useEffect(() => { void reloadSetup(); }, []);
+  useEffect(() => { void reloadSetup(); void reloadWaitlist(); }, []);
   useEffect(() => {
     setRows(null);
-    const from = new Date(Date.parse(`${monday}T00:00:00Z`) - 14 * 3600_000).toISOString();
-    const to = new Date(Date.parse(`${addDays(monday, 7)}T00:00:00Z`) + 14 * 3600_000).toISOString();
+    const rangeStart = view === "month" ? weekStartOf(month) : monday;
+    const rangeEnd = view === "month" ? addDays(weekStartOf(month), 42) : addDays(monday, 7);
+    const from = new Date(Date.parse(`${rangeStart}T00:00:00Z`) - 14 * 3600_000).toISOString();
+    const to = new Date(Date.parse(`${rangeEnd}T00:00:00Z`) + 14 * 3600_000).toISOString();
     return followBookings(from, to, (r) => { setRows(r); setRowsError(""); }, (e) => setRowsError(e.message || "Couldn't load bookings."));
-  }, [monday]);
+  }, [monday, month, view]);
   // The Next up tile looks past the week shown: the next two weeks from now.
   useEffect(() => followBookings(new Date(Date.now() - 4 * 3600_000).toISOString(), new Date(Date.now() + 15 * 86_400_000).toISOString(), setUpcoming, () => setUpcoming([])), []);
   useEffect(() => followRequests(setRequested, () => setRequested([])), []);
@@ -184,17 +197,62 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
         {noServices ? (
           <EmptyState sketch="cards" title="Add what customers can book" description="A studio visit, a class for one, a portfolio review: give it a length and a price, then turn on your bookings page."
             action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => { setAdding(true); setTab("services"); }}>Add a service</PrimaryButton>} />
-        ) : (<>
-          <div className="bkg-view-switch">
-            <Tabs<CalendarView> label="Show bookings as" idPrefix="bkg-view-" value={shownView} onChange={pickView}
-              tabs={[{ id: "week", label: "Week" }, ...(hasTeam ? [{ id: "day" as const, label: "Team day" }] : []), { id: "list", label: "List" }]} />
-          </div>
-          {shownView === "week"
-            ? <WeekView monday={monday} setMonday={setMonday} rows={rows} error={rowsError} settings={setup.settings} services={setup.services} onOpen={openWhole} onBlock={setBlockShown} onBookAt={(start) => { setBookAt({ start }); setCreating(true); }} />
-            : shownView === "day"
-              ? <TeamDayView day={teamDayShown} setDay={showDay} rows={rows} error={rowsError} settings={setup.settings} onOpen={openWhole} onBlock={setBlockShown} onBookAt={(start, staffId) => { setBookAt({ start, staffId }); setCreating(true); }} />
-              : <ListView services={setup.services} onOpen={setOpen} />}
-        </>)}
+        ) : (() => {
+          const filteredRows = rows === null ? null : filterBookings(rows, filter);
+          const locs = activeLocations(setup.settings);
+          const hasFilter = !!(filter.staffId || filter.serviceId || filter.locationId || filter.status);
+          return (<>
+            <div className="bkg-view-toolbar">
+              <div className="bkg-view-switch">
+                <Tabs<CalendarView> label="Show bookings as" idPrefix="bkg-view-" value={shownView} onChange={pickView}
+                  tabs={[{ id: "week", label: "Week" }, ...(hasTeam ? [{ id: "day" as const, label: "Team day" }] : []), { id: "month", label: "Month" }, { id: "list", label: "List" }]} />
+              </div>
+              <div className="bkg-cal-filters">
+                {shownView !== "list" && locs.length >= 2 && (
+                  <SelectField label="Location" hideLabel value={filter.locationId || ""} onChange={(e) => setFilter((f) => ({ ...f, locationId: e.target.value }))}>
+                    <option value="">All locations</option>
+                    {locs.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </SelectField>
+                )}
+                {shownView !== "list" && hasTeam && (
+                  <SelectField label="Staff" hideLabel value={filter.staffId} onChange={(e) => setFilter((f) => ({ ...f, staffId: e.target.value }))}>
+                    <option value="">All staff</option>
+                    {setup.settings.staff.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </SelectField>
+                )}
+                {shownView !== "list" && setup.services.length > 1 && (
+                  <SelectField label="Service" hideLabel value={filter.serviceId} onChange={(e) => setFilter((f) => ({ ...f, serviceId: e.target.value }))}>
+                    <option value="">All services</option>
+                    {setup.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </SelectField>
+                )}
+                {shownView !== "list" && (
+                  <SelectField label="Status" hideLabel value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value as BookingFilter["status"] }))}>
+                    <option value="">All statuses</option>
+                    <option value="confirmed">Booked</option>
+                    <option value="requested">Requests</option>
+                    <option value="checkedIn">Checked in</option>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="noShow">No-shows</option>
+                  </SelectField>
+                )}
+                {shownView !== "list" && hasFilter && (
+                  <GhostButton onClick={() => setFilter(EMPTY_BOOKING_FILTER)}>Clear</GhostButton>
+                )}
+                <SecondaryButton icon={<Hourglass size={15} aria-hidden />} onClick={() => { void reloadWaitlist(); setWaitlistOpen(true); }}>
+                  Waitlist{waitlistRows.length ? ` (${waitlistRows.length})` : ""}
+                </SecondaryButton>
+              </div>
+            </div>
+            {shownView === "week"
+              ? <WeekView monday={monday} setMonday={setMonday} rows={filteredRows} error={rowsError} settings={setup.settings} services={setup.services} onOpen={openWhole} onBlock={setBlockShown} onBookAt={(start) => { setBookAt({ start }); setCreating(true); }} />
+              : shownView === "day"
+                ? <TeamDayView day={teamDayShown} setDay={showDay} rows={filteredRows} error={rowsError} settings={setup.settings} onOpen={openWhole} onBlock={setBlockShown} onBookAt={(start, staffId) => { setBookAt({ start, staffId }); setCreating(true); }} />
+                : shownView === "month"
+                  ? <MonthView month={month} setMonth={setMonth} rows={filteredRows} error={rowsError} settings={setup.settings} onOpen={openWhole} onPickDay={(d) => { showDay(d); pickView(hasTeam ? "day" : "week"); }} />
+                  : <ListView services={setup.services} onOpen={setOpen} />}
+          </>);
+        })()}
       </TabPanel>
       <TabPanel tabId="services" active={tab === "services"}>
         <ServicesPanel services={setup.services} rooms={setup.settings.rooms} onChanged={reloadSetup} startAdding={adding} onStarted={() => setAdding(false)} />
@@ -224,8 +282,9 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
         <HoursPanel settings={setup.settings} services={setup.services} shopName={shopName} saved={setup.saved} onSaved={reloadSetup} active={tab === "hours"} />
       </TabPanel>
 
-      {open && <BookingDrawer booking={open} services={setup.services} settings={setup.settings} onClose={() => setOpen(null)} />}
-      {creating && <NewBookingDialog services={setup.services} settings={setup.settings} startAt={bookAt?.start} initial={bookAt?.staffId ? { staffId: bookAt.staffId } : undefined} onClose={() => { setCreating(false); setBookAt(null); }}
+      {open && <BookingDrawer booking={open} services={setup.services} settings={setup.settings} onClose={() => setOpen(null)} onRebook={(init) => { setOpen(null); setRebookData(init); setCreating(true); }} />}
+      {waitlistOpen && <WaitlistDrawer services={setup.services} settings={setup.settings} rows={waitlistRows} onChanged={reloadWaitlist} onClose={() => setWaitlistOpen(false)} />}
+      {creating && <NewBookingDialog services={setup.services} settings={setup.settings} startAt={bookAt?.start} initial={rebookData || (bookAt?.staffId ? { staffId: bookAt.staffId } : undefined)} onClose={() => { setCreating(false); setBookAt(null); setRebookData(null); }}
         onBlockInstead={bookAt ? () => { setBlocking(bookAt); setCreating(false); setBookAt(null); } : undefined} />}
       {blocking && <BlockDialog settings={setup.settings} start={blocking.start} staffId={blocking.staffId} onClose={() => setBlocking(null)} onSaved={(blocks) => { setBlocks(blocks); setBlocking(null); }} />}
       {blockShown && <BlockInfoDialog band={blockShown} onClose={() => setBlockShown(null)} onRemoved={(blocks) => { setBlocks(blocks); setBlockShown(null); }} />}
@@ -779,6 +838,184 @@ function TeamDayView({ day, setDay, rows, error, settings, onOpen, onBlock, onBo
   );
 }
 
+/** Month view: 5–6 weeks of days, with booking counts, previews, and 1-click jump to a day. */
+function MonthView({ month, setMonth, rows, error, settings, onOpen, onPickDay }: {
+  month: string; setMonth: (m: string) => void; rows: Booking[] | null; error: string; settings: BookingSettings;
+  onOpen: (b: Booking) => void; onPickDay: (day: string) => void;
+}) {
+  const weeks = useMemo(() => monthGrid(month, rows || [], settings, ZONE), [month, rows, settings]);
+  const byId = useMemo(() => new Map((rows || []).map((r) => [r.id, r])), [rows]);
+  const currentMonth = monthStartOf(today());
+  const nowDay = today();
+  return (
+    <div className="bkg-month">
+      <div className="bkg-week-bar">
+        <div className="bkg-week-nav">
+          <IconButton label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={18} aria-hidden /></IconButton>
+          <h2 className="bkg-week-title">{monthLabel(month)}</h2>
+          <IconButton label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={18} aria-hidden /></IconButton>
+          {month !== currentMonth && <GhostButton onClick={() => setMonth(currentMonth)}>This month</GhostButton>}
+        </div>
+      </div>
+      {error && <p className="bkg-error" role="alert">{error}</p>}
+      {rows === null ? <div className="bkg-skeleton" aria-hidden /> : (
+        <div className="bkg-month-grid" role="grid" aria-label={monthLabel(month)}>
+          <div className="bkg-month-head" role="row">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} role="columnheader">{d}</div>)}
+          </div>
+          {weeks.map((week, wi) => (
+            <div key={wi} className="bkg-month-row" role="row">
+              {week.map((cell) => (
+                <div key={cell.day} className="bkg-month-cell" role="gridcell"
+                  data-outside={!cell.inMonth || undefined}
+                  data-closed={cell.closed || undefined}
+                  data-today={cell.day === nowDay || undefined}>
+                  <button type="button" className="bkg-month-daybtn" onClick={() => onPickDay(cell.day)} aria-label={`${dayText(cell.day, "long")}, ${cell.count} bookings`}>
+                    <span>{Number(cell.day.slice(8, 10))}</span>
+                    {cell.count > 0 && <em className="bkg-month-count">{cell.count}</em>}
+                  </button>
+                  <div className="bkg-month-dots" aria-hidden>
+                    {cell.requests > 0 && <span className="bkg-month-dot" data-kind="request" title={`${cell.requests} request`} />}
+                    {cell.noShows > 0 && <span className="bkg-month-dot" data-kind="noshow" title={`${cell.noShows} no-show`} />}
+                  </div>
+                  <div className="bkg-month-items">
+                    {cell.preview.map((p) => {
+                      const full = byId.get(p.id);
+                      return (
+                        <button key={p.id} type="button" className="bkg-month-pill" data-status={p.status}
+                          onClick={() => full && onOpen(full)}>
+                          <span>{p.time}</span> {p.name}
+                        </button>
+                      );
+                    })}
+                    {cell.count > cell.preview.length && (
+                      <button type="button" className="bkg-month-more" onClick={() => onPickDay(cell.day)}>
+                        +{cell.count - cell.preview.length} more
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Upcoming waitlist drawer: add walk-ins/phone clients manually, book them into an open slot, or remove them. */
+function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
+  services: BookingService[]; settings: BookingSettings; rows: Waiting[]; onChanged: () => void; onClose: () => void;
+}) {
+  const activeServices = services.filter((s) => s.active);
+  const [adding, setAdding] = useState(false);
+  const [serviceId, setServiceId] = useState(() => activeServices[0]?.id || services[0]?.id || "");
+  const [day, setDay] = useState(today);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState("");
+  const [bookingEntry, setBookingEntry] = useState<Waiting | null>(null);
+  const [staffId, setStaffId] = useState("");
+
+  const add = async () => {
+    if (!name.trim()) { toast.error("Add the client's name."); return; }
+    setBusy("add");
+    try {
+      await bookingsAdmin("waitlistAdd", { serviceId, day, name: name.trim(), email: email.trim(), phone: phone.trim(), note: note.trim() });
+      toast.success(`${name.trim()} added to the waitlist`);
+      setName(""); setEmail(""); setPhone(""); setNote(""); setAdding(false);
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.message || "Couldn't add to the waitlist.");
+    } finally { setBusy(""); }
+  };
+
+  const remove = async (w: Waiting) => {
+    setBusy(w.id);
+    try {
+      await bookingsAdmin("removeWaiting", { id: w.id });
+      toast.success(`Removed ${w.name} from the waitlist`);
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.message || "Couldn't remove from the waitlist.");
+    } finally { setBusy(""); }
+  };
+
+  const bookService = bookingEntry ? services.find((s) => s.id === bookingEntry.serviceId) : null;
+
+  return (
+    <Drawer open onClose={onClose} title="Waitlist" description="People waiting for an open time in the next 30 days"
+      footer={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setAdding((v) => !v)}>{adding ? "Close form" : "Add to waitlist"}</PrimaryButton>}>
+      <div className="bkg-waitlist-drawer">
+        {adding && (
+          <div className="bkg-waitlist-form">
+            <SelectField label="Service" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+              {activeServices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </SelectField>
+            <div className="bkg-two">
+              <TextField label="Day wanted" type="date" value={day} min={today()} onChange={(e) => setDay(e.target.value)} />
+              <TextField label="Client name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="bkg-two">
+              <TextField label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <TextField label="Email (optional)" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="bkg-waitlist-form-actions">
+              <SecondaryButton onClick={() => setAdding(false)} disabled={busy === "add"}>Cancel</SecondaryButton>
+              <PrimaryButton onClick={() => void add()} busy={busy === "add"} disabled={!name.trim() || !serviceId}>Save to waitlist</PrimaryButton>
+            </div>
+          </div>
+        )}
+        {rows.length === 0 ? (
+          <EmptyState inline title="Nobody on the waitlist" description="Walk-ins and phone requests you add here can be booked in one tap when a slot opens." />
+        ) : (
+          <ul className="bkg-waitlist-list">
+            {rows.map((w) => (
+              <li key={w.id} className="bkg-waitlist-item">
+                <div className="bkg-waitlist-meta">
+                  <strong>{w.name}</strong>
+                  <span>{w.serviceName} · {dayText(w.day, "long")}{w.start ? ` at ${timeText(w.start, ZONE)}` : ""}</span>
+                  {(w.phone || w.email) && <small>{[w.phone, w.email].filter(Boolean).join(" · ")}</small>}
+                  {w.note && <small className="bkg-waitlist-note">“{w.note}”</small>}
+                  {w.heldUntil && <StatusBadge tone="warning">Holding a spot until {timeText(w.heldUntil, ZONE)}</StatusBadge>}
+                </div>
+                <div className="bkg-waitlist-actions">
+                  <PrimaryButton onClick={() => { setStaffId(""); setBookingEntry(w); }} disabled={!!busy}>Book</PrimaryButton>
+                  <GhostButton onClick={() => void remove(w)} busy={busy === w.id} disabled={!!busy}>Remove</GhostButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {bookingEntry && bookService && (
+        <TimeDialog
+          title={`Book ${bookingEntry.name}`}
+          description={`Pick a time for ${bookingEntry.serviceName}. They'll be taken off the waitlist once booked.`}
+          service={bookService}
+          initialDay={bookingEntry.day}
+          wanted={bookingEntry.heldStart || bookingEntry.start || undefined}
+          staffId={staffId}
+          confirmLabel="Book this time"
+          allowOver={bookService.places <= 1 && !(bookService.courseDates || []).length}
+          onClose={() => setBookingEntry(null)}
+          onPick={async (start, over) => {
+            await bookingsAdmin("waitlistBook", { id: bookingEntry.id, start, ...(staffId ? { staffId } : {}), ...(over ? { allowOver: true } : {}) });
+            toast.success(`${bookingEntry.name} is booked in`);
+            setBookingEntry(null);
+            onChanged();
+          }}>
+          <PersonPick settings={settings} serviceId={bookService.id} value={staffId} onChange={setStaffId} />
+        </TimeDialog>
+      )}
+    </Drawer>
+  );
+}
+
 const minutesText = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + (m || 0); };
 
 /** Every booking as one list: still to come, past or cancelled, with a search and a service filter. */
@@ -1026,9 +1263,34 @@ function NoShowsPanel() {
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [rulesByEmail, setRulesByEmail] = useState<Record<string, boolean>>({});
+  const [savingRule, setSavingRule] = useState("");
   const [now] = useState(() => Date.now());
   const day = today();
   const widest = spanDays("quarter", day);
+  useEffect(() => {
+    bookingsAdmin<{ rules: { email: string; requireCard: boolean }[] }>("clientRulesList")
+      .then((r) => {
+        const map: Record<string, boolean> = {};
+        for (const rule of r.rules || []) {
+          if (rule.email) map[rule.email.toLowerCase()] = rule.requireCard === true;
+        }
+        setRulesByEmail(map);
+      })
+      .catch(() => {});
+  }, []);
+  const toggleRequireCard = async (email: string, next: boolean) => {
+    const key = email.toLowerCase();
+    setSavingRule(key);
+    setRulesByEmail((m) => ({ ...m, [key]: next }));
+    try {
+      await bookingsAdmin("saveClientRule", { email, requireCard: next });
+      toast.success(next ? "Card on file required for future bookings" : "Card requirement removed");
+    } catch (e: any) {
+      setRulesByEmail((m) => ({ ...m, [key]: !next }));
+      toast.error(e?.message || "Couldn't save that rule.");
+    } finally { setSavingRule(""); }
+  };
   useEffect(() => {
     let stale = false;
     setRows(null); setError("");
@@ -1046,6 +1308,10 @@ function NoShowsPanel() {
     { key: "count", header: "No-shows", numeric: true, render: (c: NoShowClient) => (c.count >= 2 ? <StatusBadge tone="danger" glyph={false}>{c.count}</StatusBadge> : c.count) },
     { key: "last", header: "Last one", render: (c: NoShowClient) => dayText(c.lastDay, "long") },
     { key: "kept", header: "Kept", numeric: true, render: (c: NoShowClient) => (c.keptMinor ? money(c.keptMinor) : "—") },
+    { key: "card", header: "Card required", render: (c: NoShowClient) => c.email ? (
+      <Toggle label="Always ask for a card" checked={!!rulesByEmail[c.email.toLowerCase()]} disabled={savingRule === c.email.toLowerCase()}
+        onChange={(v) => void toggleRequireCard(c.email, v)} />
+    ) : "—" },
   ];
   return (
     <section className="bkg-tile bkg-perf" aria-labelledby="bkg-noshows">
@@ -1529,9 +1795,11 @@ function PayPanel({ staff, services, onEditTeam }: { staff: StaffMember[]; servi
   );
 }
 
-function BookingDrawer({ booking: b, services, settings, onClose }: { booking: Booking; services: BookingService[]; settings: BookingSettings; onClose: () => void }) {
+function BookingDrawer({ booking: b, services, settings, onClose, onRebook }: { booking: Booking; services: BookingService[]; settings: BookingSettings; onClose: () => void; onRebook?: (init: Partial<BookAgain>) => void }) {
   const [busy, setBusy] = useState("");
   const [moving, setMoving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
   // Moving can hand the booking to someone else on the team; it stays with the same person unless changed.
   const [moveTo, setMoveTo] = useState(b.staffId || "");
   const [ask, confirmNode] = useConfirm();
@@ -1577,12 +1845,33 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
       toast.error(e?.message || "That didn't save. Please try again.");
     } finally { setBusy(""); }
   };
+  const canEdit = b.status === "confirmed" && !b.course && !b.parts?.length;
+  const triggerRebook = (weeks: number) => {
+    if (!onRebook) return;
+    const init = rebookInitial(b, weeks, ZONE);
+    onRebook({
+      serviceId: init.serviceId,
+      staffId: init.staffId,
+      extras: init.extras,
+      name: init.customer.name,
+      email: init.customer.email,
+      phone: init.customer.phone,
+      day: init.day,
+      title: `Rebook ${b.customer.name}`,
+    });
+  };
   return (
     <Drawer open onClose={onClose} title={b.customer.name} description={`${visitName(b)} · ${dayText(day, "long")}`}
       footerStart={asking ? <DestructiveButton onClick={() => setDeclining(true)} disabled={!!busy}>Decline</DestructiveButton>
         : b.status !== "cancelled" ? <DestructiveButton onClick={() => void cancel()} busy={busy === "cancel"} disabled={!!busy}>Cancel booking</DestructiveButton> : undefined}
       footer={asking ? <PrimaryButton onClick={() => void accept()} busy={busy === "accept"} disabled={!!busy}>Accept</PrimaryButton>
-        : b.status === "confirmed" ? <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton> : undefined}>
+        : b.status === "confirmed" ? (
+          <div className="bkg-drawer-actions">
+            {!b.paid && <SecondaryButton icon={<CreditCard size={15} aria-hidden />} onClick={() => setCheckingOut(true)} disabled={!!busy}>Check out</SecondaryButton>}
+            {canEdit && <SecondaryButton icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing(true)} disabled={!!busy}>Edit</SecondaryButton>}
+            <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton>
+          </div>
+        ) : undefined}>
       <div className="bkg-detail">
         <div className="bkg-detail-when">
           <Clock size={18} aria-hidden />
@@ -1608,7 +1897,7 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
         <ConfirmLine booking={b} settings={settings} />
         {b.earlierWanted && b.status === "confirmed" && <p className="bkg-detail-line"><Clock size={16} aria-hidden /> Wants an earlier time if one opens. They're emailed when someone cancels.</p>}
         {b.series && <p className="bkg-detail-line"><CalendarPlus size={16} aria-hidden /> Standing appointment: visit {b.series.visit} of {b.series.visits}, {b.series.everyWeeks === 1 ? "every week" : `every ${b.series.everyWeeks} weeks`}</p>}
-        {b.location && <p className="bkg-detail-line"><MapPin size={16} aria-hidden /> {b.location}</p>}
+        {(b.locationName || b.location) && <p className="bkg-detail-line"><MapPin size={16} aria-hidden /> {[b.locationName, b.location].filter(Boolean).join(" · ")}</p>}
         {b.meetUrl && b.status === "confirmed" && <p className="bkg-detail-line"><Video size={16} aria-hidden /> <a href={b.meetUrl} target="_blank" rel="noopener noreferrer">Join the Google Meet call</a></p>}
         <dl className="bkg-facts">
           {b.staffName && !b.parts?.length && <div><dt>With</dt><dd>{b.staffName}{b.roomName ? `, ${b.roomName}` : ""}</dd></div>}
@@ -1627,6 +1916,7 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
           <div><dt>Booked</dt><dd>{bookedThrough(b)}{b.createdAt ? `, ${new Date(b.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}</dd></div>
         </dl>
         {b.note && <blockquote className="bkg-note">“{b.note}”</blockquote>}
+        {b.customer.email && <ClientSnapshot email={b.customer.email} currency={b.currency} />}
         {!!b.answers?.length && (
           <dl className="bkg-answers">
             {b.answers.map((a, i) => <div key={i}><dt>{a.label}</dt><dd>{a.answer}</dd></div>)}
@@ -1637,6 +1927,17 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
             {(day === dayOf(Date.now(), ZONE) || !!b.checkedInAt) && <Toggle label={b.checkedInAt ? `Checked in at ${timeText(b.checkedInAt, ZONE)}` : "Checked in"} checked={!!b.checkedInAt} disabled={!!busy} onChange={(v) => void run("checkin", "checkIn", { value: v }, v ? "Checked in" : "Check-in taken off")} />}
             <Toggle label="Didn't turn up" checked={!!b.noShow} disabled={!!busy} onChange={(v) => void run("noshow", "noShow", { value: v }, v ? "Marked as a no-show" : "No-show taken off")} />
             {(b.payment === "atShop" || (b.payment === "deposit" && b.depositPaid)) && <Toggle label={b.payment === "deposit" ? `Rest paid at the shop (${moneyText(Math.max(0, b.priceMinor - (b.depositMinor || 0)), b.currency)})` : "Paid at the shop"} checked={b.paid} disabled={!!busy} onChange={(v) => void run("paid", "paidAtShop", { value: v }, v ? "Marked paid" : "Paid mark taken off")} />}
+          </div>
+        )}
+        {b.status === "confirmed" && onRebook && !b.course && (
+          <div className="bkg-rebook-bar">
+            <span className="bkg-rebook-label"><Repeat size={15} aria-hidden /> Rebook next visit</span>
+            <div className="bkg-rebook-chips">
+              <button type="button" className="bkg-rebook-chip" onClick={() => triggerRebook(2)}>+2 weeks</button>
+              <button type="button" className="bkg-rebook-chip" onClick={() => triggerRebook(4)}>+4 weeks</button>
+              <button type="button" className="bkg-rebook-chip" onClick={() => triggerRebook(6)}>+6 weeks</button>
+              <button type="button" className="bkg-rebook-chip" onClick={() => triggerRebook(0)}>Pick date</button>
+            </div>
           </div>
         )}
         {restPayable(b) && <PayRestPanel booking={b} />}
@@ -1683,6 +1984,19 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
             setCharging(false);
           }} />
       )}
+      {checkingOut && (
+        <Dialog open onClose={() => setCheckingOut(false)} title="Check out" description={`${b.customer.name} · ${visitName(b)}`}>
+          <BookingCheckoutDialog
+            booking={b}
+            service={service}
+            onClose={() => setCheckingOut(false)}
+            onRebook={onRebook ? (weeks) => { setCheckingOut(false); triggerRebook(weeks); } : undefined}
+          />
+        </Dialog>
+      )}
+      {editing && (
+        <EditBookingDialog booking={b} services={services} settings={settings} onClose={() => setEditing(false)} />
+      )}
       {moving && service && (
         <TimeDialog title="Move booking" description={b.parts?.length ? `The whole visit moves together. ${b.customer.name} gets an email with the new time.` : `${b.customer.name} gets an email with the new time.`} service={service} initialDay={day} except={b.id} confirmLabel="Move here"
           staffId={moveTo} onClose={() => setMoving(false)}
@@ -1696,6 +2010,166 @@ function BookingDrawer({ booking: b, services, settings, onClose }: { booking: B
       {declining && <DeclineDialog booking={b} onClose={() => setDeclining(false)} onDeclined={() => { setDeclining(false); onClose(); }} />}
       {confirmNode}
     </Drawer>
+  );
+}
+
+/** Inline client snapshot in BookingDrawer: visits, no-shows, spend, saved card, and booking control toggles. */
+function ClientSnapshot({ email, currency }: { email: string; currency: string }) {
+  const [data, setData] = useState<ClientSummary | null>(null);
+  const [busy, setBusy] = useState("");
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    bookingsAdmin<ClientSummary>("clientSummary", { email })
+      .then((r) => { if (active) setData(r); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [email]);
+  if (!data) return null;
+  const saveRule = async (patch: { requireCard?: boolean; blockOnline?: boolean }) => {
+    setBusy(patch.requireCard !== undefined ? "card" : "block");
+    const prev = data.rule;
+    setData({ ...data, rule: { ...prev, ...patch } });
+    try {
+      const r = await bookingsAdmin<{ rule: ClientSummary["rule"] }>("saveClientRule", { email, ...patch });
+      setData((d) => (d ? { ...d, rule: r.rule } : d));
+      toast.success("Client booking rule saved");
+    } catch (e: any) {
+      setData((d) => (d ? { ...d, rule: prev } : d));
+      toast.error(e?.message || "Couldn't save client rule.");
+    } finally { setBusy(""); }
+  };
+  return (
+    <div className="bkg-client-snap">
+      <div className="bkg-client-snap-stats">
+        <span><strong>{data.visits}</strong> {data.visits === 1 ? "visit" : "visits"}</span>
+        <span>
+          {data.noShows > 0 ? <StatusBadge tone="danger" glyph={false}>{data.noShows} no-show{data.noShows === 1 ? "" : "s"}</StatusBadge> : <><strong>0</strong> no-shows</>}
+        </span>
+        <span><strong>{moneyText(data.spentMinor, currency)}</strong> spent</span>
+        {data.loyaltyPoints > 0 && <span><strong>{data.loyaltyPoints}</strong> pts</span>}
+        {data.hasSavedCard && <StatusBadge tone="success" glyph={false}>Card saved</StatusBadge>}
+      </div>
+      <div className="bkg-client-snap-rules">
+        <Toggle label="Always ask for a card" checked={data.rule.requireCard} disabled={!!busy} onChange={(v) => void saveRule({ requireCard: v })} />
+        <Toggle label="Block online booking" checked={data.rule.blockOnline} disabled={!!busy} onChange={(v) => void saveRule({ blockOnline: v })} />
+      </div>
+    </div>
+  );
+}
+
+/** Edit a confirmed single-service booking in-place: service, add-ons, length, price, staff, client phone, note. */
+function EditBookingDialog({ booking: b, services, settings, onClose }: {
+  booking: Booking; services: BookingService[]; settings: BookingSettings; onClose: () => void;
+}) {
+  const activeServices = services.filter((s) => s.active && s.places <= 1 && !(s.courseDates || []).length);
+  const [serviceId, setServiceId] = useState(b.serviceId);
+  const service = services.find((s) => s.id === serviceId);
+  const [picked, setPicked] = useState<string[]>(() => (b.extras || []).map((x) => x.id));
+  const [staffId, setStaffId] = useState(b.staffId || "");
+  const [minutes, setMinutes] = useState(String(b.minutes));
+  const [price, setPrice] = useState((b.priceMinor / 100).toFixed(2));
+  const [customerName, setCustomerName] = useState(b.customer.name);
+  const [customerPhone, setCustomerPhone] = useState(b.customer.phone || "");
+  const [note, setNote] = useState(b.note || "");
+  const [notify, setNotify] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [clash, setClash] = useState("");
+
+  const changeService = (nextId: string) => {
+    setServiceId(nextId);
+    setPicked([]);
+    const next = services.find((s) => s.id === nextId);
+    if (next) {
+      setMinutes(String(next.minutes));
+      setPrice((next.priceMinor / 100).toFixed(2));
+      if (staffId && !staffFor(settings, nextId).some((p) => p.id === staffId)) setStaffId("");
+    }
+  };
+
+  const toggleExtra = (id: string, checked: boolean) => {
+    const nextPicked = checked ? [...picked, id] : picked.filter((x) => x !== id);
+    setPicked(nextPicked);
+    if (service) {
+      const calc = withExtras(service, nextPicked);
+      if (!("problem" in calc)) {
+        setMinutes(String(calc.service.minutes));
+        setPrice((calc.service.priceMinor / 100).toFixed(2));
+      }
+    }
+  };
+
+  const save = async (allowOver = false) => {
+    const mins = Math.round(Number(minutes));
+    if (!Number.isInteger(mins) || mins < 5 || mins > 720) { toast.error("Enter a length between 5 and 720 minutes."); return; }
+    const priceNum = Number(price);
+    if (!Number.isFinite(priceNum) || priceNum < 0) { toast.error("Enter a valid price."); return; }
+    if (!customerName.trim()) { toast.error("Add the client's name."); return; }
+    setBusy(true);
+    setClash("");
+    try {
+      await bookingsAdmin("edit", {
+        id: b.id,
+        serviceId,
+        extras: picked,
+        minutes: mins,
+        priceMinor: Math.round(priceNum * 100),
+        staffId,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        note: note.trim(),
+        notify,
+        ...(allowOver ? { allowOver: true } : {}),
+      });
+      toast.success("Booking updated");
+      onClose();
+    } catch (e: any) {
+      if (e?.code === "clash") setClash(e.message || "That time clashes with another booking.");
+      else toast.error(e?.message || "Couldn't save changes.");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Edit booking" description={`${b.customer.name} · ${timeText(b.start, ZONE)}`}
+      footer={
+        <>
+          <SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton>
+          {clash ? (
+            <PrimaryButton onClick={() => void save(true)} busy={busy}>Book over it anyway</PrimaryButton>
+          ) : (
+            <PrimaryButton onClick={() => void save(false)} busy={busy}>Save changes</PrimaryButton>
+          )}
+        </>
+      }>
+      <div className="bkg-edit-form">
+        {clash && <p className="bkg-error" role="alert">{clash}</p>}
+        {activeServices.length > 0 && (
+          <SelectField label="Service" value={serviceId} onChange={(e) => changeService(e.target.value)}>
+            {!activeServices.some((s) => s.id === serviceId) && <option value={serviceId}>{b.serviceName}</option>}
+            {activeServices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </SelectField>
+        )}
+        {service && (service.extras || []).length > 0 && (
+          <fieldset className="bkg-extras-pick">
+            <legend>Add-ons</legend>
+            {(service.extras || []).map((x) => (
+              <Toggle key={x.id} label={extraLabel(x)} checked={picked.includes(x.id)} onChange={(v) => toggleExtra(x.id, v)} />
+            ))}
+          </fieldset>
+        )}
+        <PersonPick settings={settings} serviceId={serviceId} value={staffId} onChange={setStaffId} />
+        <div className="bkg-two">
+          <TextField label="Length (minutes)" type="number" min={5} max={720} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+          <TextField label={`Price (${MONEY_SIGN})`} type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </div>
+        <div className="bkg-two">
+          <TextField label="Client name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+          <TextField label="Phone" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+        </div>
+        <TextArea label="Note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Toggle label="Email client about this change" checked={notify} onChange={setNotify} />
+      </div>
+    </Dialog>
   );
 }
 
@@ -2342,6 +2816,8 @@ export type BookAgain = {
   serviceId: string; staffId: string; name: string; email: string; phone: string;
   /** Book from a message (plan 4, 3.6): the booking's note, the window's title, and words to find the service in. */
   note?: string; title?: string; serviceHint?: string;
+  /** Quick rebook (plan 5, phase 1): target day and pre-picked add-on ids. */
+  day?: string; extras?: string[];
 };
 
 function NewBookingDialog({ services, settings, onClose, initial, onBooked, startAt, onBlockInstead }: {
@@ -2365,7 +2841,7 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
   const run = repeatable && everyWeeks ? { everyWeeks, visits } : null;
   const [runFree, setRunFree] = useState(false);
   // Add-ons ticked for this booking (ids of the service's extras).
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(() => initial?.extras || []);
   const extras = (service.extras || []).filter((e) => picked.includes(e.id)).map((e) => e.id);
   // A service sold in several lengths: the one chosen (none = the first).
   const [lengthId, setLengthId] = useState("");
@@ -2379,7 +2855,7 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
   const length = "problem" in asBooked ? service.minutes : asBooked.service.minutes;
   const ready = who.name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(who.email.trim());
   return (
-    <TimeDialog key={service.id} title={initial?.title || (initial?.name ? "Book again" : "New booking")} service={service} initialDay={startAt ? dayOf(Date.parse(startAt), ZONE) : today()} wanted={startAt} staffId={staffId} extras={extras} length={lengthPick} confirmLabel={run ? `Book ${visits} visits` : "Book"} onClose={onClose} ready={ready && (!run || runFree) && !("problem" in asBooked)}
+    <TimeDialog key={service.id} title={initial?.title || (initial?.name ? "Book again" : "New booking")} service={service} initialDay={startAt ? dayOf(Date.parse(startAt), ZONE) : initial?.day || today()} wanted={startAt} staffId={staffId} extras={extras} length={lengthPick} confirmLabel={run ? `Book ${visits} visits` : "Book"} onClose={onClose} ready={ready && (!run || runFree) && !("problem" in asBooked)}
       allowOver={!!startAt && !run && service.places <= 1 && !(service.courseDates || []).length}
       after={run ? (start) => <RunDates serviceId={service.id} start={start} run={run} staffId={staffId} extras={extras} length={lengthPick} onFree={setRunFree} /> : undefined}
       onPick={async (start, over) => {
@@ -2685,6 +3161,8 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         areas: rest.atClient && rest.places <= 1 && !(rest.courseDates || []).length ? cleanAreas(areasText) : [],
         repeats: !!rest.repeats && rest.places <= 1 && !(rest.courseDates || []).length && !(rest.approval && approvalAllowed({ ...rest, payment: priceMinor > 0 ? pay : "free", holdCard })),
         approval: !!rest.approval && approvalAllowed({ ...rest, payment: priceMinor > 0 ? pay : "free", holdCard }),
+        allowGroup: !!rest.allowGroup && rest.places <= 1 && !(rest.courseDates || []).length,
+        maxGroup: rest.allowGroup && rest.places <= 1 && !(rest.courseDates || []).length ? (rest.maxGroup || 4) : undefined,
         // Processing time is one person's: a class or course never sends it.
         ...(rest.places <= 1 && !(rest.courseDates || []).length && (rest.processMinutes || 0) > 0
           ? { processAfter: rest.processAfter || 0, processMinutes: rest.processMinutes || 0 } : { processAfter: 0, processMinutes: 0 }),
@@ -2911,6 +3389,16 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         })()}
         {!group && !(form.approval) && (
           <div className="bkg-meet">
+            <Toggle label="Allow group appointments (2–6 people)" checked={!!form.allowGroup} onChange={(v) => set("allowGroup", v)} />
+            {form.allowGroup && (
+              <SelectField label="Max party size" value={String(form.maxGroup || 4)} onChange={(e) => set("maxGroup", Number(e.target.value))}>
+                {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} people</option>)}
+              </SelectField>
+            )}
+          </div>
+        )}
+        {!group && !(form.approval) && (
+          <div className="bkg-meet">
             <Toggle label="Clients can book a standing appointment" checked={!!form.repeats} onChange={(v) => set("repeats", v)} />
             <p className="bkg-questions-hint">{!form.repeats
               ? `Clients book the same time every few weeks, up to ${MAX_RUN_VISITS} visits, in one go. You can always set one up yourself from New booking.`
@@ -3130,11 +3618,61 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
           <SpecialHoursEditor list={form.specialHours} onChange={(specialHours) => setForm({ ...form, specialHours })} />
         </section>
         <CalendarTile google={form.googleCalendar} onGoogle={(on) => setForm({ ...form, googleCalendar: on })} />
+        <LocationsTile locations={form.locations || []} onChange={(locations) => setForm({ ...form, locations })} />
         <OtherCalendarsTile staff={settings.staff} />
         <BookingHooksTile />
       </div>
       {active && <SaveBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setForm(saved ? settings : DEFAULT_BOOKING_SETTINGS)} message={saved ? undefined : "Save your hours to start taking bookings."} />}
     </div>
+  );
+}
+
+/** Manage multiple booking locations (plan 5, phase 6) inside Hours & rules. */
+function LocationsTile({ locations, onChange }: { locations: BookingLocation[]; onChange: (next: BookingLocation[]) => void }) {
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const add = () => {
+    if (!name.trim() || locations.length >= MAX_LOCATIONS) return;
+    const id = `loc_${Date.now().toString(36)}`;
+    onChange([...locations, { id, name: name.trim(), address: address.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}), active: true }]);
+    setName(""); setAddress(""); setPhone("");
+  };
+  return (
+    <section className="bkg-tile" aria-labelledby="bkg-locations-title">
+      <p className="bkg-kicker" id="bkg-locations-title">Locations</p>
+      <p className="bkg-questions-hint">Add branches if you take appointments in more than one place. Clients pick a location before choosing a time.</p>
+      {locations.length > 0 && (
+        <ul className="bkg-waitlist-list">
+          {locations.map((loc, i) => (
+            <li key={loc.id} className="bkg-waitlist-item">
+              <div className="bkg-waitlist-meta">
+                <strong>{loc.name}</strong>
+                {loc.address && <span>{loc.address}</span>}
+                {loc.phone && <small>{loc.phone}</small>}
+              </div>
+              <div className="bkg-waitlist-actions">
+                <Toggle label={loc.active ? "Open" : "Hidden"} checked={loc.active}
+                  onChange={(v) => onChange(locations.map((x, j) => (j === i ? { ...x, active: v } : x)))} />
+                <GhostButton onClick={() => onChange(locations.filter((_, j) => j !== i))}>Remove</GhostButton>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {locations.length < MAX_LOCATIONS && (
+        <div className="bkg-waitlist-form">
+          <div className="bkg-two">
+            <TextField label="Location name" placeholder="Downtown studio" value={name} onChange={(e) => setName(e.target.value)} />
+            <TextField label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <TextField label="Street address" placeholder="10 King St W" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <div className="bkg-waitlist-form-actions">
+            <SecondaryButton icon={<Plus size={15} aria-hidden />} onClick={add} disabled={!name.trim()}>Add location</SecondaryButton>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

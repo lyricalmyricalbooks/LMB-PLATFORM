@@ -9,8 +9,8 @@
 // customers may book, and overlaps no other booking (with its rest after it). One customer at a time, unless the service is a group class
 // (`places` above 1): then several people share one start, up to its places.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.balanceDue = exports.moneyKept = exports.moneyTaken = exports.feeTaken = exports.restTaken = exports.bookedCardTaken = exports.cardTaken = exports.giftReturned = exports.giftTaken = exports.cardAsk = exports.DAILY_SUMMARY_HOUR = exports.SECOND_REMINDER_HOURS = exports.REMINDER_HOURS = exports.WAIT_HOLD_MINUTES = exports.DEFAULT_BOOKING_SETTINGS = exports.MAX_SERVICES = exports.DAILY_CAPS = exports.BOOKING_STEPS = exports.MAX_PROCESS_MINUTES = exports.MIN_PROCESS_MINUTES = exports.MAX_GAP_BEFORE = exports.MIN_PROCESS_AFTER = exports.formFor = exports.formsFor = exports.FORM_RENEW_CHOICES = exports.MAX_FORMS = exports.MAX_FORM_TEXT = exports.blockOn = exports.MAX_BLOCKS = exports.MAX_SPECIAL_DAYS = exports.MAX_SPECIAL_HOURS = exports.MAX_ROOMS = exports.MAX_STAFF = exports.roomUnitsText = exports.ROOM_UNIT_CHOICES = exports.MAX_ROOM_UNITS = exports.MAX_EXTRA_MINUTES = exports.MAX_EXTRAS = exports.MAX_LENGTHS = exports.MAX_QUESTIONS = exports.isCourse = exports.MAX_COURSE_DATES = exports.isClass = exports.MAX_CLASS_TIMES = exports.MAX_PLACES = exports.addressLine = exports.MAX_AREAS = exports.CHANNEL_NAMES = exports.BOOKING_CHANNELS = exports.APPROVAL_HOURS = void 0;
-exports.CHECK_IN_ALPHABET = exports.PICKUP_MESSAGES = exports.PACK_MESSAGES = exports.packEndsOn = exports.packLeft = exports.packUsed = exports.offersPack = exports.MAX_PACK_DAYS = exports.MAX_PACK_VISITS = exports.joinsVisit = exports.visitName = exports.MAX_VISIT_PARTS = exports.booksByPerson = exports.isDay = exports.weekdayOf = exports.PICKUP_DAYS_AHEAD = exports.MAX_PICKUP_PER_SLOT = exports.PICKUP_SLOT_MINUTES = exports.MAX_STEP_MINOR = exports.MAX_COMMISSION_STEPS = exports.TEAM_SHOWN_CHOICES = exports.personBio = exports.MAX_BIO_LENGTH = exports.REVIEW_BODY_MAX = exports.KEEP_IN_TOUCH_WINDOW_DAYS = exports.WELCOME_AFTER_HOURS = exports.MISS_YOU_WEEKS = exports.REBOOK_WINDOW_DAYS = exports.MAX_RUN_DAYS = exports.MAX_RUN_WEEKS = exports.MAX_RUN_VISITS = exports.MAX_REBOOK_WEEKS = exports.AWAY_LOOKAHEAD_DAYS = exports.MAX_AWAY_WORDS = exports.MIN_LATE_DATES = exports.MAX_DECIDE_HOURS = exports.DECIDE_HOURS = exports.servicePhoto = exports.serviceGroup = exports.MAX_GROUP_LENGTH = exports.MAX_FREE_LATE_FEE = exports.tipFits = exports.tipLimitMinor = exports.tipChoices = exports.tipTaken = exports.restPayable = exports.MIN_CARD_MINOR = void 0;
+exports.moneyKept = exports.moneyTaken = exports.feeTaken = exports.restTaken = exports.bookedCardTaken = exports.cardTaken = exports.giftReturned = exports.giftTaken = exports.cardAsk = exports.DAILY_SUMMARY_HOUR = exports.SECOND_REMINDER_HOURS = exports.REMINDER_HOURS = exports.WAIT_HOLD_MINUTES = exports.DEFAULT_BOOKING_SETTINGS = exports.MAX_SERVICES = exports.DAILY_CAPS = exports.BOOKING_STEPS = exports.MAX_PROCESS_MINUTES = exports.MIN_PROCESS_MINUTES = exports.MAX_GAP_BEFORE = exports.MIN_PROCESS_AFTER = exports.formFor = exports.formsFor = exports.FORM_RENEW_CHOICES = exports.MAX_FORMS = exports.MAX_FORM_TEXT = exports.blockOn = exports.MAX_BLOCKS = exports.MAX_SPECIAL_DAYS = exports.MAX_SPECIAL_HOURS = exports.MAX_LOCATIONS = exports.MAX_ROOMS = exports.MAX_STAFF = exports.roomUnitsText = exports.ROOM_UNIT_CHOICES = exports.MAX_ROOM_UNITS = exports.MAX_EXTRA_MINUTES = exports.MAX_EXTRAS = exports.MAX_LENGTHS = exports.MAX_QUESTIONS = exports.isCourse = exports.MAX_COURSE_DATES = exports.isClass = exports.MAX_CLASS_TIMES = exports.MAX_PLACES = exports.addressLine = exports.MAX_AREAS = exports.CHANNEL_NAMES = exports.BOOKING_CHANNELS = exports.APPROVAL_HOURS = void 0;
+exports.MAX_GROUP_GUESTS = exports.CHECK_IN_ALPHABET = exports.PICKUP_MESSAGES = exports.PACK_MESSAGES = exports.packEndsOn = exports.packLeft = exports.packUsed = exports.offersPack = exports.MAX_PACK_DAYS = exports.MAX_PACK_VISITS = exports.joinsVisit = exports.visitName = exports.MAX_VISIT_PARTS = exports.booksByPerson = exports.isDay = exports.weekdayOf = exports.PICKUP_DAYS_AHEAD = exports.MAX_PICKUP_PER_SLOT = exports.PICKUP_SLOT_MINUTES = exports.MAX_STEP_MINOR = exports.MAX_COMMISSION_STEPS = exports.TEAM_SHOWN_CHOICES = exports.personBio = exports.MAX_BIO_LENGTH = exports.REVIEW_BODY_MAX = exports.KEEP_IN_TOUCH_WINDOW_DAYS = exports.WELCOME_AFTER_HOURS = exports.MISS_YOU_WEEKS = exports.REBOOK_WINDOW_DAYS = exports.MAX_RUN_DAYS = exports.MAX_RUN_WEEKS = exports.MAX_RUN_VISITS = exports.MAX_REBOOK_WEEKS = exports.AWAY_LOOKAHEAD_DAYS = exports.MAX_AWAY_WORDS = exports.MIN_LATE_DATES = exports.MAX_DECIDE_HOURS = exports.DECIDE_HOURS = exports.servicePhoto = exports.serviceGroup = exports.MAX_GROUP_LENGTH = exports.MAX_FREE_LATE_FEE = exports.tipFits = exports.tipLimitMinor = exports.tipChoices = exports.tipTaken = exports.restPayable = exports.MIN_CARD_MINOR = exports.balanceDue = void 0;
 exports.answerBy = answerBy;
 exports.approvalAllowed = approvalAllowed;
 exports.bookingChannel = bookingChannel;
@@ -90,6 +90,7 @@ exports.staffFor = staffFor;
 exports.clashes = clashes;
 exports.bookingWindow = bookingWindow;
 exports.freeTimes = freeTimes;
+exports.freeTimesFor = freeTimesFor;
 exports.classStartsOn = classStartsOn;
 exports.whoIsFree = whoIsFree;
 exports.visitPlan = visitPlan;
@@ -111,6 +112,14 @@ exports.pickupSlots = pickupSlots;
 exports.pickupTimeProblem = pickupTimeProblem;
 exports.cleanCheckInCode = cleanCheckInCode;
 exports.checkInCodeFrom = checkInCodeFrom;
+exports.cleanClientRule = cleanClientRule;
+exports.effectivePaymentForClient = effectivePaymentForClient;
+exports.groupStarts = groupStarts;
+exports.bookingReserveJsonLd = bookingReserveJsonLd;
+exports.cleanLocations = cleanLocations;
+exports.activeLocations = activeLocations;
+exports.serviceAtLocation = serviceAtLocation;
+exports.settingsForLocation = settingsForLocation;
 const bookingMessages_1 = require("./bookingMessages");
 const timeClock_1 = require("./timeClock");
 const loyalty_1 = require("./loyalty");
@@ -187,6 +196,7 @@ function roomUnits(settings, roomId) {
 }
 exports.MAX_STAFF = 20;
 exports.MAX_ROOMS = 10;
+exports.MAX_LOCATIONS = 10;
 exports.MAX_SPECIAL_HOURS = 30;
 /** The longest stretch, in days. */
 exports.MAX_SPECIAL_DAYS = 92;
@@ -700,6 +710,11 @@ function cleanService(raw, id = "") {
         repeats: s.repeats === true && places === 1 && !courseDates.length && !approval,
         ...(approval ? { approval: true } : {}),
         ...(atClient ? { atClient: true, areas: cleanAreas(s.areas) } : {}),
+        ...(s.allowGroup === true && places === 1 && !courseDates.length ? { allowGroup: true, maxGroup: whole(s.maxGroup, 2, exports.MAX_GROUP_GUESTS, 4) } : {}),
+        ...(() => {
+            const ids = [...new Set((Array.isArray(s.locationIds) ? s.locationIds : []).map((v) => text(v, 40)).filter((v) => /^[A-Za-z0-9_-]+$/.test(v)))].slice(0, exports.MAX_LOCATIONS);
+            return ids.length ? { locationIds: ids } : {};
+        })(),
         // Extras change one person's booking length, so a class or course never has them; a free service adds time only.
         extras: places === 1 && !courseDates.length ? cleanExtras(s.extras, payment !== "free") : [],
         ...(processMinutes ? { processAfter, processMinutes } : {}),
@@ -960,6 +975,7 @@ function cleanBookingSettings(raw) {
         ...(() => { const blocks = cleanBlocks(s.blocks); return blocks.length ? { blocks } : {}; })(),
         ...(() => { const specialHours = cleanSpecialHours(s.specialHours); return specialHours.length ? { specialHours } : {}; })(),
         ...(exports.DAILY_CAPS.includes(Number(s.dailyCap)) && Number(s.dailyCap) > 0 ? { dailyCap: Number(s.dailyCap) } : {}),
+        ...(() => { const locations = cleanLocations(s.locations); return locations.length ? { locations } : {}; })(),
     };
 }
 // ── Away reply (plan 4, 3.7) ─────────────────────────────────────────────────────────────────────────────────────
@@ -1206,7 +1222,8 @@ function cleanRooms(raw) {
         if (!name || out.length >= exports.MAX_ROOMS)
             continue;
         const units = Math.round(Number(r.units));
-        out.push({ id: ownId(r.id, "room", taken, out.length), name, ...(units > 1 ? { units: Math.min(units, exports.MAX_ROOM_UNITS) } : {}) });
+        const locationId = text(r.locationId, 40).replace(/[^A-Za-z0-9_-]/g, "");
+        out.push({ id: ownId(r.id, "room", taken, out.length), name, ...(units > 1 ? { units: Math.min(units, exports.MAX_ROOM_UNITS) } : {}), ...(locationId ? { locationId } : {}) });
     }
     return out;
 }
@@ -1243,6 +1260,10 @@ function cleanStaff(raw, shopHours = exports.DEFAULT_BOOKING_SETTINGS.hours) {
             ...((0, timeClock_1.hourlyOf)(p.hourlyMinor) ? { hourlyMinor: (0, timeClock_1.hourlyOf)(p.hourlyMinor) } : {}),
             ...((0, exports.servicePhoto)(p.photo) ? { photo: (0, exports.servicePhoto)(p.photo) } : {}),
             ...((0, exports.personBio)(p.bio) ? { bio: (0, exports.personBio)(p.bio) } : {}),
+            ...(() => {
+                const ids = [...new Set((Array.isArray(p.locationIds) ? p.locationIds : []).map((v) => text(v, 40)).filter((v) => /^[A-Za-z0-9_-]+$/.test(v)))].slice(0, exports.MAX_LOCATIONS);
+                return ids.length ? { locationIds: ids } : {};
+            })(),
         });
     }
     return out;
@@ -1899,4 +1920,156 @@ function checkInCodeFrom(bytes) {
     for (let i = 0; i < 8; i++)
         text += exports.CHECK_IN_ALPHABET[(bytes[i] ?? 0) % exports.CHECK_IN_ALPHABET.length];
     return `${text.slice(0, 4)}-${text.slice(4)}`;
+}
+/** Normalizes a stored or submitted per-client booking rule. */
+function cleanClientRule(raw, email) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    return {
+        email: String(email || r.email || "").trim().toLowerCase(),
+        requireCard: r.requireCard === true,
+        blockOnline: r.blockOnline === true,
+        note: typeof r.note === "string" ? r.note.trim().slice(0, 300) : "",
+        updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : "",
+    };
+}
+/**
+ * Applies a client's `requireCard` rule to a service: when enabled on a priced service not already paid in full,
+ * forces `holdCard: true` with a default late fee up to $25 if none was set on the service.
+ */
+function effectivePaymentForClient(service, rule) {
+    if (rule?.requireCard !== true || service.payment === "full" || service.payment === "free")
+        return service;
+    return {
+        ...service,
+        holdCard: true,
+        lateFeeMinor: service.lateFeeMinor > 0 ? service.lateFeeMinor : Math.min(service.priceMinor, 2500),
+    };
+}
+// ── Group / party bookings & structured data (Bookings Plan 5, Phase 4) ──────────────────────────────────────────────
+exports.MAX_GROUP_GUESTS = 6;
+/**
+ * Returns start timestamps on `day` that can accommodate `guests` people:
+ * - For `guests <= 1`: delegates to `freeTimes`.
+ * - For `guests >= 2`: keeps starts where either `guests` distinct active staff members are simultaneously free
+ *   (when `staffId` is empty and team booking is enabled), OR `guests` consecutive slots are free back-to-back.
+ */
+function groupStarts(args) {
+    const guests = Math.max(1, Math.min(exports.MAX_GROUP_GUESTS, Math.round(args.guests || 1)));
+    const starts = freeTimes(args);
+    if (guests <= 1)
+        return starts;
+    const { service, settings, busy, day, zone, nowMs, staffId = "" } = args;
+    const stepMs = (service.minutes + (service.gapAfter || 0)) * MINUTE;
+    const startSet = new Set(starts);
+    const team = !staffId && (0, exports.booksByPerson)(settings) ? staffFor(settings, service.id).filter((p) => !p.daysOff.includes(day)) : [];
+    return starts.filter((start) => {
+        if (team.length >= guests) {
+            let freeCount = 0;
+            for (const p of team) {
+                if (freeTimesFor({ service, settings, busy, day, zone, nowMs }, personHoursOn(settings, p, day), p.id).includes(start)) {
+                    freeCount++;
+                    if (freeCount >= guests)
+                        return true;
+                }
+            }
+        }
+        for (let i = 1; i < guests; i++) {
+            if (!startSet.has(start + i * stepMs))
+                return false;
+        }
+        return true;
+    });
+}
+/** Builds schema.org LocalBusiness + ReserveAction JSON-LD for the public booking page. */
+function bookingReserveJsonLd({ shopName, url, services, currency, }) {
+    return {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        name: shopName || "Shop",
+        url,
+        potentialAction: {
+            "@type": "ReserveAction",
+            target: {
+                "@type": "EntryPoint",
+                urlTemplate: url,
+                actionPlatform: [
+                    "http://schema.org/DesktopWebPlatform",
+                    "http://schema.org/MobileWebPlatform",
+                ],
+            },
+            result: {
+                "@type": "Reservation",
+                name: `Appointment at ${shopName || "our shop"}`,
+            },
+        },
+        ...(services.length ? {
+            hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: "Services",
+                itemListElement: services.slice(0, 20).map((s) => ({
+                    "@type": "Offer",
+                    itemOffered: {
+                        "@type": "Service",
+                        name: s.name,
+                        ...(s.description ? { description: s.description } : {}),
+                    },
+                    ...(s.payment !== "free" && s.priceMinor > 0 ? { price: (s.priceMinor / 100).toFixed(2), priceCurrency: currency || "CAD" } : {}),
+                })),
+            },
+        } : {}),
+    };
+}
+// ── Multiple locations (Bookings Plan 5, Phase 6) ───────────────────────────────────────────────────────────────────
+/** Cleans up to MAX_LOCATIONS booking locations. */
+function cleanLocations(raw) {
+    const taken = new Set();
+    const out = [];
+    for (const item of Array.isArray(raw) ? raw : []) {
+        const l = item && typeof item === "object" ? item : {};
+        const name = text(l.name, 80);
+        if (!name || out.length >= exports.MAX_LOCATIONS)
+            continue;
+        const address = text(l.address, 200);
+        const phone = text(l.phone, 40);
+        const hours = Array.isArray(l.hours) ? cleanHours(l.hours, exports.DEFAULT_BOOKING_SETTINGS.hours) : undefined;
+        const daysOff = Array.isArray(l.daysOff) ? cleanDaysOff(l.daysOff) : undefined;
+        out.push({
+            id: ownId(l.id, "loc", taken, out.length),
+            name,
+            address,
+            ...(phone ? { phone } : {}),
+            active: l.active !== false,
+            ...(hours ? { hours } : {}),
+            ...(daysOff?.length ? { daysOff } : {}),
+        });
+    }
+    return out;
+}
+/** Active booking locations configured on `settings`. */
+function activeLocations(settings) {
+    return (settings.locations || []).filter((l) => l.active);
+}
+/** Whether `service` is offered at `locationId` (empty `locationId` or empty `service.locationIds` means available everywhere). */
+function serviceAtLocation(service, locationId) {
+    if (!locationId || !service.locationIds?.length)
+        return true;
+    return service.locationIds.includes(locationId);
+}
+/**
+ * Returns a derived `BookingSettings` scoped to `locationId` (merging location-specific hours/daysOff
+ * and filtering staff/rooms assigned to other locations). Returns `settings` unchanged when `!locationId`.
+ */
+function settingsForLocation(settings, locationId) {
+    if (!locationId)
+        return settings;
+    const loc = activeLocations(settings).find((l) => l.id === locationId);
+    if (!loc)
+        return settings;
+    return {
+        ...settings,
+        hours: loc.hours || settings.hours,
+        daysOff: loc.daysOff?.length ? [...new Set([...settings.daysOff, ...loc.daysOff])] : settings.daysOff,
+        staff: settings.staff.filter((p) => !p.locationIds?.length || p.locationIds.includes(locationId)),
+        rooms: settings.rooms.filter((r) => !r.locationId || r.locationId === locationId),
+    };
 }

@@ -75,6 +75,8 @@ const {
   MAX_VISIT_PARTS, joinsVisit, visitService, visitTimeline, visitStaff, visitFreeTimes, visitName, visitPlan,
   answerBy, approvalAllowed, bookingChannel, cleanVisitAddress, inArea, addressLine, cleanZone, zonesDiffer,
   cleanBirthday, birthdaysOn, visitHappened, WELCOME_AFTER_HOURS, KEEP_IN_TOUCH_WINDOW_DAYS,
+  cleanClientRule, effectivePaymentForClient, moneyKept, groupStarts, MAX_GROUP_GUESTS, freeTimesFor, personHoursOn, staffFor,
+  activeLocations, settingsForLocation, serviceAtLocation,
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
 const { hooksFor } = require("./bookingHooks");
@@ -88,6 +90,8 @@ const { shopLanguage } = require("./emailFrench");
 const { bookingDiscountMinor, tooSmallForCard, BookingCodeProblem } = require("./bookingDiscount");
 const { emailIdentity } = require("./discountClaims");
 const { findCountry, regionCode } = require("./shared/shippingZones");
+const { calculateDeskCheckout, validateSplitTenders } = require("./shared/bookingCheckout");
+const { memberBookingBenefit } = require("./shared/membershipRules");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
 
 const HOLD_MINUTES = 10;
@@ -97,7 +101,7 @@ const HOLD_MINUTES = 10;
  * clients in, marks their own no-shows and (My day, 4.6) takes payment and keeps a note on their own visits.
  */
 const DESK_OPS = Object.freeze({
-  frontDesk: Object.freeze(["times", "create", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "walkIn", "payLink", "waitlist", "removeWaiting", "addBlock", "removeBlock", "clientForm", "visitNote", "points"]),
+  frontDesk: Object.freeze(["times", "create", "edit", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "deskCheckout", "walkIn", "payLink", "waitlist", "waitlistAdd", "waitlistBook", "removeWaiting", "addBlock", "removeBlock", "clientForm", "visitNote", "points", "clientSummary", "saveClientRule"]),
   provider: Object.freeze(["checkIn", "noShow", "paidAtShop", "payLink", "visitNote"]),
 });
 /** A visit note's longest length, as the client card's (src/app/admin/clientVisits.ts MAX_VISIT_NOTE, firestore.rules). */
@@ -431,6 +435,30 @@ function bookingActions({
   const services = () => db.collection("bookingServices");
   const settingsRef = () => db.collection("bookingSettings").doc("main");
   const bookings = () => db.collection("bookings");
+  const clientRules = () => db.collection("bookingClients");
+  const clientRuleKey = (email) => hash(String(email || "").trim().toLowerCase()).slice(0, 32);
+  const memberUsageDoc = (membershipId, monthYm) => db.collection("membershipUsage").doc(`${membershipId}_${monthYm}`);
+  async function activeMemberBenefit(email, serviceId, monthYm) {
+    const clean = String(email || "").trim().toLowerCase();
+    if (!clean) return null;
+    const snap = await db.collection("memberships").where("email", "==", clean).limit(10).get();
+    const activeDoc = snap.docs.find((d) => {
+      const st = d.data()?.state;
+      return st === "active" || st === "trialing";
+    });
+    if (!activeDoc) return null;
+    const m = activeDoc.data();
+    if (!m.planId) return null;
+    const [planSnap, usageSnap] = await Promise.all([
+      db.collection("membershipPlans").doc(m.planId).get(),
+      memberUsageDoc(activeDoc.id, monthYm).get(),
+    ]);
+    if (!planSnap.exists) return null;
+    const plan = planSnap.data();
+    const used = Math.max(0, Number(usageSnap.exists ? usageSnap.data()?.used : 0) || 0);
+    const benefit = memberBookingBenefit(plan, serviceId, used);
+    return { membershipId: activeDoc.id, monthYm, includedVisits: plan.includedVisits || 0, ...benefit };
+  }
   const dayRef = (day) => db.collection("bookingDays").doc(day);
   const waitlist = () => db.collection("bookingWaitlist");
   const earlierList = () => db.collection("bookingEarlier");
@@ -570,6 +598,14 @@ function bookingActions({
    * The service as the client asked for it: the length they chose (plan 4, 2.2), then the person's own rates, then the
    * add-ons they ticked, so every rule after it sees the booking's real length and price. `{ problem, code }` when not.
    */
+  function resolveLocation(settings, service, rawLocationId) {
+    const locationId = String(rawLocationId || "").trim();
+    if (!locationId) return { loc: null, locSettings: settings };
+    const loc = activeLocations(settings).find((l) => l.id === locationId);
+    if (!loc) return { problem: "Choose a valid location.", code: "location", status: 400 };
+    if (!serviceAtLocation(service, locationId)) return { problem: "This service isn't offered at that location.", code: "location", status: 400 };
+    return { loc, locSettings: settingsForLocation(settings, locationId) };
+  }
   function askedFor(listed, settings, body) {
     const sized = withLength(listed, body?.length);
     if (sized.problem) return { problem: sized.problem, code: "length" };
@@ -1258,16 +1294,20 @@ function bookingActions({
     // A pack's visit goes back onto the pack, once, unless the shop keeps it (packBack: false).
     const returnPack = packBack && changes?.status === "cancelled" && b.pack?.id && !b.pack.returned;
     const pack = returnPack ? packs().doc(b.pack.id) : null;
+    const returnMember = changes?.status === "cancelled" && b.membershipPerk?.kind === "included" && !b.membershipPerk.returned && b.membershipPerk.membershipId && b.membershipPerk.monthYm;
+    const memberUsageRef = returnMember ? memberUsageDoc(b.membershipPerk.membershipId, b.membershipPerk.monthYm) : null;
     const written = await db.runTransaction(async (tx) => {
       const snaps = await Promise.all(days.map((d) => tx.get(dayRef(d))));
       const codeSnap = code ? await tx.get(code) : null;
       const giftSnap = gift ? await tx.get(gift) : null;
       // Only the booking's own copy decides, so two cancels at once never put the money back twice.
       const packSnap = pack ? await tx.get(pack) : null;
-      const fresh = gift || pack || still ? (await tx.get(bookings().doc(id))).data() : null;
+      const memberUsageSnap = memberUsageRef ? await tx.get(memberUsageRef) : null;
+      const fresh = gift || pack || memberUsageRef || still ? (await tx.get(bookings().doc(id))).data() : null;
       if (still && !(fresh && still(fresh))) return null;
       const putBack = !!giftSnap?.exists && !fresh?.giftCard?.returned;
       const visitBack = !!packSnap?.exists && !fresh?.pack?.returned && (packSnap.data()?.uses || []).some((u) => u.bookingId === id && !u.returned);
+      const memberBack = !!memberUsageRef && !fresh?.membershipPerk?.returned;
       if (codeSnap?.exists) tx.set(code, { usageCount: Math.max(0, (Number(codeSnap.data()?.usageCount) || 0) - 1) }, { merge: true });
       if (putBack) {
         const card = giftSnap.data();
@@ -1278,6 +1318,10 @@ function bookingActions({
         const at = now().toISOString();
         tx.set(pack, { uses: (packSnap.data().uses || []).map((u) => (u.bookingId === id && !u.returned ? { ...u, returned: true, returnedAt: at } : u)), updatedAt: at }, { merge: true });
       }
+      if (memberBack) {
+        const curUsed = Math.max(0, Number(memberUsageSnap?.exists ? memberUsageSnap.data()?.used : 0) || 0);
+        tx.set(memberUsageRef, { used: Math.max(0, curUsed - 1), updatedAt: now().toISOString() }, { merge: true });
+      }
       days.forEach((d, i) => {
         const items = { ...((snaps[i].exists ? snaps[i].data()?.items : null) || {}) };
         const mine = spans.filter((x) => x.key in items);
@@ -1286,7 +1330,8 @@ function bookingActions({
         tx.set(dayRef(d), { items });
       });
       const all = { ...changes, ...(giveBack ? { discount: { ...b.discount, returned: true } } : {}), ...(putBack ? { giftCard: { ...b.giftCard, returned: true } } : {}),
-        ...(visitBack ? { pack: { ...b.pack, returned: true } } : {}) };
+        ...(visitBack ? { pack: { ...b.pack, returned: true } } : {}),
+        ...(memberBack ? { membershipPerk: { ...b.membershipPerk, returned: true } } : {}) };
       tx.set(bookings().doc(id), all, { merge: true });
       return all;
     });
@@ -2125,6 +2170,13 @@ function bookingActions({
         for (const [day, list] of Object.entries(slots)) days[day] = list.map((ms) => new Date(ms).toISOString());
         return res.status(200).json({ on: true, zone: zone(), slotMinutes: settings.pickupSlotMinutes, days });
       }
+      if (action === "bookingMemberBenefit") {
+        const who = await identify(req);
+        if (!who?.email) return res.status(200).json({ ok: true, member: null });
+        const serviceId = String(req.body?.serviceId || "");
+        const monthYm = dayOf(nowMs, zone()).slice(0, 7);
+        return res.status(200).json({ ok: true, member: await activeMemberBenefit(who.email, serviceId, monthYm) });
+      }
       if (action === "bookingMine") {
         // My bookings in the customer account (plan 4, 2.10): every booking made with their verified email, newest
         // first, coming ones before past ones. Works with the switch off too: these are bookings already made.
@@ -2182,8 +2234,11 @@ function bookingActions({
           // With "anyone available" the page lists them (the Your team section) but offers no choice; with names hidden, nobody.
           staff: booksByPerson(settings) && settings.teamShown !== "hidden" ? settings.staff.filter((p) => p.active).map(({ id, name, serviceIds, rates, photo, bio }) => ({ id, name, serviceIds, ...(rates?.length ? { rates } : {}), ...(photo ? { photo } : {}), ...(bio ? { bio } : {}) })) : [],
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
-          services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet }, i) => ({
+          ...(activeLocations(settings).length >= 2 ? { locations: activeLocations(settings).map(({ id, name, address, phone }) => ({ id, name, address, ...(phone ? { phone } : {}) })) } : {}),
+          services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds }, i) => ({
             id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places,
+            ...(allowGroup ? { allowGroup: true, maxGroup: maxGroup || 4 } : {}),
+            ...(locationIds?.length ? { locationIds } : {}),
             // The owner accepts each booking first (plan 4, 2.5): the page says it is a request.
             ...(approval ? { approval: true } : {}),
             // At the client's address (plan 4, 2.8): the form asks for it, and checks the postal code against the area.
@@ -2267,11 +2322,14 @@ function bookingActions({
         if (!settings.live) return res.status(200).json({ on: false });
         const listed = await publicService(req.body?.serviceId);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
+        const locRes = resolveLocation(settings, listed, req.body?.locationId);
+        if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
+        const locSettings = locRes.locSettings;
         // The add-ons the client ticked lengthen the booking and add to its price, for every rule below.
-        const asked = askedFor(listed, settings, req.body);
+        const asked = askedFor(listed, locSettings, req.body);
         if (asked.problem) return fail(res, 400, asked.problem, asked.code);
         const { service } = asked;
-        const parts = await visitParts(req.body, service, settings);
+        const parts = await visitParts(req.body, service, locSettings);
         if (parts.problem) return fail(res, 400, parts.problem, "also");
         const from = isDay(req.body?.from) ? req.body.from : dayOf(nowMs, zone());
         const count = Math.min(MAX_DAYS_ASKED, Math.max(1, Math.round(Number(req.body?.days) || 7)));
@@ -2281,29 +2339,74 @@ function bookingActions({
         const offer = await offerFor(req.body, service.id, nowMs);
         const busy = busyFrom(snaps, nowMs, offer?.item || "");
         // Only one person's times when the client picked someone (a person who doesn't do it reads as anyone).
-        const staffId = keptPerson(settings, service.id, req.body?.staffId);
+        const staffId = keptPerson(locSettings, service.id, req.body?.staffId);
+        const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(Number(req.body?.guests) || 1)));
         const out = {};
         // A group class also says how many places each time has left.
         const left = {};
         // Several services: only the starts where the whole visit fits, each with someone free.
-        const visitArgs = parts.more.length ? { services: [service, ...parts.more.map((m) => m.service)], staffIds: [staffId, ...parts.more.map((m) => m.staffId)], settings, busy, zone: zone(), nowMs } : null;
+        const visitArgs = parts.more.length ? { services: [service, ...parts.more.map((m) => m.service)], staffIds: [staffId, ...parts.more.map((m) => m.staffId)], settings: locSettings, busy, zone: zone(), nowMs } : null;
+        const useGroup = guests >= 2 && service.allowGroup && !visitArgs && !isClass(service);
         for (const day of days) {
-          out[day] = (visitArgs ? visitFreeTimes({ ...visitArgs, day }) : freeTimes({ service, settings, busy, day, zone: zone(), nowMs, staffId })).map((ms) => {
+          const dayStarts = visitArgs
+            ? visitFreeTimes({ ...visitArgs, day })
+            : useGroup
+              ? groupStarts({ service, settings: locSettings, busy, day, zone: zone(), nowMs, staffId, guests })
+              : freeTimes({ service, settings: locSettings, busy, day, zone: zone(), nowMs, staffId });
+          out[day] = dayStarts.map((ms) => {
             const iso = new Date(ms).toISOString();
-            if (isClass(service)) left[iso] = classPlacesLeft(ms, service, settings, busy, staffId);
+            if (isClass(service)) left[iso] = classPlacesLeft(ms, service, locSettings, busy, staffId);
             return iso;
           });
         }
         // A class's full times are listed too, so the page can offer its waiting list.
         const full = {};
         if (isClass(service)) for (const day of days) {
-          const list = fullClassTimes(service, settings, busy, day, nowMs);
+          const list = fullClassTimes(service, locSettings, busy, day, nowMs);
           if (list.length) full[day] = list.map((ms) => new Date(ms).toISOString());
         }
         // Days with nothing left only because they are booked up (not closed): the page offers the waiting list there.
-        const fullDays = visitArgs ? [] : days.filter((day) => !out[day].length && !full[day] && freeTimes({ service, settings, busy: [], day, zone: zone(), nowMs, staffId }).length > 0);
+        const fullDays = visitArgs ? [] : days.filter((day) => !out[day].length && !full[day] && freeTimes({ service, settings: locSettings, busy: [], day, zone: zone(), nowMs, staffId }).length > 0);
         return res.status(200).json({ on: true, days: out, fullDays, ...(isClass(service) ? { places: service.places, left, full } : {}),
           ...(offer ? { held: { start: new Date(offer.start).toISOString(), until: offer.until } } : {}) });
+      }
+      if (action === "bookingNextAvailable") {
+        if (!settings.live) return res.status(200).json({ on: false, found: false });
+        const listed = await publicService(req.body?.serviceId);
+        if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
+        const locRes = resolveLocation(settings, listed, req.body?.locationId);
+        if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
+        const locSettings = locRes.locSettings;
+        const asked = askedFor(listed, locSettings, req.body);
+        if (asked.problem) return fail(res, 400, asked.problem, asked.code);
+        const { service } = asked;
+        const parts = await visitParts(req.body, service, locSettings);
+        if (parts.problem) return fail(res, 400, parts.problem, "also");
+        const staffId = keptPerson(locSettings, service.id, req.body?.staffId);
+        const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(Number(req.body?.guests) || 1)));
+        const today = dayOf(nowMs, zone());
+        const last = addDays(today, locSettings.maxDaysAhead);
+        let cursor = isDay(req.body?.from) && req.body.from >= today ? req.body.from : today;
+        const visitArgsBase = parts.more.length ? { services: [service, ...parts.more.map((m) => m.service)], staffIds: [staffId, ...parts.more.map((m) => m.staffId)], settings: locSettings, zone: zone(), nowMs } : null;
+        const useGroup = guests >= 2 && service.allowGroup && !visitArgsBase && !isClass(service);
+        while (cursor <= last) {
+          const chunk = [];
+          for (let i = 0; i < 7 && addDays(cursor, i) <= last; i++) chunk.push(addDays(cursor, i));
+          const snaps = await Promise.all([addDays(cursor, -1), ...chunk, addDays(cursor, chunk.length)].map((d) => dayRef(d).get()));
+          const busy = busyFrom(snaps, nowMs, "");
+          for (const d of chunk) {
+            const starts = visitArgsBase
+              ? visitFreeTimes({ ...visitArgsBase, busy, day: d })
+              : useGroup
+                ? groupStarts({ service, settings: locSettings, busy, day: d, zone: zone(), nowMs, staffId, guests })
+                : freeTimes({ service, settings: locSettings, busy, day: d, zone: zone(), nowMs, staffId });
+            if (starts.length) {
+              return res.status(200).json({ on: true, found: true, day: d, start: new Date(starts[0]).toISOString() });
+            }
+          }
+          cursor = addDays(cursor, 7);
+        }
+        return res.status(200).json({ on: true, found: false });
       }
       if (action === "bookingCode") {
         // Try a discount code before booking: what it takes off and what is paid now. Booking checks it again.
@@ -2440,22 +2543,30 @@ function bookingActions({
         if (!settings.live) return fail(res, 409, "Bookings are closed right now.");
         const listed = await publicService(req.body?.serviceId);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
+        const locRes = resolveLocation(settings, listed, req.body?.locationId);
+        if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
+        const loc = locRes.loc;
+        const locSettings = locRes.locSettings;
         // The add-ons the client ticked lengthen the booking and add to its price, for every rule below.
-        const asked = askedFor(listed, settings, req.body);
+        const asked = askedFor(listed, locSettings, req.body);
         if (asked.problem) return fail(res, 400, asked.problem, asked.code);
         const { extras } = asked;
         // Several services in one visit (plan 4, 2.1): priced as one, booked back to back.
-        const parts = await visitParts(req.body, asked.service, settings);
+        const parts = await visitParts(req.body, asked.service, locSettings);
         if (parts.problem) return fail(res, 400, parts.problem, "also");
-        const service = visitPriced(asked.service, parts.more);
+        const baseServiceForClient = visitPriced(asked.service, parts.more);
         const visit = parts.more.length ? { more: parts.more } : null;
         const start = Date.parse(String(req.body?.start || ""));
         if (!Number.isFinite(start)) return fail(res, 400, "Pick a time first.");
         // The person the client picked ("" for anyone free); someone who doesn't do this service is refused.
         const staffId = String(req.body?.staffId || "");
-        if (staffId && !keptPerson(settings, service.id, staffId)) return fail(res, 400, "That person doesn't take this service. Please pick someone else.", "staff");
+        if (staffId && !keptPerson(locSettings, baseServiceForClient.id, staffId)) return fail(res, 400, "That person doesn't take this service. Please pick someone else.", "staff");
         const customer = cleanCustomer(req.body);
         if (customer.problem) return fail(res, 400, customer.problem);
+        const clientRuleSnap = await clientRules().doc(clientRuleKey(customer.email)).get();
+        const clientRule = clientRuleSnap.exists ? cleanClientRule(clientRuleSnap.data(), customer.email) : null;
+        if (clientRule?.blockOnline) return fail(res, 403, "Please contact the shop directly to book your next visit.", "blocked");
+        const service = effectivePaymentForClient(baseServiceForClient, clientRule);
         // The service's own questions: a required one left empty stops the booking, with the question named.
         const answered = cleanAnswers(service.questions, req.body?.answers);
         if (answered.problem) return fail(res, 400, answered.problem, "answers");
@@ -2502,12 +2613,30 @@ function bookingActions({
             throw err;
           }
         }
-        const before = service.payment === "free" || pack ? 0 : priced ? priced.priceMinor : offered.priceMinor;
+        let before = service.payment === "free" || pack ? 0 : priced ? priced.priceMinor : offered.priceMinor;
+        let memberPerk = null;
+        let memberIncludedLimit = 0;
+        if (req.body?.useMemberPerk === true && !pack && !visit && !run && service.payment !== "free") {
+          const who = await identify(req);
+          if (who?.email && who.email === customer.email) {
+            const benefit = await activeMemberBenefit(who.email, service.id, dayOf(start, zone()).slice(0, 7));
+            if (benefit) {
+              if (req.body?.redeemIncluded === true && benefit.includedLeft > 0) {
+                before = 0;
+                memberIncludedLimit = benefit.includedVisits || 0;
+                memberPerk = { membershipId: benefit.membershipId, planName: benefit.planName, monthYm: benefit.monthYm, kind: "included", returned: false };
+              } else if (benefit.discountPercent > 0) {
+                before = Math.round((before * (100 - benefit.discountPercent)) / 100);
+                memberPerk = { membershipId: benefit.membershipId, planName: benefit.planName, monthYm: benefit.monthYm, kind: "discount", percent: benefit.discountPercent };
+              }
+            }
+          }
+        }
         // Sales tax (a service with chargeTax) goes on top of the price after any code; the booking's price includes it.
         const tax = await taxOn(service, taxBase(service, before));
         const price = before + (tax?.taxMinor || 0);
         // What the card page takes now: the whole price, the deposit, or nothing (free, all paid at the visit, or a pack).
-        const upFront = pack ? 0 : depositOf({ ...offered, priceMinor: price });
+        const upFront = pack || memberPerk?.kind === "included" ? 0 : depositOf({ ...offered, priceMinor: price });
         const deposit = upFront > 0 && service.payment === "deposit" && upFront < price;
         // A gift card pays part or all of what is paid now; the card page takes the rest.
         let gift = null;
@@ -2528,6 +2657,55 @@ function bookingActions({
         }
         // The customer goes to a card page to pay now, to save a card for the missed-booking fee, or both.
         const paid = cardDue > 0 || holdCard;
+        const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(Number(req.body?.guests) || 1)));
+        if (guests >= 2) {
+          if (!service.allowGroup) return refuse(res, 400, "Group bookings aren't offered for this service.", "guests");
+          if (guests > (service.maxGroup || 4)) return refuse(res, 400, `At most ${service.maxGroup || 4} people can book together.`, "guests");
+          if (visit || run || pack || paid) return refuse(res, 400, "Group bookings work for single free or pay-at-the-visit appointments.", "guests");
+          const groupId = `grp_${id}`;
+          const stepMs = (service.minutes + (service.gapAfter || 0)) * MINUTE;
+          const day = dayOf(start, zone());
+          const snaps = await Promise.all([addDays(day, -1), day, addDays(day, 1)].map((d) => dayRef(d).get()));
+          const busy = busyFrom(snaps, nowMs, "");
+          const team = !staffId && booksByPerson(settings) ? staffFor(settings, service.id).filter((p) => !p.daysOff.includes(day)) : [];
+          const freeTeam = team.filter((p) => freeTimesFor({ service, settings, busy, day, zone: zone(), nowMs }, personHoursOn(settings, p, day), p.id).includes(start));
+          const simultaneous = freeTeam.length >= guests;
+          const asking = service.approval === true && approvalAllowed(service);
+          const key = randomKey();
+          const at = new Date(nowMs).toISOString();
+          const created = [];
+          for (let i = 0; i < guests; i++) {
+            const bid = i === 0 ? id : randomId();
+            const bkey = i === 0 ? key : randomKey();
+            const bStart = simultaneous ? start : start + i * stepMs;
+            const bStaff = simultaneous ? freeTeam[i].id : staffId;
+            const rec = {
+              serviceId: service.id, serviceName: service.name, minutes: service.minutes, gapAfter: service.gapAfter, ...processingRecord(service),
+              location: visitAt ? addressLine(visitAt) : service.location, ...(visitAt ? { atClient: true } : {}),
+              customer: { name: guests > 1 && i > 0 ? `${customer.name} (Guest ${i + 1})` : customer.name, email: customer.email, phone: customer.phone },
+              note: customer.note, answers: answered.answers,
+              status: asking ? "requested" : "confirmed", payment: price > 0 ? "atShop" : "free",
+              priceMinor: price, ...taxFields(tax), currency: currency(),
+              paid: false, sessions: [], holdUntil: null, manageKeyHash: hash(bkey),
+              pendingKey: asking ? bkey : null,
+              ...(asking ? { answerBy: new Date(answerBy(nowMs, bStart)).toISOString() } : {}),
+              source: "website",
+              group: { id: groupId, index: i + 1, size: guests },
+              history: [{ at, what: `booked (party of ${guests})`, by: "customer" }], createdAt: at, updatedAt: at,
+            };
+            const tookGuest = await takeTime({ id: bid, service, settings, start: bStart, record: rec, staffId: bStaff });
+            if (!tookGuest) {
+              for (const prev of created) await dropBooking(prev.id, prev.rec);
+              return refuse(res, 409, "Those spots just filled up. Please pick another time.", "taken");
+            }
+            created.push({ id: bid, key: bkey, rec, start: bStart });
+          }
+          const lead = created[0];
+          const leadFull = { ...lead.rec, start: new Date(lead.start).toISOString(), end: new Date(lead.start + service.minutes * MINUTE).toISOString() };
+          if (!asking) await syncCalendar(lead.id, leadFull);
+          await tellCustomer(lead.id, leadFull, asking ? "requested" : "booked", { key: lead.key });
+          return res.status(200).json({ id: lead.id, key: lead.key, status: asking ? "requested" : "confirmed", groupSize: guests });
+        }
         // The owner accepts it first (plan 4, 2.5): a request holding the time. The shared rules only allow it where
         // nothing is paid when booking; a gift card or a code that leaves something to pay by card books as usual.
         const asking = service.approval === true && approvalAllowed(service) && !paid && !run && !visit;
@@ -2538,12 +2716,14 @@ function bookingActions({
         const record = {
           serviceId: service.id, serviceName: service.name, minutes: service.minutes, gapAfter: service.gapAfter, ...processingRecord(service),
           // A visit at the client's place happens at their address: emails, calendars and the day list all show it.
-          location: visitAt ? addressLine(visitAt) : service.location, ...(visitAt ? { atClient: true } : {}),
+          location: visitAt ? addressLine(visitAt) : (loc?.address || service.location), ...(visitAt ? { atClient: true } : {}),
+          ...(loc ? { locationId: loc.id, locationName: loc.name } : {}),
           // A birthday (month and day only) is kept only while the shop sends birthday emails (plan 4, 5.4).
           customer: { name: customer.name, email: customer.email, phone: customer.phone, ...(customer.textOk ? { textOk: true } : {}), ...(customer.promoOk && settings.promoTexts ? { promoOk: true } : {}), ...(customer.birthday && settings.birthdayEmail ? { birthday: customer.birthday } : {}) }, note: customer.note, answers: answered.answers,
           status: paid ? "held" : asking ? "requested" : "confirmed", payment: pack ? "pack" : deposit ? "deposit" : upFront > 0 ? "card" : price > 0 ? "atShop" : "free",
           priceMinor: price, ...taxFields(tax), ...(deposit ? { depositMinor: upFront, depositPaid: false } : {}), currency: currency(),
           ...(priced ? { discount: priced.discount, listPriceMinor: service.priceMinor } : {}),
+          ...(memberPerk ? { membershipPerk: memberPerk, listPriceMinor: service.priceMinor } : {}),
           ...(gift ? { giftCard: gift } : {}),
           ...(pack ? { pack, listPriceMinor: service.priceMinor } : {}),
           // The first-visit price: listPriceMinor is the usual price.
@@ -2564,13 +2744,27 @@ function bookingActions({
           source: "website", history: [{ at, what: run ? `booked (visit 1 of ${run.visits})` : "booked", by: "customer" }], createdAt: at, updatedAt: at,
           ...(run ? { series: { id: `run_${id}`, everyWeeks: run.everyWeeks, visits: run.visits, visit: 1 } } : {}),
         };
-        const took = await takeTime({ id, service, settings, start, record, offer: visit ? null : await offerFor(req.body, service.id, nowMs), staffId, visit });
+        const took = await takeTime({ id, service, settings: locSettings, start, record, offer: visit ? null : await offerFor(req.body, service.id, nowMs), staffId, visit });
         if (took === "code_used") return refuse(res, 409, "This code has reached its usage limit.", "code");
         if (took === "gift_short") return refuse(res, 409, "This gift card's balance just changed. Please check it and try again.", "gift");
         if (took === "pack_used") return refuse(res, 409, "This pack can't book another visit just now. Please check it and try again.", "pack");
         if (!took && isCourse(service)) return refuse(res, 409, "This course just filled up, or one of its dates is no longer free. Please contact the shop.", "taken");
         if (!took && visit) return refuse(res, 409, "Someone just took part of that visit. Please pick another time.", "taken");
         if (!took) return refuse(res, 409, isClass(service) ? "That class just filled up. Please pick another time." : staffId ? "That person was just booked then. Please pick another time or anyone free." : "Someone just took that time. Please pick another.", "taken");
+        if (memberPerk?.kind === "included") {
+          const usageRef = memberUsageDoc(memberPerk.membershipId, memberPerk.monthYm);
+          const claimed = await db.runTransaction(async (tx) => {
+            const uSnap = await tx.get(usageRef);
+            const cur = Math.max(0, Number(uSnap.exists ? uSnap.data()?.used : 0) || 0);
+            if (cur >= memberIncludedLimit) return false;
+            tx.set(usageRef, { used: cur + 1, updatedAt: at }, { merge: true });
+            return true;
+          });
+          if (!claimed) {
+            await dropBooking(id, record);
+            return refuse(res, 409, "You've used all included visits for this month.", "member_limit");
+          }
+        }
         if (run && !paid) {
           const later = await bookRun({ firstId: id, first: record, service, settings, starts: runAt, staffId, by: "customer" });
           if (later.taken.length) { if (offered.intro) await releaseIntro(customer.email, id); return res.status(409).json({ error: "Someone just took one of those dates. Choose another time, gap or number of visits.", code: "run_taken", taken: later.taken }); }
@@ -3354,7 +3548,72 @@ function bookingActions({
         const from = isDay(req.body?.from) ? req.body.from : dayOf(now().getTime(), zone());
         const to = isDay(req.body?.to) ? req.body.to : addDays(from, 6);
         const snap = await waitlist().where("day", ">=", from).where("day", "<=", to).limit(500).get();
-        return res.status(200).json({ waiting: snap.docs.map((d) => { const w = d.data(); return { id: d.id, serviceId: w.serviceId, serviceName: w.serviceName, day: w.day, start: w.start || null, name: w.name, email: w.email, createdAt: w.createdAt, ...(Date.parse(w.offerUntil || "") > now().getTime() ? { heldUntil: w.offerUntil, heldStart: w.offerStart } : { heldUntil: null, heldStart: null }) }; }) });
+        return res.status(200).json({ waiting: snap.docs.map((d) => { const w = d.data(); return { id: d.id, serviceId: w.serviceId, serviceName: w.serviceName, day: w.day, start: w.start || null, name: w.name, email: w.email || "", ...(w.phone ? { phone: w.phone } : {}), ...(w.note ? { note: w.note } : {}), ...(w.source ? { source: w.source } : {}), createdAt: w.createdAt, ...(Date.parse(w.offerUntil || "") > now().getTime() ? { heldUntil: w.offerUntil, heldStart: w.offerStart } : { heldUntil: null, heldStart: null }) }; }) });
+      }
+      if (op === "waitlistAdd") {
+        const found = (await readServices()).find((s) => s.id === req.body?.serviceId && s.active);
+        if (!found) return fail(res, 404, "Choose an active service.");
+        const day = String(req.body?.day || "");
+        if (!isDay(day)) return fail(res, 400, "Pick a valid day.");
+        const rawStart = req.body?.start ? String(req.body.start) : "";
+        const start = rawStart ? (Number.isFinite(Date.parse(rawStart)) ? new Date(Date.parse(rawStart)).toISOString() : null) : null;
+        if (rawStart && !start) return fail(res, 400, "Pick a valid time.");
+        const name = text(req.body?.name, 120);
+        if (!name) return fail(res, 400, "Add the client's name.");
+        const email = text(req.body?.email, 320).toLowerCase();
+        if (email && !EMAIL.test(email)) return fail(res, 400, "Enter a valid email address, or leave it blank.");
+        const phone = text(req.body?.phone, 40);
+        const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 300) : "";
+        const entry = {
+          serviceId: found.id,
+          serviceName: found.name,
+          day,
+          start,
+          name,
+          email,
+          ...(phone ? { phone } : {}),
+          ...(note ? { note } : {}),
+          source: "admin",
+          createdAt: now().toISOString(),
+        };
+        const wid = hash(`${found.id}|${start || day}|${name}|${now().getTime()}|${randomKey()}`).slice(0, 32);
+        await waitlist().doc(wid).set(entry);
+        return res.status(200).json({ ok: true, id: wid, entry: { id: wid, ...entry, heldUntil: null, heldStart: null } });
+      }
+      if (op === "waitlistBook") {
+        const wid = String(req.body?.id || "");
+        if (!WAIT_ID.test(wid)) return fail(res, 400, "Unknown entry.");
+        const snap = await waitlist().doc(wid).get();
+        if (!snap.exists) return fail(res, 404, "This waitlist entry is gone.");
+        const w = snap.data();
+        const found = (await readServices()).find((s) => s.id === w.serviceId);
+        const listed = found && (joinableCourse(found, zone(), now().getTime()) ?? found);
+        if (!listed) return fail(res, 404, "This service is no longer available.");
+        const start = Date.parse(String(req.body?.start || w.offerStart || w.start || ""));
+        if (!Number.isFinite(start)) return fail(res, 400, "Pick a time.");
+        const staffId = String(req.body?.staffId || "");
+        if (staffId && !keptPerson(settings, listed.id, staffId)) return fail(res, 400, "That person doesn't do this service.", "staff");
+        const tax = await taxOn(listed, listed.priceMinor);
+        const id = randomId();
+        const key = randomKey();
+        const at = now().toISOString();
+        const record = {
+          serviceId: listed.id, serviceName: listed.name, minutes: listed.minutes, gapAfter: listed.gapAfter, ...processingRecord(listed), location: listed.location,
+          customer: { name: w.name || "Client", email: w.email || "", ...(w.phone ? { phone: w.phone } : {}) },
+          note: w.note || "", answers: [],
+          status: "confirmed", payment: listed.priceMinor > 0 ? "atShop" : "free", priceMinor: listed.priceMinor + (tax?.taxMinor || 0), ...taxFields(tax), currency: currency(),
+          paid: false, sessions: [], holdUntil: null, manageKeyHash: hash(key), pendingKey: null, source: "admin",
+          history: [{ at, what: "booked from waitlist", by }], createdAt: at, updatedAt: at,
+        };
+        const own = ownerBookingSettings(settings);
+        const over = req.body?.allowOver === true && !isClass(listed);
+        const offer = w.offerStart ? { days: daysTouched(Date.parse(w.offerStart), Date.parse(w.offerStart) + listed.minutes * MINUTE, zone()), item: offerItem(wid) } : null;
+        const took = await takeTime({ id, service: { ...listed, classTimes: [] }, settings: own, start, record, offer, staffId, check: !over });
+        if (!took) return fail(res, 409, isClass(listed) ? "That class is full, or the time clashes with another booking." : staffId ? "That person is busy then." : "That time clashes with another booking.", "taken");
+        await waitlist().doc(wid).delete();
+        const booked = await syncCalendar(id, { ...record, start: new Date(start).toISOString(), end: new Date(start + listed.minutes * MINUTE).toISOString() });
+        if (record.customer.email && req.body?.sendEmail !== false) await tellCustomer(id, booked, "booked", { key, byShop: true });
+        return res.status(200).json({ ok: true, id });
       }
       if (op === "removeWaiting") {
         const wid = String(req.body?.id || "");
@@ -3534,6 +3793,49 @@ function bookingActions({
         await bookings().doc(id).set(record);
         return res.status(200).json({ ok: true, id, url: manageUrl(id, payKey), dueMinor: record.priceMinor, taxMinor: tax?.taxMinor || 0 });
       }
+      if (op === "clientSummary") {
+        const email = text(req.body?.email, 320).toLowerCase();
+        if (!EMAIL.test(email)) return fail(res, 400, "Enter a valid email address.");
+        const nowMs = now().getTime();
+        const [ruleSnap, bookingsSnap, loyalSnap] = await Promise.all([
+          clientRules().doc(clientRuleKey(email)).get(),
+          bookings().where("customer.email", "==", email).limit(200).get(),
+          loyaltyDoc(email).get().catch(() => null),
+        ]);
+        let visits = 0, noShows = 0, upcoming = 0, spentMinor = 0, hasSavedCard = false;
+        for (const d of bookingsSnap.docs) {
+          const row = d.data();
+          if (row.status !== "confirmed") continue;
+          spentMinor += moneyKept(row);
+          if (row.card?.last4) hasSavedCard = true;
+          if (row.noShow) noShows++;
+          else if (Date.parse(row.start) > nowMs) upcoming++;
+          else visits++;
+        }
+        const loyaltyPoints = loyalSnap?.exists ? Math.max(0, Number(loyalSnap.data()?.points || 0)) : 0;
+        const rule = cleanClientRule(ruleSnap.exists ? ruleSnap.data() : null, email);
+        return res.status(200).json({ ok: true, email, visits, noShows, upcoming, spentMinor, loyaltyPoints, hasSavedCard, rule });
+      }
+      if (op === "saveClientRule") {
+        const email = text(req.body?.email, 320).toLowerCase();
+        if (!EMAIL.test(email)) return fail(res, 400, "Enter a valid email address.");
+        const ref = clientRules().doc(clientRuleKey(email));
+        const existingSnap = await ref.get();
+        const existing = existingSnap.exists ? existingSnap.data() : {};
+        const rule = cleanClientRule({
+          ...existing,
+          ...(req.body?.requireCard !== undefined ? { requireCard: req.body.requireCard === true } : {}),
+          ...(req.body?.blockOnline !== undefined ? { blockOnline: req.body.blockOnline === true } : {}),
+          ...(req.body?.note !== undefined ? { note: req.body.note } : {}),
+          updatedAt: now().toISOString(),
+        }, email);
+        await ref.set(rule);
+        return res.status(200).json({ ok: true, rule });
+      }
+      if (op === "clientRulesList") {
+        const snap = await clientRules().limit(200).get();
+        return res.status(200).json({ ok: true, rules: snap.docs.map((d) => d.data()) });
+      }
       if (op === "checkIn") return checkIn(req, res, by);
       const id = String(req.body?.id || "");
       if (!ID.test(id)) return fail(res, 400, "Unknown booking.");
@@ -3643,6 +3945,80 @@ function bookingActions({
         const movedTo = await syncCalendar(id, { ...b, ...moved });
         if (req.body?.notify !== false) await tellCustomer(id, movedTo, "moved", { byShop: true });
         return res.status(200).json({ ok: true });
+      }
+      if (op === "edit") {
+        if (b.status !== "confirmed") return fail(res, 409, "Only a confirmed booking can be edited.");
+        if (b.course) return fail(res, 409, "A course is one sign-up for all of its dates, so it can't be edited.", "course");
+        if (b.parts?.length) return fail(res, 409, "A visit with several services can't be edited here. Cancel and book it again.", "visit");
+        const services = await readServices();
+        const nextServiceId = req.body?.serviceId !== undefined ? String(req.body.serviceId || "") : b.serviceId;
+        const changingService = nextServiceId !== b.serviceId;
+        const foundService = services.find((s) => s.id === nextServiceId);
+        if (changingService && (!foundService || !foundService.active)) return fail(res, 404, "Choose an active service.");
+        if (changingService && isClass(foundService)) return fail(res, 409, "You can't switch a booking into a group class.", "class");
+        const baseService = foundService || {
+          id: b.serviceId, name: b.serviceName, minutes: b.minutes, gapAfter: b.gapAfter || 0, gapBefore: b.gapBefore || 0,
+          roomId: b.roomId || "", places: 1, priceMinor: b.priceMinor, extras: [], lengths: [], location: b.location || "",
+        };
+        const staffId = req.body?.staffId !== undefined ? String(req.body.staffId || "") : (b.staffId || "");
+        if (staffId && !keptPerson(settings, baseService.id, staffId)) return fail(res, 400, "That person doesn't do this service.", "staff");
+        let nextExtras = b.extras || [];
+        let derivedMinutes = b.minutes;
+        if (changingService || req.body?.extras !== undefined || req.body?.length !== undefined) {
+          const asked = askedFor(baseService, settings, {
+            extras: req.body?.extras !== undefined ? req.body.extras : (b.extras || []).map((x) => x.id),
+            length: req.body?.length !== undefined ? req.body.length : b.lengthId,
+            staffId,
+          });
+          if (asked.problem) return fail(res, 400, asked.problem, asked.code);
+          nextExtras = asked.extras;
+          derivedMinutes = asked.service.minutes;
+        }
+        const minutes = req.body?.minutes !== undefined ? Number(req.body.minutes) : derivedMinutes;
+        if (!Number.isInteger(minutes) || minutes < 5 || minutes > 720) return fail(res, 400, "Pick a length between 5 minutes and 12 hours.", "minutes");
+        const takenByCard = cardTaken(b);
+        const priceMinor = req.body?.priceMinor !== undefined ? Number(req.body.priceMinor) : b.priceMinor;
+        if (!Number.isInteger(priceMinor) || priceMinor < 0) return fail(res, 400, "Enter a valid price.", "price");
+        if (priceMinor < takenByCard) return fail(res, 400, "The price can't be less than what's already paid by card.", "price");
+        const customerName = req.body?.customerName !== undefined ? text(req.body.customerName, 120) : (b.customer?.name || "");
+        if (!customerName) return fail(res, 400, "Add the client's name.");
+        const customerPhone = req.body?.customerPhone !== undefined ? text(req.body.customerPhone, 40) : (b.customer?.phone || "");
+        const note = req.body?.note !== undefined ? (typeof req.body.note === "string" ? req.body.note.trim().slice(0, 500) : "") : (b.note || "");
+
+        const scheduleChanged = minutes !== b.minutes || staffId !== (b.staffId || "") || baseService.id !== b.serviceId || (baseService.roomId || "") !== (b.roomId || "");
+        let movedPatch = {};
+        if (scheduleChanged) {
+          const own = ownerBookingSettings(settings);
+          const moved = await moveTime(
+            id,
+            { ...b, serviceId: baseService.id, gapBefore: baseService.gapBefore || 0, gapAfter: baseService.gapAfter || 0 },
+            { id: baseService.id, places: baseService.places || 1, minutes, gapAfter: baseService.gapAfter || 0, gapBefore: baseService.gapBefore || 0, roomId: baseService.roomId || "" },
+            own,
+            Date.parse(b.start),
+            { by, staffId, minutes, check: req.body?.allowOver !== true },
+          );
+          if (!moved) return fail(res, 409, staffId ? "That person is busy then." : "That time clashes with another booking.", "clash");
+          movedPatch = moved;
+        }
+        const at = now().toISOString();
+        const nextCustomer = { ...b.customer, name: customerName, ...(customerPhone ? { phone: customerPhone } : { phone: "" }) };
+        const patch = {
+          ...movedPatch,
+          serviceId: baseService.id,
+          serviceName: baseService.name,
+          minutes,
+          priceMinor,
+          payment: priceMinor === 0 && takenByCard === 0 ? "free" : b.payment === "free" && priceMinor > 0 ? "atShop" : b.payment,
+          extras: nextExtras,
+          note,
+          customer: nextCustomer,
+          updatedAt: at,
+          history: [...(movedPatch.history || b.history || []), { at, what: "edited", by }].slice(-20),
+        };
+        await bookings().doc(id).set(patch, { merge: true });
+        const updated = await syncCalendar(id, { ...b, ...patch });
+        if (req.body?.notify === true && updated.customer?.email) await tellCustomer(id, updated, "moved", { byShop: true });
+        return res.status(200).json({ ok: true, booking: { id, ...updated } });
       }
       if (op === "chargeFee") {
         // The missed-booking fee, on the card the customer saved when booking: once, at most the fee they agreed to.
@@ -3758,6 +4134,158 @@ function bookingActions({
         }
         await bookings().doc(id).set(changes, { merge: true });
         return res.status(200).json({ ok: true });
+      }
+      if (op === "deskCheckout") {
+        if (b.status !== "confirmed") return fail(res, 409, "Only a confirmed booking can be checked out.");
+        if (b.readerOpen) return fail(res, 409, "A payment is on the card reader. Cancel it there first.", "reader_busy");
+        b = await settleRest(id, b);
+
+        const rawExtras = Array.isArray(req.body?.addedExtras) ? req.body.addedExtras.map((x) => String(x || "")) : [];
+        const rawRetail = Array.isArray(req.body?.retailItems) ? req.body.retailItems : [];
+        if (rawRetail.length > 20) return fail(res, 400, "Too many retail items in one checkout.");
+        const retailReq = [];
+        for (const row of rawRetail) {
+          const bookId = String(row?.bookId || "").trim();
+          const qty = Number(row?.quantity);
+          if (!bookId || !Number.isInteger(qty) || qty < 1 || qty > 50) return fail(res, 400, "Enter valid retail quantities (1 to 50).");
+          const existing = retailReq.find((r) => r.bookId === bookId);
+          if (existing) existing.quantity += qty;
+          else retailReq.push({ bookId, quantity: qty });
+        }
+
+        const service = (await readServices()).find((s) => s.id === b.serviceId);
+        const existingExtraIds = new Set((b.extras || []).map((x) => x.id));
+        const addedExtras = [];
+        for (const eid of rawExtras) {
+          if (existingExtraIds.has(eid)) continue;
+          const found = (service?.extras || []).find((x) => x.id === eid);
+          if (!found) return fail(res, 400, "Unknown add-on.", "extras");
+          addedExtras.push(found);
+          existingExtraIds.add(eid);
+        }
+
+        const discountMinor = req.body?.discountMinor === undefined ? 0 : Number(req.body.discountMinor);
+        const tipMinor = req.body?.tipMinor === undefined ? 0 : Number(req.body.tipMinor);
+        if (!Number.isInteger(discountMinor) || discountMinor < 0) return fail(res, 400, "Enter a valid discount.");
+        if (!Number.isInteger(tipMinor) || tipMinor < 0) return fail(res, 400, "Enter a valid tip.");
+        const rawTenders = Array.isArray(req.body?.tenders) ? req.body.tenders : [];
+        const tenders = rawTenders.map((t) => ({ method: String(t?.method || ""), amountMinor: Number(t?.amountMinor) }));
+
+        const at = now().toISOString();
+        const retailOrderId = retailReq.length ? `desk_${id}_${now().getTime().toString(36)}` : "";
+        let outcome;
+        try {
+          outcome = await db.runTransaction(async (tx) => {
+            const bookingRef = bookings().doc(id);
+            const bookingSnap = await tx.get(bookingRef);
+            if (!bookingSnap.exists) throw Object.assign(new Error("This booking is gone."), { deskCode: "missing", status: 404 });
+            const fresh = bookingSnap.data();
+            const bookRefs = retailReq.map((r) => db.collection("books").doc(r.bookId));
+            const bookSnaps = await Promise.all(bookRefs.map((ref) => tx.get(ref)));
+
+            const resolvedRetail = [];
+            for (let i = 0; i < retailReq.length; i++) {
+              const reqItem = retailReq[i];
+              const snap = bookSnaps[i];
+              if (!snap.exists) throw Object.assign(new Error("One of those retail items is no longer in the shop."), { deskCode: "missing", status: 404 });
+              const book = snap.data() || {};
+              const title = String(book.title || "Item");
+              if (typeof book.stock === "number" && book.stock < reqItem.quantity) {
+                throw Object.assign(new Error(`Not enough stock for ${title}.`), { deskCode: "stock", status: 409 });
+              }
+              const priceMinor = Math.max(0, Math.round(Number(book.price || 0) * 100));
+              resolvedRetail.push({
+                id: reqItem.bookId,
+                title,
+                priceMinor,
+                quantity: reqItem.quantity,
+                taxable: book.taxable !== false,
+                currentStock: typeof book.stock === "number" ? book.stock : null,
+                ref: bookRefs[i],
+              });
+            }
+
+            const calc = calculateDeskCheckout({
+              serviceDueMinor: balanceDue(fresh),
+              addedExtras,
+              retailItems: resolvedRetail,
+              discountMinor,
+              tipMinor,
+              tenders,
+            });
+            const checkTenders = validateSplitTenders(calc.grandTotalMinor, tenders);
+            if (!checkTenders.ok) throw Object.assign(new Error(checkTenders.problem), { deskCode: "tenders", status: 400 });
+
+            for (const item of resolvedRetail) {
+              if (item.currentStock !== null) {
+                tx.set(item.ref, { stock: item.currentStock - item.quantity, updatedAt: at }, { merge: true });
+              }
+            }
+
+            const mergedExtras = [...(fresh.extras || []), ...addedExtras];
+            const addedMinutes = addedExtras.reduce((sum, x) => sum + (x.minutes || 0), 0);
+            const nextMinutes = (fresh.minutes || 0) + addedMinutes;
+            const nextEnd = addedMinutes > 0 && fresh.start ? new Date(Date.parse(fresh.start) + nextMinutes * MINUTE).toISOString() : fresh.end;
+
+            const bookingPatch = {
+              paid: true,
+              minutes: nextMinutes,
+              end: nextEnd,
+              priceMinor: (fresh.priceMinor || 0) + calc.addedExtrasMinor,
+              extras: mergedExtras,
+              ...(calc.tipMinor > 0 ? { tip: { amountMinor: (fresh.tip?.amountMinor || 0) + calc.tipMinor, at } } : {}),
+              deskCheckout: {
+                at,
+                by,
+                serviceDueMinor: calc.serviceDueMinor,
+                addedExtrasMinor: calc.addedExtrasMinor,
+                retailSubtotalMinor: calc.retailSubtotalMinor,
+                discountMinor: calc.discountMinor,
+                tipMinor: calc.tipMinor,
+                grandTotalMinor: calc.grandTotalMinor,
+                tenders,
+                retailOrderId: retailOrderId || null,
+              },
+              updatedAt: at,
+              history: [...(fresh.history || []), { at, what: retailOrderId ? "checked out at desk (with retail)" : "checked out at desk", by }].slice(-20),
+            };
+            tx.set(bookingRef, bookingPatch, { merge: true });
+
+            if (retailOrderId) {
+              tx.set(db.collection("orders").doc(retailOrderId), {
+                id: retailOrderId,
+                source: "desk",
+                bookingId: id,
+                status: "completed",
+                paymentStatus: "paid",
+                paidAt: at,
+                createdAt: at,
+                updatedAt: at,
+                currency: fresh.currency || currency(),
+                customer: {
+                  name: fresh.customer?.name || "",
+                  email: fresh.customer?.email || "",
+                  phone: fresh.customer?.phone || "",
+                },
+                items: resolvedRetail.map((item) => ({
+                  id: item.id,
+                  bookId: item.id,
+                  title: item.title,
+                  quantity: item.quantity,
+                  price: item.priceMinor / 100,
+                })),
+                subtotal: calc.retailSubtotalMinor / 100,
+                total: calc.retailSubtotalMinor / 100,
+                note: "Sold during appointment checkout",
+              });
+            }
+            return { calc };
+          });
+        } catch (err) {
+          if (err?.deskCode) return fail(res, err.status || 400, err.message, err.deskCode);
+          throw err;
+        }
+        return res.status(200).json({ ok: true, bookingId: id, retailOrderId: retailOrderId || null, summary: outcome.calc });
       }
       return fail(res, 400, "Unknown bookings action.");
     } catch (err) {

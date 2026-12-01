@@ -4818,3 +4818,300 @@ describe("shifts and time off (plan 4, 4.3)", () => {
     }
   });
 });
+
+describe("calendar power upgrades (plan 5, phase 1)", () => {
+  test("edit updates booking details, price, duration, and rejects clashes unless allowOver is true", async () => {
+    const t = setup();
+    await t.seed();
+    const b1 = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+    const b2 = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-20", "11:30"), name: "Bea", email: "bea@example.com", sendEmail: false });
+    expect(b1.statusCode).toBe(200);
+    expect(b2.statusCode).toBe(200);
+
+    // Edit note, phone, and price
+    const ed = await t.adm({ op: "edit", id: b1.body.id, customerName: "Ada Lovelace", customerPhone: "416-555-0199", note: "Prefers quiet room", priceMinor: 4500 });
+    expect(ed.statusCode).toBe(200);
+    expect(ed.body.booking).toMatchObject({ priceMinor: 4500, note: "Prefers quiet room", customer: { name: "Ada Lovelace", phone: "416-555-0199" } });
+
+    // Extending duration into b2's slot fails with clash unless allowOver is true
+    const clash = await t.adm({ op: "edit", id: b1.body.id, minutes: 100 });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.body.code).toBe("clash");
+
+    const forced = await t.adm({ op: "edit", id: b1.body.id, minutes: 100, allowOver: true });
+    expect(forced.statusCode).toBe(200);
+    expect(forced.body.booking.minutes).toBe(100);
+
+    // Price cannot be lowered below cardTaken
+    await t.db.collection("bookings").doc(b2.body.id).set({ payment: "card", paid: true, priceMinor: 5000 }, { merge: true });
+    const lowPrice = await t.adm({ op: "edit", id: b2.body.id, priceMinor: 3000 });
+    expect(lowPrice.statusCode).toBe(400);
+    expect(lowPrice.body.code).toBe("price");
+  });
+
+  test("waitlistAdd adds a client manually and waitlistBook converts them into a confirmed booking", async () => {
+    const t = setup();
+    await t.seed();
+    const added = await t.adm({ op: "waitlistAdd", serviceId: "visit", day: "2026-11-20", name: "Cora Walkin", email: "", phone: "416-555-0144", note: "Afternoon preferred" });
+    expect(added.statusCode).toBe(200);
+    expect(added.body.entry).toMatchObject({ name: "Cora Walkin", phone: "416-555-0144", note: "Afternoon preferred", source: "admin" });
+
+    const list = await t.adm({ op: "waitlist", from: "2026-11-20", to: "2026-11-20" });
+    expect(list.body.waiting).toHaveLength(1);
+    expect(list.body.waiting[0]).toMatchObject({ id: added.body.id, name: "Cora Walkin", phone: "416-555-0144" });
+
+    const booked = await t.adm({ op: "waitlistBook", id: added.body.id, start: at("2026-11-20", "14:00") });
+    expect(booked.statusCode).toBe(200);
+    expect(booked.body.id).toBeTruthy();
+
+    const afterList = await t.adm({ op: "waitlist", from: "2026-11-20", to: "2026-11-20" });
+    expect(afterList.body.waiting).toHaveLength(0);
+    const created = t.db.store.get(`bookings/${booked.body.id}`);
+    expect(created).toMatchObject({ status: "confirmed", customer: { name: "Cora Walkin", phone: "416-555-0144" }, note: "Afternoon preferred" });
+  });
+});
+
+describe("unified appointment + retail checkout (plan 5, phase 2)", () => {
+  test("deskCheckout settles service + retail items, decrements stock, and creates a linked retail-only order", async () => {
+    const t = setup();
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 25, stock: 4, active: true });
+    const b = await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+    expect(b.statusCode).toBe(200);
+
+    // Total: 60.00 service + 2 * 25.00 retail + 10.00 tip = 120.00 (12000 minor)
+    const res = await t.adm({
+      op: "deskCheckout",
+      id: b.body.id,
+      retailItems: [{ bookId: "oil-1", quantity: 2 }],
+      tipMinor: 1000,
+      tenders: [
+        { method: "cash", amountMinor: 5000 },
+        { method: "card", amountMinor: 7000 },
+      ],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.summary).toMatchObject({ serviceDueMinor: 6000, retailSubtotalMinor: 5000, tipMinor: 1000, grandTotalMinor: 12000, balanced: true });
+    expect(res.body.retailOrderId).toBeTruthy();
+
+    const updatedBooking = t.db.store.get(`bookings/${b.body.id}`);
+    expect(updatedBooking.paid).toBe(true);
+    expect(updatedBooking.tip.amountMinor).toBe(1000);
+    expect(updatedBooking.deskCheckout.retailOrderId).toBe(res.body.retailOrderId);
+
+    const updatedBook = t.db.store.get("books/oil-1");
+    expect(updatedBook.stock).toBe(2);
+
+    const retailOrder = t.db.store.get(`orders/${res.body.retailOrderId}`);
+    expect(retailOrder).toMatchObject({ source: "desk", bookingId: b.body.id, paymentStatus: "paid", total: 50 });
+  });
+
+  test("deskCheckout rejects insufficient retail stock and unbalanced split tenders without settling", async () => {
+    const t = setup();
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 5000, payment: "atShop", active: true, order: 1 } });
+    await t.db.collection("books").doc("oil-1").set({ title: "Hair Oil", price: 20, stock: 1, active: true });
+    const b = await t.adm({ op: "create", serviceId: cut.body.service.id, start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+
+    const outOfStock = await t.adm({
+      op: "deskCheckout",
+      id: b.body.id,
+      retailItems: [{ bookId: "oil-1", quantity: 2 }],
+      tenders: [{ method: "cash", amountMinor: 9000 }],
+    });
+    expect(outOfStock.statusCode).toBe(409);
+    expect(outOfStock.body.code).toBe("stock");
+    expect(t.db.store.get(`bookings/${b.body.id}`).paid).toBe(false);
+
+    const badTenders = await t.adm({
+      op: "deskCheckout",
+      id: b.body.id,
+      tenders: [{ method: "cash", amountMinor: 3000 }],
+    });
+    expect(badTenders.statusCode).toBe(400);
+    expect(badTenders.body.code).toBe("tenders");
+  });
+});
+
+describe("client booking controls & inline CRM (plan 5, phase 3)", () => {
+  test("saveClientRule + clientSummary track visits, no-shows, spend, and blockOnline blocks public bookingStart", async () => {
+    const t = setup();
+    await t.seed();
+    const b1 = await t.adm({ op: "create", serviceId: "review", start: at("2026-11-18", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+    expect(b1.statusCode).toBe(200);
+    await t.adm({ op: "paidAtShop", id: b1.body.id, value: true });
+    const b2 = await t.adm({ op: "create", serviceId: "review", start: at("2026-11-19", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+    expect(b2.statusCode).toBe(200);
+    await t.adm({ op: "noShow", id: b2.body.id, value: true });
+    t.clock.now = new Date("2026-11-25T12:00:00Z");
+
+    const saved = await t.adm({ op: "saveClientRule", email: "Ada@Example.com", requireCard: true, blockOnline: true });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.body.rule).toMatchObject({ email: "ada@example.com", requireCard: true, blockOnline: true });
+
+    const summary = await t.adm({ op: "clientSummary", email: "ada@example.com" });
+    expect(summary.statusCode).toBe(200);
+    expect(summary.body).toMatchObject({ visits: 1, noShows: 1, rule: { requireCard: true, blockOnline: true } });
+    expect(summary.body.spentMinor).toBeGreaterThan(0);
+
+    const list = await t.adm({ op: "clientRulesList" });
+    expect(list.statusCode).toBe(200);
+    expect(list.body.rules).toHaveLength(1);
+
+    // Public booking is blocked, while admin create still works
+    const pubBlocked = await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-26", "10:00"), name: "Ada", email: "ada@example.com" });
+    expect(pubBlocked.statusCode).toBe(403);
+    expect(pubBlocked.body.code).toBe("blocked");
+
+    const admStill = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-26", "10:00"), name: "Ada", email: "ada@example.com", sendEmail: false });
+    expect(admStill.statusCode).toBe(200);
+  });
+
+  test("requireCard forces card-on-file hold on atShop services", async () => {
+    const t = setup();
+    await t.seed();
+    const cut = await t.adm({ op: "saveService", service: { name: "Haircut", minutes: 60, gapAfter: 0, priceMinor: 6000, payment: "atShop", holdCard: false, active: true, order: 1 } });
+    await t.adm({ op: "saveClientRule", email: "ada@example.com", requireCard: true, blockOnline: false });
+
+    const res = await t.pub({ action: "bookingStart", serviceId: cut.body.service.id, start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com" });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.status).toBe("held");
+    expect(res.body.url).toBeTruthy();
+    const saved = t.db.store.get(`bookings/${res.body.id}`);
+    expect(saved.cardHold).toBe(true);
+    expect(saved.lateFeeMinor).toBe(2500);
+  });
+});
+
+describe("storefront booking polish (plan 5, phase 4)", () => {
+  test("bookingNextAvailable skips closed/full days and finds the next open slot", async () => {
+    const t = setup();
+    await t.seed();
+    // Close 2026-11-17 and 2026-11-18 via daysOff; next open day is 2026-11-19
+    await t.db.collection("bookingSettings").doc("main").set({ daysOff: ["2026-11-17", "2026-11-18"] }, { merge: true });
+    const res = await t.pub({ action: "bookingNextAvailable", serviceId: "visit", from: "2026-11-17" });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ found: true, day: "2026-11-19" });
+    expect(res.body.start).toContain("2026-11-19");
+  });
+
+  test("group booking creates linked bookings for guests=2 back-to-back or simultaneously", async () => {
+    const t = setup();
+    await t.seed();
+    const svc = await t.adm({ op: "saveService", service: { name: "Massage", minutes: 60, gapAfter: 0, priceMinor: 8000, payment: "atShop", allowGroup: true, maxGroup: 4, active: true, order: 1 } });
+
+    const res = await t.pub({
+      action: "bookingStart",
+      serviceId: svc.body.service.id,
+      start: at("2026-11-19", "10:00"),
+      guests: 2,
+      name: "Ada",
+      email: "ada@example.com",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ status: "confirmed", groupSize: 2 });
+
+    const all = [...t.db.store.entries()].filter(([k]) => k.startsWith("bookings/")).map(([, v]) => v);
+    expect(all).toHaveLength(2);
+    expect(all[0].group.id).toBe(all[1].group.id);
+    expect(all.map((b) => b.group.index).sort()).toEqual([1, 2]);
+  });
+});
+
+describe("membership perks in bookings (plan 5, phase 5)", () => {
+  test("bookingMemberBenefit returns active member perks, redeems included visit at $0, returns credit on cancel, and applies bookingPercent", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("membershipPlans").doc("plan1").set({
+      name: "Studio Member",
+      interval: "month",
+      priceMinor: 9900,
+      bookingPercent: 20,
+      includedVisits: 1,
+    });
+    await t.db.collection("memberships").doc("mem1").set({
+      email: "ada@example.com",
+      planId: "plan1",
+      state: "active",
+    });
+
+    const authReq = async (body) => {
+      const r = { statusCode: 200, body: null, set() { return this; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+      await t.desk.handlePublic({ body, who: { email: "ada@example.com" } }, r);
+      return r;
+    };
+
+    const benefit = await authReq({ action: "bookingMemberBenefit", serviceId: "review" });
+    expect(benefit.statusCode).toBe(200);
+    expect(benefit.body.member).toMatchObject({ planName: "Studio Member", includedLeft: 1, discountPercent: 20 });
+
+    const anon = await t.pub({ action: "bookingMemberBenefit", serviceId: "review" });
+    expect(anon.body.member).toBeNull();
+
+    // Redeem included visit at $0
+    const freeVisit = await authReq({
+      action: "bookingStart",
+      serviceId: "review",
+      start: at("2026-11-19", "10:00"),
+      name: "Ada",
+      email: "ada@example.com",
+      useMemberPerk: true,
+      redeemIncluded: true,
+    });
+    expect(freeVisit.statusCode).toBe(200);
+    expect(freeVisit.body.status).toBe("confirmed");
+    expect(t.db.store.get(`bookings/${freeVisit.body.id}`).priceMinor).toBe(0);
+    expect(t.db.store.get("membershipUsage/mem1_2026-11").used).toBe(1);
+
+    // Second booking in same month falls back to 20% discount (review is 4000 -> 3200)
+    const discounted = await authReq({
+      action: "bookingStart",
+      serviceId: "review",
+      start: at("2026-11-19", "12:00"),
+      name: "Ada",
+      email: "ada@example.com",
+      useMemberPerk: true,
+      redeemIncluded: true,
+    });
+    expect(discounted.statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${discounted.body.id}`).priceMinor).toBe(3200);
+
+    // Cancelling the included visit returns the monthly credit
+    const cancel = await t.pub({ action: "bookingCancel", id: freeVisit.body.id, key: freeVisit.body.key });
+    expect(cancel.statusCode).toBe(200);
+    expect(t.db.store.get("membershipUsage/mem1_2026-11").used).toBe(0);
+  });
+});
+
+describe("multiple locations (plan 5, phase 6)", () => {
+  test("bookingInfo lists 2+ active locations, and bookingTimes/bookingStart scope to the chosen location", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("bookingSettings").doc("main").set({
+      ...DEFAULT_BOOKING_SETTINGS,
+      live: true,
+      minNoticeHours: 0,
+      locations: [
+        { id: "dt", name: "Downtown", address: "10 King St", active: true, daysOff: ["2026-11-19"] },
+        { id: "up", name: "Uptown", address: "200 Queen St", active: true },
+      ],
+    });
+    const svc = await t.adm({ op: "saveService", service: { name: "Cut", minutes: 60, gapAfter: 0, priceMinor: 0, payment: "free", locationIds: ["up"], active: true, order: 1 } });
+
+    const info = await t.pub({ action: "bookingInfo" });
+    expect(info.body.locations.map((l) => l.id)).toEqual(["dt", "up"]);
+
+    // Service restricted to Uptown rejects Downtown
+    const wrongLoc = await t.pub({ action: "bookingTimes", serviceId: svc.body.service.id, locationId: "dt", from: "2026-11-19", days: 1 });
+    expect(wrongLoc.statusCode).toBe(400);
+
+    // Downtown has 2026-11-19 as daysOff, Uptown is open
+    const dtVisit = await t.pub({ action: "bookingTimes", serviceId: "visit", locationId: "dt", from: "2026-11-19", days: 1 });
+    expect(dtVisit.body.days["2026-11-19"]).toEqual([]);
+
+    const upCut = await t.pub({ action: "bookingStart", serviceId: svc.body.service.id, locationId: "up", start: at("2026-11-19", "10:00"), name: "Ada", email: "ada@example.com" });
+    expect(upCut.statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${upCut.body.id}`)).toMatchObject({ locationId: "up", locationName: "Uptown", location: "200 Queen St" });
+  });
+});

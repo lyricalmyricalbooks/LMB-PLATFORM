@@ -50,7 +50,13 @@ export type MembershipPlan = {
   box?: PlanBox;
   /** Can be given as a gift for a set number of months, paid once (M5). Never on a box plan. */
   gifts?: boolean;
+  /** Booking perks (plan 5, phase 5): whole percent off service appointments (0..100) and monthly included visits (0..31). */
+  bookingPercent?: number;
+  includedVisits?: number;
+  includedServiceIds?: string[];
 };
+
+export const MAX_INCLUDED_VISITS = 31;
 
 export const PLAN_MESSAGES = Object.freeze({
   name: "Give the plan a name.",
@@ -103,10 +109,30 @@ export function cleanPlan(raw: unknown): { plan: MembershipPlan } | { problem: s
   if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > MAX_TRIAL_DAYS) return { problem: PLAN_MESSAGES.trial, field: "trial" };
   const memberPercent = p.memberPercent === undefined || p.memberPercent === "" || p.memberPercent === null ? 0 : Number(p.memberPercent);
   if (!Number.isInteger(memberPercent) || memberPercent < 0 || memberPercent > MAX_MEMBER_PERCENT) return { problem: PLAN_MESSAGES.percent, field: "percent" };
+  const bookingPercent = p.bookingPercent === undefined || p.bookingPercent === "" || p.bookingPercent === null ? 0 : Number(p.bookingPercent);
+  if (!Number.isInteger(bookingPercent) || bookingPercent < 0 || bookingPercent > MAX_MEMBER_PERCENT) return { problem: PLAN_MESSAGES.percent, field: "percent" };
+  const includedVisits = p.includedVisits === undefined || p.includedVisits === "" || p.includedVisits === null ? 0 : Number(p.includedVisits);
+  if (!Number.isInteger(includedVisits) || includedVisits < 0 || includedVisits > MAX_INCLUDED_VISITS) return { problem: `Included visits can be 0 to ${MAX_INCLUDED_VISITS} per month.`, field: "percent" };
+  const includedServiceIds = [...new Set((Array.isArray(p.includedServiceIds) ? p.includedServiceIds : []).map((x) => text(x, 60)).filter(Boolean))].slice(0, 30);
   const perks = (Array.isArray(p.perks) ? p.perks : []).map((x) => text(x, MAX_PERK)).filter(Boolean).slice(0, MAX_PERKS);
   const boxed = cleanBox(p.box);
   if ("problem" in boxed) return { problem: boxed.problem, field: "box" };
-  return { plan: { name, description: String(p.description ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PLAN_DESCRIPTION), perks, interval, priceMinor, trialDays, hidden: p.hidden === true, memberPercent, ...(boxed.box ? { box: boxed.box } : p.gifts === true ? { gifts: true } : {}) } };
+  return {
+    plan: {
+      name,
+      description: String(p.description ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PLAN_DESCRIPTION),
+      perks,
+      interval,
+      priceMinor,
+      trialDays,
+      hidden: p.hidden === true,
+      memberPercent,
+      ...(bookingPercent > 0 ? { bookingPercent } : {}),
+      ...(includedVisits > 0 ? { includedVisits } : {}),
+      ...(includedServiceIds.length ? { includedServiceIds } : {}),
+      ...(boxed.box ? { box: boxed.box } : p.gifts === true ? { gifts: true } : {}),
+    },
+  };
 }
 
 // ── Gift memberships (M5) ─────────────────────────────────────────────────────────────────────────────────────────
@@ -329,3 +355,21 @@ export function cleanPost(raw: unknown): { post: MemberPostInput } | { problem: 
 
 /** Whether a member of `planId` sees a post for `planIds` (empty: every plan). Pure. */
 export const postFor = (planIds: readonly string[] | undefined, planId: string) => !planIds?.length || planIds.includes(planId);
+
+/** Computes a member's booking benefit for a specific service and current monthly usage. Pure. */
+export function memberBookingBenefit(
+  plan: Pick<MembershipPlan, "name" | "bookingPercent" | "includedVisits" | "includedServiceIds">,
+  serviceId: string,
+  usedThisMonth: number,
+): { planName: string; includedLeft: number; discountPercent: number; eligibleForIncluded: boolean } {
+  const visits = plan.includedVisits || 0;
+  const eligibleForIncluded = visits > 0 && (!plan.includedServiceIds?.length || plan.includedServiceIds.includes(serviceId));
+  const includedLeft = eligibleForIncluded ? Math.max(0, visits - Math.max(0, usedThisMonth)) : 0;
+  const discountPercent = Math.max(0, plan.bookingPercent || 0);
+  return {
+    planName: plan.name,
+    includedLeft,
+    discountPercent,
+    eligibleForIncluded,
+  };
+}

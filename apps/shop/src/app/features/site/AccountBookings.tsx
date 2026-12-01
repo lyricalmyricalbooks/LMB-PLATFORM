@@ -13,6 +13,7 @@ import { functionFetch } from "../../lib/functionsBase";
 import { isBookingPreview, previewAnswer } from "./bookTimePreview";
 import { whenText } from "./bookTimeRules";
 import { useBookingsLive } from "./bookingsLive";
+import { bookingIcs } from "../../../shared/bookingTimes";
 
 export type MyBooking = {
   id: string; serviceId: string; serviceName: string; start: string; end: string; location?: string; staffName?: string;
@@ -96,6 +97,17 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
           {(b.staffName || where) && <p className="fm-acb-meta">{[b.staffName ? c("accountBookingsWith", { name: b.staffName }) : "", where].filter(Boolean).join(" · ")}</p>}
         </div>
         <div className="fm-acb-actions">
+          {!past && b.status === "confirmed" && (
+            <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => {
+              const ics = bookingIcs({ id: b.id, title: b.serviceName, start: Date.parse(b.start), end: Date.parse(b.end), location: b.location });
+              const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "visit.ics";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}>Add to calendar</button>
+          )}
           {!past && (
             <button type="button" className="fm-track-btn" disabled={!!opening} aria-busy={opening === b.id} onClick={() => open(b)}>
               {opening === b.id ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}{c("accountBookingsOpen")}

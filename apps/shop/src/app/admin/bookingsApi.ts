@@ -55,6 +55,10 @@ export type Booking = {
   parts?: VisitPart[] | null; leadPriceMinor?: number;
   /** On the calendar only: one service of a visit drawn as its own card (`partIndex` 0 is the first), and the whole visit. */
   partIndex?: number; whole?: Booking;
+  /** Unified desk checkout summary (plan 5, phase 2). */
+  deskCheckout?: { at: string; grandTotalMinor: number; retailOrderId?: string | null; tenders: { method: string; amountMinor: number }[] } | null;
+  /** Multiple locations (plan 5, phase 6). */
+  locationId?: string; locationName?: string;
 };
 
 /**
@@ -137,7 +141,18 @@ async function rangeFromShop(fromIso: string, toIso: string): Promise<Booking[]>
 }
 export const readBookingsBetween = (fromIso: string, toIso: string) => bookingsData.range(fromIso, toIso);
 
-export type AdminOp = "hint" | "saveService" | "deleteService" | "saveSettings" | "setLive" | "addBlock" | "removeBlock" | "times" | "create" | "cancel" | "accept" | "decline" | "move" | "noShow" | "paidAtShop" | "chargeFee" | "payLink" | "calendarFeed" | "waitlist" | "removeWaiting" | "packs" | "packClose" | "walkIn" | "readers" | "readerAdd" | "readerRemove" | "readerCharge" | "readerCheck" | "readerCancel" | "readerTest" | "checkIn" | "textStatus" | "runCheck" | "clientForm" | "points" | "pointsAdjust" | "promoAudience" | "promoSend" | "promoHistory" | "teamCalendar" | "otherCalendars" | "bookingHooks" | "importServices" | "shifts" | "saveShift" | "removeShift" | "rota" | "saveRota" | "removeRota" | "copyRota" | "timeOff" | "answerTimeOff";
+export type AdminOp = "hint" | "saveService" | "deleteService" | "saveSettings" | "setLive" | "addBlock" | "removeBlock" | "times" | "create" | "edit" | "cancel" | "accept" | "decline" | "move" | "noShow" | "paidAtShop" | "deskCheckout" | "chargeFee" | "payLink" | "calendarFeed" | "waitlist" | "waitlistAdd" | "waitlistBook" | "removeWaiting" | "packs" | "packClose" | "walkIn" | "readers" | "readerAdd" | "readerRemove" | "readerCharge" | "readerCheck" | "readerCancel" | "readerTest" | "checkIn" | "textStatus" | "runCheck" | "clientForm" | "points" | "pointsAdjust" | "promoAudience" | "promoSend" | "promoHistory" | "teamCalendar" | "otherCalendars" | "bookingHooks" | "importServices" | "shifts" | "saveShift" | "removeShift" | "rota" | "saveRota" | "removeRota" | "copyRota" | "timeOff" | "answerTimeOff" | "clientSummary" | "saveClientRule" | "clientRulesList";
+
+export type ClientSummary = {
+  email: string;
+  visits: number;
+  noShows: number;
+  upcoming: number;
+  spentMinor: number;
+  loyaltyPoints: number;
+  hasSavedCard: boolean;
+  rule: { email: string; requireCard: boolean; blockOnline: boolean; note: string; updatedAt: string };
+};
 
 /** A card reader that connects over the internet (Take a payment). */
 export type CardReader = { id: string; label: string; online: boolean | null; device?: string };
@@ -151,7 +166,7 @@ export type ReaderPairing = { code: string; pairBy: string | null };
 export type ReaderState = { state: "waiting" | "paid" | "idle"; error: string; dueMinor: number };
 
 /** Someone who asked to hear when a full class time (start) or a booked-up day (no start) has room again. */
-export type Waiting = { id: string; serviceId: string; serviceName: string; day: string; start: string | null; name: string; email: string; createdAt: string;
+export type Waiting = { id: string; serviceId: string; serviceName: string; day: string; start: string | null; name: string; email: string; phone?: string; note?: string; source?: "website" | "admin"; createdAt: string;
   /** A freed place held for them until then (the waiting list offers it first come, first served), else null. */
   heldUntil?: string | null;
   /** The start of the place held for them (a booked-up day's waiter is held the first free time). */

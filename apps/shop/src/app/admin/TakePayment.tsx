@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, CreditCard, Mail, Plus, QrCode } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
 import { CheckInButton } from "./CheckInDialog";
 import { bookingsAdmin, followBookings, readBookingSetup, type Booking, type CardReader, type CardReaders, type ReaderPairing, type ReaderState } from "./bookingsApi";
 import { moneyText, timeText } from "./bookingsView";
@@ -31,6 +32,7 @@ export function TakePayment() {
   const [setupError, setSetupError] = useState("");
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [paying, setPaying] = useState<{ id: string; url: string; picture: string; fallback: Booking } | null>(null);
+  const [checkingOut, setCheckingOut] = useState<Booking | null>(null);
 
   const [readers, setReaders] = useState<CardReaders | null>(null);
   const [readersError, setReadersError] = useState("");
@@ -78,7 +80,7 @@ export function TakePayment() {
             <p className="tp-quiet">Nothing left to pay today.</p>
           ) : (
             <ul className="tp-due">
-              {due.map((b) => <DueRow key={b.id} booking={b} onReady={showQr} />)}
+              {due.map((b) => <DueRow key={b.id} booking={b} onReady={showQr} onCheckout={setCheckingOut} />)}
             </ul>
           )}
         </section>
@@ -88,6 +90,15 @@ export function TakePayment() {
         <PayDialog url={paying.url} picture={paying.picture} booking={(rows || []).find((r) => r.id === paying.id) || paying.fallback}
           tips={setup.settings.tips} readers={readers?.available ? readers.readers : []} testMode={readers?.testMode === true}
           onClose={() => setPaying(null)} />
+      )}
+      {checkingOut && (
+        <Dialog open onClose={() => setCheckingOut(null)} title="Check out" description={`${checkingOut.customer.name} · ${checkingOut.serviceName}`}>
+          <BookingCheckoutDialog
+            booking={(rows || []).find((r) => r.id === checkingOut.id) || checkingOut}
+            service={setup.services.find((s) => s.id === checkingOut.serviceId)}
+            onClose={() => setCheckingOut(null)}
+          />
+        </Dialog>
       )}
     </div>
   );
@@ -284,7 +295,7 @@ function PairTerminal({ onClose, onDone }: { onClose: () => void; onDone: (r: Ca
   );
 }
 
-function DueRow({ booking: b, onReady }: { booking: Booking; onReady: (id: string, url: string, fallback: Booking) => Promise<void> }) {
+function DueRow({ booking: b, onReady, onCheckout }: { booking: Booking; onReady: (id: string, url: string, fallback: Booking) => Promise<void>; onCheckout: (b: Booking) => void }) {
   const [busy, setBusy] = useState(false);
   const open = async () => {
     setBusy(true);
@@ -303,7 +314,10 @@ function DueRow({ booking: b, onReady }: { booking: Booking; onReady: (id: strin
       <span className="tp-time">{timeText(b.start, ZONE)}</span>
       <span className="tp-who"><strong>{b.customer.name}</strong><span>{b.serviceName}</span></span>
       <span className="tp-amount">{state.state === "waiting" ? moneyText(state.dueMinor, b.currency) : ""}</span>
-      <SecondaryButton size="sm" onClick={() => void open()} busy={busy}>Take payment</SecondaryButton>
+      <div className="tp-row-actions">
+        <GhostButton size="sm" onClick={() => onCheckout(b)} disabled={busy}>Check out</GhostButton>
+        <SecondaryButton size="sm" onClick={() => void open()} busy={busy}>QR / Reader</SecondaryButton>
+      </div>
     </li>
   );
 }
