@@ -1416,3 +1416,13 @@ name in the starter's or the default words), `region` (`data-store-region`), `di
 of the last clicked button) or `css`. Custom pages draw no `<main>`, so they show by their first heading. The walk found
 the preview checkout falling back to the default page ("Your Press"): Checkout now uses `__studioPreviewState` when its
 reads fail in a preview (real shops unchanged). A starter joins `FULLY_CHECKED_STARTERS` only once every screen is built.
+
+### Part 2: what the check reaches (1 December 2026)
+`withNeededBlocks` (presetContent.ts) puts the buy-box blocks only some products need (box set, add-ons, gift card,
+back-in-stock) beside Add to bag when a starter's `productBlocks` leaves them out: `productBlocks()` brings missing
+built-ins back hidden, which hid gift card amounts and the back-in-stock box on every starter. A starter sample product
+can be `soldOut` (stock 0, tracked); Larder's Sour cherry jam is. Checkout in a preview answers
+`?success=true&order_id=sample` with `previewSampleOrder` (nothing read or sent), so Studio and the check see Order
+confirmed. Screens gained `whenSet` (an opt-in Style key, such as `showAnnouncement`). The walk runs each kind of shop
+that can pick the starter (products and Both; services and Both). CI: `shop-speed` runs the page checks with
+`SCREENS=off`; job `starter-screens` runs `SCREENS=only` (~10 min for Larder).

@@ -51,3 +51,27 @@ describe("the starter screen list", () => {
     for (const id of FULLY_CHECKED_STARTERS) expect(THEME_LIBRARY.some((t: any) => t.id === id), id).toBe(true);
   });
 });
+
+describe("what a starter's sample shop must let the check reach (part 2)", () => {
+  it("gives a starter's buy box the blocks only some products need, shown beside Add to bag", async () => {
+    const { withNeededBlocks } = await import("./presetContent");
+    const list = withNeededBlocks([{ id: "heading-0", type: "heading" }, { id: "buy-1", type: "buy" }, { id: "details-2", type: "details" }]);
+    expect(list.map((b) => b.type)).toEqual(["heading", "boxSet", "addOns", "giftCard", "buy", "backInStock", "details"]);
+    expect(list.some((b: any) => b.hidden)).toBe(false);
+    // A starter that places or hides one itself keeps its choice.
+    const own = withNeededBlocks([{ id: "b", type: "buy" }, { id: "g", type: "giftCard", hidden: true } as any]);
+    expect(own.filter((b) => b.type === "giftCard")).toEqual([{ id: "g", type: "giftCard", hidden: true }]);
+  });
+
+  it("makes Larder's sample shop hold a sold-out product", () => {
+    const larder: any = THEME_LIBRARY.find((t: any) => t.id === "starter-larder");
+    expect(larder.content.sampleProducts.filter((p: any) => p.soldOut)).toHaveLength(1);
+  });
+
+  it("builds the preview's sample paid order from the sample shop, saved nowhere", async () => {
+    const { previewSampleOrder, PREVIEW_ORDER_ID } = await import("../../features/site/previewSampleCart");
+    const order = previewSampleOrder([{ id: "a", title: "Loaf", retailPrice: 9, photos: [] }]);
+    expect(order).toMatchObject({ id: PREVIEW_ORDER_ID, paymentStatus: "paid", total: 9, sample: true });
+    expect(order.items).toHaveLength(1);
+  });
+});
