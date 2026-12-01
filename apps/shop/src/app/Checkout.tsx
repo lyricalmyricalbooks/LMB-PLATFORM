@@ -335,6 +335,20 @@ export function Checkout() {
         applyFavicon(design);
         // The payment method follows the loaded settings (effect below), keeping the shopper's own choice.
       } catch (err) {
+        // A preview that brings its own shop (the sample shops behind every starter, which read nothing) checks out
+        // with that shop's look, name and products instead of the plain default page.
+        const own = new URLSearchParams(window.location.search).get("preview") === "true" ? (window as any).__studioPreviewState : null;
+        if (own?.settings) {
+          const started = withShopStartFor(own.settings, shopProfile.name);
+          const design = (window as any).__studioPreviewDesign || started?.design;
+          setShippingProfiles(Array.isArray(own.shippingProfiles) ? own.shippingProfiles : []);
+          setTaxRates(activeTaxRates(own.settings));
+          setBooks(Array.isArray(own.books) ? own.books : []);
+          setCatalogState("ready");
+          setSettings({ ...started, design: resolveSurfaceDesign(design, "/checkout") });
+          applyFavicon(design);
+          return;
+        }
         console.error("Failed to load checkout settings", err);
         setCatalogState("failed");
       }
