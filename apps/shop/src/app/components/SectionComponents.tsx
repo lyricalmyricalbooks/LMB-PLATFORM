@@ -3866,6 +3866,143 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
   );
 }
 
+/**
+ * Build a box (Larder's Berry Market, 30 November 2026): numbered steps, each a row of products from one shop category with
+ * Add to box and Remove. Picks go into the bag as normal items, so "Your box" is the bag's lines from these steps, and the
+ * last step (a morning, delivery or pick-up) is checkout's own choice: Next goes to checkout. Every price is display only.
+ * On phones the box becomes a bar pinned to the bottom of the section while it is on screen.
+ */
+/** A product's short line in Build a box: its subtitle, else the first sentence of its description (words only). */
+function boxLine(book: any): string {
+  if (book?.subtitle) return String(book.subtitle);
+  const text = String(book?.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const first = text.split(/(?<=[.!?])\s/)[0] || "";
+  return first.length > 90 ? "" : first;
+}
+
+export function BuildBoxSection({ settings, books, onProductClick, enableAnimations }: any) {
+  const design = useSectionDesign();
+  const { cart, addToCart, removeFromCart } = useCart();
+  const { formatBookPrice, formatPrice } = useCurrency();
+  const raw = settings.items || settings.blocks;
+  const steps = visibleBlocks(Array.isArray(raw) ? raw : []);
+  const word = (key: string) => settings[key] ?? fb(`BuildBoxSection.${key}`);
+  const lists = steps.map((step: any) => selectBooks(books || [], { ...sectionBookQuery({ productSource: step.productCategory ? "category" : "all", productCategory: step.productCategory, productSort: step.productSort }, design?.categories) })
+    .slice(0, Math.max(1, Math.min(12, Number(step.productLimit) || 4))));
+  const ids = new Set(lists.flat().map((b: any) => b.id));
+  const lines = (cart || []).filter((l: any) => ids.has(l.id));
+  const count = lines.reduce((n: number, l: any) => n + (l.quantity || 0), 0);
+  const total = lines.reduce((n: number, l: any) => n + (l.price || 0) * (l.quantity || 0), 0);
+  const inBox = (book: any) => lines.some((l: any) => l.id === book.id);
+  const takeOut = (book: any) => { for (const l of lines.filter((x: any) => x.id === book.id)) removeFromCart(l.lineKey || l.id, l.lineKey ? undefined : l.variantId); };
+  const firstOpen = lists.findIndex((list: any[]) => !list.some(inBox));
+  const current = firstOpen === -1 ? steps.length : firstOpen;
+  const checkout = siteHref("/checkout");
+  const anchor = (i: number) => `box-step-${settings.__sectionId || "section"}-${i + 1}`;
+  const photo = settings.imageUrl || "";
+  const cols = Math.max(2, Math.min(4, Number(settings.columns) || 3));
+  const gridId = `fm-box-grid-${settings.__sectionId || "section"}`;
+  const stepCols = (step: any) => Math.max(2, Math.min(4, Number(step?.columns) || cols));
+  const pill = (state: "done" | "now" | "next", n: number, label: string, short: string, href?: string) => (
+    <a href={href} className="fm-box-step" data-state={state} aria-current={state === "now" ? "step" : undefined}>
+      <span className="fm-box-step-n" aria-hidden="true">{state === "done" ? "✓" : n}</span>
+      <span className="max-md:hidden">{label}</span><span className="md:hidden">{short || label}</span>
+    </a>
+  );
+  const nextButton = (cls: string) => (
+    <a href={count ? checkout : undefined} aria-disabled={count ? undefined : true} className={`fm-box-next ${cls}`} data-theme-field="nextText">{word("nextText")}</a>
+  );
+  return (
+    <section style={bgStyle(settings)} className="fm-box">
+      <style>{`.${gridId}{grid-template-columns:repeat(2,minmax(0,1fr));}${steps.map((step: any, i: number) => `@media (min-width:1024px){.${gridId}-${i}{grid-template-columns:repeat(${stepCols(step)},minmax(0,1fr));}}`).join("")}`}</style>
+      <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          <h1 className="fm-box-title" style={hStyle(settings)} data-theme-field="title">{word("title")}</h1>
+          {settings.body && <p className="mt-3 fm-muted max-w-2xl" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+          <nav className="mt-7 flex flex-wrap items-center gap-2 md:gap-3" aria-label={word("stepsLabel")}>
+            {steps.map((step: any, i: number) => (
+              <span key={step.id || i} className="contents">
+                {pill(i < current && lists[i].some(inBox) ? "done" : i === current ? "now" : "next", i + 1, step.label || "", step.shortLabel || "", `#${anchor(i)}`)}
+                <span aria-hidden="true" className="fm-box-step-line max-md:hidden" />
+              </span>
+            ))}
+            {pill(current >= steps.length ? "now" : "next", steps.length + 1, word("lastStepLabel"), word("lastStepShort"), count ? checkout : undefined)}
+          </nav>
+        </AnimationContainer>
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+          <div className="space-y-14 min-w-0">
+            {steps.map((step: any, i: number) => (
+              <div key={step.id || i} id={anchor(i)} {...blockEditAttrs(step, i)} className="scroll-mt-28">
+                {step.title && <h2 className="fm-box-heading" style={hStyle(settings)}>{step.title}</h2>}
+                {step.body && <p className="mt-2 fm-muted" style={bStyle(settings)}>{step.body}</p>}
+                <div className={`${gridId} ${gridId}-${i} mt-6 grid gap-3 md:gap-5`} data-cols={stepCols(step)}>
+                  {lists[i].map((book: any) => {
+                    const quick = quickAddChoice(book);
+                    const chosen = inBox(book);
+                    const soldOut = !quick.inStock || quick.comingSoon;
+                    // Choices, extras, pre-orders, gift cards and examples open the product page instead (as on a shoppable photo).
+                    const needsChoice = notForSale(book) || (Array.isArray(book.variants) && book.variants.length > 1) || (Array.isArray(book.addOns) && book.addOns.length > 0) || book.preorder === true || book.productType === "giftCard";
+                    return (
+                      <div key={book.id} className="fm-card fm-box-card relative" data-in-box={chosen ? "" : undefined}>
+                        <a href={productCardHref(book)} aria-label={book.title} onClick={(e) => followInPage(e, () => onProductClick?.(book))} className="block relative overflow-hidden" style={{ aspectRatio: "4 / 3" }}>
+                          {book.photos?.[0]?.url ? (
+                            <img src={book.photos[0].url} {...photoSrcSet(book.photos[0], gridPhotoSizes([{ from: 0, cols: 2 }, { from: 1024, cols: stepCols(step) + 1 }], { photo: book.photos[0], frame: "4 / 3" }))} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" style={framingStyle(book.photos[0])} />
+                          ) : <NoPhoto title={book.title} />}
+                          <PhotoToneDefs photo={book.photos?.[0]} />
+                          {chosen && <span className="fm-box-badge">{"✓ "}{word("inBoxText")}</span>}
+                        </a>
+                        <div className="p-3 md:p-4 flex flex-col gap-1 flex-1">
+                          <div className="fm-box-meta flex items-baseline justify-between gap-2">
+                            <h3 className="fm-card-title fm-box-name min-w-0">{book.title}</h3>
+                            {settings.showPrices !== false && <span className="fm-card-price-wrap fm-box-price whitespace-nowrap" translate="no"><span className="fm-card-price">{formatBookPrice(book)}</span></span>}
+                          </div>
+                          {settings.showDescriptions !== false && boxLine(book) && <p className="fm-box-desc fm-muted max-md:hidden">{boxLine(book)}</p>}
+                          <div className="mt-auto pt-3">
+                            {chosen ? (
+                              <button type="button" className="fm-box-btn" data-kind="remove" onClick={() => takeOut(book)}>{word("removeText")}</button>
+                            ) : needsChoice ? (
+                              <a href={productCardHref(book)} onClick={(e) => followInPage(e, () => onProductClick?.(book))} className="fm-box-btn" data-kind="add">{word("viewText")}</a>
+                            ) : (
+                              <button type="button" className="fm-box-btn" data-kind="add" disabled={soldOut} onClick={() => { if (!addToCart(book, quick.variant, 1, { quiet: true })) { const message = word("failedText"); import("react-hot-toast").then((mod) => mod.default.error(message)).catch(() => {}); } }}>
+                                {soldOut ? word("soldOutText") : word("addText")}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <aside className="fm-box-panel max-lg:hidden lg:sticky lg:top-28" aria-label={word("boxTitle")}>
+            <h2 className="fm-box-heading" style={hStyle(settings)} data-theme-field="boxTitle">{word("boxTitle")}</h2>
+            {photo && <img src={photo} alt={settings.imageAlt || ""} loading="lazy" decoding="async" className="mt-4 w-full aspect-[16/9] object-cover fm-box-photo" data-theme-field="imageUrl" />}
+            {lines.length ? (
+              <ul className="mt-4 space-y-2" translate="no">
+                {lines.map((l: any) => (
+                  <li key={l.lineKey || l.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0">{l.title}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</span><span className="whitespace-nowrap">{formatPrice(l.price * l.quantity)}</span></li>
+                ))}
+              </ul>
+            ) : <p className="mt-4 text-sm fm-muted" data-theme-field="emptyText">{word("emptyText")}</p>}
+            <div className="fm-box-total mt-4 pt-4 flex justify-between gap-3"><span data-theme-field="totalLabel">{word("totalLabel")}</span><span translate="no">{formatPrice(total)}</span></div>
+            {nextButton("mt-4 w-full")}
+            {settings.note && <p className="mt-3 text-xs text-center fm-muted" data-theme-field="note">{settings.note}</p>}
+          </aside>
+        </div>
+      </div>
+      <div className="fm-box-bar lg:hidden sticky bottom-0 z-[5] flex items-center justify-between gap-4 px-6 py-4" role="status">
+        <div className="min-w-0">
+          <p className="font-semibold">{word("boxTitle")}{count ? ` · ${count}` : ""}</p>
+          <p className="text-xs opacity-80" translate="no">{count ? `${formatPrice(total)} ${word("soFarText")}` : word("emptyText")}</p>
+        </div>
+        {nextButton("shrink-0 px-6")}
+      </div>
+    </section>
+  );
+}
+
 /** Lookbook: several shoppable photos in a row or a slider. A look without its own photo shows its product's. */
 export function LookbookSection({ settings, books, onProductClick, enableAnimations }: any) {
   const design = useSectionDesign();

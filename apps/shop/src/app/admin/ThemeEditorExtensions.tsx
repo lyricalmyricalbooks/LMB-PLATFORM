@@ -812,6 +812,43 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     blockLabel: "Dot",
   },
   {
+    type: "BuildBoxSection",
+    label: "Build a box",
+    description: "Numbered steps, each a row of products from one category with Add to box. Picks go into the bag; the last step is checkout.",
+    category: "Commerce",
+    defaults: {
+      title: "Build a box",
+      body: "Three steps, and it arrives tomorrow morning.",
+      stepsLabel: "Steps",
+      lastStepLabel: "Choose a morning",
+      lastStepShort: "Morning",
+      columns: 3,
+      boxTitle: "Your box",
+      imageUrl: "",
+      imageAlt: "",
+      emptyText: "Nothing in your box yet.",
+      totalLabel: "So far",
+      soFarText: "so far",
+      nextText: "Next: choose a morning",
+      note: "You choose delivery or pick-up, and the morning, at checkout.",
+      addText: "Add to box",
+      removeText: "Remove",
+      inBoxText: "In your box",
+      viewText: "Choose",
+      soldOutText: "Sold out",
+      failedText: "That couldn’t be added. Try again in a moment.",
+      showPrices: true,
+      showDescriptions: true,
+      items: [
+        { label: "Pick your first things", shortLabel: "First", title: "1. Pick your first things", body: "", productCategory: "", productSort: "", productLimit: 3 },
+        { label: "Add a few more", shortLabel: "More", title: "2. Add a few more", body: "", productCategory: "", productSort: "", productLimit: 4 },
+      ],
+    },
+    blockType: "step",
+    blockDefaults: { label: "A new step", shortLabel: "", title: "", body: "", productCategory: "", productSort: "", productLimit: 4, columns: "" },
+    blockLabel: "Step",
+  },
+  {
     type: "LookbookSection",
     label: "Lookbook",
     description: "Several shoppable photos in a row or a slider, each with dots on the products in it.",
@@ -950,6 +987,15 @@ type BlockField =
   | { key: string; label: string; kind: "list"; itemLabel?: string; itemFields?: ListItemField[] }
   | PickerFieldSchema;
 
+const BOOK_SORT_OPTIONS = [
+  { value: "", label: "Shop order (as in the catalog)" },
+  { value: "picked", label: "The order I picked them" },
+  { value: "newest", label: "Newest first" },
+  { value: "title", label: "Title A–Z" },
+  { value: "priceLow", label: "Price, low to high" },
+  { value: "priceHigh", label: "Price, high to low" },
+];
+
 const BLOCK_FIELDS: Record<string, BlockField[]> = {
   CompositionSection: [
     { key: "type", label: "Block type", kind: "select", options: [
@@ -1072,6 +1118,16 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the next book in the shop" },
     { key: "x", label: "Across the photo (%)", kind: "number", min: 4, max: 96, step: 1 },
     { key: "y", label: "Down the photo (%)", kind: "number", min: 4, max: 96, step: 1 },
+  ],
+  BuildBoxSection: [
+    { key: "label", label: "Step name (computer)", kind: "text" },
+    { key: "shortLabel", label: "Step name (phone, short)", kind: "text" },
+    { key: "title", label: "Heading above its products", kind: "text" },
+    { key: "body", label: "Words under the heading", kind: "textarea", rows: 2 },
+    { key: "productCategory", label: "Shop category", kind: "category", empty: "Blank = every book" },
+    { key: "productSort", label: "Order", kind: "select", options: BOOK_SORT_OPTIONS },
+    { key: "productLimit", label: "How many products", kind: "number", min: 1, max: 12, step: 1 },
+    { key: "columns", label: "Products per row (computer; blank = the section's)", kind: "number", min: 2, max: 4, step: 1 },
   ],
   LookbookSection: [
     { key: "imageUrl", label: "Photo (blank = the first book's photo)", kind: "image" },
@@ -1738,14 +1794,6 @@ const BOOK_SOURCE_OPTIONS = [
   { value: "onSale", label: "Books on sale" },
   { value: "preorder", label: "Pre-orders" },
 ];
-const BOOK_SORT_OPTIONS = [
-  { value: "", label: "Shop order (as in the catalog)" },
-  { value: "picked", label: "The order I picked them" },
-  { value: "newest", label: "Newest first" },
-  { value: "title", label: "Title A–Z" },
-  { value: "priceLow", label: "Price, low to high" },
-  { value: "priceHigh", label: "Price, high to low" },
-];
 /** The shared "Which books" fields of every catalog section (same keys as before, plus category and sort). */
 const bookSourceFields = (sourceLabel: string): SectionFieldSchema[] => [
   { key: "productSource", label: sourceLabel, kind: "select", options: BOOK_SOURCE_OPTIONS },
@@ -2348,6 +2396,30 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "viewText", label: "Button for products with choices", kind: "text" },
     { key: "closeText", label: "Close link", kind: "text" },
     { key: "showPrices", label: "Show prices", kind: "toggle", defaultValue: true },
+  ],
+  BuildBoxSection: [
+    { key: "title", label: "Title", kind: "text" },
+    { key: "body", label: "Words under the title", kind: "textarea", rows: 2 },
+    { key: "columns", label: "Products per row (computer)", kind: "range", min: 2, max: 4, step: 1 },
+    { key: "stepsLabel", label: "Steps (read aloud by screen readers)", kind: "text" },
+    { key: "lastStepLabel", label: "Last step (checkout), computer", kind: "text" },
+    { key: "lastStepShort", label: "Last step (checkout), phone", kind: "text" },
+    { key: "boxTitle", label: "Box heading", kind: "text" },
+    { key: "imageUrl", label: "Box photo", kind: "image" },
+    { key: "imageAlt", label: "Box photo description", kind: "text" },
+    { key: "emptyText", label: "Empty box", kind: "text" },
+    { key: "totalLabel", label: "Total label", kind: "text" },
+    { key: "soFarText", label: "After the total in the phone bar", kind: "text" },
+    { key: "nextText", label: "Button to checkout", kind: "text" },
+    { key: "note", label: "Line under the button", kind: "text" },
+    { key: "addText", label: "Add button", kind: "text" },
+    { key: "removeText", label: "Remove button", kind: "text" },
+    { key: "inBoxText", label: "Label on a chosen product", kind: "text" },
+    { key: "viewText", label: "Button for products with choices", kind: "text" },
+    { key: "soldOutText", label: "Sold out button", kind: "text" },
+    { key: "failedText", label: "Message when a product can't be added", kind: "text" },
+    { key: "showPrices", label: "Show prices", kind: "toggle", defaultValue: true },
+    { key: "showDescriptions", label: "Show each product's short line (computer)", kind: "toggle", defaultValue: true },
   ],
   LookbookSection: [
     { key: "title", label: "Title", kind: "text" },

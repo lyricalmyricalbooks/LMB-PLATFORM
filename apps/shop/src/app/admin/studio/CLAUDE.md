@@ -98,3 +98,4 @@ Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/
 - Starter check, page by page (27 November 2026, plan "Starters on par", step 9)
 - Website preview walks every page (27 November 2026)
 - Salon and Workshop sample products (27 November 2026)
+- Larder Berry Market and Build a box (30 November 2026, plan https://claude.ai/artifact/3D32EVnrXFtXZwETGBEaCM)

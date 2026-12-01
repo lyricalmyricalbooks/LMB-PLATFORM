@@ -15,7 +15,9 @@ import { minSteps, soldAmount, type SoldAmount } from "../shared/soldByAmount";
 export type CartAddOn = { id: string; label: string; price: number; text?: string };
 export type CartGiftCardDetails = GiftCardDetails;
 /** What the shopper chose for a line beyond the book and edition. Only ids/texts and the gift form are kept. */
-export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number };
+export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number;
+  /** The page already shows the pick (a Build a box panel): add without opening the bag or a notice. */
+  quiet?: boolean };
 
 export interface CartItem {
   id: string;
@@ -357,8 +359,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, { ...draft, quantity: Math.max(least, nextCartQuantity(0, quantity, limit)) }];
     });
     // An open bag stays the place the shopper sees the change (e.g. its own suggestion card).
-    if (addBehaviour.current === "notice" && !isCartOpen) setLastAdded({ item: { ...draft, quantity }, quantity, at: Date.now() });
-    else setIsCartOpen(true);
+    // A quiet add (Build a box) shows the pick in the section itself, so the bag stays shut.
+    if (!options?.quiet) {
+      if (addBehaviour.current === "notice" && !isCartOpen) setLastAdded({ item: { ...draft, quantity }, quantity, at: Date.now() });
+      else setIsCartOpen(true);
+    }
     ga4Event("add_to_cart", { currency: shopCurrency(), value: round2(price * quantity), items: ga4Items([{ ...draft, quantity }]) });
     emitShopSignal("bookAdd", product.id);
     return true;

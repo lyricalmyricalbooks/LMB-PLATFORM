@@ -1380,3 +1380,19 @@ Squarespace demos). Step 1 fixed what was broken:
   - Designed comparative palette/type matrix and 6 elevated desktop frames in Figma (`l0HEt5t74TzcWV6rDFFLVI`).
   - Generated and optimized 13 bespoke JPGs (<= 150 KB each) for `public/starters/salon/`, `public/starters/workshop/`, and `public/starters/commission/about.jpg`, replacing `/samples/` references in `starterPages.ts` and `themeLibrary.ts`.
   - Flipped `starter-commission` to dark-first Espresso (`#16130f` bg, `#efe8dc` text, `#c99a6b` oak accent; light `walnut` & `chalk` styles with `overlay: "#ffffff"`), pushed `starter-warehouse` to pure `#ffffff`, enabled `showCardHoverPhoto`, `showQuickView`, `catalogFilterLayout: "drawer"`, `pdpStickyPhoneOnly: false`, `pdpShowDetailIcons`, swatches, and visual mega-menus across the 9 starters, cleared `AWAITING_YES` in `lookGallery.ts` and `control-room/starterSites.js`, bumped `STARTER_VERSIONS`, and regenerated all 27 thumbnails (`scripts/starter-thumbs.mjs`).
+
+## Larder Berry Market and Build a box (30 November 2026, plan https://claude.ai/artifact/3D32EVnrXFtXZwETGBEaCM)
+
+- Larder follows the Figma "Berry Market" direction (file l0HEt5t74TzcWV6rDFFLVI, page 60:2) in Berry, Harvest, Olive and
+  Night. Reusable pieces it added: product page layout `market`, card design `market` (price in the accent colour, old
+  price in the text colour for contrast), quick add `round`, and bag design `soft` (`cartDrawerDesign`, `softBagCss`).
+- `BuildBoxSection` (Commerce › Build a box, kind `products`): each `step` block lists one category
+  (`sectionBookQuery` + `selectBooks`, so it follows merchandising). The box is simply the bag lines whose product is in
+  one of the steps; Add calls `addToCart(book, variant, 1, { quiet: true })`, which keeps the bag shut because the
+  section's own panel shows the pick (`cartAddResult.test.tsx`). Products that need a choice (options, extras, pre-order,
+  gift card, not for sale) show Choose and open the product page. The last pill and the Next button go to checkout,
+  where delivery or pick-up is chosen; there is no "make it weekly" and no free-delivery meter (it could disagree with
+  the shop's real shipping rules).
+- Starter pages can be `starterOnly` (`pageStarters.ts`): offered to starters through `content.starterPages`, never in
+  Studio › Pages › Add page. Larder's `box` page carries a `page:build-a-box` template (the section plus a
+  `PageContentSection` with `showTitle: false`, so the page title is not drawn twice).
