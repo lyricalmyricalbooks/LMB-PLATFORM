@@ -12,6 +12,9 @@ import { applyPresetSections, presetPagesToAdd, presetSections, presetStarterPag
 import { applyLook } from "./themeSwitch";
 import { shopKind } from "../../../shared/shopSells";
 import { starterShopWords } from "./starterPages";
+import { sampleShopKeys, withoutSampleWords } from "./themeLook";
+
+export { withoutSampleWords };
 
 /** Section metadata lookup (ThemeEditorExtensions `getSectionMeta`), passed in so this file stays pure. */
 export type SectionMetaLookup = (type: string) => any;
@@ -21,9 +24,13 @@ export type SectionMetaLookup = (type: string) => any;
  * words (`w`, shared/shopSells `wordsFor`). Pages without a section list in the starter keep theirs. Pure: the same
  * design and starter always give the same result, so applying a starter twice is the same as once.
  */
-export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos): any {
-  return withStarterShopWords(applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples), theme);
+export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { sample?: boolean } = {}): any {
+  const applied = applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples);
+  // The made-up brand's own words go only into its sample shop (demo, picker preview); a real shop keeps general words
+  // and gets the starter's lines as ideas in Studio (plan "Starters on a real shop", part 1, 1 December 2026).
+  return opts.sample ? withStarterShopWords({ ...applied, ...sampleShopKeys(theme) }, theme) : applied;
 }
+
 
 /**
  * The starter's own Text & labels words (`content.shopWords`) under the shop's own: a word the owner typed always wins.

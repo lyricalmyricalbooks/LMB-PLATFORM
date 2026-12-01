@@ -123,7 +123,7 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     const brand = theme.content?.sampleBrand || settings?.info?.name || "";
     const shelves = starterShelves(books);
     const brandLine = typeof theme.global?.catalogIntro === "string" ? { footerAbout: theme.global.catalogIntro } : {};
-    const applied = applyStarter(settings?.design || {}, shaped, getSectionMeta, w, starterPhotos(sells));
+    const applied = applyStarter(settings?.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), { sample: true });
     // A shop that isn't open yet has its "under construction" wall on: the preview shows the website behind it.
     const design = {
       ...withStarterWords({ ...applied, copy: { ...(applied.copy || {}), ...brandLine, ...(brand ? { siteName: brand } : {}) } }, sells),

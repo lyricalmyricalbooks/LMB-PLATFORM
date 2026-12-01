@@ -1449,3 +1449,19 @@ Julian chose to build Larder's three remaining layout gaps as Studio choices any
 - **Phone menu: sub-categories fold under a +** (`phoneMenuFoldSubs`, `FoldItem` in `MobileStorefrontNav.tsx`): starts open when a
   sub-category is the page on screen; the button reads `navMenuShowSubs` / `navMenuHideSubs`. Screen `phone-menu-fold` in
   `starterScreens.ts` (only for starters that turn it on).
+
+## General words on real shops (1 December 2026, plan "Starters on a real shop", step 1)
+
+Plan https://claude.ai/artifact/CB6QuBxhyQkyBgC3VKwcQB (Julian's yes, 1 December 2026). Starters with a sample shop
+(`content.sampleBrand`) carried their brand's words among their look keys: `catalogHeading`, `catalogIntro`,
+`announcementText` (`SAMPLE_SHOP_KEYS` in `themeLook.ts`). A real shop no longer gets them:
+- `themeLookKeys` drops those keys for a sample-shop starter and writes the general word instead
+  (`GENERAL_LOOK_WORDS`: `catalogHeading` "Shop all"; the other two stay empty), unless the design already has its own
+  non-general value. A design holding exactly the general word gets it again, so applying twice equals once.
+- `applyStarter(design, theme, meta, w, samples, { sample: true })` puts the brand's words back (`sampleShopKeys`) and
+  fills the starter's shop words. Only the sample shop passes it (`demoShop.ts`, `StarterPreview.tsx`); real-shop paths
+  (`chooseLook.ts`, `beforeShop.ts`, the Studio fixture's `?starter=`) do not.
+- `applyLook` first runs `withoutSampleWords(design)`: a look key or Text & labels word that still equals any starter's
+  sample value is removed (the one-time tidy for shops that picked a starter earlier; words the owner typed differ, so
+  they stay). The seven starters whose looks changed got a release (the update offer does the tidy).
+

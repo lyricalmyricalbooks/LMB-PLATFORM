@@ -74,7 +74,7 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): {
   // With no name of the visitor's own, the starter's made-up brand fills the header, as a finished shop's name would.
   const shopName = asked === DEMO_NAME ? theme?.content?.sampleBrand || DEMO_NAME : asked;
   const shop = starterForShop(theme, choice.kind === "both" ? "both" : sells, choice.lead);
-  const applied = applyStarter(defaultSettings().design, shop, getSectionMeta, wordsFor(sells), starterPhotos(sells, base));
+  const applied = applyStarter(defaultSettings().design, shop, getSectionMeta, wordsFor(sells), starterPhotos(sells, base), { sample: true });
   const books = demoProducts(choice, sells);
   // A finished shop has its shelves in Studio › Menus › Shop categories: the demo lists the sample products' shelves.
   const shelves = starterShelves(books);
