@@ -6,6 +6,7 @@ import { themeProblems } from "./themeCheck";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { presetSections } from "./presetContent";
 import { getSections } from "./studioModel";
+import { COPY_SCHEMA } from "../../features/site/storeCopy";
 
 // Plan "Editable starter websites", step 1: a starter is a whole website made only of Studio parts. Every library
 // entry must pass the theme check and apply cleanly as a whole site.
@@ -74,5 +75,31 @@ describe("a look's colour schemes", () => {
     const edited = setSchemeRole(keys.colorSchemes, "scheme-inverse", "background", "#123456");
     expect(themeLookKeys(slow, { colorSchemes: edited }).colorSchemes).toBeUndefined();
     expect(themeLookKeys(slow, { colorSchemes: keys.colorSchemes }).colorSchemes).toEqual(keys.colorSchemes);
+  });
+});
+
+// Starter playbook part 7 (1 December 2026): a starter's own Text & labels words, under the shop's own.
+describe("a starter's own shop words", () => {
+  const larder: any = (THEME_LIBRARY as any[]).find((t) => t.id === "starter-larder");
+  const other: any = (THEME_LIBRARY as any[]).find((t) => t.id !== "starter-larder" && !t.content?.shopWords);
+  const copyKeys = new Set<string>((COPY_SCHEMA as any[]).flatMap((g: any) => g.fields.map((f: any) => f.key)));
+
+  it("are words Text & labels edits", () => {
+    for (const t of THEME_LIBRARY as any[]) for (const key of Object.keys(t.content?.shopWords || {})) expect(copyKeys.has(key), `${t.id}: ${key}`).toBe(true);
+  });
+
+  it("fill in for a new shop, and never over the owner's own", () => {
+    expect(applyStarter({}, larder, getSectionMeta).copy.newsletterHeading).toBe("Fresh from the oven, every Thursday");
+    const mine = applyStarter({ copy: { newsletterHeading: "Our list" } }, larder, getSectionMeta);
+    expect(mine.copy.newsletterHeading).toBe("Our list");
+    expect(mine.copy.coContinue).toBe("Keep shopping");
+  });
+
+  it("leave with the starter when the shop picks another, unless the owner changed them", () => {
+    const onLarder = applyStarter({}, larder, getSectionMeta);
+    onLarder.copy.coThanks = "Thanks, friend";
+    const moved = applyStarter(onLarder, other, getSectionMeta);
+    expect(moved.copy.newsletterHeading).toBeUndefined();
+    expect(moved.copy.coThanks).toBe("Thanks, friend");
   });
 });

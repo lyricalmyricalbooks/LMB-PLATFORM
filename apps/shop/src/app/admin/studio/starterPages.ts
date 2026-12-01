@@ -21,6 +21,11 @@ export type StarterPageSet = {
   contact: { title: string; subtitle: string; buttonLabel: string; map?: { title: string; address: string } };
   services?: StarterService[];
   team?: StarterTeamMember[];
+  /**
+   * The starter's own Text & labels words where the general ones don't fit its brand (starter playbook part 7: Larder's
+   * footer sign-up, thank-you page and back-in-stock box). A new shop gets them under its own words (`applyStarter`).
+   */
+  shopWords?: Record<string, string>;
 };
 
 const h2 = (t: string) => `<h2>${t}</h2>`;
@@ -90,6 +95,21 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Baked at 4 am", title: "Everything by hand, every morning", body: "Sourdough, rye and a short list of pastries, baked before the city wakes up.", photo: "/starters/larder/baker.jpg", alt: "A baker shaping loaves on a floured table", ctaText: "See the larder", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply the same day.", buttonLabel: "Send message", map: { title: "Visit the bakery", address: "Roncesvalles Avenue, Toronto" } },
+    // Figma's footer card, thank-you page and sold-out box (starter playbook part 7, 1 December 2026).
+    shopWords: {
+      newsletterHeading: "Fresh from the oven, every Thursday",
+      newsletterText: "One short email on Thursday morning: this week\u2019s bakes and what\u2019s back on the shelf.",
+      newsletterPlaceholder: "Your email address",
+      newsletterButton: "Join",
+      footerExploreHeading: "Shop",
+      coThanks: "Thank you",
+      coOrderConfirmed: "Order confirmed",
+      coContinue: "Keep shopping",
+      alertHeading: "Back soon, fresh from the oven",
+      alertButton: "Tell me",
+      alertPlaceholder: "Your email address",
+      alertSuccess: "Thanks. We\u2019ll write once, the morning it\u2019s back on the shelf.",
+    },
     // The bakery's classes (Figma 76:825), shown when a Larder shop also takes bookings.
     services: [
       { name: "Sourdough morning", minutes: 180, price: 85, description: "Mix, shape and bake your own loaf, then take it home with a jar of our starter.", group: "Classes", photo: "/starters/larder/baker.jpg", places: 8 },
@@ -148,6 +168,11 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
 };
 
+/** Every starter's own words, by starter id: `applyStarter` drops another starter's word that nobody changed. */
+export function starterShopWords(): Record<string, Record<string, string>> {
+  return Object.fromEntries(Object.entries(STARTER_PAGES).filter(([, set]) => set.shopWords).map(([id, set]) => [id, set.shopWords!]));
+}
+
 /** The section lists a starter's About and Contact pages arrive with (Studio page templates `page:about`, `page:contact`). */
 export function starterPageSections(id: string): Record<string, { type: string; settings?: Record<string, any> }[]> {
   const set = STARTER_PAGES[id];
@@ -184,6 +209,7 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
         sections: { ...starterPageSections(look.id), ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
+        ...(set.shopWords ? { shopWords: set.shopWords } : {}),
       },
     };
   }) as unknown as T;

@@ -33,6 +33,8 @@ export type PresetContent = {
   /** A booking starter's own price list and team, shown in previews and demos in place of the general samples. */
   sampleServices?: { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number; priceShown?: "from"; longer?: boolean }[];
   sampleTeam?: { name: string; bio: string }[];
+  /** The starter's own Text & labels words (starterPages.ts `shopWords`), filled under the shop's own by `applyStarter`. */
+  shopWords?: Record<string, string>;
 };
 
 export type StarterSampleProduct = {
