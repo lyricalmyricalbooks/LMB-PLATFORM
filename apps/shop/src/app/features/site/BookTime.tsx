@@ -397,7 +397,7 @@ function NewBooking({ c }: { c: Copy }) {
         if (locs.length >= 2 && !pickedLoc) {
           return (
             <div className="fm-book-list" data-layout="cards">
-              <p className="fm-track-mono mb-3">Choose a location</p>
+              <p className="fm-track-mono mb-3">{c("bookTimeChooseLocation")}</p>
               {locs.map((loc) => (
                 <button key={loc.id} type="button" className="fm-book-service" onClick={() => setLocationId(loc.id)}>
                   <h3>{loc.name}</h3>
@@ -416,24 +416,24 @@ function NewBooking({ c }: { c: Copy }) {
         return (<>
         {pickedLoc && locs.length >= 2 && (
           <p className="mb-3 text-sm fm-muted">
-            Location: <strong>{pickedLoc.name}</strong> ·{" "}
-            <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => { setLocationId(""); setListed(null); setStart(""); }}>Change</button>
+            {c("bookTimeLocationLabel", { name: pickedLoc.name })} ·{" "}
+            <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => { setLocationId(""); setListed(null); setStart(""); }}>{c("bookTimeChange")}</button>
           </p>
         )}
         {allPeople.length >= 2 && (
-          <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Browse by">
+          <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label={c("bookTimeBrowseBy")}>
             <button type="button" className="fm-track-btn fm-track-btn-ghost" aria-pressed={pickMode === "service"} onClick={() => { setPickMode("service"); setPickedPerson(null); }}>
-              By service
+              {c("bookTimeByService")}
             </button>
             <button type="button" className="fm-track-btn fm-track-btn-ghost" aria-pressed={pickMode === "staff"} onClick={() => setPickMode("staff")}>
-              By team member
+              {c("bookTimeByStaff")}
             </button>
           </div>
         )}
         {pickMode === "staff" && pickedPerson === null && allPeople.length >= 2 ? (
           <div className="fm-book-people" role="group" aria-label={c("bookTimeWith")}>
             <button type="button" className="fm-book-person" onClick={() => { setPickedPerson(""); setPickMode("service"); }}>
-              <span className="fm-book-person-text"><strong>{c("bookTimeAnyone")}</strong><span className="fm-book-person-rate">First available time</span></span>
+              <span className="fm-book-person-text"><strong>{c("bookTimeAnyone")}</strong><span className="fm-book-person-rate">{c("bookTimeFirstAvailable")}</span></span>
             </button>
             {allPeople.map((p) => {
               const count = offered.filter((s) => !p.serviceIds.length || p.serviceIds.includes(s.id)).length;
@@ -452,8 +452,8 @@ function NewBooking({ c }: { c: Copy }) {
         <div {...regionProps("bookingsServices")} className="fm-book-list" data-layout={tiles ? "tiles" : menu ? "menu" : "cards"}>
           {pickedPerson && (
             <p className="mb-3 text-sm fm-muted">
-              Showing services with <strong>{allPeople.find((p) => p.id === pickedPerson)?.name}</strong> ·{" "}
-              <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => setPickedPerson(null)}>Show all</button>
+              {c("bookTimeShowingStaff", { name: allPeople.find((p) => p.id === pickedPerson)?.name || "" })} ·{" "}
+              <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => setPickedPerson(null)}>{c("bookTimeShowAll")}</button>
             </p>
           )}
           {groupServices(visibleServices).map(({ group, services: inGroup }, gi, all) => (
@@ -541,13 +541,13 @@ function NewBooking({ c }: { c: Copy }) {
             <VisitAdder offered={offered} first={listed} also={also} onChange={setAlso} info={info} currency={currency} c={c} />
           )}
           {!course && !pack && !usePack && !also.length && listed?.allowGroup && (
-            <div className="fm-book-people" role="group" aria-label="Party size">
-              <p className="fm-track-mono w-full" aria-hidden="true">How many people?</p>
+            <div className="fm-book-people" role="group" aria-label={c("bookTimePartySize")}>
+              <p className="fm-track-mono w-full" aria-hidden="true">{c("bookTimePartyQuestion")}</p>
               <div className="flex items-center gap-3">
-                <button type="button" className="fm-book-arrow" disabled={guests <= 1} aria-label="Fewer people" onClick={() => { setGuests((g) => Math.max(1, g - 1)); setStart(""); }}>−</button>
+                <button type="button" className="fm-book-arrow" disabled={guests <= 1} aria-label={c("bookTimeFewerPeople")} onClick={() => { setGuests((g) => Math.max(1, g - 1)); setStart(""); }}>−</button>
                 <strong className="fm-track-mono">{guests} {guests === 1 ? "person" : "people"}</strong>
-                <button type="button" className="fm-book-arrow" disabled={guests >= (listed.maxGroup || 4)} aria-label="More people" onClick={() => { setGuests((g) => Math.min(listed.maxGroup || 4, g + 1)); setStart(""); }}>+</button>
-                {guests > 1 && service.priceMinor > 0 && <span className="text-sm fm-muted">{moneyText(service.priceMinor * guests, currency)} total</span>}
+                <button type="button" className="fm-book-arrow" disabled={guests >= (listed.maxGroup || 4)} aria-label={c("bookTimeMorePeople")} onClick={() => { setGuests((g) => Math.min(listed.maxGroup || 4, g + 1)); setStart(""); }}>+</button>
+                {guests > 1 && service.priceMinor > 0 && <span className="text-sm fm-muted">{c("bookTimePartyTotal", { price: moneyText(service.priceMinor * guests, currency) })}</span>}
               </div>
             </div>
           )}
@@ -592,11 +592,11 @@ function NewBooking({ c }: { c: Copy }) {
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={redeemIncluded} onChange={(e) => setRedeemIncluded(e.target.checked)} />
                     <span>
-                      Included with <strong>{memberBenefit.planName}</strong> ({memberBenefit.includedLeft} left this month — $0 due)
+                      {c("bookTimeMemberIncluded", { plan: memberBenefit.planName, left: String(memberBenefit.includedLeft), zero: moneyText(0, currency) })}
                     </span>
                   </label>
                 ) : (
-                  <p>Member perk: <strong>{memberBenefit.discountPercent}% off</strong> with {memberBenefit.planName}.</p>
+                  <p>{c("bookTimeMemberDiscount", { percent: String(memberBenefit.discountPercent), plan: memberBenefit.planName })}</p>
                 )}
               </div>
             )}
@@ -1364,7 +1364,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
           <div className="flex flex-wrap justify-center gap-2">
             {nextAvail && (
               <button type="button" className="fm-track-btn" onClick={() => { setFrom(nextAvail.day); setDay(nextAvail.day); onPick(nextAvail.start); }}>
-                Next available: {longDayText(nextAvail.day)} at {slotText(nextAvail.start, view, zone)}
+                {c("bookTimeNextAvailable", { day: longDayText(nextAvail.day), time: slotText(nextAvail.start, view, zone) })}
               </button>
             )}
             {next && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setFrom(next)}>{c("bookTimeShowLater")}</button>}
@@ -1382,7 +1382,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
           <p className="fm-muted mb-3">{c("bookTimeNoTimesDay")}</p>
           {nextAvail && (
             <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setFrom(nextAvail.day); setDay(nextAvail.day); onPick(nextAvail.start); }}>
-              Next available: {longDayText(nextAvail.day)} at {slotText(nextAvail.start, view, zone)}
+              {c("bookTimeNextAvailable", { day: longDayText(nextAvail.day), time: slotText(nextAvail.start, view, zone) })}
             </button>
           )}
         </div>

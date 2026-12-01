@@ -186,7 +186,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
         </div>
         {onRebook && !b.course && (
           <div className="bkg-rebook-bar">
-            <span className="bkg-rebook-label"><Repeat size={15} aria-hidden /> Book their next visit now</span>
+            <span className="bkg-rebook-label"><Repeat size={15} aria-hidden /> Schedule their next visit now</span>
             <div className="bkg-rebook-chips">
               <button type="button" className="bkg-rebook-chip" onClick={() => onRebook(2)}>+2 weeks</button>
               <button type="button" className="bkg-rebook-chip" onClick={() => onRebook(4)}>+4 weeks</button>

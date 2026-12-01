@@ -106,7 +106,9 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
               a.download = "visit.ics";
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }}>Add to calendar</button>
+            }}>
+              {c("accountBookingsAddCalendar")}
+            </button>
           )}
           {!past && (
             <button type="button" className="fm-track-btn" disabled={!!opening} aria-busy={opening === b.id} onClick={() => open(b)}>
