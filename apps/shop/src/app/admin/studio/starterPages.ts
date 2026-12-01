@@ -90,6 +90,12 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Baked at 4 am", title: "Everything by hand, every morning", body: "Sourdough, rye and a short list of pastries, baked before the city wakes up.", photo: "/starters/larder/baker.jpg", alt: "A baker shaping loaves on a floured table", ctaText: "See the larder", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply the same day.", buttonLabel: "Send message", map: { title: "Visit the bakery", address: "Roncesvalles Avenue, Toronto" } },
+    // The bakery's classes (Figma 76:825), shown when a Larder shop also takes bookings.
+    services: [
+      { name: "Sourdough morning", minutes: 180, price: 85, description: "Mix, shape and bake your own loaf, then take it home with a jar of our starter.", group: "Classes", photo: "/starters/larder/baker.jpg", places: 8 },
+      { name: "Bread for beginners", minutes: 120, price: 60, description: "Three simple breads you can make on a weeknight, with coffee and something sweet.", group: "Classes", photo: "/starters/larder/sourdough-2.jpg", places: 10 },
+      { name: "Cake tasting", minutes: 30, price: 0, description: "Try four cakes and plan a birthday or a wedding with one of our bakers.", group: "Tastings", photo: "/starters/larder/baking-chocolate.jpg" },
+    ],
   },
   "starter-salon": {
     words: {

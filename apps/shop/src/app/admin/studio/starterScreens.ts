@@ -24,7 +24,9 @@ export type ScreenStep =
   | { click: ScreenTarget }
   | { hover: ScreenTarget }
   | { fill: ScreenTarget; text: string }
-  | { press: string };
+  | { press: string }
+  /** Open a pop-over the way Studio's Page › Pop-overs does (the preview never opens the pop-up on its own). */
+  | { open: "popup" | "cookie" };
 
 export type StarterScreen = {
   id: string;
@@ -39,6 +41,8 @@ export type StarterScreen = {
   whenOn?: string;
   /** Only when the starter turns this on (a Style key in its `global` that is off unless set, such as the announcement bar). */
   whenSet?: string;
+  /** Only when the starter's sample shop fills this every-page section group (the pop-up). */
+  whenGroup?: string;
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
   whenPage?: string;
   steps: ScreenStep[];
@@ -91,9 +95,9 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "contact", group: "Pages and sign-ups", name: "Contact", steps: [{ go: "/page/contact" }], shows: { css: PAGE_BODY } },
   { id: "shipping", group: "Pages and sign-ups", name: "Shipping and returns page", kinds: ["products", "both"], whenPage: "/page/shipping", steps: [{ go: "/page/shipping" }], shows: { css: PAGE_BODY } },
   { id: "cookies", group: "Pages and sign-ups", name: "Cookie bar", steps: [{ go: "/" }, { click: { label: "footerCookieSettings" } }], shows: { region: "cookiePanel" } },
-  { id: "signup-popup", group: "Pages and sign-ups", name: "Sign-up pop-up", steps: [], shows: { dialog: true }, pending: "part 6: Larder's sign-up pop-up is drawn and added to its sample shop" },
+  { id: "signup-popup", group: "Pages and sign-ups", name: "Sign-up pop-up", whenGroup: "overlaySections", steps: [{ go: "/" }, { open: "popup" }], shows: { css: ".fm-popup" } },
   { id: "form-sent", group: "Pages and sign-ups", name: "Contact form sent", whenPage: "/page/contact", steps: [{ go: "/page/contact" }, { fill: { css: 'form input[autocomplete="name"]' }, text: "Sam Lee" }, { fill: { css: 'form input[type="email"]' }, text: "sam@example.org" }, { fill: { css: "form textarea" }, text: "Do you bake on Sundays?" }, { click: { css: 'form button[type="submit"]' } }], shows: { css: '[data-theme-field="successMessage"]' } },
-  { id: "form-error", group: "Pages and sign-ups", name: "Contact form error", steps: [], shows: { css: '[data-theme-field="errorMessage"]' }, pending: "part 6: the preview can show the form's error words (a preview never sends, so it never fails)" },
+  { id: "form-error", group: "Pages and sign-ups", name: "Contact form error", whenPage: "/page/contact", steps: [{ go: "/page/contact?preview=true&form=error" }, { fill: { css: 'form input[autocomplete="name"]' }, text: "Sam Lee" }, { fill: { css: 'form input[type="email"]' }, text: "sam@example.org" }, { fill: { css: "form textarea" }, text: "Do you bake on Sundays?" }, { click: { css: 'form button[type="submit"]' } }], shows: { css: '[data-theme-field="errorMessage"]' } },
 
   // Account
   { id: "account", group: "Account", name: "Sign in and my orders", steps: [{ go: "/account" }], shows: { region: "accountIntro" } },
@@ -114,10 +118,11 @@ export const STARTER_SCREENS: StarterScreen[] = [
 export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder"];
 
 /** The screens a starter has for one shop kind and width (pending ones included, so the check can list them). */
-export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}): StarterScreen[] {
+export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}): StarterScreen[] {
   return STARTER_SCREENS.filter((s) =>
     (!s.kinds || s.kinds.includes(kind)) &&
     (!s.size || s.size === size) &&
     (!s.whenOn || global[s.whenOn] !== false) &&
-    (!s.whenSet || global[s.whenSet] === true));
+    (!s.whenSet || global[s.whenSet] === true) &&
+    (!s.whenGroup || (Array.isArray(sections[s.whenGroup]) && sections[s.whenGroup].length > 0)));
 }

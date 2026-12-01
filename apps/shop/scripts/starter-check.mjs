@@ -181,7 +181,7 @@ async function walkKind(starter, kind) {
     await context.route("**/*", (r) => (new URL(r.request().url()).origin === origin || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
     const found = {}; // special pages, found once per size from the shop page
     const ids = (process.env.SCREEN_IDS || "").split(",").filter(Boolean);
-    for (const screen of screensFor(kind, size.tag, starter.global || {}).filter((s) => !ids.length || ids.includes(s.id))) {
+    for (const screen of screensFor(kind, size.tag, starter.global || {}, starter.content?.sections || {}).filter((s) => !ids.length || ids.includes(s.id))) {
       const where = `${starter.id}${kind === "products" ? "" : ` (${kind})`} ${size.tag} ${screen.id} (${screen.name})`;
       if (screen.pending) { pending.add(`${screen.name}: ${screen.pending}`); continue; }
       const page = await context.newPage();
@@ -238,7 +238,7 @@ async function walkKind(starter, kind) {
             const path = step.go.startsWith("/") ? step.go : await special(step.go);
             if (!path) { problem = `no ${step.go} on the shop page`; break; }
             await go(path);
-            if (screen.whenPage && step.go === screen.whenPage && await page.locator('[data-store-region="notFoundPanel"]').isVisible()) { problem = "skip"; break; }
+            if (screen.whenPage && step.go.split("?")[0] === screen.whenPage && await page.locator('[data-store-region="notFoundPanel"]').isVisible()) { problem = "skip"; break; }
           } else if ("click" in step) {
             const button = target(step.click);
             opened = await button.getAttribute("aria-controls", { timeout: 5000 });
@@ -252,6 +252,9 @@ async function walkKind(starter, kind) {
             const field = (await box.evaluate((el) => /^(INPUT|TEXTAREA)$/.test(el.tagName), null, { timeout: 5000 })) ? box : box.locator("input,textarea").first();
             await field.fill(step.text, { timeout: 5000 });
             await page.waitForTimeout(1200);
+          } else if ("open" in step) {
+            await page.evaluate((overlay) => window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay } })), step.open);
+            await page.waitForTimeout(900);
           } else if ("press" in step) {
             await page.keyboard.press(step.press);
             await page.waitForTimeout(500);
