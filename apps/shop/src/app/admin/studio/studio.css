@@ -835,6 +835,29 @@ ul.studio-update-notes { padding-left: 18px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-shop-map-block { border-radius: 10px !important; }
 :root[data-admin-look="colophon"] .studio-editor .studio-theme-card { border-radius: 14px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-theme-thumb { border-radius: 8px; }
+/* Daily polish (2 December 2026): the admin's buttons and field labels inside Studio's panels (Menus, Media, the logo
+   field) still drew the old look: shouty spaced capitals, square edges and, for the lighter ones, no edge at all, so
+   "Edit" and "Delete" read as loose words. They take the admin's sentence-case pills and labels; Media's filters and
+   tags are pills too, the chosen filter in ink like every other switch. */
+:root[data-admin-look="colophon"] .studio-editor .rp-btn { min-height: 34px; padding: 0 14px; border-radius: 999px !important; font: 700 13px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none; gap: 6px; }
+:root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary { border: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary:hover:not(:disabled) { border-color: var(--rp-text); background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .studio-editor .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row { gap: 10px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row strong { font-size: 14px; text-transform: none; letter-spacing: 0; }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row p { margin: 2px 0 0; color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-actions .rp-btn { min-height: 30px; padding: 0 12px; font-size: 12px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-categories > .rp-btn-secondary { justify-self: start; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button { border-radius: 999px !important; padding: 4px 12px; font-size: 12px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button[aria-pressed=true] { border-color: var(--rp-primary); background: var(--rp-primary); color: var(--rp-on-primary); }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button[aria-pressed=true] span { color: inherit; opacity: .75; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-card { padding: 6px; border-color: var(--rp-border); border-radius: 14px !important; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-thumb { border-radius: 10px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-badges { gap: 4px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-badges small { padding: 2px 8px; border: 0; border-radius: 999px; background: var(--rp-surface-sunken); font-weight: 600; }
+:root[data-admin-look="colophon"] .studio-editor .studio-workbench-badge { padding: 1px 8px; border: 0; border-radius: 999px; background: var(--rp-surface-sunken); font: 700 11px/1.5 var(--rp-font-body); }
+:root[data-admin-look="colophon"] .studio-editor .studio-workbench-badge[data-tone=warn] { background: var(--rp-danger-tint); color: var(--rp-danger); }
+:root[data-admin-look="colophon"] .studio-editor .studio-canvas-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Phone top bar (13 November 2026): two rows instead of five. Row 1 is Exit, Find, the saved state, Save draft and
    Publish; row 2 is the page picker, Browse mode, undo, redo and Studio actions (which holds View website on a phone).
