@@ -36,8 +36,8 @@ export type LibraryProps = {
   onDeleteShared: (shared: SharedBlock) => void;
   onClose: () => void;
   /** Add section › Draft with AI (3.0 phase 8): show a drafted section on the page / add it. */
-  onDraftPreview?: (section: Section | null) => void;
-  onAddDraft?: (section: Section) => void;
+  onDraftPreview?: (sections: Section[] | null) => void;
+  onAddDraft?: (sections: Section[]) => void;
   /** Changes when Find anything › Draft a section with AI opens the panel: the AI form starts open. */
   draftOpen?: number;
 };

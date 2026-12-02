@@ -443,6 +443,16 @@ Rich text with pictures/videos/dividers/alignment is rewritten words-only: `prot
 `[[keep-N]]` / `[[line-N]]` markers (server `TOKEN_RE` requires them back; each once, in order); links keep target/rel by address; coloured words are still refused. Studio › Pages
 bodies have the button too, with a local Undo (`localUndo`). Pictures (incl. pasted `data:` ones) never go to Google.
 
+**Whole pages and versions (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6):** the draft panel
+(`studio/StudioAiDraft.tsx`, now "Draft with AI") has One section / A whole page. **Show 3 versions** sends `sectionDraft`
+three times with `angle` 0-2 (`DRAFT_ANGLES` in `functions/aiWriter.js`) and lets the owner try each on the page. Task
+`pageDraft` plans 2 to `PAGE_DRAFT_MAX` (5) sections from `DRAFT_TYPES` (`cleanDraft` keeps each kind's own fields;
+unknown kinds and untitled sections are dropped; `sectionsFromPageDraft` in `aiStudio.ts`). Studio previews several
+candidates at once (`withCandidate` takes a list: ids `__studio-candidate`, `-1`, `-2`…) and `addDraftedSection` adds them
+in one undoable change. Studio's AI now shows on Colophon shops too: the server writes through the shop's own project
+(`platformAi`, under the `ai-writing` spending gate); the "Open AI settings" link stays hidden there. The section prompt
+no longer assumes a poetry publisher.
+
 ## URL redirects (11 October 2026)
 
 Settings › General › **URL redirects** (`admin/RedirectsCard.tsx`) maps an old shop address to a new path or `https://` link,

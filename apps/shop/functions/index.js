@@ -97,6 +97,7 @@ const { hitLimit, LIMITS, clientIpOf, serverGeoCountry } = require("./rateLimit"
 const { cleanReport, recordClientError } = require("./clientErrors");
 const { ADDRESS_ACTIONS, addressKeyProblem, handleAddressLookup } = require("./addressLookup");
 const { adminReportActions } = require("./adminReports");
+const { photoSearchActions } = require("./photoSearch");
 const { socialEmailSection } = require("./emailSocial");
 const { checkoutAdminActions } = require("./checkoutAdmin");
 const { customDomainActions } = require("./customDomains");
@@ -2374,6 +2375,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   backupNow: handleBackupNow,
   restockRefunded: handleRestockRefunded,
   ...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),
+  // Studio › Media › Free photos and the photo editor (plan phase 6): public-domain photo search and the shop's own
+  // library pictures, admin only.
+  ...photoSearchActions({ db, requireAdmin, hitLimit, bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`) }),
   cancelOrder: handleCancelOrder,
   resolvePaymentMismatch: handleResolveMismatch,
   orderRequest: handleOrderRequest,

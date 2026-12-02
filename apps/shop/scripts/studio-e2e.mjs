@@ -592,6 +592,49 @@ await check("Media lists a library image and opens its details", desktop, async 
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveMedia" && c.args[0].alt === "Red dot on yellow paper"));
 });
 
+await check("Media › Free photos: search public-domain photos, add one, and it lands in the library with its title as the description", desktop, async page => {
+  await rail(page, "Media").click();
+  await page.locator("[data-free-photos]").click();
+  await page.getByText("Search for what the photo should show.").waitFor({ timeout: 5000 });
+  await page.getByLabel("Search free photos").fill("bread");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const first = page.locator("[data-free-photo]").first();
+  await first.waitFor({ timeout: 5000 });
+  if ((await page.locator("[data-free-photo]").count()) !== 3) throw new Error("expected the three sample photos");
+  await page.getByRole("button", { name: "Add Bread on a board to your library" }).click();
+  await expectText(page, "Where it's used");
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveMedia" && c.args[0].alt === "Bread on a board"));
+  const asked = (await calls(page)).filter(c => c.method === "photoSearch").map(c => c.args[0]);
+  if (asked[0]?.q !== "bread" || asked[1]?.op !== "fetch") throw new Error(`asked ${JSON.stringify(asked)}`);
+});
+
+await check("Media › Edit photo: turn, crop square and brighten a picture, then save it as a copy and over the original", desktop, async page => {
+  await rail(page, "Media").click();
+  await page.locator("[data-media-id='m-riso-print']").first().click();
+  await page.locator("[data-photo-edit]").click();
+  const preview = page.locator("[data-photo-preview] canvas");
+  await preview.waitFor({ timeout: 10000 });
+  const save = page.locator("[data-photo-save]");
+  if (!(await save.isDisabled())) throw new Error("Save changes should wait for a change");
+  await page.getByRole("button", { name: "Right" }).click();
+  await page.locator("[data-crop-shape='square']").click();
+  await page.locator("[data-photo-slider='brightness']").fill("20");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-photo-preview] canvas"); return c && c.width === c.height; });
+  await page.locator("[data-photo-copy]").click();
+  await expectText(page, "Edited copy added to your library.");
+  await expectText(page, "Where it's used");
+  await page.locator("[data-photo-edit]").click();
+  await preview.waitFor({ timeout: 10000 });
+  await page.locator("[data-crop-shape='other']").click();
+  const ratio = page.locator(".studio-photo-ratio");
+  await ratio.getByLabel("Width").fill("5");
+  await ratio.getByLabel("Height").fill("2");
+  await page.locator("[data-photo-save]").click();
+  await page.locator("[data-photo-edit]").waitFor({ timeout: 10000 });
+  const saves = (await calls(page)).filter(c => c.method === "saveMedia").map(c => c.args[0]);
+  if (saves.length < 2) throw new Error(`expected two saved pictures, got ${saves.length}`);
+});
+
 await check("an image field picks from the library; the preview gets srcset", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();
@@ -1603,6 +1646,45 @@ await check("Draft a section with AI: the draft shows on the page, Add to page s
   if (faqs.length !== 1) throw new Error(`expected one drafted FAQ, got ${faqs.length}`);
   if ((faqs[0].settings.items || []).map(b => b.question).join("|") !== "Where do you ship?|When do pre-orders ship?") throw new Error(`items ${JSON.stringify(faqs[0].settings.items)}`);
   if ((faqs[0].settings.items || []).some(b => !b.id)) throw new Error("drafted blocks have no ids");
+});
+
+await check("Draft with AI: Show 3 versions offers three to pick from, and A whole page adds every drafted section in one undoable step", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.evaluate(() => {
+    const titles = ["Winter sale", "Gifts we'd keep", "Half off, this week"];
+    window.__studioFixture.aiAnswer = body => body.task === "sectionDraft"
+      ? { status: 200, data: { result: { eyebrow: "", title: titles[body.input.angle] || "Other", subtitle: "Until Sunday.", ctaText: "Shop" } } }
+      : body.task === "pageDraft"
+        ? { status: 200, data: { result: { sections: [
+          { type: "HeroSection", eyebrow: "", title: "About the studio", subtitle: "Two people, one kiln.", ctaText: "Shop" },
+          { type: "FAQSection", title: "Asked often", subtitle: "", items: [{ question: "Do you ship?", answer: "Across Canada." }] },
+        ] } } }
+        : undefined;
+  });
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const draft = page.locator("[data-studio-ai-draft]");
+  await draft.locator("summary").click();
+  await draft.getByRole("textbox", { name: "What should the section say" }).fill("Our winter sale");
+  await draft.getByRole("button", { name: "Show 3 versions" }).click();
+  const frame = page.frameLocator('iframe[title="Live preview"]');
+  await frame.getByText("Winter sale").first().waitFor({ timeout: 10000 });
+  await draft.locator("[data-ai-version='3']").click();
+  await frame.getByText("Half off, this week").first().waitFor({ timeout: 10000 });
+  if (await frame.getByText("Winter sale").count()) throw new Error("the first version stayed on the page after picking the third");
+  await draft.locator("[data-ai-draft-mode='page']").click();
+  await draft.getByRole("textbox", { name: "What is the page for" }).fill("An about page for a pottery studio");
+  await draft.getByRole("button", { name: "Draft the page" }).click();
+  await frame.getByText("About the studio").first().waitFor({ timeout: 10000 });
+  await frame.getByText("Asked often").first().waitFor({ timeout: 10000 });
+  await draft.getByRole("button", { name: "Add to page" }).click();
+  await expectText(page, "Added the 2 sections the AI drafted");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
+  const list = saved.heroPage?.sections || [];
+  const hero = list.findIndex(x => x.settings?.title === "About the studio");
+  if (hero < 0 || list[hero + 1]?.settings?.title !== "Asked often") throw new Error(`the page's sections were not added together, in order: ${JSON.stringify(list.map(x => x.settings?.title))}`);
+  if (list.some(x => String(x.id).startsWith("__studio-candidate"))) throw new Error("a preview copy was saved");
 });
 
 await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Show me opens Style, G then T switches workspace", desktop, async page => {

@@ -1728,3 +1728,26 @@ Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Bo
 - **Control room:** shop drawer line "Forms on the website: name (questions), answers in the newest messages"
   (`control-room/shopFeatures.js` `formsSummary`).
 - Browser check: "a form: the Custom order design …" in `scripts/studio-e2e.mjs`.
+
+## Free photos (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6.2)
+
+Studio › Media › Free photos searches Openverse (`functions/photoSearch.js`, action `photoSearch`, admin only, rate limit
+`photo-search` 60 per 10 minutes). Only CC0 and public-domain photographs (`license=cc0,pdm`, `category=photograph`,
+jpg/png/webp, `mature=false`) are asked for, 20 a page (Openverse refuses more from anonymous callers). `op:"fetch"`
+re-reads the image by id and re-checks the licence before downloading it (image types only, 12 MB cap), so the page
+never chooses the address the server fetches. The browser (`studio/freePhotos.ts`) turns the answer into a File and
+the normal Media upload saves it, with the title as its description. The fixture answers from three drawn samples
+(`setFreePhotoTransport`; `__studioFixture.freePhotos` overrides). Never add photos that need credit or forbid
+selling uses.
+
+## Photo editor (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6.3)
+
+Studio › Media › a picture › Edit photo (`StudioPhotoEditor.tsx`, sums in `photoEdit.ts`): quarter turns, mirror, crop
+shapes (As it is, Square, Portrait 4:5, Landscape 3:2, Wide 16:9, Other with your own width:height) and brightness,
+contrast and colour sliders (−50…50, a canvas `filter`). One drawing (`drawEdit`) makes both the preview (720 px) and the
+saved file, so the preview never lies. Crops are the biggest box of the shape centred on the focal point (`cropBox`),
+and the focal point is carried through the turn, mirror and crop (`focalAfter`). The largest copy is opened with
+`crossOrigin`; when the browser won't let the page read its pixels (storage without CORS), the picture comes through
+the shop's server instead (`photoSearch` action `op: "library"`, admin only, `assets/media/…` image files only, 12 MB
+cap). Save changes goes through the library's Replace (`lib.upload(file, item)`, old files kept in `previous`) and one
+undoable draft change; Save as a copy uploads a new picture with the same description.
