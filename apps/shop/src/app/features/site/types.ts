@@ -169,4 +169,15 @@ export type Page = {
   seoImage?: string;
   /** A starter's own sample words (plan "Starters on par", step 2): Studio says so until the owner saves the page. */
   sample?: boolean;
+  /** "post": a blog post (Studio › Pages › New post). Listed newest first by Blog posts sections and on pages that list
+   *  posts; never in the menus by default. Missing = an ordinary page. */
+  kind?: "page" | "post";
+  /** A post's date, YYYY-MM-DD (blank = the day it was created). */
+  publishedOn?: string;
+  /** A post's short summary on its card (blank = its opening words). */
+  excerpt?: string;
+  /** A post's cover photo, on its card and above its words (blank = its first picture). */
+  coverImage?: string;
+  /** This page lists every published post under its words (the blog page; the Journal starter turns it on). */
+  listsPosts?: boolean;
 };

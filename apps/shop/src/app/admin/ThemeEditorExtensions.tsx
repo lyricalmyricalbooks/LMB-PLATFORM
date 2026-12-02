@@ -480,11 +480,10 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       ctaText: "Read more",
       // Blank: the link takes the theme's own colours (a fixed violet was unreadable on light themes such as Poster).
       accentColor: "",
-      items: [
-        { title: "New seasonal catalogue", date: "2026-06-27", excerpt: "Introduce readers to a new collection, author interview, or shop announcement.", imageUrl: "", linkUrl: "/page/news" },
-        { title: "Inside the archive", date: "2026-06-27", excerpt: "Use this card to explain your curation process and build trust before purchase.", imageUrl: "", linkUrl: "/page/news" },
-        { title: "Shipping and care notes", date: "2026-06-27", excerpt: "Highlight helpful guidance such as packing, shipping times, or edition care.", imageUrl: "", linkUrl: "/page/shipping" },
-      ],
+      // No cards: it lists the shop's own posts (Studio › Pages › New post), newest first, until cards are added here
+      // or "What it shows" picks one way (blogSource in SectionComponents.tsx).
+      postLimit: 3,
+      items: [],
     },
     blockType: "article",
     blockDefaults: { title: "New article", date: "2026-06-27", excerpt: "Write a short article summary.", imageUrl: "", linkUrl: "/page/news" },
@@ -1821,6 +1820,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "titleOverride", label: "Title (blank = the page's name)", kind: "text" },
     { key: "titleSize", label: "Title size", kind: "select", options: [{ value: "sm", label: "Small" }, { value: "md", label: "Medium" }, { value: "lg", label: "Large" }, { value: "xl", label: "Extra large" }] },
     { key: "titleUppercase", label: "Uppercase title", kind: "toggle" },
+    { key: "showPostDate", label: "Show the post's date (blog posts)", kind: "toggle", defaultValue: true },
+    { key: "showPostCover", label: "Show the post's cover photo (blog posts)", kind: "toggle", defaultValue: true },
     { key: "showBody", label: "Show page text", kind: "toggle", defaultValue: true },
     { key: "bodyOverride", label: "Text (blank = the text from Pages)", kind: "textarea", rows: 6 },
     { key: "bodySize", label: "Text size", kind: "select", options: [{ value: "sm", label: "Small" }, { value: "md", label: "Medium" }, { value: "lg", label: "Large" }] },
@@ -2172,6 +2173,12 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
 
   BlogPostsSection: [
+    { key: "source", label: "What it shows", kind: "select", options: [
+      { value: "posts", label: "Your newest blog posts (the default with no cards)" },
+      { value: "cards", label: "Cards you type here" },
+    ] },
+    { key: "postLimit", label: "How many posts", kind: "range", min: 1, max: 24, step: 1 },
+    { key: "emptyText", label: "Words when there are no posts yet", kind: "text" },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },

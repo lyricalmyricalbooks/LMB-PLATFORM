@@ -102,3 +102,4 @@ Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/
 - Starter screen list and full check (1 December 2026, starter playbook part 1)
 - Edit on the page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 1)
 - Editing on a phone (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
+- Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)

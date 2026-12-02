@@ -795,6 +795,33 @@ await check("New page offers starters; FAQ opens as a draft with its headings", 
   if (await page.getByLabel(/Published/).isChecked()) throw new Error("the FAQ starter opened as published");
 });
 
+await check("blog: a new post saves with its date, the blog page lists it, and the post shows its date", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await rail(page, "Pages").click();
+  const blog = page.locator("[data-studio-blog]");
+  await blog.getByRole("button", { name: "New post" }).click();
+  await page.getByPlaceholder("e.g. Spring titles are here").fill("Spring titles");
+  await page.locator(".studio-page-body .ql-editor").fill("Three new books arrive this spring.");
+  await page.locator("[data-post-fields] input[type=date]").fill("2026-11-30");
+  await page.getByLabel(/Published/).check();
+  await page.getByRole("button", { name: "Create post" }).click();
+  await expectText(page, "Page saved");
+  const made = (await calls(page)).filter(c => c.method === "createPage").pop()?.args[0];
+  if (made?.kind !== "post" || made.publishedOn !== "2026-11-30" || made.showInNav !== false) throw new Error(`post saved as ${JSON.stringify(made)}`);
+  const frame = () => page.frames().find(f => /preview=true/.test(f.url()));
+  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/spring-titles"), null, { timeout: 8000 });
+  await frame().waitForSelector("[data-post-date] time[datetime='2026-11-30']", { timeout: 10000 });
+  await page.getByRole("button", { name: "All pages" }).click();
+  await blog.getByRole("button", { name: "Make a blog page" }).click();
+  await page.getByLabel(/List your blog posts on this page/).waitFor({ timeout: 5000 });
+  if (!(await page.getByLabel(/List your blog posts on this page/).isChecked())) throw new Error("the Journal starter does not list posts");
+  await page.getByLabel(/Published/).check();
+  await page.getByRole("button", { name: "Create page" }).click();
+  await expectText(page, "Page saved");
+  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/journal"), null, { timeout: 8000 });
+  await frame().waitForSelector("[data-post-list] [data-blog-post='/page/spring-titles']", { timeout: 10000 });
+});
+
 await check("Header and footer colour schemes reach the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();

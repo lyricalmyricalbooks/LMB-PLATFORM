@@ -1606,3 +1606,24 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
 - Site styles live sample (`StudioSiteStyles.tsx` `SiteSample`, `[data-site-sample]`): page colour, words, accent link, heading and body fonts, and a button from `buttonColor`/`buttonTextColor`/`buttonRadius`/`buttonStyle`; sticky at the top of the list. A site-wide button shape choice was tried and left out: most section buttons draw their own corners (e.g. `.fm-split-btn` 999px) and only follow `--btn-radius` in their "site buttons" mode, so it would not change what shoppers see.
 - `styles/adminCompat.css` old poster heading rule (Anton, weight 400 !important) no longer reaches `.studio-editor` headings. Font notes in `FONT_CHOICES` read Poster display / Plain sans / Typewriter labels (no "Riso").
 - Plain names: section descriptions in `ThemeEditorExtensions.tsx` say what a section does without jargon (no hero, CTA, viewport, carousel, HTML); "Custom HTML / Liquid" is now "Your own code". Labels that browser checks select by (Hero Banner, Image with Text) were kept.
+
+## Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- A post is a custom page with `kind: "post"` (`features/site/types.ts`), so it keeps every page feature: its address
+  `/page/<slug>`, search listing, sitemap, prerender, llms.txt, per-page sections and Studio's page editor. Extra fields:
+  `publishedOn` (YYYY-MM-DD), `excerpt`, `coverImage`. Posts save with `showInNav: false`, so they stay out of menus.
+- Pure helpers in `features/site/blogPosts.ts` (`latestPosts`, `postCard`, `postDate`, `postExcerpt`, `postCover`):
+  published only for shoppers, newest first; Studio's preview also lists drafts.
+- `features/site/sitePages.ts` holds the open page's page list (useSiteData shares it), so the Blog posts section reads
+  posts without its own request or a router (tests render sections without one).
+- Blog posts section: `blogSource(settings)` in SectionComponents. "What it shows" (`source`) picks posts or typed cards;
+  unset means typed cards when the section has any (so every saved section and starter keeps its look), else posts.
+  `postLimit` (default 3), `emptyText` (fallback `BlogPostsSection.emptyText`). Library defaults no longer carry sample cards.
+- A page with `listsPosts` (Studio › Pages › "List your blog posts on this page"; the Journal starter and "Make a blog page"
+  set it) renders a Blog posts section after its words through `SectionList`, so it takes the starter's scheme and look.
+  Its words are Text & labels › Custom pages & 404 › Blog page (`blogReadMore`, `blogEmpty`, with French twins).
+- Page content section shows a post's date and cover (`CurrentPageContext.postDate/postCover`; toggles `showPostDate`,
+  `showPostCover`).
+- Studio fixture `?blog=1` seeds three posts with sample photos and a Journal page. Browser check "blog: a new post saves…".
+  Tried on aurel-editorial, starter-larder and starter-salon, desktop and phone (`studio-plan/phase3/` shots).
+

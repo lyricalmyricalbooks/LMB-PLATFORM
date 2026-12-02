@@ -84,6 +84,7 @@ export const SECTION_FALLBACKS: Record<string, string> = {
   "BlogPostsSection.article.title": "Article image",
   "BlogPostsSection.article.title@1797": "Untitled article",
   "BlogPostsSection.ctaText": "Read more",
+  "BlogPostsSection.emptyText": "No posts yet. Check back soon.",
   "CountdownSection.title": "Limited time offer",
   "CountdownSection.labelDays": "Days",
   "CountdownSection.labelHours": "Hours",
