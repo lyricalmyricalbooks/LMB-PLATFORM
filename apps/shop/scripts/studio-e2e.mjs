@@ -1034,6 +1034,27 @@ await check("+ Add section between two sections opens Add section at that spot",
   await page.locator("[data-studio-library]").getByText(/position 2 of 3/).waitFor({ timeout: 5000 });
 });
 
+await check("a starter's photo on the page: Focus point and Description save to that photo", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  const photo = frame.locator("[data-fm-section] img[src='/starters/aurel/arc-bag.jpg']").first();
+  await photo.click({ timeout: 15000 });
+  await frame.getByRole("button", { name: "Focus point" }).click({ timeout: 5000 });
+  const layer = await frame.locator("[data-studio-focus]").boundingBox();
+  await page.mouse.click(layer.x + layer.width * 0.25, layer.y + layer.height * 0.75);
+  await expectText(page, "always shows", 5000);
+  await frame.getByRole("button", { name: "Photo description" }).click();
+  const ask = page.getByRole("dialog", { name: "Describe this photo" });
+  await ask.getByRole("textbox").fill("A blue leather shoulder bag");
+  await ask.getByRole("button", { name: "Save description" }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const sections = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections;
+  const split = sections.find(s => s.settings?.imageUrl === "/starters/aurel/arc-bag.jpg");
+  if (split?.settings?.imageUrl__focalX !== 25 || split?.settings?.imageUrl__focalY !== 75) throw new Error(`focus not saved: ${JSON.stringify(split?.settings)}`);
+  if (split.settings.imageAlt !== "A blue leather shoulder bag") throw new Error(`description not saved: ${split.settings.imageAlt}`);
+}, "?starter=aurel-editorial");
+
 await check("a Promo strip goes under the header on every page with Add it there instead", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();

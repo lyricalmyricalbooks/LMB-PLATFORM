@@ -96,7 +96,9 @@ import { auditDocument, summarise, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaLibraryButton, MediaPickerContext } from "./mediaPicker";
-import type { UsagePlace } from "./mediaLibrary";
+import { pickPatch, type UsagePlace } from "./mediaLibrary";
+import { applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem } from "./canvasPhoto";
+import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { TemplatePicker } from "./TemplatePicker.tsx";
@@ -1061,9 +1063,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_COPY_MAP", items }, window.location.origin); } catch { /* ignore */ }
     const editable: any[] = [];
     const canvas: any[] = [];
+    const photos: PhotoItem[] = [];
     const scanBlocks = (section: Section, blocks: any[], linked = false) => (blocks || []).forEach((block: any) => {
       for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? "") });
       canvas.push({sectionId:section.id,blockId:block.id,actions:contextCapabilities(designRef.current, section.id, block.id, getBlocksKey),gaps:[],bounds:{}});
+      photos.push(...photosOf(block, getBlockFields(section.type), section.id, block.id));
       scanBlocks(section, block.children || [], linked || Boolean(block.sharedBlockId));
     });
     // Every section list the preview can render, including the header (under the header) and pop-up groups,
@@ -1079,11 +1083,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         designs, designId: designs.length > 1 ? currentDesignId(section) : undefined,
         schemes: schemeChoices, schemeId: section.settings?.colorSchemeId || ""});
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
+      photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null));
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos }, window.location.origin); } catch { /* ignore */ }
   }, [templates, device]);
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
@@ -1504,6 +1510,39 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         inlineEditingRef.current = false; setInlineEditing(null);
         setTimeout(() => sendPreviewRef.current(), 0);
       }
+      // Photos on the page (Studio plan phase 1): Replace, Focus point and Description, checked in canvasPhoto.ts.
+      if (d.type === "PHOTO_REPLACE" || d.type === "PHOTO_FOCUS" || d.type === "PHOTO_ALT") {
+        const schema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
+        const target = photoTarget(designRef.current, d, schema);
+        if (!target) return;
+        const where = { sectionId: target.sectionId, blockId: target.blockId, key: target.key };
+        if (d.type === "PHOTO_FOCUS") {
+          change(current => applyPhotoFocus(current, { ...where, x: d.x, y: d.y }, schema), { label: "Photo focus point" });
+          say("ok", "That part of the photo now always shows, whatever the screen size.", undoAction());
+          return;
+        }
+        if (d.type === "PHOTO_ALT") {
+          void askText({ title: "Describe this photo", label: "Say what the photo shows, for people who can't see it and for search engines.", defaultValue: typeof d.alt === "string" ? d.alt : "", confirmLabel: "Save description" })
+            .then(text => { if (text != null) change(current => applyPhotoAlt(current, where, text, schema), { label: "Photo description" }); });
+          return;
+        }
+        if (mediaLib.pickerApi.status !== "ready") {
+          const owner = findSectionOwner(designRef.current, target.sectionId);
+          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
+          setLeftTab("sections"); setSelectedId(target.sectionId); setBlockId(target.blockId); setMobilePanel("settings");
+          say("warn", "Your photo library isn't ready yet. Change the photo in the panel on the right.");
+          return;
+        }
+        void mediaLib.pickerApi.choose("Replace photo").then(item => {
+          if (!item) return;
+          change(current => {
+            const now = photoTarget(current, where, schema);
+            return now ? applyPhotoPatch(current, where, pickPatch(where.key, item, now.record), schema) : current;
+          }, { label: "Replace photo" });
+          say("ok", "Photo replaced.", undoAction());
+        }).catch(err => say("err", friendlyError(err, "put in that photo")));
+        return;
+      }
       if (d.type === "INLINE_TEXT_COMMIT") {
         const schema = {
           sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey,
@@ -1532,7 +1571,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     };
     window.addEventListener("message", h);
     return () => window.removeEventListener("message", h);
-  }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode]);
+  }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode, mediaLib.pickerApi, askText]);
 
   // Done before a store exists: set while its save runs, so the design is kept before the designer closes.
   const exitAfterSave = useRef(false);

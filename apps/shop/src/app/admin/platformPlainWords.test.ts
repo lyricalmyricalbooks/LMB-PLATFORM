@@ -53,9 +53,9 @@ function walk(dir: string): string[] {
 const SKIP = /\.test\.|\/fixture\/|\.d\.ts$/;
 // Not read here, with the reason:
 //  - CustomDomainCard.tsx is the domain card, row 6.15's (its words about a registrar's records are rewritten there).
-//  - studio/previewBridge.ts, canvasBridge.ts, gridBridge.ts hold JavaScript that runs inside the preview page; their
+//  - studio/previewBridge.ts, canvasBridge.ts, gridBridge.ts, photoBridge.ts hold JavaScript that runs inside the preview page; their
 //    strings are code, not words.
-const NOT_READ = new Set(["src/app/admin/CustomDomainCard.tsx", "src/app/admin/studio/previewBridge.ts", "src/app/admin/studio/canvasBridge.ts", "src/app/admin/studio/gridBridge.ts"]);
+const NOT_READ = new Set(["src/app/admin/CustomDomainCard.tsx", "src/app/admin/studio/previewBridge.ts", "src/app/admin/studio/canvasBridge.ts", "src/app/admin/studio/gridBridge.ts", "src/app/admin/studio/photoBridge.ts"]);
 
 /** A line carrying this comment is code only a shop on its own keys reaches (Stripe's own keys, a carrier account, a mail account). */
 const MARKERS = ["Own-account shops only", "Stripe shops only"];

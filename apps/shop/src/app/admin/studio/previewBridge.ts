@@ -1,5 +1,6 @@
 import { CANVAS_TOOLS_SOURCE } from "./canvasBridge";
 import { GRID_ARRANGE_SOURCE } from "./gridBridge";
+import { PHOTO_TOOLS_SOURCE } from "./photoBridge";
 // Same-origin iframe bridge. Unsaved design stays in iframe memory.
 export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   if(window.__studioBridge){parent.postMessage({type:'PREVIEW_READY'},location.origin);return;}
@@ -128,6 +129,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   document.documentElement.addEventListener('mouseleave',function(){if(hoverKey){hoverKey=null;send({type:'NODE_HOVER',key:null});}});
 ${CANVAS_TOOLS_SOURCE}
 ${GRID_ARRANGE_SOURCE}
+${PHOTO_TOOLS_SOURCE}
   function norm(t){return String(t||'').replace(/\s+/g,' ').trim().toLowerCase();}
   // Resolve only schema-backed fields. Plain text never flattens a formatted field or a composite label.
   function resolveTextTarget(node){
