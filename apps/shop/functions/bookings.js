@@ -485,7 +485,7 @@ function bookingActions({
     const snap = await settingsRef().get();
     return cleanBookingSettings(snap.exists ? snap.data() : null);
   }
-  // The shop's pages show "Book a time" in the header, phone menu and footer while bookings are on. They learn it from
+  // The shop's pages show "Book a time" in the header, phone menu and footer while bookings are on and a service is. They learn it from
   // the public website settings they already read (`bookingsLive`), so no page asks this server on every visit. Only a
   // hint for showing a link: every booking action above still checks the real switch. A shop with no website settings
   // yet is left alone (a record holding only this would stand in for the starting design).
@@ -498,9 +498,13 @@ function bookingActions({
       if (!snap.exists) return;
       const had = snap.data() || {};
       const nowMs = now().getTime();
-      const classes = live === true && (await classesOn(db)) && (await readServices()).some((s) => onTimetable(s) || courseOpen(s, zone(), nowMs));
+      const listed = live === true ? await readServices() : [];
+      const classes = live === true && (await classesOn(db)) && listed.some((s) => onTimetable(s) || courseOpen(s, zone(), nowMs));
+      // A "Book a time" link with nothing to book is an empty part (plan "Starters on a real shop", idea 3): the link
+      // shows once at least one service is on.
+      const bookable = live === true && listed.some((s) => s.active);
       const changes = {};
-      if ((had.bookingsLive === true) !== (live === true)) changes.bookingsLive = live === true;
+      if ((had.bookingsLive === true) !== bookable) changes.bookingsLive = bookable;
       if ((had.classesLive === true) !== classes) changes.classesLive = classes;
       if (Object.keys(changes).length) await ref.set(changes, { merge: true });
     } catch (err) {

@@ -8,6 +8,7 @@
 
 import { starterPhotos } from "./studio/starterPhotos";
 import { applyStarter, starterForShop, starterPagesToAdd } from "./studio/starterDesign";
+import { menuFromShop } from "./studio/shopMenu";
 import { wordsFor } from "../../shared/shopSells";
 // Only Choose your look loads this file, on a click (ChooseLookWelcome imports it lazily), so the section list stays out of Home.
 import { getSectionMeta } from "./ThemeEditorExtensions";
@@ -37,6 +38,8 @@ export async function applyChosenLook(theme: LibraryTheme, settings: any, publis
   if (extra.logo) {
     try { logoUrl = await (await import("./studio/mediaUpload")).uploadStudioImage(extra.logo); } catch { logoUrl = ""; }
   }
+  // The menu is filled from the shop's own products (shopMenu.ts). Best effort: without them the menu gets the Shop link.
+  const books: any[] = await Promise.resolve().then(() => adminApi.getAllBooks({ includePrivate: false })).catch(() => []);
   let kept = false;
   for (let attempt = 0; ; attempt++) {
     const ws = await openWorkspace(settings);
@@ -46,7 +49,7 @@ export async function applyChosenLook(theme: LibraryTheme, settings: any, publis
         await saveSavedThemes(ws, ws.savedThemes, withSwitchBack(ws.savedThemes, switchBackEntry(ws.draft, currentWebsite(ws.draft).name, styledName(theme))));
         kept = true;
       }
-      const next = withOwnBanner(withStarterWords(applyStarter(ws.draft || {}, starterForShop(theme, extra.kind ?? publishes, extra.lead), getSectionMeta, w, starterPhotos(publishes)), publishes), theme, publishes);
+      const next = menuFromShop(withOwnBanner(withStarterWords(applyStarter(ws.draft || {}, starterForShop(theme, extra.kind ?? publishes, extra.lead), getSectionMeta, w, starterPhotos(publishes)), publishes), theme, publishes), books);
       await saveDraft(ws, logoUrl ? { ...next, logoUrl } : next, ws.rev);
       break;
     } catch (error) {

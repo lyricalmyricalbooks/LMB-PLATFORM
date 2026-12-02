@@ -652,12 +652,17 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const newBadgeLabel = storefrontDesign?.newBadgeLabel || "NEW";
   const newBadgeDays = Math.max(1, Math.min(365, storefrontDesign?.newBadgeDays ?? 30));
   const showCatalogControls = (storefrontDesign?.showCatalogControls ?? !isReferenceCatalog) || !!urlQuery;
-  // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default.
-  const filterBarOn = showShopFilterBar(storefrontDesign);
+  // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default (filterBarOn below).
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
   const catalogIntro = !onCollectionRoute || collectionSlug === "all" ? String(storefrontDesign?.catalogIntro || "").trim() : "";
   const filterBarCounts = shopFilterBarCounts(storefrontDesign);
   const filterBarInStock = shopFilterBarInStock(storefrontDesign);
+  // Parts with nothing to show stay out (plan "Starters on a real shop", idea 3): with no category to pick, an "All" chip
+  // on its own picks nothing, so the chip rows drop it and the filter bar shows only In stock, or nothing.
+  const filterBarCategories = shopFilterBarCategories(categories);
+  const filterBarOn = showShopFilterBar(storefrontDesign) && (filterBarCategories.length > 0 || filterBarInStock);
+  const chipCategories = categories.filter((c: any) => c.showInNav !== false);
+  const chipPages = storefrontDesign?.categoryChipsShowPages !== false ? navItems.filter((i) => i.kind === "page") : [];
   
 
   const shopSectionSpacing = Math.max(24, Math.min(120, storefrontDesign?.sectionSpacing ?? 64));
@@ -776,7 +781,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
               {catalogIntro && <p className="fm-catalog-intro fm-muted m-0 w-full max-w-2xl text-base leading-relaxed md:text-lg">{catalogIntro}</p>}
               {filterBarOn && (
                 <div role="group" aria-label={getCopy(activeDesign, "filterBarAria")} data-studio-target="style:catalog|menus:categories|copy:Search & filters" data-studio-label="Shop filter bar" className="fm-filter-bar">
-                  {[{ name: "ALL", value: "ALL" as any }, ...shopFilterBarCategories(categories).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
+                  {(filterBarCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...filterBarCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
                     const isActive = chip.value === "ALL"
                       ? activeCategory === "ALL"
                       : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
@@ -798,9 +803,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           )}
 
           {/* Category filter chips */}
-          {storefrontDesign?.showCategoryChips && (
+          {storefrontDesign?.showCategoryChips && (chipCategories.length > 0 || chipPages.length > 0) && (
             <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="flex gap-2.5 flex-wrap mb-10">
-              {[{ name: "ALL", value: "ALL" as any }, ...categories.filter((c: any) => c.showInNav !== false).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
+              {(chipCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...chipCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
                 const isActive = chip.value === "ALL"
                   ? activeCategory === "ALL"
                   : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
@@ -819,7 +824,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   </button>
                 );
               })}
-              {storefrontDesign?.categoryChipsShowPages !== false && navItems.filter((i) => i.kind === "page").map((i: any) => (
+              {chipPages.map((i: any) => (
                 <Link
                   key={i.key}
                   to={`/page/${i.page.slug}`}
