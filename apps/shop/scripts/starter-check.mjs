@@ -321,8 +321,11 @@ async function walkKind(starter, kind) {
         // Keyboard: a pop-up closes on Escape (a shopper without a mouse is never stuck in a drawer or menu).
         if ("dialog" in screen.shows) {
           await page.keyboard.press("Escape");
-          await page.waitForTimeout(700);
-          const stillOpen = await page.locator('[role="dialog"], dialog[open]').filter({ visible: true }).count();
+          // Drawers slide out on a spring (the phone bag's takes most of a second, longer on a busy machine), and stay
+          // "visible" while they move: wait for every pop-up to be gone, up to 3 seconds, instead of a fixed pause.
+          const open = page.locator('[role="dialog"], dialog[open]').filter({ visible: true });
+          await page.waitForFunction(() => ![...document.querySelectorAll('[role="dialog"], dialog[open]')].some((d) => d.getClientRects().length && getComputedStyle(d).visibility !== "hidden"), null, { timeout: 3000 }).catch(() => {});
+          const stillOpen = await open.count();
           if (stillOpen) problems.push(`${where}: Escape doesn't close the pop-up`);
         }
       }
