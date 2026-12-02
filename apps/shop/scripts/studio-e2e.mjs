@@ -1225,6 +1225,21 @@ await check("a new book page template gets its own sections and is listed in the
   if (design.productPage?.sections?.some(s => s.type === "PromoStripSection")) throw new Error("section leaked onto the default template");
 }, "#designer?t=productPage");
 
+await check("product details you define: the Details tab shows them in the shop's words", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  // Night Pages answers "Made in Canada: yes" and its series; both fields are marked for the Details tab.
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
+  const detailsTab = frame.getByRole("tab", { name: /details/i }).first();
+  await detailsTab.waitFor({ timeout: 15000 });
+  await detailsTab.click();
+  await frame.locator('[data-detail-field="field:made_here"]').first().waitFor({ timeout: 15000 });
+  const made = (await frame.locator('[data-detail-field="field:made_here"]').first().textContent())?.trim();
+  if (made !== "Yes") throw new Error(`yes or no detail reads "${made}"`);
+  if (!(await frame.locator('[data-detail-field="field:series"]').first().textContent())?.includes("The Night Series")) throw new Error("series detail missing");
+  if (shots) await frame.locator('[data-detail-field="field:made_here"]').first().screenshot({ path: `${shots}/product-detail-row.png` }).catch(() => {});
+}, "#designer?t=productPage");
+
 await check("a category gives every product in it a product page layout", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const card = page.locator("[data-studio-panel=template]");
@@ -2000,6 +2015,29 @@ await check("Style switches start in the state the shop shows", desktop, async p
   await findStyleField(page, "Line above card title", "catalogCardRuleWidth");
   if (await styleControl(page, "catalogCardRuleWidth", "input[type=range]").inputValue() !== "2") throw new Error("Line above card title shows 0 while the shop draws 2px");
 });
+
+await check("a yes-or-no detail marked as a badge shows on shop cards and turns off in Style", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  // Night Pages answers yes to "Made in Canada", which is marked Show as a badge.
+  const badge = frame.locator('[data-detail-badge="made_here"]').first();
+  await badge.waitFor({ timeout: 15000 });
+  if ((await badge.textContent())?.trim() !== "Made in Canada") throw new Error(`badge reads "${await badge.textContent()}"`);
+  if (shots) await badge.screenshot({ path: `${shots}/detail-badge-card.png` }).catch(() => {});
+  await openStyleCategory(page, "Badges & shop labels");
+  const toggle = page.getByRole("switch", { name: /Badges from your own yes-or-no details/ }).first();
+  if (await toggle.getAttribute("aria-checked") !== "true") throw new Error("the switch shows Off while the shop draws the badge");
+  await toggle.click();
+  await frame.locator('[data-detail-badge="made_here"]').first().waitFor({ state: "detached", timeout: 10000 });
+}, "#designer?t=storefront");
+
+await check("a yes-or-no detail marked as a badge shows beside the product page's category tag", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  const badge = frame.locator('.fm-pdp-badge[data-detail-badge="made_here"]').first();
+  await badge.waitFor({ timeout: 15000 });
+  if ((await badge.textContent())?.trim() !== "Made in Canada") throw new Error("product page badge missing");
+}, "#designer?t=productPage");
 
 await check("the bag's own background wins over the checkout background", desktop, async page => {
   await expectText(page, "Preview connected", 30000);

@@ -808,6 +808,14 @@ div.rp-listcard-main { cursor: default; }
 .book-editor-riso .be-field-defs { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
 .book-editor-riso .be-field-def, .book-editor-riso .be-field-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .book-editor-riso .be-field-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.book-editor-riso .be-field-def { padding-bottom: 12px; border-bottom: 1px solid var(--rp-border); }
+.book-editor-riso .be-field-def-more { grid-column: 1 / -1; display: grid; gap: 8px; }
+.book-editor-riso .be-field-groups summary { cursor: pointer; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.book-editor-riso .be-field-group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; margin: 10px 0 6px; }
+.book-editor-riso .be-field-upload { display: grid; gap: 8px; justify-items: start; }
+.book-editor-riso .be-field-upload-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-editor-riso .be-field-upload label.rp-btn { cursor: pointer; }
+.book-editor-riso .be-field-photo { max-width: 160px; max-height: 160px; object-fit: contain; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--rp-surface); }
 @media (max-width: 640px) { .book-editor-riso .be-field-def, .book-editor-riso .be-field-add { grid-template-columns: 1fr; } }
 .book-editor-riso .be-stock-status { align-self: end; padding-bottom: 10px; }
 .book-editor-riso .be-drop { border: 2px dashed transparent; padding: 4px; transition: border-color .15s; }

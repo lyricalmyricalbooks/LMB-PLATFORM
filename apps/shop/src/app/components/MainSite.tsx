@@ -13,6 +13,8 @@ import { aspectRatioValue } from "../features/site/imageAspect";
 import { getFilteredItems, getPublishedBooks, resolveLogoDesign, resolveLogoPosition } from "../features/site/selectors";
 import type { Book } from "../features/site/types";
 import { useSiteData } from "../features/site/useSiteData";
+import { useBookFieldDefs } from "../features/site/useBookFieldDefs";
+import { fieldBadges } from "../features/site/bookFields";
 import { useShopBreak } from "../features/site/useShopBreak";
 import { SHOP_BREAK_WORDS, type ShopBreak } from "../features/site/shopBreak";
 import { BootSplash } from "./BootSplash";
@@ -327,6 +329,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const { formatBookPrice, convertPrice } = useCurrency();
   const { addToCart } = useCart();
   const { books, settings, pages, loading, loadError, retry } = useSiteData();
+  const fieldDefs = useBookFieldDefs(settings, books.some((b: any) => b?.custom && Object.keys(b.custom).length > 0));
   // The plan is paused or closed (plan 6.7): the fixed break page, whatever the owner's own settings say.
   const shopBreak = useShopBreak();
 
@@ -651,6 +654,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showNewBadge = storefrontDesign?.showNewBadge ?? false;
   const newBadgeLabel = storefrontDesign?.newBadgeLabel || "NEW";
   const newBadgeDays = Math.max(1, Math.min(365, storefrontDesign?.newBadgeDays ?? 30));
+  // Badges from the shop's own yes-or-no details (Books › edit › More details › Show as a badge).
+  const showDetailBadges = storefrontDesign?.showDetailBadges ?? true;
   const showCatalogControls = (storefrontDesign?.showCatalogControls ?? !isReferenceCatalog) || !!urlQuery;
   // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default (filterBarOn below).
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
@@ -1025,6 +1030,18 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                             {newBadgeLabel}
                           </span>
                         )}
+                        {showDetailBadges && fieldBadges(fieldDefs, item).map((b) => (
+                          <span
+                            key={b.key}
+                            data-detail-badge={b.key}
+                            data-studio-target="style:labels"
+                            data-studio-label="Badge from your own detail"
+                            style={pillTags ? pillTag(false) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className={pillTags ? `fm-detail-badge ${PILL_TAG}` : "fm-detail-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
+                          >
+                            {b.label}
+                          </span>
+                        ))}
                         {!isOutOfStock && !isComingSoon && isLowStock && pillTags && (
                           <span style={{ ...pillTag(false), ...(storefrontDesign?.lowInventoryColor ? { color: storefrontDesign.lowInventoryColor } : {}) }} className={PILL_TAG}>
                             {getCopy(activeDesign, "onlyLeft", { count: stock })}

@@ -1532,7 +1532,7 @@ function card(shop) {
     shop.status === "live" && shop.plan !== "stockroom" ? waysBetaSection(shop) : null,
     shop.status === "live" && shop.plan !== "stockroom" ? el("h3", { className: "cr-section", textContent: "Products that need a check" }) : null,
     shop.status === "live" && shop.plan !== "stockroom" ? productApprovalSection(shop) : null,
-    shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Newsletters, morning emails, changed orders and blog" }) : null,
+    shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Newsletters, morning emails, changed orders, blog and own product details" }) : null,
     shop.status === "live" ? shopFeaturesSection(shop) : null,
     shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Website look" }) : null,
     shop.status === "live" ? shopLookSection(shop) : null,
@@ -4107,7 +4107,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf } = features;
     fill(slot,
       ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
       el("p", { className: "rp-hint", textContent: n
@@ -4117,6 +4117,9 @@ function shopFeaturesSection(shop) {
       el("p", { className: "rp-hint", textContent: b
         ? `Blog: ${plural(b.live, "post")} showing${b.latest ? ` (newest "${b.latest.title}", ${dateOnly(`${b.latest.day}T12:00:00Z`)})` : ""}${b.scheduled ? `, ${b.scheduled} dated ahead and waiting for ${b.scheduled === 1 ? "its" : "their"} day` : ""}${b.drafts ? `, ${plural(b.drafts, "draft")}` : ""}. ${b.takingComments || b.waiting || b.approved ? `${plural(b.takingComments, "post")} ${b.takingComments === 1 ? "takes" : "take"} comments: ${b.waiting} waiting for approval in Reviews, ${b.approved} published${b.lastCommentAt ? `, the last on ${dateOnly(b.lastCommentAt)}` : ""}.` : "No post takes comments."}`
         : "Blog: no posts yet." }),
+      el("p", { className: "rp-hint", textContent: pf
+        ? `Own product details: ${pf.fields.map((f) => `${f.label} (${f.kind}${f.groups ? `, for ${plural(f.groups, "kind")} of product` : ""}${f.details ? ", in the Details tab" : ""}${f.badge ? ", as a badge" : ""}): ${f.answered} of ${plural(pf.products, "product")} answered`).join("; ")}.`
+        : "Own product details: none yet." }),
       el("p", { className: "rp-hint", textContent: `Last 90 days: ${plural(o.partShipped, "order")} shipped in parts (${plural(o.parts, "parcel")}${o.partRefunded ? `, ${o.partRefunded} refunded with the sent copies kept off the shelf` : ""}), ${plural(o.itemsAdded, "order")} of items added after payment (${o.paidAdded} paid${o.byCustomer ? `; ${o.byCustomer} added by customers from their order page, ${o.byCustomerPaid} paid` : ""}).` }),
       n?.latest.length ? table({
         caption: "Latest newsletters",

@@ -785,6 +785,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showNewBadge", label: "New badge", kind: "toggle" },
       { key: "newBadgeLabel", label: "New badge text", kind: "text" },
       { key: "newBadgeDays", label: "“New” for how many days", kind: "range", defaultValue: 30, min: 1, max: 180, step: 1 },
+      { key: "showDetailBadges", label: "Badges from your own yes-or-no details (Books › edit › More details › Show as a badge)", kind: "toggle", defaultValue: true },
       { key: "showPreorderBadge", label: "Pre-order badge (words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
       { key: "showComingSoonBadge", label: "Coming soon badge (words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
       { key: "soldOutLabel", label: "Sold-out text", kind: "text" },

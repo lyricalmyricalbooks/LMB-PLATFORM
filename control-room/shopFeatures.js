@@ -100,6 +100,30 @@ export function ordersSummary(orders) {
   };
 }
 
+const MAX_PRODUCTS = 2000;
+const FIELD_KINDS = { text: "words", multiline: "words", number: "number", date: "date", url: "link", image: "photo", yesno: "yes or no", file: "file" };
+
+/**
+ * The shop's own product details (Books › edit › More details, settings/bookFields): each field's name and kind, whether
+ * it shows in the Details tab, which kinds of product it is for, and how many products (of up to MAX_PRODUCTS read)
+ * have answered it. Null when the shop has none.
+ */
+export function productFieldsSummary(defsDoc, products) {
+  const defs = Array.isArray(defsDoc?.fields) ? defsDoc.fields.filter((f) => f && typeof f.key === "string" && typeof f.label === "string") : [];
+  if (!defs.length) return null;
+  return {
+    fields: defs.map((f) => ({
+      label: f.label,
+      kind: FIELD_KINDS[f.kind] ?? "words",
+      details: f.details === true,
+      badge: f.badge === true,
+      groups: Array.isArray(f.groups) ? f.groups.length : 0,
+      answered: products.filter((p) => { const v = p?.custom?.[f.key]; return v !== undefined && v !== null && String(v).trim() !== ""; }).length,
+    })),
+    products: products.length,
+  };
+}
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -116,6 +140,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const orders = (await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], limit: MAX_ORDERS })).map((d) => d.data);
         const posts = (await shopData.find(shopId, "pages", { where: [["kind", "==", "post"]], limit: MAX_POSTS })).map((d) => d.data);
         const comments = (await shopData.find(shopId, "comments", { limit: MAX_COMMENTS })).map((d) => d.data);
+        const fieldDefs = await shopData.get(shopId, "settings/bookFields");
+        const products = fieldDefs?.fields?.length ? (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data) : [];
         return {
           shopId,
           features: {
@@ -123,6 +149,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             alerts: alertsSummary(await shopData.get(shopId, "settings/notifications"), await shopData.get(shopId, "systemStatus/lowStockAlerts")),
             orders: ordersSummary(orders),
             blog: blogSummary(posts, comments, new Date(nowMs)),
+            productFields: productFieldsSummary(fieldDefs, products),
           },
         };
       } catch (failure) {

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, blogSummary, createShopFeatures, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, blogSummary, createShopFeatures, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -41,6 +41,9 @@ async function world() {
   await shopData.set(SHOP, "pages/about", { title: "About", status: "published" });
   await shopData.set(SHOP, "comments/c1", { pageId: "p1", status: "pending", createdAt: ago(1) });
   await shopData.set(SHOP, "comments/c2", { pageId: "p1", status: "approved", createdAt: ago(3) });
+  await shopData.set(SHOP, "settings/bookFields", { fields: [{ key: "burn", label: "Burn time", kind: "number", groups: ["home"], details: true }, { key: "made", label: "Made in Canada", kind: "yesno", badge: true }] });
+  await shopData.set(SHOP, "books/b1", { title: "Fig candle", custom: { burn: "40", made: "yes" } });
+  await shopData.set(SHOP, "books/b2", { title: "Tote", custom: { made: " " } });
   await shopData.set(SHOP, "orders/old", { createdAt: ago(200), paymentStatus: "paid", partShipments: [{}] });
   const desk = createShopFeatures({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, shopData, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: shopFeaturesRoutes(desk), log: () => {} });
@@ -86,7 +89,21 @@ test("a team member deleting their own account shows on the timeline", () => {
 test("the shop drawer shows the section, and both web doors serve the route", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/shop-features"/);
-  assert.match(app, /"Newsletters, morning emails, changed orders and blog"/);
+  assert.match(app, /"Newsletters, morning emails, changed orders, blog and own product details"/);
+  assert.match(app, /Own product details: none yet\./);
   assert.match(app, /Blog: no posts yet\./);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /shopFeaturesRoutes\(shopFeatures\)/, door);
+});
+
+test("the shop's own product details: each field, its kind, where it shows and how many products answer it", async () => {
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.productFields, {
+    fields: [
+      { label: "Burn time", kind: "number", details: true, badge: false, groups: 1, answered: 1 },
+      { label: "Made in Canada", kind: "yes or no", details: false, badge: true, groups: 0, answered: 1 },
+    ],
+    products: 2,
+  });
+  assert.equal(productFieldsSummary(null, []), null);
+  assert.equal(productFieldsSummary({ fields: [] }, []), null);
 });
