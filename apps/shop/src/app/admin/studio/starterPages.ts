@@ -77,7 +77,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     about: { eyebrow: "The studio", title: "Thrown, glazed and fired by hand", body: "We make in small batches, so no two plates are quite alike. That's the point.", photo: "/starters/gallery/breakfast.jpg", alt: "A breakfast table set with handmade plates and cups", ctaText: "See the latest firing", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply within two working days.", buttonLabel: "Send message", map: { title: "Visit the studio", address: "Leslieville, Toronto" } },
     // Gallery's quiet shop page (2 December 2026): the first category chip in sentence case like the rest.
-    shopWords: { catalogAllCategories: "All" },
+    shopWords: { catalogAllCategories: "All", cartUpsellHeading: "Goes well with it" },
   },
   "starter-warehouse": {
     words: {

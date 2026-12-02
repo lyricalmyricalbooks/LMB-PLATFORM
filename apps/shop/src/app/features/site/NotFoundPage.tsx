@@ -19,7 +19,7 @@ export function NotFoundContent({ design, books = [] }: { design: any; books?: a
   return <main {...regionProps("notFoundPanel")} data-fm-store className="fm-page min-h-screen flex flex-col" style={{ color: "var(--text-color)", background: "var(--bg-color)" }}>
     <StorefrontThemeStyle design={design} />
     <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
-      {design?.showNotFoundMessage !== false && <><p {...regionProps("notFoundCode")} className="text-7xl font-bold opacity-40">{getCopy(design, "notFoundCode")}</p><h1 {...regionProps("notFoundHeading")}>{getCopy(design, "notFoundTitle")}</h1></>}
+      {design?.showNotFoundMessage !== false && <><p {...regionProps("notFoundCode")} className="text-7xl font-bold opacity-60">{getCopy(design, "notFoundCode")}</p><h1 {...regionProps("notFoundHeading")}>{getCopy(design, "notFoundTitle")}</h1></>}
       {design?.showNotFoundBack !== false && <Link to="/" className="min-h-11 px-6 py-3 underline">{getCopy(design, "notFoundBack")}</Link>}
       <NotFoundPicks design={design} books={books} />
     </div>

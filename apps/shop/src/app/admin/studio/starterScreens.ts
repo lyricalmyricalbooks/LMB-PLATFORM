@@ -116,7 +116,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
  * Starters whose every screen the full check walks on each pull request (the playbook's stage 6). A starter joins once
  * its screens are drawn and built; the rest are walked only when asked (`SCREENS=all`), as a report.
  */
-export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder"];
+export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery"];
 
 /** The screens a starter has for one shop kind and width (pending ones included, so the check can list them). */
 export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}): StarterScreen[] {

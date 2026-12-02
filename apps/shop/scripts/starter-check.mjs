@@ -216,12 +216,22 @@ async function walkKind(starter, kind) {
           if (n === "product-options") return links.find((l) => /\/(products|books)\//.test(l.path) && /choose options/i.test(`${l.a.getAttribute("aria-label") || ""} ${l.a.textContent}`))?.path || null;
           return links.find((l) => /^\/collections\/(?!all\b)/.test(l.path))?.path || null;
         }, name);
+        // No quick add on the cards (Gallery): open each product until one asks for a choice (colour, size, glaze…).
+        if (!found[name] && name === "product-options") {
+          const paths = await page.evaluate(() => [...new Set([...document.querySelectorAll("main a[href]")].map((a) => new URL(a.href).pathname).filter((p) => /\/(products|books)\//.test(p)))]);
+          for (const path of paths.slice(0, 8)) {
+            await go(path);
+            if (await page.locator('main :is(.fm-pdp-chip, [role="group"] button[aria-pressed])').count()) { found[name] = path; break; }
+          }
+        }
         return found[name];
       };
       // A category is a link on some shop pages and a chip ("Bread (2)") on others: the second chip, after "All".
       const openCategory = async () => {
         await go("/collections/all");
-        const chips = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
+        // Chips without counts (Category chips as plain words) carry the fm-cat-chip class.
+        const counted = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
+        const chips = (await counted.count()) >= 2 ? counted : page.locator("main button.fm-cat-chip").filter({ visible: true });
         if (await chips.count() < 2) return false;
         await chips.nth(1).click();
         await page.waitForTimeout(900);
