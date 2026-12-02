@@ -37,6 +37,11 @@ await env.withSecurityRulesDisabled(async ctx => {
   await setDoc(doc(db, "pages/pub"), { status: "published", title: "About" });
   await setDoc(doc(db, "pages/draft"), { status: "draft", title: "Secret" });
   await setDoc(doc(db, "reviews/existing"), { status: "approved", createdAt: "x" });
+  // Blog comments: one post open to comments, one closed, one plain page, and one comment already approved.
+  await setDoc(doc(db, "pages/post-open"), { status: "published", kind: "post", commentsOn: true, title: "Open" });
+  await setDoc(doc(db, "pages/post-closed"), { status: "published", kind: "post", title: "Closed" });
+  await setDoc(doc(db, "comments/seen"), { pageId: "post-open", authorName: "A", body: "Hi", status: "approved", createdAt: "x" });
+  await setDoc(doc(db, "comments/waiting"), { pageId: "post-open", authorName: "B", body: "Hi", status: "pending", createdAt: "x" });
   // Books: published ones are public; drafts, archived and records saved before statuses existed are not.
   await setDoc(doc(db, "books/pub"), { status: "published", title: "Public book", retailPrice: 20 });
   await setDoc(doc(db, "books/draft"), { status: "draft", title: "Unannounced" });
@@ -181,6 +186,28 @@ await check("contact on existing review refused", assertFails(setDoc(doc(anon, "
   const b = writeBatch(anon.firestore);
   b.set(doc(anon, "reviews/r3"), { bookId: "b", rating: 5, body: "Nice", status: "pending", createdAt });
   await check("review without email", assertSucceeds(b.commit()));
+}
+
+// blog comments
+{
+  const c = (over = {}) => ({ pageId: "post-open", authorName: "Reader", body: "Lovely post.", status: "pending", createdAt: new Date().toISOString(), ...over });
+  await check("a reader comments on an open post", assertSucceeds(setDoc(doc(anon, "comments/c1"), c())));
+  await check("a comment can't arrive approved", assertFails(setDoc(doc(anon, "comments/c2"), c({ status: "approved" }))));
+  await check("no comments on a closed post", assertFails(setDoc(doc(anon, "comments/c3"), c({ pageId: "post-closed" }))));
+  await check("no comments on a plain page", assertFails(setDoc(doc(anon, "comments/c4"), c({ pageId: "pub" }))));
+  await check("no comments on a missing page", assertFails(setDoc(doc(anon, "comments/c5"), c({ pageId: "nope" }))));
+  await check("a comment with an extra field refused", assertFails(setDoc(doc(anon, "comments/c6"), { ...c(), email: "a@b.co" })));
+  await check("an empty comment refused", assertFails(setDoc(doc(anon, "comments/c7"), c({ body: "" }))));
+  await check("a huge comment refused", assertFails(setDoc(doc(anon, "comments/c8"), c({ body: "x".repeat(2001) }))));
+  await check("the public reads approved comments of a post", assertSucceeds(getDocs(query(collection(anon, "comments"), where("pageId", "==", "post-open"), where("status", "==", "approved")))));
+  await check("the public can't read a waiting comment", assertFails(getDoc(doc(anon, "comments/waiting"))));
+  await check("the public can't approve a comment", assertFails(updateDoc(doc(anon, "comments/waiting"), { status: "approved" })));
+  const owner = signedIn("admin", { email: "owner@example.com", email_verified: true });
+  await check("the owner approves a comment", assertSucceeds(updateDoc(doc(owner, "comments/waiting"), { status: "approved" })));
+  await check("the owner deletes a comment", assertSucceeds(deleteDoc(doc(owner, "comments/c1"))));
+  const otherOwner = signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  await check("this shop's owner can't read another shop's waiting comments", assertFails(getDocs(query(collection(otherOwner, "comments"), where("status", "==", "pending")))));
+  await check("a comment can't land in another shop's post", assertFails(setDoc(doc(folder(env.unauthenticatedContext().firestore(), "s2"), "comments/x"), c())));
 }
 
 // customers

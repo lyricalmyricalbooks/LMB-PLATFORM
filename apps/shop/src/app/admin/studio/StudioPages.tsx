@@ -345,6 +345,9 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           {(membershipsOn || editing.status === "members") && (
             <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? "members" : "published" })} /> <span>Members only <span className="font-normal text-neutral-500">(Beta. Only signed-in members can read it; everyone else sees its title and a box to join. Add its link to a menu yourself.)</span></span></label>
           )}
+          {post && (
+            <label className="flex items-start gap-2 text-xs font-bold" data-post-comments-switch><input type="checkbox" className="mt-0.5" checked={!!editing.commentsOn} onChange={(e) => set({ commentsOn: e.target.checked })} /> <span>Let readers comment <span className="font-normal text-neutral-500">(each comment waits for you in Reviews › Blog comments before it shows)</span></span></label>
+          )}
           {!post && (
             <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={!!editing.listsPosts} onChange={(e) => set({ listsPosts: e.target.checked })} /> <span>List your blog posts on this page <span className="font-normal text-neutral-500">(every published post, newest first, under the page's words)</span></span></label>
           )}

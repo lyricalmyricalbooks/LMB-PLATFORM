@@ -1652,3 +1652,12 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
 - Fixture `?lists=1` adds Team, Where to find us and a linked FAQ to the home page. Browser check "reusable list: …".
   Shots on aurel-editorial and starter-salon in `studio-plan/phase3c/`.
 
+
+## Blog comments (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- A post takes comments when its page has `commentsOn: true` (Studio › Pages › the post › "Let readers comment", `data-post-comments-switch`).
+- Readers' comments live in `shops/<shopId>/comments` (`app/lib/comments.ts`). The rules accept a create only with status `pending`, exactly `pageId, authorName, body, status, createdAt`, a name of 1–80 and words of 1–2000 characters, on a page that is published, `kind: "post"` and `commentsOn` (`commentablePost` in `firestore.rules`). The public reads approved comments only; the owner approves (update) and deletes. Rules emulator block "blog comments" covers each refusal and the two-shop checks. Index: pageId, status, createdAt.
+- `features/site/PostComments.tsx` renders under the post body inside the post's own column: `PageView` passes it as `after` in `CurrentPageContext` and `PageContentSection` draws `page.after` after the body. Token colours only (`rgba(var(--fg-rgb), x)`: `--fg-rgb` is a comma list, so the `rgb(… / x)` form is invalid), field corners `min(var(--rp-card-radius), 12px)`. A hidden trap box thanks robots and sends nothing. In Studio's preview `commentsApi.create` saves nothing.
+- Words: Text & labels › Custom pages & 404 › Blog comments (`blogComment*`, French twins). That group is now split into sub-sections in `settingsMap.ts`.
+- Moderation: `admin/BlogComments.tsx` on the Reviews page (Waiting / Published tabs, Approve, Delete), hidden until a post takes comments or one arrives.
+- Fixture `?blog=1`: "Three new titles this spring" takes comments. E2E check "blog comments: …" (Trying links mode, the thanks line, nothing written, the switch saves `commentsOn`).

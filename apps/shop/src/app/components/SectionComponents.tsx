@@ -3,7 +3,7 @@ import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
-import { type CSSProperties, createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye } from "lucide-react";
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -3854,7 +3854,9 @@ export function PricingTableSection({ settings, onCtaClick, enableAnimations }: 
 // "Page content" section follows unless its "Style this page on its own" switch is on.
 export const CurrentPageContext = createContext<{ title?: string; body?: string; pageStyle?: Record<string, any>;
   /** A blog post's date (YYYY-MM-DD), cover photo, author and tags, shown under its title. */
-  postDate?: string; postCover?: string; postAuthor?: string; postTags?: string[] } | null>(null);
+  postDate?: string; postCover?: string; postAuthor?: string; postTags?: string[];
+  /** Shown under the body, inside the same column (a blog post's comments). */
+  after?: ReactNode } | null>(null);
 const PAGE_STYLE_KEYS = [
   "showEyebrow", "eyebrow", "titleSize", "titleUppercase", "bodySize", "align", "maxWidth", "textColor", "headingColor",
   "titleFont", "titleSizePx", "titleSizePxMobile", "titleWeight", "showRule", "ruleColor", "ruleWidth", "ruleSpacing",
@@ -3974,6 +3976,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
             />
           )}
         </AnimationContainer>
+        {page?.after}
       </div>
     </section>
   );
@@ -4208,7 +4211,7 @@ export function TeamSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <li key={item.id || idx} {...blockEditAttrs(item, idx)} className={textAlign} data-team-member="">
                 {settings.showPhotos !== false && (
-                  <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgb(var(--fg-rgb, 255, 255, 255) / 0.08)" }}>
+                  <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgba(var(--fg-rgb), .08)" }}>
                     {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                 )}
@@ -4252,7 +4255,7 @@ export function StockistsSection({ settings, enableAnimations }: any) {
           )}
           {groups.map(group => (
             <div key={group.region || "-"} className="mb-10 last:mb-0" data-stockist-group={group.region}>
-              {group.region && <h3 className={`text-sm tracking-[0.18em] uppercase font-semibold mb-5 pb-3 border-b ${textAlign}`} style={{ ...hStyle(settings), borderColor: "rgb(var(--fg-rgb, 255, 255, 255) / 0.2)" }}>{group.region}</h3>}
+              {group.region && <h3 className={`text-sm tracking-[0.18em] uppercase font-semibold mb-5 pb-3 border-b ${textAlign}`} style={{ ...hStyle(settings), borderColor: "rgba(var(--fg-rgb), .2)" }}>{group.region}</h3>}
               <ul className={`grid gap-x-8 gap-y-6 ${settings.layout === "list" ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                 {group.places.map((item: any) => { const index = items.indexOf(item); return (
                   <li key={item.id || index} {...blockEditAttrs(item, index)} className={textAlign} data-stockist="">
