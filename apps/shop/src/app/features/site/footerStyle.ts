@@ -131,8 +131,9 @@ export function footerStyleCss(d: any = {}): string {
   const size = num(d.footerTextSize, 12, 10, 18);
   const schemed = Boolean(elementScheme(d, "footer"));
   const colour = (value: unknown) => schemed ? "" : ownColour(value);
-  let css = `${s} .fm-footer-main{padding-top:${padY}px;padding-bottom:${padY}px;}`
-    + `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-main{padding-top:${padYPhone}px;padding-bottom:${padYPhone}px;}}`
+  // The same spacing as a variable too, so a template that lays the footer out its own way keeps the Studio control.
+  let css = `${s}{--fm-footer-pad:${padY}px;}${s} .fm-footer-main{padding-top:${padY}px;padding-bottom:${padY}px;}`
+    + `@media${DEVICE_MEDIA.mobile}{${s}{--fm-footer-pad:${padYPhone}px;}${s} .fm-footer-main{padding-top:${padYPhone}px;padding-bottom:${padYPhone}px;}}`
     + `${s} .fm-footer-groups{column-gap:${colGap}px;}`
     + `${s} .fm-footer-list>*+*{margin-top:${linkGap}px;}`
     + `${s} .fm-footer-text{font-size:${size}px !important;}`

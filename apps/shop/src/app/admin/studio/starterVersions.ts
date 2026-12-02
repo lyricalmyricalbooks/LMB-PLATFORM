@@ -38,8 +38,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop." },
+      { version: 19, date: "2026-12-02", note: "A new footer like the Figma design: your name huge on one line, a thin rule, Visit and Help links to the right of your line, and a plain copyright line." },
     ],
-    looks: { terracotta: "8plzfm", sage: "1cg8rvl", night: "1a6uswd", ochre: "7b485o" },
+    looks: { terracotta: "18qldu9", sage: "c97ihh", night: "jds504", ochre: "dm426u" },
   },
   "juniper-catalogue": {
     releases: [
@@ -58,8 +59,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 14, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 15, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: product pages with the photo beside plain words and ruled details like the Figma design, calm square checkout and order pages, each card's number shown once and moved clear of a sold-out label, and sample products with choices and one sold out." },
+      { version: 16, date: "2026-12-02", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
     ],
-    looks: { acid: "7hb8vr", blueprint: "1g0mt5m", night: "1a9fbct", crimson: "9awnf2" },
+    looks: { acid: "lh7md9", blueprint: "1jcmkw0", night: "1olccw3", crimson: "18fh438" },
   },
   "aurel-editorial": {
     releases: [
@@ -80,8 +82,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: a plain three-column shop page, a calm product page with a big photo, plain small words and ruled details, a simpler bag that slides in from the side, calm square checkout and order pages, and a sold-out scarf in the sample shop." },
+      { version: 18, date: "2026-12-02", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
     ],
-    looks: { cobalt: "z1u1fa", sand: "3siyee", night: "4muibu", oxblood: "1n03f7l" },
+    looks: { cobalt: "17qtaoo", sand: "v6bo9b", night: "1dfvssa", oxblood: "bcpqgd" },
   },
   "starter-gallery": {
     releases: [
