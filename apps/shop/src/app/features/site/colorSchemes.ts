@@ -112,6 +112,11 @@ export function readableOn(bg: string, dark = "#000000", light = "#ffffff"): str
   return (contrastRatio(dark, bg) ?? 0) >= (contrastRatio(light, bg) ?? 0) ? dark : light;
 }
 
+/** True when white words read better than black ones on `bg` (a dark panel). */
+export function wantsLightText(bg: string): boolean {
+  return readableOn(bg) !== "#000000";
+}
+
 // ── Defaults (from the Riso Noir tokens: black, white, one flare ink) ────────
 
 const NOIR = { black: "#000000", white: "#ffffff", flare: "#e8402a", ink: "#100f0d", flareHover: "#ff6b55", pressBlue: "#3d5bff", panel: "#0d0d0d" };

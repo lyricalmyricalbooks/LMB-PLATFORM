@@ -92,12 +92,14 @@ export function checkoutSlipCss(design: any): string {
   // The soft page style (Studio › Corners & page style, softPagesStyle.ts) starts the fields as pills on the page colour;
   // the field controls below still win when the owner sets them.
   const soft = d.utilityPagesDesign === "soft";
-  const fieldBg = color(d, "checkoutFieldBg", soft ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
+  // The quiet page style keeps square fields, on the page colour with the hairline.
+  const calm = soft || d.utilityPagesDesign === "quiet";
+  const fieldBg = color(d, "checkoutFieldBg", calm ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
-  const fieldBorder = color(d, "checkoutFieldBorder", soft ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
+  const fieldBorder = color(d, "checkoutFieldBorder", calm ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
   const fieldH = num(d, "checkoutFieldHeight", 48, 40, 64);
   const radius = has(d.checkoutInputRadius) || !soft ? `${num(d, "checkoutInputRadius", 0, 0, 24)}px` : "999px";
-  const suggestEdge = soft ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
+  const suggestEdge = calm ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
   const suggestRadius = soft ? "16px" : "0";
   const headerRule = num(d, "checkoutHeaderRuleWidth", 2, 0, 6);
   const titleSize = num(d, "checkoutPageTitleSize", 64, 32, 96);
@@ -108,6 +110,7 @@ export function checkoutSlipCss(design: any): string {
   const payH = num(d, "checkoutPayHeight", 64, 48, 80);
   const payShadow = (d.checkoutPayShadow ?? true) ? `4px 4px 0 ${color(d, "checkoutPayShadowColor", fg)}` : "none";
   const slipBg = color(d, "checkoutSlipBg", "var(--bg-color, Canvas)");
+  const numBehind = calm && has(d.surfaceColor) ? d.surfaceColor : has(d.checkoutSlipBg) ? d.checkoutSlipBg : d.backgroundColor;
   const slipEdge = color(d, "checkoutSlipOutline", fg);
   const slipW = num(d, "checkoutSlipOutlineWidth", 2, 0, 6);
   const slipShadowColor = color(d, "checkoutSlipShadowColor", accent);
@@ -248,9 +251,10 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-lines{padding:0 24px;}`,
     `${P} .fm-co-line{display:grid;grid-template-columns:24px ${thumbW}px minmax(0,1fr) auto;gap:16px;padding:24px 0;border-bottom:1px solid var(--co-rule);align-items:start;}`,
     `${P} .fm-co-lines[data-numbers="off"] .fm-co-line{grid-template-columns:${thumbW}px minmax(0,1fr) auto;}`,
+    // Soft and quiet pages put the slip on a surface card, so the numbers must read on that colour, not the page's.
     // The slip's small line numbers (01, 02) lean toward the ink, only as far as they must, unless the owner chose a marker colour: a bright accent
     // (Riso's red, Signal's orange) is too faint for text this small.
-    `${P} .fm-co-line-num{color:${has(d.checkoutMarkerColor) ? marker : readableShade(d.primaryColor, d.backgroundColor, d.textColor) || marker};}`,
+    `${P} .fm-co-line-num{color:${has(d.checkoutMarkerColor) ? marker : readableShade(d.primaryColor, numBehind, d.textColor) || marker};}`,
     `${P} .fm-co-thumb{width:${thumbW}px;aspect-ratio:3 / 4;object-fit:cover;display:block;background:rgba(var(--fg-rgb), .08);}`,
     `${P} .fm-co-line-title{margin:0;font-weight:600;font-size:16px;line-height:24px;overflow-wrap:anywhere;}`,
     `${P} .fm-co-line-meta{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--co-muted);}`,
