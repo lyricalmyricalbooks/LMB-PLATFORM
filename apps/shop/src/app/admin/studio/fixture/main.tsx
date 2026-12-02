@@ -109,6 +109,34 @@ if (new URLSearchParams(location.search).has("blog")) {
     post(4, "winter-fair", "Winter fair table", "2027-01-15", "cards", "Find us at the winter fair.", ["Events"]),
   );
 }
+// `?lists=1`: the home page ends with a Team section, a Where to find us section and an FAQ whose questions are a
+// reusable list ("Shipping questions") that a second FAQ also shows (reusable lists, 2 December 2026).
+if (new URLSearchParams(location.search).has("lists")) {
+  const questions = [
+    { id: "q1", question: "Do you ship outside Canada?", answer: "Yes, to most countries. Shipping is worked out at checkout." },
+    { id: "q2", question: "How long does delivery take?", answer: "Three to seven working days in Canada, two weeks elsewhere." },
+    { id: "q3", question: "Can I return something?", answer: "Within 30 days, unused and in its wrapping." },
+  ];
+  const added = [
+    { id: "lists-team", type: "TeamSection", settings: { eyebrow: "THE STUDIO", title: "Meet the team", subtitle: "Four people, one small room and a very old press.", columns: 4, align: "left", items: [
+      { id: "m1", name: "Mara Lin", role: "Editor", bio: "Reads every manuscript twice and argues for the comma.", imageUrl: "/samples/studio/hand-building.webp" },
+      { id: "m2", name: "Theo Grant", role: "Printer", bio: "Runs the press and mixes the inks.", imageUrl: "/samples/studio/wheel-lesson.webp" },
+      { id: "m3", name: "Ana Ruiz", role: "Designer", bio: "Covers, type and the odd poster.", imageUrl: "/samples/studio/glazing.webp" },
+      { id: "m4", name: "Sam Okafor", role: "Shop and orders", bio: "Packs every parcel by hand.", imageUrl: "/samples/studio/story.webp" },
+    ] } },
+    { id: "lists-stockists", type: "StockistsSection", settings: { eyebrow: "STOCKISTS", title: "Where to find us", align: "left", layout: "grid", items: [
+      { id: "s1", name: "Our studio shop", address: "12 Dundas St W", town: "Toronto", note: "Saturdays, 11 to 5" },
+      { id: "s2", name: "Type Books", region: "Ontario", address: "883 Queen St W", town: "Toronto", linkUrl: "https://example.com/type" },
+      { id: "s3", name: "Bookshelf", region: "Ontario", address: "41 Quebec St", town: "Guelph" },
+      { id: "s4", name: "Bookmark", region: "Nova Scotia", address: "5686 Spring Garden Rd", town: "Halifax" },
+    ] } },
+    { id: "lists-faq", type: "FAQSection", settings: { title: "Shipping questions", showSearch: false, align: "left", sharedListId: "list-shipping", items: questions } },
+  ];
+  const design = fixture.settings.draftDesign || fixture.settings.design || {};
+  const home = design.heroPage || {};
+  fixture.settings.draftDesign = { ...design, sharedLists: [{ id: "list-shipping", name: "Shipping questions", kind: "faq", items: questions, updatedAt: "2026-12-02T12:00:00.000Z" }],
+    heroPage: { ...home, sections: [...(home.sections || []), ...added] } };
+}
 // `?sells=` is also the shop's own answer, so the preview reads it as the storefront does (admin/sells.ts withShopStartFor:
 // a shop that sells no books shows no books menu).
 const sellsAnswer = new URLSearchParams(location.search).get("sells");

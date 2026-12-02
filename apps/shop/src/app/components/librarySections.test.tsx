@@ -61,6 +61,27 @@ describe("Book spotlight", () => {
   });
 });
 
+describe("Team and Where to find us (reusable lists)", () => {
+  it("lists people with their name, role and words, and no samples for shoppers", async () => {
+    const el = await render("TeamSection", { title: "Our people", items: [{ id: "m1", name: "Ada Fox", role: "Editor", bio: "Reads everything." }, { id: "m2", name: "Ben Ray", role: "Printer", hidden: true }] });
+    expect(el.querySelectorAll("[data-team-member]")).toHaveLength(1);
+    expect(el.querySelector("h2")?.textContent).toBe("Our people");
+    expect(el.querySelector("[data-team-member]")?.textContent).toContain("Ada FoxEditorReads everything.");
+    expect((await render("TeamSection", { items: [] })).querySelector("section")).toBeNull();
+  });
+  it("groups places by region, places with none first, each with its address and link", async () => {
+    const el = await render("StockistsSection", { items: [
+      { id: "s1", name: "Corner Books", region: "Ontario", town: "Toronto", address: "1 Queen St", linkUrl: "https://example.com/c" },
+      { id: "s2", name: "Our studio", town: "Hamilton" },
+      { id: "s3", name: "Harbour Shop", region: "Nova Scotia", town: "Halifax" },
+    ] });
+    expect([...el.querySelectorAll("[data-stockist-group]")].map(g => g.getAttribute("data-stockist-group"))).toEqual(["", "Ontario", "Nova Scotia"]);
+    expect(el.querySelector("[data-stockist-group='Ontario'] a")?.getAttribute("href")).toBe("https://example.com/c");
+    expect(el.querySelector("[data-stockist-group='Ontario'] [data-stockist]")?.textContent).toBe("Corner Books1 Queen StToronto");
+    expect((await render("StockistsSection", { items: [] })).querySelector("section")).toBeNull();
+  });
+});
+
 describe("Praise quotes and promo strip", () => {
   it("lists quotes with their source and publication", async () => {
     const el = await render("PraiseQuotesSection", { items: [{ id: "q1", quote: "A triumph.", source: "Reviewer", publication: "Weekly", linkUrl: "https://example.com/r" }] });

@@ -4184,6 +4184,93 @@ export function PraiseQuotesSection({ settings, enableAnimations }: any) {
   );
 }
 
+// TEAM — people with a photo, their name, what they do and a few words (reusable lists, 2 December 2026).
+const TEAM_COLUMNS: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 lg:grid-cols-4" };
+export function TeamSection({ settings, enableAnimations }: any) {
+  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ name: "Add people as blocks", role: "What they do", imageUrl: "" }]);
+  const title = settings.title ?? fb("TeamSection.title");
+  const textAlign = aClass(settings);
+  const cols = TEAM_COLUMNS[Number(settings.columns) || 3] || TEAM_COLUMNS[3];
+  const round = settings.photoShape === "round";
+  if (!items.length) return null;
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || title || settings.subtitle) && (
+            <div className={`mb-10 ${textAlign}`}>
+              {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              {title && <h2 className="text-3xl tracking-tight uppercase" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+              {settings.subtitle && <p className="mt-3 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          <ul className={`grid grid-cols-2 ${cols} gap-x-4 gap-y-8 md:gap-8`} data-team-list="">
+            {items.map((item: any, idx: number) => (
+              <li key={item.id || idx} {...blockEditAttrs(item, idx)} className={textAlign} data-team-member="">
+                {settings.showPhotos !== false && (
+                  <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgb(var(--fg-rgb, 255, 255, 255) / 0.08)" }}>
+                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                  </div>
+                )}
+                <h3 className="text-lg font-semibold" style={hStyle(settings)} data-theme-field="name">{item.name}</h3>
+                {item.role && <p className="text-[11px] tracking-[0.2em] uppercase mt-1 fm-muted" style={bStyle(settings)} data-theme-field="role">{item.role}</p>}
+                {item.bio && <p className="text-sm leading-relaxed mt-3" style={bStyle(settings)} data-theme-field="bio">{item.bio}</p>}
+                {item.linkUrl && item.linkText && <a href={siteHref(item.linkUrl)} className="inline-block mt-3 text-sm underline underline-offset-4" data-theme-field="linkText">{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// STOCKISTS — where to find the shop's things: shop name, town, address and a link (reusable lists, 2 December 2026).
+export function StockistsSection({ settings, enableAnimations }: any) {
+  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ name: "Add places as blocks", town: "Town", address: "Street address" }]);
+  const title = settings.title ?? fb("StockistsSection.title");
+  const textAlign = aClass(settings);
+  if (!items.length) return null;
+  // Grouped by region when any place has one ("Ontario", "Online"); places with none come first.
+  const groups: { region: string; places: any[] }[] = [];
+  items.forEach((item: any) => {
+    const region = String(item.region || "").trim();
+    const group = groups.find(g => g.region === region) || (groups.push({ region, places: [] }), groups[groups.length - 1]);
+    group.places.push(item);
+  });
+  groups.sort((a, b) => (a.region ? 1 : 0) - (b.region ? 1 : 0));
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-5xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || title || settings.subtitle) && (
+            <div className={`mb-10 ${textAlign}`}>
+              {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              {title && <h2 className="text-3xl tracking-tight uppercase" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+              {settings.subtitle && <p className="mt-3 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          {groups.map(group => (
+            <div key={group.region || "-"} className="mb-10 last:mb-0" data-stockist-group={group.region}>
+              {group.region && <h3 className={`text-sm tracking-[0.18em] uppercase font-semibold mb-5 pb-3 border-b ${textAlign}`} style={{ ...hStyle(settings), borderColor: "rgb(var(--fg-rgb, 255, 255, 255) / 0.2)" }}>{group.region}</h3>}
+              <ul className={`grid gap-x-8 gap-y-6 ${settings.layout === "list" ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                {group.places.map((item: any) => { const index = items.indexOf(item); return (
+                  <li key={item.id || index} {...blockEditAttrs(item, index)} className={textAlign} data-stockist="">
+                    <p className="font-semibold" style={hStyle(settings)}>{item.linkUrl ? <a href={siteHref(item.linkUrl)} className="underline-offset-4 hover:underline" data-theme-field="name">{item.name}</a> : <span data-theme-field="name">{item.name}</span>}</p>
+                    {item.address && <p className="text-sm leading-relaxed mt-1" style={bStyle(settings)} data-theme-field="address">{item.address}</p>}
+                    {item.town && <p className="text-sm fm-muted" style={bStyle(settings)} data-theme-field="town">{item.town}</p>}
+                    {item.note && <p className="text-xs mt-1 fm-muted" style={bStyle(settings)} data-theme-field="note">{item.note}</p>}
+                  </li>
+                ); })}
+              </ul>
+            </div>
+          ))}
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
 // IMAGE COLLAGE — mosaic (first picture large), staggered row or even strip.
 export function ImageCollageSection({ settings, enableAnimations }: any) {
   const sc = useSectionCopy();

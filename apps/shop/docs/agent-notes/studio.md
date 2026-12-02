@@ -1636,3 +1636,19 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
   Browser check "blog page: tag buttons show…"; tag filter rendering is proven in `blogPostsSection.test.tsx` (Studio's
   preview drops query strings). Shots in `studio-plan/phase3b/`.
 
+## Reusable lists (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- `design.sharedLists` (`{ id, name, kind, items, updatedAt }`, root-only key in `designModel.ts`, `themeCheck.ts`,
+  `designDiff.ts`). Kinds by section (`LIST_KIND_OF` in `studio/sharedLists.ts`): FAQ → faq, Team → team, Testimonials and
+  Praise quotes → quotes (who said it is kept as both `author` and `source`), Where to find us → stockists.
+- A linked section keeps `settings.sharedListId` **and its own copy of `items`**, so the storefront, prerender and catalog
+  read sections exactly as before (no shopper code changed). `syncSharedLists(prev, next)` runs inside Studio's `change()`
+  on every edit: a linked section whose items changed becomes the list, then every linked section gets the list's items;
+  a link to a missing list (or another kind) is dropped. It returns `next` itself when nothing changes.
+- Studio: Content tab card `StudioListCard.tsx` (Save these … as a list / Show a saved list here / Rename / Stop using it
+  here / Delete list; deleting or stopping keeps each section's items). Handlers in `StudioEditor.tsx` (`listProps`).
+- New sections `TeamSection` (photo, name, role, bio, link; 2 to 4 a row, two a row on phones, tall or round photos) and
+  `StockistsSection` (name, region, address, town, note, link; grouped by region, places without one first).
+- Fixture `?lists=1` adds Team, Where to find us and a linked FAQ to the home page. Browser check "reusable list: …".
+  Shots on aurel-editorial and starter-salon in `studio-plan/phase3c/`.
+

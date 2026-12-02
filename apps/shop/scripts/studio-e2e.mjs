@@ -846,6 +846,31 @@ await check("blog page: tag buttons show, a post shows its author and tags, a da
   if (!/Scheduled/.test(await row.textContent())) throw new Error("the dated-ahead post is not marked Scheduled");
 }, "?blog=1");
 
+await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await page.getByRole("button", { name: /^FAQ/ }).first().click();
+  }
+  await showList(page);
+  const label = n => page.locator(".studio-outline .studio-tree-label").filter({ hasText: /FAQ|QUESTIONS/i }).nth(n);
+  await label(0).click();
+  await page.locator("[data-studio-list-save]").click();
+  await page.getByLabel("Name").fill("Shipping questions");
+  await page.getByRole("button", { name: "Save list" }).click();
+  await expectText(page, "Reusable list: Shipping questions");
+  await showList(page);
+  await label(1).click();
+  await page.getByLabel("Show a saved list here").selectOption({ label: "Shipping questions (2)" });
+  await expectText(page, "Shown in 1 other place too");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const design = await page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").pop().args[0].design);
+  const faqs = design.heroPage.sections.filter(s => s.type === "FAQSection");
+  if (design.sharedLists?.length !== 1) throw new Error(`expected one list, got ${design.sharedLists?.length}`);
+  if (!faqs.every(s => s.settings.sharedListId === design.sharedLists[0].id)) throw new Error("both FAQ sections should show the list");
+});
+
 await check("Header and footer colour schemes reach the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();

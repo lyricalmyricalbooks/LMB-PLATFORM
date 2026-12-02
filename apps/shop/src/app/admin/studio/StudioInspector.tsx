@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +17,7 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign }: {
+export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
@@ -39,6 +41,8 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
   onReplayMotion?: () => void;
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
+  /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
+  listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
 }) {
   const [sectionTab, setTab] = useState<"content" | SectionTab>("content");
   const [askText, promptNode] = usePrompt();
@@ -162,6 +166,7 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
               onClick={() => onPasteBlock(block ? block.id : null)}>{block ? "Paste copied block after this one" : "Paste copied block"}</button>}
           </div>
         </div>}
+        {listProps && !search && <StudioListCard {...listProps} section={section} askText={askText} blockSelected={!!block} />}
         {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
           <strong>Arrange on the page · {device}</strong>
           <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>

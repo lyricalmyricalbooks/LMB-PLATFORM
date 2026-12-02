@@ -124,6 +124,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 // Connected text (a $dyn value or {{tokens}}) opens the inspector instead of being typed over in the preview.
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock, withCandidate } from "./sectionLibrary";
+import { deleteList, linkList, listKindOf, listUsage, renameList, saveAsList, stopUsingList, syncSharedLists, type SharedList } from "./sharedLists";
 import { templateDetailsLine, templateDetailsSet, templateOnlyNote } from "./templateNote";
 import "./studio.css";
 import { productHref } from "../../lib/productHref";
@@ -749,7 +750,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
   const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
-    setHist((h) => { const next = normalizeDesign(fn(h.present), defaults); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
+    setHist((h) => { const next = syncSharedLists(h.present, normalizeDesign(fn(h.present), defaults)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
   const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => setSections(d, target, fn(getSections(d, target))), meta);
   // Adding to a custom page makes its fixed title/text a movable Page content section first (see withPageText).
   const keepPageText = (l: Section[]) => target.kind === "template" ? withPageText(l, target.id, getSectionMeta("PageContentSection")?.defaults || {}) : l;
@@ -787,6 +788,36 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     sharedBlocks: (d.sharedBlocks || []).map((shared: SharedBlock) => shared.id === sharedId
       ? { ...shared, block: { ...shared.block, ...patch }, updatedAt: new Date().toISOString() } : shared),
   }));
+  // Reusable lists (FAQ, team, quotes, stockists): saved, shown and stopped per section; every edit is kept in step by syncSharedLists.
+  const sharedLists: SharedList[] = design.sharedLists || [];
+  const listSurface = () => selected ? findSectionOwner(designRef.current, selected.id)?.surface : undefined;
+  const saveSectionList = (name: string) => {
+    const surface = listSurface(); if (!selected || !surface) return;
+    change(d => saveAsList(d, surface, selected.id, { id: newId(), name }), { label: `Save “${name}” as a list` });
+    say("ok", `“${name}” is saved. Show it in another section with “Show a saved list here”; a change in one place changes every one.`);
+  };
+  const linkSectionList = (listId: string) => {
+    const surface = listSurface(); if (!selected || !surface) return;
+    const name = sharedLists.find(l => l.id === listId)?.name || "the list";
+    change(d => linkList(d, surface, selected.id, listId), { label: `Show “${name}”` });
+    setBlockId(null);
+    say("ok", `This section now shows “${name}”.`, undoAction());
+  };
+  const unlinkSectionList = () => {
+    const surface = listSurface(); if (!selected || !surface) return;
+    change(d => stopUsingList(d, surface, selected.id), { label: "Stop using the list here" });
+    say("ok", "This section keeps its items as its own now; the list and its other places are unchanged.", undoAction());
+  };
+  const listProps = selected && listKindOf(selected.type) ? {
+    lists: sharedLists, uses: (id: string) => listUsage(designRef.current, id).length,
+    onSave: saveSectionList, onLink: linkSectionList, onUnlink: unlinkSectionList,
+    onRename: (id: string, name: string) => change(d => renameList(d, id, name), { label: "Rename list" }),
+    onDelete: (id: string) => {
+      const name = sharedLists.find(l => l.id === id)?.name || "The list";
+      change(d => deleteList(d, id), { label: "Delete list" });
+      say("ok", `“${name}” is deleted. Every section that showed it keeps its items.`, undoAction());
+    },
+  } : undefined;
   const setStyle = (path: string, value: any) => change((d) => applyGlobalStyle(d, path, value, surfaceIds), { label: `Change ${shopWords(settingLabel(path))}`, coalesce: `style:${path}` });
   /** Clears every template-only control at once (one undo step), so the template's own look comes back. */
   const resetTemplateDetails = () => {
@@ -2748,7 +2779,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
             backLabel={narrow ? undefined : leftTab === "sections" ? `${showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Back to ${railLabel(leftTab)}`}
             onAddBelow={narrow ? undefined : () => { const i = sections.findIndex(x => x.id === selected.id); setLeftTab("sections"); setAdding(i < 0 ? sections.length : i + 1); }}
-            designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign}
+            designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} listProps={listProps}
             starterName={starter || undefined}
             onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => rest)(x as any) : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
