@@ -101,8 +101,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-11-29", note: "Added the Slate fourth colourway and refined eyebrow and footer tracking." },
       { version: 18, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 19, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 20, date: "2026-12-02", note: "A new design, Limestone Plinth: one wide photo with your words in three columns under it, two products hung like pieces on a wall then three in a row, your story beside a photo, a slim sign-up strip, a light footer, and a header with your links on the left, your name in the middle and Search and Bag as words." },
     ],
-    looks: { linen: "141tmgz", stone: "1vbsoj4", night: "iaxhjp", slate: "g6tf5f" },
+    looks: { linen: "nelvbm", stone: "1ohv9fh", night: "vllcpu", slate: "p6b99c" },
   },
   "starter-warehouse": {
     releases: [

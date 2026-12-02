@@ -166,13 +166,12 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-gallery",
     name: "Gallery",
-    description: "Big photos and few products: a photo that fills the screen, a quiet introduction, a shoppable photo, two products to a row and a row of photos.",
+    description: "Pieces hung like a gallery wall: one wide photo with the words in three columns under it, two products staggered then three in a row, a story beside a photo and a slim sign-up strip.",
     sections: [
-      { type: "ImageBannerSection", settings: { eyebrow: "A short line about your shop", title: "Your headline in a few words", body: "Say what you make and why.", height: "full", contentPosition: "bottom-left", textAlign: "left", ctaText: "See the collection", ctaUrl: "/collections/all" } },
-      { type: "BigIntroSection", settings: { eyebrow: "About the shop", title: "Fewer things,\nchosen well", body: "Introduce your shop in a few lines." } },
-      { type: "ShoppablePhotoSection", settings: { title: "Shop the photo", body: "Tap a dot to see the product.", layout: "words-left", aspect: "portrait" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "A few things, shown large", columnsDesktop: 2, columnsMobile: 1 } },
-      { type: "ImageCollageSection", settings: { layout: "strip", gap: 0, showCaptions: false } },
+      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", accentWord: "", eyebrow: "A short line about your shop", title: "Your headline in a few words", body: "Say what you make and why.", ctaText: "See the collection", ctaUrl: "/collections/all", captionNumber: "No. 1", captionText: "A short caption\nabout the photo" } },
+      { type: "ProductShowcaseGridSection", settings: { title: "A few things, shown large", linkText: "View all \u2192", linkUrl: "/collections/all", productLimit: 5, productLimitMobile: 4, columnsDesktop: 3, columnsMobile: 2, stagger: true, cardNumbers: true, showCategoryTag: false, showQuickAdd: false } },
+      { type: "ImageWithTextSection", settings: { design: "edge", eyebrow: "About the shop", title: "Introduce your shop in a line", body: "Say who you are and how you work.", ctaText: "Read our story", ctaUrl: "/page/about" } },
+      { type: "NewsletterSection", settings: { layout: "split", title: "Join our letter", description: "Tell shoppers what you send and how often." } },
     ],
   },
   {

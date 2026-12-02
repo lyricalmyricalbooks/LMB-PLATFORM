@@ -649,17 +649,19 @@ export function FeatureGridSection({ settings, enableAnimations }: any) {
 // ──────────────────────────────
 
 export function NewsletterSection({ settings, enableAnimations }: any) {
-  const textAlign = aClass(settings);
+  // "Words left, form right" (Gallery's Limestone Plinth, 2 December 2026): one slim strip between hairlines on computers.
+  const split = settings.layout === "split";
+  const textAlign = split ? "text-left" : aClass(settings);
   return (
-    <section className="border-t border-white/5 bg-white/[0.02]" style={bgStyle(settings)}>
+    <section className={`border-t border-white/5 bg-white/[0.02]${split ? " fm-news-split" : ""}`} style={bgStyle(settings)}>
       <div className="py-24 px-6 mx-auto" data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={`${mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}`}>
+          <div className={`${split ? mw(settings, "max-w-[1232px]") : mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}${split ? " fm-news-split-row" : ""}`}>
             <div className="space-y-3">
               <h2 className="text-2xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
                 {settings.title ?? fb("NewsletterSection.title")}
               </h2>
-              <p className="text-xs text-white/40 tracking-widest leading-relaxed" style={bStyle(settings)}>
+              <p className={`text-xs text-white/40 leading-relaxed ${split ? "fm-news-split-line" : "tracking-widest"}`} style={bStyle(settings)}>
                 <span data-theme-field="description">
                   {settings.description ?? fb("NewsletterSection.description")}
                 </span>
@@ -903,6 +905,44 @@ export function TextContentSection({ settings, enableAnimations }: any) {
 export function ImageWithTextSection({ settings, enableAnimations }: any) {
   const sc = useSectionCopy();
   const reverse = settings.layout === "text-left";
+  // "Photo to the edge" (Gallery's Limestone Plinth, 2 December 2026): the photo fills half the screen to its edge, the
+  // words sit on a soft panel beside it with up to three short facts and an outlined button. Colours are theme tokens.
+  if (settings.design === "edge") {
+    const facts = [1, 2, 3].map((n) => [`fact${n}Title`, `fact${n}Text`]).filter(([t, d]) => settings[t] || settings[d]);
+    return (
+      <section className={`fm-iwt-edge${reverse ? " fm-iwt-edge-flip" : ""}`} style={bgStyle(settings)}>
+        <div className="fm-iwt-edge-photo">
+          {settings.imageUrl ? (
+            <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} />
+          ) : (
+            <div className="fm-split-empty">{sc("sectionNoImage")}</div>
+          )}
+        </div>
+        <div className="fm-iwt-edge-panel" data-studio-spacing="" style={spacingStyle(settings)}>
+          <AnimationContainer enabled={enableAnimations}>
+            {settings.eyebrow && <p className="fm-iwt-edge-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+            <h2 className="fm-iwt-edge-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
+            <p className="fm-iwt-edge-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
+            {facts.length > 0 && (
+              <dl className="fm-iwt-edge-facts">
+                {facts.map(([t, d]) => (
+                  <div key={t}>
+                    {settings[t] && <dt style={hStyle(settings)} data-theme-field={t}>{settings[t]}</dt>}
+                    {settings[d] && <dd data-theme-field={d}>{settings[d]}</dd>}
+                  </div>
+                ))}
+              </dl>
+            )}
+            {settings.ctaText && (
+              <a href={siteHref(settings.ctaUrl)} className="fm-iwt-edge-btn" style={settings.accentColor ? { color: settings.accentColor } : undefined}>
+                <span data-theme-field="ctaText">{settings.ctaText}</span>
+              </a>
+            )}
+          </AnimationContainer>
+        </div>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -955,6 +995,9 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
   const size = Number(settings.titleSizePx) || 0;
   const sizeMobile = Number(settings.titleSizePxMobile) || 0;
   const photoRight = settings.layout !== "image-left";
+  // Photo on top (Gallery's Limestone Plinth, 2 December 2026): one wide photo, then the caption, headline and words in
+  // three columns under it; the caption sits in the first column instead of on the photo.
+  const top = settings.layout === "image-top";
   // Photo collage (Larder, 30 November 2026): with a second, third or fourth photo the photo side becomes a 2×2 grid.
   const collage = (["photo2", "photo3", "photo4"] as const).filter((k) => settings[`${k}Url`]).map((k) => [`${k}Url`, `${k}Alt`]);
   // Two pill buttons instead of the underlined link (Larder).
@@ -966,9 +1009,16 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
     ...(sizeMobile ? { "--fm-split-title-phone": `${sizeMobile}px` } : {}),
     ...(settings.photoBgColor ? { "--fm-split-photo-bg": settings.photoBgColor } : {}),
   };
+  const caption = (settings.captionNumber || settings.captionText) ? (
+    <div className="fm-split-caption">
+      {settings.captionNumber && <span data-theme-field="captionNumber">{settings.captionNumber}</span>}
+      {settings.captionText && <span data-theme-field="captionText">{settings.captionText}</span>}
+    </div>
+  ) : null;
   return (
-    <section className={`fm-split ${photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}${settings.panel === "button" ? " fm-split-panel" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
+    <section className={`fm-split ${top ? "fm-split-top" : photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}${settings.panel === "button" ? " fm-split-panel" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
       <div className="fm-split-copy" data-studio-spacing="" style={spacingStyle(settings)}>
+        {top && caption}
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-split-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
           <h1 className="fm-split-title" style={hStyle(settings)}>
@@ -981,7 +1031,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
           {buttons ? (
             (settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-split-buttons">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-split-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top ? " store-btn-primary" : ""}`}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
                 {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )
@@ -1005,12 +1055,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
         ) : (
           <div className="fm-split-empty">{sc("sectionNoImage")}</div>
         )}
-        {(settings.captionNumber || settings.captionText) && (
-          <div className="fm-split-caption">
-            {settings.captionNumber && <span data-theme-field="captionNumber">{settings.captionNumber}</span>}
-            {settings.captionText && <span data-theme-field="captionText">{settings.captionText}</span>}
-          </div>
-        )}
+        {!top && caption}
         {settings.plusUrl && (
           <a href={siteHref(settings.plusUrl)} className="fm-split-plus" aria-label={settings.plusLabel || settings.captionText || "View"}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -1929,6 +1974,12 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const showSwatches = design?.showCardSwatches === true;
   const showQuickView = design?.showQuickView === true;
   const gridId = `showcase-grid-${settings.__sectionId || "section"}`;
+  // Gallery's Limestone Plinth (2 December 2026): the first two cards hang staggered like pieces on a wall (computers),
+  // each card can carry its number (01, 02…), phones can show fewer cards, and a link can sit beside the heading.
+  const stagger = settings.stagger === true && items.length > 1;
+  const numbered = settings.cardNumbers === true;
+  const phoneLimit = Math.max(0, Math.min(24, Number(settings.productLimitMobile) || 0));
+  const span = 12 / ([1, 2, 3, 4].includes(cols) ? cols : 3);
 
   const openBook = (book: any) => onProductClick?.(book);
 
@@ -1936,26 +1987,35 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
     <section style={bgStyle(settings)}>
       <style>{`
         .${gridId} { grid-template-columns: repeat(${mobileCols}, minmax(0, 1fr)); }
-        @media (min-width: 1024px) { .${gridId} { grid-template-columns: repeat(${cols}, minmax(0, 1fr)); } }
+        @media (min-width: 1024px) { .${gridId} { grid-template-columns: repeat(${cols}, minmax(0, 1fr)); } }${stagger ? `
+        @media (min-width: 1024px) { .${gridId}.fm-showcase-stagger { grid-template-columns: repeat(12, minmax(0, 1fr)); } .${gridId}.fm-showcase-stagger > * { grid-column: span ${span}; } }` : ""}${phoneLimit ? `
+        @media (max-width: 1023px) { .${gridId} > :nth-child(n + ${phoneLimit + 1}) { display: none; } }` : ""}
       `}</style>
       <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
-          {(settings.eyebrow || settings.title) && (
-            <div className="mb-8">
-              {settings.eyebrow && (
-                <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">
-                  {settings.eyebrow}
-                </p>
-              )}
-              {settings.title && (
-                <h2 className="text-3xl md:text-4xl tracking-tight" style={hStyle(settings)} data-theme-field="title">
-                  {settings.title}
-                </h2>
+          {(settings.eyebrow || settings.title || settings.linkText) && (
+            <div className="fm-showcase-head mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+              <div className="min-w-0">
+                {settings.eyebrow && (
+                  <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">
+                    {settings.eyebrow}
+                  </p>
+                )}
+                {settings.title && (
+                  <h2 className="text-3xl md:text-4xl tracking-tight" style={hStyle(settings)} data-theme-field="title">
+                    {settings.title}
+                  </h2>
+                )}
+              </div>
+              {settings.linkText && (
+                <a href={siteHref(settings.linkUrl || "/collections/all")} className="fm-showcase-link text-[13px] underline underline-offset-4 decoration-1 whitespace-nowrap">
+                  <span data-theme-field="linkText">{settings.linkText}</span>
+                </a>
               )}
             </div>
           )}
         </AnimationContainer>
-        <div className={`${gridId} grid gap-6`}>
+        <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}`}>
           {items.map((book: any, idx: number) => {
             const onSale = showsSale(book);
             // Books sold in editions are added as an in-stock edition (see buyable.ts).
@@ -2059,7 +2119,8 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                       </button>
                     )}
                   </div>
-                  <div className="mt-2.5 flex items-baseline justify-between gap-3">
+                  <div className="fm-showcase-meta mt-2.5 flex items-baseline justify-between gap-3">
+                    {numbered && <span className="fm-showcase-number" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>}
                     <h3 className="fm-card-title min-w-0 text-[17px] leading-snug" style={hStyle(settings)}>{book.title}</h3>
                     {settings.showPrices !== false && (
                       <p className="fm-card-price-wrap text-sm whitespace-nowrap fm-muted">

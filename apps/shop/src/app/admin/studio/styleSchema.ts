@@ -379,6 +379,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "mobileNavTabSize", label: "Phone tab text size", kind: "range", min: 11, max: 22, step: 1, suffix: "px", defaultValue: 14 },
       { key: "showSocialInMobileMenu", label: "Social media icons in the phone navigation (your accounts from Settings › Your shop › Social media)", kind: "toggle", defaultValue: true },
       { key: "showStoreChromeOnUtilityPages", label: "Show the shop header & footer on wishlist, account, order tracking and missing pages", kind: "toggle", defaultValue: true },
+      { key: "headerActionsAsWords", label: "Search and bag as plain words (“Search”, “Bag (2)”) instead of an icon and a button; words: Text & labels › Header", kind: "toggle", defaultValue: false },
       { key: "hideHeaderSearch", label: "Hide search icon", kind: "toggle" },
       { key: "hideHeaderWishlist", label: "Hide wishlist (heart) icon", kind: "toggle" },
       { key: "hideHeaderBookings", label: "Hide Book a time (calendar) icon; it only shows while you take bookings", kind: "toggle" },

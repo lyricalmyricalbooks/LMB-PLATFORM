@@ -349,6 +349,17 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
  * `flags` holds the hide switches (page mode reads them from the layered storefront design, shop mode
  * from the site design); `copyDesign` holds Text & labels and the customer-accounts switch.
  */
+/** The bag as plain words, "Bag (2)" (Style › Header › "Search and bag as plain words"). */
+function WordsCartButton({ copyDesign, label, color }: { copyDesign: any; label?: string; color: string }) {
+  const { cartCount, setIsCartOpen } = useCart();
+  return (
+    <button onClick={() => setIsCartOpen(true)} style={{ color }} className="fm-hdr-cart fm-hdr-word flex min-h-11 shrink-0 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70">
+      <span>{label || getCopy(copyDesign, "cartLabel")} <span translate="no">({cartCount})</span></span>
+      <span className="sr-only">{getCopy(copyDesign, "ariaCart")}</span>
+    </button>
+  );
+}
+
 function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
   flags: any;
   copyDesign: any;
@@ -374,11 +385,17 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   const hoverBg = shop ? " hover:bg-white/5" : "";
   return (
     <>
-      {!flags?.hideHeaderSearch && (
+      {!flags?.hideHeaderSearch && (flags?.headerActionsAsWords === true ? (
+        // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word itself, computers only
+        // (phones keep the bag word and reach search through the menu).
+        <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
+          <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
+        </button>
+      ) : (
         <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}`}>
           <Search size={14} />
         </button>
-      )}
+      ))}
       {showBookings && !bookingsLead && (
         <Link to="/book" aria-label={getCopy(copyDesign, "bookTimeNavLink")} title={getCopy(copyDesign, "bookTimeNavLink")} data-header-bookings style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <CalendarDays size={14} aria-hidden="true" />
@@ -429,7 +446,7 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
       )}
       {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
       {showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
-      {cartButton}
+      {cartButton && flags?.headerActionsAsWords === true ? <WordsCartButton copyDesign={copyDesign} label={flags?.cartLabel} color={color} /> : cartButton}
     </>
   );
 }
@@ -515,7 +532,9 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
   const market = layout === "market";
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  const navBelow = useNavBelow(centered || market ? { ...storefront, navPlacement: "below" } : layout === "rail" ? { ...storefront, navPlacement: "inline" } : storefront, rowRef, navRef);
+  // Split: the links stay on the left of a centred logo, so they never move to a row of their own.
+  const split = layout === "split";
+  const navBelow = useNavBelow(centered || market ? { ...storefront, navPlacement: "below" } : layout === "rail" || split ? { ...storefront, navPlacement: "inline" } : storefront, rowRef, navRef);
   const navFit = useNavFit(storefront, navRef, navBelow);
   const line = navLineProps(storefront, navBelow, navFit);
   const headerRef = useRef<HTMLElement>(null);
@@ -524,6 +543,11 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
   const revealOnScrollUp = (storefront.stickyHeader ?? true) && storefront.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
   const routed = (to: string, label: string, key: string): Target => ({ key, label, to, active: location.pathname.endsWith(to) });
+  const pageLogo = (
+    <Link to="/" state={HOME_LINK_STATE} data-hdr-fixed className="flex min-w-0 items-center md:shrink-0">
+      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={scheme ? { ...storefront, logoColor: undefined } : storefront} /></span>
+    </Link>
+  );
   const navBar = (
     <CategoryBar
       navRef={navRef}
@@ -557,17 +581,16 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
         className={`${storefront.stickyHeader ?? true ? "sticky top-0" : "relative"} z-50`}
         style={{ backgroundColor: headerBg, color: headerColor }}
       >
-        <div ref={rowRef} className="fm-hdr-row mx-auto flex flex-nowrap items-center justify-between gap-4 px-6 py-4" style={{ maxWidth, color: headerColor }}>
+        <div ref={rowRef} className={`fm-hdr-row mx-auto items-center gap-4 px-6 py-4 ${split ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, color: headerColor }}>
           <div className={`flex min-w-0 flex-1 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12${centered ? " justify-center order-2" : ""}`}>
             {/* The link's name comes from the logo itself (its alt text, or the words of a text logo), so what a screen
                 reader says matches what shoppers see (accessibility check, plan 8.8). */}
             {minimal && <MobileStorefrontNav design={design} pages={pages} onSearch={onSearch} everywhere />}
             {phoneMenu && !centered && <PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} />}
-            <Link to="/" state={HOME_LINK_STATE} data-hdr-fixed className="flex min-w-0 items-center md:shrink-0">
-              <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={scheme ? { ...storefront, logoColor: undefined } : storefront} /></span>
-            </Link>
+            {!split && pageLogo}
             {!navBelow && !minimal && navBar}
           </div>
+          {split && <div className="flex min-w-0 justify-center text-center">{pageLogo}</div>}
           {/* A centred logo keeps the phone menu button at the left edge, like the other headers (plan step 6 check). */}
           {centered && (phoneMenu
             ? <div className="flex flex-1 order-1"><PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} /></div>
@@ -654,9 +677,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const market = layout === "market";
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
-  // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left.
-  const logoPosition = centered ? "center" : layout === "rail" || market ? "left" : shop.logoPosition;
+  const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
+  // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
+  const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);
   const line = navLineProps(sf, navBelow, navFit);
 
