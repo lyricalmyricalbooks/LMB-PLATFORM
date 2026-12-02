@@ -39,7 +39,7 @@ export const STARTERS = Object.freeze([
   { id: "starter-larder", name: "Larder", version: 28, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
   { id: "starter-salon", name: "Salon", version: 17, styles: [{ id: "sage", name: "Sage" }, { id: "blush", name: "Blush" }, { id: "night", name: "Night" }, { id: "dusk", name: "Dusk" }] },
   { id: "starter-workshop", name: "Workshop", version: 17, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
-  { id: "starter-commission", name: "Commission", version: 18, styles: [{ id: "espresso", name: "Espresso" }, { id: "walnut", name: "Walnut" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
+  { id: "starter-commission", name: "Commission", version: 19, styles: [{ id: "walnut", name: "Walnut" }, { id: "espresso", name: "Espresso" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
 ]);
 /**
  * Starters added in round three (25 November 2026) wait for the owner's yes: with no saved record they show as

@@ -232,8 +232,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-11-29", note: "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking." },
       { version: 17, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
     ],
-    looks: { espresso: "1v2581i", walnut: "1nhyuyx", chalk: "1s5ujo", cedar: "qmtsjp" },
+    looks: { walnut: "17e3upn", espresso: "svg51t", chalk: "1gugwqc", cedar: "16rw0k5" },
   },
 };
 

@@ -224,12 +224,13 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-commission",
     name: "Commission",
-    description: "Made to order: a dark band beside a photo, past work shown large, how it works, the pieces and an enquiry form.",
+    description: "Made by hand: a big centred headline over a row of photos, commission or ready-made side by side, a portfolio with filters, a quote and a call to action.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "Made to order", title: "Your headline in a few words", body: "Say what you make for people.", ctaText: "Ask about a piece", ctaUrl: "/page/contact", layout: "image-left", colorSchemeId: "scheme-inverse" } },
-      { type: "GallerySection", settings: { title: "Past work" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "Ready to go" } },
-      { type: "ContactFormSection", settings: { title: "Tell us what you have in mind" } },
+      { type: "ImageCollageSection", settings: { layout: "opening", eyebrow: "A short line about your workshop", title: "Your headline in a few words", ctaText: "Ask about a piece", ctaUrl: "/page/contact", secondaryCtaText: "Shop ready-made", secondaryCtaUrl: "/collections/all", showCaptions: false, gap: 12 } },
+      { type: "MulticolumnSection", settings: { cardStyle: "split", columns: 2, title: "" } },
+      { type: "GallerySection", settings: { design: "portfolio", title: "From the portfolio", columns: 3 } },
+      { type: "ProductShowcaseGridSection", settings: { title: "Ready to order" } },
+      { type: "ImageWithTextSection", settings: { design: "cta", title: "Have something in mind?", body: "Say how people can ask you for a piece.", ctaText: "Start an enquiry", ctaUrl: "/page/contact" } },
     ],
   },
   {
