@@ -119,6 +119,19 @@
   .fm-split-btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .fm-split-btn { transition: none; } }
+/* The website's own buttons and a round sticker (SplitOpeningSection buttonShape "site" and badgeText, Warehouse's Pure
+   White Index, 2 December 2026): square or round as Style › Buttons says, in the button colours; the sticker sits at the
+   right of the words' foot in the accent colour and steps aside on phones. */
+.fm-split-site-btns .fm-split-btn { min-height: 48px; padding: 0 24px; border: 0; border-radius: var(--btn-radius, 0px); background: var(--btn-bg, rgb(var(--fg-rgb))); color: var(--btn-text, var(--bg-color)); font-size: 13px; font-weight: 600; }
+.fm-split-site-btns .fm-split-btn-ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.fm-split-foot:has(.fm-split-badge) { position: relative; width: 100%; padding-right: 150px; }
+.fm-split-badge { position: absolute; right: 0; bottom: 0; width: 112px; height: 112px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 50%; background: var(--fm-split-accent); color: var(--bg-color); text-align: center; line-height: 1.15; }
+.fm-split-badge b { font-family: var(--heading-font); font-size: 17px; font-weight: var(--rp-heading-weight, 700); }
+.fm-split-badge span { font-size: 12px; }
+@media (max-width: 767px) {
+  .fm-split-foot:has(.fm-split-badge) { padding-right: 0; }
+  .fm-split-badge { display: none; }
+}
 /* Photo on top (SplitOpeningSection layout "image-top", Gallery's Limestone Plinth, 2 December 2026): one wide photo
    inside the page's side space, then the caption, the headline and the words with a button in three columns. On phones
    the photo runs edge to edge and the small line above the headline replaces the caption. */
@@ -349,3 +362,82 @@
 .fm-visit-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(24px, 3vw, 36px); border-radius: 20px; background: var(--accent-2, var(--surface)); }
 .fm-box-free { font-size: 13px; text-align: center; color: rgba(var(--fg-rgb), .72); }
 .fm-box-free[data-free] { color: var(--accent); font-weight: 600; }
+/* Category tiles over a ruled name bar (CollectionListSection design "bar", Warehouse's Pure White Index, 2 December
+   2026): edge to edge, the photo over a bar with the name and a count; on phones a row of outlined buttons. */
+.fm-cl-bar-head { padding: 64px max(24px, 2vw) 24px; }
+.fm-cl-bar-head h2 { margin: 0; font-family: var(--heading-font); font-size: clamp(28px, 3.3vw, 48px); line-height: 1; }
+.fm-cl-bar-head p { margin: 10px 0 0; color: rgba(var(--fg-rgb), .7); }
+.fm-cl-bar-grid { display: grid; grid-template-columns: repeat(var(--fm-cl-cols, 4), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-bottom: 1px solid rgb(var(--fg-rgb)); }
+.fm-cl-bar-item + .fm-cl-bar-item { border-left: 1px solid rgb(var(--fg-rgb)); }
+.fm-cl-bar-link { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
+.fm-cl-bar-photo { display: block; aspect-ratio: 6 / 5; overflow: hidden; background: var(--surface); }
+.fm-cl-bar-photo img { transition: transform .6s ease; }
+.fm-cl-bar-link:hover .fm-cl-bar-photo img { transform: scale(1.04); }
+.fm-cl-bar-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px max(16px, 1.2vw); border-top: 1px solid rgb(var(--fg-rgb)); }
+.fm-cl-bar-name { font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 700); font-size: clamp(16px, 1.4vw, 20px); line-height: 1.1; text-transform: uppercase; }
+.fm-cl-bar-note { flex: none; font-size: 13px; font-weight: 500; color: rgba(var(--fg-rgb), .72); white-space: nowrap; }
+.fm-cl-bar-link:hover .fm-cl-bar-name, .fm-cl-bar-link:focus-visible .fm-cl-bar-name { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 767px) {
+  .fm-cl-bar-head { padding: 40px 20px 16px; }
+  .fm-cl-bar-grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 20px 0; border: 0; }
+  .fm-cl-bar-item + .fm-cl-bar-item { border-left: 0; }
+  .fm-cl-bar-photo, .fm-cl-bar-note { display: none; }
+  .fm-cl-bar-cap { min-height: 44px; align-items: center; padding: 0 14px; border: 1px solid rgb(var(--fg-rgb)); }
+  .fm-cl-bar-name { font-family: var(--body-font); font-weight: 500; font-size: 13px; text-transform: none; }
+  .fm-cl-bar-item:first-child .fm-cl-bar-cap { background: rgb(var(--fg-rgb)); color: var(--bg-color); }
+}
+@media (prefers-reduced-motion: reduce) { .fm-cl-bar-photo img { transition: none; } }
+/* Ruled product grid (ProductShowcaseGridSection gridStyle "ruled", Warehouse's Pure White Index, 2 December 2026): the
+   cards share hairlines like a table, the photo flush, the name and price in a row and sizes beside the colours. */
+.fm-showcase-ruled { gap: 0 !important; border-top: 1px solid rgb(var(--fg-rgb)); border-left: 1px solid rgb(var(--fg-rgb)); }
+.fm-showcase-ruled > * { border-right: 1px solid rgb(var(--fg-rgb)); border-bottom: 1px solid rgb(var(--fg-rgb)); }
+.fm-showcase-ruled .fm-card { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.fm-showcase-ruled .fm-card > div:nth-child(2) { border-radius: 0 !important; background: var(--surface); }
+.fm-showcase-ruled .fm-showcase-meta { margin: 0; padding: 12px 12px 0; border-top: 1px solid rgb(var(--fg-rgb)); }
+.fm-showcase-ruled .fm-card-title { font-family: var(--body-font); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; }
+.fm-showcase-ruled .fm-card-price-wrap { font-size: 13px; font-weight: 600; color: inherit; }
+.fm-showcase-ruled .fm-card > :last-child { padding-bottom: 12px; }
+.fm-showcase-ruled .fm-card-swatches { margin-top: 0; }
+.fm-showcase-extras { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; margin-top: 6px; padding: 0 12px; }
+.fm-showcase-sizes { margin: 0; font-size: 12px; white-space: nowrap; }
+@media (max-width: 767px) {
+  .fm-showcase-ruled { gap: 24px 12px !important; border: 0; }
+  .fm-showcase-ruled > * { border: 0; }
+  .fm-showcase-ruled .fm-showcase-meta { padding: 10px 0 0; border: 0; }
+  .fm-showcase-ruled .fm-showcase-extras, .fm-showcase-ruled .fm-card-swatches { display: none; }
+  .fm-showcase-ruled .fm-card-price-wrap { font-weight: 400; color: rgba(var(--fg-rgb), .7); }
+  .fm-showcase-ruled .fm-showcase-meta { flex-direction: column; gap: 2px; }
+}
+/* Accent panel (ImageWithTextSection design "panel", Warehouse's Pure White Index, 2 December 2026). */
+.fm-iwt-panel-in { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); max-width: 1440px; margin: 0 auto; padding: 56px max(24px, 2vw); }
+.fm-iwt-panel-flip .fm-iwt-panel-photo { order: 2; }
+.fm-iwt-panel-photo { position: relative; min-height: 420px; overflow: hidden; background: var(--surface); }
+.fm-iwt-panel-photo > div:first-child { position: absolute; inset: 0; }
+.fm-iwt-panel-words { display: flex; flex-direction: column; padding: clamp(28px, 3vw, 44px); background: var(--accent); color: var(--bg-color); }
+.fm-iwt-panel-words > :last-child { margin-top: auto; }
+.fm-iwt-panel-eyebrow { margin: 0 0 32px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fm-iwt-panel-title { margin: 0; font-family: var(--heading-font); font-size: clamp(28px, 2.7vw, 40px); line-height: 1; }
+.fm-iwt-panel-body { margin: 16px 0 0; max-width: 34em; font-size: 16px; line-height: 1.55; }
+.fm-iwt-panel-btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 24px; padding: 0 20px; border-radius: var(--btn-radius, 0px); background: var(--bg-color); color: rgb(var(--fg-rgb)); font-size: 13px; font-weight: 600; text-decoration: none; }
+.fm-iwt-panel-btn:hover { opacity: .9; }
+@media (max-width: 767px) {
+  .fm-iwt-panel-in { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .fm-iwt-panel-photo { min-height: 0; aspect-ratio: 4 / 3; }
+  .fm-iwt-panel-nophone .fm-iwt-panel-photo { display: none; }
+  .fm-iwt-panel-flip .fm-iwt-panel-photo { order: 0; }
+  .fm-iwt-panel-words { padding: 36px 20px; }
+  .fm-iwt-panel-eyebrow { margin-bottom: 16px; }
+}
+/* Ruled promises (MulticolumnSection cardStyle "ruled", Warehouse's Pure White Index, 2 December 2026). */
+.fm-mc-ruled { display: grid; grid-template-columns: repeat(var(--fm-mc-cols, 3), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--fg-rgb)); border-bottom: 1px solid rgb(var(--fg-rgb)); }
+.fm-mc-ruled-item { padding: clamp(28px, 3.4vw, 48px) clamp(20px, 2.2vw, 32px); }
+.fm-mc-ruled-item + .fm-mc-ruled-item { border-left: 1px solid rgb(var(--fg-rgb)); }
+.fm-mc-ruled-number { display: block; margin-bottom: 24px; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 800); font-size: clamp(40px, 3.9vw, 56px); line-height: 1; color: var(--accent); }
+.fm-mc-ruled-title { margin: 0; font-family: var(--heading-font); font-size: clamp(20px, 1.7vw, 24px); line-height: 1.15; }
+.fm-mc-ruled-body { margin: 12px 0 0; max-width: 32em; font-size: 15px; line-height: 1.55; color: rgba(var(--fg-rgb), .72); }
+@media (max-width: 767px) {
+  .fm-mc-ruled { grid-template-columns: minmax(0, 1fr); }
+  .fm-mc-ruled-item + .fm-mc-ruled-item { border-left: 0; border-top: 1px solid rgb(var(--fg-rgb)); }
+}
+.fm-mc-ruled-wrap { padding-top: 56px; }
+.fm-mc-ruled-head { margin: 0 0 24px; padding: 0 max(24px, 2vw); font-family: var(--heading-font); font-size: clamp(28px, 3.3vw, 48px); line-height: 1; }

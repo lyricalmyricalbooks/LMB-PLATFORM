@@ -143,13 +143,15 @@ export function cardDesignCss(d: any): string {
  *   - "":          the grid (default).
  *   - "list":      an index: one product per row, a small photo beside the name and price, rows ruled like a catalogue.
  *   - "staggered": the grid with every other column set lower, like a magazine spread (computers only).
+ *   - "ruled":     the grid with no gaps, each product in a cell between thin lines, its name under a rule (Warehouse).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
   { value: "list", label: "Index list: one product per row with a small photo" },
   { value: "staggered", label: "Staggered grid: every other column set lower" },
+  { value: "ruled", label: "Ruled grid: each product in a cell between thin lines" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";
@@ -167,6 +169,16 @@ export function shopPageLayoutCss(d: any): string {
   }
   if (layout === "staggered") {
     return `@media (min-width:1024px){${G}>.fm-card:nth-child(even){margin-top:64px;}}`;
+  }
+  if (layout === "ruled") {
+    // The grid's gaps are 0 here (MainSite); the lines are the cells' own, in the text colour.
+    const line = "1px solid rgba(var(--fg-rgb), 0.85)";
+    return `${G}{border-top:${line};border-left:${line};}`
+      + `${G}>.fm-card{padding:0 0 14px;background:transparent;border:0;border-right:${line};border-bottom:${line};border-radius:0;box-shadow:none;}`
+      + `${G}>.fm-card:hover{translate:0 0;}${G}>.fm-card>a{display:block;}`
+      + `${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:14px;}`
+      + `${G}>.fm-card [data-studio-label="Card title & price"]{border-top:${line};padding-top:12px;}`
+      + `@media (max-width:767px){${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:10px;}}`;
   }
   return "";
 }

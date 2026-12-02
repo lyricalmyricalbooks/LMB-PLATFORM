@@ -1520,6 +1520,19 @@ over the shipping rules, and drops the line when there is none).
   pick; the filter bar shows only when it has categories or In stock. Server `bookings.js` `tellWebsite` sets
   `bookingsLive` only while bookings are on and at least one service is active.
 
+## Warehouse A, Pure White Index (2 December 2026, Figma "9 Starter Storefronts" Warehouse option A)
+- Warehouse v21 follows Figma frame 37:2 / 37:221. Heading font is **Unbounded** (added to `fonts.ts`): Figma's Syne is
+  Slow Season's and `starterFrames.test.ts` forbids two starters sharing a heading font. Accent `#c8401f` (Figma's
+  `#d94826` fails contrast with white words).
+- New generic section choices: SplitOpening `buttonShape: "site"` and `badgeText`/`badgeSubtext` (round sticker, computers
+  only); CollectionList `design: "bar"` with `countLabel` ("one|many", `{count}` from `book.categories`); ProductShowcase
+  `gridStyle: "ruled"` + `showSizes` (the product's Size option); ImageWithText `design: "panel"` + `phoneHidePhoto`;
+  Multicolumn `cardStyle: "ruled"` (its own section, numbers in the accent colour).
+- New Style controls: `footerSignup` (sign-up inside the footer, `footerSignupCss`, no forced rules: repeated attributes
+  plus `:not(#fm-x)` outrank the footer designs; `NewsletterBox footerLook` drops the inline button colours),
+  `footerGiantSize` (30–100% of the big footer name), `phoneHeaderBagOnly`, `phoneLogoFirstWord` (needs
+  `LOGO_DESIGN_FIELDS` in `selectors.ts`).
+
 ## Slow Season, Catalogue and Aurel through the starter playbook (2 December 2026)
 
 - The three Figma Make starters (`juniper-slow-season`, `juniper-catalogue`, `aurel-editorial`) are now in
