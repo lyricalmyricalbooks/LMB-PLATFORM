@@ -32,6 +32,9 @@ export type ContactMessage = {
   subject?: string;
   message: string;
   page?: string;
+  /** Sent from a Studio form: its name and each question's answer (blank ones too, in order). */
+  form?: string;
+  answers?: Array<{ label: string; value: string }>;
   status?: "new" | "emailed" | "read" | "archived" | "replied";
   replies?: Array<{ at: string; body: string; by?: string }>;
   createdAt?: any;
@@ -50,11 +53,17 @@ export function filterMessages(list: ContactMessage[], filter: Filter, q: string
     if (filter === "unread" && !isUnread(m)) return false;
     if (filter === "replied" && !hasReplied(m)) return false;
     if (!needle) return true;
-    return [m.name, m.email, m.subject, m.message].some((s) => (s || "").toLowerCase().includes(needle));
+    return [m.name, m.email, m.subject, m.form, m.message].some((s) => (s || "").toLowerCase().includes(needle));
   });
 }
 
 /** Status a message returns to when it leaves the archive (or after undoing an archive). */
+/** A form message's answers to show (blank ones left out), and whether its message is only those answers again. */
+export function formAnswers(m: ContactMessage): { rows: Array<{ label: string; value: string }>; messageIsAnswers: boolean } {
+  const rows = (Array.isArray(m.answers) ? m.answers : []).filter((a) => a && String(a.value || "").trim());
+  return { rows, messageIsAnswers: rows.length > 0 && m.message === rows.map((a) => `${a.label}: ${a.value}`).join("\n") };
+}
+
 export const restoredStatus = (m: ContactMessage): ContactMessage["status"] => (hasReplied(m) ? "replied" : "read");
 
 async function replyCall(messageId: string, body: string) {
@@ -247,6 +256,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                   const when = toDate(m.createdAt);
                   const expanded = open === m.id;
                   const panelId = `msg-${m.id}`;
+                  const form = formAnswers(m);
                   const ord = orders[m.email.trim().toLowerCase()];
                   return (
                     <li key={m.id} data-unread={isUnread(m) ? "true" : undefined}
@@ -260,6 +270,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                               {isUnread(m) && <StatusBadge tone="warning">New</StatusBadge>}
                               {hasReplied(m) && <StatusBadge tone="success">Replied</StatusBadge>}
                               {m.status === "archived" && <StatusBadge tone="neutral">Archived</StatusBadge>}
+                              {m.form && <StatusBadge tone="neutral">{`Form: ${m.form}`}</StatusBadge>}
                               {when && <time dateTime={when.toISOString()}>{sentAt(when)}</time>}
                             </div>
                             <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: isUnread(m) ? 700 : 600 }}>
@@ -268,9 +279,18 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                                 {m.subject || m.name}
                               </button>
                             </h3>
-                            <p style={{ margin: "0 0 6px", lineHeight: 1.55, overflowWrap: "anywhere", whiteSpace: expanded ? "pre-wrap" : "normal" }}>
-                              {expanded || m.message.length <= 180 ? m.message : `${m.message.slice(0, 180)}…`}
-                            </p>
+                            {expanded && form.rows.length > 0 && (
+                              <dl className="rp-form-answers" aria-label={`Answers to ${m.form || "the form"}`}>
+                                {form.rows.map((a, i) => (
+                                  <div key={i}><dt>{a.label}</dt><dd>{a.value}</dd></div>
+                                ))}
+                              </dl>
+                            )}
+                            {!(expanded && form.messageIsAnswers) && (
+                              <p style={{ margin: "0 0 6px", lineHeight: 1.55, overflowWrap: "anywhere", whiteSpace: expanded ? "pre-wrap" : "normal" }}>
+                                {expanded || m.message.length <= 180 ? m.message : `${m.message.slice(0, 180)}…`}
+                              </p>
+                            )}
                             <p className="rp-hint" style={{ margin: 0 }}>
                               {m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""}{expanded && m.page ? ` · sent from ${m.page}` : ""}
                             </p>

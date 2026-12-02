@@ -417,6 +417,13 @@ await check("anon can't write the first week", assertFails(setDoc(doc(anon, "fir
   for (const [name, email] of [["comma list", "a@x.com,b@y.com"], ["semicolon list", "a@x.com;b@y.com"], ["space list", "a@x.com b@y.com"], ["angle brackets", "Ada <a@x.com>"]]) {
     await check(`contact form refuses a ${name}`, assertFails(setDoc(doc(anon, `contactMessages/bad-${name.replace(/\W/g, "")}`), message(email))));
   }
+  // Forms built in Studio (plan phase 5): a form name and up to 30 answers, in this shop's folder only.
+  const answers = n => Array.from({ length: n }, (_, i) => ({ label: `Question ${i + 1}`, value: "yes" }));
+  await check("a form's answers are accepted", assertSucceeds(setDoc(doc(anon, "contactMessages/form-ok"), { ...message("ada@example.com"), form: "Workshop sign-up", answers: answers(3) })));
+  await check("a form with more than 30 answers is refused", assertFails(setDoc(doc(anon, "contactMessages/form-many"), { ...message("ada@example.com"), form: "Workshop", answers: answers(31) })));
+  await check("a form name over 80 characters is refused", assertFails(setDoc(doc(anon, "contactMessages/form-long"), { ...message("ada@example.com"), form: "x".repeat(81), answers: [] })));
+  await check("answers that aren't a list are refused", assertFails(setDoc(doc(anon, "contactMessages/form-map"), { ...message("ada@example.com"), form: "Workshop", answers: { a: 1 } })));
+  await check("this shop's owner can't read another shop's form answers", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "contactMessages/form-ok"))));
 }
 
 // clientErrors: written only by the Functions; shoppers can neither add nor read crash reports

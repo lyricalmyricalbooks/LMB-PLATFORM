@@ -1706,3 +1706,25 @@ Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Bo
   Studio's preview shows a card instead of loading the app. A removed app's section shows nothing to shoppers.
 - Add section lists one card per block under Apps (`withAppDesigns`, design id `AppBlockSection~<appId>`); with no
   blocks the Apps kind is gone. Settings › Apps' details say when an app adds a block. Fixture `?apps=1`.
+
+## Forms (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+- **Form section** (`FormSection`, kind Sign-ups and contact): asks for a name and an email first, then the owner's question blocks
+  (`blockType: "question"`: label, kind, choices one per line, must be answered, help line). Kinds: short, long, choice
+  (pick one), choices (pick any), tick, date, number. Every choice list ends in Other with a box for the person's own
+  words (Julian's rule); a choice question with no choices reads as a short answer. An optional message box follows
+  (`showMessage`, always shown when there are no questions).
+- **Pure rules** in `features/site/formBuilder.ts` (`questionsOf`, `answerOf`, `missingAnswers`, `formMessage`): at most 30
+  questions (the inbox keeps 30 answers), hidden blocks skipped, picks not on the list ignored.
+- **Where answers go:** an ordinary `contactMessages` record through `submitContactMessage`, with `form` (form name, else
+  the title; also the subject) and `answers` [{label, value}] in order. The rules allow both (`form` ≤80, `answers` a
+  list ≤30; emulator checks). When nothing was typed the message is the answers as "Label: value" lines, so older readers
+  still show everything. Messages shows a Form badge and the answers as a list when opened (`formAnswers`); the shop's
+  email (`functions/shopEmails.js`) lists them as rows, escaped, and skips the message when it only repeats them. The
+  privacy export already covers `contactMessages`.
+- **Preview never sends** (thank-you shows; `?form=error` shows the error words), honeypot as in the contact form.
+- **Designs:** Custom order request and Workshop or event sign-up bring their own questions; `sectionDesigns.test.ts`
+  checks a design's `items` against the block's controls.
+- **Control room:** shop drawer line "Forms on the website: name (questions), answers in the newest messages"
+  (`control-room/shopFeatures.js` `formsSummary`).
+- Browser check: "a form: the Custom order design …" in `scripts/studio-e2e.mjs`.

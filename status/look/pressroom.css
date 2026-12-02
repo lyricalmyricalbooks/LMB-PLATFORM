@@ -282,6 +282,10 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-field { display: flex; flex-direction: column; gap: 6px; }
 .rp-label { font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
 .rp-hint { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+/* A form message's answers in Messages (Studio forms, 2 December 2026): question above, answer below. */
+.rp-form-answers { display: grid; gap: 10px; margin: 4px 0 10px; padding: 12px 14px; border: 1px solid var(--rp-border); border-radius: 12px; }
+.rp-form-answers dt { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-form-answers dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A table row's name: the one underlined link that opens the row. Same size on every list (Inventory, Books, Customers…). */
 .rp-row-link { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--rp-text-md); font-weight: 600; line-height: 1.3; color: var(--rp-text); overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .rp-row-link.rp-mono { font-family: var(--rp-font-mono); font-size: var(--rp-text-md); letter-spacing: 0.02em; }

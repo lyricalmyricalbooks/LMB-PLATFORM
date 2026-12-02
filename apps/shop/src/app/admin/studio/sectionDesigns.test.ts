@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COLOR_SCHEMES } from "../../features/site/colorSchemes";
-import { fieldBounds, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
+import { fieldBounds, getBlockFields, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
 import { designGroups, designParts, kindOf, SECTION_KINDS, sectionDesigns, withAppDesigns } from "./sectionDesigns";
 import { sectionStyleFields } from "./sectionStyleSchema";
 import { settingsWithoutControl } from "./themeCheck";
@@ -53,7 +53,16 @@ describe("section designs (starter websites, step 2)", () => {
         const field = fields.find(f => f.key === key);
         const where = `${d.id} ${key}`;
         if (key === "colorSchemeId") expect(schemes.has(value), where).toBe(true);
-        else if (field.kind === "select") expect(field.options.map((o: any) => o.value), where).toContain(value);
+        else if (key === "items" && SECTION_REGISTRY.find(m => m.type === d.type)?.blockType) {
+          // A design may bring its own blocks (a form's questions): each one only uses its block's controls.
+          const blockFields: any[] = getBlockFields(d.type);
+          for (const block of value as any[]) for (const [k, v] of Object.entries(block)) {
+            if (k === "id") continue;
+            const f = blockFields.find(b => b.key === k);
+            expect(f, `${where} ${k}`).toBeTruthy();
+            if (f.kind === "select") expect(f.options.map((o: any) => o.value), `${where} ${k}`).toContain(v);
+          }
+        } else if (field.kind === "select") expect(field.options.map((o: any) => o.value), where).toContain(value);
         else if (field.kind === "toggle") expect(typeof value, where).toBe("boolean");
         else if (field.kind === "range" || field.kind === "number") {
           const { min, max } = fieldBounds(field, { min: -Infinity, max: Infinity });

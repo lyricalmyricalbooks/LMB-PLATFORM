@@ -912,6 +912,29 @@ await check("without an app that offers a block, Add section has no Apps kind", 
   if (await library.locator('[data-library-type="AppBlockSection"]').count()) throw new Error("the plain app block card showed");
 });
 
+await check("a form: the Custom order design shows its questions, asks again for a blank one, then thanks without sending", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const library = page.locator("[data-studio-library]");
+  await library.locator('[data-library-design="FormSection~order"] button').first().click();
+  const frame = page.frameLocator("iframe").first();
+  const form = frame.locator("[data-form-section]").last();
+  await form.getByText("How many?").waitFor({ timeout: 15000 });
+  await form.getByText("Other", { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
+  await form.getByLabel(/Your name/).fill("Ada");
+  await form.getByLabel(/^Email/).fill("ada@example.com");
+  await form.getByRole("button", { name: "Send" }).click();
+  await form.getByText("Please answer this one.").first().waitFor({ timeout: 5000 });
+  await form.getByLabel(/What would you like/).fill("A blue tote");
+  await form.getByLabel(/How many/).fill("3");
+  await form.getByRole("radio", { name: "Other" }).check();
+  await form.getByLabel("Budget: Other").fill("About $50");
+  await form.getByRole("button", { name: "Send" }).click();
+  await form.getByRole("status").waitFor({ timeout: 5000 });
+  if (await page.evaluate(() => window.__studioFixture.calls.some(c => /contact/i.test(c.method)))) throw new Error("the preview sent a message");
+});
+
 await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
