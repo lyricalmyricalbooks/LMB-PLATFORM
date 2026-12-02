@@ -217,7 +217,9 @@ async function walkKind(starter, kind) {
       const special = async (name) => {
         if (found[name] !== undefined) return found[name];
         await go("/collections/all");
-        found[name] = await page.evaluate((n) => {
+        // Sold-out products sit last and cards load as the shopper scrolls, so a slow machine may not have drawn the
+        // sold-out card yet: look again further down before saying there is none.
+        const look = () => page.evaluate((n) => {
           const links = [...document.querySelectorAll("main a[href]")].map((a) => ({ a, path: new URL(a.href).pathname }));
           if (n === "product") return links.find((l) => /\/(products|books)\//.test(l.path))?.path || null;
           // A product's card: the largest box around its link that holds no other product.
@@ -226,6 +228,13 @@ async function walkKind(starter, kind) {
           if (n === "product-options") return links.find((l) => /\/(products|books)\//.test(l.path) && /choose options/i.test(`${l.a.getAttribute("aria-label") || ""} ${l.a.textContent}`))?.path || null;
           return links.find((l) => /^\/collections\/(?!all\b)/.test(l.path))?.path || null;
         }, name);
+        found[name] = await look();
+        for (let i = 0; !found[name] && name === "product-sold-out" && i < 8; i++) {
+          await page.evaluate(() => scrollBy(0, innerHeight));
+          await page.waitForTimeout(700);
+          found[name] = await look();
+        }
+        if (name === "product-sold-out") await page.evaluate(() => scrollTo(0, 0));
         // No quick add on the cards (Gallery): open each product until one asks for a choice (colour, size, glaze…).
         if (!found[name] && name === "product-options") {
           const paths = await page.evaluate(() => [...new Set([...document.querySelectorAll("main a[href]")].map((a) => new URL(a.href).pathname).filter((p) => /\/(products|books)\//.test(p)))]);
