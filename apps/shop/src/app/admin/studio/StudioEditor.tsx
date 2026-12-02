@@ -1050,8 +1050,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta, shopWords)
       : current);
+    // The shop's own product details go along, so connected details and the Details tab show in the preview.
+    const previewSettings = bookFields.length ? { ...(settings || {}), bookFields } : settings;
     let state: ReturnType<typeof buildPreviewState>;
-    try { state = buildPreviewState(settings, previewDesign, withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
+    try { state = buildPreviewState(previewSettings, previewDesign, withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
@@ -1060,11 +1062,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // trial) plus whether it is saved, so its banner can say so. Built only once a tab has said hello.
     if (channelRef.current && tabSeenRef.current) {
       try {
-        const tabState = previewDesign === current ? state : buildPreviewState(settings, current, withDraftPage(pages, draftPage), books);
+        const tabState = previewDesign === current ? state : buildPreviewState(previewSettings, current, withDraftPage(pages, draftPage), books);
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [historyPreview, themePreview, settings, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [historyPreview, themePreview, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {

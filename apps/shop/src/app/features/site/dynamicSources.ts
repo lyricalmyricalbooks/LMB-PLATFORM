@@ -37,7 +37,7 @@ export const BUILT_IN_SOURCES: DynamicSource[] = [
 export function dynamicSources(fields: BookFieldDef[] = []): DynamicSource[] {
   const custom = fields.map(f => ({
     path: `book.custom.${f.key}`, label: f.label, group: "Book" as const,
-    kind: f.kind === "image" ? "image" as const : f.kind === "url" ? "link" as const : "text" as const,
+    kind: f.kind === "image" ? "image" as const : f.kind === "url" || f.kind === "file" ? "link" as const : "text" as const,
   }));
   return [...BUILT_IN_SOURCES, ...custom];
 }

@@ -1389,6 +1389,14 @@ const known: Record<string, (...a: any[]) => any> = {
   getFulfillmentOrders: async () => ORDERS,
   getRecentFulfillmentOrders: async () => ORDERS,
   getBooks: async () => A11Y_BOOKS,
+  // Books › edit › More details: own details, one only for books, a yes or no, a photo and a file (phase 4 shots).
+  getBookFields: async () => [
+    { key: "series", label: "Series", kind: "text", details: true },
+    { key: "signed", label: "Signed by the author", kind: "yesno", groups: ["books"], details: true },
+    { key: "size_chart", label: "Size chart", kind: "image", groups: ["clothing"], details: true },
+    { key: "reading_guide", label: "Reading guide", kind: "file", details: true },
+  ],
+  saveBookFields: async (fields: any[]) => fields,
   // A screenshot of the post composer sets __fixtureWebPhotos: the composer only offers web (https) photos, which the
   // check's own page.route answers; every other check keeps the offline pictures.
   getAllBooks: async () => ((window as any).__fixtureWebPhotos

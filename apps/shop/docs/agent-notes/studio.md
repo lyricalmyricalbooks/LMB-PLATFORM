@@ -1666,3 +1666,25 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
 
 - Measured on a built fixture (4× slower CPU, 10 Mbit/s): Studio's own chunk was 741 KB, of which the French words (`frenchCopy.ts`, via `shopLanguageSwitch.ts`) were 97 KB. `setShopLanguage` in StudioEditor now imports `./shopLanguageSwitch` on demand, so the chunk is 642 KB. CPU at open is small (about 200 ms of script unthrottled); opening time is mostly download, so the next wins are bytes, not code paths. Keep `shopLanguageSwitch` out of static imports.
 - E2E check "shop language: …" switches to French and back.
+
+## Your own product details (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4)
+
+Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Books › edit › More details):
+- Two new kinds, `yesno` (saved `"yes"`/`"no"`) and `file` (a link); `image` is now "Photo" and both are uploaded in the
+  editor (`BookCustomFields.tsx` `FieldUpload`: photos through `uploadStudioImage`, files up to 20 MB to
+  `products/fields/<time>-<name>`, never overwritten).
+- `groups` (TYPE_GROUPS ids of `shared/productTypes`, empty = every product): the editor asks a field only on products of
+  those groups (`fieldsForGroup(defs, productGroup(form))`). The shop page does not load productTypes: it shows any answer
+  a product has.
+- `details: true` adds the field as a row of the product page's Details tab (`detailFieldRows`), after the built-in rows.
+  New fields start with it on; fields saved before keep it off, so no live page changes by itself.
+- `fieldShown` is the one way an answer reads to shoppers (Details rows and the Book detail buy-box block): yes/no in
+  Text & labels › Product page › Description, details & tabs (`fieldYes`, `fieldNo`, `fieldOpenFile`, French twins),
+  photos as a lazy `<img>`, files and links as links.
+- The shop page reads the definitions from `settings/website.bookFields`, which only `saveBookFields` writes (mergeFields;
+  `updateSettings` drops the key), so the catalog file carries them; a shop that saved fields before falls back to one read
+  of `settings/bookFields` (`useBookFieldDefs`). Studio sends its loaded fields with the preview snapshot.
+- Control room: shop drawer › "Own product details" lists each field, its kind, where it shows and how many products answer
+  it (`control-room/shopFeatures.js` `productFieldsSummary`).
+- Different page designs per product and per collection were already built (Studio 2.8, `templateAlternates.ts`): a
+  product picks one in its editor (Book page layout), a collection in Studio › Pages › Menus.

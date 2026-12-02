@@ -4,6 +4,8 @@ import { describedAlt } from "./photoAlt";
 import { inEditorPreview } from "../../lib/trackingGuard";
 import { relatedRow } from "./relatedArtist";
 import { shownDetailRows } from "./detailRows";
+import { detailFieldRows, fieldShown, type FieldShown } from "./bookFields";
+import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { STICKY_PHOTO_LAYOUTS, useStickyPhotos } from "./pdpStickyPhotos";
@@ -184,6 +186,8 @@ export default function BookDetail() {
   const loading = siteLoading || (!book && !fresh);
   useMissingRedirect(!book && !loading && !loadError);
   const sectionPage = useMemo(() => ({ book }), [book]);
+  // The shop's own product details (Books › edit › More details): asked for only when this product has answers.
+  const fieldDefs = useBookFieldDefs(settings, !!book && Object.keys((book as any).custom || {}).length > 0);
 
   // Keep the chosen edition's data fresh after a refresh, and start each edition at quantity 1.
   useEffect(() => {
@@ -800,13 +804,24 @@ export default function BookDetail() {
   // Books › edit › Search (SEO) › Artist links: the artist's own website, a normal followed link (Studio › Style ›
   // Book page · photos & layout › Show artist website links; label Text & labels › Product page › specArtistLinks).
   const artistLinks = storefrontDesign.showPdpArtistLinks !== false ? creatorLinks(bk) : [];
-  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (specRows.length > 0 || artistLinks.length > 0 || isLowStock);
+  // Own details marked "Show in the Details tab": words, yes or no, a photo, a file or a link.
+  const fieldWords = (key: string) => getCopy(settings?.design, key);
+  const fieldRows = detailFieldRows(fieldDefs, bk, fieldWords);
+  const fieldValue = (shown: FieldShown, label: string): React.ReactNode => shown.image
+    ? <img loading="lazy" decoding="async" src={shown.image} alt={label} className="fm-pdp-field-photo" style={{ maxWidth: "100%", height: "auto", borderRadius: "var(--rp-card-radius, 0px)" }} />
+    : shown.href
+    ? <a href={shown.href} target="_blank" rel="noopener" {...(shown.download ? { "data-field-file": "" } : {})} className="underline underline-offset-2">{shown.text}</a>
+    : shown.text;
+  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (specRows.length > 0 || fieldRows.length > 0 || artistLinks.length > 0 || isLowStock);
   const artistLink = (l: { name: string; url: string }) => <a href={l.url} target="_blank" rel="noopener" className="underline underline-offset-2">{l.name}</a>;
 
   const renderSpecs = () => pdpSpecsRecord ? (
     <dl className="fm-pdp-record w-full text-left">
       {specRows.map((r) => (
         <Fragment key={r.key}><dt>{r.label}</dt><dd>{r.value}</dd></Fragment>
+      ))}
+      {fieldRows.map((r) => (
+        <Fragment key={r.key}><dt>{r.label}</dt><dd data-detail-field={r.key}>{fieldValue(r.shown, r.label)}</dd></Fragment>
       ))}
       {artistLinks.map((l, i) => (
         <Fragment key={`artist-${i}`}><dt>{getCopy(settings?.design, "specArtistLinks")}</dt><dd>{artistLink(l)}</dd></Fragment>
@@ -818,6 +833,7 @@ export default function BookDetail() {
   ) : (
     <div className="grid grid-cols-2 gap-3 w-full text-left">
       {specRows.map((r) => <SpecItem key={r.key} icon={r.icon} label={r.label} value={r.value} />)}
+      {fieldRows.map((r) => <SpecItem key={r.key} icon={<Package size={11} />} label={r.label} value={<span data-detail-field={r.key}>{fieldValue(r.shown, r.label)}</span>} />)}
       {artistLinks.map((l, i) => <SpecItem key={`artist-${i}`} icon={<Globe size={11} />} label={getCopy(settings?.design, "specArtistLinks")} value={artistLink(l)} />)}
       {isLowStock && (
         <SpecItem icon={<Zap size={11} style={{ color: lowInventoryColor }} />} label={getCopy(settings?.design, "specAvailability")} value={getCopy(settings?.design, "specRemaining", { count: stockLevel })} />
@@ -1057,9 +1073,13 @@ export default function BookDetail() {
           : <Link key={block.id} {...hook} to={href} className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</Link>;
       }
       case "customField": {
-        const value = String(bk.custom?.[v.fieldKey] ?? "").trim();
-        if (!value) return null;
-        return <p key={block.id} {...hook} className="fm-pdp-detail w-full">{text("label") && <span className="fm-pdp-meta mr-2">{text("label")}</span>}<span>{value}</span></p>;
+        // A detail of this product (Books › edit › More details), shown the way its kind reads: a yes or no in the
+        // shop's words, a photo, a file or web link, or the words as typed.
+        const def = fieldDefs.find(d => d.key === v.fieldKey) || { kind: "text" as const, label: "" };
+        const shown = fieldShown(def, bk.custom?.[v.fieldKey], fieldWords);
+        if (!shown) return null;
+        if (shown.image) return <figure key={block.id} {...hook} className="fm-pdp-detail w-full m-0">{text("label") && <figcaption className="fm-pdp-meta mb-2">{text("label")}</figcaption>}{fieldValue(shown, text("label") || def.label)}</figure>;
+        return <p key={block.id} {...hook} className="fm-pdp-detail w-full">{text("label") && <span className="fm-pdp-meta mr-2">{text("label")}</span>}<span>{fieldValue(shown, text("label") || def.label)}</span></p>;
       }
       default: return null;
     }

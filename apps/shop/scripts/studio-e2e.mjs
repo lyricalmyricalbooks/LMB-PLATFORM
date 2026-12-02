@@ -1225,6 +1225,21 @@ await check("a new book page template gets its own sections and is listed in the
   if (design.productPage?.sections?.some(s => s.type === "PromoStripSection")) throw new Error("section leaked onto the default template");
 }, "#designer?t=productPage");
 
+await check("product details you define: the Details tab shows them in the shop's words", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  // Night Pages answers "Made in Canada: yes" and its series; both fields are marked for the Details tab.
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
+  const detailsTab = frame.getByRole("tab", { name: /details/i }).first();
+  await detailsTab.waitFor({ timeout: 15000 });
+  await detailsTab.click();
+  await frame.locator('[data-detail-field="field:made_here"]').first().waitFor({ timeout: 15000 });
+  const made = (await frame.locator('[data-detail-field="field:made_here"]').first().textContent())?.trim();
+  if (made !== "Yes") throw new Error(`yes or no detail reads "${made}"`);
+  if (!(await frame.locator('[data-detail-field="field:series"]').first().textContent())?.includes("The Night Series")) throw new Error("series detail missing");
+  if (shots) await frame.locator('[data-detail-field="field:made_here"]').first().screenshot({ path: `${shots}/product-detail-row.png` }).catch(() => {});
+}, "#designer?t=productPage");
+
 await check("a category gives every product in it a product page layout", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const card = page.locator("[data-studio-panel=template]");
