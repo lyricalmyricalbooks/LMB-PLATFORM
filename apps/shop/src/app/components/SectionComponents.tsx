@@ -30,6 +30,7 @@ import { cardPrice, groupServices, lengthText, moneyText as bookingMoney, people
 import { bookWithHref, directionsUrl, hoursRows, menuServices, personWords, teamRows } from "../features/site/serviceSections";
 import { faqAnchors, faqJsonLd, filterFaq, groupFaq, safeJson, type FaqItem } from "../features/site/faqHelp";
 import { submitContactMessage } from "../features/site/contactMessages";
+import { OTHER, formMessage, missingAnswers, questionsOf, type Reply } from "../features/site/formBuilder";
 import { googleFontHref } from "../features/site/fonts";
 import { useSectionCopy, useSectionDesign, useSectionPage, useShopName } from "./sectionCopy";
 import { useSitePages } from "../features/site/sitePages";
@@ -4268,6 +4269,151 @@ export function AppBlockSection({ settings, enableAnimations }: any) {
               sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin"
               className="block w-full border-0" style={{ height, colorScheme: "normal" }} data-app-block-frame="" />
           ))}
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// FORM — the owner's own questions (plan "Studio to Shopify/Squarespace level", phase 5, 2 December 2026). Name and email
+// come first; each question block is a short or long answer, one choice, several choices, a tick box, a date or a number.
+// Choice lists always end in Other with a box for the person's own words. Answers reach the shop's Messages inbox.
+export function FormSection({ settings, enableAnimations }: any) {
+  const word = (k: string) => settings[k] ?? fb(`FormSection.${k}`);
+  const otherWord = word("otherChoice");
+  const preview = inStudioPreview();
+  const sampleQuestions = [{ id: "sample-1", label: "What would you like to ask?", kind: "long", options: "", required: "yes" }];
+  const questions = questionsOf(sampleInPreview(visibleBlocks(settings.items || []), sampleQuestions));
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [who, setWho] = useState({ name: "", email: "", message: "", website: "" });
+  const [replies, setReplies] = useState<Record<string, Reply>>({});
+  const [missing, setMissing] = useState<string[]>([]);
+  const uid = useId();
+  const reply = (id: string, patch: Reply) => setReplies(r => ({ ...r, [id]: { ...r[id], ...patch } }));
+  const showMessage = settings.showMessage === true || !questions.length;
+  const submit = async (e: any) => {
+    e.preventDefault();
+    if (status === "sending") return;
+    if (who.website) { setStatus("sent"); return; }
+    const blank = missingAnswers(questions, replies, otherWord);
+    setMissing(blank);
+    if (blank.length) {
+      if (typeof document !== "undefined") document.getElementById(`${uid}-${blank[0]}`)?.focus();
+      return;
+    }
+    // Never send from the Studio preview (the thank-you shows instead, or the error words with `form=error`).
+    if (preview) {
+      setStatus(/[?&]form=error/.test(window.location.search) ? "error" : "sent");
+      return;
+    }
+    setStatus("sending");
+    const formName = String(settings.formName || settings.title || "").trim();
+    const { answers, message } = formMessage(questions, replies, otherWord, who.message, formName);
+    try {
+      await submitContactMessage({
+        name: who.name.trim(), email: who.email.trim(), subject: formName, message, form: formName, answers,
+        page: typeof window !== "undefined" ? window.location.pathname : "",
+      });
+      setStatus("sent");
+    } catch (err) {
+      console.error("Form failed", err);
+      setStatus("error");
+    }
+  };
+  const req = <span className="fm-form-req" aria-hidden="true">*</span>;
+  return (
+    <section style={bgStyle(settings)} data-form-section="">
+      <div className={`py-12 md:py-16 px-6 mx-auto ${mw(settings, "max-w-3xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          <div className="fm-contact-card">
+            {settings.eyebrow && <p className="fm-contact-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+            <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("FormSection.title")}</h2>
+            {settings.subtitle && <p className="fm-contact-muted mt-2" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            {status === "sent" ? (
+              <div className="fm-contact-done" role="status" data-theme-field="successMessage">{word("successMessage")}</div>
+            ) : (
+              <form className="mt-6 grid gap-5" onSubmit={submit}>
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={who.website} onChange={e => setWho(w => ({ ...w, website: e.target.value }))} />
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <label className="fm-contact-field"><span><span data-theme-field="nameLabel">{word("nameLabel")}</span>{req}</span>
+                    <input type="text" required maxLength={120} autoComplete="name" value={who.name} onChange={e => setWho(w => ({ ...w, name: e.target.value }))} className="fm-contact-input" /></label>
+                  <label className="fm-contact-field"><span><span data-theme-field="emailLabel">{word("emailLabel")}</span>{req}</span>
+                    <input type="email" required maxLength={254} autoComplete="email" value={who.email} onChange={e => setWho(w => ({ ...w, email: e.target.value }))} className="fm-contact-input" /></label>
+                </div>
+                {questions.map((q, i) => {
+                  const r = replies[q.id] || {};
+                  const id = `${uid}-${q.id}`;
+                  const bad = missing.includes(q.id);
+                  const hintId = q.hint ? `${id}-hint` : undefined;
+                  const errId = bad ? `${id}-err` : undefined;
+                  const described = [hintId, errId].filter(Boolean).join(" ") || undefined;
+                  const title = <><span>{q.label}</span>{q.required && req}</>;
+                  const hint = q.hint && <span id={hintId} className="fm-form-hint">{q.hint}</span>;
+                  const err = bad && <span id={errId} className="fm-form-error" role="alert" data-theme-field="missingMessage">{word("missingMessage")}</span>;
+                  const otherBox = (on: boolean) => on && (
+                    <input type="text" maxLength={200} aria-label={`${q.label}: ${otherWord}`} placeholder={word("otherPlaceholder")} value={r.other || ""} onChange={e => reply(q.id, { other: e.target.value })} className="fm-contact-input" />
+                  );
+                  const attrs = blockEditAttrs({ id: q.id }, i);
+                  if (q.kind === "choice" || q.kind === "choices") {
+                    const many = q.kind === "choices";
+                    const picked = many ? (r.picked || []) : [r.value || ""];
+                    const toggle = (v: string) => many
+                      ? reply(q.id, { picked: picked.includes(v) ? picked.filter(p => p !== v) : [...picked, v] })
+                      : reply(q.id, { value: v });
+                    return (
+                      <fieldset key={q.id} className="fm-contact-field" aria-describedby={described} {...attrs}>
+                        <legend className="mb-2">{title}</legend>
+                        {hint}
+                        <div className="grid gap-2" id={id} tabIndex={-1}>
+                          {[...q.options, OTHER].map(v => (
+                            <label key={v} className="fm-form-option">
+                              <input type={many ? "checkbox" : "radio"} name={id} value={v} checked={picked.includes(v)} onChange={() => toggle(v)} />
+                              <span data-theme-field={v === OTHER ? "otherChoice" : undefined}>{v === OTHER ? otherWord : v}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {otherBox(picked.includes(OTHER))}
+                        {err}
+                      </fieldset>
+                    );
+                  }
+                  if (q.kind === "tick") {
+                    return (
+                      <div key={q.id} className="fm-contact-field" {...attrs}>
+                        <label className="fm-form-option">
+                          <input id={id} type="checkbox" checked={r.value === "yes"} onChange={e => reply(q.id, { value: e.target.checked ? "yes" : "" })} aria-describedby={described} />
+                          <span>{title}</span>
+                        </label>
+                        {hint}
+                        {err}
+                      </div>
+                    );
+                  }
+                  const common = { id, value: r.value || "", onChange: (e: any) => reply(q.id, { value: e.target.value }), className: "fm-contact-input", "aria-describedby": described, "aria-invalid": bad || undefined };
+                  return (
+                    <div key={q.id} className="fm-contact-field" {...attrs}>
+                      <label htmlFor={id}>{title}</label>
+                      {hint}
+                      {q.kind === "long" ? <textarea rows={4} maxLength={2000} {...common} className="fm-contact-input resize-y" />
+                        : <input type={q.kind === "date" ? "date" : q.kind === "number" ? "number" : "text"} maxLength={q.kind === "short" ? 500 : undefined} inputMode={q.kind === "number" ? "decimal" : undefined} {...common} />}
+                      {err}
+                    </div>
+                  );
+                })}
+                {showMessage && (
+                  <label className="fm-contact-field"><span data-theme-field="messageLabel">{word("messageLabel")}</span>
+                    <textarea rows={4} maxLength={5000} required={!questions.length} value={who.message} onChange={e => setWho(w => ({ ...w, message: e.target.value }))} className="fm-contact-input resize-y" /></label>
+                )}
+                {status === "error" && <p className="fm-form-error" role="alert" data-theme-field="errorMessage">{word("errorMessage")}</p>}
+                <div className="flex flex-wrap items-center gap-4">
+                  <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={btnS(settings)}>
+                    <span data-theme-field="buttonLabel">{status === "sending" ? word("sendingLabel") : word("buttonLabel")}</span>
+                  </button>
+                  {settings.note && <span className="fm-contact-muted text-sm" data-theme-field="note">{settings.note}</span>}
+                </div>
+              </form>
+            )}
+          </div>
         </AnimationContainer>
       </div>
     </section>

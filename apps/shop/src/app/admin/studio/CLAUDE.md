@@ -107,3 +107,4 @@ Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/
 - Blog comments (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
 - Your own product details (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4)
 - App blocks (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4.5)
+- Forms (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)

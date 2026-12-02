@@ -912,6 +912,42 @@ await check("without an app that offers a block, Add section has no Apps kind", 
   if (await library.locator('[data-library-type="AppBlockSection"]').count()) throw new Error("the plain app block card showed");
 });
 
+await check("a form: the Custom order design shows its questions, asks again for a blank one, then thanks without sending", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const library = page.locator("[data-studio-library]");
+  await library.locator('[data-library-design="FormSection~order"] button').first().click();
+  const frame = page.frameLocator("iframe").first();
+  const form = frame.locator("[data-form-section]").last();
+  await form.getByText("How many?").waitFor({ timeout: 15000 });
+  await form.getByText("Other", { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
+  await form.getByLabel(/Your name/).fill("Ada");
+  await form.getByLabel(/^Email/).fill("ada@example.com");
+  await form.getByRole("button", { name: "Send" }).click();
+  await form.getByText("Please answer this one.").first().waitFor({ timeout: 5000 });
+  await form.getByLabel(/What would you like/).fill("A blue tote");
+  await form.getByLabel(/How many/).fill("3");
+  await form.getByRole("radio", { name: "Other" }).check();
+  await form.getByLabel("Budget: Other").fill("About $50");
+  await form.getByRole("button", { name: "Send" }).click();
+  await form.getByRole("status").waitFor({ timeout: 5000 });
+  if (await page.evaluate(() => window.__studioFixture.calls.some(c => /contact/i.test(c.method)))) throw new Error("the preview sent a message");
+});
+
+await check("a password page: Pages › About › Ask for a password needs a password, then saves it with the page", desktop, async page => {
+  await rail(page, "Pages").click();
+  await page.getByRole("button", { name: "Edit About" }).click();
+  await page.locator("[data-page-password] input[type=checkbox]").check();
+  await page.getByRole("button", { name: "Save page" }).click();
+  await expectText(page, "Give the page a password of at least 4 letters or numbers.");
+  await page.locator("[data-page-password] input[type=text]").fill("trade2027");
+  await page.getByRole("button", { name: "Save page" }).click();
+  await expectText(page, "Page saved");
+  const saved = (await calls(page)).filter(c => c.method === "updatePage").pop();
+  if (saved?.args[1]?.status !== "password" || saved.args[1].password !== "trade2027") throw new Error(`saved ${JSON.stringify(saved?.args?.[1])}`);
+});
+
 await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
@@ -1954,6 +1990,28 @@ const openStyleField = async (page, key) => {
   }
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
+
+await check("a coming-soon page: Style switches the wall on in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  await findStyleField(page, "Under construction wall", "showUnderConstruction");
+  await page.locator('[data-style-key="showUnderConstruction"] [role=switch]').first().click();
+  await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
+  await findStyleField(page, "Coming-soon page look", "underConstructionLook");
+  await styleControl(page, "underConstructionLook", "select").selectOption("shop");
+  await findStyleField(page, "Tell me when you open", "underConstructionSignup");
+  await page.locator('[data-style-key="underConstructionSignup"] [role=switch]').first().click();
+  await findStyleField(page, "Opening date on the coming-soon page", "underConstructionDate");
+  await styleControl(page, "underConstructionDate", "input").fill("12 January");
+  const wall = frame.locator("[data-soon-look='shop']");
+  await wall.getByText("Opening 12 January").waitFor({ timeout: 10000 });
+  await wall.getByText("Opening soon").first().waitFor({ timeout: 5000 });
+  // Editing mode catches clicks in the preview: try the box as a shopper would.
+  await page.getByRole("button", { name: "Switch to Trying links" }).first().click();
+  await wall.locator("#fm-soon-email").fill("reader@example.com");
+  await wall.getByRole("button", { name: "Tell me" }).click();
+  await wall.getByText("Check your inbox to confirm").waitFor({ timeout: 5000 });
+});
 
 await check("full width and the shop filter bar: off until switched on, then the shop runs to the edges with All · categories · In stock (no numbers)", desktop, async page => {
   await expectText(page, "Preview connected", 30000);

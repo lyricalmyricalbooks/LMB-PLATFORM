@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, appBlocksSummary, blogSummary, createShopFeatures, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, createShopFeatures, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -116,4 +116,26 @@ test("the website blocks the shop's apps offer, and how many live sections place
   assert.deepEqual(appBlocksSummary(null), []);
   const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
   assert.deepEqual(features.appBlocks, []);
+});
+
+test("the forms on the live website, their questions, and how many answers each has had", async () => {
+  const form = (formName, title, items) => ({ type: "FormSection", settings: { formName, title, items } });
+  const website = { design: { heroPage: { sections: [form("Custom order", "Ask", [{ label: "How many?" }, { label: "When", hidden: true }, { label: " " }])] },
+    customPages: [{ sections: [form("", "Workshop sign-up", [{ label: "Which date?" }, { label: "I agree" }])] }] } };
+  const messages = [{ form: "Custom order" }, { form: "Custom order" }, { form: "Old survey" }, { subject: "Hello" }];
+  assert.deepEqual(formsSummary(website, messages), {
+    forms: [{ name: "Custom order", questions: 1, answers: 2 }, { name: "Workshop sign-up", questions: 2, answers: 0 }],
+    elsewhere: 1,
+  });
+  assert.deepEqual(formsSummary(null, []), { forms: [], elsewhere: 0 });
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.forms, { forms: [], elsewhere: 0 });
+  assert.equal(features.passwordPages, 0);
+  assert.deepEqual(features.comingSoon, { on: false, look: "poster", date: "", signup: false });
+});
+
+test("comingSoonSummary reads the wall's look, date and email box from the published design", async () => {
+  const { comingSoonSummary } = await import("./shopFeatures.js");
+  assert.deepEqual(comingSoonSummary({ design: { showUnderConstruction: true, underConstructionLook: "shop", underConstructionDate: " 12 January ", underConstructionSignup: true } }), { on: true, look: "shop", date: "12 January", signup: true });
+  assert.deepEqual(comingSoonSummary(null), { on: false, look: "poster", date: "", signup: false });
 });

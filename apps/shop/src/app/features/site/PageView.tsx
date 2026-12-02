@@ -22,6 +22,7 @@ import { breadcrumbData } from "../../lib/bookSeo";
 import { firstBodyImage } from "./pageBody";
 import { useMembershipsLive } from "./membershipLive";
 import { MembersOnlyBox, MEMBERS_ONLY_CSS, useMembersPage } from "./membersPage";
+import { isPasswordPage, PasswordPageBox, PASSWORD_PAGE_CSS, usePasswordPage } from "./passwordPage";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 
 
@@ -79,8 +80,13 @@ export function PageView() {
   // takes members, the server says whether this shopper may read it (membersPage.tsx).
   const membersLive = useMembershipsLive();
   const members = useMembersPage(slug, !published && !policyPage && !loadError && !siteLoading && !!fresh && membersLive);
-  const lockedPage = members.state === "locked" ? { id: "members", slug: slug || "", title: members.title, body: "", status: "members" as const } : null;
-  const page = published || (members.state === "open" ? members.page : null) || lockedPage;
+  // A password page (Studio › Pages › Ask for a password) never reaches the snapshot either: the public list of password
+  // page addresses says when to ask the server (passwordPage.tsx), so other missing pages never call it.
+  const passwordListed = isPasswordPage((settings as any)?.passwordPages, slug);
+  const pagePassword = usePasswordPage(slug, passwordListed && !published && !policyPage && !loadError && !siteLoading && !!fresh && (!membersLive || members.state === "none"));
+  const lockedPage = members.state === "locked" ? { id: "members", slug: slug || "", title: members.title, body: "", status: "members" as const }
+    : pagePassword.state === "locked" ? { id: "password", slug: slug || "", title: pagePassword.title, body: "", status: "password" as const } : null;
+  const page = published || (members.state === "open" ? members.page : null) || (pagePassword.state === "open" ? pagePassword.page : null) || lockedPage;
 
   // Tab title + description follow Text & labels › Site & sharing (title format, site name).
   const seoPage: any = policyPage || page;
@@ -88,6 +94,8 @@ export function PageView() {
     title: seoPage ? seoPage.seoTitle || seoPage.title : undefined,
     description: seoPage ? seoPage.metaDescription || String(seoPage.body || "").replace(/<[^>]+>/g, " ").replace(/[#*]/g, "").replace(/\s+/g, " ").trim().substring(0, 160) : undefined,
     type: "article",
+    // Pages behind a password stay out of search results, open or not.
+    noindex: pagePassword.state === "open" || pagePassword.state === "locked" || undefined,
     // The page's own sharing image, else its first uploaded picture; seo.ts falls back to the shop's share image.
     image: seoPage ? seoPage.seoImage || (isPost(seoPage) ? postCover(seoPage) : firstBodyImage(String(seoPage.body || ""))) || undefined : undefined,
     jsonLd: seoPage ? (() => {
@@ -129,7 +137,7 @@ export function PageView() {
   const themedText = d?.textColor || "#f3f1ee";
 
   const shown = page || policyPage;
-  const membersAsking = members.state === "asking";
+  const membersAsking = members.state === "asking" || pagePassword.state === "asking";
   const missing = !shown && !loadError && !siteLoading && !!fresh && !membersAsking;
   useMissingRedirect(missing);
   // Google Analytics: only once the fresh read confirms the page doesn't exist.
@@ -198,11 +206,13 @@ export function PageView() {
           not it has its own section stack. */}
       {lockedPage && shown === lockedPage ? (
         <main className="w-full flex-1">
-          <style>{MEMBERS_ONLY_CSS}</style>
+          <style>{lockedPage.status === "password" ? PASSWORD_PAGE_CSS : MEMBERS_ONLY_CSS}</style>
           <CurrentPageContext.Provider value={{ title: shown.title, body: "", pageStyle }}>
             <PageContentSection settings={{ showTitle: true, showBody: false }} enableAnimations />
           </CurrentPageContext.Provider>
-          <MembersOnlyBox design={settings?.design} signedIn={members.state === "locked" && members.signedIn} />
+          {pagePassword.state === "locked"
+            ? <PasswordPageBox design={settings?.design} answer={pagePassword} />
+            : <MembersOnlyBox design={settings?.design} signedIn={members.state === "locked" && members.signedIn} />}
         </main>
       ) : !hidePageBody && (
         <main className="w-full flex-1">

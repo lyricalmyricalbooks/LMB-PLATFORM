@@ -128,6 +128,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     if (!editing.title?.trim()) return setError("Give the page a title.");
     if (!editing.slug?.trim()) return setError("A web address is required.");
     if (pages.some((p) => p.slug === editing.slug && p.id !== editing.id)) return setError("Another page already uses this web address.");
+    if (editing.status === "password" && String(editing.password || "").trim().length < 4) return setError("Give the page a password of at least 4 letters or numbers.");
     const captured = JSON.parse(JSON.stringify(editing));
     // Saving makes the words the owner's own: a starter page's Sample mark goes.
     if (captured.sample) captured.sample = false;
@@ -266,7 +267,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         {confirmNode}
         <div className="flex items-center gap-2">
           <button className={btn} onClick={back} disabled={saving}><ArrowLeft size={14} /> All pages</button>
-          {!isNew && (editing.status === "published" || editing.status === "members") && (
+          {!isNew && (editing.status === "published" || editing.status === "members" || editing.status === "password") && (
             <a className={btn} href={publicUrl(editing.slug)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> View</a>
           )}
         </div>
@@ -341,7 +342,20 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           </div>
         )}
         <div className="space-y-2 border-t border-neutral-200 pt-3">
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.status === "published" || editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? (editing.status === "members" ? "members" : "published") : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
+          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.status === "published" || editing.status === "members" || editing.status === "password"} onChange={(e) => set({ status: e.target.checked ? (editing.status === "members" || editing.status === "password" ? editing.status : "published") : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
+          {!post && (
+            <div className="space-y-2" data-page-password>
+              <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "password"} onChange={(e) => set({ status: e.target.checked ? "password" : "published" })} /> <span>Ask for a password <span className="font-normal text-neutral-500">(only people you give the password to can read it; search engines leave it out. Add its link to a menu yourself.)</span></span></label>
+              {editing.status === "password" && (
+                <label className="block pl-6">
+                  <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Password</span>
+                  <input className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm" type="text" autoComplete="off" spellCheck={false} maxLength={100}
+                    value={editing.password || ""} onChange={(e) => set({ password: e.target.value })} placeholder="At least 4 letters or numbers" />
+                  <span className="text-[11px] text-neutral-500">Anyone with it can read the page. Change it any time; the old one stops working at once.</span>
+                </label>
+              )}
+            </div>
+          )}
           {(membershipsOn || editing.status === "members") && (
             <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? "members" : "published" })} /> <span>Members only <span className="font-normal text-neutral-500">(Beta. Only signed-in members can read it; everyone else sees its title and a box to join. Add its link to a menu yourself.)</span></span></label>
           )}
@@ -469,7 +483,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
           </div>
           <p className="text-[11px] text-neutral-600">
-            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.listsPosts ? " · Lists your posts" : ""}
+            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : p.status === "password" ? "✓ With a password" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.listsPosts ? " · Lists your posts" : ""}
           </p>
         </div>
       ))}

@@ -992,6 +992,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showCookieBanner", label: "Cookie banner (keep on where law requires it)", kind: "toggle" },
       { key: "showUnderConstruction", label: "Under construction wall (hides the whole shop from visitors)", kind: "toggle" },
       { key: "showUnderConstructionAdmin", label: "“Admin” button on the under construction wall", kind: "toggle" },
+      { key: "underConstructionLook", label: "Coming-soon page look", kind: "select", options: [{ value: "", label: "Poster (bold, printed look)" }, { value: "shop", label: "Your shop's look (calm, with your logo)" }] },
+      { key: "underConstructionSignup", label: "“Tell me when you open” email box on the coming-soon page", kind: "toggle", defaultValue: false },
+      { key: "underConstructionDate", label: "Opening date on the coming-soon page (for example 12 January; empty hides it)", kind: "text" },
     ],
   },
   {

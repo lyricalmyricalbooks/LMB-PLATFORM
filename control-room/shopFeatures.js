@@ -136,6 +136,43 @@ export function appBlocksSummary(website) {
   return blocks.map((b) => ({ name: String(b.name ?? ""), appName: String(b.appName ?? ""), placed: text.split(`"appId":${JSON.stringify(b.appId)}`).length - 1 }));
 }
 
+const MAX_MESSAGES = 500;
+
+/** Every section of a design, wherever it sits (pages, templates, header and footer groups). */
+function sectionsIn(node, out = []) {
+  if (Array.isArray(node)) node.forEach((n) => sectionsIn(n, out));
+  else if (node && typeof node === "object") {
+    if (typeof node.type === "string" && node.settings && typeof node.settings === "object") out.push(node);
+    Object.values(node).forEach((v) => sectionsIn(v, out));
+  }
+  return out;
+}
+
+/** The coming-soon page as the published design has it (Style › Show or hide whole features). */
+export function comingSoonSummary(website) {
+  const d = website?.design ?? {};
+  return { on: d.showUnderConstruction === true, look: d.underConstructionLook === "shop" ? "shop" : "poster", date: String(d.underConstructionDate ?? "").trim(), signup: d.underConstructionSignup === true };
+}
+
+/**
+ * Forms built in Studio (plan phase 5): each Form section on the live website with its name and question count, and how
+ * many answers each form has had in the newest messages. So "nobody fills in my form" reads as unplaced or unanswered.
+ */
+export function formsSummary(website, messages) {
+  const forms = sectionsIn(website?.design ?? {}).filter((s) => s.type === "FormSection").map((s) => {
+    const name = String(s.settings.formName || s.settings.title || "Form").trim().slice(0, 80);
+    const questions = (Array.isArray(s.settings.items) ? s.settings.items : []).filter((b) => b && !b.hidden && String(b.label || "").trim()).length;
+    return { name, questions, answers: 0 };
+  });
+  let elsewhere = 0;
+  for (const m of messages ?? []) {
+    if (typeof m?.form !== "string" || !m.form) continue;
+    const form = forms.find((f) => f.name === m.form);
+    if (form) form.answers += 1; else elsewhere += 1;
+  }
+  return { forms, elsewhere };
+}
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -153,6 +190,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const posts = (await shopData.find(shopId, "pages", { where: [["kind", "==", "post"]], limit: MAX_POSTS })).map((d) => d.data);
         const comments = (await shopData.find(shopId, "comments", { limit: MAX_COMMENTS })).map((d) => d.data);
         const fieldDefs = await shopData.get(shopId, "settings/bookFields");
+        const messages = (await shopData.find(shopId, "contactMessages", { limit: MAX_MESSAGES })).map((d) => d.data);
+        const website = await shopData.get(shopId, "settings/website");
         const products = fieldDefs?.fields?.length ? (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data) : [];
         return {
           shopId,
@@ -162,7 +201,12 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             orders: ordersSummary(orders),
             blog: blogSummary(posts, comments, new Date(nowMs)),
             productFields: productFieldsSummary(fieldDefs, products),
-            appBlocks: appBlocksSummary(await shopData.get(shopId, "settings/website")),
+            appBlocks: appBlocksSummary(website),
+            forms: formsSummary(website, messages),
+            // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
+            passwordPages: Object.keys(website?.passwordPages ?? {}).length,
+            // Coming-soon page (plan phase 5): whether the wall is up, its look, and the opening date and email box.
+            comingSoon: comingSoonSummary(website),
           },
         };
       } catch (failure) {

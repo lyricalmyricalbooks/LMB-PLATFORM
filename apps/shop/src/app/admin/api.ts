@@ -134,6 +134,24 @@ async function afterAdminSignIn(user: import("firebase/auth").User) {
   return { token: await user.getIdToken(), user };
 }
 
+/**
+ * A password page's password (Studio › Pages › Ask for a password) lives apart from the page, in admin-only
+ * `pagePasswords/{pageId}`, so a page published later never shows it. Any other status drops the kept password.
+ */
+async function keepPagePassword(pageId: string, status: unknown, password: unknown, slug: unknown) {
+  const ref = doc(db, "pagePasswords", pageId);
+  // The public list of password pages by address (settings/website.passwordPages, written only here), so the shop asks
+  // the server only on those addresses, never on every missing page.
+  const listed = (value: string | null) => setDoc(doc(db, "settings", "website"), { passwordPages: { [pageId]: value === null ? deleteField() : value } }, { merge: true });
+  if (status === "password" && typeof password === "string" && password.trim()) {
+    await setDoc(ref, { password: password.trim().slice(0, 100), updatedAt: new Date().toISOString() });
+    if (typeof slug === "string" && slug) await listed(slug);
+  } else if (status !== undefined && status !== "password") {
+    await deleteDoc(ref).catch(() => {});
+    await listed(null).catch(() => {});
+  }
+}
+
 export const adminApi = {
   /** The signed-in person's admin role; a restored session learns the owner's address first (one server call). */
   myRole: () => currentAdminRole(auth.currentUser, refreshMyRole),
@@ -846,7 +864,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, appBlocks: _ownedByPlatformApps, ...ownedHere } = publicSettings as Record<string, any>;
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -2296,6 +2314,11 @@ export const adminApi = {
   getPages: async (): Promise<Page[]> => {
     const snap = await getDocs(collection(db, "pages"));
     const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as any[];
+    // Password pages: each password sits apart in admin-only pagePasswords/{pageId}, shown to the owner in Studio.
+    if (docs.some((p) => p.status === "password")) {
+      const kept = await getDocs(collection(db, "pagePasswords")).catch(() => null);
+      kept?.docs.forEach((d) => { const page = docs.find((p) => p.id === d.id); if (page) page.password = String(d.data().password || ""); });
+    }
     return docs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   },
 
@@ -2309,24 +2332,28 @@ export const adminApi = {
 
   getPublishedPages: publicApi.getPublishedPages,
 
-  createPage: async (data: any) => {
+  createPage: async (input: any) => {
     const now = new Date().toISOString();
+    const { password, ...data } = input || {};
     const docRef = await addDoc(collection(db, "pages"), {
       ...data,
       createdAt: now,
       updatedAt: now,
     });
+    await keepPagePassword(docRef.id, data.status, password, data.slug);
     await adminApi.recordAuditLog("settings", `Created page: ${data.title}`);
-    return { id: docRef.id, ...data, createdAt: now, updatedAt: now };
+    return { id: docRef.id, ...data, ...(data.status === "password" ? { password: String(password || "") } : {}), createdAt: now, updatedAt: now };
   },
 
-  updatePage: async (id: string, data: any) => {
+  updatePage: async (id: string, input: any) => {
     const now = new Date().toISOString();
+    const { password, ...data } = input || {};
     const payload = { ...data, updatedAt: now };
     delete payload.id;
     await updateDoc(doc(db, "pages", id), payload);
+    if (password !== undefined || data.status !== undefined) await keepPagePassword(id, data.status, password, data.slug);
     await adminApi.recordAuditLog("settings", `Updated page: ${data.title || id}`);
-    return { id, ...payload };
+    return { id, ...payload, ...(data.status === "password" ? { password: String(password || "") } : {}) };
   },
 
   deletePage: async (id: string) => {
@@ -2334,6 +2361,7 @@ export const adminApi = {
       const snap = await getDoc(doc(db, "pages", id));
       const title = snap.exists() ? snap.data().title : id;
       await deleteDoc(doc(db, "pages", id));
+      await keepPagePassword(id, "deleted", undefined, undefined).catch(() => {});
       await adminApi.recordAuditLog("settings", `Deleted page: ${title}`);
     } catch (err) {
       await deleteDoc(doc(db, "pages", id));
