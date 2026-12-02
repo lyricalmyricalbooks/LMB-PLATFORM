@@ -245,6 +245,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "constructionArtwork", label: "Construction background" }, { id: "constructionPanel", label: "Construction panel", required: true },
     { id: "constructionTag", label: "Construction tag" }, { id: "constructionHeading", label: "Construction heading" },
     { id: "constructionBody", label: "Construction explanation" }, { id: "constructionFootnote", label: "Construction footnote" },
+    { id: "constructionDate", label: "Coming-soon opening date" }, { id: "constructionSignup", label: "Coming-soon email box" },
   ] },
 ], STOREFRONT_FEATURES);
 

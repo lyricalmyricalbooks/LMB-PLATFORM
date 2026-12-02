@@ -130,6 +130,7 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Membership page and the account's membership card (Memberships beta, M1c, 18 November 2026)
 - Members-only pages (Memberships beta, M2b, 18 November 2026)
 - Password pages (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+- Coming-soon page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
 - Rentals page (Rentals beta, R1b, 18 November 2026)
 - Size, colour and scent filters (18 November 2026)
 - Checkout fields, custom pages and footer (moved from the root guide)

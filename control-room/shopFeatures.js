@@ -148,6 +148,12 @@ function sectionsIn(node, out = []) {
   return out;
 }
 
+/** The coming-soon page as the published design has it (Style › Show or hide whole features). */
+export function comingSoonSummary(website) {
+  const d = website?.design ?? {};
+  return { on: d.showUnderConstruction === true, look: d.underConstructionLook === "shop" ? "shop" : "poster", date: String(d.underConstructionDate ?? "").trim(), signup: d.underConstructionSignup === true };
+}
+
 /**
  * Forms built in Studio (plan phase 5): each Form section on the live website with its name and question count, and how
  * many answers each form has had in the newest messages. So "nobody fills in my form" reads as unplaced or unanswered.
@@ -199,6 +205,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
             passwordPages: Object.keys(website?.passwordPages ?? {}).length,
+            // Coming-soon page (plan phase 5): whether the wall is up, its look, and the opening date and email box.
+            comingSoon: comingSoonSummary(website),
           },
         };
       } catch (failure) {

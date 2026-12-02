@@ -131,4 +131,11 @@ test("the forms on the live website, their questions, and how many answers each 
   const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
   assert.deepEqual(features.forms, { forms: [], elsewhere: 0 });
   assert.equal(features.passwordPages, 0);
+  assert.deepEqual(features.comingSoon, { on: false, look: "poster", date: "", signup: false });
+});
+
+test("comingSoonSummary reads the wall's look, date and email box from the published design", async () => {
+  const { comingSoonSummary } = await import("./shopFeatures.js");
+  assert.deepEqual(comingSoonSummary({ design: { showUnderConstruction: true, underConstructionLook: "shop", underConstructionDate: " 12 January ", underConstructionSignup: true } }), { on: true, look: "shop", date: "12 January", signup: true });
+  assert.deepEqual(comingSoonSummary(null), { on: false, look: "poster", date: "", signup: false });
 });

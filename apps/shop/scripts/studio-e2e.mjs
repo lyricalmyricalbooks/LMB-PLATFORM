@@ -1991,6 +1991,28 @@ const openStyleField = async (page, key) => {
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
 
+await check("a coming-soon page: Style switches the wall on in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  await findStyleField(page, "Under construction wall", "showUnderConstruction");
+  await page.locator('[data-style-key="showUnderConstruction"] [role=switch]').first().click();
+  await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
+  await findStyleField(page, "Coming-soon page look", "underConstructionLook");
+  await styleControl(page, "underConstructionLook", "select").selectOption("shop");
+  await findStyleField(page, "Tell me when you open", "underConstructionSignup");
+  await page.locator('[data-style-key="underConstructionSignup"] [role=switch]').first().click();
+  await findStyleField(page, "Opening date on the coming-soon page", "underConstructionDate");
+  await styleControl(page, "underConstructionDate", "input").fill("12 January");
+  const wall = frame.locator("[data-soon-look='shop']");
+  await wall.getByText("Opening 12 January").waitFor({ timeout: 10000 });
+  await wall.getByText("Opening soon").first().waitFor({ timeout: 5000 });
+  // Editing mode catches clicks in the preview: try the box as a shopper would.
+  await page.getByRole("button", { name: "Switch to Trying links" }).first().click();
+  await wall.locator("#fm-soon-email").fill("reader@example.com");
+  await wall.getByRole("button", { name: "Tell me" }).click();
+  await wall.getByText("Check your inbox to confirm").waitFor({ timeout: 5000 });
+});
+
 await check("full width and the shop filter bar: off until switched on, then the shop runs to the edges with All · categories · In stock (no numbers)", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const preview = () => page.frames().find(f => /preview=true/.test(f.url()));

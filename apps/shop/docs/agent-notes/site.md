@@ -1198,3 +1198,15 @@ slowed per visitor (12 in 15 minutes) and per page (200 an hour), compared whole
 kept in `sessionStorage` for that tab. The page is noindex. The box (`PasswordPageBox`, region `passwordPageBox`, theme
 tokens only) words are Text & labels › Custom pages & 404 › `passwordPage*`, French twins. Rules emulator checks the
 owner-only password and a second shop. Control room: "Pages behind a password". Studio's preview shows the page itself.
+
+## Coming-soon page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+The under construction wall (`components/UnderConstructionWall.tsx`, Style › Show or hide whole features) gained three
+controls: `underConstructionLook` ("" keeps the Riso poster exactly as before; "shop" draws a calm centred page in the
+shop's own colours, fonts and logo or name), `underConstructionDate` (free text shown through `ucOpens`, so "12 January"
+or "spring" both work) and `underConstructionSignup` (a "Tell me" box). The box joins the newsletter through
+`subscribeNewsletter(email, "coming-soon")`, the same double opt-in as the footer box; the Studio preview shows the thanks
+but never sends. Words live in Text & labels › Under construction (`ucSoon*`, `ucOpens`, `ucSignup*`, French twins).
+Styles are token-only (`COMING_SOON_CSS`). There is no shop-wide password: the catalogue is public, so it would only look
+locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon page"; the control room shows a line for it.
+
