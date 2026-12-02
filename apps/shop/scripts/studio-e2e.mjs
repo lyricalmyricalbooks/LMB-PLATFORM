@@ -846,6 +846,17 @@ await check("blog page: tag buttons show, a post shows its author and tags, a da
   if (!/Scheduled/.test(await row.textContent())) throw new Error("the dated-ahead post is not marked Scheduled");
 }, "?blog=1");
 
+await check("shop language: French loads on demand, fills the draft's words, and English takes them out again", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await rail(page, "Text & labels").click();
+  const pick = page.locator("#studio-shop-language");
+  await pick.selectOption("fr");
+  await expectText(page, "French words added to the draft");
+  if ((await pick.inputValue()) !== "fr") throw new Error("the language picker didn't move to French");
+  await pick.selectOption("en");
+  await expectText(page, "French words taken out of the draft");
+});
+
 await check("blog comments: a post that takes comments shows the form, a sent comment thanks the reader and saves nothing, and the switch saves", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const seen = async (path, selector) => {

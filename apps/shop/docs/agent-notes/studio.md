@@ -1661,3 +1661,8 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
 - Words: Text & labels › Custom pages & 404 › Blog comments (`blogComment*`, French twins). That group is now split into sub-sections in `settingsMap.ts`.
 - Moderation: `admin/BlogComments.tsx` on the Reviews page (Waiting / Published tabs, Approve, Delete), hidden until a post takes comments or one arrives.
 - Fixture `?blog=1`: "Three new titles this spring" takes comments. E2E check "blog comments: …" (Trying links mode, the thanks line, nothing written, the switch saves `commentsOn`).
+
+## Studio opens faster (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
+
+- Measured on a built fixture (4× slower CPU, 10 Mbit/s): Studio's own chunk was 741 KB, of which the French words (`frenchCopy.ts`, via `shopLanguageSwitch.ts`) were 97 KB. `setShopLanguage` in StudioEditor now imports `./shopLanguageSwitch` on demand, so the chunk is 642 KB. CPU at open is small (about 200 ms of script unthrottled); opening time is mostly download, so the next wins are bytes, not code paths. Keep `shopLanguageSwitch` out of static imports.
+- E2E check "shop language: …" switches to French and back.

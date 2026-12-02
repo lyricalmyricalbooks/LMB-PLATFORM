@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, createShopFeatures, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, blogSummary, createShopFeatures, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -34,6 +34,13 @@ async function world() {
   await shopData.set(SHOP, "orders/o1", { createdAt: ago(5), paymentStatus: "paid", partiallyRefunded: true, partShipments: [{}, {}] });
   await shopData.set(SHOP, "orders/o2", { createdAt: ago(4), paymentStatus: "paid", shipsWith: "o1" });
   await shopData.set(SHOP, "orders/o3", { createdAt: ago(3), paymentStatus: "unpaid", shipsWith: "o1", addedByCustomer: true });
+  await shopData.set(SHOP, "pages/p1", { kind: "post", title: "Spring titles", status: "published", publishedOn: "2026-10-30", commentsOn: true });
+  await shopData.set(SHOP, "pages/p2", { kind: "post", title: "Open studio", status: "published", publishedOn: "2026-11-02" });
+  await shopData.set(SHOP, "pages/p3", { kind: "post", title: "Winter fair", status: "published", publishedOn: "2026-12-15" });
+  await shopData.set(SHOP, "pages/p4", { kind: "post", title: "Half written", status: "draft" });
+  await shopData.set(SHOP, "pages/about", { title: "About", status: "published" });
+  await shopData.set(SHOP, "comments/c1", { pageId: "p1", status: "pending", createdAt: ago(1) });
+  await shopData.set(SHOP, "comments/c2", { pageId: "p1", status: "approved", createdAt: ago(3) });
   await shopData.set(SHOP, "orders/old", { createdAt: ago(200), paymentStatus: "paid", partShipments: [{}] });
   const desk = createShopFeatures({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, shopData, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: shopFeaturesRoutes(desk), log: () => {} });
@@ -57,6 +64,12 @@ test("newsletters newest first, the stopped one named; alerts on unless switched
   assert.deepEqual(features.orders, { partShipped: 1, parts: 2, partRefunded: 1, itemsAdded: 2, paidAdded: 1, byCustomer: 1, byCustomerPaid: 0 });
 });
 
+test("the blog: posts showing, dated ahead and drafts, the newest showing one, and comments waiting or published", async () => {
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.blog, { posts: 4, live: 2, scheduled: 1, drafts: 1, takingComments: 1, latest: { title: "Open studio", day: "2026-11-02" }, waiting: 1, approved: 1, lastCommentAt: ago(1) });
+  assert.equal(blogSummary([], [], new Date(NOW)), null);
+});
+
 test("a shop not live, a plan without the website, and nothing used yet", async () => {
   const w = await world();
   assert.equal((await w.desk.forShop(ADMIN, { shopId: "new-press" })).features, null);
@@ -73,6 +86,7 @@ test("a team member deleting their own account shows on the timeline", () => {
 test("the shop drawer shows the section, and both web doors serve the route", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/shop-features"/);
-  assert.match(app, /"Newsletters, morning emails and changed orders"/);
+  assert.match(app, /"Newsletters, morning emails, changed orders and blog"/);
+  assert.match(app, /Blog: no posts yet\./);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /shopFeaturesRoutes\(shopFeatures\)/, door);
 });
