@@ -822,6 +822,30 @@ await check("blog: a new post saves with its date, the blog page lists it, and t
   await frame().waitForSelector("[data-post-list] [data-blog-post='/page/spring-titles']", { timeout: 10000 });
 });
 
+await check("blog page: tag buttons show, a post shows its author and tags, a dated-ahead post is marked Scheduled", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  // The preview frame may be swapped while it loads: look for the part in whichever frame is there now.
+  const seen = async (path, selector) => {
+    for (let i = 0; i < 60; i++) {
+      const f = page.frames().find(x => x.url().includes(path));
+      if (f && await f.$(selector).catch(() => null)) return f;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`${selector} never showed on ${path}`);
+  };
+  await page.frames().find(f => /preview=true/.test(f.url())).evaluate(() => { location.assign("/page/journal?preview=true"); });
+  const journal = await seen("/page/journal", "[data-blog-tags] a");
+  const tags = await journal.$$eval("[data-blog-tags] a", els => els.map(e => e.textContent.trim().toLowerCase()));
+  if (tags.join() !== "all posts,events,new books,notes") throw new Error(`tag buttons read ${tags}`);
+  await journal.evaluate(() => { location.assign("/page/spring-titles?preview=true"); });
+  const post = await seen("/page/spring-titles", "[data-post-author]");
+  const line = await post.$eval("[data-post-date]", el => el.textContent);
+  if (!/By Mara Lin/.test(line) || !/New books/.test(line)) throw new Error(`post line reads ${line}`);
+  await rail(page, "Pages").click();
+  const row = page.locator("[data-studio-post='winter-fair']");
+  if (!/Scheduled/.test(await row.textContent())) throw new Error("the dated-ahead post is not marked Scheduled");
+}, "?blog=1");
+
 await check("Header and footer colour schemes reach the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();

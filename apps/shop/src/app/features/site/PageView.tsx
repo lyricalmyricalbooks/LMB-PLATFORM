@@ -4,11 +4,11 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { ga4PageNotFound } from "../../lib/ga4";
 import { StoreChrome } from "./StoreChrome";
 import { useEffect } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { useSiteData } from "./useSiteData";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { TemplateSections, GlobalSections, SectionList } from "../../components/sectionRender";
-import { isPost, postCover, postDate } from "./blogPosts";
+import { isPost, postCover, postDate, postScheduled, postTags } from "./blogPosts";
 import { SectionPageContext } from "../../components/sectionCopy";
 import { CurrentPageContext, PageContentSection } from "../../components/SectionComponents";
 import { policyPageFor } from "./policyPages";
@@ -69,7 +69,9 @@ export function PageView() {
   // second Firestore request. Studio snapshots and background refreshes still
   // update this same collection.
   // The Studio preview may show an unpublished page; shoppers only ever receive published ones.
-  const published = pages.find(p => p.slug === slug && (p.status === "published" || isStudioPreview()));
+  // A post dated after today is scheduled: shoppers get it from that day (the preview shows it now).
+  const published = pages.find(p => p.slug === slug && (isStudioPreview() || (p.status === "published" && !postScheduled(p))));
+  const [query] = useSearchParams();
   // Store policies (Settings › General) are served as synthetic pages at /page/policy-<key>.
   const policyPage = policyPageFor(slug, (settings as any)?.policies, (settings as any)?.design);
   // A members-only page (Memberships beta) never reaches the snapshot: once the fresh read has no page here and the shop
@@ -161,11 +163,11 @@ export function PageView() {
   if (!shown) return <StoreChrome surface="page404"><NotFoundContent design={settings?.design} /></StoreChrome>;
 
   // A blog post shows its date and cover photo under its title (Page content section › Show the post's date / cover).
-  const post = isPost(shown as any) ? { postDate: postDate(shown as any), postCover: postCover(shown as any) } : {};
+  const post = isPost(shown as any) ? { postDate: postDate(shown as any), postCover: postCover(shown as any), postAuthor: String((shown as any).author || "").trim(), postTags: postTags(shown as any) } : {};
   // The blog page: every published post under the page's words, in the shop's own look (Studio › Pages › List your posts).
   const listing = (shown as any).listsPosts ? [{
     id: "page-post-list", type: "BlogPostsSection",
-    settings: { source: "posts", postLimit: 60, columns: 3, paddingTop: 0, eyebrow: "", title: "", subtitle: "", ctaText: getCopy(settings?.design, "blogReadMore"), emptyText: getCopy(settings?.design, "blogEmpty") },
+    settings: { source: "posts", postLimit: 60, columns: 3, paddingTop: 0, showTagFilter: true, tag: query.get("tag") || "", allTagsText: getCopy(settings?.design, "blogAllTags"), eyebrow: "", title: "", subtitle: "", ctaText: getCopy(settings?.design, "blogReadMore"), emptyText: getCopy(settings?.design, "blogEmpty") },
   }] : null;
 
   const isHistoryPage = /^(history|history-of-lm)$/.test(slug || "");
@@ -209,6 +211,8 @@ export function PageView() {
         </main>
       )}
 
+      {/* Feed readers find the blog's feed from its page (scripts/blogFeed.mjs writes /blog.xml). */}
+      {listing && <link rel="alternate" type="application/rss+xml" title={shown.title} href={`${import.meta.env.BASE_URL}blog.xml`} />}
       {listing && <div data-post-list=""><SectionList sections={listing} books={books} design={settings?.design} dataSection="page-posts" /></div>}
 
       <GlobalSections design={settings?.design} books={books} />

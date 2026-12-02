@@ -1626,4 +1626,13 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
   `showPostCover`).
 - Studio fixture `?blog=1` seeds three posts with sample photos and a Journal page. Browser check "blog: a new post saves…".
   Tried on aurel-editorial, starter-larder and starter-salon, desktop and phone (`studio-plan/phase3/` shots).
+- Part two (same day): `author` and `tags` on a post (`postTags` trims, drops repeats in any case; Studio cleans them on
+  blur and save). A post dated after today in Toronto (`shopToday`, `postScheduled`) is Scheduled: listed only in Studio's
+  preview, left out of the shop, sitemap, llms and prerender (`pageLive` in `scripts/publicStorefrontData.mjs`, which also
+  makes the fingerprint change that day so the nightly publish adds it). Blog page: tag buttons (`showTagFilter`, `?tag=`,
+  words `blogAllTags`, `allTagsText`, `tagNavLabel`); Page content shows author (`postByText` "By {author}") and tags.
+  Feed `blog.xml` (`scripts/blogFeed.mjs`, RSS 2.0, newest 50) written by generate-sitemap, removed when there are no
+  posts; it is in `SITE_FILES`, `PER_SHOP_FILES` and `FRONT_DOOR_PATHS`, and a blog page links it as `alternate`.
+  Browser check "blog page: tag buttons show…"; tag filter rendering is proven in `blogPostsSection.test.tsx` (Studio's
+  preview drops query strings). Shots in `studio-plan/phase3b/`.
 

@@ -33,7 +33,7 @@ import { submitContactMessage } from "../features/site/contactMessages";
 import { googleFontHref } from "../features/site/fonts";
 import { useSectionCopy, useSectionDesign, useSectionPage, useShopName } from "./sectionCopy";
 import { useSitePages } from "../features/site/sitePages";
-import { latestPosts, postCard } from "../features/site/blogPosts";
+import { allTags, latestPosts, postCard } from "../features/site/blogPosts";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 import { slugify } from "../features/site/storeMenu";
 import { productHref } from "../lib/productHref";
@@ -2599,10 +2599,12 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
   const align = aClass(settings);
   const fromPosts = blogSource(settings) === "posts";
   const sitePages = useSitePages();
-  const posts = fromPosts ? latestPosts(sitePages, { limit: settings.postLimit ?? 3, withDrafts: inStudioPreview() }).map(postCard) : [];
+  const posts = fromPosts ? latestPosts(sitePages, { limit: settings.postLimit ?? 3, withDrafts: inStudioPreview(), tag: settings.tag || "" }).map(postCard) : [];
+  // Tag buttons (the blog page, or Show tag buttons): every tag on a shown post; the chosen one is `tag`.
+  const tags = fromPosts && settings.showTagFilter ? allTags(latestPosts(sitePages, { withDrafts: inStudioPreview() })) : [];
   const cards = fromPosts
     ? sampleInPreview(posts, [
-      { id: "sample-post", title: "Your newest post shows here", date: "", excerpt: "Write posts in Studio › Pages › New post. The newest ones appear here by themselves.", imageUrl: "", linkUrl: "#" },
+      { id: "sample-post", tag: "", title: "Your newest post shows here", date: "", excerpt: "Write posts in Studio › Pages › New post. The newest ones appear here by themselves.", imageUrl: "", linkUrl: "#" },
     ])
     : sampleInPreview(items, [
       { title: "Add an article", date: "", excerpt: "Create article cards in the blocks editor to share news, releases, and reading guides.", imageUrl: "", linkUrl: "#" },
@@ -2633,6 +2635,19 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
           )}
         </AnimationContainer>
 
+        {tags.length > 0 && (
+          <nav className={`mb-8 flex flex-wrap gap-2 ${align.includes("center") ? "justify-center" : ""}`} aria-label={settings.tagNavLabel ?? fb("BlogPostsSection.tagNavLabel")} data-blog-tags="">
+            {["", ...tags].map((t) => {
+              const on = (settings.tag || "").toLowerCase() === t.toLowerCase();
+              return (
+                <a key={t || "all"} href={t ? `?tag=${encodeURIComponent(t)}` : "?"} aria-current={on ? "page" : undefined}
+                  className={`px-4 py-2 rounded-full text-[10px] tracking-widest uppercase border transition-colors ${on ? "fm-active border-white" : "bg-white/[0.04] text-white/60 border-white/10 hover:border-white/30"}`}>
+                  {t || (settings.allTagsText ?? fb("BlogPostsSection.allTagsText"))}
+                </a>
+              );
+            })}
+          </nav>
+        )}
         {fromPosts && cards.length === 0 && (
           <p className={`text-sm opacity-70 ${align}`} style={bStyle(settings)} data-blog-empty="">{settings.emptyText ?? fb("BlogPostsSection.emptyText")}</p>
         )}
@@ -3838,8 +3853,8 @@ export function PricingTableSection({ settings, onCtaClick, enableAnimations }: 
 // The page being shown, plus the site-wide page look (Studio › Style › Custom pages) that every
 // "Page content" section follows unless its "Style this page on its own" switch is on.
 export const CurrentPageContext = createContext<{ title?: string; body?: string; pageStyle?: Record<string, any>;
-  /** A blog post's date (YYYY-MM-DD) and cover photo, shown under its title. */
-  postDate?: string; postCover?: string } | null>(null);
+  /** A blog post's date (YYYY-MM-DD), cover photo, author and tags, shown under its title. */
+  postDate?: string; postCover?: string; postAuthor?: string; postTags?: string[] } | null>(null);
 const PAGE_STYLE_KEYS = [
   "showEyebrow", "eyebrow", "titleSize", "titleUppercase", "bodySize", "align", "maxWidth", "textColor", "headingColor",
   "titleFont", "titleSizePx", "titleSizePxMobile", "titleWeight", "showRule", "ruleColor", "ruleWidth", "ruleSpacing",
@@ -3922,6 +3937,8 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
             {settings.showTitle !== false && page?.postDate && settings.showPostDate !== false && (
               <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] opacity-60" style={bStyle(settings)} data-post-date="">
                 <time dateTime={page.postDate}>{formatArticleDate(page.postDate)}</time>
+                {page.postAuthor && settings.showPostAuthor !== false && <span data-post-author="">{" · "}{(settings.postByText ?? fb("PageContentSection.postByText")).replace("{author}", page.postAuthor)}</span>}
+                {(page.postTags || []).length > 0 && settings.showPostTags !== false && <span data-post-tags="">{" · "}{(page.postTags || []).join(", ")}</span>}
               </p>
             )}
           </div>

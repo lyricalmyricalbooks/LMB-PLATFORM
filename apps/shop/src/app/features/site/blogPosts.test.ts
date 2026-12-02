@@ -34,3 +34,26 @@ describe("blog posts", () => {
     expect(blogSource({ source: "posts", items: [{ title: "Typed" }] })).toBe("posts");
   });
 });
+
+describe("blog posts: tags and scheduling", () => {
+  it("keeps a post dated after today out of shoppers' lists until its day, but shows it in Studio's preview", async () => {
+    const { latestPosts, postScheduled } = await import("./blogPosts");
+    const pages: any[] = [{ id: "a", slug: "a", kind: "post", status: "published", publishedOn: "2026-12-10", body: "" }];
+    expect(postScheduled(pages[0], "2026-12-02")).toBe(true);
+    expect(latestPosts(pages, { today: "2026-12-02" })).toEqual([]);
+    expect(latestPosts(pages, { today: "2026-12-10" }).length).toBe(1);
+    expect(latestPosts(pages, { today: "2026-12-02", withDrafts: true }).length).toBe(1);
+  });
+
+  it("reads tags typed with commas, any capitals, and filters by one", async () => {
+    const { allTags, latestPosts, postTags } = await import("./blogPosts");
+    expect(postTags({ tags: " News, events ,news," as any })).toEqual(["News", "events"]);
+    const pages: any[] = [
+      { id: "a", slug: "a", kind: "post", status: "published", publishedOn: "2026-11-01", tags: ["News"], body: "" },
+      { id: "b", slug: "b", kind: "post", status: "published", publishedOn: "2026-11-02", tags: ["Events", "news"], body: "" },
+    ];
+    expect(latestPosts(pages, { tag: "NEWS", today: "2026-12-02" }).map((p) => p.slug)).toEqual(["b", "a"]);
+    expect(latestPosts(pages, { tag: "events", today: "2026-12-02" }).map((p) => p.slug)).toEqual(["b"]);
+    expect(allTags(pages)).toEqual(["News", "Events"]);
+  });
+});

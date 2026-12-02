@@ -178,6 +178,10 @@ export type Page = {
   excerpt?: string;
   /** A post's cover photo, on its card and above its words (blank = its first picture). */
   coverImage?: string;
+  /** A post's author line ("By …"); blank = none. */
+  author?: string;
+  /** A post's tags, shown on it and used to filter the blog page (?tag=). */
+  tags?: string[];
   /** This page lists every published post under its words (the blog page; the Journal starter turns it on). */
   listsPosts?: boolean;
 };

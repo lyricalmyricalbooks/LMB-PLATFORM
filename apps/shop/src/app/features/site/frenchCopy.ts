@@ -353,6 +353,7 @@ export const FRENCH_COPY: Record<string, string> = {
   pageEyebrow: "Page",
   blogReadMore: "Lire la suite",
   blogEmpty: "Aucun article pour l’instant. Revenez bientôt.",
+  blogAllTags: "Tous les articles",
   errorTitle: "Une erreur s'est produite",
   errorReload: "Recharger",
   pageHomeLink: "ACCUEIL",

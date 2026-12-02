@@ -12,7 +12,7 @@ import type { Page } from "../../features/site/types";
 import { reconcileSavedPage } from "./studioWorkflow";
 import { askAi, aiWriterAvailable } from "../aiWriter";
 import { PAGE_STARTERS, pageFromStarter, type PageStarter } from "./pageStarters";
-import { isPost, latestPosts, postDate } from "../../features/site/blogPosts";
+import { isPost, latestPosts, postDate, postScheduled, postTags, shopToday } from "../../features/site/blogPosts";
 
 // Where a page's link appears on the shop. "Header and footer" is the old "Include in the storefront header"
 // (header pages have always been in the footer too); "Footer only" sets `showInFooter` (footerNavigation `pageInFooter`).
@@ -40,8 +40,6 @@ type Say = (kind: "ok" | "err", text: string) => void;
 
 const asIs = (title: string) => title;
 
-/** Today in the shop's own time zone (Toronto), as a post's default date. */
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
@@ -92,7 +90,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const blogPage = pages.find((p) => p.listsPosts && !isPost(p));
   const newPost = () => open({
     kind: "post", title: "", slug: "", body: "", status: "draft", showInNav: false, showInFooter: false,
-    publishedOn: today(), excerpt: "", coverImage: "", order: pages.length, seoTitle: "", metaDescription: "", seoImage: "",
+    publishedOn: shopToday(), author: "", tags: [], excerpt: "", coverImage: "", order: pages.length, seoTitle: "", metaDescription: "", seoImage: "",
   }, true);
 
   // Bumped each time a page opens, so a slow AI draft never lands on a different page.
@@ -133,6 +131,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     const captured = JSON.parse(JSON.stringify(editing));
     // Saving makes the words the owner's own: a starter page's Sample mark goes.
     if (captured.sample) captured.sample = false;
+    if (isPost(captured)) captured.tags = postTags(captured);
     // What the editor held before pasted pictures were uploaded, so a body left untouched during the save takes the uploaded links.
     const sent = JSON.parse(JSON.stringify(editing));
     locked.current = true; setError(""); setSaving(true); onBusy?.(true);
@@ -297,8 +296,21 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <label className="block">
               <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Date</span>
               <input type="date" className={input} value={editing.publishedOn || ""} onChange={(e) => set({ publishedOn: e.target.value })} />
-              <span className="text-[11px] text-neutral-500">Shown on the post and its card. Posts are listed newest first.</span>
+              <span className="text-[11px] text-neutral-500">{postScheduled(editing) && editing.status === "published"
+                ? `Scheduled: shoppers see it from ${dateWords(postDate(editing))}.`
+                : "Shown on the post and its card. Posts are listed newest first; a later date schedules it."}</span>
             </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Author</span>
+                <input className={input} value={editing.author || ""} placeholder="Optional" onChange={(e) => set({ author: e.target.value })} />
+              </label>
+              <label className="block">
+                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Tags</span>
+                <input className={input} value={Array.isArray(editing.tags) ? editing.tags.join(", ") : String(editing.tags || "")} placeholder="e.g. News, Events"
+                  onChange={(e) => set({ tags: e.target.value.split(",").map((t) => t.trimStart()) })} onBlur={() => set({ tags: postTags(editing) })} />
+              </label>
+            </div>
             <div className="space-y-1">
               <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block">Cover photo</span>
               <div className="flex items-start gap-2">
@@ -477,7 +489,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white flex items-center gap-1" data-studio-post={p.slug}>
             <button className="flex-1 min-w-0 text-left" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
               <p className="text-xs font-bold truncate">{p.title}</p>
-              <p className="text-[11px] text-neutral-600">{p.status === "published" ? "✓ Published" : "○ Draft"} · {dateWords(postDate(p))}</p>
+              <p className="text-[11px] text-neutral-600">{p.status !== "published" ? "○ Draft" : postScheduled(p) ? "◷ Scheduled" : "✓ Published"} · {dateWords(postDate(p))}{postTags(p).length ? ` · ${postTags(p).join(", ")}` : ""}</p>
             </button>
             <button className={iconBtn} onClick={() => open(duplicatePage(p, pages), true)} aria-label={`Duplicate ${p.title}`}><Copy size={14} /></button>
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
