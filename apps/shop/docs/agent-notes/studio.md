@@ -1692,3 +1692,17 @@ Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Bo
   changes until a field is marked). New, low stock, sale, pre-order and coming soon badges already existed.
 - Different page designs per product and per collection were already built (Studio 2.8, `templateAlternates.ts`): a
   product picks one in its editor (Book page layout), a collection in Studio › Pages › Menus.
+
+## App blocks (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4.5)
+
+- An app may offer one website block (maker details `blockName`, `blockAddress`, `blockHeight`; LMB-PLATFORM
+  `docs/app-store.md` › Website blocks). The platform writes the blocks of a shop's active installs to
+  `settings/website.appBlocks` after every install, removal and approval (`services/apps/websiteBlocks.js`); nothing in
+  the shop writes it (`updateSettings` drops it).
+- `features/site/appBlocks.ts` checks the list again (`cleanAppBlocks`: app id, name, https address, height 80–1200) and
+  shares it like the custom pages (`shareAppBlocks` from `useSiteData`, `useAppBlocks`).
+- `AppBlockSection` (kind "apps", field `appId` with the `app` picker): a sandboxed frame (scripts, forms, pop-ups; never
+  same-origin) of the address with `shop` and, on a product page, `product`, loaded after mount at the app's height.
+  Studio's preview shows a card instead of loading the app. A removed app's section shows nothing to shoppers.
+- Add section lists one card per block under Apps (`withAppDesigns`, design id `AppBlockSection~<appId>`); with no
+  blocks the Apps kind is gone. Settings › Apps' details say when an app adds a block. Fixture `?apps=1`.

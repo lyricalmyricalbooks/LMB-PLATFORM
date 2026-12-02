@@ -24,6 +24,7 @@ const expected = (key: string): string | null => {
   if (/slugs$/i.test(key)) return "books";
   if (/(^|product)slug$/i.test(key)) return "book";
   if (/font$/i.test(key)) return "font";
+  if (key === "appId") return "app";
   return null;
 };
 

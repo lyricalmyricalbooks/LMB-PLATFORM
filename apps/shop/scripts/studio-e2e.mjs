@@ -890,6 +890,28 @@ await check("blog comments: a post that takes comments shows the form, a sent co
   if (!saved || saved.args[1]?.commentsOn !== true) throw new Error(`the switch saved ${JSON.stringify(saved?.args)}`);
 }, "?blog=1");
 
+await check("an app's website block: Add section › Apps lists it, the preview shows its card, the settings pick the app", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const library = page.locator("[data-studio-library]");
+  await library.getByRole("button", { name: "Apps", exact: true }).click();
+  await library.locator('[data-library-design="AppBlockSection~app_0123456789abcdef"] button').first().click();
+  const frame = page.frameLocator("iframe").first();
+  const card = frame.locator("[data-app-block-preview]");
+  await card.waitFor({ timeout: 15000 });
+  if (!(await card.textContent())?.includes("Kind Words shows its reviews here on your live shop.")) throw new Error(`the card read ${await card.textContent()}`);
+  if (await frame.locator("[data-app-block-frame]").count()) throw new Error("the preview loaded the app's own page");
+  await page.getByText("Reviews (Kind Words)").first().waitFor({ timeout: 5000 });
+}, "?apps=1");
+
+await check("without an app that offers a block, Add section has no Apps kind", desktop, async page => {
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const library = page.locator("[data-studio-library]");
+  await library.getByRole("button", { name: "All", exact: true }).waitFor({ timeout: 5000 });
+  if (await library.locator('[data-library-kind="apps"]').count()) throw new Error("an empty Apps group showed");
+  if (await library.locator('[data-library-type="AppBlockSection"]').count()) throw new Error("the plain app block card showed");
+});
+
 await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {

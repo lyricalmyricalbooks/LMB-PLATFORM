@@ -33,10 +33,12 @@ import { submitContactMessage } from "../features/site/contactMessages";
 import { googleFontHref } from "../features/site/fonts";
 import { useSectionCopy, useSectionDesign, useSectionPage, useShopName } from "./sectionCopy";
 import { useSitePages } from "../features/site/sitePages";
+import { appBlockSrc, useAppBlocks } from "../features/site/appBlocks";
+import { shopProfile } from "../../lib/shopProfile";
 import { allTags, latestPosts, postCard } from "../features/site/blogPosts";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 import { slugify } from "../features/site/storeMenu";
-import { productHref } from "../lib/productHref";
+import { productHref, productSlugOf } from "../lib/productHref";
 import { pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
@@ -4222,6 +4224,50 @@ export function TeamSection({ settings, enableAnimations }: any) {
               </li>
             ))}
           </ul>
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// APP BLOCK — a block an app added in Settings › Apps offers (plan "Studio to Shopify/Squarespace level", phase 4.5):
+// the app's own page in a closed-off frame (appBlocks.ts), with the section's usual title, words, width and colours
+// around it. Studio's preview shows a card in its place, so the preview never runs an app's page; a section whose app
+// was removed shows nothing to shoppers.
+export function AppBlockSection({ settings, enableAnimations }: any) {
+  const blocks = useAppBlocks();
+  const block = blocks.find(b => b.appId === settings.appId);
+  const preview = inStudioPreview();
+  const textAlign = aClass(settings);
+  // Read after mount (the page's address), so the frame loads once with the right product and never during prerender.
+  const [product, setProduct] = useState<string | null | undefined>(undefined);
+  useEffect(() => { setProduct(productSlugOf(window.location.pathname)); }, []);
+  const sample = preview ? (block
+    ? { title: block.name, note: `${block.appName} shows its ${block.name.toLowerCase()} here on your live shop.` }
+    : { title: "App block", note: blocks.length ? "Pick which app's block to show in this section's settings." : "Add an app that offers a block in Settings › Apps, then pick it here." }) : null;
+  if (!block && !sample) return null;
+  const height = block?.height ?? 200;
+  return (
+    <section style={bgStyle(settings)} data-app-block={block?.appId || ""}>
+      <div className={`py-16 px-6 mx-auto ${mw(settings, "max-w-5xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || settings.title || settings.subtitle) && (
+            <div className={`mb-8 ${textAlign}`}>
+              {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              {settings.title && <h2 className="text-3xl tracking-tight uppercase" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+              {settings.subtitle && <p className="mt-3 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          {sample ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 text-center" style={{ minHeight: Math.min(height, 320), borderColor: "rgba(var(--fg-rgb), .25)", background: "rgba(var(--fg-rgb), .04)" }} data-app-block-preview="">
+              <p className="text-base font-semibold" style={hStyle(settings)}>{sample.title}</p>
+              <p className="text-sm fm-muted max-w-md" style={bStyle(settings)}>{sample.note}</p>
+            </div>
+          ) : block && (product === undefined ? <div style={{ height }} aria-hidden="true" /> : (
+            <iframe src={appBlockSrc(block, shopProfile.shopId, product)} title={block.name} loading="lazy"
+              sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin"
+              className="block w-full border-0" style={{ height, colorScheme: "normal" }} data-app-block-frame="" />
+          ))}
         </AnimationContainer>
       </div>
     </section>
