@@ -36,8 +36,8 @@ export default function LinksHub() {
   const design = settings.design;
   const { search } = useLocation();
   const c = (key: string, vars?: Record<string, string | number>) => getCopy(design, key, vars);
-  const storeName = design.storeName || "";
-  useSEO({ title: storeName ? `${storeName} · ${c("bookLinksTitle")}` : c("bookLinksTitle") });
+  const storeName = c("siteName");
+  useSEO({ title: storeName ? `${storeName} · ${c("bookTimeLinksTitle")}` : c("bookTimeLinksTitle") });
 
   const cameFrom = bookingFrom(search, false);
   const [info, setInfo] = useState<BookingInfo | null>(null);
@@ -78,11 +78,11 @@ export default function LinksHub() {
   const today = info?.today || "";
   const fromQuery = cameFrom ? `from=${encodeURIComponent(cameFrom)}` : "";
   const bookHref = (extra = "") => `/book${extra || fromQuery ? `?${[extra, fromQuery].filter(Boolean).join("&")}` : ""}`;
-  const bio = linksCfg.bio || design.tagline || "";
+  const bio = linksCfg.bio || "";
 
   const formatNext = (slot: BatchSlot) => {
     if (today && slot.day === today) {
-      return c("bookLinksTodayAt", { time: slotText(slot.start, "shop", zone) });
+      return c("bookTimeLinksTodayAt", { time: slotText(slot.start, "shop", zone) });
     }
     return `${longDayText(slot.day)} · ${slotText(slot.start, "shop", zone)}`;
   };
@@ -101,13 +101,13 @@ export default function LinksHub() {
           {!!batch?.openingsToday && batch.openingsToday > 0 && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs fm-track-mono border border-current/20">
               <Sparkles size={13} aria-hidden="true" />
-              <span>{c("bookLinksOpenToday")}</span>
+              <span>{c("bookTimeLinksOpenToday")}</span>
             </div>
           )}
         </header>
 
         {info?.on && featured.length > 0 ? (
-          <section className="space-y-3" aria-label={c("bookLinksTitle")}>
+          <section className="space-y-3" aria-label={c("bookTimeLinksTitle")}>
             {featured.map((s) => {
               const next = batch?.nextByService?.[s.id];
               const target = bookHref(`service=${encodeURIComponent(s.id)}${next ? `&day=${encodeURIComponent(next.day)}` : ""}`);
@@ -121,7 +121,7 @@ export default function LinksHub() {
                     </div>
                     {next && (
                       <p className="text-xs fm-track-mono pt-0.5">
-                        {c("bookLinksNextOpen", { when: formatNext(next) })}
+                        {c("bookTimeLinksNextOpen", { when: formatNext(next) })}
                       </p>
                     )}
                   </div>
@@ -131,37 +131,37 @@ export default function LinksHub() {
             })}
             <Link to={bookHref()} className="fm-track-btn w-full justify-center">
               <CalendarPlus size={16} aria-hidden="true" />
-              {c("bookLinksSeeAllServices")}
+              {c("bookTimeLinksSeeAllServices")}
             </Link>
           </section>
         ) : !loading && (
           <div className="fm-track-card p-5 text-center space-y-3">
-            <p className="text-sm fm-muted">{c("bookLinksEmpty")}</p>
+            <p className="text-sm fm-muted">{c("bookTimeLinksEmpty")}</p>
             {info?.on && (
-              <Link to={bookHref()} className="fm-track-btn w-full justify-center">{c("bookLinksBookNow")}</Link>
+              <Link to={bookHref()} className="fm-track-btn w-full justify-center">{c("bookTimeLinksBookNow")}</Link>
             )}
           </div>
         )}
 
-        <nav className="space-y-2" aria-label={c("bookLinksTitle")}>
+        <nav className="space-y-2" aria-label={c("bookTimeLinksTitle")}>
           {linksCfg.showShop !== false && (
             <Link to="/" className="fm-track-card p-3.5 flex items-center justify-between gap-3 no-underline">
               <span className="inline-flex items-center gap-2.5 text-sm font-medium">
                 <ShoppingBag size={16} aria-hidden="true" />
-                {c("bookLinksQuickShop")}
+                {c("bookTimeLinksQuickShop")}
               </span>
               <ChevronRight size={16} className="fm-muted" aria-hidden="true" />
             </Link>
           )}
           {linksCfg.showGiftCards !== false && info?.giftCards && (
             <Link to="/support" className="fm-track-card p-3.5 flex items-center justify-between gap-3 no-underline">
-              <span className="text-sm font-medium">{c("bookLinksQuickGifts")}</span>
+              <span className="text-sm font-medium">{c("bookTimeLinksQuickGifts")}</span>
               <ChevronRight size={16} className="fm-muted" aria-hidden="true" />
             </Link>
           )}
           {linksCfg.showMemberships !== false && (
             <Link to="/membership" className="fm-track-card p-3.5 flex items-center justify-between gap-3 no-underline">
-              <span className="text-sm font-medium">{c("bookLinksQuickMemberships")}</span>
+              <span className="text-sm font-medium">{c("bookTimeLinksQuickMemberships")}</span>
               <ChevronRight size={16} className="fm-muted" aria-hidden="true" />
             </Link>
           )}
@@ -182,7 +182,7 @@ export default function LinksHub() {
 
         {linksCfg.showHours !== false && (info?.locations?.length || 0) > 0 && (
           <footer className="fm-track-card p-4 space-y-2 text-xs fm-muted">
-            <p className="fm-track-mono uppercase tracking-wider">{c("bookLinksHoursHeading")}</p>
+            <p className="fm-track-mono uppercase tracking-wider">{c("bookTimeLinksHoursHeading")}</p>
             {info!.locations!.map((loc) => (
               <div key={loc.id} className="flex items-start gap-2">
                 <MapPin size={13} className="shrink-0 mt-0.5" aria-hidden="true" />
