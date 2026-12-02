@@ -9,6 +9,7 @@ import { StudioEditor } from "../StudioEditor";
 import { TOUR_KEY } from "../StudioTour";
 import { createStudioFixture, installFakeStudioApi } from "./fakeStudioApi";
 import { parseStudioLocation } from "../../../lib/studioLocation";
+import { setFreePhotoTransport } from "../freePhotos";
 import { setAiTransport } from "../../aiWriter";
 import { applyAdminLook } from "../../riso/adminLook";
 import { startersData } from "../../platformStarters";
@@ -154,6 +155,22 @@ setAiTransport(async body => {
   fixture.calls.push({ method: "aiWrite", args: [body] } as any);
   const answer = (fixture as any).aiAnswer?.(body);
   return answer || { status: 412, data: { error: "Add an AI key first: Settings › General › AI writing assistant (a free Google AI key, or an OpenRouter key).", needsKey: true } };
+});
+
+// Free photos (plan phase 6): browser checks get three sample public-domain photos; `__studioFixture.freePhotos(body)`
+// may answer instead. Every request is recorded like a save.
+const samplePhoto = (() => {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 480;
+  const g = c.getContext("2d"); if (g) { g.fillStyle = "#c8a46e"; g.fillRect(0, 0, 640, 480); g.fillStyle = "#5a3b1f"; g.beginPath(); g.arc(320, 240, 140, 0, Math.PI * 2); g.fill(); }
+  return c.toDataURL("image/png");
+})();
+setFreePhotoTransport(async body => {
+  fixture.calls.push({ method: "photoSearch", args: [body] } as any);
+  const own = (fixture as any).freePhotos?.(body);
+  if (own) return own;
+  if (body.op === "fetch") return { status: 200, data: { name: "bread-on-a-board.png", type: "image/png", data: samplePhoto.split(",")[1] } };
+  const photos = ["Bread on a board", "Coffee and beans", "Linen in the sun"].map((title, i) => ({ id: `0000000${i}-0000-4000-8000-000000000000`, title, thumb: samplePhoto, width: 640, height: 480, creator: "", source: "sample", page: "" }));
+  return { status: 200, data: { photos, more: false } };
 });
 
 // `?sells=clothing` shows Studio as a shop that doesn't sell books sees it (the admin's words, shopWords.tsx).

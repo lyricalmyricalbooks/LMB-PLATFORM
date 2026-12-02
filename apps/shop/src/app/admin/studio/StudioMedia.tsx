@@ -3,6 +3,7 @@ import { ArrowLeft, Copy, ImageUp, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { isMediaDenied, mediaApi } from "../mediaApi";
 import { uploadErrorMessage, uploadMediaImage } from "./mediaUpload";
+import { fetchFreePhoto, freePhotoAlt, searchFreePhotos, type FreePhoto } from "./freePhotos";
 import {
   allPaths, applyMediaChange, budgetFor, collectStrings, filterMedia, formatBytes, isOverBudget, mainUrl, missingAlt,
   snapshotUses, sortMedia, storedDesignUses, thumbUrl, usagePaths, usagePlaces, type MediaFilter, type MediaItem, type UsagePlace,
@@ -135,6 +136,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MediaFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [freeOpen, setFreeOpen] = useState(false);
   const uploader = useUploader(lib);
   // Retained Version history snapshots count as uses too (Delete re-reads them before deleting).
   const [versions, setVersions] = useState<Awaited<ReturnType<Snapshots["getVersions"]>> | null>(null);
@@ -165,6 +167,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
   const open = lib.items.find(i => i.id === openId) || null;
 
   if (lib.status !== "ready") return <div className="studio-media"><StatusNote status={lib.status} onRetry={lib.load} /></div>;
+  if (freeOpen) return <FreePhotos lib={lib} onBack={() => setFreeOpen(false)} onAdded={item => { setFreeOpen(false); setOpenId(item.id); }} say={say} />;
   if (open) return <MediaDetails key={open.id} item={open} usage={usageById.get(open.id) || usageOf(open)} lib={lib} onBack={() => setOpenId(null)}
     savedThemes={savedThemes} getVersions={getVersions} getStoredDesigns={getStoredDesigns} onDesignChange={onDesignChange} onOpenPlace={onOpenPlace} onOpenPage={onOpenPage} say={say} askConfirm={askConfirm} />;
 
@@ -173,6 +176,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
       <p className="studio-hint">Every picture you upload, here or in any section, lands in this library. Each is kept in a few sizes, so phones load it fast and big screens show it sharp.</p>
       <div className="studio-media-actions">
         <UploadButton label="Upload images" multiple disabled={!!uploader.progress} onFiles={uploader.run} />
+        <SecondaryButton size="sm" data-free-photos onClick={() => setFreeOpen(true)}>Free photos</SecondaryButton>
         {uploader.progress && <span role="status">{uploader.progress}</span>}
       </div>
       {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
@@ -185,6 +189,76 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
         : <MediaGrid items={visible} onOpen={item => setOpenId(item.id)} badges={item => [
             ...(!isUsed(item) ? ["Unused"] : []), ...(isOverBudget(item) ? ["Over budget"] : []), ...(missingAlt(item) ? ["No description"] : []),
           ]} />}
+    </div>
+  );
+}
+
+/** Studio › Media › Free photos: search public-domain photographs and add one to the library (freePhotos.ts). */
+function FreePhotos({ lib, onBack, onAdded, say }: { lib: MediaLibrary; onBack: () => void; onAdded: (item: MediaItem) => void; say: (kind: "ok" | "err", text: string) => void }) {
+  const [words, setWords] = useState("");
+  const [asked, setAsked] = useState("");
+  const [photos, setPhotos] = useState<FreePhoto[]>([]);
+  const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
+  const [state, setState] = useState<"idle" | "searching" | "error">("idle");
+  const [error, setError] = useState("");
+  const [adding, setAdding] = useState("");
+  const run = useRef(0);
+  const search = async (next: number) => {
+    const q = (next === 1 ? words : asked).trim();
+    if (!q) return;
+    const mine = ++run.current;
+    setState("searching"); setError("");
+    try {
+      const found = await searchFreePhotos(q, next);
+      if (mine !== run.current) return;
+      setAsked(q); setPage(next); setMore(found.more);
+      setPhotos(prev => (next === 1 ? found.photos : [...prev, ...found.photos.filter(p => !prev.some(x => x.id === p.id))]));
+      setState("idle");
+    } catch (err) {
+      if (mine !== run.current) return;
+      setError(err instanceof Error ? err.message : "The free photo search isn't answering just now."); setState("error");
+    }
+  };
+  const add = async (photo: FreePhoto) => {
+    if (adding) return;
+    setAdding(photo.id); setError("");
+    try {
+      const item = await lib.upload(await fetchFreePhoto(photo));
+      const alt = freePhotoAlt(photo);
+      const saved = alt ? await lib.save({ ...item, alt }).then(() => ({ ...item, alt }), () => item) : item;
+      say("ok", "Added the photo to your library.");
+      onAdded(saved);
+    } catch (err) {
+      setError(err instanceof Error && !(err as any).code ? err.message : uploadErrorMessage(err));
+    } finally { setAdding(""); }
+  };
+  return (
+    <div className="studio-media" data-studio-panel="free-photos">
+      <button type="button" className="studio-reset" onClick={onBack}><ArrowLeft size={12} aria-hidden /> All images</button>
+      <h3 className="studio-media-title">Free photos</h3>
+      <p className="studio-hint">Photos in the public domain: free to use anywhere on your shop, with no credit needed. Adding one puts it in your library in every size.</p>
+      <form className="studio-free-search" role="search" onSubmit={e => { e.preventDefault(); void search(1); }}>
+        <input className="studio-search" type="search" value={words} onChange={e => setWords(e.target.value)} placeholder="For example: coffee, linen, flowers" aria-label="Search free photos" maxLength={100} />
+        <PrimaryButton size="sm" type="submit" disabled={!words.trim() || state === "searching"}>Search</PrimaryButton>
+      </form>
+      {error && <p role="alert" className="studio-upload-error">{error}</p>}
+      {state === "searching" && !photos.length && <p className="studio-empty" role="status">Looking…</p>}
+      {state === "idle" && asked && !photos.length && <p className="studio-empty">No free photos of “{asked}”. Try a simpler word.</p>}
+      {!asked && state !== "searching" && <p className="studio-empty">Search for what the photo should show.</p>}
+      {photos.length > 0 && (
+        <ul className="studio-media-grid studio-free-grid" aria-label="Free photos">
+          {photos.map(p => (
+            <li key={p.id}>
+              <button type="button" className="studio-media-card" data-free-photo={p.id} disabled={!!adding} onClick={() => void add(p)} aria-label={`Add ${p.title || "this photo"} to your library`}>
+                <span className="studio-media-thumb"><img src={p.thumb} alt="" loading="lazy" decoding="async" /></span>
+                <span className="studio-media-name">{adding === p.id ? "Adding…" : p.title || "Untitled photo"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {more && photos.length > 0 && <SecondaryButton size="sm" disabled={state === "searching"} onClick={() => void search(page + 1)}>{state === "searching" ? "Looking…" : "More photos"}</SecondaryButton>}
     </div>
   );
 }

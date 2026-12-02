@@ -1728,3 +1728,14 @@ Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Bo
 - **Control room:** shop drawer line "Forms on the website: name (questions), answers in the newest messages"
   (`control-room/shopFeatures.js` `formsSummary`).
 - Browser check: "a form: the Custom order design …" in `scripts/studio-e2e.mjs`.
+
+## Free photos (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6.2)
+
+Studio › Media › Free photos searches Openverse (`functions/photoSearch.js`, action `photoSearch`, admin only, rate limit
+`photo-search` 60 per 10 minutes). Only CC0 and public-domain photographs (`license=cc0,pdm`, `category=photograph`,
+jpg/png/webp, `mature=false`) are asked for, 20 a page (Openverse refuses more from anonymous callers). `op:"fetch"`
+re-reads the image by id and re-checks the licence before downloading it (image types only, 12 MB cap), so the page
+never chooses the address the server fetches. The browser (`studio/freePhotos.ts`) turns the answer into a File and
+the normal Media upload saves it, with the title as its description. The fixture answers from three drawn samples
+(`setFreePhotoTransport`; `__studioFixture.freePhotos` overrides). Never add photos that need credit or forbid
+selling uses.

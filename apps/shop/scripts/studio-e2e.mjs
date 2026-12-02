@@ -592,6 +592,22 @@ await check("Media lists a library image and opens its details", desktop, async 
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveMedia" && c.args[0].alt === "Red dot on yellow paper"));
 });
 
+await check("Media › Free photos: search public-domain photos, add one, and it lands in the library with its title as the description", desktop, async page => {
+  await rail(page, "Media").click();
+  await page.locator("[data-free-photos]").click();
+  await page.getByText("Search for what the photo should show.").waitFor({ timeout: 5000 });
+  await page.getByLabel("Search free photos").fill("bread");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const first = page.locator("[data-free-photo]").first();
+  await first.waitFor({ timeout: 5000 });
+  if ((await page.locator("[data-free-photo]").count()) !== 3) throw new Error("expected the three sample photos");
+  await page.getByRole("button", { name: "Add Bread on a board to your library" }).click();
+  await expectText(page, "Where it's used");
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveMedia" && c.args[0].alt === "Bread on a board"));
+  const asked = (await calls(page)).filter(c => c.method === "photoSearch").map(c => c.args[0]);
+  if (asked[0]?.q !== "bread" || asked[1]?.op !== "fetch") throw new Error(`asked ${JSON.stringify(asked)}`);
+});
+
 await check("an image field picks from the library; the preview gets srcset", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();

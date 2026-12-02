@@ -962,3 +962,8 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-editor .studio-site-sample p { margin: 0; font-size: 14px; line-height: 1.5; }
 .studio-editor .studio-site-sample-button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
 .studio-editor .studio-site-sample figcaption { position: absolute; top: 8px; right: 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+
+/* Studio › Media › Free photos (plan phase 6) */
+.studio-free-search { display: flex; gap: 8px; align-items: center; }
+.studio-free-search .studio-search { flex: 1 1 auto; margin: 0; }
+.studio-free-grid .studio-media-card:disabled { opacity: .6; cursor: progress; }
