@@ -6,6 +6,7 @@
 //   so nothing reaches shoppers before Publish, and Undo brings the old sections back.
 // - Starter pages come from Studio › Pages' starters (pageStarters.ts). Each is added as a draft page, and only when
 //   no page already uses its address, so a press's own pages are never replaced or doubled.
+import { generalBannerText } from "../../features/site/promises";
 import { HOME_LAYOUT_TEMPLATES } from "./homeLayouts";
 import { PAGE_STARTERS, pageFromStarter, type PageStarter } from "./pageStarters";
 import { isGroupSurface } from "../../features/site/sectionGroups";
@@ -203,18 +204,31 @@ export function samplePhotoFiller(samples?: StarterPhotos): (type: string, setti
 }
 
 /**
+ * A section's settings as a real shop gets them (plan "Starters on a real shop", part 2): a banner keeps only the lines
+ * the shop can stand behind, its free-shipping amount taken from the shop's own shipping settings (promises.ts).
+ * null leaves the section out (every line was a promise).
+ */
+function generalSettings(type: string, settings: any): any | null {
+  if (type !== "MarqueeSection" || typeof settings.text !== "string") return settings;
+  const text = generalBannerText(settings.text, settings.separator || "·");
+  return text ? { ...settings, text } : null;
+}
+
+/**
  * The draft with the preset's section lists in place of those templates' sections. Everything else is kept. `w` is the
  * shop's words (useShopWords): a books shop's layouts come in exactly as written.
  */
-export function applyPresetSections(design: any, preset: PresetLike, meta: (type: string) => any, w: (text: string) => string = (t) => t, samples?: StarterPhotos): any {
+export function applyPresetSections(design: any, preset: PresetLike, meta: (type: string) => any, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { general?: boolean } = {}): any {
   let next = design;
   const fill = samplePhotoFiller(samples);
   for (const [id, specs] of Object.entries(presetSections(preset))) {
     // Marked as the starter's sample until the owner edits it (Studio's Sample badge).
     // Booking sections are written in services words already ("Book" is the verb there), so they are never re-worded.
-    const sections = specs.map(s => {
+    const sections = specs.flatMap(s => {
       const settings = { ...(meta(s.type)?.defaults || {}), ...(s.settings || {}) };
-      return { ...makeSection(s.type, fill(s.type, SERVICES_WORDED.has(s.type) ? settings : wordedSettings(settings, w))), sample: true };
+      const own = opts.general ? generalSettings(s.type, settings) : settings;
+      if (!own) return [];
+      return [{ ...makeSection(s.type, fill(s.type, SERVICES_WORDED.has(s.type) ? own : wordedSettings(own, w))), sample: true }];
     });
     next = setSections(next, targetOf(id), sections);
   }

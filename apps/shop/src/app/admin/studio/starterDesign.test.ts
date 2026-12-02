@@ -120,4 +120,18 @@ describe("a starter's own shop words", () => {
     expect(own.catalogIntro).toBe("Plants and pots from our greenhouse.");
     expect(applyStarter({ catalogHeading: "Our plants" }, larder, getSectionMeta).catalogHeading).toBe("Our plants");
   });
+
+  it("a real shop's banner makes no promise the shop hasn't set; the sample shop keeps the brand's (part 2)", () => {
+    const larder: any = THEME_LIBRARY.find((t: any) => t.id === "starter-larder");
+    const banners = (d: any) => JSON.stringify(d).match(/"type":"MarqueeSection"[^}]*"text":"([^"]*)"/g) || [];
+    const real = applyStarter({}, larder, getSectionMeta);
+    const sample = applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true });
+    expect(banners(sample).join()).toContain("Order by 8 pm");
+    expect(banners(real).join()).not.toMatch(/\$\d|\bpm\b|Tomorrow|Toronto/);
+    expect(banners(real).join()).toContain("Free delivery over {freeShippingOver}");
+    // Every starter: no amount, time or delivery day reaches a real shop's banner.
+    for (const theme of THEME_LIBRARY as any[]) {
+      for (const line of banners(applyStarter({}, theme, getSectionMeta))) expect(line.replace("{freeShippingOver}", ""), theme.id).not.toMatch(/\$\s?\d|\d\s?(am|pm)\b|tomorrow/i);
+    }
+  });
 });

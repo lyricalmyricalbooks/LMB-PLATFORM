@@ -288,6 +288,13 @@ const LAZY_EXCLUDED_GROUPS = new Set(["headerSections", "globalSections", "overl
 const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
 
 /**
+ * A starter's banner still as the starter wrote it (`sample: true` until the owner edits or keeps it) shows only in the
+ * preview: its lines belong to the made-up sample brand (plan "Starters on a real shop", part 2, 1 December 2026).
+ */
+export const SAMPLE_BANNER_TYPES = new Set(["MarqueeSection"]);
+export const sampleBanner = (section: any): boolean => section?.sample === true && SAMPLE_BANNER_TYPES.has(section?.type);
+
+/**
  * Renders an ordered list of theme sections. Pure (no router/data hooks) so it
  * can be used on any surface. Returns null when there is nothing to render.
  */
@@ -302,12 +309,12 @@ export function SectionList({
   sharedBlocks = [],
   design,
 }: SectionListProps) {
-  const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section));
+  const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
+  const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
   const page = useSectionPage();
   // `{{shop.name}}` in any section field is the site name (Text & labels › Site & sharing, plan 1.16).
   const name = shopName(design);
   const pageContext = useMemo(() => ({ ...page, shop: { name } }), [page, name]);
-  const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
   // Style › Layout & spacing › "Draw sections lower on the page only when shoppers scroll near them" (Phase 4):
   // sections from the third on use CSS content-visibility, so the browser skips laying them out until they come near
   // the screen. The DOM stays complete (prerendered HTML, search, find-in-page and screen readers see everything).
