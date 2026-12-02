@@ -53,7 +53,8 @@ async function check(name, viewport, run, query = "", prepare = null) {
   if (process.env.STUDIO_ONLY && !name.includes(process.env.STUDIO_ONLY)) return;
   if (checkNo++ % shardCount !== shardNo - 1) return;
   const started = Date.now();
-  const page = await browser.newPage({ viewport });
+  // { touch: true } makes a phone with a finger (taps, no hover), for the phone editing checks.
+  const page = await browser.newPage(viewport.touch ? { viewport: { width: viewport.width, height: viewport.height }, hasTouch: true, isMobile: true } : { viewport });
   // The preview is the real storefront, which asks the shop's database and a currency service for data. The checks
   // run on the fixture's own data, so those calls are refused at once: an answer arriving late (or real shop data
   // arriving at all) redrew the preview under a running check on CI.
@@ -82,6 +83,8 @@ async function check(name, viewport, run, query = "", prepare = null) {
   }
 }
 const expectText = async (page, text, timeout = 5000) => page.getByText(text).first().waitFor({ timeout });
+// On a phone the "Preview connected" line is hidden (the page gets the screen), so wait for it in the page instead.
+const previewReady = async (page, timeout = 30000) => page.locator(".studio-preview-status", { hasText: "Preview connected" }).waitFor({ state: "attached", timeout });
 const calls = page => page.evaluate(() => window.__studioFixture.calls);
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const desktop = { width: 1440, height: 900 };
@@ -2163,7 +2166,7 @@ await check("calmer Studio: slim top bar, path in the left panel, a four-stop to
 }, "?tour=1#designer?tab=sections");
 
 await check("calmer Studio on a phone: Sections slides up over the shop, which stays in sight", { width: 390, height: 844 }, async page => {
-  await expectText(page, "Preview connected", 30000);
+  await previewReady(page);
   await page.getByRole("tab", { name: "Sections" }).click();
   await page.waitForTimeout(500);
   const seen = await page.evaluate(() => {
@@ -2236,6 +2239,23 @@ await check("a computer opens on the computer preview", desktop, async page => {
 }, FIRST_VISIT);
 
 // On a phone the workspaces are one sideways row; the open one (Media is the last) used to sit off screen.
+await check("editing on a phone: tap picks a part and stays on the page, tap again types, Edit opens its settings", { width: 390, height: 844, touch: true }, async page => {
+  await previewReady(page);
+  await page.getByRole("tab", { name: "Preview", exact: true }).first().click();
+  if (await page.locator(".studio-zoom").isVisible()) throw new Error("the zoom picker still takes room on a phone");
+  const frame = page.frameLocator("iframe").first();
+  const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
+  await title.scrollIntoViewIfNeeded();
+  await title.tap();
+  await frame.locator("[role=toolbar]").first().waitFor({ timeout: 5000 });
+  if (await page.getByRole("tab", { name: "Preview", exact: true }).first().getAttribute("aria-selected") !== "true") throw new Error("the first tap left the page");
+  await title.tap();
+  await frame.locator("[contenteditable=true],[contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await frame.getByRole("button", { name: "Edit", exact: true }).first().tap();
+  await page.waitForFunction(() => document.querySelector('[role=tab][aria-selected=true]')?.textContent?.trim() === "Edit", null, { timeout: 5000 });
+}, "?starter=aurel-editorial");
+
 await check("on a phone the open workspace is in sight in the workspace row", { width: 390, height: 844 }, async page => {
   await page.getByRole("tab", { name: "Sections" }).click();
   await page.waitForTimeout(400);

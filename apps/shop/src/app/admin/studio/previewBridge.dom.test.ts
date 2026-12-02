@@ -170,4 +170,23 @@ describe("preview bridge typing hints", () => {
     fromStudio({ type: "STUDIO_MODE", mode: "edit" });
     p.remove();
   });
+  it("a double-click in the gap of a two-part heading types in the nearest part", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const h = document.createElement("h2");
+    h.innerHTML = '<span data-theme-field="title">Carried well,</span><br><i data-theme-field="accentWord">made to last.</i>';
+    hero.appendChild(h);
+    const box = (top: number) => () => ({ top, bottom: top + 40, left: 0, right: 300, width: 300, height: 40, x: 0, y: top, toJSON() {} }) as DOMRect;
+    (h.children[0] as HTMLElement).getBoundingClientRect = box(100);
+    (h.children[2] as HTMLElement).getBoundingClientRect = box(160);
+    fromStudio({ type: "SET_EDIT_MAP", items: [
+      { sectionId: "hero", blockId: null, key: "title", label: "Title", text: "Carried well,", editable: true },
+      { sectionId: "hero", blockId: null, key: "accentWord", label: "Accent words", text: "made to last.", editable: true },
+    ] });
+    h.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 50, clientY: 152 }));
+    expect(h.children[2].getAttribute("contenteditable")).toBeTruthy();
+    expect(h.children[0].getAttribute("contenteditable")).toBeNull();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    h.children[2].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    h.remove();
+  });
 });

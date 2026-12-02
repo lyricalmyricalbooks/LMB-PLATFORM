@@ -927,3 +927,20 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-canvas-where { display: none; }
   .studio-editor:not([data-mobile-panel=preview]) .studio-canvas-status { display: none; }
 }
+
+/* Phone editing (Studio plan phase 2, 2 December 2026): the page gets the screen. The zoom picker, the "Preview connected"
+   line and the "Editing…" notice (the Done bar says the same) stay on desktop only. */
+@media (max-width: 767px) {
+  .studio-editor .studio-zoom,
+  .studio-editor .studio-preview-status:not(.is-error),
+  .studio-editor .studio-inline-status { display: none; }
+}
+
+/* Calmer section panel (Studio plan phase 2, 2 December 2026): Rewrite with AI and Connect to a detail share one
+   quiet row under a field, so the words lead. Empty rows (neither helper offered) take no room. */
+.studio-editor .studio-field-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.studio-editor .studio-field-tools:empty { display: none; }
+.studio-editor .studio-field-tools > * { margin-top: 0; }
+.studio-editor .studio-field-tools .studio-connect { flex: 1 1 140px; min-width: 0; }
+.studio-editor .studio-field-tools .studio-connect select { min-height: 30px; }
+.studio-editor .studio-field-tools .studio-ai-rewrite:has(> :nth-child(2)) { flex-basis: 100%; }

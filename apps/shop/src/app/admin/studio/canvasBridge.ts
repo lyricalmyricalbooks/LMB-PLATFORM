@@ -44,7 +44,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     if(innerWidth<600){canvasBar.style.flexWrap='nowrap';canvasBar.style.overflowX='auto';canvasBar.style.width='calc(100vw - 16px)';var bar=canvasBar;bar.addEventListener('scroll',function(){fadeBar(bar);},{passive:true});}
     var popKey=selected+'|'+(block||'');if(canvasPopFor!==popKey){canvasPop=null;canvasPopFor=popKey;}
     var action=function(name){send({type:'CONTEXT_ACTION',sectionId:selected,blockId:block,action:name});};
-    canvasBar.appendChild(primary(toolButton('Edit',function(){if(block&&meta&&!meta.actions){var field=node.querySelector('[data-theme-field]'),target=resolveTextTarget(field);if(target&&target.editable){startTextEdit(target);return;}}send({type:'SECTION_SELECT',instanceId:selected,blockId:meta&&!meta.actions?null:block});},false,'edit')));
+    canvasBar.appendChild(primary(toolButton('Edit',function(){if(block&&meta&&!meta.actions){var field=node.querySelector('[data-theme-field]'),target=resolveTextTarget(field);if(target&&target.editable){startTextEdit(target);return;}}send({type:'SECTION_SELECT',instanceId:selected,blockId:meta&&!meta.actions?null:block,open:true});},false,'edit')));
     // Layout and Colours: the section's other designs (words and photos stay) and its colour scheme, picked right here.
     if(!block&&meta&&meta.designs&&meta.designs.length>1)canvasBar.appendChild(toolButton('Layout',function(){canvasPop=canvasPop==='layout'?null:'layout';draw();},false,'layout'));
     if(!block&&meta&&meta.schemes&&meta.schemes.length)canvasBar.appendChild(toolButton('Colours',function(){canvasPop=canvasPop==='colours'?null:'colours';draw();},false,'palette'));
