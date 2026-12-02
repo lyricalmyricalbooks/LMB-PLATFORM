@@ -43,6 +43,14 @@
 .studio-tree-row { display: flex; align-items: center; gap: 2px; min-height: 46px; padding: 3px; border-radius: 5px; }
 .studio-tree-row[data-selected=true] { background: var(--rp-primary-tint); box-shadow: inset 3px 0 var(--rp-primary); }
 .studio-tree-row[data-hidden=true] .studio-tree-label { opacity: .6; text-decoration: line-through; }
+.studio-sample-bar { display: grid; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.studio-sample-bar p { margin: 0; font-size: 13px; line-height: 1.45; }
+.studio-sample-bar .studio-sample-badge { background: var(--rp-surface); }
+.studio-sample-bar > div { display: flex; flex-wrap: wrap; gap: 8px; }
+/* !important: the old admin rule for buttons in an aside greys them out. */
+.studio-editor .studio-sample-bar .studio-link-button { color: var(--rp-text) !important; width: auto; min-height: 34px; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; text-align: center; }
+.studio-editor .studio-sample-bar .studio-link-button:first-child { background: var(--rp-primary); color: var(--rp-on-primary) !important; border-color: var(--rp-primary); }
+.studio-idea small { font-style: italic; }
 .studio-sample-badge { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
 .studio-grip, .studio-expand { display: flex; align-items: center; justify-content: center; width: 24px; min-height: 36px; flex-shrink: 0; color: var(--rp-text-subtle); }
 .studio-grip { cursor: grab; }

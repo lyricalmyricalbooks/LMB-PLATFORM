@@ -21,7 +21,7 @@ import {
 type Change = (fn: (d: any) => any, meta: { label: string }) => void;
 type Say = (tone: "ok" | "err", text: string) => void;
 
-export function StudioMakeItYours({ design, sells, words, meta, samples, change, nameField, logoField, pages, setPages, say, nextFour, onGo, onClose, siteName }: {
+export function StudioMakeItYours({ design, sells, words, meta, samples, change, nameField, logoField, pages, setPages, say, nextFour, stillSample = [], onGo, onClose, siteName }: {
   design: any;
   sells?: string | null;
   /** The shop's own nouns (books, products or services) for the sections a homepage shape adds. */
@@ -37,6 +37,8 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
   say: Say;
   /** The four things left (makeItYours `nextFour`), each with Studio's usual Show me. */
   nextFour: SetupItem[];
+  /** What still shows the starter's sample words and pictures (makeItYours `stillSample`), each with Show me. */
+  stillSample?: SetupItem[];
   onGo: (item: SetupItem) => void;
   onClose: () => void;
   siteName?: string;
@@ -214,6 +216,17 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
                 <small>{item.detail}</small>
               </div>
               {!item.done && item.go && <SecondaryButton size="sm" onClick={() => onGo(item)}>{item.id === "publish" ? "Publish" : "Show me"}</SecondaryButton>}
+            </li>)}
+          </ul>
+        </section>}
+
+        {done && stillSample.length > 0 && <section className="studio-library-group" data-make-sample>
+          <h3>Still the starter's sample</h3>
+          <p className="studio-hint">Shoppers see these as they are. Open each to put in your own words and photos, or keep it.</p>
+          <ul className="studio-health-list">
+            {stillSample.map((item) => <li key={item.id} className="studio-health-item" data-make-sample-item={item.id}>
+              <div><b>{item.title}</b><small>{item.detail}</small></div>
+              {item.go && <SecondaryButton size="sm" onClick={() => onGo(item)}>Show me</SecondaryButton>}
             </li>)}
           </ul>
         </section>}
