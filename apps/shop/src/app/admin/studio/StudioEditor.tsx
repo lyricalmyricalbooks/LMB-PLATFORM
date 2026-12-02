@@ -490,7 +490,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Add section › pointing at a card: that section type, shown in the preview only (never in the draft or history).
   const [candidate, setCandidate] = useState<string | null>(null);
   // A section the AI drafted (Add section › Draft with AI), shown on the page until it is added or dropped.
-  const [draftCandidate, setDraftCandidate] = useState<Section | null>(null);
+  const [draftCandidate, setDraftCandidate] = useState<Section[] | null>(null);
   const [aiDraftOpen, setAiDraftOpen] = useState(0);
   useEffect(() => { if (adding === null) { setCandidate(null); setDraftCandidate(null); } }, [adding]);
   const [blockId, setBlockId] = useState<string | null>(null);
@@ -707,7 +707,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   aiNotifyRef.current = (kind, text, opts) => {
     if (kind === "ok" && typeof opts?.undo === "function") { say("ok", text, { label: "Undo", run: opts.undo }); return; }
     if (kind === "ok" && opts?.undo) { say("ok", text, undoAction()); return; }
-    if (opts?.needsKey) { say("err", text, { label: "Open AI settings", run: () => window.open(`${window.location.pathname}${window.location.search}#settings/general`, "_blank", "noopener") }); return; }
+    if (opts?.needsKey && !runsOnColophon()) { say("err", text, { label: "Open AI settings", run: () => window.open(`${window.location.pathname}${window.location.search}#settings/general`, "_blank", "noopener") }); return; }
     say(kind, text);
   };
   const aiSiteName = getCopy(design, "siteName");
@@ -1800,13 +1800,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setTimeout(() => highlight(s.id, true), 400);
   };
   /** Add section › Draft with AI › Add to page: the drafted section, as one undoable change. */
-  const addDraftedSection = (drafted: Section) => {
-    const s = { ...drafted, id: newId() };
+  const addDraftedSection = (drafted: Section[]) => {
+    if (!drafted.length) return;
+    const added = drafted.map(d => ({ ...d, id: newId() }));
     const at = adding ?? sections.length;
-    setList((l) => insertSection(l, s, at), { label: `Add ${getSectionMeta(s.type)?.label || "section"} drafted with AI` });
-    say("ok", "Added the section the AI drafted. Check its words before publishing.", undoAction());
-    setSelectedId(s.id); setAdding(null); setBlockId(null); setMobilePanel("settings");
-    setTimeout(() => highlight(s.id, true), 400);
+    const label = added.length > 1 ? `Add ${added.length} sections drafted with AI` : `Add ${getSectionMeta(added[0].type)?.label || "section"} drafted with AI`;
+    setList((l) => added.reduce((acc, s, i) => insertSection(acc, s, at + i), l), { label });
+    say("ok", added.length > 1 ? `Added the ${added.length} sections the AI drafted. Check their words before publishing.` : "Added the section the AI drafted. Check its words before publishing.", undoAction());
+    setSelectedId(added[0].id); setAdding(null); setBlockId(null); setMobilePanel("settings");
+    setTimeout(() => highlight(added[0].id, true), 400);
   };
   const dupSection = (id: string) => {
     const r = duplicateSection(sections, id);
@@ -2825,7 +2827,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   return (
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
-    <StudioAiContext.Provider value={runsOnColophon() ? null : aiValue}>
+    <StudioAiContext.Provider value={aiValue}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
       {/* top bar */}
       <header className="studio-topbar">

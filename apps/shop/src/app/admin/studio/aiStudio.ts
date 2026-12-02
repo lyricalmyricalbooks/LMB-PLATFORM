@@ -260,3 +260,14 @@ export function sectionFromDraft(type: string, draft: Record<string, any>, getMe
   }
   return section;
 }
+
+/** At most this many sections in a page the AI drafts (functions/aiWriter.js PAGE_DRAFT_MAX, aiStudio.test.ts). */
+export const PAGE_DRAFT_MAX = 5;
+
+/** A whole drafted page as new sections, in order; any the AI got wrong (unknown kind, no title) are left out. */
+export function sectionsFromPageDraft(draft: { sections?: unknown } | null | undefined, getMeta: (type: string) => Meta, blocksKey: (type: string) => string, sanitize: (html: string) => string = h => h): Section[] {
+  const list = Array.isArray(draft?.sections) ? draft!.sections as any[] : [];
+  return list.slice(0, PAGE_DRAFT_MAX)
+    .map(sec => sec && typeof sec === "object" && typeof sec.title === "string" && sec.title.trim() ? sectionFromDraft(String(sec.type), sec, getMeta, blocksKey, sanitize) : null)
+    .filter((s): s is Section => Boolean(s));
+}

@@ -1605,6 +1605,45 @@ await check("Draft a section with AI: the draft shows on the page, Add to page s
   if ((faqs[0].settings.items || []).some(b => !b.id)) throw new Error("drafted blocks have no ids");
 });
 
+await check("Draft with AI: Show 3 versions offers three to pick from, and A whole page adds every drafted section in one undoable step", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.evaluate(() => {
+    const titles = ["Winter sale", "Gifts we'd keep", "Half off, this week"];
+    window.__studioFixture.aiAnswer = body => body.task === "sectionDraft"
+      ? { status: 200, data: { result: { eyebrow: "", title: titles[body.input.angle] || "Other", subtitle: "Until Sunday.", ctaText: "Shop" } } }
+      : body.task === "pageDraft"
+        ? { status: 200, data: { result: { sections: [
+          { type: "HeroSection", eyebrow: "", title: "About the studio", subtitle: "Two people, one kiln.", ctaText: "Shop" },
+          { type: "FAQSection", title: "Asked often", subtitle: "", items: [{ question: "Do you ship?", answer: "Across Canada." }] },
+        ] } } }
+        : undefined;
+  });
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  const draft = page.locator("[data-studio-ai-draft]");
+  await draft.locator("summary").click();
+  await draft.getByRole("textbox", { name: "What should the section say" }).fill("Our winter sale");
+  await draft.getByRole("button", { name: "Show 3 versions" }).click();
+  const frame = page.frameLocator('iframe[title="Live preview"]');
+  await frame.getByText("Winter sale").first().waitFor({ timeout: 10000 });
+  await draft.locator("[data-ai-version='3']").click();
+  await frame.getByText("Half off, this week").first().waitFor({ timeout: 10000 });
+  if (await frame.getByText("Winter sale").count()) throw new Error("the first version stayed on the page after picking the third");
+  await draft.locator("[data-ai-draft-mode='page']").click();
+  await draft.getByRole("textbox", { name: "What is the page for" }).fill("An about page for a pottery studio");
+  await draft.getByRole("button", { name: "Draft the page" }).click();
+  await frame.getByText("About the studio").first().waitFor({ timeout: 10000 });
+  await frame.getByText("Asked often").first().waitFor({ timeout: 10000 });
+  await draft.getByRole("button", { name: "Add to page" }).click();
+  await expectText(page, "Added the 2 sections the AI drafted");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
+  const list = saved.heroPage?.sections || [];
+  const hero = list.findIndex(x => x.settings?.title === "About the studio");
+  if (hero < 0 || list[hero + 1]?.settings?.title !== "Asked often") throw new Error(`the page's sections were not added together, in order: ${JSON.stringify(list.map(x => x.settings?.title))}`);
+  if (list.some(x => String(x.id).startsWith("__studio-candidate"))) throw new Error("a preview copy was saved");
+});
+
 await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Show me opens Style, G then T switches workspace", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const wb = page.locator("[data-studio-workbench]");
