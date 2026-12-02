@@ -324,6 +324,13 @@ export const TEXT_BLURBS: Record<string, string> = {
  */
 type TextSub = { title: string; match: RegExp; order?: number };
 export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
+  "Custom pages & 404": [
+    { title: "Blog", match: /^blog(ReadMore|Empty|AllTags)$/ },
+    { title: "Blog comments", match: /^blogComment/ },
+    { title: "Members-only pages", match: /^membersOnly/ },
+    { title: "Missing page (404)", match: /^notFound/ },
+    { title: "Errors & loading", match: /^(error|page(Loading|Eyebrow|HomeLink)|history)/ },
+  ],
   "Site & sharing": [
     { title: "Preview banners & checks", match: /^(themePreview|draftPreview|appVerification|googleSiteVerification)/ },
     { title: "Shop name & search listings", match: /^(site|seo)/ },

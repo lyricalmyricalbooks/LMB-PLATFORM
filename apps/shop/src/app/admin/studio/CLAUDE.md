@@ -104,3 +104,4 @@ Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/
 - Editing on a phone (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
 - Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
 - Reusable lists (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+- Blog comments (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)

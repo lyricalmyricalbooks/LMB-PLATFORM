@@ -184,4 +184,6 @@ export type Page = {
   tags?: string[];
   /** This page lists every published post under its words (the blog page; the Journal starter turns it on). */
   listsPosts?: boolean;
+  /** A post readers may comment on (firestore.rules commentablePost); comments wait for the owner. */
+  commentsOn?: boolean;
 };

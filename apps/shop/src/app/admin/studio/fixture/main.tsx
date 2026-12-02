@@ -94,7 +94,7 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     }
   }
 }
-// `?blog=1`: a shop with a blog (three posts with cover photos and a Journal page that lists them).
+// `?blog=1`: a shop with a blog (three posts with cover photos, the first taking comments, and a Journal page that lists them).
 if (new URLSearchParams(location.search).has("blog")) {
   const post = (n: number, slug: string, title: string, day: string, photo: string, text: string, tags: string[], author = "") => ({
     id: `post${n}`, kind: "post", slug, title, publishedOn: day, coverImage: `/samples/books/${photo}.webp`, status: "published",
@@ -102,7 +102,8 @@ if (new URLSearchParams(location.search).has("blog")) {
   });
   fixture.pages.push(
     { id: "journal", slug: "journal", title: "Journal", body: "<p>News from the studio, new work and where to find us.</p>", status: "published", showInNav: true, listsPosts: true, order: 9 },
-    post(1, "spring-titles", "Three new titles this spring", "2026-11-28", "poetry", "Poems, essays and a first novel arrive in March. Here is how each one came together.", ["New books"], "Mara Lin"),
+    // Takes comments (comments on posts, 2 December 2026).
+    { ...post(1, "spring-titles", "Three new titles this spring", "2026-11-28", "poetry", "Poems, essays and a first novel arrive in March. Here is how each one came together.", ["New books"], "Mara Lin"), commentsOn: true },
     post(2, "open-studio", "Open studio on Saturday", "2026-11-14", "opening", "Come by the studio, see the press running and take home a print.", ["Events"]),
     post(3, "paper-notes", "Notes on paper", "2026-10-30", "paperbacks", "Why we print on uncoated stock, and what it changes about reading.", ["Notes", "New books"]),
     // Dated ahead: scheduled, so only Studio's preview lists it.

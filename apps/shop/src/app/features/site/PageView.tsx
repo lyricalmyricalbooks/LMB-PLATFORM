@@ -13,6 +13,7 @@ import { SectionPageContext } from "../../components/sectionCopy";
 import { CurrentPageContext, PageContentSection } from "../../components/SectionComponents";
 import { policyPageFor } from "./policyPages";
 import { getCopy } from "./storeCopy";
+import { PostComments } from "./PostComments";
 import { StoreHeader } from "./StoreHeader";
 import { googleFontHref } from "./fonts";
 import { useSEO } from "../../lib/seo";
@@ -205,7 +206,9 @@ export function PageView() {
         </main>
       ) : !hidePageBody && (
         <main className="w-full flex-1">
-          <CurrentPageContext.Provider value={{ title: shown.title, body: useHistoryCopy ? historyHtml : shown.body, pageStyle, ...post }}>
+          {/* Comments under a blog post whose owner turned them on (Studio › Pages › the post › Let readers comment), in the post's own column. */}
+          <CurrentPageContext.Provider value={{ title: shown.title, body: useHistoryCopy ? historyHtml : shown.body, pageStyle, ...post,
+            after: isPost(shown as any) && (shown as any).commentsOn && shown.id ? <PostComments pageId={shown.id} design={settings?.design} /> : undefined }}>
             <PageContentSection settings={{ showTitle: true, showBody: true }} enableAnimations />
           </CurrentPageContext.Provider>
         </main>

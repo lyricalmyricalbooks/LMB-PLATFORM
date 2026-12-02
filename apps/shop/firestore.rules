@@ -59,6 +59,10 @@ service cloud.firestore {
       function isAdminReader() {
         return isAdmin() || isSupportViewer();
       }
+      // A blog post readers may comment on (Studio › Pages › a post › Let readers comment).
+      function commentablePost(page) {
+        return page.get("status", "") == "published" && page.get("kind", "") == "post" && page.get("commentsOn", false) == true;
+      }
       function isAdmin() {
         return isOwner()
           || isSupport()
@@ -912,6 +916,26 @@ service cloud.firestore {
           && request.resource.data.bookId is string
           && request.resource.data.body is string
           && request.resource.data.body.size() <= 4000;
+        allow update, delete: if isAdmin();
+      }
+      match /comments/{commentId} {
+        // Blog comments (2 December 2026): the public sees approved ones only. A reader's comment lands "pending",
+        // only on a published blog post whose owner turned comments on, with a name and words and nothing else.
+        allow read: if isAdminReader() || resource.data.status == "approved";
+        allow create: if request.resource.data.status == "pending"
+          && request.resource.data.keys().hasOnly(["pageId", "authorName", "body", "status", "createdAt"])
+          && request.resource.data.pageId is string
+          && request.resource.data.pageId.size() > 0
+          && request.resource.data.pageId.size() <= 200
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 2000
+          && request.resource.data.createdAt is string
+          && request.resource.data.createdAt.size() <= 40
+          && commentablePost(get(/databases/$(database)/documents/shops/$(shopId)/pages/$(request.resource.data.pageId)).data);
         allow update, delete: if isAdmin();
       }
       match /abandoned-carts/{cartId} {

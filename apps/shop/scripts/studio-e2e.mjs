@@ -846,6 +846,39 @@ await check("blog page: tag buttons show, a post shows its author and tags, a da
   if (!/Scheduled/.test(await row.textContent())) throw new Error("the dated-ahead post is not marked Scheduled");
 }, "?blog=1");
 
+await check("blog comments: a post that takes comments shows the form, a sent comment thanks the reader and saves nothing, and the switch saves", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const seen = async (path, selector) => {
+    for (let i = 0; i < 60; i++) {
+      const f = page.frames().find(x => x.url().includes(path));
+      if (f && await f.$(selector).catch(() => null)) return f;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`${selector} never showed on ${path}`);
+  };
+  await page.frames().find(f => /preview=true/.test(f.url())).evaluate(() => { location.assign("/page/open-studio?preview=true"); });
+  const closed = await seen("/page/open-studio", "[data-post-date]");
+  if (await closed.$("[data-post-comments]")) throw new Error("a post with comments off shows the comment form");
+  await closed.evaluate(() => { location.assign("/page/spring-titles?preview=true"); });
+  const post = await seen("/page/spring-titles", "[data-post-comments] form");
+  // Clicks in the preview act like a reader's instead of opening settings.
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
+  await post.locator("[data-post-comments] button[type=submit]").click();
+  await post.waitForSelector("[data-post-comments] [role=alert]", { timeout: 5000 });
+  await post.locator("[data-post-comments] input[autocomplete=name]").fill("Ruth");
+  await post.locator("[data-post-comments] textarea").fill("Can't wait for the novel.");
+  await post.locator("[data-post-comments] button[type=submit]").click();
+  await post.waitForSelector("[data-comment-sent]", { timeout: 5000 });
+  await rail(page, "Pages").click();
+  await page.getByRole("button", { name: "Edit Open studio on Saturday" }).click();
+  const sw = page.locator("[data-post-comments-switch] input[type=checkbox]");
+  await sw.check();
+  await page.getByRole("button", { name: "Save post" }).click();
+  await expectText(page, "Page saved");
+  const saved = (await calls(page)).filter(c => c.method === "updatePage").pop();
+  if (!saved || saved.args[1]?.commentsOn !== true) throw new Error(`the switch saved ${JSON.stringify(saved?.args)}`);
+}, "?blog=1");
+
 await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
