@@ -703,4 +703,18 @@ describe("calendar power upgrades (plan 5, phase 1)", () => {
       day: "2026-12-15",
     });
   });
+
+  it("builds linksHubUrl, includes tiktok in SOCIAL_PLACES, and formats channelRoiCsvRows", async () => {
+    const { linksHubUrl, SOCIAL_PLACES, channelRoiCsvRows } = await import("./bookingsView");
+    expect(linksHubUrl("https://shop.example.com/book", "tiktok")).toBe("https://shop.example.com/links?from=tiktok");
+    expect(linksHubUrl("https://shop.example.com/book")).toBe("https://shop.example.com/links");
+    expect(SOCIAL_PLACES.some((p) => p.from === "tiktok")).toBe(true);
+    const csv = channelRoiCsvRows([
+      { label: "Instagram", visits: 40, bookings: 2, conversionPercent: 5, revenueMinor: 15000, avgTicketMinor: 7500 },
+    ]);
+    expect(csv).toEqual([
+      ["Channel", "Visits", "Bookings", "Conversion %", "Revenue", "Average ticket"],
+      ["Instagram", "40", "2", "5%", "150.00", "75.00"],
+    ]);
+  });
 });

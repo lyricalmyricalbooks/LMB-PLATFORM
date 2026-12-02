@@ -42,6 +42,7 @@ const WishlistPage = lazy(() => import("./features/site/Wishlist"));
 const AccountPage = lazy(() => import("./features/site/Account"));
 const OrderTracking = lazy(() => import("./features/site/OrderTracking"));
 const BookTime = lazy(() => import("./features/site/BookTime"));
+const LinksHub = lazy(() => import("./features/site/LinksHub"));
 const EventsPage = lazy(() => import("./features/site/EventsPage"));
 const ClassesPage = lazy(() => import("./features/site/ClassesPage"));
 const SupportPage = lazy(() => import("./features/site/SupportPage"));
@@ -201,6 +202,7 @@ export default function App() {
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/track" element={<OrderTracking />} />
                   <Route path="/book" element={<BookTime />} />
+                  <Route path="/links" element={<LinksHub />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/classes" element={<ClassesPage />} />
                   <Route path="/support" element={<SupportPage />} />

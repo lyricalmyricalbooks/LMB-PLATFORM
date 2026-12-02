@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { approvalAllowed, confirmState,
+  bookingChannel, channelRoiRows, cleanLinksConfig,
   groupServices, serviceGroup, servicePhoto, MAX_GROUP_LENGTH, MAX_BIO_LENGTH,
   rebookDue,
   addDays, bookingIcs, cleanBookingSettings, cleanService, clashes, customerCanChange, dayOf, daysTouched, DEFAULT_BOOKING_SETTINGS,
@@ -1184,5 +1185,43 @@ describe("multiple locations (plan 5, phase 6)", () => {
     expect(serviceAtLocation({ locationIds: ["downtown"] }, "downtown")).toBe(true);
     expect(serviceAtLocation({ locationIds: ["downtown"] }, "uptown")).toBe(false);
     expect(serviceAtLocation({}, "uptown")).toBe(true);
+  });
+
+  it("supports tiktok channel, cleanLinksConfig, and channelRoiRows", () => {
+    expect(bookingChannel("tiktok")).toBe("tiktok");
+    expect(bookingChannel("other")).toBe("");
+
+    const links = cleanLinksConfig({
+      bio: "  Handcrafted studio  ",
+      featuredServiceIds: ["s1", "s1", "s2"],
+      showShop: false,
+      customLinks: [
+        { label: "Portfolio", url: "https://example.com/work" },
+        { label: "Bad", url: "javascript:alert(1)" },
+        { label: "FAQ", url: "/faq" },
+      ],
+    });
+    expect(links.bio).toBe("Handcrafted studio");
+    expect(links.featuredServiceIds).toEqual(["s1", "s2"]);
+    expect(links.showShop).toBe(false);
+    expect(links.showGiftCards).toBe(true);
+    expect(links.customLinks).toEqual([
+      { label: "Portfolio", url: "https://example.com/work" },
+      { label: "FAQ", url: "/faq" },
+    ]);
+
+    const roi = channelRoiRows(
+      { instagram: 50, tiktok: 20, unknown: 10 },
+      [
+        { cameFrom: "instagram", status: "confirmed", priceMinor: 8000 },
+        { cameFrom: "instagram", status: "confirmed", priceMinor: 12000 },
+        { cameFrom: "tiktok", status: "confirmed", priceMinor: 5000 },
+        { cameFrom: "tiktok", status: "cancelled", priceMinor: 5000 },
+        { walkIn: true, status: "confirmed", priceMinor: 9000 },
+      ],
+    );
+    expect(roi[0]).toMatchObject({ channel: "instagram", visits: 50, bookings: 2, conversionPercent: 4, revenueMinor: 20000, avgTicketMinor: 10000 });
+    expect(roi[1]).toMatchObject({ channel: "tiktok", visits: 20, bookings: 1, conversionPercent: 5, revenueMinor: 5000, avgTicketMinor: 5000 });
+    expect(roi[2]).toMatchObject({ channel: "website", visits: 10, bookings: 0, conversionPercent: 0, revenueMinor: 0 });
   });
 });

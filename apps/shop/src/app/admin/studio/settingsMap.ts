@@ -403,6 +403,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Reviews of visits", match: /^bookTimeReview/ },
     { title: "Ask before confirming", match: /^bookTime(Request|Declined)/ },
     { title: "Your booking link", match: /^bookTime(Confirmed|Held|CheckAgain|Cancelled|Refunded|Missing|What|When|Where|Paid|AddCalendar|Google|Move|Keep|Cancel|TooLate|Another)/ },
+    { title: "Link-in-bio page", match: /^bookLinks/ },
   ],
   "Customer account": [
     { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|CheckInbox|Resend|UseDifferent|Or$|Google|ConfirmEmail|SignedIn|LinkSent|Off)/ },
