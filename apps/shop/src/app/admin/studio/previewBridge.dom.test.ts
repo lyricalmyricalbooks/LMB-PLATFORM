@@ -154,3 +154,20 @@ describe("preview bridge photo tools", () => {
     img.remove();
   });
 });
+
+describe("preview bridge typing hints", () => {
+  it("shows the type-here hint on words found by their text, and takes it off when trying links", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const p = document.createElement("p");
+    p.textContent = "Baked the night before";
+    hero.appendChild(p);
+    fromStudio({ type: "SET_EDIT_MAP", items: [{ sectionId: "hero", blockId: null, key: "body", label: "Body", text: "Baked the night before", editable: true }] });
+    p.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    expect(p.getAttribute("data-studio-text-editable")).toBe("true");
+    fromStudio({ type: "STUDIO_MODE", mode: "browse" });
+    expect(p.hasAttribute("data-studio-text-editable")).toBe(false);
+    expect(p.hasAttribute("tabindex")).toBe(false);
+    fromStudio({ type: "STUDIO_MODE", mode: "edit" });
+    p.remove();
+  });
+});

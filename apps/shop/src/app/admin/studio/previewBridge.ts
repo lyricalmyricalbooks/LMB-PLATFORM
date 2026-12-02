@@ -157,7 +157,7 @@ ${PHOTO_TOOLS_SOURCE}
     }
     return null;
   }
-  function refreshTextHints(){Array.from(document.querySelectorAll('[data-theme-field],[data-studio-copy],[data-studio-style-text]')).forEach(function(n){
+  function refreshTextHints(){Array.from(document.querySelectorAll('[data-theme-field],[data-studio-copy],[data-studio-style-text],[data-studio-text-editable]')).forEach(function(n){
     var t=resolveTextTarget(n);if(!t)return;
     if(!textAttrs.has(n))textAttrs.set(n,{tabindex:n.getAttribute('tabindex'),title:n.getAttribute('title')});
     var attrs=textAttrs.get(n);
@@ -168,6 +168,11 @@ ${PHOTO_TOOLS_SOURCE}
     n.setAttribute('data-studio-text-editable',t.editable?'true':'false');n.setAttribute('tabindex','0');
     n.setAttribute('title',t.editable?'Double-click or press Enter to edit text':'Formatted text: double-click or press Enter to open the inspector');
   });}
+  // Words found by their text (no field marker) get the same "you can type here" hint once the pointer is on them.
+  document.addEventListener('mouseover',function(e){if(mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]')||closest(e.target,'[data-studio-text-editable]'))return;
+    var t=resolveTextTarget(e.target);if(!t||!t.node||!t.editable||t.node.hasAttribute('data-studio-text-editable'))return;var n=t.node;
+    if(!textAttrs.has(n))textAttrs.set(n,{tabindex:n.getAttribute('tabindex'),title:n.getAttribute('title')});
+    n.setAttribute('data-studio-text-editable','true');n.setAttribute('tabindex','0');n.setAttribute('title','Double-click or press Enter to edit text');},true);
   function plainText(n){
     var out='';Array.from(n.childNodes||[]).forEach(function(child){
       if(child.nodeType===3){out+=child.nodeValue||'';return;}
