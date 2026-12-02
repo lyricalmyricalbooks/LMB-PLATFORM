@@ -1479,3 +1479,16 @@ over the shipping rules, and drops the line when there is none).
 - `SectionList` leaves out a sample banner (`sampleBanner`: `sample: true` and a type in `SAMPLE_BANNER_TYPES`) outside
   the preview, so a starter's banner reaches shoppers only once the owner edits it (or keeps it, step 4).
 - `starterDesign.test.ts` checks every starter: no amount, time or delivery day reaches a real shop's banner.
+
+## Filler tile and small card tags (2 December 2026, plan "Starters on a real shop", step 3)
+
+- `features/site/fillerTile.ts`: `placeholderImage(design, product?)` (constants.ts) now returns the owner's own picture,
+  else `fillerTile(design, product.kind)`: an inline SVG (`data:image/svg+xml`) tile in a 6 % tint of the page colour with
+  an outline of the product kind (book, clothing, shoes, jewelry, art, music, other; no kind = a picture outline) at 36 %.
+  The old stock photo (`DEFAULT_IMAGE`) saved as a design's own picture is read as none. `isFillerTile` tells a tile from
+  a real photo. Call sites pass the product where they have one.
+- `cardTagStyle` (Style › Product cards & grid, beside the sold-out badge): "" keeps the small boxes; "pill" draws coming
+  soon, pre-order, sale, new and only-a-few-left on shop cards (MainSite) as rounded labels in the body font and the
+  website's colours (`badgeBgPrimary`/`badgeTextPrimary` and `lowInventoryColor` still win). Every starter sets "pill"
+  (a release each, 2 December 2026).
+- Products (`BookCatalog.tsx`): "N books have no photo yet" (live, non-example products) with Show them (Needs attention).

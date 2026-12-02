@@ -23,7 +23,10 @@ describe("values that used to be hard-coded are now Studio settings", () => {
   });
 
   it("the no-photo placeholder can be replaced", () => {
-    expect(placeholderImage({})).toBe(DEFAULT_IMAGE);
+    expect(placeholderImage({})).toMatch(/^data:image\/svg\+xml/);
+    expect(placeholderImage({})).not.toBe(DEFAULT_IMAGE);
+    // The old stock photo saved as a shop's own picture is read as none: the filler tile shows.
+    expect(placeholderImage({ placeholderImageUrl: DEFAULT_IMAGE })).toMatch(/^data:image\/svg\+xml/);
     expect(placeholderImage({ placeholderImageUrl: "https://x/y.png" })).toBe("https://x/y.png");
   });
 

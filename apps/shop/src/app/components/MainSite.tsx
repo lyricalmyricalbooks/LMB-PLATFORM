@@ -626,6 +626,18 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [quickViewBook, setQuickViewBook] = useState<any>(null);
   const showCardWishlist = storefrontDesign?.showCardWishlist !== false;
   const showSaleBadge = storefrontDesign?.showSaleBadge ?? true;
+  // Studio › Style › Product cards & grid › Small tags on cards: "pill" draws coming soon, pre-order, sale, new and
+  // "only a few left" as calm rounded labels in the website's own colours and body font (plan "Starters on a real shop",
+  // part 3); the default keeps the small boxes.
+  const pillTags = storefrontDesign?.cardTagStyle === "pill";
+  const pillTag = (accent: boolean): CSSProperties => ({
+    backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--surface, var(--bg-color, #ffffff))",
+    color: storefrontDesign?.badgeTextPrimary || (accent ? "var(--accent, #e8402a)" : "var(--text-color, #100f0d)"),
+    fontFamily: "var(--body-font, inherit)",
+    // A look's card rules (capitals, wide tracking, tiny type) are for its own boxes, not these labels.
+    fontSize: 12, textTransform: "none", letterSpacing: 0,
+  });
+  const PILL_TAG = "fm-card-tag fm-card-tag-pill font-semibold leading-tight px-3 py-1.5 rounded-full";
   const showSalePercent = storefrontDesign?.showSalePercent ?? false;
   const showCardHoverPhoto = storefrontDesign?.showCardHoverPhoto === true;
   const showCardSwatches = storefrontDesign?.showCardSwatches === true;
@@ -634,7 +646,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showCardRating = storefrontDesign?.showCardRating === true;
   const showPreorderBadge = storefrontDesign?.showPreorderBadge ?? true;
   const showComingSoonBadge = storefrontDesign?.showComingSoonBadge ?? true;
-  const saleBadgeLabel = storefrontDesign?.saleBadgeLabel || "SALE";
+  // Rounded tags read in sentence case ("Sale"); the small boxes keep capitals.
+  const saleBadgeLabel = storefrontDesign?.saleBadgeLabel || (storefrontDesign?.cardTagStyle === "pill" ? "Sale" : "SALE");
   const showNewBadge = storefrontDesign?.showNewBadge ?? false;
   const newBadgeLabel = storefrontDesign?.newBadgeLabel || "NEW";
   const newBadgeDays = Math.max(1, Math.min(365, storefrontDesign?.newBadgeDays ?? 30));
@@ -948,7 +961,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   <Link to={productHref(slug)}>
                     <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={{ borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
                       <SkeletonImage
-                        src={item.photos?.[0]?.url || placeholderImage(activeDesign)}
+                        src={item.photos?.[0]?.url || placeholderImage(activeDesign, item)}
                         {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
                         alt={item.title}
                         priority={index < 2 ? "high" : index < 4 ? "eager" : undefined}
@@ -975,8 +988,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           <span
                             data-studio-target="style:labels|copy:Product page"
                             data-studio-label="Coming soon badge"
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
-                            className="fm-coming-soon-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                            style={pillTags ? pillTag(true) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className={pillTags ? `fm-coming-soon-badge ${PILL_TAG}` : "fm-coming-soon-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
                           >
                             {getCopy(activeDesign, "comingSoonBadge")}
                           </span>
@@ -985,29 +998,34 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           <span
                             data-studio-target="style:labels|copy:Product page"
                             data-studio-label="Pre-order badge"
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
-                            className="fm-preorder-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                            style={pillTags ? pillTag(true) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className={pillTags ? `fm-preorder-badge ${PILL_TAG}` : "fm-preorder-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
                           >
                             {getCopy(activeDesign, "preorderBadge")}
                           </span>
                         )}
                         {!isOutOfStock && onSale && showSaleBadge && (
                           <span 
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(244 63 94 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#ffffff" }}
-                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                            style={pillTags ? pillTag(true) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(244 63 94 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#ffffff" }}
+                            className={pillTags ? PILL_TAG : "text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
                           >
                             {(() => { const pct = showSalePercent ? salePercentOff(item) : 0; return pct ? getCopy(activeDesign, "saleBadgePercent", { label: saleBadgeLabel, percent: pct }) : saleBadgeLabel; })()}
                           </span>
                         )}
                         {!isOutOfStock && isNewArrival && showNewBadge && (
                           <span 
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(16 185 129 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#000000" }}
-                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                            style={pillTags ? pillTag(false) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(16 185 129 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#000000" }}
+                            className={pillTags ? PILL_TAG : "text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
                           >
                             {newBadgeLabel}
                           </span>
                         )}
-                        {!isOutOfStock && !isComingSoon && isLowStock && (
+                        {!isOutOfStock && !isComingSoon && isLowStock && pillTags && (
+                          <span style={{ ...pillTag(false), ...(storefrontDesign?.lowInventoryColor ? { color: storefrontDesign.lowInventoryColor } : {}) }} className={PILL_TAG}>
+                            {getCopy(activeDesign, "onlyLeft", { count: stock })}
+                          </span>
+                        )}
+                        {!isOutOfStock && !isComingSoon && isLowStock && !pillTags && (
                           <span 
                             style={{ 
                               color: storefrontDesign?.lowInventoryColor || "#f59e0b",

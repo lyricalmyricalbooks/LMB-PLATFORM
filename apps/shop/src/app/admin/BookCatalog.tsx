@@ -106,6 +106,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Round 3, "Needs attention": live products shoppers can see with no photo, weight or stock, or a blank legal fact.
   const reasons = useMemo(() => new Map(books.map((b) => [b.id, attentionReasons(b, stockOf(b), publicationState(b) === "published")])), [books, stockOf]);
   const attentionCount = books.filter((b) => (reasons.get(b.id) || []).length).length;
+  // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
+  const noPhotoCount = books.filter((b) => !isExampleProduct(b) && (reasons.get(b.id) || []).includes("No photo")).length;
   const [attentionOnly, setAttentionOnly] = useState(false);
   const shownRows = attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : rows;
 
@@ -240,6 +242,13 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         </div>
       )}
       {attentionOnly && attentionCount === 0 && <p className="rp-hint" role="status" style={{ margin: 0 }}>Nothing needs attention now.</p>}
+      {noPhotoCount > 0 && !attentionOnly && (
+        <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
+          {noPhotoCount === 1 ? w("1 book has no photo yet.") : w(`${noPhotoCount} books have no photo yet.`)}{" "}
+          {w("Shoppers see a plain tile in your website's colours until you add one.")}{" "}
+          <button type="button" className="rp-link" onClick={() => setAttentionOnly(true)}>Show them</button>
+        </p>
+      )}
       <div className="bk-table-card">
         {picked.size > 0 && (
           <div className="bk-bulk" role="region" aria-label={w("Selected books")}>

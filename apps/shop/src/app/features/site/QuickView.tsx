@@ -147,7 +147,7 @@ export function QuickView({ book, design, onClose }: { book: any; design: any; o
         <div className="flex flex-col" style={{ backgroundColor: "var(--surface, transparent)" }}>
           <div className="relative aspect-[3/4] md:aspect-auto md:flex-1 md:min-h-[22rem] overflow-hidden">
             <img
-              src={photo?.url || placeholderImage(design)}
+              src={photo?.url || placeholderImage(design, book)}
               {...photoSrcSet(photo, "(min-width: 768px) 384px, 90vw")}
               alt={book.title}
               className="absolute inset-0 w-full h-full object-cover"

@@ -21,8 +21,10 @@ const attr = (url: string) => url.replace(/&/g, "&amp;");
 
 describe("product cards with no photo", () => {
   for (const type of TYPES) {
-    it(`${type} shows the stock picture`, () => {
-      expect(render(type, {})).toContain(`src="${attr(DEFAULT_IMAGE)}"`);
+    it(`${type} shows the filler tile in the website's colours`, () => {
+      const html = render(type, { backgroundColor: "#fdf6f0", textColor: "#2b1a14" });
+      expect(html).toContain('src="data:image/svg+xml');
+      expect(html).not.toContain(attr(DEFAULT_IMAGE));
     });
     it(`${type} shows the shop's own stand-in picture when Studio sets one`, () => {
       const html = render(type, { placeholderImageUrl: OWN });

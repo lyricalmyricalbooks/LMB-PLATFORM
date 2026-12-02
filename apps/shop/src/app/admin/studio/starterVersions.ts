@@ -36,8 +36,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-28", note: "Colour swatches on product cards and product pages, Quick view with option choices, a slide-out filter drawer, hover photo swap, and sticky Add to bag on computers too." },
       { version: 15, date: "2026-11-29", note: "Added the Ochre fourth colourway with Fraunces display typography and warm parchment bands." },
       { version: 16, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { terracotta: "12h5czw", sage: "m90osn", night: "uq3lqr", ochre: "a1w4vm" },
+    looks: { terracotta: "qt5yd8", sage: "pc354n", night: "xnil1f", ochre: "1fnk9uq" },
   },
   "juniper-catalogue": {
     releases: [
@@ -54,8 +55,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 11, date: "2026-11-28", note: "Quick view with option choices, a slide-out filter drawer, hover photo swap, discount box and picks in the bag, and sticky Add to bag on computers too." },
       { version: 12, date: "2026-11-29", note: "Added the Crimson fourth colourway with Syne display headings and bone-and-crimson contrast." },
       { version: 13, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 14, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { acid: "1e2g0xa", blueprint: "182jkr1", night: "1ssoewg", crimson: "14ad9ep" },
+    looks: { acid: "1nkaevy", blueprint: "1id5tdp", night: "1ecxi8", crimson: "bh1jpt" },
   },
   "aurel-editorial": {
     releases: [
@@ -74,8 +76,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-28", note: "Visual category mega-menu, hide-on-scroll header, colour swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 14, date: "2026-11-29", note: "Added the Oxblood fourth colourway with Newsreader serif headings and wine accents." },
       { version: 15, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { cobalt: "3qj6f1", sand: "8wmvvx", night: "1a5qlld", oxblood: "mhtphk" },
+    looks: { cobalt: "19ev819", sand: "1ob5e71", night: "1mq8k5d", oxblood: "13tliew" },
   },
   "starter-gallery": {
     releases: [
@@ -97,8 +100,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-11-28", note: "Framed museum exhibition poster opening, warm alabaster and bronze palette, and plinth borders around product photos." },
       { version: 17, date: "2026-11-29", note: "Added the Slate fourth colourway and refined eyebrow and footer tracking." },
       { version: 18, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 19, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { linen: "14ba30z", stone: "3ixgqo", night: "o58e79", slate: "1ks4x4z" },
+    looks: { linen: "141tmgz", stone: "1vbsoj4", night: "iaxhjp", slate: "g6tf5f" },
   },
   "starter-warehouse": {
     releases: [
@@ -121,8 +125,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-11-28", note: "Full-bleed 3-slide dark slideshow opening and bold structural borders around product frames." },
       { version: 18, date: "2026-11-29", note: "Added the Olive fourth colourway with Space Grotesk headings and tightened card metadata craft." },
       { version: 19, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 20, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { signal: "qiml13", cobalt: "151puik", night: "1isqy03", olive: "1r808kw" },
+    looks: { signal: "12d0rr", cobalt: "nia3fw", night: "1xrj4r7", olive: "479kf4" },
   },
   "starter-larder": {
     releases: [
@@ -153,8 +158,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 25, date: "2026-12-01", note: "Filters open in a side drawer, and the cookie panel, the phone menu and the Shop drop-down get Larder's soft rounded look." },
       { version: 26, date: "2026-12-01", note: "Classes show as photo cards, the Shop drop-down has two link columns and a big photo, and the phone menu folds the categories away under a +." },
       { version: 27, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 28, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { berry: "8foxxe", harvest: "1hb0ks9", olive: "1a6hlnh", night: "dscn8h" },
+    looks: { berry: "265zaq", harvest: "1vh21d5", olive: "oqz3m5", night: "1a6q3td" },
   },
   "starter-salon": {
     releases: [
@@ -173,8 +179,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-11-28", note: "Bespoke studio and service photos, clearer duration and booking pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too." },
       { version: 14, date: "2026-11-28", note: "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners." },
       { version: 15, date: "2026-11-29", note: "Added the Dusk fourth colourway and refined eyebrow and masthead spacing." },
+      { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { sage: "syelmo", blush: "1tqg884", night: "1ej8dbn", dusk: "189wdnl" },
+    looks: { sage: "1vy73u8", blush: "628yc", night: "a9kyhv", dusk: "1g15ob5" },
   },
   "starter-workshop": {
     releases: [
@@ -194,8 +201,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-28", note: "Tighter opening headline so the 5-photo studio mosaic appears right away, plus tactile riso-style card borders." },
       { version: 15, date: "2026-11-29", note: "Added the Cobalt fourth colourway and bolder navigation and metadata typography." },
       { version: 16, date: "2026-11-29", note: "Class-first split opening with a next-class spotlight and upcoming classes moved right under the hero." },
+      { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { sunny: "1l8tjed", mint: "qckh8s", night: "1kgf3bj", cobalt: "l8rxfp" },
+    looks: { sunny: "1547tt1", mint: "17ht6kc", night: "bmc43j", cobalt: "1vq37zp" },
   },
   "starter-commission": {
     releases: [
@@ -216,8 +224,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-28", note: "Moody full-bleed workshop opening photo followed by a workshop craft stats counter band." },
       { version: 16, date: "2026-11-29", note: "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking." },
       { version: 17, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
+      { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
     ],
-    looks: { espresso: "1veeqx2", walnut: "h7fymx", chalk: "1q14o8k", cedar: "g6wyhh" },
+    looks: { espresso: "1v2581i", walnut: "1nhyuyx", chalk: "1s5ujo", cedar: "qmtsjp" },
   },
 };
 

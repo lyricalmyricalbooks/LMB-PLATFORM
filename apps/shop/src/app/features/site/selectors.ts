@@ -40,7 +40,7 @@ export function getFeaturedBooks(books: Book[]) {
 export function getPublications(books: Book[], design?: any) {
   return books.map((book) => ({
     title: book.title.toUpperCase(),
-    image: book.photos?.[0]?.url || placeholderImage(design),
+    image: book.photos?.[0]?.url || placeholderImage(design, book),
   }));
 }
 
