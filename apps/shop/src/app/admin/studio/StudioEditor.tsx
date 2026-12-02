@@ -91,7 +91,6 @@ import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCru
 import { StudioSchedule } from "./StudioSchedule";
 import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
 import { shopLanguageOf } from "../../features/site/shopLanguage";
-import { withShopLanguage } from "./shopLanguageSwitch";
 import { auditDocument, summarise, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
@@ -832,7 +831,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setStyle('copy.' + key, value);
     if (value === undefined && typeof prev === "string") say("ok", "Label reset to default.", { label: "Undo", run: () => setStyle('copy.' + key, prev) });
   };
-  const setShopLanguage = (language: "en" | "fr") => {
+  // The French words (about a seventh of Studio's code) load only when the owner switches language, so Studio opens faster.
+  const setShopLanguage = async (language: "en" | "fr") => {
+    if (shopLanguageOf(designRef.current) === language) return;
+    let withShopLanguage: typeof import("./shopLanguageSwitch").withShopLanguage;
+    try { ({ withShopLanguage } = await import("./shopLanguageSwitch")); }
+    catch (error) { say("err", friendlyError(error, "switch the language")); return; }
     if (shopLanguageOf(designRef.current) === language) return;
     change((d) => withShopLanguage(d, language), { label: language === "fr" ? "Switch the shop to French" : "Switch the shop to English" });
     say("ok", language === "fr" ? "French words added to the draft. Publish to make them live." : "French words taken out of the draft. Words you rewrote are kept.", undoAction());
@@ -2605,7 +2609,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 {!q && !textCategory && (
                   <div className="p-3 border-b" data-studio-panel="copy:Shop language">
                     <label htmlFor="studio-shop-language" className="block text-xs font-semibold">Shop language</label>
-                    <select id="studio-shop-language" value={shopLanguageOf(design)} onChange={(e) => setShopLanguage(e.target.value === "fr" ? "fr" : "en")}
+                    <select id="studio-shop-language" value={shopLanguageOf(design)} onChange={(e) => void setShopLanguage(e.target.value === "fr" ? "fr" : "en")}
                       className="mt-1 w-full h-9 border border-neutral-300 rounded-lg px-2 text-xs">
                       <option value="en">English</option>
                       <option value="fr">Français (Québec)</option>

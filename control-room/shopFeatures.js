@@ -7,11 +7,17 @@
 // The daily watch (driftWatch.js) also keeps a paused newsletter on the shop's registry row (`newsletterPaused`), so
 // Today lists it without reading every shop.
 //
+// The blog (plan "Studio to Shopify/Squarespace level", phase 3, 2 December 2026): how many posts are published,
+// drafts or dated ahead, the newest published one, how many take comments, and comments waiting or published. So when a
+// press writes "my post isn't showing" (a draft, or dated ahead) or "comments don't appear" (waiting for approval), the
+// record already says why.
+//
 // Clients passed in:
 //   registry  getShop(shopId)
 //   shopData  get(shopId, path); find(shopId, collection, { where, limit }) -> [{ id, data }]
 import { ControlError, adminOf } from "./controlRoom.js";
 import { PLANS } from "../setup/steps.js";
+import { dayKey } from "./incomeHistory.js";
 
 const DAY = 86_400_000;
 /** Orders looked at for parts and added items: the last 90 days. */
@@ -19,6 +25,8 @@ export const ORDER_DAYS = 90;
 const MAX_ISSUES = 200;
 const MAX_ORDERS = 2000;
 const SHOWN_ISSUES = 5;
+const MAX_POSTS = 500;
+const MAX_COMMENTS = 1000;
 
 /** The newsletters, newest first: how many went, the last few with their counts, and any stopped part-way. */
 export function newslettersSummary(issues) {
@@ -36,6 +44,30 @@ export function newslettersSummary(issues) {
     lastSentAt: sent[0]?.finishedAt ?? null,
     paused: sorted.filter((i) => i.status === "paused").map(pick),
     latest: sorted.slice(0, SHOWN_ISSUES).map(pick),
+  };
+}
+
+/**
+ * The blog: posts are custom pages with `kind: "post"`; a published post dated after today (Toronto) waits for its day.
+ * Comments are `comments` records, `pending` until the owner approves them in Reviews › Blog comments.
+ */
+export function blogSummary(posts, comments, now) {
+  if (!posts.length && !comments.length) return null;
+  const today = dayKey(now);
+  const day = (p) => String(p.publishedOn || p.createdAt || "").slice(0, 10);
+  const published = posts.filter((p) => p.status === "published");
+  const live = published.filter((p) => day(p) <= today).sort((a, b) => day(b).localeCompare(day(a)));
+  const latest = live[0];
+  return {
+    posts: posts.length,
+    live: live.length,
+    scheduled: published.length - live.length,
+    drafts: posts.length - published.length,
+    takingComments: posts.filter((p) => p.commentsOn === true).length,
+    latest: latest ? { title: String(latest.title ?? "").slice(0, 150), day: day(latest) || null } : null,
+    waiting: comments.filter((c) => c.status === "pending").length,
+    approved: comments.filter((c) => c.status === "approved").length,
+    lastCommentAt: comments.map((c) => String(c.createdAt ?? "")).sort().pop() || null,
   };
 }
 
@@ -82,12 +114,15 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const issues = (await shopData.find(shopId, "newsletterIssues", { limit: MAX_ISSUES })).map((d) => ({ id: d.id, ...d.data }));
         const since = new Date(nowMs - ORDER_DAYS * DAY).toISOString();
         const orders = (await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], limit: MAX_ORDERS })).map((d) => d.data);
+        const posts = (await shopData.find(shopId, "pages", { where: [["kind", "==", "post"]], limit: MAX_POSTS })).map((d) => d.data);
+        const comments = (await shopData.find(shopId, "comments", { limit: MAX_COMMENTS })).map((d) => d.data);
         return {
           shopId,
           features: {
             newsletters: newslettersSummary(issues),
             alerts: alertsSummary(await shopData.get(shopId, "settings/notifications"), await shopData.get(shopId, "systemStatus/lowStockAlerts")),
             orders: ordersSummary(orders),
+            blog: blogSummary(posts, comments, new Date(nowMs)),
           },
         };
       } catch (failure) {
@@ -98,7 +133,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
   };
 }
 
-//   POST /api/control/shop-features  { shopId }: newsletters, the morning emails and changed orders (read only)
+//   POST /api/control/shop-features  { shopId }: newsletters, the morning emails, changed orders and the blog (read only)
 export function shopFeaturesRoutes(desk) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return { "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)) };
