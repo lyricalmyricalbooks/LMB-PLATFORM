@@ -59,7 +59,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         navLinkActiveColor: "#8c1d32", headingFont: "Newsreader", bodyFont: "Manrope", headingWeight: 500 } },
   ],
   "juniper-slow-season": [
-    { id: "terracotta", name: "Terracotta", swatches: ["#f9f7f0", "#151613", "#bd5238"], feels: ["classic"] },
+    { id: "terracotta", name: "Terracotta", swatches: ["#f9f7f0", "#151613", "#b84e35"], feels: ["classic"] },
     { id: "sage", name: "Sage", swatches: ["#f7f6ef", "#1a1d17", "#4f6b4a"], feels: ["calm"],
       global: { ...palette({ bg: "#f7f6ef", text: "#1a1d17", accent: "#4f6b4a", second: "#e9ecdf", surface: "#e3e6d6", muted: "#545a4e",
         border: "#d3d6c8", button: "#1a1d17", buttonText: "#f7f6ef", hover: "#4f6b4a", hoverText: "#ffffff", footer: "#1a1d17",

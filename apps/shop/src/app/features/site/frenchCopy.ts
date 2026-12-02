@@ -79,7 +79,7 @@ export const FRENCH_COPY: Record<string, string> = {
   cartContinue: "Continuer à magasiner",
   cartEmptyPicksHeading: "Vous aimerez peut-être",
   cartEmptyPicksAdd: "+ Ajouter au panier",
-  cartEmptyPicksAddAria: "Ajouter {title} à votre panier",
+  cartEmptyPicksAddAria: "Ajouter au panier : {title}",
   cartTabReminder: "({count}) Vos livres vous attendent",
   cartAddedTitle: "Ajouté à votre panier",
   cartAddedQty: "Qté {count}",

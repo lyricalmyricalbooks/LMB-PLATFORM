@@ -1532,3 +1532,20 @@ over the shipping rules, and drops the line when there is none).
   plus `:not(#fm-x)` outrank the footer designs; `NewsletterBox footerLook` drops the inline button colours),
   `footerGiantSize` (30–100% of the big footer name), `phoneHeaderBagOnly`, `phoneLogoFirstWord` (needs
   `LOGO_DESIGN_FIELDS` in `selectors.ts`).
+
+## Slow Season, Catalogue and Aurel through the starter playbook (2 December 2026)
+
+- The three Figma Make starters (`juniper-slow-season`, `juniper-catalogue`, `aurel-editorial`) are now in
+  `FULLY_CHECKED_STARTERS`. Their sample shops gained a sold-out product and products with options, so the sold-out and
+  option screens are walked.
+- **Quiet utility pages:** `utilityPagesDesign: "quiet"` (Studio › Style › Design scales › Corners & page style) is a
+  second calm look next to "soft": square hairline cards and fields, the shop's own button colours, plain sentence
+  labels. `softPagesStyle.ts` builds both from one kit (`pickKit`); `checkoutSlipStyle.ts` treats quiet as calm fields
+  but keeps them square. All three starters use it.
+- **Screens that don't apply:** a screen in `starterScreens.ts` may carry `unless: { key: value }`; `screensFor` drops it
+  when the starter's global has that value (the shop-menu screen is skipped for `headerLayout: "minimal"`, which has only
+  a Menu button).
+- **Fonts in sheet pictures:** `STARTER_FONTS=1` lets `scripts/starter-check.mjs` load Google Fonts, so side-by-side
+  sheets show the real type. CI leaves it off (no outside requests).
+- Feature pair panels (`FeatureDuoSection`) pick white or near-black words from the panel colour (`wantsLightText` in
+  `colorSchemes.ts`); colour dots on cards are `role="img"` so their label is read out.

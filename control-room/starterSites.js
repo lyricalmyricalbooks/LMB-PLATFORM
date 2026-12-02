@@ -31,9 +31,9 @@ import { PLANS } from "../setup/steps.js";
 
 /** The shop's starters, in the shop's own order (lookGallery.ts STARTER_SITES), with the names it shows. */
 export const STARTERS = Object.freeze([
-  { id: "juniper-slow-season", name: "Slow Season", version: 17, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }, { id: "ochre", name: "Ochre" }] },
-  { id: "juniper-catalogue", name: "Catalogue", version: 14, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }, { id: "crimson", name: "Crimson" }] },
-  { id: "aurel-editorial", name: "Aurel", version: 16, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
+  { id: "juniper-slow-season", name: "Slow Season", version: 18, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }, { id: "ochre", name: "Ochre" }] },
+  { id: "juniper-catalogue", name: "Catalogue", version: 15, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }, { id: "crimson", name: "Crimson" }] },
+  { id: "aurel-editorial", name: "Aurel", version: 17, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
   { id: "starter-gallery", name: "Gallery", version: 21, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }, { id: "slate", name: "Slate" }] },
   { id: "starter-warehouse", name: "Warehouse", version: 21, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
   { id: "starter-larder", name: "Larder", version: 28, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },

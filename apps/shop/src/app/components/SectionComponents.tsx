@@ -39,6 +39,7 @@ import { pickBook, sectionBookQuery, selectBooks } from "../features/site/mercha
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey } from "../features/site/mediaRef";
+import { wantsLightText } from "../features/site/colorSchemes";
 import { placeholderImage } from "../features/site/constants";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
 import { framingStyle } from "../features/site/photoFraming";
@@ -1162,12 +1163,20 @@ export function BigIntroSection({ settings, enableAnimations }: any) {
   );
 }
 
+/** A coloured panel of the feature pair: its words turn near-black or white, whichever reads better on the panel's colour. */
+function duoPanelStyle(bg: unknown): CSSProperties | undefined {
+  if (typeof bg !== "string" || !/^#[0-9a-f]{6}$/i.test(bg.trim())) return bg ? { backgroundColor: String(bg) } : undefined;
+  // The words follow the panel colour Studio sets: near-black on a light panel, white on a dark one.
+  const ink = "var(--duo-ink, #141414)", paper = "var(--duo-paper, #ffffff)";
+  return { backgroundColor: bg, color: wantsLightText(bg.trim()) ? paper : ink };
+}
+
 export function FeatureDuoSection({ settings, enableAnimations }: any) {
   const af = accentFontVars(settings);
   return (
     <section className="fm-duo" style={{ ...bgStyle(settings), ...af.style }}>
       {af.link}
-      <article className="fm-duo-a" style={settings.leftBgColor ? { backgroundColor: settings.leftBgColor } : undefined}>
+      <article className="fm-duo-a" style={duoPanelStyle(settings.leftBgColor)}>
         {settings.number && <div className="fm-duo-num" data-theme-field="number">{settings.number}</div>}
         <AnimationContainer enabled={enableAnimations}>
           <div className="fm-duo-photo">
@@ -1179,7 +1188,7 @@ export function FeatureDuoSection({ settings, enableAnimations }: any) {
           {settings.buttonText && <a href={siteHref(settings.buttonUrl)} className="fm-duo-btn custom-btn"><span data-theme-field="buttonText">{settings.buttonText}</span></a>}
         </div>
       </article>
-      <article className="fm-duo-b" style={settings.rightBgColor ? { backgroundColor: settings.rightBgColor } : undefined}>
+      <article className="fm-duo-b" style={duoPanelStyle(settings.rightBgColor)}>
         <p className="fm-kicker" data-theme-field="kicker">{settings.kicker}</p>
         <blockquote className="fm-duo-quote" style={hStyle(settings)} data-theme-field="quote">{settings.quote ?? fb("FeatureDuoSection.quote")}</blockquote>
         {settings.sideImageUrl && <div className="fm-duo-small"><StyledImage src={settings.sideImageUrl} settings={settings} fieldKey="sideImageUrl" loading="lazy" decoding="async" sizes="30vw" alt="" /></div>}

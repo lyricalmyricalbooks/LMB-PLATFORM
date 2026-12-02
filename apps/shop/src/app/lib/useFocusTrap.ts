@@ -20,7 +20,15 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
       if (e.shiftKey && (document.activeElement === first || document.activeElement === node)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
+    // When the focused button disappears (the last line removed from the bag), focus falls back to the page body and
+    // the panel's own keys stop reaching it: Escape still closes, and Tab steps back into the panel.
+    const onLost = (e: KeyboardEvent) => {
+      if (document.activeElement !== document.body || !node.isConnected) return;
+      if (e.key === "Escape") { closeRef.current(); return; }
+      if (e.key === "Tab") { e.preventDefault(); (node.querySelector<HTMLElement>(FOCUSABLE) || node).focus(); }
+    };
     node.addEventListener("keydown", onKey);
-    return () => { node.removeEventListener("keydown", onKey); opener?.focus?.(); };
+    document.addEventListener("keydown", onLost);
+    return () => { node.removeEventListener("keydown", onKey); document.removeEventListener("keydown", onLost); opener?.focus?.(); };
   }, [active, ref]);
 }
