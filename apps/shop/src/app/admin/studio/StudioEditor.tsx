@@ -317,7 +317,7 @@ function MenuRow({ item, pages, footer = false, depth, onChange, onRemove, onRem
 function NavOrderPanel({ design, pages, onChange, onSecondaryChange }: { design: any; pages: any[]; onChange: (order: string[]) => void; onSecondaryChange: (keys: string[]) => void }) {
   const raw: any[] = Array.isArray(design.categories) ? design.categories : [...CATEGORIES];
   const cats = raw.map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
-  const items = buildNavItems(cats, pages, design.navOrder);
+  const items = buildNavItems(cats, pages, design.navOrder, false);
   return (
     <div className="p-4 space-y-3 border-b border-neutral-200" data-studio-panel="menus:header-order">
       <div>
@@ -2199,7 +2199,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     goToResult({ target: { type: "section", templateId: place.templateId, sectionId: place.sectionId } } as SearchEntry);
   };
 
-  const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any), [design]);
+  const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any, 6, pages), [design, pages]);
   const makeItNext = useMemo(() => nextFour({
     design, sells: shopSells, hasOwnProducts: books.some((b: any) => b && !b.sample) || settings?.bookingsLive === true,
     phoneChecked: phoneSeen, published: Boolean(settings?.design || publishedNow),
