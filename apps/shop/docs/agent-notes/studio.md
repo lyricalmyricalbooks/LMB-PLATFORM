@@ -1582,3 +1582,13 @@ over the shipping rules, and drops the line when there is none).
   template is now rounded photos and round sentence-case buttons. A Ready to order product row sits between the
   portfolio and the quote (Figma had none) so Services and Both shops get their price list there; the quote carries a
   "Meet the makers" link because every picture-and-words block needs a real button (`starterPages.test.ts`).
+
+## Edit on the page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 1)
+
+Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved 2 December 2026; every step must keep the starter websites working).
+- **Section toolbar** (`canvasBridge.ts`): one white pill bar in the Colophon look (ink `#1f1e1b`, icon buttons with the same `aria-label`s as before, so checks that click "Move up", "+ Section above" etc. still work). Order: Edit, Layout, Colours, grip, move, duplicate, hide, delete, Block, Above, Below, Spacing.
+- **Layout** shows only when the section has more than one design (`designsToTry`); a row sends `SECTION_DESIGN`, which `StudioEditor` checks against the same list and applies with `withDesign` (words and photos come along; the type may change, e.g. Hero → Split opening). **Colours** lists "Same as the page" plus the shop's colour sets (`DEFAULT_COLOR_SCHEMES` when it has none) and sends `SECTION_SCHEME` (sets or clears `settings.colorSchemeId`). Both are named edits with Undo.
+- The pop-over is built once per choice list (`popSig`) and only moved on redraw; rebuilding it on every scroll detached its rows.
+- **+ Add section** (`previewBridge.ts`): within 18px (or a quarter of a short section) of the top or bottom of the outermost section, a line and an ink pill appear; the click sends `INSERT_AT`. It hides on the page's own scroll and then re-checks under the still pointer (scrolls inside a slider don't hide it). It sits above the selection outline (z 99998 vs 99990) and below the toolbar (100000), so where the chosen section's toolbar covers the edge, its own Above is the way in.
+- Pressing on words inside a draggable section turns dragging off until the pointer is up, so dragging across words selects them; the grip button drags the section or block.
+- The mode switch is two labelled halves, Editing and Trying links (old "Edit mode / Browse mode"; search still finds "browse mode").

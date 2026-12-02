@@ -175,7 +175,35 @@ export function designsToTry(section: AnySection, registry: Meta[]): SectionDesi
  * starts from its defaults and takes over the owner's content by role. Values still equal to the old type's defaults
  * are placeholders, so the new design shows its own. Blocks stay when both types use the same kind of block.
  */
-export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items"): AnySection {
+/** What a card's field does, so cards keep their words, photo and link when a design changes the kind of card. */
+const CARD_ROLES: string[][] = [
+  ["title", "heading", "question", "planName", "label"],
+  ["body", "description", "answer", "excerpt", "subtitle", "caption", "quote"],
+  ["imageUrl", "logoUrl"],
+  ["imageAlt", "alt"],
+  ["linkText", "text", "ctaText", "buttonText"],
+  ["linkUrl", "url", "ctaUrl", "ctaLink", "buttonUrl"],
+];
+
+/** Cards moved into another kind of card, field by role; null when the new kind can't hold their words. */
+function carryCards(oldCards: any[], fromKeys: string[], toKeys: string[], toDefaults: any[]): any[] | null {
+  const pairs = CARD_ROLES.map(names => [names.find(n => fromKeys.includes(n)), names.find(n => toKeys.includes(n))] as const)
+    .filter((pair): pair is readonly [string, string] => !!pair[0] && !!pair[1]);
+  if (!pairs.some(([, to]) => CARD_ROLES[0].includes(to) || CARD_ROLES[1].includes(to))) return null;
+  const roleKeys = new Set(CARD_ROLES.flat());
+  const cards = oldCards.map((card, i) => {
+    const base = toDefaults.length ? toDefaults[i % toDefaults.length] || {} : {};
+    // Keep the new kind's own extras (an icon, a number, a switch), never its sample words.
+    const next: Record<string, any> = Object.fromEntries(Object.entries(base)
+      .filter(([k, v]) => !roleKeys.has(k) && k !== "id" && (k === "icon" || typeof v !== "string")));
+    if (card?.id) next.id = card.id;
+    for (const [from, to] of pairs) if (filled(card?.[from])) next[to] = card[from];
+    return next;
+  });
+  return cards.some(c => pairs.some(([, to]) => filled(c[to]))) ? cards : null;
+}
+
+export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items", blockFields: (type: string) => string[] = () => []): AnySection {
   const { type, settings } = designParts(designId);
   const { sample: _sample, ...rest } = section as AnySection & { sample?: boolean };
   if (type === section.type) {
@@ -199,6 +227,11 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
   for (const key of SAME_NAME) { const v = own(key); if (v !== undefined && key in toDefaults) next[key] = v; }
   const oldBlocks = section.settings?.[blocksKey(section.type)];
   if (from?.blockType && from.blockType === to?.blockType && Array.isArray(oldBlocks)) next[blocksKey(type)] = oldBlocks;
+  else if (to?.blockType && Array.isArray(oldBlocks) && oldBlocks.length) {
+    const defaults = toDefaults[blocksKey(type)];
+    const carried = carryCards(oldBlocks, blockFields(section.type), blockFields(type), Array.isArray(defaults) ? defaults : []);
+    if (carried) next[blocksKey(type)] = carried;
+  }
   const { label: _label, ...base } = rest;
   return { ...base, type, settings: next };
 }

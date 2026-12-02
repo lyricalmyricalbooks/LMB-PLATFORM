@@ -988,6 +988,52 @@ await check("+ Section above on the canvas opens Add section at that spot", desk
   await page.locator("[data-studio-library]").getByText(/position 1 of 2/).waitFor({ timeout: 5000 });
 });
 
+await check("Layout and Colours on the canvas change the chosen section, with undo", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
+  const frame = page.frameLocator("iframe").first();
+  await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
+  await frame.getByRole("button", { name: "Layout" }).click({ timeout: 10000 });
+  await frame.getByRole("menuitemradio", { name: "Split opening" }).click();
+  await expectText(page, "Your words and photos came along", 10000);
+  await frame.getByRole("button", { name: "Colours" }).click();
+  await frame.getByRole("menuitemradio", { name: "Paper (light)" }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const sections = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections;
+  const split = sections.find(s => s.type === "SplitOpeningSection");
+  if (!split) throw new Error(`layout not changed: ${sections.map(s => s.type).join(", ")}`);
+  if (!split.settings?.colorSchemeId) throw new Error(`colours not set: ${JSON.stringify(split.settings)}`);
+});
+
+await check("+ Add section between two sections opens Add section at that spot", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (const type of ["HeroSection", "NewsletterSection"]) {
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await page.locator(`[data-library-type=${type}] .studio-library-card`).first().click();
+  }
+  const frame = page.frameLocator("iframe").first();
+  const first = frame.locator("[data-fm-section]").first();
+  await first.waitFor({ timeout: 10000 });
+  // Studio glides to the section just added; wait until the page is still, because the page's own scroll hides the line.
+  await first.evaluate(() => new Promise(done => {
+    let last = -1, still = 0;
+    const tick = () => { still = scrollY === last ? still + 1 : 0; last = scrollY; still > 10 ? done() : requestAnimationFrame(tick); };
+    tick();
+  }));
+  await first.evaluate(n => new Promise(done => {
+    window.scrollBy({ top: n.getBoundingClientRect().bottom - innerHeight / 2, behavior: "instant" });
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }));
+  const box = await first.boundingBox();
+  // Near the right edge: the chosen section's toolbar sits over the left of this edge and has its own Above.
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height - 5, { steps: 4 });
+  await frame.locator("[data-studio-gap-add]").click({ timeout: 5000 });
+  await page.locator("[data-studio-library]").getByText(/position 2 of 3/).waitFor({ timeout: 5000 });
+});
+
 await check("a Promo strip goes under the header on every page with Add it there instead", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();
@@ -1075,7 +1121,7 @@ await check("the buy box follows Buy box blocks, and Add to bag still adds to th
   const saved = design.productPage?.productInfoBlocks || [];
   if (!saved.some(b => b.type === "collapsible") || !saved.find(b => b.type === "tag")?.hidden) throw new Error(`blocks not saved: ${JSON.stringify(saved)}`);
   // Commerce safety: the moved buy box still buys.
-  await page.getByRole("button", { name: "Switch to Browse mode" }).click();
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
   await frame.evaluate(() => localStorage.removeItem("fm_cart"));
   await frame.locator(".fm-pdp-card [data-section=buttons]").click();
   await frame.waitForFunction(() => (JSON.parse(localStorage.getItem("fm_cart") || "[]")).length === 1, undefined, { timeout: 10000 });
@@ -1887,12 +1933,12 @@ await check("adding a section to a custom page makes its text a movable Page con
 
 await check("mode button names what it does, and the inspector keeps its tab and can move a section", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const toBrowse = page.getByRole("button", { name: "Switch to Browse mode" });
+  const toBrowse = page.getByRole("button", { name: "Switch to Trying links" });
   await toBrowse.click();
-  const toEdit = page.getByRole("button", { name: "Switch to Edit mode" });
+  const toEdit = page.getByRole("button", { name: "Switch to Editing" });
   if ((await toEdit.getAttribute("aria-pressed")) !== "true") throw new Error("the mode button is not marked pressed in Browse mode");
   await toEdit.click();
-  await page.getByRole("button", { name: "Switch to Browse mode" }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Switch to Trying links" }).waitFor({ timeout: 5000 });
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Add section" }).first().click();
     await page.getByRole("button", { name: /^Newsletter/ }).first().click();
@@ -2139,7 +2185,7 @@ await check("Shoppable photo: dots open a product card with Add to bag", desktop
   await dot.waitFor({ timeout: 15000 });
   if (await frame.locator("[data-shop-dot]").count() !== 2) throw new Error("a new Shoppable photo should start with two dots");
   // Browse mode: clicks in the preview act like a shopper's instead of opening settings.
-  await page.getByRole("button", { name: "Switch to Browse mode" }).click();
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
   await dot.click();
   await frame.locator(".fm-shop-dot-card").first().waitFor({ timeout: 5000 });
   if ((await dot.getAttribute("aria-expanded")) !== "true") throw new Error("the dot does not say its card is open");
@@ -2158,7 +2204,7 @@ await check("Lookbook: looks in a row become a slider", desktop, async page => {
   await frame.locator('[data-lookbook-layout="row"] figure').first().waitFor({ timeout: 15000 });
   if (await frame.locator('[data-lookbook-layout="row"] figure').count() !== 3) throw new Error("a new Lookbook should start with three looks");
   // Browse mode: clicks in the preview act like a shopper's instead of opening settings.
-  await page.getByRole("button", { name: "Switch to Browse mode" }).click();
+  await page.getByRole("button", { name: "Switch to Trying links" }).click();
   await frame.locator("[data-shop-dot]").first().click();
   await frame.locator(".fm-shop-dot-card").first().waitFor({ timeout: 5000 });
 }, "#designer?tab=sections");
@@ -2269,7 +2315,7 @@ await check("the Book a time page opens in the designer with sample services, cl
   // Clicking a part opens its settings; in Browse mode, choosing a service shows its sample times. Nothing reaches a server.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   await expectText(page, "Service card");
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-book-about-actions button").click();
@@ -2286,7 +2332,7 @@ await check("the Events page opens in the designer with sample events, its heade
   await frame.locator("[data-store-region=eventsCard]").first().click();
   await expectText(page, "Event card");
   // In Browse mode: open the free sample event, take one seat, and the sample tickets show. Nothing reaches a server.
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=eventsCard]").nth(1).click();
   await frame.locator("[data-store-region=eventsTickets] .fm-evt-step").nth(1).click({ timeout: 10000 });
   // The free sample talk lets members book first, so its form says until when (Memberships M2c).
@@ -2310,7 +2356,7 @@ await check("the Classes page opens in the designer with a sample week, its head
   await expectText(page, "Class: time, places and Sign up");
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/classes-timetable.png` });
   // In Browse mode: the next week loads, and Sign up hands over to the Book a time page. Nothing reaches a server.
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=classesWeek] a.fm-cls-arrow").last().click();
   await frame.locator("[data-store-region=classesWeek] a.fm-cls-arrow").first().waitFor({ timeout: 10000 });
   await frame.locator("[data-store-region=classesSession] a.fm-track-btn").first().click();
@@ -2325,7 +2371,7 @@ await check("the Support page opens in the designer with sample amounts, its hea
   await frame.locator("header[data-section=navigation] [data-header-support]").first().waitFor({ state: "attached", timeout: 5000 });
   await frame.locator("footer a[href$='/support'], footer a[href*='/support?']").first().waitFor({ state: "attached", timeout: 5000 });
   // In Browse mode: a gift goes through to the thank-you. Nothing reaches a server and no card page opens.
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=supportForm] input[autocomplete=name]").fill("Ada Reader");
   await frame.locator("[data-store-region=supportForm] input[type=email]").fill("ada@example.com");
   await page.waitForTimeout(3200);
@@ -2361,7 +2407,7 @@ await check("the Book a time form offers Text me reminders, which needs a phone 
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-book-about-actions button").click();
@@ -2384,7 +2430,7 @@ await check("ticking an add-on on the Book a time page lengthens the visit and s
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   // The sample one-to-one session has two add-ons.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
@@ -2404,7 +2450,7 @@ await check("each person's own price and length show on the Book a time page and
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   // The sample one-to-one session: Ana has her own (75 minutes, more money), anyone free keeps the hour.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
@@ -2423,7 +2469,7 @@ await check("a booked client can sign the form before the first visit, ask to he
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: /Switch to Browse mode/ }).click();
+  await page.getByRole("button", { name: /Switch to Trying links/ }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-book-about-actions button").click();

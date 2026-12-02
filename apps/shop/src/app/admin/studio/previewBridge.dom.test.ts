@@ -97,3 +97,28 @@ describe("preview bridge block drag between sections", () => {
     expect(sent.find(m => m.type === "BLOCK_MOVE_TO")).toMatchObject({ fromSectionId: "s1", blockId: "k1", toSectionId: "s2", beforeId: "k2" });
   });
 });
+
+describe("preview bridge add-a-section line", () => {
+  it("shows + Add section at a section's edge and asks Studio to add one there", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    hero.getBoundingClientRect = () => ({ top: 100, bottom: 400, left: 0, right: 800, width: 800, height: 300, x: 0, y: 100, toJSON() {} }) as DOMRect;
+    const btn = document.querySelector("[data-studio-gap-add]") as HTMLButtonElement;
+    expect(btn.getAttribute("aria-label")).toBe("Add a section here");
+    hero.querySelector("h1")!.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 250 }));
+    expect(btn.style.display).toBe("none");
+    hero.querySelector("h1")!.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 395 }));
+    expect(btn.style.display).toBe("inline-flex");
+    btn.click();
+    expect(sent).toContainEqual({ type: "INSERT_AT", sectionId: "hero", position: "after" });
+    expect(btn.style.display).toBe("none");
+  });
+
+  it("never shows it while trying links", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const btn = document.querySelector("[data-studio-gap-add]") as HTMLButtonElement;
+    fromStudio({ type: "STUDIO_MODE", mode: "browse" });
+    hero.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 102 }));
+    expect(btn.style.display).toBe("none");
+    fromStudio({ type: "STUDIO_MODE", mode: "edit" });
+  });
+});
