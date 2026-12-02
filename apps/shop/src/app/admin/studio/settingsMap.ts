@@ -128,7 +128,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Category chips", keys: ["showCategoryChips", "categoryChipShowCounts", "categoryChipsShowPages"] },
     { title: "Book order", keys: ["soldOutLast", "catalogStateInUrl"] },
     { title: "Show more button", keys: ["catalogPageSize", "catalogAutoLoad"] },
-    { title: "Search, sort & in-stock bar", keys: ["showCatalogControls", "catalogFilterLayout", "searchResultLimit", "searchNewInCount", "searchArtistLimit", "searchCategoryLimit", "searchTryLimit", "showSearchSeeAll", "showRecentSearches", "searchSuggestions"] },
+    { title: "Search, sort & in-stock bar", keys: ["showCatalogControls", "catalogFilterLayout", "shopControlsStyle", "searchResultLimit", "searchNewInCount", "searchArtistLimit", "searchCategoryLimit", "searchTryLimit", "showSearchSeeAll", "showRecentSearches", "searchSuggestions"] },
   ],
   tokens: [
     { title: "Type scale", keys: ["typeScale", "typeScaleBase", "typeScaleFluid"] },

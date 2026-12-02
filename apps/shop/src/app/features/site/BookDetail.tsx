@@ -233,6 +233,8 @@ export default function BookDetail() {
   const productBorderRadius    = storefrontDesign.productBorderRadius    ?? settings?.design?.productBorderRadius ?? 32;
   const productImageGlowColor  = storefrontDesign.productImageGlowColor  || primaryColor;
   const productImageShadow     = storefrontDesign.productImageShadow     || "none";
+  // Related photos keep their big shadow unless Image shadow is chosen on purpose (Gallery picks "None", 2 December 2026).
+  const relatedPhotoShadow = ({ none: "shadow-none", sm: "shadow-sm", md: "shadow-md", lg: "shadow-lg", xl: "shadow-xl" } as Record<string, string>)[storefrontDesign.productImageShadow] || "shadow-xl";
   // "Image zoom" off turns the hover zoom off entirely, whatever the zoom amount is set to.
   // Style › Book page · photos & layout › Photos › Zoom follows the mouse (off by default): it replaces the
   // gentle hover zoom, so the two never stack.
@@ -395,6 +397,8 @@ export default function BookDetail() {
       --badge-text-secondary: ${badgeTextSecondary};
       --badge-bg-secondary: ${badgeBgSecondary};
       --low-inventory-color: ${lowInventoryColor};
+      --btn-bg: ${buttonBg};
+      --btn-text: ${buttonText};
       --body-font: '${String(bodyFontName).replace(/['"\\;{}<>]/g, "")}', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --heading-font: ${headingFontName ? `'${String(headingFontName).replace(/['"\\;{}<>]/g, "")}', Impact, sans-serif` : "inherit"};
     }
@@ -1909,7 +1913,7 @@ export default function BookDetail() {
                       className="fm-card group min-w-0"
                     >
                       <Link to={productHref(relSlug)}>
-                        <div {...regionProps("relatedPhoto")} className="relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all shadow-xl" style={{ aspectRatio: productImageAspect }}>
+                        <div {...regionProps("relatedPhoto")} className={`relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect }}>
                           <img
                             loading="lazy"
                             src={(rel as any).photos?.[0]?.url || placeholderImage(settings?.design, rel)}

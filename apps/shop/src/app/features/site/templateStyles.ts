@@ -688,6 +688,8 @@ ${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:.75rem;}
 ${S} .fm-eyebrow{letter-spacing:.16em;}
+${S}.fm-bag .fm-bag-cta,${S}.fm-bag .fm-bag-upsell-btn{letter-spacing:0;}
+${S} .fm-footer-brand [data-studio-copy="footerAbout"]{font-family:var(--body-font);font-weight:inherit;}
 `,
 });
 

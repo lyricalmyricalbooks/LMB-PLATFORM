@@ -804,7 +804,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
 
           {/* Category filter chips */}
           {storefrontDesign?.showCategoryChips && (chipCategories.length > 0 || chipPages.length > 0) && (
-            <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="flex gap-2.5 flex-wrap mb-10">
+            <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="fm-cat-chips flex gap-2.5 flex-wrap mb-10">
               {(chipCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...chipCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
                 const isActive = chip.value === "ALL"
                   ? activeCategory === "ALL"
@@ -815,7 +815,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                     key={chip.name}
                     onClick={() => pickCategory(chip.value)}
                     aria-pressed={isActive}
-                    className={`rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
+                    className={`fm-cat-chip rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
                       isActive ? "fm-active border-transparent" : "border-white/10 fm-muted hover:border-white/40"
                     }`}
                   >
@@ -828,7 +828,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 <Link
                   key={i.key}
                   to={`/page/${i.page.slug}`}
-                  className="rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
+                  className="fm-cat-chip rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
                 >
                   {i.label}
                 </Link>

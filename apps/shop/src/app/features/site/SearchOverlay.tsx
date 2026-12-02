@@ -416,7 +416,8 @@ export function SearchOverlay({
               <button {...regionProps("searchClose")}
                 type="button"
                 onClick={onClose}
-                aria-label={c("searchCloseAria")}
+                // The shown word ("Esc") is part of the name read aloud, so voice control finds the button by what it says.
+                aria-label={[c("searchCloseLabel"), c("searchCloseAria")].filter(Boolean).join(", ")}
                 className="flex-none border-2 border-white px-2.5 py-1.5 font-mono text-[11px] tracking-[0.14em] text-white hover:bg-white/10 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:text-base"
               >
                 <span className="fm-search-close-word max-md:hidden">{c("searchCloseLabel")} </span><span aria-hidden="true">✕</span>

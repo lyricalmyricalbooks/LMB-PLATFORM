@@ -386,11 +386,16 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   return (
     <>
       {!flags?.hideHeaderSearch && (flags?.headerActionsAsWords === true ? (
-        // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word itself, computers only
-        // (phones keep the bag word and reach search through the menu).
-        <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
-          <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
-        </button>
+        // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word on computers; phones,
+        // short of room beside the bag word, keep the small search icon so search is one tap away there too.
+        <>
+          <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
+            <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
+          </button>
+          <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
+            <Search size={16} />
+          </button>
+        </>
       ) : (
         <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}`}>
           <Search size={14} />

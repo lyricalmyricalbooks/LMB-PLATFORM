@@ -120,10 +120,12 @@ export function cardDesignCss(d: any): string {
       // Numbered in each section of the page: the counter starts again at every section (home sections, the shop grid).
       // The title counts, not the card: looks that number their rows (`counter-increment:row` on the card) replaced the
       // card's increment, and every product read "00".
-      return `${S} :is(section,.fm-shop-grid){counter-reset:fm-card;}`
+      return `${S} :is(section,.fm-shop-grid,.fm-search-cols > *){counter-reset:fm-card;}`
         + `${S} .fm-card .fm-card-title{counter-increment:fm-card;}`
         + `${meta}{flex-direction:column;align-items:flex-start;gap:4px;}`
-        + `${S} .fm-card .fm-card-title::before{content:counter(fm-card, decimal-leading-zero);display:block;margin-bottom:6px;font-size:11px;letter-spacing:.14em;font-variant-numeric:tabular-nums;opacity:.6;}`;
+        + `${S} .fm-card .fm-card-title::before{content:counter(fm-card, decimal-leading-zero);display:block;margin-bottom:6px;font-size:11px;letter-spacing:.14em;font-variant-numeric:tabular-nums;opacity:.6;}`
+        // A showcase that prints its own number (01, 02…) keeps that one, so a card never reads its number twice.
+        + `${S} .fm-card .fm-showcase-number ~ .fm-card-title::before{content:none;}`;
     case "market":
       // Name and price share a line on computers; phones stack them so long names keep their room.
       return `${S} .fm-card .fm-card-price-wrap{color:var(--accent) !important;font-family:var(--body-font, inherit) !important;font-weight:600;opacity:1;}`
