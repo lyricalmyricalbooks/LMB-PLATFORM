@@ -1564,3 +1564,21 @@ over the shipping rules, and drops the line when there is none).
   "Changing a time" cards; the gift card chips ($50/$100/$150) became links, because a sample product can't price by
   amount (one $50 Gift card sample product instead); "Next opening: today, 3:30 pm" left out (no live data there).
 - Salon uses `utilityPagesDesign: "soft"` and `risoCardRadius: 16`, so Book a time and the team cards are rounded too.
+
+## Commission C, Walnut Portfolio (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 50:2 / 50:122)
+
+- New generic section designs (each off by default, so every other shop draws as before):
+  - ImageCollage `layout: "opening"`: eyebrow, centred headline (`lines()`), up to two buttons, then the photos in one
+    edge-to-edge row, every second one taller. Phones show only the first photo, above the words. CSS `.fm-cl-open*`.
+  - Multicolumn `cardStyle: "split"`: photo beside words per card; the first card's words sit on the accent with the
+    button-text colour, the rest on the surface. Item field `eyebrow` is the small label. CSS `.fm-mc-split*`.
+  - Gallery `design: "portfolio"`: title left, filter chips right (All + each item's `group`, `showFilters`, `allLabel`,
+    fallback `GallerySection.allLabel`), rounded photos with an italic `caption` and a small `meta` line. CSS `.fm-folio*`.
+  - ImageWithText `design: "quote"` (title as an italic quote, eyebrow as who said it) and `design: "cta"` (accent box,
+    no photo, the button in button-text colour). CSS `.fm-iwt-q*`, `.fm-iwt-cta*`.
+- Fonts: EB Garamond (with real italics: `FontChoice.italic` makes `googleFontHref` ask for `ital,wght`) and Schibsted Grotesk.
+- The starter: light walnut palette (Walnut is now the first style, Espresso the dark one), header `split`, pdp `open`,
+  cards `centred` (title 21px, no tracking), drawer `left`, footer default with accent headings. The `commission`
+  template is now rounded photos and round sentence-case buttons. A Ready to order product row sits between the
+  portfolio and the quote (Figma had none) so Services and Both shops get their price list there; the quote carries a
+  "Meet the makers" link because every picture-and-words block needs a real button (`starterPages.test.ts`).

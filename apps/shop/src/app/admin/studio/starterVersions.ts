@@ -188,7 +188,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
     ],
-    looks: { sage: "ll0yv1", blush: "og5g1z", night: "1oyqe4r", dusk: "1rsk5l0" },
+    looks: { sage: "6neu11", blush: "5kbt5b", night: "u73yer", dusk: "6dtka4" },
   },
   "starter-workshop": {
     releases: [
@@ -234,7 +234,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
     ],
-    looks: { walnut: "17e3upn", espresso: "svg51t", chalk: "1gugwqc", cedar: "16rw0k5" },
+    looks: { walnut: "gh2n9t", espresso: "10zs56y", chalk: "eqsckt", cedar: "1le3f0u" },
   },
 };
 
