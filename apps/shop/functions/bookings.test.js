@@ -417,6 +417,18 @@ describe("the owner", () => {
     expect((await t.pub({ action: "bookingInfo" })).body.on).toBe(true);
   });
 
+  test("with bookings on but no service on, the website shows no Book a time link", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("settings").doc("website").set({ design: {} });
+    for (const id of ["visit", "review"]) await t.db.collection("bookingServices").doc(id).delete();
+    await t.adm({ op: "saveSettings", settings: { live: true, step: 15 } });
+    expect((await t.db.collection("settings").doc("website").get()).data().bookingsLive).toBeFalsy();
+    await t.db.collection("bookingServices").doc("visit").set({ name: "Studio visit", minutes: 60, gapAfter: 0, payment: "free", priceMinor: 0 });
+    await t.adm({ op: "saveSettings", settings: { live: true, step: 15 } });
+    expect((await t.db.collection("settings").doc("website").get()).data().bookingsLive).toBe(true);
+  });
+
   test("a shop with no website settings yet gets none made by the switch", async () => {
     const t = setup();
     await t.seed();

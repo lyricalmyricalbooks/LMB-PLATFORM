@@ -1504,3 +1504,18 @@ over the shipping rules, and drops the line when there is none).
 - Make it yours: `stillSample(design, meta)` lists up to 6 sample sections (heading, else kind), "N more", and Your logo
   when there is none; Show me goes through `SetupGo { kind: "section" }` (`openSectionAnywhere`). E2E check "Make it yours
   lists what is still sample".
+
+## Starters on a plain real shop (2 December 2026, plan "Starters on a real shop", steps 5 and 6)
+
+- Playbook stage 7 "Try it on a real shop": `studio/starterRealShop.test.ts` applies every starter with a sample brand to an
+  empty design and fails on the brand's name outside `sample: true` sections, a sample-only word in `SAMPLE_SHOP_KEYS`, a
+  banner promise (`isPromise`), `DEFAULT_IMAGE`, or a Sample section Make it yours (`stillSample`) leaves out.
+- `studio/shopMenu.ts` `menuFromShop(design, books)`: a shop with no categories gets its own products' tags as menu
+  categories (`categoriesFromProducts`, examples and "Featured" left out), else `navShopLink: "link"`. Used by
+  `applyChosenLook` (Use this) and the preview's My products.
+- Online store › Preview › Show with › My products (`StarterPreview.tsx`): the starter as Use this makes it (general
+  words, own banner, own menu, own name spelled into `copy.siteName`), with the shop's live non-example products
+  (`adminApi.getAllBooks`, loaded on first switch). No shipping rule is sent, so no free-delivery line is promised.
+- Empty parts: MainSite drops the lone All chip (category chips and the shop filter bar) when there is no category to
+  pick; the filter bar shows only when it has categories or In stock. Server `bookings.js` `tellWebsite` sets
+  `bookingsLive` only while bookings are on and at least one service is active.

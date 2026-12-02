@@ -4,6 +4,16 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { previewPagesFor, previewPathKey, sampleSearchWord, StarterPreview } from "./StarterPreview";
 
+vi.mock("./api", () => ({
+  adminApi: {
+    getAllBooks: vi.fn(async () => [
+      { id: "m1", title: "Linen apron", slug: "linen-apron", status: "published", categories: ["Kitchen"] },
+      { id: "m2", title: "Draft mug", status: "draft" },
+      { id: "e1", title: "Example", status: "published", isExample: true },
+    ]),
+  },
+}));
+
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("StarterPreview walkthrough & page switcher", () => {
@@ -106,5 +116,40 @@ describe("StarterPreview walkthrough & page switcher", () => {
     expect(next?.settings?.bookingsLive).toBe(true);
     expect(findButton("Book a time")).not.toBeNull();
     expect(findButton("Shop")).toBeNull();
+  });
+
+  it("Show with › My products draws the shop's own name, live products and menu with general words", async () => {
+    const posted: any[] = [];
+    const fakeWin: any = {
+      location: { origin: window.location.origin, href: `${window.location.origin}/?preview=true`, pathname: "/" },
+      history: { pushState: () => {}, replaceState: () => {} },
+      addEventListener: () => {}, dispatchEvent: () => true, scrollTo: () => {},
+      postMessage: (data: any) => posted.push(data),
+    };
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(<StarterPreview id="starter-larder" style={null} showAs={{ kind: "products" }} settings={{ design: {}, info: { name: "Corner Goods" } }} sells="other" onClose={() => {}} />);
+    });
+    const iframe = container.querySelector("iframe") as HTMLIFrameElement;
+    Object.defineProperty(iframe, "contentWindow", { value: fakeWin, configurable: true });
+    await act(async () => { window.dispatchEvent(new MessageEvent("message", { data: { type: "PREVIEW_READY" }, source: fakeWin })); });
+    const sample = posted.find((m) => m?.type === "STUDIO_PREVIEW_STATE");
+    expect(sample.design.catalogHeading).toBe("The larder");
+
+    posted.length = 0;
+    const select = container.querySelector("[data-testid=starter-preview-with]") as HTMLSelectElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "mine");
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const mine = posted.filter((m) => m?.type === "STUDIO_PREVIEW_STATE").pop();
+    expect(mine.books.map((b: any) => b.id)).toEqual(["m1"]);
+    expect(mine.settings.info.name).toBe("Corner Goods");
+    expect(mine.design.catalogHeading).toBe("Shop all");
+    expect(mine.design.categories.map((c: any) => c.name)).toEqual(["Kitchen"]);
+    expect(container.textContent).toContain("Your shop's name and live products");
   });
 });
