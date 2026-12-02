@@ -172,7 +172,7 @@ function WishlistContent() {
                 <Link to={productHref(slug)} className="block">
                   <div {...regionProps("wishlistPhoto")} className="relative aspect-[3/4] fm-surface rounded-2xl overflow-hidden mb-3 border border-white/[0.05]">
                     <img loading="lazy" decoding="async"
-                      src={(book as any).photos?.[0]?.url || placeholderImage(settings?.design)}
+                      src={(book as any).photos?.[0]?.url || placeholderImage(settings?.design, book)}
                       {...photoSrcSet((book as any).photos?.[0], gridPhotoSizes([{ from: 0, cols: 2 }, { from: 768, cols: 3 }, { from: 1024, cols: 4 }], { photo: (book as any).photos?.[0], frame: "3 / 4", maxWidth: 1152 }))}
                       alt={book.title}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

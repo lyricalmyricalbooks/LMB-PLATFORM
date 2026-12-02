@@ -1,8 +1,10 @@
 import type { SiteSettings } from "./types";
 import { RISO_NOIR_ID, RISO_NOIR_TOKENS } from "./risoNoir";
 import { STARTING_BOOK_MENUS } from "../../../shared/shopSells";
+import { fillerTile } from "./fillerTile";
 
-// Stock cover shown for a book with no photo — replaceable in Studio › Style › Product cards & grid.
+// The stock photo a product with no photo showed before 1 December 2026. Since then the filler tile (fillerTile.ts) shows
+// instead; a design that saved this exact address as its own picture is read as having none.
 export const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1763747996545-8905244bc31a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg";
 
@@ -22,5 +24,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 
 export const SITE_CACHE_KEY = "site-bootstrap-v1";
 
-/** The image shown for a book with no photo: the owner's choice (Studio), else the stock cover. */
-export const placeholderImage = (design?: any): string => design?.placeholderImageUrl || DEFAULT_IMAGE;
+/**
+ * The picture shown for a product with no photo: the owner's own (Studio › Style › Product cards & grid), else the filler
+ * tile in the website's colours, with an outline of the product's kind when `product` is given.
+ */
+export const placeholderImage = (design?: any, product?: any): string => {
+  const own = design?.placeholderImageUrl;
+  return own && own !== DEFAULT_IMAGE ? own : fillerTile(design, typeof product?.kind === "string" ? product.kind : null);
+};
