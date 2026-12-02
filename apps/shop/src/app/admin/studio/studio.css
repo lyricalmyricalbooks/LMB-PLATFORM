@@ -944,3 +944,11 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-editor .studio-field-tools .studio-connect { flex: 1 1 140px; min-width: 0; }
 .studio-editor .studio-field-tools .studio-connect select { min-height: 30px; }
 .studio-editor .studio-field-tools .studio-ai-rewrite:has(> :nth-child(2)) { flex-basis: 100%; }
+
+/* Site styles live sample (Studio plan phase 2, 2 December 2026). The sample wears the shop's own
+   colours and fonts on purpose: it is the shop, not Studio chrome. */
+.studio-editor .studio-site-sample { position: sticky; top: 0; z-index: 2; margin: 0 0 18px; padding: 22px 20px 20px; border-radius: 16px; box-shadow: 0 0 0 1px var(--rp-border), 0 -12px 0 6px var(--rp-surface), 0 26px 0 10px var(--rp-surface); display: grid; gap: 8px; justify-items: start; }
+.studio-editor .studio-site-sample strong { font-size: 26px; line-height: 1.1; }
+.studio-editor .studio-site-sample p { margin: 0; font-size: 14px; line-height: 1.5; }
+.studio-editor .studio-site-sample-button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.studio-editor .studio-site-sample figcaption { position: absolute; top: 8px; right: 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }

@@ -2179,13 +2179,16 @@ await check("calmer Studio on a phone: Sections slides up over the shop, which s
   await page.waitForTimeout(300);
   if (await page.locator(".studio-rail").isVisible()) throw new Error("the sheet stayed open on Preview");
 });
-await check("Style › Site styles: one click puts a palette and a font pairing on the whole shop, Undo takes it back", desktop, async page => {
+await check("Style › Site styles: one click puts a palette and a font pairing on the whole shop and the sample, Undo takes it back", desktop, async page => {
   await page.locator("[data-open-site-styles]").click();
   await page.locator("[data-studio-site-styles]").waitFor();
   await page.locator('[data-site-palette="newsprint"]').click();
   await page.locator('[data-site-palette="newsprint"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.locator('[data-site-fonts="bookish"]').click();
   await page.locator('[data-site-fonts="bookish"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  // The live sample at the top wears the new page colour and heading font.
+  const sample = await page.locator("[data-site-sample]").evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, font: getComputedStyle(el.querySelector("strong")).fontFamily }));
+  if (sample.bg !== "rgb(244, 241, 234)" || !sample.font.includes("Playfair Display")) throw new Error(`the sample did not follow: ${JSON.stringify(sample)}`);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("body").waitFor();
   await page.waitForFunction(() => {
