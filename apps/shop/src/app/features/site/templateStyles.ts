@@ -697,8 +697,8 @@ ${S} .fm-footer-brand [data-studio-copy="footerAbout"]{font-family:var(--body-fo
  * price tags in the accent, flat square buttons. */
 export const WAREHOUSE_CSS = lookCss({
   hWeight: "400", hCase: "uppercase", hLine: ".9", hSpace: "-.01em", navRule: "2px", navLine: K("outline", "rgb(var(--fg-rgb))"),
-  frameW: "2px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
-  titleCase: "uppercase", titleCss: "font-size:.92rem;font-weight:400;letter-spacing:.01em;",
+  frameW: "0px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
+  titleCase: "uppercase", titleCss: "font-family:var(--body-font);font-weight:600;letter-spacing:.02em;",
   priceCss: "font-weight:600;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
@@ -714,6 +714,8 @@ ${S} .fm-split-body{font-size:16px;line-height:1.55;color:rgba(var(--fg-rgb),.72
 ${S} .fm-showcase-head h2{font-size:clamp(30px,3.4vw,48px);line-height:1;}
 ${S} .fm-showcase-link{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
 ${S} footer[data-fm-footer][data-footer-design] .fm-footer-giant{text-transform:${K("heading-case", "uppercase")};font-weight:var(--rp-heading-weight,800);letter-spacing:-.01em;}
+${S} :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){border:1px solid rgba(var(--fg-rgb),.35);background-color:var(--bg-color);}
+@media (max-width:767px){${S} h1{font-size:clamp(34px, 11vw, 60px);line-height:.95;}}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
 `,
 });
