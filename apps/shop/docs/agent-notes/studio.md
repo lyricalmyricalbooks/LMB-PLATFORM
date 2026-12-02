@@ -1549,3 +1549,36 @@ over the shipping rules, and drops the line when there is none).
   sheets show the real type. CI leaves it off (no outside requests).
 - Feature pair panels (`FeatureDuoSection`) pick white or near-black words from the panel colour (`wantsLightText` in
   `colorSchemes.ts`); colour dots on cards are `role="img"` so their label is read out.
+
+## Salon C, Sage Ritual (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 46:2 / 46:142)
+
+- `starter-salon` v17: ImageBanner `wordsOnCard` hero, ServiceMenu `design: "tabs"` (groups as tabs, a photo on the left
+  on computers, two-column photo cards on phones), ImageWithText `design: "band"` (edge to edge, half photo, half accent,
+  line breaks kept; `layout: "text-left"` puts the words on the left), Multicolumn `cardStyle: "lead"` (first card filled
+  with `--accent-2`, its `links` as chips, its link as a filled button). All generic, defaults unchanged.
+- New Style control `headerFloating` (Header layout): the one-bar headers become a rounded card with a shadow on computers;
+  never the Classic masthead or a see-through header. Audit baseline is `none` for that reason (the fixture uses Classic).
+- Fonts Marcellus and Outfit added to `FONT_CHOICES`. "Book a visit" is now a kept verb in `shopSells.ts` (never
+  "Product a visit").
+- Not copied from Figma on purpose: the "4.9 from 380 reviews" cards (made-up reviews) became two honest "First visit" and
+  "Changing a time" cards; the gift card chips ($50/$100/$150) became links, because a sample product can't price by
+  amount (one $50 Gift card sample product instead); "Next opening: today, 3:30 pm" left out (no live data there).
+- Salon uses `utilityPagesDesign: "soft"` and `risoCardRadius: 16`, so Book a time and the team cards are rounded too.
+
+## Commission C, Walnut Portfolio (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 50:2 / 50:122)
+
+- New generic section designs (each off by default, so every other shop draws as before):
+  - ImageCollage `layout: "opening"`: eyebrow, centred headline (`lines()`), up to two buttons, then the photos in one
+    edge-to-edge row, every second one taller. Phones show only the first photo, above the words. CSS `.fm-cl-open*`.
+  - Multicolumn `cardStyle: "split"`: photo beside words per card; the first card's words sit on the accent with the
+    button-text colour, the rest on the surface. Item field `eyebrow` is the small label. CSS `.fm-mc-split*`.
+  - Gallery `design: "portfolio"`: title left, filter chips right (All + each item's `group`, `showFilters`, `allLabel`,
+    fallback `GallerySection.allLabel`), rounded photos with an italic `caption` and a small `meta` line. CSS `.fm-folio*`.
+  - ImageWithText `design: "quote"` (title as an italic quote, eyebrow as who said it) and `design: "cta"` (accent box,
+    no photo, the button in button-text colour). CSS `.fm-iwt-q*`, `.fm-iwt-cta*`.
+- Fonts: EB Garamond (with real italics: `FontChoice.italic` makes `googleFontHref` ask for `ital,wght`) and Schibsted Grotesk.
+- The starter: light walnut palette (Walnut is now the first style, Espresso the dark one), header `split`, pdp `open`,
+  cards `centred` (title 21px, no tracking), drawer `left`, footer default with accent headings. The `commission`
+  template is now rounded photos and round sentence-case buttons. A Ready to order product row sits between the
+  portfolio and the quote (Figma had none) so Services and Both shops get their price list there; the quote carries a
+  "Meet the makers" link because every picture-and-words block needs a real button (`starterPages.test.ts`).

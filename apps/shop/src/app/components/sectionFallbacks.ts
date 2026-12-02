@@ -56,6 +56,8 @@ export const SECTION_FALLBACKS: Record<string, string> = {
   "FeatureDuoSection.quote": "A short line that sums up your shop.",
   "StoryOrbitSection.title": "Your story,\ntold",
   "SplitOpeningSection.title": "Objects of",
+  "GallerySection.allLabel": "All",
+  "ImageCollageSection.title": "Made by hand,\nmade to last.",
   "ImageWithTextSection.title": "About the collection",
   "ImageWithTextSection.body": "Pair text with an image to give focus to your chosen product or collection.",
   "MarqueeSection.text": "Free shipping over $100 · New arrivals weekly · Independent & original",

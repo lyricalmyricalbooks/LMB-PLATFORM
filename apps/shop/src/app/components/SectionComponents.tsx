@@ -553,18 +553,22 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
   const textAlign = settings.textAlign || "center";
   const textAlignClass = textAlign === "left" ? "text-left" : textAlign === "right" ? "text-right" : "text-center";
   const imageAlt = settings.imageAlt || "";
+  // Words on a rounded card (2 December 2026, Salon option C): the words sit on a card in the page colour over the photo;
+  // on phones the photo becomes a rounded picture with the words under it.
+  const card = settings.wordsOnCard === true;
+  const ink = card ? "" : "text-white";
   return (
     <section
-      className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}`}
-      style={{ backgroundColor: settings.backgroundColor || "var(--surface-2, #171717)" }}
+      className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}${card ? " fm-banner-cardmode" : ""}`}
+      style={{ backgroundColor: settings.backgroundColor || (card ? "var(--bg-color)" : "var(--surface-2, #171717)") }}
     >
       {settings.imageUrl ? (
         <>
-          <div className={settings.mobileImageUrl ? "absolute inset-0 hidden md:block" : "absolute inset-0"}>
+          <div className={`fm-banner-photo ${settings.mobileImageUrl ? "absolute inset-0 hidden md:block" : "absolute inset-0"}`}>
             <StyledImage src={settings.imageUrl} alt={imageAlt} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" />
           </div>
           {settings.mobileImageUrl && (
-            <div className="absolute inset-0 md:hidden">
+            <div className="fm-banner-photo absolute inset-0 md:hidden">
               <StyledImage src={settings.mobileImageUrl} alt={imageAlt} settings={settings} fieldKey="mobileImageUrl" loading="lazy" decoding="async" />
             </div>
           )}
@@ -575,28 +579,28 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
           Add a banner image
         </div>
       ) : null}
-      <div className="absolute inset-0" style={bannerShadeStyle(settings)} />
-      <div className={`relative z-10 flex w-full p-6 md:p-12 ${position}`}>
+      <div className="fm-banner-shade absolute inset-0" style={card ? undefined : bannerShadeStyle(settings)} />
+      <div className={`fm-banner-words relative z-10 flex w-full p-6 md:p-12 ${position}`}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={`${mw(settings, "max-w-2xl")} ${textAlignClass} text-white`}>
+          <div className={`${card ? "fm-banner-card" : mw(settings, "max-w-2xl")} ${textAlignClass} ${ink}`}>
             {settings.eyebrow && (
-              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: settings.accentColor || "currentColor" }} data-theme-field="eyebrow">
+              <p className={card ? "fm-banner-card-eyebrow" : "mb-4 text-[10px] font-bold uppercase tracking-[0.3em]"} style={{ color: settings.accentColor || "currentColor" }} data-theme-field="eyebrow">
                 {settings.eyebrow}
               </p>
             )}
-            <h2 className="text-4xl font-black leading-none tracking-tight md:text-6xl" style={hStyle(settings)} data-theme-field="title">
+            <h2 className={card ? "fm-banner-card-title" : "text-4xl font-black leading-none tracking-tight md:text-6xl"} style={hStyle(settings)} data-theme-field="title">
               {settings.title ?? fb("ImageBannerSection.title")}
             </h2>
-            {settings.body && <p className="mt-5 text-base leading-relaxed text-white/80 md:text-lg" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+            {settings.body && <p className={card ? "fm-banner-card-body" : "mt-5 text-base leading-relaxed text-white/80 md:text-lg"} style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             {(settings.ctaText || settings.secondaryCtaText) && (
-              <div className={`mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
+              <div className={`${card ? "fm-banner-card-btns " : ""}mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
                 {settings.ctaText && (
-                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className="min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}>
+                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className={card ? "fm-banner-card-btn store-btn-primary" : "min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]"} style={card ? btnS(settings) : { backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}>
                     <span data-theme-field="ctaText">{settings.ctaText}</span>
                   </button>
                 )}
                 {settings.secondaryCtaText && (
-                  <button type="button" onClick={() => followBannerLink(settings.secondaryCtaUrl)} className="min-h-11 border border-white/70 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white hover:bg-white/10">
+                  <button type="button" onClick={() => followBannerLink(settings.secondaryCtaUrl)} className={card ? "fm-banner-card-link" : "min-h-11 border border-white/70 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white hover:bg-white/10"}>
                     <span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span>
                   </button>
                 )}
@@ -912,9 +916,53 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
   // "Accent panel" (Warehouse's Pure White Index, 2 December 2026): a square photo beside a panel in the accent colour,
   // a small line at its top, the headline and words at its foot and a button in the page colours. The photo can step
   // aside on phones. Colours are theme tokens, CSS `.fm-iwt-panel*`.
-  if (settings.design === "panel") {
+  // "quote" (Commission's Walnut Portfolio, 2 December 2026): a rounded photo beside a large quote in the heading font's
+  // italics, the small line under it as who said it, then the words. "cta": a rounded box in the accent colour, the
+  // headline and a line on the left and the button on the right, no photo. Colours are theme tokens, CSS `.fm-iwt-q*`
+  // and `.fm-iwt-cta*`.
+  if (settings.design === "quote") {
     return (
-      <section className={`fm-iwt-panel${reverse ? " fm-iwt-panel-flip" : ""}${settings.phoneHidePhoto === true ? " fm-iwt-panel-nophone" : ""}`} style={bgStyle(settings)}>
+      <section className={`fm-iwt-q${reverse ? " fm-iwt-q-flip" : ""}`} style={bgStyle(settings)}>
+        <div className={`fm-iwt-q-in mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-iwt-q-photo">
+            {settings.imageUrl ? (
+              <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 45vw, 100vw" alt={settings.imageAlt || ""} />
+            ) : (
+              <div className="fm-split-empty">{sc("sectionNoImage")}</div>
+            )}
+          </div>
+          <AnimationContainer enabled={enableAnimations}>
+            <blockquote className="fm-iwt-q-words">
+              <p className="fm-iwt-q-quote" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</p>
+              {settings.eyebrow && <footer className="fm-iwt-q-who" data-theme-field="eyebrow">{settings.eyebrow}</footer>}
+              {settings.body && <p className="fm-iwt-q-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            </blockquote>
+          </AnimationContainer>
+        </div>
+      </section>
+    );
+  }
+  if (settings.design === "cta") {
+    return (
+      <section className="fm-iwt-cta" style={bgStyle(settings)}>
+        <div className={`fm-iwt-cta-in mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-iwt-cta-box">
+            <div className="fm-iwt-cta-words">
+              <h2 className="fm-iwt-cta-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
+              {settings.body && <p className="fm-iwt-cta-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+            </div>
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-cta-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (settings.design === "panel" || settings.design === "band") {
+    // "band" (2 December 2026, Salon option C): the panel edge to edge, words and photo half each, the words' line
+    // breaks kept (a list of what's included reads one line each).
+    return (
+      <section className={`fm-iwt-panel${settings.design === "band" ? " fm-iwt-band" : ""}${reverse ? " fm-iwt-panel-flip" : ""}${settings.phoneHidePhoto === true ? " fm-iwt-panel-nophone" : ""}`} style={bgStyle(settings)}>
         <div className="fm-iwt-panel-in" data-studio-spacing="" style={spacingStyle(settings)}>
           <div className="fm-iwt-panel-photo">
             {settings.imageUrl ? (
@@ -1334,6 +1382,65 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   const textAlign = aClass(settings);
   // Ruled promises (Warehouse's Pure White Index, 2 December 2026): edge-to-edge columns between thin rules, a big
   // number in the accent colour (01, 02…), the title and a line. CSS `.fm-mc-ruled*`.
+  // Lead card first (Salon's Sage Ritual, 2 December 2026): the first card filled with the second colour, its links as
+  // round chips and its link as a button; the rest are plain cards. Title and subtitle above. CSS `.fm-mc-lead*`.
+  // Split cards (Commission's Walnut Portfolio, 2 December 2026): each card a photo on the left and its words on the
+  // right (photo on top on phones); the first card's words sit on the accent colour, the rest on the surface colour.
+  // An item's small label sits above its title. CSS `.fm-mc-split*`.
+  if (settings.cardStyle === "split") {
+    return (
+      <section className="fm-mc-split-wrap" style={bgStyle(settings)}>
+        <div className={`fm-mc-split-inner mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          {settings.title && <h2 className={`fm-mc-lead-title fm-mc-split-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          <ul className="fm-mc-split" style={{ "--fm-mc-cols": Math.min(cols, 3) } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-split-card">
+                <div className="fm-mc-split-photo">
+                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 25vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />}
+                </div>
+                <div className="fm-mc-split-words">
+                  {item.eyebrow && <p className="fm-mc-split-label">{item.eyebrow}</p>}
+                  <h3 className="fm-mc-split-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+                  {item.body && <p className="fm-mc-split-body" style={bStyle(settings)}>{item.body}</p>}
+                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-split-btn">{item.linkText}</a>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
+  if (settings.cardStyle === "lead") {
+    return (
+      <section className="fm-mc-lead-wrap" style={bgStyle(settings)}>
+        <div className={`fm-mc-lead-inner mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          {(settings.title || settings.subtitle) && (
+            <div className={`fm-mc-lead-head ${textAlign}`}>
+              {settings.title && <h2 className="fm-mc-lead-title" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+              {settings.subtitle && <p className="fm-mc-lead-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          <ul className="fm-mc-lead" style={{ "--fm-mc-cols": cols } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-lead-card">
+                <h3 className="fm-mc-lead-card-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+                {item.body && <p className="fm-mc-lead-card-body" style={bStyle(settings)}>{item.body}</p>}
+                {Array.isArray(item.links) && item.links.some((l: any) => l?.text) && (
+                  <div className="fm-mc-lead-chips">
+                    {item.links.filter((l: any) => l?.text).map((l: any, i: number) => (
+                      <a key={i} href={siteHref(l.url)} className="fm-mc-lead-chip">{l.text}</a>
+                    ))}
+                  </div>
+                )}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"}>{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
   if (settings.cardStyle === "ruled") {
     return (
       <section className="fm-mc-ruled-wrap" style={bgStyle(settings)}>
@@ -2915,6 +3022,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
   if (!services.length) return null;
   const currency = info?.currency || "CAD";
   const book = settings.buttonLabel ?? fb("ServiceMenuSection.buttonLabel");
+  if (settings.design === "tabs") return <ServiceMenuTabs settings={settings} services={services} info={info} currency={currency} book={book} />;
   return (
     <section className="fm-svc-menu" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-3xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -2963,6 +3071,61 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
         </ul>
         </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The price list as tabs (2 December 2026, Salon option C): the heading, a line and a photo on the left; one tab per
+ * group on the right, each service a rounded card with its length, price and an outlined Book button. On phones the
+ * tabs come first and the services become photo cards two to a row.
+ */
+function ServiceMenuTabs({ settings, services, info, currency, book }: any) {
+  const c = useSectionCopy();
+  const groups = groupServices(services as any[]);
+  const [pick, setPick] = useState(0);
+  const tabsId = useId();
+  const active = groups[Math.min(pick, groups.length - 1)];
+  const price = (s: any) => { const shown = cardPrice(s, peopleFor(info, s.id)); return shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: bookingMoney(shown.minor, currency) }) : shown.minor > 0 ? bookingMoney(shown.minor, currency) : c("bookTimeFree"); };
+  return (
+    <section className="fm-svc-tabs" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+      <div className="fm-svc-tabs-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <div className="fm-svc-tabs-side">
+          {settings.eyebrow && <p className="fm-svc-tabs-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+          <h2 className="fm-svc-tabs-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ServiceMenuSection.title")}</h2>
+          {settings.subtitle && <p className="fm-svc-tabs-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+          {settings.imageUrl && <img className="fm-svc-tabs-photo" src={settings.imageUrl} alt={settings.imageAlt || ""} loading="lazy" decoding="async" />}
+        </div>
+        <div className="fm-svc-tabs-main">
+          {groups.length > 1 && (
+            <div className="fm-svc-tabs-bar" role="tablist" aria-label={settings.title ?? fb("ServiceMenuSection.title")}>
+              {groups.map((g, i) => (
+                <button key={g.group || "-"} type="button" role="tab" id={`${tabsId}-t${i}`} aria-controls={`${tabsId}-p`} aria-selected={g === active}
+                  className={`fm-svc-tab${g === active ? " is-on" : ""}`} style={bStyle(settings)} onClick={() => setPick(i)}>
+                  {g.group || c("bookTimeGroupOther")}
+                </button>
+              ))}
+            </div>
+          )}
+          <ul className="fm-svc-tabs-list" id={`${tabsId}-p`} role={groups.length > 1 ? "tabpanel" : undefined} aria-labelledby={groups.length > 1 ? `${tabsId}-t${groups.indexOf(active)}` : undefined}>
+            {active.services.map((s: any) => (
+              <li key={s.id} className="fm-svc-card">
+                <a className="fm-svc-card-link" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+                  {s.photo && <img className="fm-svc-card-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
+                  <span className="fm-svc-card-words">
+                    <span className="fm-svc-card-name" style={hStyle(settings)}>{s.name}</span>
+                    {settings.showDescription !== false && s.description && <span className="fm-svc-card-desc" style={bStyle(settings)}>{s.description}</span>}
+                    <span className="fm-svc-card-meta" translate="no" style={bStyle(settings)}>{settings.showLength !== false && <>{lengthText(s.minutes)} · </>}{price(s)}</span>
+                  </span>
+                  {settings.showLength !== false && <span className="fm-svc-card-length" style={bStyle(settings)}>{lengthText(s.minutes)}</span>}
+                  <span className="fm-svc-card-price" translate="no" style={bStyle(settings)}>{price(s)}</span>
+                  {settings.showBook !== false && <span className="fm-svc-card-book" style={bStyle(settings)} data-theme-field="buttonLabel">{book}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -3348,11 +3511,59 @@ export function RowSection({ settings, enableAnimations }: any) {
 // IMAGE GALLERY
 // ──────────────────────────────
 
+// Portfolio (Commission's Walnut Portfolio, 2 December 2026): the title on the left and round filter buttons on the
+// right (All, then each picture's group in order), pictures in rounded frames with a caption in the heading font's
+// italics and a small line (place · year) beside it. Two columns on phones. CSS `.fm-folio*`.
+function GalleryPortfolio({ settings, items, cols }: any) {
+  const groups: string[] = [];
+  items.forEach((item: any) => { const g = String(item.group || "").trim(); if (g && !groups.includes(g)) groups.push(g); });
+  const [chosen, setChosen] = useState("");
+  const shown = chosen ? items.filter((item: any) => String(item.group || "").trim() === chosen) : items;
+  const filters = settings.showFilters !== false && groups.length > 1;
+  return (
+    <section className="fm-folio" style={bgStyle(settings)}>
+      <div className={`fm-folio-in mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <div className="fm-folio-head">
+          {settings.title && <h2 className="fm-folio-title" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          {filters && (
+            <div className="fm-folio-chips" role="group" aria-label={settings.title || undefined}>
+              {["", ...groups].map((g) => (
+                <button key={g || "all"} type="button" className="fm-folio-chip" aria-pressed={chosen === g} onClick={() => setChosen(g)}>{g || settings.allLabel || fb("GallerySection.allLabel")}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        {settings.subtitle && <p className="fm-folio-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        <ul className="fm-folio-grid" style={{ "--fm-folio-cols": cols } as any}>
+          {shown.map((item: any, idx: number) => {
+            const linked = !!String(item.linkUrl || "").trim();
+            const Frame: any = linked ? "a" : "div";
+            return (
+              <li key={item.id || `${item.imageUrl}-${idx}`} {...blockEditAttrs(item, items.indexOf(item))} className="fm-folio-item">
+                <Frame {...(linked ? { href: siteHref(item.linkUrl) } : {})} className="fm-folio-photo">
+                  {item.imageUrl && <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes="(min-width: 768px) 33vw, 50vw" loading="lazy" decoding="async" />}
+                </Frame>
+                {(item.caption || item.meta) && (
+                  <div className="fm-folio-cap">
+                    {item.caption && <p className="fm-folio-name">{item.caption}</p>}
+                    {item.meta && <p className="fm-folio-meta">{item.meta}</p>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function GallerySection({ settings, enableAnimations }: any) {
   const sc = useSectionCopy();
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const cols = Math.max(2, Math.min(6, settings.columns ?? 3));
   const textAlign = aClass(settings);
+  if (settings.design === "portfolio") return <GalleryPortfolio settings={settings} items={items} cols={cols} />;
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-20 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -3936,6 +4147,35 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
   const id = `collage-${settings.__sectionId || "section"}`;
   if (!items.length) return null;
   const cell = (idx: number) => layout === "mosaic" && idx === 0 ? "md:col-span-2 md:row-span-2" : "";
+  // "Opening" (Commission's Walnut Portfolio, 2 December 2026): the small line, a large centred headline and up to two
+  // buttons, over a row of photos that sit on one line at different heights (every second one taller). On phones only
+  // the first tall photo shows, above the words. CSS `.fm-cl-open*`.
+  if (layout === "opening") {
+    return (
+      <section className="fm-cl-open" style={bgStyle(settings)}>
+        <div className={`fm-cl-open-in mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-cl-open-words">
+            {settings.eyebrow && <p className="fm-cl-open-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}
+            <h1 className="fm-cl-open-title" style={hStyle(settings)} data-theme-field="title">{lines(settings.title ?? fb("ImageCollageSection.title"))}</h1>
+            {settings.body && <p className="fm-cl-open-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+            {(settings.ctaText || settings.secondaryCtaText) && (
+              <div className="fm-cl-open-btns">
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-cl-open-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-cl-open-btn2"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              </div>
+            )}
+          </div>
+          <div className="fm-cl-open-row" style={{ gap }}>
+            {items.map((item: any, idx: number) => (
+              <figure key={item.id || idx} {...blockEditAttrs(item, idx)} className="fm-cl-open-photo">
+                {item.imageUrl && <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes="(min-width: 768px) 28vw, 100vw" loading={idx < 2 ? "eager" : "lazy"} decoding="async" />}
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <style>{`

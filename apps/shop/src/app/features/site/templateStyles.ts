@@ -60,7 +60,7 @@ export const TEMPLATE_STYLES = [
   { id: "larder", label: "Larder (warm serif, soft tiles, rounded buttons)" },
   { id: "salon", label: "Salon (light serif, airy rows, pill buttons)" },
   { id: "workshop", label: "Workshop (geometric type, rounded cards, chunky buttons)" },
-  { id: "commission", label: "Commission (editorial serif, framed photos, underlined links)" },
+  { id: "commission", label: "Commission (book serif with italics, rounded photos, round buttons)" },
 ] as const;
 export const TEMPLATE_STYLE_IDS = TEMPLATE_STYLES.map((t) => t.id);
 export type TemplateStyleId = (typeof TEMPLATE_STYLES)[number]["id"];
@@ -791,19 +791,17 @@ ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));l
 `,
 });
 
-/** Commission (25 November 2026): made to order and enquiries. An editorial serif, framed photos, underlined links. */
+/** Commission (25 November 2026; Walnut Portfolio, 2 December 2026): made to order. A book serif with italics, rounded photos and round buttons. */
 export const COMMISSION_CSS = lookCss({
-  hWeight: "400", hLine: "1.02", hSpace: "-.02em", navLine: HAIR_N,
-  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;", hoverPhoto: "scale:1.02;",
-  titleCss: "font-size:1.25rem;font-weight:400;font-style:italic;", priceCss: "font-size:.82rem;letter-spacing:.06em;font-variant-numeric:tabular-nums;",
-  btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "0px", footLine: HAIR_N,
+  hWeight: "400", hLine: "1.02", hSpace: "-.015em", navLine: HAIR_N,
+  photoRadius: "12px", cardHover: "translate:0 0;", hoverPhoto: "scale:1.03;",
+  titleCss: "font-size:1.3rem;font-weight:400;font-style:italic;", priceCss: "font-size:.85rem;font-variant-numeric:tabular-nums;",
+  btnRadius: "999px", btnCase: "none", btnCss: "letter-spacing:0;font-size:.9rem;font-weight:600;", corner: "12px", inputRadius: "10px", footLine: HAIR_N,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card .fm-photo-frame{padding:.5rem;background:var(--surface);}
-${S} .fm-eyebrow{letter-spacing:.16em;}
 ${S} .fm-split-title{letter-spacing:-.025em;line-height:1;}
-${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.02em !important;font-weight:400 !important;}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.03em;text-transform:none;}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important;font-weight:400 !important;}
+${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
 `,
 });
 

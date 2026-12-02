@@ -1030,6 +1030,7 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "imageAlt", label: "Image description", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "body", label: "Body", kind: "textarea", rows: 3 },
+    { key: "eyebrow", label: "Small label above the title (split cards)", kind: "text" },
     { key: "linkText", label: "Link label", kind: "text" },
     { key: "linkUrl", label: "Link", kind: "link" },
     { key: "links", label: "Links", kind: "list", itemLabel: "Link", itemFields: [{ key: "text", label: "Label" }, { key: "url", label: "Link", kind: "link" }] },
@@ -1071,6 +1072,9 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "imageUrl", label: "Image", kind: "image" },
     { key: "linkUrl", label: "Link", kind: "link" },
     { key: "alt", label: "Alt text", kind: "text" },
+    { key: "caption", label: "Caption (portfolio)", kind: "text" },
+    { key: "meta", label: "Small line beside the caption, like place and year (portfolio)", kind: "text" },
+    { key: "group", label: "Group for the filter buttons (portfolio)", kind: "text" },
   ],
   RowSection: [
     {
@@ -1863,6 +1867,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     ] },
   ],
   ImageBannerSection: [
+    { key: "wordsOnCard", label: "Words on a rounded card (phones: photo first, words under it)", kind: "toggle" },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
     { key: "body", label: "Body", kind: "textarea", rows: 3 },
@@ -2057,7 +2062,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "ctaText", label: "CTA label", kind: "text" },
     { key: "ctaUrl", label: "CTA link", kind: "link" },
     { key: "accentColor", label: "Accent", kind: "color" },
-    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }] },
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "band", label: "Edge to edge: half photo, half your accent colour (line breaks kept)" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }, { value: "quote", label: "Rounded photo beside a large quote (the small label says who)" }, { value: "cta", label: "A rounded box in your accent colour with the button, no photo" }] },
     { key: "phoneHidePhoto", label: "Hide the photo on phones (accent panel only)", kind: "toggle", defaultValue: false },
     { key: "fact1Title", label: "Fact 1 (photo to the edge only), big words", kind: "text" },
     { key: "fact1Text", label: "Fact 1, small line", kind: "text" },
@@ -2088,7 +2093,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 6 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }] },
+    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }, { value: "lead", label: "First card filled with your second colour, its links as round buttons" }, { value: "split", label: "Photo beside the words, the first card's words on your accent colour" }] },
     { key: "numbered", label: "Number each card", kind: "toggle", defaultValue: false },
   ],
   SlideshowSection: [
@@ -2235,6 +2240,12 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Button colour", kind: "color" },
   ],
   ServiceMenuSection: [
+    { key: "design", label: "Design", kind: "select", options: [
+      { value: "", label: "A list, one service per row (default)" },
+      { value: "tabs", label: "Tabs: one tab per group, each service on a rounded card" },
+    ] },
+    { key: "imageUrl", label: "Photo beside the list (Tabs design, computers)", kind: "image" },
+    { key: "imageAlt", label: "Photo description", kind: "text" },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
@@ -2299,6 +2310,9 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 6 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Pictures in a grid" }, { value: "portfolio", label: "Portfolio: rounded pictures with captions and filter buttons" }] },
+    { key: "showFilters", label: "Show filter buttons (portfolio, when pictures have groups)", kind: "toggle", defaultValue: true },
+    { key: "allLabel", label: "Word on the show-everything button (portfolio)", kind: "text" },
   ],
   CustomHTMLSection: [
     { key: "html", label: "HTML", kind: "html" },
@@ -2516,7 +2530,13 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   ImageCollageSection: [
     { key: "title", label: "Title (optional)", kind: "text" },
-    { key: "layout", label: "Layout", kind: "select", options: [{ value: "mosaic", label: "Mosaic (one big, the rest small)" }, { value: "stagger", label: "Staggered row" }, { value: "strip", label: "Even strip" }] },
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "mosaic", label: "Mosaic (one big, the rest small)" }, { value: "stagger", label: "Staggered row" }, { value: "strip", label: "Even strip" }, { value: "opening", label: "Opening: big centred headline over a row of photos" }] },
+    { key: "eyebrow", label: "Small line above the headline (opening)", kind: "text" },
+    { key: "body", label: "Words under the headline (opening)", kind: "textarea", rows: 2 },
+    { key: "ctaText", label: "Button words (opening)", kind: "text" },
+    { key: "ctaUrl", label: "Button link (opening)", kind: "link" },
+    { key: "secondaryCtaText", label: "Second button words (opening)", kind: "text" },
+    { key: "secondaryCtaUrl", label: "Second button link (opening)", kind: "link" },
     { key: "gap", label: "Space between pictures", kind: "range", min: 0, max: 48, step: 2, suffix: "px" },
     { key: "showCaptions", label: "Show captions", kind: "toggle", defaultValue: true },
   ],

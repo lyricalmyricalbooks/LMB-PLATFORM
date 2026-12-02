@@ -26,8 +26,8 @@ describe("wordCatalog", () => {
       for (const text of [g.title, g.hint, ...g.fields.flatMap(f => [f.label, ...("options" in f ? f.options.map(o => o.label) : [])])]) if (text && BOOK_WORD.test(text)) left.push(text);
     }
     for (const g of wordCatalog(COPY_SCHEMA, goodsWords)) for (const f of g.fields) for (const text of [f.label, f.hint]) if (text && BOOK_WORD.test(text)) left.push(text);
-    // "Book a time" is the Bookings verb a shop that takes bookings keeps (shopSells.ts goodsWords), not a book.
-    expect(left.filter(text => BOOK_WORD.test(text.replace(/\bbook (a time|an appointment)\b/gi, "")))).toEqual([]);
+    // "Book a time" (and "a visit") is the Bookings verb a shop that takes bookings keeps (shopSells.ts goodsWords), not a book.
+    expect(left.filter(text => BOOK_WORD.test(text.replace(/\bbook (a time|a visit|an appointment)\b/gi, "")))).toEqual([]);
   });
 
   it("keeps every key, id, value and default", () => {
