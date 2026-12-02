@@ -271,6 +271,14 @@ async function walkKind(starter, kind) {
           }
         }
         if (!problem) await target(screen.shows).waitFor({ state: "visible", timeout: 6000 }).catch(() => { problem = "not shown after its steps"; });
+        // A screen that fades in (the order-confirmed card, pop-ups) is visible while still see-through, and the
+        // contrast check then reads it half-faded on slow machines: wait until it and its parents stop changing.
+        if (!problem) await target(screen.shows).evaluate(async (el) => {
+          const chain = () => { const out = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); out.push(`${cs.opacity} ${cs.transform}`); } return out.join("|"); };
+          await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+          let before = chain();
+          for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 150)); const now = chain(); if (now === before) return; before = now; }
+        }, null, { timeout: 8000 }).catch(() => {});
       } catch (e) {
         problem = `couldn't reach it: ${String(e.message || e).split("\n")[0]}`;
       }

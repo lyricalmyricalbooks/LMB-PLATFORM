@@ -373,6 +373,14 @@ export function Checkout() {
   // Preview only replaces appearance; fulfillment and payment settings stay server-sourced.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("preview") !== "true") return;
+    // Start from the preview's own look and name at once, as the shop pages do (useSiteData), so the page never shows
+    // the plain default look while the shop's data loads; the load below still brings payment and delivery settings.
+    const own = (window as any).__studioPreviewState;
+    if (own?.settings) {
+      const started = withShopStartFor(own.settings, shopProfile.name);
+      const design = (window as any).__studioPreviewDesign || started?.design;
+      setSettings((current: any) => current ?? { ...started, design: resolveSurfaceDesign(design, "/checkout") });
+    }
     const stop = subscribePreview((preview) => setSettings((current: any) => ({ ...current, design: resolveSurfaceDesign(preview.design, "/checkout") })));
     window.parent.postMessage({ type: "PREVIEW_READY" }, window.location.origin);
     return stop;
