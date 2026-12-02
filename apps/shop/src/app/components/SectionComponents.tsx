@@ -8,6 +8,7 @@ import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye 
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
 import { CardSwatches } from "../features/site/CardSwatches";
+import { productOptions } from "../../shared/productOptions";
 import { QuickView } from "../features/site/QuickView";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -908,6 +909,34 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
   const reverse = settings.layout === "text-left";
   // "Photo to the edge" (Gallery's Limestone Plinth, 2 December 2026): the photo fills half the screen to its edge, the
   // words sit on a soft panel beside it with up to three short facts and an outlined button. Colours are theme tokens.
+  // "Accent panel" (Warehouse's Pure White Index, 2 December 2026): a square photo beside a panel in the accent colour,
+  // a small line at its top, the headline and words at its foot and a button in the page colours. The photo can step
+  // aside on phones. Colours are theme tokens, CSS `.fm-iwt-panel*`.
+  if (settings.design === "panel") {
+    return (
+      <section className={`fm-iwt-panel${reverse ? " fm-iwt-panel-flip" : ""}${settings.phoneHidePhoto === true ? " fm-iwt-panel-nophone" : ""}`} style={bgStyle(settings)}>
+        <div className="fm-iwt-panel-in" data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-iwt-panel-photo">
+            {settings.imageUrl ? (
+              <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 60vw, 100vw" alt={settings.imageAlt || ""} />
+            ) : (
+              <div className="fm-split-empty">{sc("sectionNoImage")}</div>
+            )}
+          </div>
+          <div className="fm-iwt-panel-words">
+            {settings.eyebrow && <p className="fm-iwt-panel-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+            <AnimationContainer enabled={enableAnimations}>
+              <h2 className="fm-iwt-panel-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
+              <p className="fm-iwt-panel-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
+              {settings.ctaText && (
+                <a href={siteHref(settings.ctaUrl)} className="fm-iwt-panel-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>
+              )}
+            </AnimationContainer>
+          </div>
+        </div>
+      </section>
+    );
+  }
   if (settings.design === "edge") {
     const facts = [1, 2, 3].map((n) => [`fact${n}Title`, `fact${n}Text`]).filter(([t, d]) => settings[t] || settings[d]);
     return (
@@ -1003,6 +1032,15 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
   const collage = (["photo2", "photo3", "photo4"] as const).filter((k) => settings[`${k}Url`]).map((k) => [`${k}Url`, `${k}Alt`]);
   // Two pill buttons instead of the underlined link (Larder).
   const buttons = settings.linkStyle === "buttons";
+  // Warehouse's Pure White Index (2 December 2026): the buttons can take the website's own button shape and colours, and
+  // a round sticker in the accent colour can sit at the foot of the words (a big line and a small one).
+  const siteButtons = buttons && settings.buttonShape === "site";
+  const badge = (settings.badgeText || settings.badgeSubtext) ? (
+    <p className="fm-split-badge" aria-hidden="true">
+      {settings.badgeText && <b data-theme-field="badgeText">{settings.badgeText}</b>}
+      {settings.badgeSubtext && <span data-theme-field="badgeSubtext">{settings.badgeSubtext}</span>}
+    </p>
+  ) : null;
   const vars: Record<string, string> = {
     "--fm-split-accent": accent,
     // The size is the size on a wide screen (1440px); narrower screens scale it down so a long word never runs into the photo.
@@ -1017,7 +1055,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
     </div>
   ) : null;
   return (
-    <section className={`fm-split ${top ? "fm-split-top" : photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}${settings.panel === "button" ? " fm-split-panel" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
+    <section className={`fm-split ${top ? "fm-split-top" : photoRight ? "" : "fm-split-flip"}${settings.phonePhotoFirst === true ? " fm-split-photo-first" : ""}${settings.panel === "button" ? " fm-split-panel" : ""}${siteButtons ? " fm-split-site-btns" : ""}`} style={{ ...bgStyle(settings), ...vars }}>
       <div className="fm-split-copy" data-studio-spacing="" style={spacingStyle(settings)}>
         {top && caption}
         <AnimationContainer enabled={enableAnimations}>
@@ -1032,7 +1070,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
           {buttons ? (
             (settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-split-buttons">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top ? " store-btn-primary" : ""}`}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top || siteButtons ? " store-btn-primary" : ""}`}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
                 {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )
@@ -1042,6 +1080,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </a>
           )}
+          {badge}
         </div>
       </div>
       <div className={`fm-split-photo${collage.length ? " fm-split-collage" : ""}`}>
@@ -1293,6 +1332,25 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const cols = Math.max(2, Math.min(6, settings.columns ?? 3));
   const textAlign = aClass(settings);
+  // Ruled promises (Warehouse's Pure White Index, 2 December 2026): edge-to-edge columns between thin rules, a big
+  // number in the accent colour (01, 02…), the title and a line. CSS `.fm-mc-ruled*`.
+  if (settings.cardStyle === "ruled") {
+    return (
+      <section className="fm-mc-ruled-wrap" style={bgStyle(settings)}>
+        {settings.title && <h2 className={`fm-mc-ruled-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        <ol className="fm-mc-ruled" data-studio-spacing="" style={{ "--fm-mc-cols": cols, ...spacingStyle(settings) } as any}>
+          {items.map((item: any, idx: number) => (
+            <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-ruled-item">
+              {settings.numbered && <span className="fm-mc-ruled-number" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>}
+              <h3 className="fm-mc-ruled-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+              {item.body && <p className="fm-mc-ruled-body" style={bStyle(settings)}>{item.body}</p>}
+              {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-link">{item.linkText}</a>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -1613,10 +1671,60 @@ export function CollapsibleSection({ settings, enableAnimations }: any) {
 // COLLECTION LIST
 // ──────────────────────────────
 
-export function CollectionListSection({ settings, enableAnimations }: any) {
+/** How many products sit in a category tile's category: its words match the product's category, or its link ends in
+ *  the category's address (/collections/sweaters). */
+function categoryCount(books: any[] | undefined, item: any): number {
+  if (!Array.isArray(books)) return 0;
+  const name = String(item?.title || "").trim().toLowerCase();
+  const slug = String(item?.linkUrl || "").split(/[?#]/)[0].split("/").filter(Boolean).pop()?.toLowerCase() || "";
+  const sluggy = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return books.filter((b) => (b?.categories || []).some((c: any) => {
+    const v = String(c || "").trim();
+    return (name && v.toLowerCase() === name) || (slug && sluggy(v) === slug);
+  })).length;
+}
+
+export function CollectionListSection({ settings, books, enableAnimations }: any) {
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const cols = Math.max(2, Math.min(5, settings.columns ?? 3));
   const textAlign = aClass(settings);
+  // Photos over a ruled caption bar (Warehouse's Pure White Index, 2 December 2026): the tiles run edge to edge, each
+  // photo sits over a bar with the name and a count (Count words, "{count} styles"), and on phones the tiles become a
+  // row of outlined buttons, the first one filled. Colours and fonts are theme tokens, CSS `.fm-cl-bar*`.
+  if (settings.design === "bar") {
+    const countWords = typeof settings.countLabel === "string" ? settings.countLabel : "";
+    return (
+      <section className="fm-cl-bar" style={bgStyle(settings)}>
+        {(settings.title || settings.subtitle) && (
+          <div className={`fm-cl-bar-head ${textAlign}`} data-studio-spacing="" style={spacingStyle(settings)}>
+            {settings.title && <h2 style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+            {settings.subtitle && <p style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+          </div>
+        )}
+        <ul className="fm-cl-bar-grid" style={{ "--fm-cl-cols": cols } as any}>
+          {items.map((item: any, idx: number) => {
+            const count = countWords ? categoryCount(books, item) : 0;
+            // "{count} style|{count} styles": the words before the bar are for one product.
+            const [one, many = one] = countWords.split("|");
+            const note = item.subtitle || (count ? (count === 1 ? one : many).replace("{count}", String(count)).trim() : "");
+            return (
+              <li key={idx} className="fm-cl-bar-item">
+                <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="fm-cl-bar-link">
+                  <span className="fm-cl-bar-photo">
+                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes={`(min-width: 768px) ${Math.round(100 / cols)}vw, 50vw`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                  </span>
+                  <span className="fm-cl-bar-cap">
+                    <span className="fm-cl-bar-name" style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
+                    {note && <span className="fm-cl-bar-note">{note} <span aria-hidden="true">→</span></span>}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -1967,6 +2075,12 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
 // and duotone/grain cover treatment.
 // ──────────────────────────────
 
+/** A product's sizes as one quiet line ("XS S M L XL"), from its Size option; empty when it has none. */
+function cardSizes(book: any): string {
+  const size = productOptions(book).find((o: any) => /^sizes?$/i.test(String(o?.name || "").trim()));
+  return size ? size.values.slice(0, 8).join("\u2002") : "";
+}
+
 export function ProductShowcaseGridSection({ settings, books, onProductClick, enableAnimations }: any) {
   const sc = useSectionCopy();
   const design = useSectionDesign() || {};
@@ -1989,6 +2103,10 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const numbered = settings.cardNumbers === true;
   const phoneLimit = Math.max(0, Math.min(24, Number(settings.productLimitMobile) || 0));
   const span = 12 / ([1, 2, 3, 4].includes(cols) ? cols : 3);
+  // Warehouse's Pure White Index (2 December 2026): "Ruled" cards share hairlines like a table (photo flush, the name and
+  // price in a row under it), and each card can list its sizes beside the colour dots.
+  const ruled = settings.gridStyle === "ruled";
+  const showSizes = settings.showSizes === true;
 
   const openBook = (book: any) => onProductClick?.(book);
 
@@ -2024,7 +2142,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
             </div>
           )}
         </AnimationContainer>
-        <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}`}>
+        <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}${ruled ? " fm-showcase-ruled" : ""}`}>
           {items.map((book: any, idx: number) => {
             const onSale = showsSale(book);
             // Books sold in editions are added as an in-stock edition (see buyable.ts).
@@ -2147,7 +2265,15 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                   {settings.showFormatLine !== false && book.format && (
                     <p className="mt-0.5 text-xs fm-muted">{book.format}</p>
                   )}
-                  {showSwatches && (
+                  {showSizes ? (() => {
+                    const sizes = cardSizes(book);
+                    return (showSwatches || sizes) ? (
+                      <div className="fm-showcase-extras">
+                        {showSwatches ? <CardSwatches product={book} design={design} /> : <span />}
+                        {sizes && <p className="fm-showcase-sizes fm-muted">{sizes}</p>}
+                      </div>
+                    ) : null;
+                  })() : showSwatches && (
                     <CardSwatches product={book} design={design} centered={design?.cardDesign === "centred"} />
                   )}
                 </div>

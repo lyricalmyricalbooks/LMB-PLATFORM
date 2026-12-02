@@ -91,6 +91,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Our knits", title: "Better wool, fewer pieces", body: "One run a season, folded and shipped from our own warehouse the day you order.", photo: "/starters/warehouse/shelves.jpg", alt: "Shelves of folded sweaters in neat stacks", ctaText: "Shop everything", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We answer within a day, seven days a week.", buttonLabel: "Send message" },
+    // Pure White Index (2 December 2026): the footer's sign-up reads like Figma's.
+    shopWords: { newsletterHeading: "New in every Thursday", newsletterText: "", newsletterPlaceholder: "Your email address", newsletterButton: "Sign up" },
   },
   "starter-larder": {
     words: {

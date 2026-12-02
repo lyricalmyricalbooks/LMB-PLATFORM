@@ -734,9 +734,9 @@ ${S} .fm-footer-brand [data-studio-copy="footerAbout"]{font-family:var(--body-fo
  * price tags in the accent, flat square buttons. */
 export const WAREHOUSE_CSS = lookCss({
   hWeight: "400", hCase: "uppercase", hLine: ".9", hSpace: "-.01em", navRule: "2px", navLine: K("outline", "rgb(var(--fg-rgb))"),
-  frameW: "2px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
-  titleCase: "uppercase", titleCss: "font-size:.92rem;font-weight:400;letter-spacing:.01em;",
-  priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums;",
+  frameW: "0px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
+  titleCase: "uppercase", titleCss: "font-family:var(--body-font);font-weight:600;letter-spacing:.02em;",
+  priceCss: "font-weight:600;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
@@ -745,6 +745,14 @@ ${S} .fm-card-meta{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-tra
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 40px);}}
+${S} .fm-split-eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--accent);}
+${S} .fm-split-copy{padding:clamp(48px,7vw,108px) 2.2vw 44px;}
+${S} .fm-split-body{font-size:16px;line-height:1.55;color:rgba(var(--fg-rgb),.72);margin-bottom:24px;}
+${S} .fm-showcase-head h2{font-size:clamp(30px,3.4vw,48px);line-height:1;}
+${S} .fm-showcase-link{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+${S} footer[data-fm-footer][data-footer-design] .fm-footer-giant{text-transform:${K("heading-case", "uppercase")};font-weight:var(--rp-heading-weight,800);letter-spacing:-.01em;}
+${S} :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){border:1px solid rgba(var(--fg-rgb),.35);background-color:var(--bg-color);}
+@media (max-width:767px){${S} h1{font-size:clamp(34px, 11vw, 60px);line-height:.95;}}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
 `,
 });

@@ -20,6 +20,7 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Inter", weights: [400, 500, 600, 700, 800] },
   { name: "Work Sans", weights: [400, 500, 600, 700, 800] },
   { name: "Syne", weights: [400, 500, 600, 700, 800] },
+  { name: "Unbounded", weights: [400, 500, 600, 700, 800, 900], note: "Wide display (Warehouse)" },
   { name: "Cormorant Garamond", weights: [400, 500, 600, 700] },
   { name: "Playfair Display", weights: [400, 500, 600, 700, 800] },
   { name: "Libre Baskerville", weights: [400, 700] },
