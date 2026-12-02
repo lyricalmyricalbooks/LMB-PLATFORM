@@ -52,7 +52,7 @@ export function homeTodoCounts(orders: any[] | null, books: any[] | null, now = 
   };
 }
 
-export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = false, bookingsFirst = services, tourWaiting = false, alerts = null }: {
+export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "", services = false, bookingsFirst = services, tourWaiting = false, alerts = null }: {
   /** The shop's alerts, drawn first in To do (change 4). */
   alerts?: ReactNode;
   /** The tour welcome has not been seen yet: Connect Google waits for it (change 3). */
@@ -66,6 +66,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
   bookingsFirst?: boolean;
   setActiveTab?: (tab: string) => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
+  onStartTour?: () => void;
   /** The signed-in person's name, for the greeting. */
   ownerName?: string;
 }) {
@@ -217,7 +218,8 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
       {/* Plans 6.3 and 6.9: only a shop whose setup wrote the sign-up answers shows Choose your look, then the guide. */}
       <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
         settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined}
-        onOpen={go} onSetWall={onSetWall} onRetrySettings={refresh} />
+        onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh}
+        onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
       {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard variant="prompt" />}
       {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} onOpen={go} /> :

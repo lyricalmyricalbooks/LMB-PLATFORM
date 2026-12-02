@@ -84,4 +84,25 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
     act(() => button("Open Security")!.click());
     expect(props.onOpen).toHaveBeenCalledWith("security");
   });
+
+  it("jumps directly to the matching wizard step for wizard-covered blockers, and falls back to onOpen for others", async () => {
+    const onJumpStep = vi.fn();
+    const onOpen = vi.fn();
+    await mount({
+      readiness: [
+        item({ id: "books", label: "No published books", tab: "catalog", action: "Open Books" }),
+        item({ id: "shipping", label: "No shipping rates", tab: "shipping", action: "Open Shipping" }),
+        item({ id: "sign-in", label: "No backup codes saved", status: "warn", tab: "security", action: "Open Security" }),
+      ],
+      onJumpStep,
+      onOpen,
+      platform: "stripe",
+    });
+    act(() => button("Open Books")!.click());
+    expect(onJumpStep).toHaveBeenCalledWith("bring");
+    act(() => button("Open Shipping")!.click());
+    expect(onJumpStep).toHaveBeenCalledWith("shipping");
+    act(() => button("Open Security")!.click());
+    expect(onOpen).toHaveBeenCalledWith("security");
+  });
 });
