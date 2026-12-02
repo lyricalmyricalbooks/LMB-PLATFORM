@@ -65,6 +65,7 @@ import { supportRoutes } from "../services/support/routes.js";
 import { createAppMakers } from "../services/apps/makers.js";
 import { createOwnApps } from "../services/apps/ownApps.js";
 import { createAppInstalls } from "../services/apps/installs.js";
+import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
 import { createMailchimpApp } from "../services/mailchimp/app.js";
@@ -356,7 +357,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     },
     zapier: zapierPlace(env) ?? {},
   });
-  const appMakers = createAppMakers({ store: appStore, admins, now, ensureOwnApps: () => ownApps.ensure() });
+  const appMakers = createAppMakers({ store: appStore, admins, now, ensureOwnApps: () => ownApps.ensure(), onListed: (appId) => websiteBlocks.refreshApp(appId) });
   // Installing them on a shop with its owner's permission (26.2).
   const appInstallStore = firestoreAppInstalls(platform);
   const appAlertOutbox = firestoreAppAlerts(platform);
@@ -364,9 +365,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const appAlerts = createAppAlerts({
     apps: appStore, installs: appInstallStore, outbox: appAlertOutbox, state: firestoreAppAlertState(platform), shopData, fetch, now,
   });
+  // Blocks apps offer for presses' websites follow installs and approvals (plan phase 4.5).
+  const websiteBlocks = createWebsiteBlocks({ installs: appInstallStore, apps: appStore, shopData, log: (line) => console.warn(line) });
   const appInstalls = createAppInstalls({
     apps: appStore, makers: appMakers, installs: appInstallStore, codes: firestoreAppCodes(platform), registry, auditLog, now,
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), onRemoved: (install) => appAlerts.removed(install),
+    onChanged: (shopId) => websiteBlocks.refresh(shopId),
   });
   // The app connection: installed apps read their shop through the platform, with their key (26.3).
   const appConnection = createAppConnection({ installs: appInstalls, shopData, registry, outbox: appAlertOutbox, now });

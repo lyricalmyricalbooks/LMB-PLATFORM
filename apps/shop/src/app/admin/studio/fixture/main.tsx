@@ -138,6 +138,10 @@ if (new URLSearchParams(location.search).has("lists")) {
   fixture.settings.draftDesign = { ...design, sharedLists: [{ id: "list-shipping", name: "Shipping questions", kind: "faq", items: questions, updatedAt: "2026-12-02T12:00:00.000Z" }],
     heroPage: { ...home, sections: [...(home.sections || []), ...added] } };
 }
+// `?apps=1`: an app added in Settings › Apps offers a website block (plan phase 4.5); the platform keeps the list.
+if (new URLSearchParams(location.search).has("apps")) {
+  fixture.settings.appBlocks = [{ appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews", address: "https://apps.example/reviews", height: 360 }];
+}
 // `?sells=` is also the shop's own answer, so the preview reads it as the storefront does (admin/sells.ts withShopStartFor:
 // a shop that sells no books shows no books menu).
 const sellsAnswer = new URLSearchParams(location.search).get("sells");

@@ -1,5 +1,6 @@
 import { setBookingsLead, setBookingsLive } from "./bookingsLive";
 import { shareSitePages } from "./sitePages";
+import { shareAppBlocks } from "./appBlocks";
 import { setEventsLive } from "./eventsLive";
 import { setClassesLive } from "./classesLive";
 import { setGivingLive } from "./supportLive";
@@ -118,6 +119,8 @@ export function useSiteData() {
   const [pages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
   // Sections that list pages (Blog posts) read the newest list from here (sitePages.ts).
   useEffect(() => { shareSitePages(pages); }, [pages]);
+  // App blocks (plan phase 4.5) read the shop's list of blocks from here (appBlocks.ts).
+  useEffect(() => { shareAppBlocks((settings as any)?.appBlocks); }, [settings]);
   const [loading, setLoading] = useState(!cached && !snap);
   // True once this mount's own load has finished (cached content may be shown before that).
   const [fresh, setFresh] = useState(false);

@@ -1926,7 +1926,7 @@ function appCard(app) {
     body: [
       d.tagline ? el("p", { className: "cr-body", textContent: d.tagline }) : null,
       d.description ? el("p", { className: "cr-quote", textContent: d.description }) : null,
-      el("p", { className: "rp-hint", textContent: [d.website ? d.website : null, d.installAddress ? `adds from ${d.installAddress}` : null, d.alertsAddress ? `alerts to ${d.alertsAddress}` : null, d.returnAddresses?.length ? `returns to ${d.returnAddresses.join(", ")}` : null].filter(Boolean).join(" · ") }),
+      el("p", { className: "rp-hint", textContent: [d.website ? d.website : null, d.installAddress ? `adds from ${d.installAddress}` : null, d.alertsAddress ? `alerts to ${d.alertsAddress}` : null, d.returnAddresses?.length ? `returns to ${d.returnAddresses.join(", ")}` : null, d.blockAddress ? `website block "${d.blockName}" from ${d.blockAddress}, ${d.blockHeight} px tall` : null].filter(Boolean).join(" · ") }),
       el("h4", { className: "cr-section", textContent: "Asks to" }),
       scopes.length ? el("ul", { className: "cr-steps" }, ...scopes.map(permissionLine)) : el("p", { className: "rp-hint", textContent: "No permissions." }),
       ...(app.ours || d.brand ? logoPicker(app, d) : []),
@@ -4107,7 +4107,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab } = features;
     fill(slot,
       ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
       el("p", { className: "rp-hint", textContent: n
@@ -4120,6 +4120,9 @@ function shopFeaturesSection(shop) {
       el("p", { className: "rp-hint", textContent: pf
         ? `Own product details: ${pf.fields.map((f) => `${f.label} (${f.kind}${f.groups ? `, for ${plural(f.groups, "kind")} of product` : ""}${f.details ? ", in the Details tab" : ""}${f.badge ? ", as a badge" : ""}): ${f.answered} of ${plural(pf.products, "product")} answered`).join("; ")}.`
         : "Own product details: none yet." }),
+      el("p", { className: "rp-hint", textContent: ab?.length
+        ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
+        : "App blocks: none." }),
       el("p", { className: "rp-hint", textContent: `Last 90 days: ${plural(o.partShipped, "order")} shipped in parts (${plural(o.parts, "parcel")}${o.partRefunded ? `, ${o.partRefunded} refunded with the sent copies kept off the shelf` : ""}), ${plural(o.itemsAdded, "order")} of items added after payment (${o.paidAdded} paid${o.byCustomer ? `; ${o.byCustomer} added by customers from their order page, ${o.byCustomerPaid} paid` : ""}).` }),
       n?.latest.length ? table({
         caption: "Latest newsletters",

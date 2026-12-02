@@ -660,6 +660,13 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     defaults: { html: "<!-- Your custom HTML here -->", fullBleed: false },
   },
   {
+    type: "AppBlockSection",
+    label: "App block",
+    description: "A block from an app you added in Settings › Apps, such as reviews or a size finder.",
+    category: "Advanced",
+    defaults: { appId: "", eyebrow: "", title: "", subtitle: "", align: "left" },
+  },
+  {
     type: "VideoHeroSection",
     label: "Video Hero",
     description: "A video that fills the screen, with words on top of it.",
@@ -2364,6 +2371,13 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Pictures in a grid" }, { value: "portfolio", label: "Portfolio: rounded pictures with captions and filter buttons" }] },
     { key: "showFilters", label: "Show filter buttons (portfolio, when pictures have groups)", kind: "toggle", defaultValue: true },
     { key: "allLabel", label: "Word on the show-everything button (portfolio)", kind: "text" },
+  ],
+  AppBlockSection: [
+    { key: "appId", label: "Which app's block", kind: "app" },
+    { key: "eyebrow", label: "Small label above the title", kind: "text" },
+    { key: "title", label: "Title (optional)", kind: "text" },
+    { key: "subtitle", label: "Words under the title", kind: "textarea", rows: 2 },
+    { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
   ],
   CustomHTMLSection: [
     { key: "html", label: "HTML", kind: "html" },

@@ -82,6 +82,36 @@ describe("Team and Where to find us (reusable lists)", () => {
   });
 });
 
+describe("App block (plan phase 4.5)", () => {
+  const BLOCK = { appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews", address: "https://tools.example/block?v=2", height: 420 };
+  afterEach(async () => { (await import("../features/site/appBlocks")).shareAppBlocks([]); window.history.replaceState(null, "", "/"); });
+  it("shows the app's page in a closed-off frame with the shop and the product, at the app's height", async () => {
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    window.history.replaceState(null, "", "/products/fig-candle");
+    const el = await render("AppBlockSection", { appId: BLOCK.appId, title: "What people say" });
+    const frame = el.querySelector("iframe[data-app-block-frame]") as HTMLIFrameElement;
+    const src = new URL(frame.getAttribute("src")!);
+    expect([src.origin + src.pathname, src.searchParams.get("v"), src.searchParams.get("product")]).toEqual(["https://tools.example/block", "2", "fig-candle"]);
+    expect(src.searchParams.get("shop")).toBeTruthy();
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
+    expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
+    expect(frame.style.height).toBe("420px");
+    expect(el.querySelector("h2")?.textContent).toBe("What people say");
+  });
+  it("shows nothing to shoppers once the app is removed, or when no app is picked", async () => {
+    expect((await render("AppBlockSection", { appId: BLOCK.appId })).querySelector("section")).toBeNull();
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    expect((await render("AppBlockSection", { appId: "" })).querySelector("section")).toBeNull();
+  });
+  it("Studio's preview shows a card instead of running the app's page", async () => {
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    window.history.replaceState(null, "", "/?preview=true");
+    const el = await render("AppBlockSection", { appId: BLOCK.appId });
+    expect(el.querySelector("iframe")).toBeNull();
+    expect(el.querySelector("[data-app-block-preview]")?.textContent).toContain("Kind Words shows its reviews here on your live shop.");
+  });
+});
+
 describe("Praise quotes and promo strip", () => {
   it("lists quotes with their source and publication", async () => {
     const el = await render("PraiseQuotesSection", { items: [{ id: "q1", quote: "A triumph.", source: "Reviewer", publication: "Weekly", linkUrl: "https://example.com/r" }] });

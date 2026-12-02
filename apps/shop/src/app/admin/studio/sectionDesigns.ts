@@ -15,6 +15,7 @@ export const SECTION_KINDS = [
   { id: "offers", label: "Offers and announcements", blurb: "Moving lines, slim strips and countdowns." },
   { id: "signups", label: "Sign-ups and contact", blurb: "Newsletter, contact form and social links." },
   { id: "bookings", label: "Bookings", blurb: "Times, services, your team and opening hours." },
+  { id: "apps", label: "Apps", blurb: "Blocks from apps you added in Settings › Apps." },
   { id: "build", label: "Build your own", blurb: "Free layouts and your own code." },
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number]["id"];
@@ -33,6 +34,7 @@ const KIND_OF: Record<string, SectionKind> = {
   NewsletterSection: "signups", NewsletterPopupSection: "signups", ContactFormSection: "signups", FollowUsSection: "signups",
   BookTimeSection: "bookings", ServiceMenuSection: "bookings", BookingTeamSection: "bookings", BookCallSection: "bookings", BookingHoursSection: "bookings",
   CompositionSection: "build", RowSection: "build", CustomHTMLSection: "build",
+  AppBlockSection: "apps",
 };
 
 /** The kind a section type belongs to. A type missing here shows under Build your own (the test lists every type). */
@@ -115,9 +117,22 @@ export function sectionDesigns(registry: { type: string; label: string; descript
   return out;
 }
 
+/**
+ * Add section's own list: the app block's plain design gives way to one card per app block the shop has (Settings ›
+ * Apps, plan phase 4.5), and goes when it has none, so the Apps kind lists only what can be placed.
+ */
+export function withAppDesigns(designs: SectionDesign[], apps: { appId: string; appName: string; name: string }[]): SectionDesign[] {
+  const out = designs.filter(d => d.type !== "AppBlockSection");
+  for (const app of apps) {
+    out.push({ id: `AppBlockSection~${app.appId}`, type: "AppBlockSection", kind: "apps", label: app.name, description: `From ${app.appName}. Shows the app's own block on your page.`, settings: { appId: app.appId } });
+  }
+  return out;
+}
+
 /** The type and settings a design adds. An id that is a plain type (older links, tests) is that type's plain design. */
 export function designParts(id: string): { type: string; settings: Record<string, any> } {
   const [type, key] = id.split("~");
+  if (type === "AppBlockSection" && key && /^app_[a-f0-9]{12,32}$/.test(key)) return { type, settings: { appId: key } };
   const extra = key ? EXTRA.find(e => e.type === type && e.key === key) : undefined;
   return { type, settings: extra?.settings || {} };
 }

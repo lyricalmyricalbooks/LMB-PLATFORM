@@ -7,6 +7,8 @@
 // The daily watch (driftWatch.js) also keeps a paused newsletter on the shop's registry row (`newsletterPaused`), so
 // Today lists it without reading every shop.
 //
+// App blocks (phase 4.5): which blocks the shop's apps offer and how many live sections place each.
+//
 // The blog (plan "Studio to Shopify/Squarespace level", phase 3, 2 December 2026): how many posts are published,
 // drafts or dated ahead, the newest published one, how many take comments, and comments waiting or published. So when a
 // press writes "my post isn't showing" (a draft, or dated ahead) or "comments don't appear" (waiting for approval), the
@@ -124,6 +126,16 @@ export function productFieldsSummary(defsDoc, products) {
   };
 }
 
+/**
+ * The website blocks its apps offer (Settings > Apps, plan phase 4.5; kept in settings/website.appBlocks by the platform)
+ * and how many sections of the live design place each. So "my reviews don't show" reads as removed or never placed.
+ */
+export function appBlocksSummary(website) {
+  const blocks = Array.isArray(website?.appBlocks) ? website.appBlocks.filter((b) => b && typeof b.appId === "string") : [];
+  const text = JSON.stringify(website?.design ?? {});
+  return blocks.map((b) => ({ name: String(b.name ?? ""), appName: String(b.appName ?? ""), placed: text.split(`"appId":${JSON.stringify(b.appId)}`).length - 1 }));
+}
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -150,6 +162,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             orders: ordersSummary(orders),
             blog: blogSummary(posts, comments, new Date(nowMs)),
             productFields: productFieldsSummary(fieldDefs, products),
+            appBlocks: appBlocksSummary(await shopData.get(shopId, "settings/website")),
           },
         };
       } catch (failure) {

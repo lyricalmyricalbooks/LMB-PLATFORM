@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Pencil, Search, Trash2 } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
-import { designGroups, SECTION_KINDS, sectionDesigns, type SectionKind } from "./sectionDesigns";
+import { designGroups, SECTION_KINDS, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
 import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 import { googleFontHref } from "../../features/site/fonts";
 import { StudioAiDraft } from "./StudioAiDraft";
@@ -14,6 +14,8 @@ import type { Section } from "./studioModel";
 
 export type LibraryProps = {
   registry: LibraryMeta[];
+  /** Blocks from apps added in Settings › Apps (plan phase 4.5): one card each under Apps. */
+  appBlocks?: { appId: string; appName: string; name: string }[];
   /** The page or section group being added to ("heroPage", "headerSections"…), its name, and the insert position. */
   surface: string;
   surfaceLabel: string;
@@ -54,7 +56,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
   const [pointed, setPointed] = useState<string | null>(null);
   const timer = useRef<number>(0);
   const [kind, setKind] = useState<SectionKind | null>(null);
-  const designs = useMemo(() => sectionDesigns(p.registry), [p.registry]);
+  const designs = useMemo(() => withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? []), [p.registry, p.appBlocks]);
   const metaOf = useMemo(() => new Map(p.registry.map(m => [m.type, m])), [p.registry]);
   const groups = useMemo(() => designGroups(designs, q, kind, d => `${metaOf.get(d.type)?.label || ""} ${metaOf.get(d.type)?.bestIn?.note || ""}`), [designs, q, kind, metaOf]);
   const presets: any[] = (p.design.sectionPresets || []).filter((x: any) => !q || String(x.name || "").toLowerCase().includes(q.toLowerCase()));

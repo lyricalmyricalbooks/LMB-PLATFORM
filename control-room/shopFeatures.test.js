@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, blogSummary, createShopFeatures, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, createShopFeatures, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -91,6 +91,7 @@ test("the shop drawer shows the section, and both web doors serve the route", ()
   assert.match(app, /"\/control\/shop-features"/);
   assert.match(app, /"Newsletters, morning emails, changed orders, blog and own product details"/);
   assert.match(app, /Own product details: none yet\./);
+  assert.match(app, /App blocks: none\./);
   assert.match(app, /Blog: no posts yet\./);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /shopFeaturesRoutes\(shopFeatures\)/, door);
 });
@@ -106,4 +107,13 @@ test("the shop's own product details: each field, its kind, where it shows and h
   });
   assert.equal(productFieldsSummary(null, []), null);
   assert.equal(productFieldsSummary({ fields: [] }, []), null);
+});
+
+test("the website blocks the shop's apps offer, and how many live sections place each", async () => {
+  const website = { appBlocks: [{ appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews" }, { appId: "app_fedcba9876543210", appName: "Fit", name: "Size finder" }],
+    design: { heroPage: { sections: [{ type: "AppBlockSection", settings: { appId: "app_0123456789abcdef" } }] }, productPage: { sections: [{ type: "AppBlockSection", settings: { appId: "app_0123456789abcdef" } }] } } };
+  assert.deepEqual(appBlocksSummary(website), [{ name: "Reviews", appName: "Kind Words", placed: 2 }, { name: "Size finder", appName: "Fit", placed: 0 }]);
+  assert.deepEqual(appBlocksSummary(null), []);
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.appBlocks, []);
 });

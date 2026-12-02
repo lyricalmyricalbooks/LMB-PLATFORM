@@ -288,6 +288,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
             {details.description && <p className="ap-description">{details.description}</p>}
             <h3 className="ap-subtitle">It can</h3>
             <PermissionList permissions={details.permissions} />
+            {details.blockName && <p className="rp-hint" data-app-offers-block="">Adds a block to your website, “{details.blockName}”: place it in Studio › Add section › Apps.</p>}
             {details.supportEmail && <p className="rp-hint">Help: <a href={`mailto:${details.supportEmail}`}>{details.supportEmail}</a></p>}
           </div>
         )}

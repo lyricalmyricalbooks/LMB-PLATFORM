@@ -1,3 +1,4 @@
+import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
@@ -450,7 +451,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [books, setBooks] = useState<any[]>([]);
   const booksRef = useRef(books); booksRef.current = books;
   // Link / book / category / page pickers search what Studio already loaded (StudioPickers.tsx).
-  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [] }), [books, pages, design?.categories]);
+  // Blocks from apps added in Settings › Apps (plan phase 4.5), kept by the platform in settings/website.appBlocks.
+  const appBlocks = useMemo(() => cleanAppBlocks(settings?.appBlocks), [settings?.appBlocks]);
+  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], appBlocks }), [books, pages, design?.categories, appBlocks]);
   // The page open in Studio › Pages with unsaved edits — shown in the preview only, never saved from here.
   const [draftPage, setDraftPage] = useState<any | null>(null);
   // Where you were last time (this browser): page, workspace, device, zoom.
@@ -2376,7 +2379,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <p className="studio-essentials-more">The rest of the look is under <b>Every setting</b> above, and each page's sections are under <b>Page</b>.</p>
             </div>}
             {leftTab === "sections" && adding !== null && (
-              <StudioSectionLibrary registry={SECTION_REGISTRY} design={design} look={thumbLook}
+              <StudioSectionLibrary registry={SECTION_REGISTRY} appBlocks={appBlocks} design={design} look={thumbLook}
                 surface={showGlobal ? globalGroup : template.id}
                 surfaceLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label}
                 at={adding} total={sections.length}
