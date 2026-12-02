@@ -383,6 +383,9 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   const givingLive = useGivingLive();
   const tint = shop ? { color } : undefined;
   const hoverBg = shop ? " hover:bg-white/5" : "";
+  // Style › Header › "On phones, only the menu, your name and the bag" (Warehouse, 2 December 2026): search and account
+  // leave the phone header row; both stay in the phone menu.
+  const phoneBagOnly = flags?.phoneHeaderBagOnly === true ? " max-md:hidden" : "";
   return (
     <>
       {!flags?.hideHeaderSearch && (flags?.headerActionsAsWords === true ? (
@@ -392,12 +395,12 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
           <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
             <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
           </button>
-          <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
+          {flags?.phoneHeaderBagOnly !== true && <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
             <Search size={16} />
-          </button>
+          </button>}
         </>
       ) : (
-        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}`}>
+        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}${phoneBagOnly}`}>
           <Search size={14} />
         </button>
       ))}
@@ -432,9 +435,9 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </Link>
       )}
       {!flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
-        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} style={tint} className={shop
+        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} style={tint} className={(shop
           ? "flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100"
-          : "hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex"}>
+          : "hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex") + phoneBagOnly}>
           <UserIcon size={14} />
         </Link>
       )}

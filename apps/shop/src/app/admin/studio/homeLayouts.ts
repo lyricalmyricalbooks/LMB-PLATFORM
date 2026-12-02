@@ -177,13 +177,13 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-warehouse",
     name: "Warehouse",
-    description: "A large catalogue: huge moving words, a row of photos, collections, a dense grid of products and your promises.",
+    description: "A large catalogue: a huge headline beside one photo, categories over ruled name bars, new arrivals in a ruled grid, your story on a bright panel and three numbered promises.",
     sections: [
-      { type: "MarqueeSection", settings: { text: "Everything you sell  \u2726  Easy to find", fontSize: 96, uppercase: true, bold: true } },
-      { type: "ImageCollageSection", settings: { layout: "strip", gap: 0 } },
-      { type: "CollectionListSection", settings: { title: "Shop by collection" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "Everything in the shop", columnsDesktop: 4 } },
-      { type: "NewsletterSection", settings: { title: "Join our letter", description: "Tell shoppers what you send and how often." } },
+      { type: "SplitOpeningSection", settings: { layout: "image-right", phonePhotoFirst: true, linkStyle: "buttons", buttonShape: "site", accentWord: "", eyebrow: "A short line about what's new", title: "Your headline in a few words.", body: "Say what you sell and why it's worth it.", ctaText: "Shop new in", ctaUrl: "/collections/all", secondaryCtaText: "", badgeText: "", badgeSubtext: "" } },
+      { type: "CollectionListSection", settings: { design: "bar", title: "", columns: 4, countLabel: "{count} item|{count} items" } },
+      { type: "ProductShowcaseGridSection", settings: { title: "New this week", linkText: "Shop all \u2192", linkUrl: "/collections/all", productLimit: 8, productLimitMobile: 4, columnsDesktop: 4, columnsMobile: 2, gridStyle: "ruled", showSizes: true, showCategoryTag: false, showQuickAdd: false, showFormatLine: false } },
+      { type: "ImageWithTextSection", settings: { design: "panel", phoneHidePhoto: true, layout: "image-left", eyebrow: "About the shop", title: "Introduce your shop in a line.", body: "Say who you are and how you work.", ctaText: "Our story", ctaUrl: "/page/about" } },
+      { type: "MulticolumnSection", settings: { title: "", cardStyle: "ruled", numbered: true, columns: 3, align: "left" } },
     ],
   },
   {

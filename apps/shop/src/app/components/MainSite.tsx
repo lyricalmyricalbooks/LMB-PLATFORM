@@ -56,7 +56,7 @@ import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
 import { regionProps } from "../features/site/storefrontRegions";
 import { NewsletterBox } from "../features/site/NewsletterBox";
-import { footerDesign } from "../features/site/footerStyle";
+import { footerSignup } from "../features/site/footerStyle";
 import { collectionIntro } from "../features/site/collectionIntro";
 import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
 import { gridPhotoSizes, photoSrcSet } from "../features/site/photoSources";
@@ -1208,7 +1208,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           }
         />
         {!onHome && !activeDesign?.hideRecentlyViewed && <RecentlyViewedRow />}
-        {!onHome && !activeDesign?.hideNewsletter && footerDesign(storefrontDesign) !== "card" && <NewsletterBox design={settings?.design} />}
+        {!onHome && !activeDesign?.hideNewsletter && !footerSignup(storefrontDesign) && <NewsletterBox design={settings?.design} />}
         <StoreFooter settings={{ ...settings, design: storefrontDesign }} pages={pages} />
         {(storefrontDesign?.showPoweredBy ?? false) && (
           <p data-studio-target="copy:Header|style:footer" data-studio-label="Powered-by line" className="text-center pb-8 text-[9px] tracking-[0.3em] uppercase opacity-50">{getCopy(activeDesign, "poweredBy")}</p>

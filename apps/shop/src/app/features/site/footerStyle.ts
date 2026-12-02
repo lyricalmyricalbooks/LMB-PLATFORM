@@ -44,13 +44,42 @@ export function footerDesign(d: any): FooterDesign {
 }
 
 /** The giant name's size: it fills the width for a short name and never runs off the screen for a long one. */
-export function giantNameSize(name: string): string {
+export function giantNameSize(name: string, scale: unknown = 100): string {
   const letters = Math.max(4, Array.from(String(name || "").trim()).length);
-  return `clamp(44px, ${(150 / letters).toFixed(2)}vw, 260px)`;
+  // Style › Footer › "Big name size" (%): a wide font needs the name smaller to fit one line (Warehouse, 2 December 2026).
+  const k = num(scale, 100, 30, 100) / 100;
+  return `clamp(${k === 1 ? 44 : Math.round(20 * k)}px, ${(150 * k / letters).toFixed(2)}vw, ${Math.round(260 * k)}px)`;
 }
 
 /** The CSS each footer design adds on top of the footer's own rules. */
+/** Whether the footer carries the newsletter sign-up where the name and about words sit: the Card design always does,
+ *  any other design when Style › Footer › "Newsletter sign-up in the footer" is on; never while the newsletter is hidden. */
+export function footerSignup(d: any = {}): boolean {
+  return !d?.hideNewsletter && (footerDesign(d) === "card" || d?.footerSignup === true);
+}
+
+/** The sign-up in a footer that isn't the Card: a big heading, an outlined box and the button in the accent colour. */
+function footerSignupCss(d: any): string {
+  if (!footerSignup(d) || footerDesign(d) === "card") return "";
+  // Repeated attributes outrank the footer design and newsletter rules with no forced rules.
+  const s = `${FOOTER_SCOPE}[data-footer-signup][data-footer-signup]:not(#fm-x)`;
+  return `${s} .fm-footer-brand{width:100%;max-width:640px;border:0;padding-right:0;justify-self:start;margin-inline:0;align-items:flex-start;text-align:left;}`
+    + `${s} .fm-footer-signup{width:100%;border-top:0;padding:0;margin:0;}`
+    + `${s} .fm-footer-signup h3{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(26px, 3vw, 44px);line-height:1.05;letter-spacing:-.01em;color:inherit;}`
+    + `${s} .fm-footer-signup p[data-empty]{display:none;}`
+    + `${s} .fm-footer-signup p{color:inherit;opacity:.8;letter-spacing:0;font-size:14px;}`
+    + `${s} .fm-footer-signup form{width:100%;max-width:420px;gap:0;}`
+    + `${s} .fm-footer-signup input{min-width:0;border-radius:0;background:transparent;color:inherit;border:1px solid currentColor;font-size:14px;}`
+    + `${s} .fm-footer-signup input::placeholder{color:inherit;opacity:.6;}`
+    + `${s} .fm-footer-signup .fm-newsletter-btn{white-space:nowrap;flex:none;border-radius:0;box-shadow:none;background:var(--accent);color:var(--bg-color);}`
+    + `${s} .fm-footer-signup .fm-newsletter-btn svg{display:none;}`;
+}
+
 export function footerDesignCss(d: any = {}): string {
+  return footerSignupCss(d) + footerDesignOwnCss(d);
+}
+
+function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
   switch (footerDesign(d)) {
     case "wordmark":
