@@ -795,6 +795,82 @@ await check("New page offers starters; FAQ opens as a draft with its headings", 
   if (await page.getByLabel(/Published/).isChecked()) throw new Error("the FAQ starter opened as published");
 });
 
+await check("blog: a new post saves with its date, the blog page lists it, and the post shows its date", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await rail(page, "Pages").click();
+  const blog = page.locator("[data-studio-blog]");
+  await blog.getByRole("button", { name: "New post" }).click();
+  await page.getByPlaceholder("e.g. Spring titles are here").fill("Spring titles");
+  await page.locator(".studio-page-body .ql-editor").fill("Three new books arrive this spring.");
+  await page.locator("[data-post-fields] input[type=date]").fill("2026-11-30");
+  await page.getByLabel(/Published/).check();
+  await page.getByRole("button", { name: "Create post" }).click();
+  await expectText(page, "Page saved");
+  const made = (await calls(page)).filter(c => c.method === "createPage").pop()?.args[0];
+  if (made?.kind !== "post" || made.publishedOn !== "2026-11-30" || made.showInNav !== false) throw new Error(`post saved as ${JSON.stringify(made)}`);
+  const frame = () => page.frames().find(f => /preview=true/.test(f.url()));
+  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/spring-titles"), null, { timeout: 8000 });
+  await frame().waitForSelector("[data-post-date] time[datetime='2026-11-30']", { timeout: 10000 });
+  await page.getByRole("button", { name: "All pages" }).click();
+  await blog.getByRole("button", { name: "Make a blog page" }).click();
+  await page.getByLabel(/List your blog posts on this page/).waitFor({ timeout: 5000 });
+  if (!(await page.getByLabel(/List your blog posts on this page/).isChecked())) throw new Error("the Journal starter does not list posts");
+  await page.getByLabel(/Published/).check();
+  await page.getByRole("button", { name: "Create page" }).click();
+  await expectText(page, "Page saved");
+  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/journal"), null, { timeout: 8000 });
+  await frame().waitForSelector("[data-post-list] [data-blog-post='/page/spring-titles']", { timeout: 10000 });
+});
+
+await check("blog page: tag buttons show, a post shows its author and tags, a dated-ahead post is marked Scheduled", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  // The preview frame may be swapped while it loads: look for the part in whichever frame is there now.
+  const seen = async (path, selector) => {
+    for (let i = 0; i < 60; i++) {
+      const f = page.frames().find(x => x.url().includes(path));
+      if (f && await f.$(selector).catch(() => null)) return f;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`${selector} never showed on ${path}`);
+  };
+  await page.frames().find(f => /preview=true/.test(f.url())).evaluate(() => { location.assign("/page/journal?preview=true"); });
+  const journal = await seen("/page/journal", "[data-blog-tags] a");
+  const tags = await journal.$$eval("[data-blog-tags] a", els => els.map(e => e.textContent.trim().toLowerCase()));
+  if (tags.join() !== "all posts,events,new books,notes") throw new Error(`tag buttons read ${tags}`);
+  await journal.evaluate(() => { location.assign("/page/spring-titles?preview=true"); });
+  const post = await seen("/page/spring-titles", "[data-post-author]");
+  const line = await post.$eval("[data-post-date]", el => el.textContent);
+  if (!/By Mara Lin/.test(line) || !/New books/.test(line)) throw new Error(`post line reads ${line}`);
+  await rail(page, "Pages").click();
+  const row = page.locator("[data-studio-post='winter-fair']");
+  if (!/Scheduled/.test(await row.textContent())) throw new Error("the dated-ahead post is not marked Scheduled");
+}, "?blog=1");
+
+await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await page.getByRole("button", { name: /^FAQ/ }).first().click();
+  }
+  await showList(page);
+  const label = n => page.locator(".studio-outline .studio-tree-label").filter({ hasText: /FAQ|QUESTIONS/i }).nth(n);
+  await label(0).click();
+  await page.locator("[data-studio-list-save]").click();
+  await page.getByLabel("Name").fill("Shipping questions");
+  await page.getByRole("button", { name: "Save list" }).click();
+  await expectText(page, "Reusable list: Shipping questions");
+  await showList(page);
+  await label(1).click();
+  await page.getByLabel("Show a saved list here").selectOption({ label: "Shipping questions (2)" });
+  await expectText(page, "Shown in 1 other place too");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const design = await page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").pop().args[0].design);
+  const faqs = design.heroPage.sections.filter(s => s.type === "FAQSection");
+  if (design.sharedLists?.length !== 1) throw new Error(`expected one list, got ${design.sharedLists?.length}`);
+  if (!faqs.every(s => s.settings.sharedListId === design.sharedLists[0].id)) throw new Error("both FAQ sections should show the list");
+});
+
 await check("Header and footer colour schemes reach the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();

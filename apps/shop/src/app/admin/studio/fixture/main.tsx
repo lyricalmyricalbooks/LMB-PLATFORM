@@ -94,6 +94,49 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     }
   }
 }
+// `?blog=1`: a shop with a blog (three posts with cover photos and a Journal page that lists them).
+if (new URLSearchParams(location.search).has("blog")) {
+  const post = (n: number, slug: string, title: string, day: string, photo: string, text: string, tags: string[], author = "") => ({
+    id: `post${n}`, kind: "post", slug, title, publishedOn: day, coverImage: `/samples/books/${photo}.webp`, status: "published",
+    showInNav: false, showInFooter: false, order: 20 + n, tags, author, body: `<p>${text}</p>`, createdAt: `${day}T12:00:00.000Z`, updatedAt: `${day}T12:00:00.000Z`,
+  });
+  fixture.pages.push(
+    { id: "journal", slug: "journal", title: "Journal", body: "<p>News from the studio, new work and where to find us.</p>", status: "published", showInNav: true, listsPosts: true, order: 9 },
+    post(1, "spring-titles", "Three new titles this spring", "2026-11-28", "poetry", "Poems, essays and a first novel arrive in March. Here is how each one came together.", ["New books"], "Mara Lin"),
+    post(2, "open-studio", "Open studio on Saturday", "2026-11-14", "opening", "Come by the studio, see the press running and take home a print.", ["Events"]),
+    post(3, "paper-notes", "Notes on paper", "2026-10-30", "paperbacks", "Why we print on uncoated stock, and what it changes about reading.", ["Notes", "New books"]),
+    // Dated ahead: scheduled, so only Studio's preview lists it.
+    post(4, "winter-fair", "Winter fair table", "2027-01-15", "cards", "Find us at the winter fair.", ["Events"]),
+  );
+}
+// `?lists=1`: the home page ends with a Team section, a Where to find us section and an FAQ whose questions are a
+// reusable list ("Shipping questions") that a second FAQ also shows (reusable lists, 2 December 2026).
+if (new URLSearchParams(location.search).has("lists")) {
+  const questions = [
+    { id: "q1", question: "Do you ship outside Canada?", answer: "Yes, to most countries. Shipping is worked out at checkout." },
+    { id: "q2", question: "How long does delivery take?", answer: "Three to seven working days in Canada, two weeks elsewhere." },
+    { id: "q3", question: "Can I return something?", answer: "Within 30 days, unused and in its wrapping." },
+  ];
+  const added = [
+    { id: "lists-team", type: "TeamSection", settings: { eyebrow: "THE STUDIO", title: "Meet the team", subtitle: "Four people, one small room and a very old press.", columns: 4, align: "left", items: [
+      { id: "m1", name: "Mara Lin", role: "Editor", bio: "Reads every manuscript twice and argues for the comma.", imageUrl: "/samples/studio/hand-building.webp" },
+      { id: "m2", name: "Theo Grant", role: "Printer", bio: "Runs the press and mixes the inks.", imageUrl: "/samples/studio/wheel-lesson.webp" },
+      { id: "m3", name: "Ana Ruiz", role: "Designer", bio: "Covers, type and the odd poster.", imageUrl: "/samples/studio/glazing.webp" },
+      { id: "m4", name: "Sam Okafor", role: "Shop and orders", bio: "Packs every parcel by hand.", imageUrl: "/samples/studio/story.webp" },
+    ] } },
+    { id: "lists-stockists", type: "StockistsSection", settings: { eyebrow: "STOCKISTS", title: "Where to find us", align: "left", layout: "grid", items: [
+      { id: "s1", name: "Our studio shop", address: "12 Dundas St W", town: "Toronto", note: "Saturdays, 11 to 5" },
+      { id: "s2", name: "Type Books", region: "Ontario", address: "883 Queen St W", town: "Toronto", linkUrl: "https://example.com/type" },
+      { id: "s3", name: "Bookshelf", region: "Ontario", address: "41 Quebec St", town: "Guelph" },
+      { id: "s4", name: "Bookmark", region: "Nova Scotia", address: "5686 Spring Garden Rd", town: "Halifax" },
+    ] } },
+    { id: "lists-faq", type: "FAQSection", settings: { title: "Shipping questions", showSearch: false, align: "left", sharedListId: "list-shipping", items: questions } },
+  ];
+  const design = fixture.settings.draftDesign || fixture.settings.design || {};
+  const home = design.heroPage || {};
+  fixture.settings.draftDesign = { ...design, sharedLists: [{ id: "list-shipping", name: "Shipping questions", kind: "faq", items: questions, updatedAt: "2026-12-02T12:00:00.000Z" }],
+    heroPage: { ...home, sections: [...(home.sections || []), ...added] } };
+}
 // `?sells=` is also the shop's own answer, so the preview reads it as the storefront does (admin/sells.ts withShopStartFor:
 // a shop that sells no books shows no books menu).
 const sellsAnswer = new URLSearchParams(location.search).get("sells");

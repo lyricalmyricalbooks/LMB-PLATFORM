@@ -32,6 +32,8 @@ import { faqAnchors, faqJsonLd, filterFaq, groupFaq, safeJson, type FaqItem } fr
 import { submitContactMessage } from "../features/site/contactMessages";
 import { googleFontHref } from "../features/site/fonts";
 import { useSectionCopy, useSectionDesign, useSectionPage, useShopName } from "./sectionCopy";
+import { useSitePages } from "../features/site/sitePages";
+import { allTags, latestPosts, postCard } from "../features/site/blogPosts";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 import { slugify } from "../features/site/storeMenu";
 import { productHref } from "../lib/productHref";
@@ -2585,13 +2587,28 @@ function formatArticleDate(value: string) {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+// "posts" lists the shop's blog posts (Studio › Pages › New post), newest first; "cards" shows the cards typed in the
+// section. A section saved before the choice existed keeps its typed cards, and one with none lists the posts.
+export const blogSource = (settings: any): "posts" | "cards" =>
+  settings?.source === "posts" || settings?.source === "cards" ? settings.source
+    : visibleBlocks(settings?.items || settings?.blocks || []).length ? "cards" : "posts";
+
 export function BlogPostsSection({ settings, enableAnimations }: any) {
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const columns = Math.max(1, Math.min(4, settings.columns ?? 3));
   const align = aClass(settings);
-  const cards = sampleInPreview(items, [
-    { title: "Add an article", date: "", excerpt: "Create article cards in the blocks editor to share news, releases, and reading guides.", imageUrl: "", linkUrl: "#" },
-  ]);
+  const fromPosts = blogSource(settings) === "posts";
+  const sitePages = useSitePages();
+  const posts = fromPosts ? latestPosts(sitePages, { limit: settings.postLimit ?? 3, withDrafts: inStudioPreview(), tag: settings.tag || "" }).map(postCard) : [];
+  // Tag buttons (the blog page, or Show tag buttons): every tag on a shown post; the chosen one is `tag`.
+  const tags = fromPosts && settings.showTagFilter ? allTags(latestPosts(sitePages, { withDrafts: inStudioPreview() })) : [];
+  const cards = fromPosts
+    ? sampleInPreview(posts, [
+      { id: "sample-post", tag: "", title: "Your newest post shows here", date: "", excerpt: "Write posts in Studio › Pages › New post. The newest ones appear here by themselves.", imageUrl: "", linkUrl: "#" },
+    ])
+    : sampleInPreview(items, [
+      { title: "Add an article", date: "", excerpt: "Create article cards in the blocks editor to share news, releases, and reading guides.", imageUrl: "", linkUrl: "#" },
+    ]);
 
   return (
     <section style={bgStyle(settings)}>
@@ -2618,10 +2635,26 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
           )}
         </AnimationContainer>
 
+        {tags.length > 0 && (
+          <nav className={`mb-8 flex flex-wrap gap-2 ${align.includes("center") ? "justify-center" : ""}`} aria-label={settings.tagNavLabel ?? fb("BlogPostsSection.tagNavLabel")} data-blog-tags="">
+            {["", ...tags].map((t) => {
+              const on = (settings.tag || "").toLowerCase() === t.toLowerCase();
+              return (
+                <a key={t || "all"} href={t ? `?tag=${encodeURIComponent(t)}` : "?"} aria-current={on ? "page" : undefined}
+                  className={`px-4 py-2 rounded-full text-[10px] tracking-widest uppercase border transition-colors ${on ? "fm-active border-white" : "bg-white/[0.04] text-white/60 border-white/10 hover:border-white/30"}`}>
+                  {t || (settings.allTagsText ?? fb("BlogPostsSection.allTagsText"))}
+                </a>
+              );
+            })}
+          </nav>
+        )}
+        {fromPosts && cards.length === 0 && (
+          <p className={`text-sm opacity-70 ${align}`} style={bStyle(settings)} data-blog-empty="">{settings.emptyText ?? fb("BlogPostsSection.emptyText")}</p>
+        )}
         <div className="grid grid-cols-1 gap-6 md:[grid-template-columns:var(--blog-post-columns)]" style={{ ["--blog-post-columns" as any]: `repeat(${columns}, minmax(0, 1fr))` }}>
           {cards.map((article: any, idx: number) => (
             <AnimationContainer key={article.id || idx} enabled={enableAnimations} delay={idx * 0.05}>
-              <article {...blockEditAttrs(article, idx)} className="h-full overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.06]">
+              <article {...(fromPosts ? { "data-blog-post": article.linkUrl } : blockEditAttrs(article, idx))} className="h-full overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.06]">
                 <a href={siteHref(article.linkUrl)} className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-3xl">
                   <div className="aspect-[4/3] bg-white/5 overflow-hidden">
                     {article.imageUrl ? (
@@ -3819,7 +3852,9 @@ export function PricingTableSection({ settings, onCtaClick, enableAnimations }: 
 /** The custom page (title + body) currently being viewed; provided by PageView. */
 // The page being shown, plus the site-wide page look (Studio › Style › Custom pages) that every
 // "Page content" section follows unless its "Style this page on its own" switch is on.
-export const CurrentPageContext = createContext<{ title?: string; body?: string; pageStyle?: Record<string, any> } | null>(null);
+export const CurrentPageContext = createContext<{ title?: string; body?: string; pageStyle?: Record<string, any>;
+  /** A blog post's date (YYYY-MM-DD), cover photo, author and tags, shown under its title. */
+  postDate?: string; postCover?: string; postAuthor?: string; postTags?: string[] } | null>(null);
 const PAGE_STYLE_KEYS = [
   "showEyebrow", "eyebrow", "titleSize", "titleUppercase", "bodySize", "align", "maxWidth", "textColor", "headingColor",
   "titleFont", "titleSizePx", "titleSizePxMobile", "titleWeight", "showRule", "ruleColor", "ruleWidth", "ruleSpacing",
@@ -3899,6 +3934,13 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
                 {title}
               </h1>
             )}
+            {settings.showTitle !== false && page?.postDate && settings.showPostDate !== false && (
+              <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] opacity-60" style={bStyle(settings)} data-post-date="">
+                <time dateTime={page.postDate}>{formatArticleDate(page.postDate)}</time>
+                {page.postAuthor && settings.showPostAuthor !== false && <span data-post-author="">{" · "}{(settings.postByText ?? fb("PageContentSection.postByText")).replace("{author}", page.postAuthor)}</span>}
+                {(page.postTags || []).length > 0 && settings.showPostTags !== false && <span data-post-tags="">{" · "}{(page.postTags || []).join(", ")}</span>}
+              </p>
+            )}
           </div>
           {settings.showRule && (
             <hr
@@ -3909,6 +3951,10 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
                 marginBlock: `${ruleSpacing ?? 32}px`,
               }}
             />
+          )}
+          {settings.showBody !== false && page?.postCover && settings.showPostCover !== false && (
+            <ResponsiveImage src={page.postCover} sizes="(min-width: 1024px) 900px, 100vw" alt="" decoding="async"
+              className="w-full aspect-[3/2] md:aspect-[2/1] object-cover mb-10" data-post-cover="" />
           )}
           {settings.showBody !== false && (
             <div
@@ -4132,6 +4178,93 @@ export function PraiseQuotesSection({ settings, enableAnimations }: any) {
               </figure>
             ))}
           </div>
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// TEAM — people with a photo, their name, what they do and a few words (reusable lists, 2 December 2026).
+const TEAM_COLUMNS: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 lg:grid-cols-4" };
+export function TeamSection({ settings, enableAnimations }: any) {
+  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ name: "Add people as blocks", role: "What they do", imageUrl: "" }]);
+  const title = settings.title ?? fb("TeamSection.title");
+  const textAlign = aClass(settings);
+  const cols = TEAM_COLUMNS[Number(settings.columns) || 3] || TEAM_COLUMNS[3];
+  const round = settings.photoShape === "round";
+  if (!items.length) return null;
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || title || settings.subtitle) && (
+            <div className={`mb-10 ${textAlign}`}>
+              {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              {title && <h2 className="text-3xl tracking-tight uppercase" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+              {settings.subtitle && <p className="mt-3 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          <ul className={`grid grid-cols-2 ${cols} gap-x-4 gap-y-8 md:gap-8`} data-team-list="">
+            {items.map((item: any, idx: number) => (
+              <li key={item.id || idx} {...blockEditAttrs(item, idx)} className={textAlign} data-team-member="">
+                {settings.showPhotos !== false && (
+                  <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgb(var(--fg-rgb, 255, 255, 255) / 0.08)" }}>
+                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                  </div>
+                )}
+                <h3 className="text-lg font-semibold" style={hStyle(settings)} data-theme-field="name">{item.name}</h3>
+                {item.role && <p className="text-[11px] tracking-[0.2em] uppercase mt-1 fm-muted" style={bStyle(settings)} data-theme-field="role">{item.role}</p>}
+                {item.bio && <p className="text-sm leading-relaxed mt-3" style={bStyle(settings)} data-theme-field="bio">{item.bio}</p>}
+                {item.linkUrl && item.linkText && <a href={siteHref(item.linkUrl)} className="inline-block mt-3 text-sm underline underline-offset-4" data-theme-field="linkText">{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// STOCKISTS — where to find the shop's things: shop name, town, address and a link (reusable lists, 2 December 2026).
+export function StockistsSection({ settings, enableAnimations }: any) {
+  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ name: "Add places as blocks", town: "Town", address: "Street address" }]);
+  const title = settings.title ?? fb("StockistsSection.title");
+  const textAlign = aClass(settings);
+  if (!items.length) return null;
+  // Grouped by region when any place has one ("Ontario", "Online"); places with none come first.
+  const groups: { region: string; places: any[] }[] = [];
+  items.forEach((item: any) => {
+    const region = String(item.region || "").trim();
+    const group = groups.find(g => g.region === region) || (groups.push({ region, places: [] }), groups[groups.length - 1]);
+    group.places.push(item);
+  });
+  groups.sort((a, b) => (a.region ? 1 : 0) - (b.region ? 1 : 0));
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-5xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || title || settings.subtitle) && (
+            <div className={`mb-10 ${textAlign}`}>
+              {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              {title && <h2 className="text-3xl tracking-tight uppercase" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+              {settings.subtitle && <p className="mt-3 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          {groups.map(group => (
+            <div key={group.region || "-"} className="mb-10 last:mb-0" data-stockist-group={group.region}>
+              {group.region && <h3 className={`text-sm tracking-[0.18em] uppercase font-semibold mb-5 pb-3 border-b ${textAlign}`} style={{ ...hStyle(settings), borderColor: "rgb(var(--fg-rgb, 255, 255, 255) / 0.2)" }}>{group.region}</h3>}
+              <ul className={`grid gap-x-8 gap-y-6 ${settings.layout === "list" ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                {group.places.map((item: any) => { const index = items.indexOf(item); return (
+                  <li key={item.id || index} {...blockEditAttrs(item, index)} className={textAlign} data-stockist="">
+                    <p className="font-semibold" style={hStyle(settings)}>{item.linkUrl ? <a href={siteHref(item.linkUrl)} className="underline-offset-4 hover:underline" data-theme-field="name">{item.name}</a> : <span data-theme-field="name">{item.name}</span>}</p>
+                    {item.address && <p className="text-sm leading-relaxed mt-1" style={bStyle(settings)} data-theme-field="address">{item.address}</p>}
+                    {item.town && <p className="text-sm fm-muted" style={bStyle(settings)} data-theme-field="town">{item.town}</p>}
+                    {item.note && <p className="text-xs mt-1 fm-muted" style={bStyle(settings)} data-theme-field="note">{item.note}</p>}
+                  </li>
+                ); })}
+              </ul>
+            </div>
+          ))}
         </AnimationContainer>
       </div>
     </section>

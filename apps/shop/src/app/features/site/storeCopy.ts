@@ -377,6 +377,9 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     fields: [
       { key: "pageLoading", label: "Page loading text", default: "Loading…" },
       { key: "pageEyebrow", label: "Page eyebrow", default: "Page" },
+      { key: "blogReadMore", label: "Blog page: link on each post", default: "Read more" },
+      { key: "blogEmpty", label: "Blog page: when there are no posts yet", default: "No posts yet. Check back soon." },
+      { key: "blogAllTags", label: "Blog page: first tag button (all posts)", default: "All posts" },
       { key: "membersOnlyHeading", label: "Members-only page: heading", default: "This page is for members" },
       { key: "membersOnlyText", label: "Members-only page: signed out", multiline: true, default: "Become a member to read it. Already a member? Sign in to your account." },
       { key: "membersOnlyNotMember", label: "Members-only page: not a member", multiline: true, default: "Your account doesn't have a membership yet. Join to read this page." },

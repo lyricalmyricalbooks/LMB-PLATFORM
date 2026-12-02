@@ -12,6 +12,7 @@ import type { Page } from "../../features/site/types";
 import { reconcileSavedPage } from "./studioWorkflow";
 import { askAi, aiWriterAvailable } from "../aiWriter";
 import { PAGE_STARTERS, pageFromStarter, type PageStarter } from "./pageStarters";
+import { isPost, latestPosts, postDate, postScheduled, postTags, shopToday } from "../../features/site/blogPosts";
 
 // Where a page's link appears on the shop. "Header and footer" is the old "Include in the storefront header"
 // (header pages have always been in the footer too); "Footer only" sets `showInFooter` (footerNavigation `pageInFooter`).
@@ -38,6 +39,8 @@ const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env
 type Say = (kind: "ok" | "err", text: string) => void;
 
 const asIs = (title: string) => title;
+
+const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
 export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
@@ -81,7 +84,14 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const dirty = !!editing && JSON.stringify(editing) !== original;
   useEffect(() => { onDraft?.(dirty ? editing : null); }, [dirty, editing, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
-  const ordered = useMemo(() => [...pages].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [pages]);
+  const ordered = useMemo(() => [...pages].filter((p) => !isPost(p)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [pages]);
+  // Blog posts: newest first, drafts included (latestPosts keeps only published ones for shoppers).
+  const posts = useMemo(() => latestPosts(pages, { withDrafts: true }) as Page[], [pages]);
+  const blogPage = pages.find((p) => p.listsPosts && !isPost(p));
+  const newPost = () => open({
+    kind: "post", title: "", slug: "", body: "", status: "draft", showInNav: false, showInFooter: false,
+    publishedOn: shopToday(), author: "", tags: [], excerpt: "", coverImage: "", order: pages.length, seoTitle: "", metaDescription: "", seoImage: "",
+  }, true);
 
   // Bumped each time a page opens, so a slow AI draft never lands on a different page.
   const openCount = useRef(0);
@@ -121,6 +131,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     const captured = JSON.parse(JSON.stringify(editing));
     // Saving makes the words the owner's own: a starter page's Sample mark goes.
     if (captured.sample) captured.sample = false;
+    if (isPost(captured)) captured.tags = postTags(captured);
     // What the editor held before pasted pictures were uploaded, so a body left untouched during the save takes the uploaded links.
     const sent = JSON.parse(JSON.stringify(editing));
     locked.current = true; setError(""); setSaving(true); onBusy?.(true);
@@ -215,6 +226,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
 
   if (editing) {
     const set = (patch: Partial<Page>) => setEditing((p) => ({ ...p, ...patch }));
+    const post = isPost(editing);
     const autoFill = async () => {
       const auto = autoSeo(editing, formatTitle);
       if (!auto.seoTitle && !auto.metaDescription) return setError("Write the page title and some text first, then auto-fill.");
@@ -260,8 +272,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         </div>
         {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
         <label className="block">
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Page title</span>
-          <input className={input} value={editing.title || ""} placeholder="e.g. About the press"
+          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">{post ? "Post title" : "Page title"}</span>
+          <input className={input} value={editing.title || ""} placeholder={post ? "e.g. Spring titles are here" : "e.g. About the press"}
             onChange={(e) => set({ title: e.target.value, slug: slugEdited ? editing.slug : toSlug(e.target.value) })} />
         </label>
         <label className="block">
@@ -279,12 +291,64 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Body</span>
           <PageBodyEditor value={editing.body || ""} onChange={(v) => set({ body: v })} onUploading={setUploading} title={editing.title} />
         </div>
+        {post && (
+          <div className="space-y-3 border-t border-neutral-200 pt-3" data-post-fields>
+            <label className="block">
+              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Date</span>
+              <input type="date" className={input} value={editing.publishedOn || ""} onChange={(e) => set({ publishedOn: e.target.value })} />
+              <span className="text-[11px] text-neutral-500">{postScheduled(editing) && editing.status === "published"
+                ? `Scheduled: shoppers see it from ${dateWords(postDate(editing))}.`
+                : "Shown on the post and its card. Posts are listed newest first; a later date schedules it."}</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Author</span>
+                <input className={input} value={editing.author || ""} placeholder="Optional" onChange={(e) => set({ author: e.target.value })} />
+              </label>
+              <label className="block">
+                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Tags</span>
+                <input className={input} value={Array.isArray(editing.tags) ? editing.tags.join(", ") : String(editing.tags || "")} placeholder="e.g. News, Events"
+                  onChange={(e) => set({ tags: e.target.value.split(",").map((t) => t.trimStart()) })} onBlur={() => set({ tags: postTags(editing) })} />
+              </label>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block">Cover photo</span>
+              <div className="flex items-start gap-2">
+                {(editing.coverImage || firstBodyImage(editing.body || "")) ? (
+                  <img src={editing.coverImage || firstBodyImage(editing.body || "")} alt="" className="w-20 h-14 object-cover rounded border border-neutral-200 shrink-0" />
+                ) : <div className="w-20 h-14 rounded border border-dashed border-neutral-300 shrink-0" aria-hidden />}
+                <p className="text-[11px] text-neutral-600">
+                  {editing.coverImage ? "On the post's card and above its words." : firstBodyImage(editing.body || "") ? "Using the first picture in the post. Pick another to change it." : "None yet. The card shows without a photo."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-start gap-2">
+                <ImageUploadButton label="Upload cover photo" disabled={saving} onUploaded={(url) => set({ coverImage: url })} />
+                {media && media.status === "ready" && (
+                  <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving}
+                    onClick={async () => { try { const item = await media.choose("Choose a cover photo"); if (item) set({ coverImage: mainUrl(item) }); } catch (err) { setError(uploadErrorMessage(err)); } }}>
+                    Choose from library
+                  </button>
+                )}
+                {editing.coverImage && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={() => set({ coverImage: "" })}>Remove</button>}
+              </div>
+            </div>
+            <label className="block">
+              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Short summary</span>
+              <textarea className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-xs" rows={2} maxLength={300} value={editing.excerpt || ""}
+                placeholder={pageBodyText(editing.body || "").substring(0, 120) || "One or two sentences for the post's card"} onChange={(e) => set({ excerpt: e.target.value })} />
+              <span className="text-[11px] text-neutral-500">Blank uses the post's opening words.</span>
+            </label>
+          </div>
+        )}
         <div className="space-y-2 border-t border-neutral-200 pt-3">
           <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.status === "published" || editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? (editing.status === "members" ? "members" : "published") : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
           {(membershipsOn || editing.status === "members") && (
             <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? "members" : "published" })} /> <span>Members only <span className="font-normal text-neutral-500">(Beta. Only signed-in members can read it; everyone else sees its title and a box to join. Add its link to a menu yourself.)</span></span></label>
           )}
-          <fieldset className="space-y-1">
+          {!post && (
+            <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={!!editing.listsPosts} onChange={(e) => set({ listsPosts: e.target.checked })} /> <span>List your blog posts on this page <span className="font-normal text-neutral-500">(every published post, newest first, under the page's words)</span></span></label>
+          )}
+          {!post && <fieldset className="space-y-1">
             <legend className="text-xs font-bold">Where the link shows</legend>
             {LINK_PLACEMENTS.map(({ id, label, hint }) => (
               <label key={id} className="flex items-start gap-2 text-xs">
@@ -293,7 +357,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
                 <span><span className="font-bold">{label}</span> <span className="text-neutral-500">{hint}</span></span>
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
         </div>
         <div className="space-y-2 border-t border-neutral-200 pt-3">
           <div className="flex items-center justify-between gap-2">
@@ -346,7 +410,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           </ul>
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 sticky bottom-0 z-10 bg-white pb-2">
-          <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? "Create page" : "Save page"}</button>
+          <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? (post ? "Create post" : "Create page") : (post ? "Save post" : "Save page")}</button>
           {!isNew && editing.slug && <button className={btn} disabled={saving} onClick={() => onEditSections(editing.slug!)}><LayoutTemplate size={13} /> Design sections</button>}
           {!isNew && <button className={`${btn} text-red-700`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
           {dirty && <span className="text-[11px] text-neutral-500">Unsaved changes</span>}
@@ -402,10 +466,36 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
           </div>
           <p className="text-[11px] text-neutral-600">
-            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}
+            {p.status === "published" ? "✓ Published" : p.status === "members" ? "✓ Members only" : "○ Draft"}{p.sample ? " · Sample words" : ""} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.listsPosts ? " · Lists your posts" : ""}
           </p>
         </div>
       ))}
+      <div role="region" className="space-y-2 border-t border-neutral-200 pt-3" aria-label="Blog posts" data-studio-blog>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-sm font-bold">Blog posts</p>
+            <p className="text-xs text-neutral-500">News and notes with a date and a cover photo. The newest show in Blog posts sections{blogPage ? ` and on ${blogPage.title}` : ""}.</p>
+          </div>
+          <button className={`${btn} shrink-0 whitespace-nowrap`} onClick={newPost} disabled={filling}><Plus size={14} /> New post</button>
+        </div>
+        {!blogPage && (
+          <div className="text-[11px] text-neutral-600 border border-dashed border-neutral-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+            <span>No page lists your posts yet. A blog page shows every post, newest first.</span>
+            <button type="button" className={btn} onClick={() => { const j = PAGE_STARTERS.find((x) => x.id === "journal"); if (j) openStarter(j); }}>Make a blog page</button>
+          </div>
+        )}
+        {posts.length === 0 && <p className="text-xs text-neutral-500">No posts yet. Your first one takes a title, a few words and a photo.</p>}
+        {posts.map((p) => (
+          <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white flex items-center gap-1" data-studio-post={p.slug}>
+            <button className="flex-1 min-w-0 text-left" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
+              <p className="text-xs font-bold truncate">{p.title}</p>
+              <p className="text-[11px] text-neutral-600">{p.status !== "published" ? "○ Draft" : postScheduled(p) ? "◷ Scheduled" : "✓ Published"} · {dateWords(postDate(p))}{postTags(p).length ? ` · ${postTags(p).join(", ")}` : ""}</p>
+            </button>
+            <button className={iconBtn} onClick={() => open(duplicatePage(p, pages), true)} aria-label={`Duplicate ${p.title}`}><Copy size={14} /></button>
+            <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

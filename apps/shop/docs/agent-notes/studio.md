@@ -1606,3 +1606,49 @@ Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved
 - Site styles live sample (`StudioSiteStyles.tsx` `SiteSample`, `[data-site-sample]`): page colour, words, accent link, heading and body fonts, and a button from `buttonColor`/`buttonTextColor`/`buttonRadius`/`buttonStyle`; sticky at the top of the list. A site-wide button shape choice was tried and left out: most section buttons draw their own corners (e.g. `.fm-split-btn` 999px) and only follow `--btn-radius` in their "site buttons" mode, so it would not change what shoppers see.
 - `styles/adminCompat.css` old poster heading rule (Anton, weight 400 !important) no longer reaches `.studio-editor` headings. Font notes in `FONT_CHOICES` read Poster display / Plain sans / Typewriter labels (no "Riso").
 - Plain names: section descriptions in `ThemeEditorExtensions.tsx` say what a section does without jargon (no hero, CTA, viewport, carousel, HTML); "Custom HTML / Liquid" is now "Your own code". Labels that browser checks select by (Hero Banner, Image with Text) were kept.
+
+## Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- A post is a custom page with `kind: "post"` (`features/site/types.ts`), so it keeps every page feature: its address
+  `/page/<slug>`, search listing, sitemap, prerender, llms.txt, per-page sections and Studio's page editor. Extra fields:
+  `publishedOn` (YYYY-MM-DD), `excerpt`, `coverImage`. Posts save with `showInNav: false`, so they stay out of menus.
+- Pure helpers in `features/site/blogPosts.ts` (`latestPosts`, `postCard`, `postDate`, `postExcerpt`, `postCover`):
+  published only for shoppers, newest first; Studio's preview also lists drafts.
+- `features/site/sitePages.ts` holds the open page's page list (useSiteData shares it), so the Blog posts section reads
+  posts without its own request or a router (tests render sections without one).
+- Blog posts section: `blogSource(settings)` in SectionComponents. "What it shows" (`source`) picks posts or typed cards;
+  unset means typed cards when the section has any (so every saved section and starter keeps its look), else posts.
+  `postLimit` (default 3), `emptyText` (fallback `BlogPostsSection.emptyText`). Library defaults no longer carry sample cards.
+- A page with `listsPosts` (Studio › Pages › "List your blog posts on this page"; the Journal starter and "Make a blog page"
+  set it) renders a Blog posts section after its words through `SectionList`, so it takes the starter's scheme and look.
+  Its words are Text & labels › Custom pages & 404 › Blog page (`blogReadMore`, `blogEmpty`, with French twins).
+- Page content section shows a post's date and cover (`CurrentPageContext.postDate/postCover`; toggles `showPostDate`,
+  `showPostCover`).
+- Studio fixture `?blog=1` seeds three posts with sample photos and a Journal page. Browser check "blog: a new post saves…".
+  Tried on aurel-editorial, starter-larder and starter-salon, desktop and phone (`studio-plan/phase3/` shots).
+- Part two (same day): `author` and `tags` on a post (`postTags` trims, drops repeats in any case; Studio cleans them on
+  blur and save). A post dated after today in Toronto (`shopToday`, `postScheduled`) is Scheduled: listed only in Studio's
+  preview, left out of the shop, sitemap, llms and prerender (`pageLive` in `scripts/publicStorefrontData.mjs`, which also
+  makes the fingerprint change that day so the nightly publish adds it). Blog page: tag buttons (`showTagFilter`, `?tag=`,
+  words `blogAllTags`, `allTagsText`, `tagNavLabel`); Page content shows author (`postByText` "By {author}") and tags.
+  Feed `blog.xml` (`scripts/blogFeed.mjs`, RSS 2.0, newest 50) written by generate-sitemap, removed when there are no
+  posts; it is in `SITE_FILES`, `PER_SHOP_FILES` and `FRONT_DOOR_PATHS`, and a blog page links it as `alternate`.
+  Browser check "blog page: tag buttons show…"; tag filter rendering is proven in `blogPostsSection.test.tsx` (Studio's
+  preview drops query strings). Shots in `studio-plan/phase3b/`.
+
+## Reusable lists (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- `design.sharedLists` (`{ id, name, kind, items, updatedAt }`, root-only key in `designModel.ts`, `themeCheck.ts`,
+  `designDiff.ts`). Kinds by section (`LIST_KIND_OF` in `studio/sharedLists.ts`): FAQ → faq, Team → team, Testimonials and
+  Praise quotes → quotes (who said it is kept as both `author` and `source`), Where to find us → stockists.
+- A linked section keeps `settings.sharedListId` **and its own copy of `items`**, so the storefront, prerender and catalog
+  read sections exactly as before (no shopper code changed). `syncSharedLists(prev, next)` runs inside Studio's `change()`
+  on every edit: a linked section whose items changed becomes the list, then every linked section gets the list's items;
+  a link to a missing list (or another kind) is dropped. It returns `next` itself when nothing changes.
+- Studio: Content tab card `StudioListCard.tsx` (Save these … as a list / Show a saved list here / Rename / Stop using it
+  here / Delete list; deleting or stopping keeps each section's items). Handlers in `StudioEditor.tsx` (`listProps`).
+- New sections `TeamSection` (photo, name, role, bio, link; 2 to 4 a row, two a row on phones, tall or round photos) and
+  `StockistsSection` (name, region, address, town, note, link; grouped by region, places without one first).
+- Fixture `?lists=1` adds Team, Where to find us and a linked FAQ to the home page. Browser check "reusable list: …".
+  Shots on aurel-editorial and starter-salon in `studio-plan/phase3c/`.
+
