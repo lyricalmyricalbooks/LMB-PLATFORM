@@ -150,7 +150,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         navLinkActiveColor: "#f0a35e" } },
   ],
   "starter-salon": [
-    { id: "sage", name: "Sage", swatches: ["#eef2ec", "#1d241f", "#6e3545"], feels: ["calm"] },
+    { id: "sage", name: "Sage", swatches: ["#eef0e8", "#1f2a22", "#5e7360"], feels: ["calm"] },
     { id: "blush", name: "Blush", swatches: ["#f7e8e3", "#2a2422", "#874a3e"], feels: ["calm", "classic"],
       global: { ...palette({ bg: "#f7e8e3", text: "#2a2422", accent: "#874a3e", second: "#eadcd3", surface: "#ece2da", muted: "#5e5450", border: "#d8cbc2", button: "#2a2422", buttonText: "#f7e8e3", hover: "#874a3e", hoverText: "#ffffff", footer: "#2a2422", footerText: "#f7e8e3", footerHeading: "#eadcd3", checkout: "#874a3e", overlay: "#ffffff" }),
         navLinkActiveColor: "#874a3e", headingFont: "Libre Baskerville", headingWeight: 400, bodyFont: "Nunito" } },

@@ -186,8 +186,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-28", note: "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners." },
       { version: 15, date: "2026-11-29", note: "Added the Dusk fourth colourway and refined eyebrow and masthead spacing." },
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
     ],
-    looks: { sage: "1vy73u8", blush: "628yc", night: "a9kyhv", dusk: "1g15ob5" },
+    looks: { sage: "ll0yv1", blush: "og5g1z", night: "1oyqe4r", dusk: "1rsk5l0" },
   },
   "starter-workshop": {
     releases: [

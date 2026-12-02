@@ -1549,3 +1549,18 @@ over the shipping rules, and drops the line when there is none).
   sheets show the real type. CI leaves it off (no outside requests).
 - Feature pair panels (`FeatureDuoSection`) pick white or near-black words from the panel colour (`wantsLightText` in
   `colorSchemes.ts`); colour dots on cards are `role="img"` so their label is read out.
+
+## Salon C, Sage Ritual (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 46:2 / 46:142)
+
+- `starter-salon` v17: ImageBanner `wordsOnCard` hero, ServiceMenu `design: "tabs"` (groups as tabs, a photo on the left
+  on computers, two-column photo cards on phones), ImageWithText `design: "band"` (edge to edge, half photo, half accent,
+  line breaks kept; `layout: "text-left"` puts the words on the left), Multicolumn `cardStyle: "lead"` (first card filled
+  with `--accent-2`, its `links` as chips, its link as a filled button). All generic, defaults unchanged.
+- New Style control `headerFloating` (Header layout): the one-bar headers become a rounded card with a shadow on computers;
+  never the Classic masthead or a see-through header. Audit baseline is `none` for that reason (the fixture uses Classic).
+- Fonts Marcellus and Outfit added to `FONT_CHOICES`. "Book a visit" is now a kept verb in `shopSells.ts` (never
+  "Product a visit").
+- Not copied from Figma on purpose: the "4.9 from 380 reviews" cards (made-up reviews) became two honest "First visit" and
+  "Changing a time" cards; the gift card chips ($50/$100/$150) became links, because a sample product can't price by
+  amount (one $50 Gift card sample product instead); "Next opening: today, 3:30 pm" left out (no live data there).
+- Salon uses `utilityPagesDesign: "soft"` and `risoCardRadius: 16`, so Book a time and the team cards are rounded too.

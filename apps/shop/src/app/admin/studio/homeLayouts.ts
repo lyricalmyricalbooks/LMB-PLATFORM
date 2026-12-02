@@ -201,12 +201,12 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-salon",
     name: "Salon",
-    description: "Appointments: words on a colour band beside a photo, your services, your team, a time picker and your hours.",
+    description: "Appointments: a full photo with your words on a soft card, your treatments in tabs, a monthly plan on a colour band and a gift card row.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", ctaText: "Book a time", ctaUrl: "/book", layout: "text-left", colorSchemeId: "scheme-accent" } },
-      { type: "ServiceMenuSection", settings: { title: "Services" } },
-      { type: "BookTimeSection", settings: {} },
-      { type: "BookingHoursSection", settings: {} },
+      { type: "ImageBannerSection", settings: { wordsOnCard: true, eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", height: "large", contentPosition: "bottom-left", ctaText: "Book a visit", ctaUrl: "/book" } },
+      { type: "ServiceMenuSection", settings: { design: "tabs", title: "Treatments" } },
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "text-left", phoneHidePhoto: true, eyebrow: "A plan or offer", title: "Say what regulars get", body: "One line for each thing included", ctaText: "Find out more", ctaUrl: "/book" } },
+      { type: "MulticolumnSection", settings: { cardStyle: "lead", columns: 3 } },
     ],
   },
   {

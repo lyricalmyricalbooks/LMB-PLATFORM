@@ -291,6 +291,25 @@
 .fm-mc-link { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) { .fm-mc-cards { grid-template-columns: 1fr; } }
 
+/* Lead card first (MulticolumnSection "lead"; Salon's Sage Ritual, 2 December 2026). */
+.fm-mc-lead-inner { padding: 72px 24px; }
+.fm-mc-lead-head { margin-bottom: 28px; }
+.fm-mc-lead-title { margin: 0; font-family: var(--heading-font); font-size: clamp(28px, 3.2vw, 40px); line-height: 1.1; color: rgb(var(--fg-rgb)); }
+.fm-mc-lead-sub { margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: rgba(var(--fg-rgb), .72); }
+.fm-mc-lead { display: grid; grid-template-columns: 1.35fr repeat(calc(var(--fm-mc-cols, 3) - 1), minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
+.fm-mc-lead-card { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: var(--fm-mc-radius, 20px); background: var(--surface); border: 1px solid rgba(var(--fg-rgb), .08); }
+.fm-mc-lead-card:first-child { gap: 14px; padding: 36px; background: var(--accent-2); border-color: transparent; }
+.fm-mc-lead-card-title { margin: 0; font-family: var(--heading-font); font-size: 1.35rem; line-height: 1.2; color: rgb(var(--fg-rgb)); }
+.fm-mc-lead-card:first-child .fm-mc-lead-card-title { font-size: clamp(26px, 2.6vw, 34px); }
+.fm-mc-lead-card-body { margin: 0; font-size: 15px; line-height: 1.6; color: rgba(var(--fg-rgb), .78); }
+.fm-mc-lead-card:first-child .fm-mc-lead-card-body { color: rgb(var(--fg-rgb)); }
+.fm-mc-lead-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-mc-lead-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(var(--fg-rgb), .45); color: rgb(var(--fg-rgb)); font-size: 14px; font-weight: 500; text-decoration: none; }
+.fm-mc-lead-chip:hover { background: rgba(var(--fg-rgb), .08); }
+.fm-mc-lead-btn { align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; min-height: 46px; padding: 0 26px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; }
+@media (max-width: 1023px) { .fm-mc-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fm-mc-lead-card:first-child { grid-column: 1 / -1; } }
+@media (max-width: 767px) { .fm-mc-lead-inner { padding: 48px 16px; } .fm-mc-lead { grid-template-columns: 1fr; } .fm-mc-lead-card:first-child { padding: 28px 22px; } }
+
 /* FAQ with a side photo (Larder's Berry Market design, 30 November 2026): title and photo on the left, questions on
    the right; stacked on phones. Only when the section has a photo. */
 .fm-faq-side { display: grid; gap: 32px; }
@@ -441,3 +460,85 @@
 }
 .fm-mc-ruled-wrap { padding-top: 56px; }
 .fm-mc-ruled-head { margin: 0 0 24px; padding: 0 max(24px, 2vw); font-family: var(--heading-font); font-size: clamp(28px, 3.3vw, 48px); line-height: 1; }
+
+/* Price list as tabs (ServiceMenuSection design "tabs", 2 December 2026, Salon option C). */
+.fm-svc-tabs-in { max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 56px; align-items: start; }
+.fm-svc-tabs-eyebrow { font-size: 14px; color: var(--muted, rgb(var(--fg-rgb))); margin: 0 0 10px; }
+.fm-svc-tabs-title { font-family: var(--heading-font, inherit); font-size: clamp(40px, 4.2vw, 60px); line-height: 1.05; margin: 0; color: rgb(var(--fg-rgb)); }
+.fm-svc-tabs-sub { margin: 24px 0 0; font-size: 17px; line-height: 1.6; color: var(--muted, rgb(var(--fg-rgb))); max-width: 40ch; }
+.fm-svc-tabs-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-top: 28px; border-radius: var(--rp-card-radius, 20px); }
+.fm-svc-tabs-bar { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: var(--surface); margin-bottom: 18px; }
+.fm-svc-tab { min-height: 40px; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 500; color: rgb(var(--fg-rgb)); background: transparent; border: 0; cursor: pointer; }
+.fm-svc-tab.is-on { background: var(--accent); color: var(--on-accent, #fff); }
+.fm-svc-tab:focus-visible, .fm-svc-card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fm-svc-tabs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fm-svc-card-link { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 18px; background: var(--surface); color: rgb(var(--fg-rgb)); text-decoration: none; transition: translate .2s ease; }
+.fm-svc-card-link:hover { translate: 0 -2px; }
+.fm-svc-card-photo, .fm-svc-card-meta { display: none; }
+.fm-svc-card-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fm-svc-card-name { font-family: var(--heading-font, inherit); font-size: 24px; line-height: 1.15; }
+.fm-svc-card-desc { font-size: 15px; color: var(--muted, rgb(var(--fg-rgb))); }
+.fm-svc-card-length { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--bg-color); color: rgb(var(--fg-rgb)); white-space: nowrap; }
+.fm-svc-card-price { font-size: 18px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fm-svc-card-book { font-size: 14px; font-weight: 500; padding: 9px 18px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+@media (max-width: 767px) {
+  .fm-svc-tabs-in { grid-template-columns: minmax(0, 1fr); padding: 48px 20px; gap: 20px; }
+  .fm-svc-tabs-main { display: contents; }
+  .fm-svc-tabs-bar { order: -1; background: transparent; padding: 0; gap: 8px; margin: 0; }
+  .fm-svc-tab { border: 1px solid rgba(var(--fg-rgb), .18); min-height: 36px; padding: 0 14px; font-size: 13px; }
+  .fm-svc-tab.is-on { border-color: transparent; }
+  .fm-svc-tabs-sub, .fm-svc-tabs-photo, .fm-svc-tabs-eyebrow { display: none; }
+  .fm-svc-tabs-title { font-size: 30px; }
+  .fm-svc-tabs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fm-svc-card-link { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+  .fm-svc-card-photo { display: block; width: 100%; aspect-ratio: 4 / 3.4; object-fit: cover; }
+  .fm-svc-card-words { padding: 12px 12px 14px; gap: 2px; }
+  .fm-svc-card-name { font-family: var(--body-font, inherit); font-size: 14px; font-weight: 500; }
+  .fm-svc-card-meta { display: block; font-size: 13px; color: var(--muted, rgb(var(--fg-rgb))); }
+  .fm-svc-card-desc, .fm-svc-card-length, .fm-svc-card-price, .fm-svc-card-book { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fm-svc-card-link, .fm-svc-card-link:hover { transition: none; translate: none; } }
+
+/* Image banner with its words on a rounded card (ImageBannerSection wordsOnCard, 2 December 2026, Salon option C). */
+.fm-banner-card { width: min(100%, 520px); padding: 40px 36px 36px; border-radius: var(--fm-banner-radius, 20px); background: var(--surface, var(--bg-color)); color: rgb(var(--fg-rgb)); text-align: left; }
+.fm-banner-card-eyebrow { margin: 0 0 18px; font-size: 14px; font-weight: 500; }
+.fm-banner-card-title { margin: 0; font-family: var(--heading-font, inherit); font-size: clamp(40px, 4.2vw, 60px); line-height: 1.05; }
+.fm-banner-card-body { margin: 22px 0 0; font-size: 17px; line-height: 1.6; color: var(--muted, rgb(var(--fg-rgb))); }
+.fm-banner-card-btns { align-items: center; justify-content: flex-start; gap: 20px; }
+.fm-banner-card-btn, .fm-mc-lead-btn { min-height: 48px; padding: 0 24px; border: 0; border-radius: var(--btn-radius, 999px); background: var(--btn-bg, rgb(var(--fg-rgb))); color: var(--btn-text, var(--bg-color)); font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.fm-banner-card-link { font-size: 14px; font-weight: 500; color: rgb(var(--fg-rgb)); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; cursor: pointer; }
+@media (max-width: 767px) {
+  .fm-banner-cardmode { display: block; min-height: 0; height: auto; background: transparent; padding: 16px 16px 0; }
+  .fm-banner-cardmode .fm-banner-photo { position: relative; inset: auto; aspect-ratio: 358 / 320; border-radius: var(--fm-banner-radius, 20px); overflow: hidden; }
+  .fm-banner-cardmode .fm-banner-shade { display: none; }
+  .fm-banner-cardmode .fm-banner-words { padding: 28px 4px 8px; }
+  .fm-banner-cardmode .fm-banner-card { width: 100%; padding: 0; background: transparent; border-radius: 0; }
+  .fm-banner-cardmode .fm-banner-card-eyebrow { display: none; }
+  .fm-banner-cardmode .fm-banner-card-title { font-size: 44px; }
+  .fm-banner-cardmode .fm-banner-card-body { margin-top: 14px; font-size: 16px; }
+  .fm-banner-cardmode .fm-banner-card-link { display: none; }
+}
+
+/* Image with text "band" (2 December 2026, Salon option C): the accent panel edge to edge, half and half. */
+.fm-iwt-band .fm-iwt-panel-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: none; padding: 0; }
+.fm-iwt-band .fm-iwt-panel-photo { min-height: 620px; }
+.fm-iwt-band .fm-iwt-panel-words { justify-content: center; padding: 72px max(24px, 4vw); }
+.fm-iwt-band .fm-iwt-panel-words > :last-child { margin-top: 0; }
+.fm-iwt-band .fm-iwt-panel-eyebrow { margin-bottom: 20px; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.fm-iwt-band .fm-iwt-panel-title { font-size: clamp(36px, 4.2vw, 60px); line-height: 1.08; }
+.fm-iwt-band .fm-iwt-panel-body { margin-top: 24px; white-space: pre-line; font-size: 16px; line-height: 2.1; }
+.fm-iwt-band .fm-iwt-panel-btn { align-self: flex-start; border-radius: var(--btn-radius, 999px); padding: 0 22px; font-size: 14px; font-weight: 500; }
+@media (max-width: 767px) {
+  .fm-iwt-band .fm-iwt-panel-in { grid-template-columns: minmax(0, 1fr); }
+  .fm-iwt-band .fm-iwt-panel-photo { min-height: 0; }
+  .fm-iwt-band .fm-iwt-panel-words { padding: 44px 20px; }
+  .fm-iwt-band .fm-iwt-panel-title { font-size: 30px; }
+  .fm-iwt-band .fm-iwt-panel-body { line-height: 1.6; }
+}
+
+/* Floating header (Style › Header layout › "Float the header as a rounded bar"; Salon's Sage Ritual, 2 December 2026):
+   on computers the bar is a rounded card with a soft shadow, inset from the page edges. */
+@media (min-width: 768px) {
+  header[data-hdr-floating] { padding: 14px 24px 0; backdrop-filter: none; border-bottom-width: 0; }
+  header[data-hdr-floating] .fm-hdr-row { border-radius: 999px; padding-left: 28px; padding-right: 14px; box-shadow: 0 6px 24px rgba(var(--fg-rgb), .08); }
+}

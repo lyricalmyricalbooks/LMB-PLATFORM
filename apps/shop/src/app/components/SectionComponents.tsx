@@ -553,18 +553,22 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
   const textAlign = settings.textAlign || "center";
   const textAlignClass = textAlign === "left" ? "text-left" : textAlign === "right" ? "text-right" : "text-center";
   const imageAlt = settings.imageAlt || "";
+  // Words on a rounded card (2 December 2026, Salon option C): the words sit on a card in the page colour over the photo;
+  // on phones the photo becomes a rounded picture with the words under it.
+  const card = settings.wordsOnCard === true;
+  const ink = card ? "" : "text-white";
   return (
     <section
-      className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}`}
-      style={{ backgroundColor: settings.backgroundColor || "var(--surface-2, #171717)" }}
+      className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}${card ? " fm-banner-cardmode" : ""}`}
+      style={{ backgroundColor: settings.backgroundColor || (card ? "var(--bg-color)" : "var(--surface-2, #171717)") }}
     >
       {settings.imageUrl ? (
         <>
-          <div className={settings.mobileImageUrl ? "absolute inset-0 hidden md:block" : "absolute inset-0"}>
+          <div className={`fm-banner-photo ${settings.mobileImageUrl ? "absolute inset-0 hidden md:block" : "absolute inset-0"}`}>
             <StyledImage src={settings.imageUrl} alt={imageAlt} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" />
           </div>
           {settings.mobileImageUrl && (
-            <div className="absolute inset-0 md:hidden">
+            <div className="fm-banner-photo absolute inset-0 md:hidden">
               <StyledImage src={settings.mobileImageUrl} alt={imageAlt} settings={settings} fieldKey="mobileImageUrl" loading="lazy" decoding="async" />
             </div>
           )}
@@ -575,28 +579,28 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
           Add a banner image
         </div>
       ) : null}
-      <div className="absolute inset-0" style={bannerShadeStyle(settings)} />
-      <div className={`relative z-10 flex w-full p-6 md:p-12 ${position}`}>
+      <div className="fm-banner-shade absolute inset-0" style={card ? undefined : bannerShadeStyle(settings)} />
+      <div className={`fm-banner-words relative z-10 flex w-full p-6 md:p-12 ${position}`}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={`${mw(settings, "max-w-2xl")} ${textAlignClass} text-white`}>
+          <div className={`${card ? "fm-banner-card" : mw(settings, "max-w-2xl")} ${textAlignClass} ${ink}`}>
             {settings.eyebrow && (
-              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: settings.accentColor || "currentColor" }} data-theme-field="eyebrow">
+              <p className={card ? "fm-banner-card-eyebrow" : "mb-4 text-[10px] font-bold uppercase tracking-[0.3em]"} style={{ color: settings.accentColor || "currentColor" }} data-theme-field="eyebrow">
                 {settings.eyebrow}
               </p>
             )}
-            <h2 className="text-4xl font-black leading-none tracking-tight md:text-6xl" style={hStyle(settings)} data-theme-field="title">
+            <h2 className={card ? "fm-banner-card-title" : "text-4xl font-black leading-none tracking-tight md:text-6xl"} style={hStyle(settings)} data-theme-field="title">
               {settings.title ?? fb("ImageBannerSection.title")}
             </h2>
-            {settings.body && <p className="mt-5 text-base leading-relaxed text-white/80 md:text-lg" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+            {settings.body && <p className={card ? "fm-banner-card-body" : "mt-5 text-base leading-relaxed text-white/80 md:text-lg"} style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             {(settings.ctaText || settings.secondaryCtaText) && (
-              <div className={`mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
+              <div className={`${card ? "fm-banner-card-btns " : ""}mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
                 {settings.ctaText && (
-                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className="min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}>
+                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className={card ? "fm-banner-card-btn store-btn-primary" : "min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]"} style={card ? btnS(settings) : { backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}>
                     <span data-theme-field="ctaText">{settings.ctaText}</span>
                   </button>
                 )}
                 {settings.secondaryCtaText && (
-                  <button type="button" onClick={() => followBannerLink(settings.secondaryCtaUrl)} className="min-h-11 border border-white/70 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white hover:bg-white/10">
+                  <button type="button" onClick={() => followBannerLink(settings.secondaryCtaUrl)} className={card ? "fm-banner-card-link" : "min-h-11 border border-white/70 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white hover:bg-white/10"}>
                     <span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span>
                   </button>
                 )}
@@ -912,9 +916,11 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
   // "Accent panel" (Warehouse's Pure White Index, 2 December 2026): a square photo beside a panel in the accent colour,
   // a small line at its top, the headline and words at its foot and a button in the page colours. The photo can step
   // aside on phones. Colours are theme tokens, CSS `.fm-iwt-panel*`.
-  if (settings.design === "panel") {
+  if (settings.design === "panel" || settings.design === "band") {
+    // "band" (2 December 2026, Salon option C): the panel edge to edge, words and photo half each, the words' line
+    // breaks kept (a list of what's included reads one line each).
     return (
-      <section className={`fm-iwt-panel${reverse ? " fm-iwt-panel-flip" : ""}${settings.phoneHidePhoto === true ? " fm-iwt-panel-nophone" : ""}`} style={bgStyle(settings)}>
+      <section className={`fm-iwt-panel${settings.design === "band" ? " fm-iwt-band" : ""}${reverse ? " fm-iwt-panel-flip" : ""}${settings.phoneHidePhoto === true ? " fm-iwt-panel-nophone" : ""}`} style={bgStyle(settings)}>
         <div className="fm-iwt-panel-in" data-studio-spacing="" style={spacingStyle(settings)}>
           <div className="fm-iwt-panel-photo">
             {settings.imageUrl ? (
@@ -1334,6 +1340,38 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   const textAlign = aClass(settings);
   // Ruled promises (Warehouse's Pure White Index, 2 December 2026): edge-to-edge columns between thin rules, a big
   // number in the accent colour (01, 02…), the title and a line. CSS `.fm-mc-ruled*`.
+  // Lead card first (Salon's Sage Ritual, 2 December 2026): the first card filled with the second colour, its links as
+  // round chips and its link as a button; the rest are plain cards. Title and subtitle above. CSS `.fm-mc-lead*`.
+  if (settings.cardStyle === "lead") {
+    return (
+      <section className="fm-mc-lead-wrap" style={bgStyle(settings)}>
+        <div className={`fm-mc-lead-inner mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          {(settings.title || settings.subtitle) && (
+            <div className={`fm-mc-lead-head ${textAlign}`}>
+              {settings.title && <h2 className="fm-mc-lead-title" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+              {settings.subtitle && <p className="fm-mc-lead-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>
+          )}
+          <ul className="fm-mc-lead" style={{ "--fm-mc-cols": cols } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-lead-card">
+                <h3 className="fm-mc-lead-card-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+                {item.body && <p className="fm-mc-lead-card-body" style={bStyle(settings)}>{item.body}</p>}
+                {Array.isArray(item.links) && item.links.some((l: any) => l?.text) && (
+                  <div className="fm-mc-lead-chips">
+                    {item.links.filter((l: any) => l?.text).map((l: any, i: number) => (
+                      <a key={i} href={siteHref(l.url)} className="fm-mc-lead-chip">{l.text}</a>
+                    ))}
+                  </div>
+                )}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"}>{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
   if (settings.cardStyle === "ruled") {
     return (
       <section className="fm-mc-ruled-wrap" style={bgStyle(settings)}>
@@ -2915,6 +2953,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
   if (!services.length) return null;
   const currency = info?.currency || "CAD";
   const book = settings.buttonLabel ?? fb("ServiceMenuSection.buttonLabel");
+  if (settings.design === "tabs") return <ServiceMenuTabs settings={settings} services={services} info={info} currency={currency} book={book} />;
   return (
     <section className="fm-svc-menu" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-3xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -2963,6 +3002,61 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
         </ul>
         </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The price list as tabs (2 December 2026, Salon option C): the heading, a line and a photo on the left; one tab per
+ * group on the right, each service a rounded card with its length, price and an outlined Book button. On phones the
+ * tabs come first and the services become photo cards two to a row.
+ */
+function ServiceMenuTabs({ settings, services, info, currency, book }: any) {
+  const c = useSectionCopy();
+  const groups = groupServices(services as any[]);
+  const [pick, setPick] = useState(0);
+  const tabsId = useId();
+  const active = groups[Math.min(pick, groups.length - 1)];
+  const price = (s: any) => { const shown = cardPrice(s, peopleFor(info, s.id)); return shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: bookingMoney(shown.minor, currency) }) : shown.minor > 0 ? bookingMoney(shown.minor, currency) : c("bookTimeFree"); };
+  return (
+    <section className="fm-svc-tabs" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+      <div className="fm-svc-tabs-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <div className="fm-svc-tabs-side">
+          {settings.eyebrow && <p className="fm-svc-tabs-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+          <h2 className="fm-svc-tabs-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ServiceMenuSection.title")}</h2>
+          {settings.subtitle && <p className="fm-svc-tabs-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+          {settings.imageUrl && <img className="fm-svc-tabs-photo" src={settings.imageUrl} alt={settings.imageAlt || ""} loading="lazy" decoding="async" />}
+        </div>
+        <div className="fm-svc-tabs-main">
+          {groups.length > 1 && (
+            <div className="fm-svc-tabs-bar" role="tablist" aria-label={settings.title ?? fb("ServiceMenuSection.title")}>
+              {groups.map((g, i) => (
+                <button key={g.group || "-"} type="button" role="tab" id={`${tabsId}-t${i}`} aria-controls={`${tabsId}-p`} aria-selected={g === active}
+                  className={`fm-svc-tab${g === active ? " is-on" : ""}`} style={bStyle(settings)} onClick={() => setPick(i)}>
+                  {g.group || c("bookTimeGroupOther")}
+                </button>
+              ))}
+            </div>
+          )}
+          <ul className="fm-svc-tabs-list" id={`${tabsId}-p`} role={groups.length > 1 ? "tabpanel" : undefined} aria-labelledby={groups.length > 1 ? `${tabsId}-t${groups.indexOf(active)}` : undefined}>
+            {active.services.map((s: any) => (
+              <li key={s.id} className="fm-svc-card">
+                <a className="fm-svc-card-link" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+                  {s.photo && <img className="fm-svc-card-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
+                  <span className="fm-svc-card-words">
+                    <span className="fm-svc-card-name" style={hStyle(settings)}>{s.name}</span>
+                    {settings.showDescription !== false && s.description && <span className="fm-svc-card-desc" style={bStyle(settings)}>{s.description}</span>}
+                    <span className="fm-svc-card-meta" translate="no" style={bStyle(settings)}>{settings.showLength !== false && <>{lengthText(s.minutes)} · </>}{price(s)}</span>
+                  </span>
+                  {settings.showLength !== false && <span className="fm-svc-card-length" style={bStyle(settings)}>{lengthText(s.minutes)}</span>}
+                  <span className="fm-svc-card-price" translate="no" style={bStyle(settings)}>{price(s)}</span>
+                  {settings.showBook !== false && <span className="fm-svc-card-book" style={bStyle(settings)} data-theme-field="buttonLabel">{book}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

@@ -352,6 +352,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "navAroundLogo", label: "With the logo centred, put the menu links on both sides of it (computers only)", kind: "toggle", defaultValue: false },
       { key: "logoHeight", label: "Logo height", kind: "range", min: 12, max: 120, step: 1, suffix: "px" },
       { key: "stickyHeader", label: "Stick header to top", kind: "toggle" },
+      { key: "headerFloating", label: "Float the header as a rounded bar over the page (computers; phones keep a full-width bar)", kind: "toggle", defaultValue: false },
       { key: "stickyHeaderHideOnScroll", label: "Hide the header while shoppers scroll down; it slides back as soon as they scroll up (needs Stick header to top)", kind: "toggle", defaultValue: false },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
       { key: "headerBg", label: "Header background", kind: "color" },

@@ -32,6 +32,8 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Instrument Serif", weights: [400] },
   { name: "Newsreader", weights: [400, 500, 600, 700, 800] },
   { name: "Manrope", weights: [400, 500, 600, 700, 800] },
+  { name: "Marcellus", weights: [400], note: "Calm serif display (Salon)" },
+  { name: "Outfit", weights: [400, 500, 600, 700] },
 ];
 
 export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label: f.note ? `${f.name} — ${f.note}` : f.name }));

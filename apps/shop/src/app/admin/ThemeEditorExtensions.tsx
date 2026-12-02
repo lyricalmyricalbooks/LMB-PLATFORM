@@ -1863,6 +1863,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     ] },
   ],
   ImageBannerSection: [
+    { key: "wordsOnCard", label: "Words on a rounded card (phones: photo first, words under it)", kind: "toggle" },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
     { key: "body", label: "Body", kind: "textarea", rows: 3 },
@@ -2057,7 +2058,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "ctaText", label: "CTA label", kind: "text" },
     { key: "ctaUrl", label: "CTA link", kind: "link" },
     { key: "accentColor", label: "Accent", kind: "color" },
-    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }] },
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "band", label: "Edge to edge: half photo, half your accent colour (line breaks kept)" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }] },
     { key: "phoneHidePhoto", label: "Hide the photo on phones (accent panel only)", kind: "toggle", defaultValue: false },
     { key: "fact1Title", label: "Fact 1 (photo to the edge only), big words", kind: "text" },
     { key: "fact1Text", label: "Fact 1, small line", kind: "text" },
@@ -2088,7 +2089,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 6 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }] },
+    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }, { value: "lead", label: "First card filled with your second colour, its links as round buttons" }] },
     { key: "numbered", label: "Number each card", kind: "toggle", defaultValue: false },
   ],
   SlideshowSection: [
@@ -2235,6 +2236,12 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Button colour", kind: "color" },
   ],
   ServiceMenuSection: [
+    { key: "design", label: "Design", kind: "select", options: [
+      { value: "", label: "A list, one service per row (default)" },
+      { value: "tabs", label: "Tabs: one tab per group, each service on a rounded card" },
+    ] },
+    { key: "imageUrl", label: "Photo beside the list (Tabs design, computers)", kind: "image" },
+    { key: "imageAlt", label: "Photo description", kind: "text" },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
