@@ -425,7 +425,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -434,6 +434,7 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "editorial", label: "Magazine: huge title and details first, photos below" },
   { value: "split", label: "Half and half: photo on one side, details on a tinted panel" },
   { value: "market", label: "Market: rounded photos, soft labels, plain ruled details" },
+  { value: "quiet", label: "Quiet: a big photo, a slim column of plain small words, a calm price and ruled details" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -493,6 +494,34 @@ export function productPageLayoutCss(d: any): string {
         + `${L} .fm-pdp-frame{border-radius:16px !important;overflow:hidden;}`
         + `${L} .fm-pdp-thumb{border-radius:12px !important;}`
         + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`;
+    case "quiet": {
+      // Gallery's Limestone Plinth (2 December 2026): nothing shouts. Small words in sentence case, the price in the
+      // body font at reading size, square photos and buttons, the details as plain ruled rows. The doubled attribute
+      // wins over the buy box's own rules without forcing anything (forcedRules.test.ts); the photo width is the
+      // owner's Photo size setting.
+      const Q = `${S} [data-pdp-layout="quiet"][data-pdp-layout]`;
+      const C = `${S}${S} .fm-pdp-crumb:has(~ [data-pdp-layout="quiet"])`;
+      return open + `${Q} .fm-pdp-caption{padding-inline:0;}`
+        + `${Q} .fm-pdp-card-section{border-top:0;}`
+        + `${Q} :is(.fm-pdp-crumb,.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note,.fm-pdp-tag,.fm-pdp-detail,.fm-pdp-pickup),${Q} :is(.fm-pdp-crumb,.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note,.fm-pdp-detail) *{text-transform:none;letter-spacing:0;}`
+        + `${Q} .fm-pdp-tax-note,${Q} .fm-pdp-stock{font-size:12px;color:rgba(var(--fg-rgb), .65);}`
+        + `${Q} .fm-pdp-tag{padding:0;background:transparent;border:0;color:rgba(var(--fg-rgb), .65);font-size:12px;}`
+        + `${Q} .fm-pdp-tag svg{display:none;}`
+        + `${Q} .fm-pdp-price{font-family:var(--body-font, inherit);font-size:var(--pdp-price-size, 20px);font-weight:400;letter-spacing:0;}`
+        + `${Q} .custom-btn,${Q} .custom-btn *{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;}`
+        + `${C},${C} *{text-transform:none;letter-spacing:0;font-size:12px;}`
+        + `${S}${S} .fm-pdp-sticky-text *,${S}${S} .fm-pdp-sticky-btn,${S}${S} .fm-pdp-sticky-btn *{text-transform:none;letter-spacing:0;}`
+        + `${Q} .fm-pdp-qty{border-width:1px;border-color:rgba(var(--border-rgb), 1);}`
+        + `${Q} .fm-pdp-qty output{border-inline:0;}`
+        + `${Q} .fm-pdp-chip{border-width:1px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;}`
+        + `${Q} .fm-pdp-panel{border:0;border-bottom:1px solid rgba(var(--border-rgb), 1);border-radius:0;}`
+        + `${Q} .fm-pdp-panel:first-of-type{border-top:1px solid rgba(var(--border-rgb), 1);}`
+        + `${Q} .fm-pdp-panel > button{padding-left:0;padding-right:0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;}`
+        + `${Q} .fm-pdp-panel > button svg:first-child{display:none;}`
+        + `${Q} .fm-pdp-panel > div{padding-left:0;padding-right:0;}`
+        + `${Q} .fm-pdp-tab{text-transform:none;letter-spacing:0;}`
+        + `@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`;
+    }
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`
         + `${L} .fm-pdp-card{border:0;box-shadow:none;border-radius:0;}`

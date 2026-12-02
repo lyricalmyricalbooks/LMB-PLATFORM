@@ -656,7 +656,7 @@ export function NewsletterSection({ settings, enableAnimations }: any) {
     <section className={`border-t border-white/5 bg-white/[0.02]${split ? " fm-news-split" : ""}`} style={bgStyle(settings)}>
       <div className="py-24 px-6 mx-auto" data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={`${split ? mw(settings, "max-w-[1232px]") : mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}${split ? " fm-news-split-row" : ""}`}>
+          <div className={`${split ? mw(settings, "max-w-6xl") : mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}${split ? " fm-news-split-row" : ""}`}>
             <div className="space-y-3">
               <h2 className="text-2xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
                 {settings.title ?? fb("NewsletterSection.title")}

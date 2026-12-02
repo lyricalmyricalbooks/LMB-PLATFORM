@@ -535,6 +535,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "categoryChipShowCounts", label: "Show counts on chips", kind: "toggle" },
       { key: "categoryChipsShowPages", label: "Category chips: include your menu pages (About, Contact…)", kind: "toggle", defaultValue: true },
       { key: "showCatalogControls", label: "Show search, sort & in-stock bar", kind: "toggle" },
+      { key: "shopControlsStyle", label: "Category chips, Filter, sort and count words", kind: "select", defaultValue: "", options: [{ value: "", label: "Small capitals in rounded buttons" }, { value: "plain", label: "Plain words in sentence case, the chosen one underlined" }] },
       { key: "catalogFilterLayout", label: "Filters", kind: "select", options: [{ value: "open", label: "All filters showing" }, { value: "button", label: "One Filter button (sort and the count beside it)" }, { value: "drawer", label: "Filter button that opens a side drawer" }], defaultValue: "open" },
       { key: "searchResultLimit", label: "Search pop-up: max results shown", kind: "number", min: 1, max: 24, step: 1 },
       { key: "searchNewInCount", label: "Search pop-up: books under “New in the shop” before typing", kind: "number", min: 1, max: 12, step: 1, defaultValue: 4 },

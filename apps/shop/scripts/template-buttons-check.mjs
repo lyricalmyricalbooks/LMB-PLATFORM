@@ -45,8 +45,10 @@ for (const [id, theme] of looks) {
     await page.waitForTimeout(600);
     for (const [name, sel] of Object.entries(buttons)) {
       const [selector, nth] = Array.isArray(sel) ? sel : [sel, 0];
-      const got = await page.$$eval(selector, (els, i) => { const e = els[i]; if (!e) return null; const c = getComputedStyle(e); return { width: c.borderTopWidth, colour: c.borderTopColor, shadow: c.boxShadow }; }, nth).catch(() => null);
+      const got = await page.$$eval(selector, (els, i) => { const e = els[i]; if (!e) return null; const c = getComputedStyle(e); return { width: c.borderTopWidth, colour: c.borderTopColor, shadow: c.boxShadow, word: e.classList.contains("fm-hdr-word") }; }, nth).catch(() => null);
       if (!got) { failures.push(`${id}: no ${name} on ${path}`); continue; }
+      // Header › "Bag and search as words" (Gallery): the bag is a plain word, not a button, so it has no outline to follow.
+      if (got.word) { console.log(`${id} ${name}: a plain word (Bag and search as words), no button to outline`); continue; }
       const line = `${id} ${name}: border ${got.width} ${got.colour}, shadow ${got.shadow}`;
       console.log(line);
       if (got.width !== "3px" || got.colour !== "rgb(18, 52, 86)") failures.push(`${line} (wanted the 3px outline the press set)`);

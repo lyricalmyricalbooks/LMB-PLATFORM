@@ -189,6 +189,7 @@
 .fm-news-split [data-studio-spacing] { padding-block: clamp(36px, 4vw, 52px); }
 .fm-news-split input { background: transparent !important; border-width: 0 0 1px !important; border-color: rgba(var(--fg-rgb), .5) !important; border-radius: 0 !important; padding-left: 0 !important; }
 .fm-news-split form svg { display: none; }
+.fm-news-split .fm-newsletter-btn { background: var(--btn-bg, rgb(var(--fg-rgb))); color: var(--btn-text, var(--bg-color)); border-radius: var(--btn-radius, 0px); letter-spacing: 0; text-transform: none; font-size: 13px; font-weight: 500; }
 @media (min-width: 768px) {
   .fm-news-split-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 440px); align-items: center; column-gap: 48px; }
   .fm-news-split-row > * { margin-top: 0 !important; }
