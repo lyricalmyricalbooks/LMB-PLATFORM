@@ -9,6 +9,8 @@ export type SetupGo =
   | { kind: "health" }
   | { kind: "brand" }
   | { kind: "publish" }
+  /** One section, wherever it sits (Make it yours: what is still sample). */
+  | { kind: "section"; id: string }
   /** Another admin page (Make it yours: add your products). */
   | { kind: "admin"; hash: string };
 

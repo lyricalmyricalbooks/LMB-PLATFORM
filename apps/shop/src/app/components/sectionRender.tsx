@@ -1,3 +1,5 @@
+import { sampleBanner } from "../features/site/sampleBanner";
+export { sampleBanner, SAMPLE_BANNER_TYPES } from "../features/site/sampleBanner";
 import { reportClientError } from "../lib/errorReport";
 import { sectionShapeCss } from "./sectionShape";
 import { sectionSpacingCss } from "./sectionSpacing";
@@ -286,13 +288,6 @@ export const LAZY_FROM_INDEX = 2;
 const LAZY_EXCLUDED_GROUPS = new Set(["headerSections", "globalSections", "overlaySections"]);
 /** Sections with a bar fixed to the screen: content-visibility would pin it inside the section instead. */
 const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
-
-/**
- * A starter's banner still as the starter wrote it (`sample: true` until the owner edits or keeps it) shows only in the
- * preview: its lines belong to the made-up sample brand (plan "Starters on a real shop", part 2, 1 December 2026).
- */
-export const SAMPLE_BANNER_TYPES = new Set(["MarqueeSection"]);
-export const sampleBanner = (section: any): boolean => section?.sample === true && SAMPLE_BANNER_TYPES.has(section?.type);
 
 /**
  * Renders an ordered list of theme sections. Pure (no router/data hooks) so it

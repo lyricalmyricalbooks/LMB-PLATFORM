@@ -1,3 +1,4 @@
+import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Plus, Shuffle, Trash2, X } from "lucide-react";
@@ -14,7 +15,7 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign }: {
+export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
@@ -28,6 +29,8 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   /** Try another design: the designs of this section's kind, the one it is now, and the switch (one undoable change). */
   designs?: { id: string; label: string }[]; designId?: string; onDesign?: (id: string) => void;
   onNotice?: (text: string) => void;
+  /** A section still as the starter wrote it (`sample: true`): keep it as it is, or start it blank (plan "Starters on a real shop", part 4). */
+  starterName?: string; onKeepSample?: () => void; onBlankSample?: () => void;
   /** Move the section one place up/down on its page, and whether there is room to (Move up / Move down buttons). */
   onMoveSection?: (direction: -1 | 1) => void; sectionRoom?: { up: boolean; down: boolean };
   /** Flexible composition: whether its blocks are being arranged on the preview's grid (3.0 phase 3). */
@@ -106,6 +109,15 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
       <div><small>{block ? `${meta?.label || "Section"} / Block` : "SECTION"}</small><h2>{title}</h2></div>
       <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>
     </header>
+    {!block && section.sample && onKeepSample && <div className="studio-sample-bar" role="note" data-sample-bar>
+      <p><span className="studio-sample-badge">Sample</span>{starterName ? `${starterName}'s` : "The starter's"} sample words and pictures.{" "}
+        {sampleBanner(section) ? "Shoppers see this banner once you keep it or change it." : "Change them to your own, or keep them as they are."}</p>
+      <div>
+        <button type="button" className="studio-link-button" onClick={onKeepSample}>Keep</button>
+        {onBlankSample && <button type="button" className="studio-link-button" onClick={onBlankSample}>Start blank</button>}
+        <button type="button" className="studio-link-button" data-tone="danger" onClick={onDelete}>Remove</button>
+      </div>
+    </div>}
     <div className="studio-edit-context" role="status">
       <strong>{device === "mobile" ? "Phone" : device === "tablet" ? "Tablet" : "Desktop"} preview</strong>
       <span>Words and pictures are the same on every screen. Layout changes here apply to this screen size only.</span>

@@ -1492,3 +1492,15 @@ over the shipping rules, and drops the line when there is none).
   website's colours (`badgeBgPrimary`/`badgeTextPrimary` and `lowInventoryColor` still win). Every starter sets "pill"
   (a release each, 2 December 2026).
 - Products (`BookCatalog.tsx`): "N books have no photo yet" (live, non-example products) with Show them (Needs attention).
+
+## Starter ideas and the Sample bar (2 December 2026, plan "Starters on a real shop", step 4)
+
+- `studio/starterIdeas.ts`: `starterIdeas(design)` reads the look's own sample words (`sampleShopKeys`, Text & labels
+  `starterShopWords()`) with the sample brand swapped for the shop's name (`{name}` in copy). Style fields and
+  `StudioCopyField` show "Idea from <starter>: “…”" with Use it when the field's value differs (`ideaFor`).
+- Inspector Sample bar (`data-sample-bar`) on a `sample: true` section: Keep (drops `sample`), Start blank (drops `sample`,
+  settings back to the section's defaults), Remove. `sampleBanner` moved to `features/site/sampleBanner.ts` so Studio
+  never imports the renderer.
+- Make it yours: `stillSample(design, meta)` lists up to 6 sample sections (heading, else kind), "N more", and Your logo
+  when there is none; Show me goes through `SetupGo { kind: "section" }` (`openSectionAnywhere`). E2E check "Make it yours
+  lists what is still sample".

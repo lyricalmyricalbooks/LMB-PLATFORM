@@ -2546,6 +2546,26 @@ await check("Make it yours: four steps after the pick change the real preview, e
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/make-it-yours.png` });
 }, "?starter=aurel-editorial&sells=clothing#designer?tab=essentials&yours=1");
 
+// Starters on a real shop, part 4: the end of Make it yours lists what is still the starter's sample; Show me opens the
+// section with its Sample bar, and Keep makes it the owner's own (one undoable change).
+await check("Make it yours lists what is still sample; Show me opens it and Keep makes it yours", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const panel = page.locator("[data-studio-make-it-yours]");
+  await panel.waitFor({ timeout: 8000 });
+  for (let i = 0; i < 3; i++) await panel.getByRole("button", { name: "Next", exact: true }).click();
+  await panel.getByRole("button", { name: "Finish" }).click();
+  const items = panel.locator("[data-make-sample-item]");
+  await items.first().waitFor({ timeout: 3000 });
+  const before = await items.count();
+  if (before < 2) throw new Error(`only ${before} sample item(s) listed`);
+  await items.first().getByRole("button", { name: "Show me" }).click();
+  const bar = page.locator("[data-sample-bar]");
+  await bar.waitFor({ timeout: 4000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/sample-bar.png` });
+  await bar.getByRole("button", { name: "Keep", exact: true }).click();
+  await bar.waitFor({ state: "detached", timeout: 3000 });
+}, "?starter=starter-larder#designer?tab=essentials&yours=1");
+
 await browser.close();
 await server?.close();
 for (const r of results) console.log(`${r.ok ? "✓" : "✗"} ${r.name} (${Math.round(r.ms / 1000)}s)${r.ok ? "" : ` — ${r.error}`}`);

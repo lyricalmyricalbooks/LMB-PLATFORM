@@ -293,16 +293,24 @@ export function presetContentSummary(design: any, preset: PresetLike, pages: { s
  * owner's first edit). Publish warns about them so a shop never goes live with sample content by accident.
  */
 export function sampleSectionsLeft(design: unknown): number {
-  let count = 0;
+  return sampleSectionList(design).length;
+}
+
+/** Every section still as a starter wrote it, in the order Studio's pages hold them (id, type and its settings). */
+export function sampleSectionList(design: unknown): { id: string; type: string; settings: Record<string, unknown> }[] {
+  const found: { id: string; type: string; settings: Record<string, unknown> }[] = [];
   const seen = new Set<unknown>();
   const walk = (value: unknown) => {
     if (!value || typeof value !== "object" || seen.has(value)) return;
     seen.add(value);
     if (Array.isArray(value)) { value.forEach(walk); return; }
     const item = value as Record<string, unknown>;
-    if (item.sample === true && typeof item.type === "string" && item.settings && typeof item.settings === "object") { count++; return; }
+    if (item.sample === true && typeof item.type === "string" && item.settings && typeof item.settings === "object") {
+      found.push({ id: String(item.id ?? ""), type: item.type, settings: item.settings as Record<string, unknown> });
+      return;
+    }
     Object.values(item).forEach(walk);
   };
   walk(design);
-  return count;
+  return found;
 }

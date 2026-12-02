@@ -8,7 +8,7 @@
 import { libraryLook, lookFeel, STARTER_SITES, type LibraryTheme, type LookFeel } from "../lookGallery";
 import { withLogoColours } from "../guidedStart";
 import { shopKind } from "../../../shared/shopSells";
-import { applyPresetSections, presetSections, sampleSectionsLeft, type PresetSectionSpec, type StarterPhotos } from "./presetContent";
+import { applyPresetSections, presetSections, sampleSectionList, sampleSectionsLeft, type PresetSectionSpec, type StarterPhotos } from "./presetContent";
 import { PRODUCT_SECTIONS, SERVICE_SECTIONS, starterForShop, type SectionMetaLookup } from "./starterDesign";
 import { stylesFor, withStyle } from "./starterStyles";
 import { themeLookKeys } from "./themeLook";
@@ -16,6 +16,7 @@ import { applyLook } from "./themeSwitch";
 import { getSections, setSections, type SectionTarget } from "./studioModel";
 import { isGroupSurface } from "../../features/site/sectionGroups";
 import type { SetupItem } from "./setupChecklist";
+import { shopName } from "../../../shared/shopIdentity";
 
 export const MAKE_STEPS = [
   { id: "name", title: "Name and logo", hint: "Your shop's name shows in the header, at checkout and in every email." },
@@ -261,3 +262,27 @@ export function nextFour(i: { design: any; sells?: string | null; hasOwnProducts
     { id: "publish", title: "Publish", detail: "Shoppers see your site once you publish it.", done: i.published, go: { kind: "publish" } },
   ];
 }
+
+// ---- What is still sample --------------------------------------------------------------------------------------------
+
+/**
+ * What still shows the starter's sample words and pictures (plan "Starters on a real shop", part 4): each sample section
+ * by its own heading, with a Show me that opens it, and the logo when the shop has none. At most `limit` sections are
+ * listed; the rest are counted in the last line.
+ */
+export function stillSample(design: any, meta: SectionMetaLookup, limit = 6): SetupItem[] {
+  const list = sampleSectionList(design);
+  // Tokens the storefront fills (the free-delivery amount, the shop's name) read as plain words here.
+  const text = (v: unknown) => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(/\{freeShippingOver\}/g, "your amount")
+    .replace(/\{\{\s*shop\.name\s*\}\}|\{name\}/g, shopName(design)).trim() : "");
+  const items: SetupItem[] = list.slice(0, limit).map((s) => {
+    const kind = meta(s.type)?.label || "Section";
+    const heading = text(s.settings.title) || text(s.settings.heading) || text(s.settings.eyebrow) || text(s.settings.text);
+    return { id: `sample-${s.id}`, title: heading ? `“${heading.length > 48 ? `${heading.slice(0, 47)}…` : heading}”` : kind,
+      detail: `${kind}: the starter's sample ${s.type === "MarqueeSection" ? "banner" : "words and pictures"}.`, done: false, go: { kind: "section", id: s.id } };
+  });
+  if (list.length > limit) items.push({ id: "sample-more", title: `${list.length - limit} more`, detail: "Each is marked Sample in Page.", done: false, go: { kind: "tab", tab: "sections" } });
+  if (!design?.logoUrl) items.push({ id: "logo", title: "Your logo", detail: "The header shows your shop's name until you add one.", done: false, go: { kind: "brand" } });
+  return items;
+}
+

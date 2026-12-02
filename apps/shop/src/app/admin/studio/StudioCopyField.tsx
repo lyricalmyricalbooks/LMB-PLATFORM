@@ -3,6 +3,7 @@ import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterWords } from "../sells";
 import { getCopyTemplate, shopCopyFallback, type CopyField } from "../../features/site/storeCopy";
 import { StudioAiRewrite } from "./StudioAiRewrite";
+import { ideaFor, starterIdeas } from "./starterIdeas";
 
 /**
  * The {words} in a default that the shop fills in (an order count, an email…). Listed under the box
@@ -50,6 +51,15 @@ export function StudioCopyField({ field: bookField, design, settings, onChange, 
       {customized && <button type="button" className="studio-reset" onClick={() => onChange(starter)} aria-label={`Reset to default: ${field.label}`}>Reset to default</button>}
       <StudioAiRewrite kind={field.multiline ? "textarea" : "text"} label={field.label} where={aiWhere ? `Text & labels › ${aiWhere}` : "Text & labels"} value={shown} onChange={onChange} />
     </div>
+    {(() => {
+      // The starter's own wording for this word, offered on a real shop (plan "Starters on a real shop", part 4).
+      const ideas = starterIdeas(design);
+      const idea = ideaFor(ideas, "copy", field.key, shown);
+      return idea && <div className="studio-field-status studio-idea" data-starter-idea={field.key}>
+        <small>Idea from {ideas!.starter}: “{idea}”</small>
+        <button type="button" className="studio-reset" onClick={() => onChange(idea)} aria-label={`Use the idea from ${ideas!.starter}: ${field.label}`}>Use it</button>
+      </div>;
+    })()}
     {field.hint && <p className="studio-hint">{field.hint}</p>}
     {field.key === "addToBagLabel" && addToBagOverride(design) && <p className="studio-hint" data-copy-override-note>
       Style › Product page › Add-to-bag text is set and wins. Clear it there to use these words.

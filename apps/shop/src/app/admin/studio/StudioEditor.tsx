@@ -36,6 +36,7 @@ import { PREVIEW_BRIDGE_SOURCE } from "./previewBridge";
 import { type SavedTheme } from "./savedThemes";
 import { PAYMENT_BADGE_OPTIONS, resolveFooterBadges } from "../../features/site/paymentBadges";
 import { sampleSectionsLeft } from "./presetContent";
+import { ideaFor, starterIdeas } from "./starterIdeas";
 import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterPhotos } from "./starterPhotos";
@@ -43,7 +44,7 @@ import { ownEdits, resetToLook, starterName as starterNameOf, starterUpdate, sty
 import { ESSENTIALS, essentialCopyField, essentialStyleField } from "./essentials";
 import { StudioMakeItYours } from "./StudioMakeItYours";
 import { StudioSiteStyles } from "./StudioSiteStyles";
-import { nextFour, starterOf } from "./makeItYours";
+import { nextFour, starterOf, stillSample } from "./makeItYours";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
@@ -430,6 +431,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Style controls measure "changed" against the starter the shop was made from (themeSwitch.styleDefaults).
   const starterBase = useMemo(() => styleDefaults(design, defaults), [design?.themeBase, design?.themeLibraryPreset, defaults]);
   const starter = starterNameOf(design);
+  // The starter's own lines, offered beside their fields on a real shop ("Idea from Larder", starterIdeas.ts).
+  const ideas = useMemo(() => starterIdeas(design), [design]);
   // Search titles in Pages are measured in the draft's tab-title format (Text & labels › Site & sharing).
   const pageTitleFormat = useCallback((title: string) => getCopy(design, "siteTitleFormat", { title }), [design]);
   const [savedDraft, setSavedDraft] = useState<any>(design);
@@ -909,6 +912,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <button type="button" className="studio-reset" aria-label={`${fromStarter ? `Use ${starter}'s value` : "Reset to default"}: ${f.label}`}
             onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, starterBase))}>{fromStarter ? `Use ${starter}'s value` : "Reset to default"}</button>
         </div>}
+        {!region && !local && (() => {
+          const idea = ideaFor(ideas, "look", f.key, effective);
+          return idea && <div className="studio-field-status studio-idea" data-starter-idea={f.key}>
+            <small>Idea from {ideas!.starter}: “{idea}”</small>
+            <button type="button" className="studio-reset" aria-label={`Use the idea from ${ideas!.starter}: ${f.label}`}
+              onClick={() => setScopedStyle(g.id, f.key, idea)}>Use it</button>
+          </div>;
+        })()}
       </div>
     );
   };
@@ -2188,6 +2199,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     goToResult({ target: { type: "section", templateId: place.templateId, sectionId: place.sectionId } } as SearchEntry);
   };
 
+  const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any), [design]);
   const makeItNext = useMemo(() => nextFour({
     design, sells: shopSells, hasOwnProducts: books.some((b: any) => b && !b.sample) || settings?.bookingsLive === true,
     phoneChecked: phoneSeen, published: Boolean(settings?.design || publishedNow),
@@ -2209,7 +2221,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               change={change} say={(tone, text) => say(tone, text, tone === "ok" ? undoAction() : undefined)} pages={pages} setPages={setPages} siteName={aiSiteName}
               nameField={(() => { const hit = essentialCopyField("siteName"); return hit ? <StudioCopyField field={hit.field} design={design} settings={settings} aiWhere={hit.group} onChange={value => setCopy("siteName", value)} /> : null; })()}
               logoField={(() => { const hit = essentialStyleField("logoUrl"); return hit ? renderStyleField(hit.group, hit.field) : null; })()}
-              nextFour={makeItNext} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
+              nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
             {siteStyles && !brandKit && !makeIt && <StudioSiteStyles design={design} change={change} onClose={() => setSiteStyles(false)}
               starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds}
               onOwnSchemes={() => { setSiteStyles(false); openTarget("style:schemes", "Colour schemes"); }} />}
@@ -2618,6 +2630,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     else if (go.kind === "health") openHealth();
     else if (go.kind === "brand") openBrandKit();
     else if (go.kind === "admin") { if (typeof window !== "undefined") window.location.hash = go.hash; }
+    else if (go.kind === "section") { if (!openSectionAnywhere(go.id)) say("err", "That section isn't on any page any more."); }
     else if (go.kind === "publish") {
       if (!unpublished && !dirtyDraft) say("ok", "Make a change first: there's nothing new to publish.");
       else setConfirmAction("publish");
@@ -2663,7 +2676,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
             backLabel={narrow ? undefined : leftTab === "sections" ? `${showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Back to ${railLabel(leftTab)}`}
             onAddBelow={narrow ? undefined : () => { const i = sections.findIndex(x => x.id === selected.id); setLeftTab("sections"); setAdding(i < 0 ? sections.length : i + 1); }}
-            designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} />
+            designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign}
+            starterName={starter || undefined}
+            onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => rest)(x as any) : x), { label: "Keep the sample section" })}
+            onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
   );
 
   const inspectorEmpty = (
