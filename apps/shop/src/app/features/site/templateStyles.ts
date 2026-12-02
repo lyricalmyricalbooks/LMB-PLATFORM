@@ -661,6 +661,8 @@ ${S} :is([data-studio-label="Product grid"],[class*="showcase-grid-"]){counter-r
 ${S} [class*="showcase-grid-"] > * > .fm-card{counter-increment:cat;}
 ${S} [data-studio-label="Product grid"] > .fm-card{counter-increment:cat;}
 ${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame::before{content:counter(cat, decimal-leading-zero);position:absolute;left:12px;top:12px;z-index:2;padding:7px 9px;background:var(--bg-color);color:rgb(var(--fg-rgb));font-family:var(--body-font);font-size:9px;}
+${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child:has(.fm-soldout,.fm-card-tag)::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame:has(.fm-soldout,.fm-card-tag)::before{top:auto;bottom:12px;}
+${S} [class*="showcase-grid-"] > * > .fm-card .fm-card-title::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-card-title::before{content:none;}
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:11px;}

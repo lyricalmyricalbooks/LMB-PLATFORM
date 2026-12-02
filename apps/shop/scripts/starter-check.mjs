@@ -22,13 +22,15 @@
 //   SCREENS=only …                                     only the screen walk of the fully checked starters (CI job `starter-screens`)
 //   SCREEN_IDS=bag,search …                            only these screens (while fixing one)
 //   STARTER_SHOTS=dir …                                save a picture of every screen (<starter>-<size>-<screen>.png)
+//   STARTER_FONTS=1 …                                  let Google Fonts load too, for pictures with the real typefaces
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const LEFTOVER = [
-  /\bYour (headline|press|shop name|story|collection)\b/i,
+  // Case kept: a leftover heading starts with "Your …"; "Complete your collection" (the bag's suggestion) is real words.
+  /\bYour (headline|press|shop name|story|collection)\b/,
   /\bExample (product|item|title|text|heading)\b/i,
   /\bSay what (makes|you)\b/i,
   /\bTell shoppers\b/i,
@@ -71,6 +73,10 @@ const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const A11Y_BASELINE = new URL("./starter-screens-a11y-baseline.json", import.meta.url);
 const a11yKnown = existsSync(A11Y_BASELINE) ? JSON.parse(readFileSync(A11Y_BASELINE, "utf8")) : {};
 const a11yFound = {};
+// Only the local server answers. STARTER_FONTS=1 also lets Google Fonts load, so pictures for a side-by-side sheet show the
+// real typefaces (the check itself judges fonts by the family the page asks for, not by the download).
+const FONT_HOSTS = process.env.STARTER_FONTS === "1" ? ["https://fonts.googleapis.com", "https://fonts.gstatic.com"] : [];
+const allowed = (url) => url.startsWith("data:") || new URL(url).origin === origin || FONT_HOSTS.includes(new URL(url).origin);
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
 async function checkStarter(starter) {
@@ -83,7 +89,7 @@ async function checkStarter(starter) {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
     const page = await context.newPage();
     // Only the local server answers; fonts are judged by the family the page asks for, not by the download.
-    await page.route("**/*", (r) => (new URL(r.request().url()).origin === origin || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
+    await page.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     // A starter made only for services opens its demo as a services shop, which sells nothing: when it has sample
@@ -178,7 +184,7 @@ async function walkKind(starter, kind) {
   // Desktop and phone at once, each in its own window (the screen walk is mostly waiting).
   await Promise.all(SIZES.map(async (size) => {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
-    await context.route("**/*", (r) => (new URL(r.request().url()).origin === origin || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
+    await context.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
     const found = {}; // special pages, found once per size from the shop page
     const ids = (process.env.SCREEN_IDS || "").split(",").filter(Boolean);
     for (const screen of screensFor(kind, size.tag, starter.global || {}, starter.content?.sections || {}).filter((s) => !ids.length || ids.includes(s.id))) {
@@ -202,6 +208,10 @@ async function walkKind(starter, kind) {
       };
       const go = async (to) => {
         await page.evaluate((t) => { history.pushState(null, "", t); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, to);
+        // A page's first visit loads its code first; until then the old page stays on screen.
+        await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+        // A product page shows its details once its code and the product are in; wait for them, not only the clock.
+        if (/\/(products|books)\//.test(to)) await page.waitForSelector("main .fm-pdp-meta", { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(1200);
       };
       const special = async (name) => {

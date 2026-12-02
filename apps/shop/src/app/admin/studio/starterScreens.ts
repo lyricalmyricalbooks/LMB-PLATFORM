@@ -41,6 +41,8 @@ export type StarterScreen = {
   whenOn?: string;
   /** Only when the starter turns this on (a Style key in its `global` that is off unless set, such as the announcement bar). */
   whenSet?: string;
+  /** Not when the starter sets one of these Style keys to this value (a header with only a Menu button has no drop-down). */
+  unless?: Record<string, string>;
   /** Only when the starter's sample shop fills this every-page section group (the pop-up). */
   whenGroup?: string;
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
@@ -74,7 +76,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   // Bag and buying
   { id: "bag", group: "Bag and buying", name: "Bag drawer", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/" }, { click: { label: "ariaCart" } }], shows: { dialog: true } },
   { id: "bag-address", group: "Bag and buying", name: "Bag page (the /cart address)", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/cart" }], shows: { dialog: true } },
-  { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }], shows: { dialog: true } },
+  { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }, { click: { label: "cartRemoveLabel" } }], shows: { dialog: true } },
   { id: "added", group: "Bag and buying", name: "“Added to bag” message", kinds: ["products", "both"], steps: ADD_ONE, shows: { css: "main" } },
   { id: "checkout", group: "Bag and buying", name: "Checkout: address, delivery, pay", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/checkout" }], shows: { region: "checkoutForm" } },
   { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [{ go: "/checkout?success=true&order_id=sample&preview=true" }], shows: { region: "checkoutSuccess" } },
@@ -88,7 +90,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal" }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
   { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
@@ -116,7 +118,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
  * Starters whose every screen the full check walks on each pull request (the playbook's stage 6). A starter joins once
  * its screens are drawn and built; the rest are walked only when asked (`SCREENS=all`), as a report.
  */
-export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery"];
+export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial"];
 
 /** The screens a starter has for one shop kind and width (pending ones included, so the check can list them). */
 export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}): StarterScreen[] {
@@ -125,5 +127,6 @@ export function screensFor(kind: StarterKind, size: "phone" | "desktop", global:
     (!s.size || s.size === size) &&
     (!s.whenOn || global[s.whenOn] !== false) &&
     (!s.whenSet || global[s.whenSet] === true) &&
+    (!s.unless || !Object.entries(s.unless).some(([k, v]) => global[k] === v)) &&
     (!s.whenGroup || (Array.isArray(sections[s.whenGroup]) && sections[s.whenGroup].length > 0)));
 }

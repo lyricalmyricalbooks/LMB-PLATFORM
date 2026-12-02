@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { wantsLightText } from "./colorSchemes";
 
 // The "sold out" mark on book photos (shop grid, wishlist, product page). One component so every
 // surface follows Studio › Style › Product cards & grid › Sold-out badge:
@@ -47,6 +48,13 @@ const size = (design: any, auto: number, scale = 1) => {
   const n = Number(design?.soldOutBadgeSize);
   return Number.isFinite(n) && n > 0 ? n : Math.round(auto * scale);
 };
+
+/** The tag's words on the accent: the button words colour when set, else white on a deep accent, so small type stays readable. */
+function tagInk(design: any): string {
+  const accent = String(design?.primaryColor || "").trim();
+  if (!design?.buttonTextColor && /^#[0-9a-f]{6}$/i.test(accent) && wantsLightText(accent)) return "var(--sold-paper, #ffffff)";
+  return "var(--on-accent, #100f0d)";
+}
 
 /**
  * Absolutely positioned sold-out mark; place it inside the (relative) photo frame.
@@ -164,7 +172,7 @@ export function SoldOutBadge({ design, label, scale = 1 }: { design: any; label:
         fontSize: size(design, 14, scale),
         lineHeight: 1,
         letterSpacing: "0.12em",
-        color: fg || "var(--on-accent, #100f0d)",
+        color: fg || tagInk(design),
         backgroundColor: bg || "var(--accent, #e8402a)",
         padding: "0.65em 0.85em 0.58em",
         boxShadow: "4px 4px 0 var(--fg, #f4f1ec)",

@@ -17,6 +17,7 @@ export function CardSwatches({ product, design, centered = false }: { product: a
       {group.values.map((v) => (
         <span
           key={v.label}
+          role="img"
           title={v.label}
           aria-label={v.label}
           className="inline-block w-3.5 h-3.5 rounded-full shrink-0"
