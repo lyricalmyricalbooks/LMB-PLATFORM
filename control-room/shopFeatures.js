@@ -116,6 +116,7 @@ export function productFieldsSummary(defsDoc, products) {
       label: f.label,
       kind: FIELD_KINDS[f.kind] ?? "words",
       details: f.details === true,
+      badge: f.badge === true,
       groups: Array.isArray(f.groups) ? f.groups.length : 0,
       answered: products.filter((p) => { const v = p?.custom?.[f.key]; return v !== undefined && v !== null && String(v).trim() !== ""; }).length,
     })),

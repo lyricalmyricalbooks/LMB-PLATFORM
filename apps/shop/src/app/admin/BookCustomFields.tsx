@@ -55,6 +55,7 @@ import { useShopWords } from "./shopWords";
 type Status = { tone: "ok" | "err"; text: string } | null;
 
 const withDetails = (d: BookFieldDef, on: boolean): BookFieldDef => { const { details: _d, ...rest } = d; return on ? { ...rest, details: true } : rest; };
+const withBadge = (d: BookFieldDef, on: boolean): BookFieldDef => { const { badge: _b, ...rest } = d; return on ? { ...rest, badge: true } : rest; };
 const withGroup = (d: BookFieldDef, id: string, on: boolean): BookFieldDef => {
   const groups = on ? [...new Set([...(d.groups || []), id])] : (d.groups || []).filter(g => g !== id);
   const { groups: _g, ...rest } = d;
@@ -146,6 +147,8 @@ export function BookCustomFields({ form, set, onDefinitionsDirty }: { form: any;
               <div className="be-field-def-more">
                 <Checkbox label="Show in the Details tab on the product page" checked={f.details === true} data-field-details={f.key}
                   onChange={e => setDraft(draft.map(d => d.key === f.key ? withDetails(d, e.target.checked) : d))} />
+                {f.kind === "yesno" && <Checkbox label="Show its name as a badge on products that say yes" checked={f.badge === true} data-field-badge={f.key}
+                  onChange={e => setDraft(draft.map(d => d.key === f.key ? withBadge(d, e.target.checked) : d))} />}
                 <details className="be-field-groups" open={!!f.groups?.length}>
                   <summary>{f.groups?.length ? `For ${f.groups.length === 1 ? "one kind" : `${f.groups.length} kinds`} of product` : "For every product"}</summary>
                   <div className="be-field-group-list">

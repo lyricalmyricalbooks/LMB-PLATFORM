@@ -35,7 +35,7 @@ export const FIXTURE_BOOKS = [
 /** Books › Book fields (settings/bookFields), offered by Studio's "Connect to a detail". */
 export const FIXTURE_BOOK_FIELDS = [
   { key: "series", label: "Series", kind: "text", details: true },
-  { key: "made_here", label: "Made in Canada", kind: "yesno", details: true },
+  { key: "made_here", label: "Made in Canada", kind: "yesno", details: true, badge: true },
   { key: "series_number", label: "Number in series", kind: "number" },
 ];
 

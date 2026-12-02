@@ -8,7 +8,8 @@
 // photo or a file (both uploaded in the editor), can belong to some kinds of product only (`groups`: the product type
 // groups of shared/productTypes, empty = every product) and can show as a row of the Details tab (`details`).
 export type BookFieldKind = "text" | "multiline" | "number" | "date" | "url" | "image" | "yesno" | "file";
-export type BookFieldDef = { key: string; label: string; kind: BookFieldKind; help?: string; groups?: string[]; details?: boolean };
+// `badge` (yes or no fields only): a product answered "yes" shows the field's name as a badge on shop cards and its page.
+export type BookFieldDef = { key: string; label: string; kind: BookFieldKind; help?: string; groups?: string[]; details?: boolean; badge?: boolean };
 
 export const BOOK_FIELDS_DOC = "bookFields";
 export const MAX_BOOK_FIELDS = 30;
@@ -48,7 +49,7 @@ export function cleanBookFields(list: any): BookFieldDef[] {
     const kind = BOOK_FIELD_KINDS.some(k => k.value === raw.kind) ? raw.kind : "text";
     if (!KEY_RE.test(key) || !label || out.some(f => f.key === key)) continue;
     const groups = Array.isArray(raw.groups) ? [...new Set(raw.groups.filter((g: unknown) => typeof g === "string" && GROUP_RE.test(g)))].slice(0, 20) as string[] : [];
-    out.push({ key, label, kind, ...(raw.help ? { help: String(raw.help).slice(0, 200) } : {}), ...(groups.length ? { groups } : {}), ...(raw.details === true ? { details: true } : {}) });
+    out.push({ key, label, kind, ...(raw.help ? { help: String(raw.help).slice(0, 200) } : {}), ...(groups.length ? { groups } : {}), ...(raw.details === true ? { details: true } : {}), ...(raw.badge === true && kind === "yesno" ? { badge: true } : {}) });
     if (out.length >= MAX_BOOK_FIELDS) break;
   }
   return out;
@@ -110,4 +111,9 @@ export function detailFieldRows(defs: BookFieldDef[], book: any, words: (key: st
     if (shown) out.push({ key: `field:${def.key}`, label: def.label, shown });
   }
   return out;
+}
+
+/** Badges from yes-or-no details marked "Show as a badge": the field's name for each one this product answered yes. */
+export function fieldBadges(defs: BookFieldDef[], book: any): { key: string; label: string }[] {
+  return defs.filter(d => d.badge && d.kind === "yesno" && book?.custom?.[d.key] === "yes").map(d => ({ key: d.key, label: d.label }));
 }

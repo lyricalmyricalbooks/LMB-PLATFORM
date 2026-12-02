@@ -2016,6 +2016,29 @@ await check("Style switches start in the state the shop shows", desktop, async p
   if (await styleControl(page, "catalogCardRuleWidth", "input[type=range]").inputValue() !== "2") throw new Error("Line above card title shows 0 while the shop draws 2px");
 });
 
+await check("a yes-or-no detail marked as a badge shows on shop cards and turns off in Style", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  // Night Pages answers yes to "Made in Canada", which is marked Show as a badge.
+  const badge = frame.locator('[data-detail-badge="made_here"]').first();
+  await badge.waitFor({ timeout: 15000 });
+  if ((await badge.textContent())?.trim() !== "Made in Canada") throw new Error(`badge reads "${await badge.textContent()}"`);
+  if (shots) await badge.screenshot({ path: `${shots}/detail-badge-card.png` }).catch(() => {});
+  await openStyleCategory(page, "Badges & shop labels");
+  const toggle = page.getByRole("switch", { name: /Badges from your own yes-or-no details/ }).first();
+  if (await toggle.getAttribute("aria-checked") !== "true") throw new Error("the switch shows Off while the shop draws the badge");
+  await toggle.click();
+  await frame.locator('[data-detail-badge="made_here"]').first().waitFor({ state: "detached", timeout: 10000 });
+}, "#designer?t=storefront");
+
+await check("a yes-or-no detail marked as a badge shows beside the product page's category tag", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  const badge = frame.locator('.fm-pdp-badge[data-detail-badge="made_here"]').first();
+  await badge.waitFor({ timeout: 15000 });
+  if ((await badge.textContent())?.trim() !== "Made in Canada") throw new Error("product page badge missing");
+}, "#designer?t=productPage");
+
 await check("the bag's own background wins over the checkout background", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openStyleCategory(page, "Checkout");

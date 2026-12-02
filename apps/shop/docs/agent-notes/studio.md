@@ -1686,5 +1686,9 @@ Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Bo
   of `settings/bookFields` (`useBookFieldDefs`). Studio sends its loaded fields with the preview snapshot.
 - Control room: shop drawer › "Own product details" lists each field, its kind, where it shows and how many products answer
   it (`control-room/shopFeatures.js` `productFieldsSummary`).
+- Badges (phase 4 step 4): a `yesno` field can carry `badge: true` ("Show its name as a badge on products that say yes");
+  `fieldBadges` lists them. Shop cards (MainSite, with the other status badges, badge colours) and the product page (beside
+  the category tag, `fm-pdp-badge`) show them; Style › Badges & shop labels › `showDetailBadges` (on by default; nothing
+  changes until a field is marked). New, low stock, sale, pre-order and coming soon badges already existed.
 - Different page designs per product and per collection were already built (Studio 2.8, `templateAlternates.ts`): a
   product picks one in its editor (Book page layout), a collection in Studio › Pages › Menus.

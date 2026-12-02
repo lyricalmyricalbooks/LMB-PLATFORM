@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanBookFields, cleanCustomValues, detailFieldRows, fieldShown, fieldsForGroup } from "./bookFields";
+import { cleanBookFields, cleanCustomValues, detailFieldRows, fieldBadges, fieldShown, fieldsForGroup } from "./bookFields";
 
 const words = (k: string) => ({ fieldYes: "Yes", fieldNo: "No", fieldOpenFile: "Open the file" } as Record<string, string>)[k] || k;
 
@@ -40,5 +40,18 @@ describe("product details you define", () => {
   it("puts only answered fields marked for the Details tab into it", () => {
     const defs = cleanBookFields([{ key: "a", label: "Material", kind: "text", details: true }, { key: "b", label: "Hidden", kind: "text" }, { key: "c", label: "Empty", kind: "text", details: true }]);
     expect(detailFieldRows(defs, { custom: { a: "Linen", b: "x" } }, words)).toEqual([{ key: "field:a", label: "Material", shown: { text: "Linen" } }]);
+  });
+});
+
+describe("badges from your own details", () => {
+  it("keeps the badge mark only on yes-or-no fields and shows the names of those answered yes", () => {
+    const defs = cleanBookFields([
+      { key: "made", label: "Made in Canada", kind: "yesno", badge: true },
+      { key: "organic", label: "Organic", kind: "yesno", badge: true },
+      { key: "care", label: "Care", kind: "text", badge: true },
+    ]);
+    expect(defs.map(d => d.badge === true)).toEqual([true, true, false]);
+    expect(fieldBadges(defs, { custom: { made: "yes", organic: "no", care: "Hand wash" } })).toEqual([{ key: "made", label: "Made in Canada" }]);
+    expect(fieldBadges(defs, {})).toEqual([]);
   });
 });

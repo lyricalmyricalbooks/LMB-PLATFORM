@@ -4,7 +4,7 @@ import { describedAlt } from "./photoAlt";
 import { inEditorPreview } from "../../lib/trackingGuard";
 import { relatedRow } from "./relatedArtist";
 import { shownDetailRows } from "./detailRows";
-import { detailFieldRows, fieldShown, type FieldShown } from "./bookFields";
+import { detailFieldRows, fieldBadges, fieldShown, type FieldShown } from "./bookFields";
 import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -1098,17 +1098,22 @@ export default function BookDetail() {
   const renderBlock = (block: ProductBlock): React.ReactNode => {
     switch (block.type) {
       case "tag": {
-        if (!pdpShowTag) return null;
+        // Badges from the shop's own yes-or-no details sit beside the category tag (Style › Badges & shop labels).
+        const detailBadges = (storefrontDesign.showDetailBadges ?? settings?.design?.showDetailBadges ?? true) ? fieldBadges(fieldDefs, bk) : [];
+        if (!pdpShowTag && !detailBadges.length) return null;
+        const badgeTags = detailBadges.map((b) => (
+          <span key={b.key} className="fm-pdp-tag fm-pdp-badge" data-style="outline" data-detail-badge={b.key} data-studio-target="style:labels" data-studio-label="Badge from your own detail">{b.label}</span>
+        ));
         return <Fragment key={block.id}>
-                  {pdpShowTag && (
-                    <div className={stockInTagRow ? "fm-pdp-tagrow" : undefined}>
-                      <span className="fm-pdp-tag" data-style={pdpTagStyle}>
-                        <Tag size={10} aria-hidden="true" />
-                        {categoryLabel || getCopy(settings?.design, "categoryFallback")}
-                      </span>
+                  {pdpShowTag ? (
+                    <div className={stockInTagRow || detailBadges.length ? "fm-pdp-tagrow" : undefined}>
+                      {(() => {
+                        const tag = <span className="fm-pdp-tag" data-style={pdpTagStyle}><Tag size={10} aria-hidden="true" />{categoryLabel || getCopy(settings?.design, "categoryFallback")}</span>;
+                        return badgeTags.length ? <span className="fm-pdp-tags" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>{tag}{badgeTags}</span> : tag;
+                      })()}
                       {stockInTagRow && stockLine}
                     </div>
-                  )}
+                  ) : <div className="fm-pdp-tags" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{badgeTags}</div>}
         </Fragment>;
       }
       case "heading": {
