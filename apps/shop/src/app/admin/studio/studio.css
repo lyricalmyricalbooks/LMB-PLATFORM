@@ -894,7 +894,10 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-canvas-where { flex: 1; min-width: 0; }
 .studio-mode-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .studio-mode-switch:hover { border-color: var(--rp-text); }
-.studio-mode-switch[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); border-color: var(--rp-primary); }
+/* Editing | Trying links (Studio plan phase 1): one button drawn as two halves, the current one inked. */
+.studio-mode-switch { padding: 3px; gap: 2px; }
+.studio-mode-switch > span { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 11px; border-radius: 999px; color: var(--rp-text-muted, var(--rp-text)); font-weight: 600; }
+.studio-mode-switch > span[data-on] { background: var(--rp-primary); color: var(--rp-on-primary); font-weight: 700; }
 .studio-panel-notice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-tile-mint, var(--rp-primary-tint)); color: var(--rp-on-tile, var(--rp-text)); font-size: 12px; line-height: 1.45; }
 .studio-panel-notice > span:first-child { flex: 1 1 180px; }
 .studio-panel-notice-actions { display: inline-flex; gap: 12px; }

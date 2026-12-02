@@ -97,3 +97,77 @@ describe("preview bridge block drag between sections", () => {
     expect(sent.find(m => m.type === "BLOCK_MOVE_TO")).toMatchObject({ fromSectionId: "s1", blockId: "k1", toSectionId: "s2", beforeId: "k2" });
   });
 });
+
+describe("preview bridge add-a-section line", () => {
+  it("shows + Add section at a section's edge and asks Studio to add one there", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    hero.getBoundingClientRect = () => ({ top: 100, bottom: 400, left: 0, right: 800, width: 800, height: 300, x: 0, y: 100, toJSON() {} }) as DOMRect;
+    const btn = document.querySelector("[data-studio-gap-add]") as HTMLButtonElement;
+    expect(btn.getAttribute("aria-label")).toBe("Add a section here");
+    hero.querySelector("h1")!.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 250 }));
+    expect(btn.style.display).toBe("none");
+    hero.querySelector("h1")!.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 395 }));
+    expect(btn.style.display).toBe("inline-flex");
+    btn.click();
+    expect(sent).toContainEqual({ type: "INSERT_AT", sectionId: "hero", position: "after" });
+    expect(btn.style.display).toBe("none");
+  });
+
+  it("never shows it while trying links", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const btn = document.querySelector("[data-studio-gap-add]") as HTMLButtonElement;
+    fromStudio({ type: "STUDIO_MODE", mode: "browse" });
+    hero.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 102 }));
+    expect(btn.style.display).toBe("none");
+    fromStudio({ type: "STUDIO_MODE", mode: "edit" });
+  });
+});
+
+describe("preview bridge photo tools", () => {
+  it("offers Replace, Focus and Description on a section's own photo, and replaces it on double-click", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const img = document.createElement("img");
+    img.setAttribute("src", "https://example.com/a.jpg");
+    img.style.objectFit = "cover";
+    hero.appendChild(img);
+    img.getBoundingClientRect = () => ({ top: 100, bottom: 400, left: 0, right: 600, width: 600, height: 300, x: 0, y: 100, toJSON() {} }) as DOMRect;
+    fromStudio({ type: "SET_PHOTO_MAP", items: [{ sectionId: "hero", blockId: null, key: "imageUrl", url: "https://example.com/a.jpg", label: "Image", altKey: "imageAlt", alt: "", focalX: 50, focalY: 50 }] });
+    img.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 10, clientY: 150 }));
+    const bar = document.querySelector("[data-studio-photo-bar]") as HTMLElement;
+    expect(bar).toBeTruthy();
+    expect(Array.from(bar.querySelectorAll("button")).map(b => b.getAttribute("aria-label"))).toEqual(["Replace photo", "Focus point", "Photo description"]);
+    (bar.querySelector("[aria-label='Photo description']") as HTMLButtonElement).click();
+    expect(sent).toContainEqual({ type: "PHOTO_ALT", sectionId: "hero", blockId: null, key: "imageUrl", alt: "" });
+    img.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 10, clientY: 150 }));
+    expect(sent).toContainEqual({ type: "PHOTO_REPLACE", sectionId: "hero", blockId: null, key: "imageUrl" });
+    img.remove();
+  });
+
+  it("ignores photos Studio didn't list (a product's own photo)", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const img = document.createElement("img");
+    img.setAttribute("src", "https://example.com/product.jpg");
+    hero.appendChild(img);
+    document.querySelector("[data-studio-photo-bar]")?.remove();
+    img.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(document.querySelector("[data-studio-photo-bar]")).toBeNull();
+    img.remove();
+  });
+});
+
+describe("preview bridge typing hints", () => {
+  it("shows the type-here hint on words found by their text, and takes it off when trying links", () => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const p = document.createElement("p");
+    p.textContent = "Baked the night before";
+    hero.appendChild(p);
+    fromStudio({ type: "SET_EDIT_MAP", items: [{ sectionId: "hero", blockId: null, key: "body", label: "Body", text: "Baked the night before", editable: true }] });
+    p.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    expect(p.getAttribute("data-studio-text-editable")).toBe("true");
+    fromStudio({ type: "STUDIO_MODE", mode: "browse" });
+    expect(p.hasAttribute("data-studio-text-editable")).toBe(false);
+    expect(p.hasAttribute("tabindex")).toBe(false);
+    fromStudio({ type: "STUDIO_MODE", mode: "edit" });
+    p.remove();
+  });
+});

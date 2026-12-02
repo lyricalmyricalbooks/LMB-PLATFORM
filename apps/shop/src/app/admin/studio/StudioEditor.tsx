@@ -96,7 +96,9 @@ import { auditDocument, summarise, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaLibraryButton, MediaPickerContext } from "./mediaPicker";
-import type { UsagePlace } from "./mediaLibrary";
+import { pickPatch, type UsagePlace } from "./mediaLibrary";
+import { applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem } from "./canvasPhoto";
+import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { TemplatePicker } from "./TemplatePicker.tsx";
@@ -131,6 +133,9 @@ type LeftTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" 
 type ToastAction = { label: string; run: () => void; expect?: { present?: any; past?: any[] } };
 /** "ok" fades by itself (and waits while hovered or focused); "warn" and "err" stay until dismissed. */
 type Toast = { kind: "ok" | "warn" | "err"; text: string; action?: ToastAction; id: number } | null;
+
+/** The field names of a section's cards, so a design change can carry cards into another kind of card. */
+const blockFieldKeys = (type: string) => getBlockFields(type).map((f) => f.key);
 
 function designChecks(design: any) {
   return buildDesignChecks(design, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
@@ -756,7 +761,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const changeDesign = (id: string) => {
     if (!selected) return;
     const label = selectedDesigns.find(d => d.id === id)?.label || "another design";
-    setList((l) => l.map(s => s.id === selected.id ? withDesign(s, id, SECTION_REGISTRY as any[], getBlocksKey) as Section : s), { label: `Change design to ${label}` });
+    setList((l) => l.map(s => s.id === selected.id ? withDesign(s, id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys) as Section : s), { label: `Change design to ${label}` });
     setBlockId(null);
     say("ok", `Now showing “${label}”. Your words and photos came along.`, undoAction());
   };
@@ -1058,23 +1063,33 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_COPY_MAP", items }, window.location.origin); } catch { /* ignore */ }
     const editable: any[] = [];
     const canvas: any[] = [];
+    const photos: PhotoItem[] = [];
     const scanBlocks = (section: Section, blocks: any[], linked = false) => (blocks || []).forEach((block: any) => {
       for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? "") });
       canvas.push({sectionId:section.id,blockId:block.id,actions:contextCapabilities(designRef.current, section.id, block.id, getBlocksKey),gaps:[],bounds:{}});
+      photos.push(...photosOf(block, getBlockFields(section.type), section.id, block.id));
       scanBlocks(section, block.children || [], linked || Boolean(block.sharedBlockId));
     });
     // Every section list the preview can render, including the header (under the header) and pop-up groups,
     // so their canvas toolbar and double-click text work like any other section's.
+    const schemeChoices = ((designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES) as any[])
+      .map(c => ({ id: c.id, name: c.name, bg: c.background, fg: c.text }));
     const targets: SectionTarget[] = [{ kind: "global" }, { kind: "global", group: "headerSections" }, { kind: "global", group: "overlaySections" }, ...templates.map(t => ({ kind: "template", id: t.id }) as SectionTarget)];
     for (const target of targets) for (const section of getSections(designRef.current, target)) {
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
-      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
+      // Canvas toolbar › Layout and Colours (Studio plan phase 1): the section's other designs and the shop's colour schemes.
+      const designs = designsToTry(section, SECTION_REGISTRY as any[]).map(d => ({ id: d.id, label: d.label }));
+      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)])),
+        designs, designId: designs.length > 1 ? currentDesignId(section) : undefined,
+        schemes: schemeChoices, schemeId: section.settings?.colorSchemeId || ""});
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
+      photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null));
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos }, window.location.origin); } catch { /* ignore */ }
   }, [templates, device]);
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
@@ -1443,6 +1458,28 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setMobilePanel("outline");
         return;
       }
+      if (d.type === "SECTION_DESIGN" && typeof d.sectionId === "string" && typeof d.designId === "string") {
+        // Canvas toolbar › Layout: the section takes another design of its kind; words and photos come along.
+        const owner = findSectionOwner(designRef.current, d.sectionId);
+        if (!owner) return;
+        const choice = designsToTry(owner.section, SECTION_REGISTRY as any[]).find(x => x.id === d.designId);
+        if (!choice) return;
+        change(current => updateSectionsById(current, [d.sectionId], sec => withDesign(sec, choice.id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys) as Section), { label: `Change design to ${choice.label}` });
+        say("ok", `Now showing “${choice.label}”. Your words and photos came along.`, undoAction());
+        return;
+      }
+      if (d.type === "SECTION_SCHEME" && typeof d.sectionId === "string" && typeof d.schemeId === "string") {
+        // Canvas toolbar › Colours: one of the shop's colour schemes, or "Same as the page" (no scheme of its own).
+        const schemes: any[] = designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES;
+        if (d.schemeId && !schemes.some(c => c.id === d.schemeId)) return;
+        const name = d.schemeId ? schemes.find(c => c.id === d.schemeId)?.name : "the page's colours";
+        change(current => updateSectionsById(current, [d.sectionId], sec => {
+          const settings = { ...(sec.settings || {}) };
+          if (d.schemeId) settings.colorSchemeId = d.schemeId; else delete settings.colorSchemeId;
+          return { ...sec, settings };
+        }), { label: `Section colours: ${name}` });
+        return;
+      }
       if (d.type === "ADD_BLOCK" && d.sectionId) {
         // Canvas toolbar › + Block opens the block picker for that section (Block library 3.0).
         const owner = findSectionOwner(designRef.current, d.sectionId);
@@ -1473,6 +1510,39 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         inlineEditingRef.current = false; setInlineEditing(null);
         setTimeout(() => sendPreviewRef.current(), 0);
       }
+      // Photos on the page (Studio plan phase 1): Replace, Focus point and Description, checked in canvasPhoto.ts.
+      if (d.type === "PHOTO_REPLACE" || d.type === "PHOTO_FOCUS" || d.type === "PHOTO_ALT") {
+        const schema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
+        const target = photoTarget(designRef.current, d, schema);
+        if (!target) return;
+        const where = { sectionId: target.sectionId, blockId: target.blockId, key: target.key };
+        if (d.type === "PHOTO_FOCUS") {
+          change(current => applyPhotoFocus(current, { ...where, x: d.x, y: d.y }, schema), { label: "Photo focus point" });
+          say("ok", "That part of the photo now always shows, whatever the screen size.", undoAction());
+          return;
+        }
+        if (d.type === "PHOTO_ALT") {
+          void askText({ title: "Describe this photo", label: "Say what the photo shows, for people who can't see it and for search engines.", defaultValue: typeof d.alt === "string" ? d.alt : "", confirmLabel: "Save description" })
+            .then(text => { if (text != null) change(current => applyPhotoAlt(current, where, text, schema), { label: "Photo description" }); });
+          return;
+        }
+        if (mediaLib.pickerApi.status !== "ready") {
+          const owner = findSectionOwner(designRef.current, target.sectionId);
+          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
+          setLeftTab("sections"); setSelectedId(target.sectionId); setBlockId(target.blockId); setMobilePanel("settings");
+          say("warn", "Your photo library isn't ready yet. Change the photo in the panel on the right.");
+          return;
+        }
+        void mediaLib.pickerApi.choose("Replace photo").then(item => {
+          if (!item) return;
+          change(current => {
+            const now = photoTarget(current, where, schema);
+            return now ? applyPhotoPatch(current, where, pickPatch(where.key, item, now.record), schema) : current;
+          }, { label: "Replace photo" });
+          say("ok", "Photo replaced.", undoAction());
+        }).catch(err => say("err", friendlyError(err, "put in that photo")));
+        return;
+      }
       if (d.type === "INLINE_TEXT_COMMIT") {
         const schema = {
           sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey,
@@ -1501,7 +1571,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     };
     window.addEventListener("message", h);
     return () => window.removeEventListener("message", h);
-  }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode]);
+  }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode, mediaLib.pickerApi, askText]);
 
   // Done before a store exists: set while its save runs, so the design is kept before the designer closes.
   const exitAfterSave = useRef(false);
@@ -2649,10 +2719,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const canvasPanel = (
         <main className="studio-canvas">
           <div className="studio-canvas-status"><button type="button" className="studio-mode-switch" data-studio-mode-switch aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
-              aria-label={mode === "edit" ? "Switch to Browse mode" : "Switch to Edit mode"}
-              title={mode === "edit" ? "You are in Edit mode: clicking the preview selects parts to edit. Click to switch to Browse mode, where links and buttons work like on the shop." : "You are in Browse mode: links and buttons work like on the shop. Click to switch to Edit mode and select parts to edit."}>
-              {mode === "edit" ? <Globe size={13} aria-hidden="true" /> : <Pencil size={13} aria-hidden="true" />} {mode === "edit" ? "Browse mode" : "Back to editing"}</button>
-            <span className="studio-canvas-where">{template.label} · {mode === "edit" ? "Double-click text to type" : "Browse your website"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Use Browse mode, just above your shop, to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+              aria-label={mode === "edit" ? "Switch to Trying links" : "Switch to Editing"}
+              title={mode === "edit" ? "You are editing: clicking the page picks a part to change. Switch to Trying links to use links and buttons like a shopper." : "You are trying links: links and buttons work like on your shop. Switch back to Editing to change things."}>
+              <span data-on={mode === "edit" || undefined}><Pencil size={13} aria-hidden="true" /> Editing</span><span data-on={mode === "browse" || undefined}><Globe size={13} aria-hidden="true" /> Trying links</span></button>
+            <span className="studio-canvas-where">{template.label} · {mode === "edit" ? "Click a part to change it · double-click words to type" : "Links and buttons work like on your shop"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Switch to Trying links, just above your shop, to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom">Screen width<select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <label className="studio-zoom">Zoom<select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>

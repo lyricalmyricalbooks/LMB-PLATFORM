@@ -203,7 +203,7 @@ const ACTIONS: { id: StudioActionId; title: string; keywords: string }[] = [
   { id: "device-desktop", title: "Desktop preview", keywords: "computer wide screen size laptop" },
   { id: "device-tablet", title: "Tablet preview", keywords: "ipad medium size" },
   { id: "device-mobile", title: "Phone preview", keywords: "mobile small screen size iphone android" },
-  { id: "mode-toggle", title: "Switch Edit / Browse mode", keywords: "click links navigate storefront try out" },
+  { id: "mode-toggle", title: "Switch Editing / Trying links", keywords: "browse mode click links navigate storefront try out" },
   { id: "autofit-page", title: "Auto-fit this page for phones", keywords: "responsive mobile layout generate stack small screen" },
   { id: "add-section", title: "Add a section", keywords: "new block library insert hero banner slideshow carousel gallery video text columns faq testimonial pricing new section on the page" },
   { id: "ai-draft", title: "Draft a section with AI", keywords: "ai gemini write generate draft section words copy assistant magic" },

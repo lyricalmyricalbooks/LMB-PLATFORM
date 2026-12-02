@@ -12,6 +12,9 @@ import { parseStudioLocation } from "../../../lib/studioLocation";
 import { setAiTransport } from "../../aiWriter";
 import { applyAdminLook } from "../../riso/adminLook";
 import { startersData } from "../../platformStarters";
+import { THEME_LIBRARY } from "../themeLibrary";
+import { applyStarter } from "../starterDesign";
+import { getSectionMeta } from "../../ThemeEditorExtensions";
 import { STARTER_SITES } from "../../lookGallery";
 import { ShopSellsContext, ShopWordsContext } from "../../shopWords";
 import { wordsFor } from "../../../../shared/shopSells";
@@ -24,11 +27,16 @@ if (!new URLSearchParams(location.search).has("tour")) { try { localStorage.setI
 // `?live=1` loads a snapshot of the published design (features/site/__fixtures__/liveDesign.json).
 const live = new URLSearchParams(location.search).has("live")
   ? (await import("../../../features/site/__fixtures__/liveDesign.json")).default as any : null;
+// `?starter=aurel-editorial` opens Studio on that starter website as a new shop gets it (sample sections and all).
+const starterId = new URLSearchParams(location.search).get("starter");
+const starterTheme = starterId ? (THEME_LIBRARY as any[]).find((t) => t.id === starterId) : null;
+const starterBuilt = starterTheme ? applyStarter({}, starterTheme, getSectionMeta, undefined, undefined, { sample: true }) : null;
 const fixture = createStudioFixture({
   ...(live ? { settings: { design: live.design, draftDesign: live.design } } : {}),
   // `?media=denied` behaves as if the media library's Firestore rules weren't deployed yet.
   mediaDenied: new URLSearchParams(location.search).get("media") === "denied",
 });
+if (starterBuilt) { fixture.settings.design = starterBuilt; fixture.settings.draftDesign = JSON.parse(JSON.stringify(starterBuilt)); }
 // `?bookings=1` shows Studio as a shop that takes bookings sees it (the Book a time links in the header and footer).
 // ── Starter websites (platform/starters, control-room/starterSites.js): `?starters=aurel-editorial*,juniper-catalogue`
 // offers those starters in that order, a trailing * marks one New; the rest are hidden. None without it (every starter). ──
