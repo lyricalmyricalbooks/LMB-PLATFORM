@@ -9,8 +9,8 @@
 // customers may book, and overlaps no other booking (with its rest after it). One customer at a time, unless the service is a group class
 // (`places` above 1): then several people share one start, up to its places.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.moneyKept = exports.moneyTaken = exports.feeTaken = exports.restTaken = exports.bookedCardTaken = exports.cardTaken = exports.giftReturned = exports.giftTaken = exports.cardAsk = exports.DAILY_SUMMARY_HOUR = exports.SECOND_REMINDER_HOURS = exports.REMINDER_HOURS = exports.WAIT_HOLD_MINUTES = exports.DEFAULT_BOOKING_SETTINGS = exports.MAX_SERVICES = exports.DAILY_CAPS = exports.BOOKING_STEPS = exports.MAX_PROCESS_MINUTES = exports.MIN_PROCESS_MINUTES = exports.MAX_GAP_BEFORE = exports.MIN_PROCESS_AFTER = exports.formFor = exports.formsFor = exports.FORM_RENEW_CHOICES = exports.MAX_FORMS = exports.MAX_FORM_TEXT = exports.blockOn = exports.MAX_BLOCKS = exports.MAX_SPECIAL_DAYS = exports.MAX_SPECIAL_HOURS = exports.MAX_LOCATIONS = exports.MAX_ROOMS = exports.MAX_STAFF = exports.roomUnitsText = exports.ROOM_UNIT_CHOICES = exports.MAX_ROOM_UNITS = exports.MAX_EXTRA_MINUTES = exports.MAX_EXTRAS = exports.MAX_LENGTHS = exports.MAX_QUESTIONS = exports.isCourse = exports.MAX_COURSE_DATES = exports.isClass = exports.MAX_CLASS_TIMES = exports.MAX_PLACES = exports.addressLine = exports.MAX_AREAS = exports.CHANNEL_NAMES = exports.BOOKING_CHANNELS = exports.APPROVAL_HOURS = void 0;
-exports.MAX_GROUP_GUESTS = exports.CHECK_IN_ALPHABET = exports.PICKUP_MESSAGES = exports.PACK_MESSAGES = exports.packEndsOn = exports.packLeft = exports.packUsed = exports.offersPack = exports.MAX_PACK_DAYS = exports.MAX_PACK_VISITS = exports.joinsVisit = exports.visitName = exports.MAX_VISIT_PARTS = exports.booksByPerson = exports.isDay = exports.weekdayOf = exports.PICKUP_DAYS_AHEAD = exports.MAX_PICKUP_PER_SLOT = exports.PICKUP_SLOT_MINUTES = exports.MAX_STEP_MINOR = exports.MAX_COMMISSION_STEPS = exports.TEAM_SHOWN_CHOICES = exports.personBio = exports.MAX_BIO_LENGTH = exports.REVIEW_BODY_MAX = exports.KEEP_IN_TOUCH_WINDOW_DAYS = exports.WELCOME_AFTER_HOURS = exports.MISS_YOU_WEEKS = exports.REBOOK_WINDOW_DAYS = exports.MAX_RUN_DAYS = exports.MAX_RUN_WEEKS = exports.MAX_RUN_VISITS = exports.MAX_REBOOK_WEEKS = exports.AWAY_LOOKAHEAD_DAYS = exports.MAX_AWAY_WORDS = exports.MIN_LATE_DATES = exports.MAX_DECIDE_HOURS = exports.DECIDE_HOURS = exports.servicePhoto = exports.serviceGroup = exports.MAX_GROUP_LENGTH = exports.MAX_FREE_LATE_FEE = exports.tipFits = exports.tipLimitMinor = exports.tipChoices = exports.tipTaken = exports.restPayable = exports.MIN_CARD_MINOR = exports.balanceDue = void 0;
+exports.moneyTaken = exports.feeTaken = exports.restTaken = exports.bookedCardTaken = exports.cardTaken = exports.giftReturned = exports.giftTaken = exports.cardAsk = exports.DAILY_SUMMARY_HOUR = exports.SECOND_REMINDER_HOURS = exports.REMINDER_HOURS = exports.WAIT_HOLD_MINUTES = exports.DEFAULT_BOOKING_SETTINGS = exports.MAX_SERVICES = exports.DAILY_CAPS = exports.BOOKING_STEPS = exports.MAX_PROCESS_MINUTES = exports.MIN_PROCESS_MINUTES = exports.MAX_GAP_BEFORE = exports.MIN_PROCESS_AFTER = exports.formFor = exports.formsFor = exports.FORM_RENEW_CHOICES = exports.MAX_FORMS = exports.MAX_FORM_TEXT = exports.blockOn = exports.MAX_BLOCKS = exports.MAX_SPECIAL_DAYS = exports.MAX_SPECIAL_HOURS = exports.MAX_LOCATIONS = exports.MAX_BIO_CUSTOM_LINKS = exports.MAX_ROOMS = exports.MAX_STAFF = exports.roomUnitsText = exports.ROOM_UNIT_CHOICES = exports.MAX_ROOM_UNITS = exports.MAX_EXTRA_MINUTES = exports.MAX_EXTRAS = exports.MAX_LENGTHS = exports.MAX_QUESTIONS = exports.isCourse = exports.MAX_COURSE_DATES = exports.isClass = exports.MAX_CLASS_TIMES = exports.MAX_PLACES = exports.addressLine = exports.MAX_AREAS = exports.CHANNEL_NAMES = exports.BOOKING_CHANNELS = exports.APPROVAL_HOURS = void 0;
+exports.MAX_GROUP_GUESTS = exports.CHECK_IN_ALPHABET = exports.PICKUP_MESSAGES = exports.PACK_MESSAGES = exports.packEndsOn = exports.packLeft = exports.packUsed = exports.offersPack = exports.MAX_PACK_DAYS = exports.MAX_PACK_VISITS = exports.joinsVisit = exports.visitName = exports.MAX_VISIT_PARTS = exports.booksByPerson = exports.isDay = exports.weekdayOf = exports.PICKUP_DAYS_AHEAD = exports.MAX_PICKUP_PER_SLOT = exports.PICKUP_SLOT_MINUTES = exports.MAX_STEP_MINOR = exports.MAX_COMMISSION_STEPS = exports.TEAM_SHOWN_CHOICES = exports.personBio = exports.MAX_BIO_LENGTH = exports.REVIEW_BODY_MAX = exports.KEEP_IN_TOUCH_WINDOW_DAYS = exports.WELCOME_AFTER_HOURS = exports.MISS_YOU_WEEKS = exports.REBOOK_WINDOW_DAYS = exports.MAX_RUN_DAYS = exports.MAX_RUN_WEEKS = exports.MAX_RUN_VISITS = exports.MAX_REBOOK_WEEKS = exports.AWAY_LOOKAHEAD_DAYS = exports.MAX_AWAY_WORDS = exports.MIN_LATE_DATES = exports.MAX_DECIDE_HOURS = exports.DECIDE_HOURS = exports.servicePhoto = exports.serviceGroup = exports.MAX_GROUP_LENGTH = exports.MAX_FREE_LATE_FEE = exports.tipFits = exports.tipLimitMinor = exports.tipChoices = exports.tipTaken = exports.restPayable = exports.MIN_CARD_MINOR = exports.balanceDue = exports.moneyKept = void 0;
 exports.answerBy = answerBy;
 exports.approvalAllowed = approvalAllowed;
 exports.bookingChannel = bookingChannel;
@@ -120,6 +120,8 @@ exports.cleanLocations = cleanLocations;
 exports.activeLocations = activeLocations;
 exports.serviceAtLocation = serviceAtLocation;
 exports.settingsForLocation = settingsForLocation;
+exports.cleanLinksConfig = cleanLinksConfig;
+exports.channelRoiRows = channelRoiRows;
 const bookingMessages_1 = require("./bookingMessages");
 const timeClock_1 = require("./timeClock");
 const loyalty_1 = require("./loyalty");
@@ -137,12 +139,12 @@ function approvalAllowed(s) {
  * Where a website booking came from (plan 4, 2.7): the Share dialog's ready links carry `from=<channel>`, the booking
  * page keeps it for the visit and the server stores the channel on the booking. Anything else is no channel.
  */
-exports.BOOKING_CHANNELS = ["instagram", "facebook", "google", "qr", "button"];
+exports.BOOKING_CHANNELS = ["instagram", "tiktok", "facebook", "google", "qr", "button"];
 function bookingChannel(value) {
     return typeof value === "string" && exports.BOOKING_CHANNELS.includes(value) ? value : "";
 }
 /** The channel in plain words, for the owner. */
-exports.CHANNEL_NAMES = { instagram: "Instagram", facebook: "Facebook", google: "Google", qr: "QR code", button: "Book now button" };
+exports.CHANNEL_NAMES = { instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", google: "Google", qr: "QR code", button: "Book now button" };
 /** The most postal or ZIP code starts one service may travel to. */
 exports.MAX_AREAS = 40;
 const areaCode = (v) => (typeof v === "string" ? v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7) : "");
@@ -196,6 +198,7 @@ function roomUnits(settings, roomId) {
 }
 exports.MAX_STAFF = 20;
 exports.MAX_ROOMS = 10;
+exports.MAX_BIO_CUSTOM_LINKS = 5;
 exports.MAX_LOCATIONS = 10;
 exports.MAX_SPECIAL_HOURS = 30;
 /** The longest stretch, in days. */
@@ -976,6 +979,7 @@ function cleanBookingSettings(raw) {
         ...(() => { const specialHours = cleanSpecialHours(s.specialHours); return specialHours.length ? { specialHours } : {}; })(),
         ...(exports.DAILY_CAPS.includes(Number(s.dailyCap)) && Number(s.dailyCap) > 0 ? { dailyCap: Number(s.dailyCap) } : {}),
         ...(() => { const locations = cleanLocations(s.locations); return locations.length ? { locations } : {}; })(),
+        ...(s.links && typeof s.links === "object" ? { links: cleanLinksConfig(s.links) } : {}),
     };
 }
 // ── Away reply (plan 4, 3.7) ─────────────────────────────────────────────────────────────────────────────────────
@@ -2072,4 +2076,68 @@ function settingsForLocation(settings, locationId) {
         staff: settings.staff.filter((p) => !p.locationIds?.length || p.locationIds.includes(locationId)),
         rooms: settings.rooms.filter((r) => !r.locationId || r.locationId === locationId),
     };
+}
+/** Sanitizes the Link-in-bio (/links) settings saved by the shop owner. */
+function cleanLinksConfig(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const bio = typeof r.bio === "string" ? r.bio.trim().slice(0, 200) : "";
+    const featuredServiceIds = [...new Set((Array.isArray(r.featuredServiceIds) ? r.featuredServiceIds : [])
+            .filter((id) => typeof id === "string" && id.trim().length > 0)
+            .map((id) => id.trim()))].slice(0, 12);
+    const customLinks = [];
+    for (const item of Array.isArray(r.customLinks) ? r.customLinks : []) {
+        if (customLinks.length >= exports.MAX_BIO_CUSTOM_LINKS)
+            break;
+        const obj = item && typeof item === "object" ? item : {};
+        const label = typeof obj.label === "string" ? obj.label.trim().slice(0, 60) : "";
+        const url = typeof obj.url === "string" ? obj.url.trim().slice(0, 400) : "";
+        if (!label || !(url.startsWith("https://") || url.startsWith("/")))
+            continue;
+        customLinks.push({ label, url });
+    }
+    return {
+        ...(bio ? { bio } : {}),
+        ...(featuredServiceIds.length ? { featuredServiceIds } : {}),
+        showShop: r.showShop !== false,
+        showGiftCards: r.showGiftCards !== false,
+        showMemberships: r.showMemberships !== false,
+        showHours: r.showHours !== false,
+        ...(customLinks.length ? { customLinks } : {}),
+    };
+}
+/** Combines privacy-first monthly visit counts with online bookings into per-channel ROI metrics. */
+function channelRoiRows(visitsByChannel, bookings) {
+    const map = new Map();
+    const ensure = (ch) => {
+        let cur = map.get(ch);
+        if (!cur) {
+            cur = { visits: 0, bookings: 0, revenueMinor: 0 };
+            map.set(ch, cur);
+        }
+        return cur;
+    };
+    for (const [rawKey, count] of Object.entries(visitsByChannel || {})) {
+        const ch = bookingChannel(rawKey) || "website";
+        const n = Number.isFinite(Number(count)) ? Math.max(0, Math.round(Number(count))) : 0;
+        if (n > 0)
+            ensure(ch).visits += n;
+    }
+    for (const b of bookings) {
+        if (b.walkIn || b.source === "admin" || b.source === "desk")
+            continue;
+        if (b.status === "cancelled" || b.status === "declined")
+            continue;
+        const ch = bookingChannel(b.cameFrom) || "website";
+        const row = ensure(ch);
+        row.bookings += 1;
+        row.revenueMinor += Math.max(0, Math.round(Number(b.priceMinor) || 0));
+    }
+    const rows = [];
+    for (const [channel, { visits, bookings: count, revenueMinor }] of map.entries()) {
+        const label = channel === "website" ? "Website" : exports.CHANNEL_NAMES[channel] || channel;
+        const conversionPercent = visits > 0 ? Math.min(100, Math.round((count / visits) * 100)) : 0;
+        const avgTicketMinor = count > 0 ? Math.round(revenueMinor / count) : 0;
+        rows.push({ channel, label, visits, bookings: count, conversionPercent, revenueMinor, avgTicketMinor });
+    }
+    return rows.sort((a, b) => (b.revenueMinor - a.revenueMinor) || (b.bookings - a.bookings) || (b.visits - a.visits));
 }

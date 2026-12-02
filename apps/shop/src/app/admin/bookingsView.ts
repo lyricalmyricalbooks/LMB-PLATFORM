@@ -690,16 +690,45 @@ export function bookingShareLink(pageUrl: string, pick: { service?: string; pers
  * Where to put the booking link on each place clients find the shop (plan 4, 2.7). Each gets its own link, so Figures
  * can say where bookings came from. The steps name what each site calls the place today.
  */
-export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "facebook" | "google">; name: string; where: string; steps?: string[] }[] = [
+export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "tiktok" | "facebook" | "google">; name: string; where: string; steps?: string[] }[] = [
   // Most clients arrive from an Instagram tap on a phone (Booking menu plan, part 4): three steps, in Instagram's own words.
   { from: "instagram", name: "Instagram", where: "Most clients find a salon or studio here. Three steps:", steps: [
     "Copy your Instagram link below.",
     "In Instagram, tap Edit profile, then Links, then Add external link. Paste it and call it Book a time.",
     "In a story, add a Link sticker with the same link, so people can book straight from it.",
   ] },
+  { from: "tiktok", name: "TikTok", where: "Put your Link-in-bio page in your TikTok profile:", steps: [
+    "Copy your TikTok link below.",
+    "In TikTok, tap Edit profile, then Website, and paste the link.",
+  ] },
   { from: "facebook", name: "Facebook", where: "On your Page, Edit action button, then Book now, then Link to website. Paste the link." },
   { from: "google", name: "Google", where: "In your Business Profile, Edit profile, then Booking links. Paste the link so it shows on Search and Maps." },
 ];
+
+/** The shop's /links mobile Link-in-bio URL, optionally tagged with `from=<channel>`. */
+export function linksHubUrl(bookPageUrl: string, from?: BookingChannel): string {
+  const url = new URL(bookPageUrl);
+  url.pathname = url.pathname.replace(/\/book\/?$/, "/links");
+  if (from) url.searchParams.set("from", from);
+  return url.toString();
+}
+
+/** CSV rows for the Figures › Channel ROI table. */
+export function channelRoiCsvRows(
+  rows: ReadonlyArray<{ label: string; visits: number; bookings: number; conversionPercent: number; revenueMinor: number; avgTicketMinor: number }>,
+): string[][] {
+  return [
+    ["Channel", "Visits", "Bookings", "Conversion %", "Revenue", "Average ticket"],
+    ...rows.map((r) => [
+      r.label,
+      String(r.visits),
+      String(r.bookings),
+      `${r.conversionPercent}%`,
+      (r.revenueMinor / 100).toFixed(2),
+      (r.avgTicketMinor / 100).toFixed(2),
+    ]),
+  ];
+}
 
 /** "On your website, from Instagram": how a booking was made, for the booking's details. */
 export function bookedThrough(b: Pick<Booking, "source" | "cameFrom" | "walkIn">): string {
