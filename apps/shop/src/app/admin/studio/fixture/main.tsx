@@ -78,6 +78,12 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     const sold = new URLSearchParams(location.search).get("sells");
     const theme = libraryLook(id);
     if (theme) fixture.settings.draftDesign = applyStarter({}, starterForShop(withStyle(theme, style), sold), getSectionMeta as any, undefined, starterPhotos(sold));
+    // `&starterPages=1`: the starter's pages arrive as drafts, as on a real shop (presetPagesToAdd).
+    if (theme && new URLSearchParams(location.search).get("starterPages") === "1") {
+      const { presetPagesToAdd } = await import("../presetContent");
+      fixture.pages = [...fixture.pages.filter((pg: any) => pg.status === "published"), ...presetPagesToAdd(theme as any, fixture.pages)]
+        .map((pg: any, i: number) => ({ id: pg.id || `sp${i}`, ...pg }));
+    }
   }
 }
 // `?sells=` is also the shop's own answer, so the preview reads it as the storefront does (admin/sells.ts withShopStartFor:

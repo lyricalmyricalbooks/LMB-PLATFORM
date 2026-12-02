@@ -32,7 +32,14 @@ export function renameCategory(cats: any[], index: number, nextName: string): an
   });
 }
 
-export function buildNavItems(categories: any[], pages: any[], order?: string[]): NavItem[] {
+/**
+ * The Studio preview (and the website preview) shows in-menu pages that are still drafts, so the owner sees the menu a
+ * starter brings (About, Contact, Shipping & returns arrive as drafts on a real shop) and what it will hold once they
+ * publish them. Shoppers only ever get published pages: the same rule PageView uses.
+ */
+export const previewShowsDrafts = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
+
+export function buildNavItems(categories: any[], pages: any[], order?: string[], drafts: boolean = previewShowsDrafts()): NavItem[] {
   const items: NavItem[] = [];
   (categories || []).forEach((c, i) => {
     if (typeof c === "object" && c?.showInNav === false) return;
@@ -43,7 +50,7 @@ export function buildNavItems(categories: any[], pages: any[], order?: string[])
   });
   [...(pages || [])]
     .sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0))
-    .filter((p) => p?.showInNav && p.status === "published")
+    .filter((p) => p?.showInNav && (p.status === "published" || (drafts && p.status === "draft")))
     .forEach((p) => items.push({ kind: "page", key: pageKey(p), label: p.title, page: p }));
   if (!Array.isArray(order) || order.length === 0) return items;
   const rank = (k: string) => {

@@ -4,7 +4,7 @@ import { SALE_POLICY_KEYS } from "../../features/site/policyPages";
 
 export type SetupGo =
   | { kind: "target"; target: string }
-  | { kind: "tab"; tab: "sections" }
+  | { kind: "tab"; tab: "sections" | "pages" }
   | { kind: "device"; device: "mobile" }
   | { kind: "health" }
   | { kind: "brand" }

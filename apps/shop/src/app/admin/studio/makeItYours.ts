@@ -270,7 +270,7 @@ export function nextFour(i: { design: any; sells?: string | null; hasOwnProducts
  * by its own heading, with a Show me that opens it, and the logo when the shop has none. At most `limit` sections are
  * listed; the rest are counted in the last line.
  */
-export function stillSample(design: any, meta: SectionMetaLookup, limit = 6): SetupItem[] {
+export function stillSample(design: any, meta: SectionMetaLookup, limit = 6, pages: any[] = []): SetupItem[] {
   const list = sampleSectionList(design);
   // Tokens the storefront fills (the free-delivery amount, the shop's name) read as plain words here.
   const text = (v: unknown) => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(/\{freeShippingOver\}/g, "your amount")
@@ -282,6 +282,13 @@ export function stillSample(design: any, meta: SectionMetaLookup, limit = 6): Se
       detail: `${kind}: the starter's sample ${s.type === "MarqueeSection" ? "banner" : "words and pictures"}.`, done: false, go: { kind: "section", id: s.id } };
   });
   if (list.length > limit) items.push({ id: "sample-more", title: `${list.length - limit} more`, detail: "Each is marked Sample in Page.", done: false, go: { kind: "tab", tab: "sections" } });
+  // The starter's pages (About, Contact, Shipping & returns) arrive as drafts: the preview's menu shows them, shoppers
+  // see them once published.
+  for (const page of pages.filter((p) => p?.status === "draft" && p.showInNav)) {
+    items.push({ id: `page-${page.slug || page.id}`, title: `${page.title || "Page"} page`, detail: page.sample
+      ? "A draft with the starter's words: make it yours and publish it to add it to your menu."
+      : "A draft: publish it to add it to your menu.", done: false, go: { kind: "tab", tab: "pages" } });
+  }
   if (!design?.logoUrl) items.push({ id: "logo", title: "Your logo", detail: "The header shows your shop's name until you add one.", done: false, go: { kind: "brand" } });
   return items;
 }

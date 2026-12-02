@@ -73,3 +73,17 @@ describe("sub-categories (drop-downs)", () => {
     expect(buildNavItems(odd, []).map((i) => i.label)).toEqual(["A", "C"]);
   });
 });
+
+describe("draft pages in the preview menu", () => {
+  const pages = [
+    { id: "a", slug: "about", title: "About", status: "published", showInNav: true },
+    { id: "c", slug: "contact", title: "Contact", status: "draft", showInNav: true, sample: true },
+    { id: "s", slug: "shipping", title: "Shipping", status: "draft", showInNav: false },
+  ];
+  it("shoppers only get published pages", () => {
+    expect(buildNavItems([], pages, undefined, false).map((i) => i.label)).toEqual(["About"]);
+  });
+  it("the Studio preview also shows in-menu drafts, so a starter's menu is visible before its pages are published", () => {
+    expect(buildNavItems([], pages, undefined, true).map((i) => i.label)).toEqual(["About", "Contact"]);
+  });
+});
