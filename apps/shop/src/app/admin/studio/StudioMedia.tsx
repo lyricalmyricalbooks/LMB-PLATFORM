@@ -170,7 +170,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
 
   return (
     <div className="studio-media" data-studio-panel="media">
-      <p className="studio-hint">Pictures uploaded here are saved as 480, 960 and 1600 px wide copies, so phones download a small file and big screens a sharp one. Image fields' <strong>Upload image</strong> adds to this library too; section and block images also get the small copies on the shop.</p>
+      <p className="studio-hint">Every picture you upload, here or in any section, lands in this library. Each is kept in a few sizes, so phones load it fast and big screens show it sharp.</p>
       <div className="studio-media-actions">
         <UploadButton label="Upload images" multiple disabled={!!uploader.progress} onFiles={uploader.run} />
         {uploader.progress && <span role="status">{uploader.progress}</span>}

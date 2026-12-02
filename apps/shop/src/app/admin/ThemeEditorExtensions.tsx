@@ -1437,7 +1437,7 @@ export function BlockListFieldEditor({
 
     return (
       <div>
-        <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+        <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
           {field.label}
         </label>
 
@@ -1525,7 +1525,7 @@ export function BlockListFieldEditor({
 
   return (
     <div>
-      <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+      <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
         {field.label}
       </label>
 
@@ -1609,7 +1609,7 @@ export function BlockFieldEditor({
   const media = useMediaPicker();
 
   const labelEl = (
-    <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+    <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
       {field.label}
     </label>
   );
@@ -1746,7 +1746,7 @@ export function BlockFieldEditor({
         type="button"
         disabled={uploading}
         onClick={() => fileInputRef.current?.click()}
-        className="w-full text-[10px] font-bold uppercase tracking-widest py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
+        className="w-full text-xs font-bold py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
       >
         <ImageIcon size={11} />
         {uploading ? "Uploading…" : "Upload image"}
@@ -2583,7 +2583,7 @@ export function SectionFieldEditor({
   const media = useMediaPicker();
 
   const labelEl = (
-    <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+    <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
       {field.label}
     </label>
   );
@@ -2765,7 +2765,7 @@ export function SectionFieldEditor({
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full text-[10px] font-bold uppercase tracking-widest py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
+            className="w-full text-xs font-bold py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
           >
             <ImageIcon size={11} />
             {uploading ? "Uploading…" : "Upload image"}

@@ -221,3 +221,30 @@ Settings › Team, Emails and Your data.
 - Messages: the search box has an outline while every other page's search is a filled pill.
 - Order: Store credit sits above Customer in the right column; the mockup puts Customer first.
 - Your data: Download data and Delete data look disabled until an email is typed, with no hint why.
+
+## 2 December 2026 (desktop only, Studio)
+
+**Screens reviewed** (Studio fixture, desktop 1440, phone glanced at): Style › Basics and Every setting (with Header &
+announcement bar open), Pages › Menus, Words, Media, Page, and the preview bar and bottom strip. First pass on Studio.
+
+**Fixed** (one PR)
+- Every Style setting's name, the logo and favicon fields and their Upload image / Choose from library buttons were in
+  tiny spaced capitals; a long one ("Header layout on the shop pages (Classic = …)") ran to five shouting lines. They are
+  sentence case, a size up and darker, like "Site name" beside them.
+- Menus and Media: the admin's buttons inside Studio (Edit, Delete, Add category, Upload images, Try again) drew as bare
+  capital words with no edge; they are the Colophon's rounded buttons. Category names lost their capitals too.
+- Media: the filters (All, Unused, Over size budget, No description) and the image tags were square boxes; they are pills,
+  the chosen filter in ink like every other switch.
+- The line above the preview ("Home · desktop (1200px) · Double-click text to type · click other elements for settings")
+  wrapped to two lines beside the screen-width box that already says the width; it reads "Home · Double-click text to type".
+- The To-dos count in the bottom strip was in typewriter type in a square box; it is a soft pill in the page's type.
+- Menus: the intro was three sentences of system words; it is two plain ones. The header note no longer says "(Reference
+  layout)", and a category past the limit no longer points to a note "below" that sits above it.
+- Media: the intro no longer lists pixel widths.
+
+**Noticed, left for later**
+- The left panel's gutters differ: headers at 16px, Page and Words cards at 12px, Style's map card at 24px.
+- Style › Every setting: the group hints ("What shoppers see first…") run to the panel's edge with no right margin.
+- Basics: "Your shop's name" says what the name does twice (above the box and again below Rewrite with AI).
+- Top bar: "Live / the shop shows this" sits on two lines; "Previewing: Home" under each panel title repeats the page picker.
+- Menus: Find categories is an empty box with no hint, larger than every other search box in Studio.
