@@ -74,7 +74,7 @@ const GOODS_SWAPS = [
 /** Words for a shop or product that isn't books: book → product, author → maker. */
 function goodsWords(text) {
     // "Book a time" is the Bookings button in any shop that takes bookings, never the thing it sells.
-    const kept = text.replace(/\b(b)(ook) (a time|an appointment)\b/gi, "$1\u0000$2 $3");
+    const kept = text.replace(/\b(b)(ook) (a time|a visit|an appointment)\b/gi, "$1\u0000$2 $3");
     return GOODS_SWAPS.reduce((out, [from, to]) => out.replace(from, to), kept).replaceAll("\u0000", "");
 }
 // A services shop has clients, not customers or shoppers. "Product" stays: a services shop that also sells a few
@@ -88,7 +88,7 @@ const CLIENT_SWAPS = [
 // marked before the swaps and unmarked after, so only the thing a shop sells is reworded.
 const BOOK_VERB = [
     [/\b(to|can|can't|cannot|could|they|clients|people|you|who|may|will|must) (b)(ook)\b/gi, "$1 $2\u0000$3"],
-    [/\b(b)(ook) (a time|an appointment|online|again|in|themselves|now|ahead)\b/gi, "$1\u0000$2 $3"],
+    [/\b(b)(ook) (a time|a visit|an appointment|online|again|in|themselves|now|ahead)\b/gi, "$1\u0000$2 $3"],
 ];
 const keepBookVerb = (text) => BOOK_VERB.reduce((out, [from, to]) => out.replace(from, to), text);
 /** Words for a services shop: the general words, then customer → client. */

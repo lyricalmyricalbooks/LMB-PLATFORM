@@ -534,6 +534,9 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
   const rowRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const layout = headerLayout(storefront);
+  // Style › Header layout › "Float the header as a rounded bar" (off by default): the bar sits as a rounded card over
+  // the page on computers (Salon's Sage Ritual, 2 December 2026). CSS `[data-hdr-floating]` in index.css.
+  const floating = storefront.headerFloating === true;
   const centered = layout === "centered";
   const minimal = layout === "minimal";
   // The side menu keeps its links beside the logo (they run down the rail on computers).
@@ -586,10 +589,11 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
         data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
+        data-hdr-floating={floating ? "" : undefined}
         className={`${storefront.stickyHeader ?? true ? "sticky top-0" : "relative"} z-50`}
-        style={{ backgroundColor: headerBg, color: headerColor }}
+        style={{ backgroundColor: floating ? "transparent" : headerBg, color: headerColor }}
       >
-        <div ref={rowRef} className={`fm-hdr-row mx-auto items-center gap-4 px-6 py-4 ${split ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, color: headerColor }}>
+        <div ref={rowRef} className={`fm-hdr-row mx-auto items-center gap-4 px-6 py-4 ${split ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, color: headerColor, ...(floating ? { backgroundColor: headerBg } : {}) }}>
           <div className={`flex min-w-0 flex-1 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12${centered ? " justify-center order-2" : ""}`}>
             {/* The link's name comes from the logo itself (its alt text, or the words of a text logo), so what a screen
                 reader says matches what shoppers see (accessibility check, plan 8.8). */}
@@ -735,6 +739,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || `${storefrontBg}${(sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"}`);
   const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : (sf?.headerColor ? `${sf.headerColor}1a` : `${storefrontText}1a`);
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
+  // Style › Header layout › "Float the header as a rounded bar" (see the page header above); never over a see-through
+  // or masthead header.
+  const floatingHeader = sf?.headerFloating === true && !isHeaderTransparent && !isReferenceCatalog;
 
   const primaryNav = withShopLink(splitNavigation(navItems, sf).primary, sf, getCopy(design, "navShopLabel"));
   const barOf = (items: typeof primaryNav, ref: typeof navRef) => (
@@ -782,7 +789,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         ref={headerRef}
         data-fm-header=""
         className={`${sf?.stickyHeader ?? true ? "sticky" : "relative"} ${announcementShown ? "top-10" : "top-0"} z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
-        style={{ backgroundColor: headerBgColor, borderColor: headerBorderColor }}
+        data-hdr-floating={floatingHeader ? "" : undefined}
+        style={{ backgroundColor: floatingHeader ? "transparent" : headerBgColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -858,7 +866,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
         ) : (
-          <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth }}>
+          <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
               {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} everywhere />}
               {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} />}

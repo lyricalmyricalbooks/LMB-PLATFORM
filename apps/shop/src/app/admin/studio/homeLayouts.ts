@@ -201,12 +201,12 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-salon",
     name: "Salon",
-    description: "Appointments: words on a colour band beside a photo, your services, your team, a time picker and your hours.",
+    description: "Appointments: a full photo with your words on a soft card, your treatments in tabs, a monthly plan on a colour band and a gift card row.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", ctaText: "Book a time", ctaUrl: "/book", layout: "text-left", colorSchemeId: "scheme-accent" } },
-      { type: "ServiceMenuSection", settings: { title: "Services" } },
-      { type: "BookTimeSection", settings: {} },
-      { type: "BookingHoursSection", settings: {} },
+      { type: "ImageBannerSection", settings: { wordsOnCard: true, eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", height: "large", contentPosition: "bottom-left", ctaText: "Book a visit", ctaUrl: "/book" } },
+      { type: "ServiceMenuSection", settings: { design: "tabs", title: "Treatments" } },
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "text-left", phoneHidePhoto: true, eyebrow: "A plan or offer", title: "Say what regulars get", body: "One line for each thing included", ctaText: "Find out more", ctaUrl: "/book" } },
+      { type: "MulticolumnSection", settings: { cardStyle: "lead", columns: 3 } },
     ],
   },
   {
@@ -224,12 +224,13 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-commission",
     name: "Commission",
-    description: "Made to order: a dark band beside a photo, past work shown large, how it works, the pieces and an enquiry form.",
+    description: "Made by hand: a big centred headline over a row of photos, commission or ready-made side by side, a portfolio with filters, a quote and a call to action.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "Made to order", title: "Your headline in a few words", body: "Say what you make for people.", ctaText: "Ask about a piece", ctaUrl: "/page/contact", layout: "image-left", colorSchemeId: "scheme-inverse" } },
-      { type: "GallerySection", settings: { title: "Past work" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "Ready to go" } },
-      { type: "ContactFormSection", settings: { title: "Tell us what you have in mind" } },
+      { type: "ImageCollageSection", settings: { layout: "opening", eyebrow: "A short line about your workshop", title: "Your headline in a few words", ctaText: "Ask about a piece", ctaUrl: "/page/contact", secondaryCtaText: "Shop ready-made", secondaryCtaUrl: "/collections/all", showCaptions: false, gap: 12 } },
+      { type: "MulticolumnSection", settings: { cardStyle: "split", columns: 2, title: "" } },
+      { type: "GallerySection", settings: { design: "portfolio", title: "From the portfolio", columns: 3 } },
+      { type: "ProductShowcaseGridSection", settings: { title: "Ready to order" } },
+      { type: "ImageWithTextSection", settings: { design: "cta", title: "Have something in mind?", body: "Say how people can ask you for a piece.", ctaText: "Start an enquiry", ctaUrl: "/page/contact" } },
     ],
   },
   {

@@ -60,7 +60,7 @@ export const TEMPLATE_STYLES = [
   { id: "larder", label: "Larder (warm serif, soft tiles, rounded buttons)" },
   { id: "salon", label: "Salon (light serif, airy rows, pill buttons)" },
   { id: "workshop", label: "Workshop (geometric type, rounded cards, chunky buttons)" },
-  { id: "commission", label: "Commission (editorial serif, framed photos, underlined links)" },
+  { id: "commission", label: "Commission (book serif with italics, rounded photos, round buttons)" },
 ] as const;
 export const TEMPLATE_STYLE_IDS = TEMPLATE_STYLES.map((t) => t.id);
 export type TemplateStyleId = (typeof TEMPLATE_STYLES)[number]["id"];
@@ -631,18 +631,28 @@ ${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child::after{content:c
 ${S} [data-studio-label="Product grid"] > .fm-card{counter-increment:slow;}
 ${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame::after{content:counter(slow, decimal-leading-zero);position:absolute;left:18px;top:16px;font-family:var(--heading-font);font-size:10px;font-weight:600;color:rgb(var(--fg-rgb));z-index:2;}
 ${S} .fm-footer-brand > p:first-of-type,${S} .fm-footer-brand > p:first-of-type span{color:inherit !important;}
-${S} footer[data-fm-footer] .fm-footer-main{column-gap:48px;row-gap:40px;align-items:start;}
-${S} footer[data-fm-footer] .fm-footer-brand{display:contents;}
+${S} footer[data-fm-footer] > div:first-of-type{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 48px;align-items:start;padding-top:var(--fm-footer-pad, 72px);}
+${S} footer[data-fm-footer] :is(.fm-footer-main,.fm-footer-brand){display:contents;}
 ${S} .fm-footer-brand > *{margin:0;}
-${S} .fm-footer-brand > .fm-footer-name{grid-column:1 / -1;padding-bottom:48px;border-bottom:1px solid color-mix(in srgb, currentColor 20%, transparent);text-align:left;line-height:.9;letter-spacing:0;}
+${S} .fm-footer-brand > .fm-footer-name{order:1;grid-column:1 / -1;padding-bottom:48px;margin-bottom:12px;border-bottom:1px solid color-mix(in srgb, currentColor 20%, transparent);text-align:left;line-height:.9;letter-spacing:0;}
 ${S} .fm-footer-brand > p:first-of-type,${S} .fm-footer-brand > p:first-of-type span{font-size:clamp(40px, 9vw, 150px);}
 ${S} .fm-footer-brand > p:first-of-type span{line-height:.9;letter-spacing:-.06em;text-transform:uppercase;}
-${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > p:not(.fm-footer-name) span{font-family:var(--body-font);font-weight:inherit;max-width:22rem;}
+${S} footer[data-fm-footer] .fm-footer-contact{order:2;display:block;padding:0;border:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-heading{display:none;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big{font-family:var(--body-font);font-size:inherit;line-height:1.7;letter-spacing:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big a{text-decoration:none;}
+${S} .fm-footer-brand > [data-studio-label="Footer location"]{display:none;}
+${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > p:not(.fm-footer-name) span{order:3;font-family:var(--body-font);font-weight:inherit;max-width:22rem;}
+${S} .fm-footer-brand > .fm-footer-social{order:3;}
+${S} footer[data-fm-footer] .fm-footer-groups{order:4;}
 ${S} .fm-footer-groups nav{min-width:10rem;}
 ${S} .fm-footer-heading{font-size:9px;font-weight:500;letter-spacing:.12em;}
-@media (min-width:768px){${S} footer[data-fm-footer] .fm-footer-main{grid-template-columns:minmax(0,1fr) minmax(0,44rem);row-gap:56px;}
-${S} footer[data-fm-footer] .fm-footer-groups{grid-column:2;grid-row:2 / span 3;justify-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0;}
-${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > .fm-footer-social{grid-column:1;}}
+${S} footer[data-fm-footer] :is(.fm-footer-legal,.fm-footer-bar){order:5;grid-column:1 / -1;}
+${S} footer[data-fm-footer] .fm-footer-main + .fm-footer-rule{margin-top:calc(var(--fm-footer-pad, 72px) - 28px);}
+@media (min-width:768px){${S} footer[data-fm-footer] > div:first-of-type{grid-template-columns:minmax(0,1fr) minmax(0,44rem);}
+${S} footer[data-fm-footer] .fm-footer-contact{grid-column:1;grid-row:2;}
+${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > .fm-footer-social{grid-column:1;}
+${S} footer[data-fm-footer] .fm-footer-groups{grid-column:2;grid-row:2 / span 3;justify-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0;}}
 `,
 });
 
@@ -826,19 +836,17 @@ ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));l
 `,
 });
 
-/** Commission (25 November 2026): made to order and enquiries. An editorial serif, framed photos, underlined links. */
+/** Commission (25 November 2026; Walnut Portfolio, 2 December 2026): made to order. A book serif with italics, rounded photos and round buttons. */
 export const COMMISSION_CSS = lookCss({
-  hWeight: "400", hLine: "1.02", hSpace: "-.02em", navLine: HAIR_N,
-  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;", hoverPhoto: "scale:1.02;",
-  titleCss: "font-size:1.25rem;font-weight:400;font-style:italic;", priceCss: "font-size:.82rem;letter-spacing:.06em;font-variant-numeric:tabular-nums;",
-  btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "0px", footLine: HAIR_N,
+  hWeight: "400", hLine: "1.02", hSpace: "-.015em", navLine: HAIR_N,
+  photoRadius: "12px", cardHover: "translate:0 0;", hoverPhoto: "scale:1.03;",
+  titleCss: "font-size:1.3rem;font-weight:400;font-style:italic;", priceCss: "font-size:.85rem;font-variant-numeric:tabular-nums;",
+  btnRadius: "999px", btnCase: "none", btnCss: "letter-spacing:0;font-size:.9rem;font-weight:600;", corner: "12px", inputRadius: "10px", footLine: HAIR_N,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card .fm-photo-frame{padding:.5rem;background:var(--surface);}
-${S} .fm-eyebrow{letter-spacing:.16em;}
 ${S} .fm-split-title{letter-spacing:-.025em;line-height:1;}
-${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.02em !important;font-weight:400 !important;}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.03em;text-transform:none;}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important;font-weight:400 !important;}
+${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
 `,
 });
 

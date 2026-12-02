@@ -62,6 +62,7 @@ describe("the Bookings button keeps its word in a shop that sells things (make b
     expect(goodsWords("Book a time")).toBe("Book a time");
     expect(goodsWords("BOOK A TIME")).toBe("BOOK A TIME");
     expect(goodsWords("Book an appointment")).toBe("Book an appointment");
+    expect(goodsWords("Book a visit")).toBe("Book a visit");
     // The thing a shop sells still changes.
     expect(goodsWords("Add book")).toBe("Add product");
     expect(servicesWords("Book a time with our customers")).toBe("Book a time with our clients");

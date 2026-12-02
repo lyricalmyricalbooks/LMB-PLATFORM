@@ -38,9 +38,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop." },
-      { version: 19, date: "2026-12-02", note: "A new footer like the Figma design: your name huge on one line, a thin rule, Visit and Help links to the right of your line, and a plain copyright line." },
+      { version: 19, date: "2026-12-02", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
     ],
-    looks: { terracotta: "18qldu9", sage: "c97ihh", night: "jds504", ochre: "dm426u" },
+    looks: { terracotta: "1wejrb1", sage: "1rbarlt", night: "p34zfk", ochre: "1khwgn6" },
   },
   "juniper-catalogue": {
     releases: [
@@ -189,8 +189,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-11-28", note: "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners." },
       { version: 15, date: "2026-11-29", note: "Added the Dusk fourth colourway and refined eyebrow and masthead spacing." },
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
     ],
-    looks: { sage: "1vy73u8", blush: "628yc", night: "a9kyhv", dusk: "1g15ob5" },
+    looks: { sage: "6neu11", blush: "5kbt5b", night: "u73yer", dusk: "6dtka4" },
   },
   "starter-workshop": {
     releases: [
@@ -234,8 +235,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-11-29", note: "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking." },
       { version: 17, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
     ],
-    looks: { espresso: "1v2581i", walnut: "1nhyuyx", chalk: "1s5ujo", cedar: "qmtsjp" },
+    looks: { walnut: "gh2n9t", espresso: "10zs56y", chalk: "eqsckt", cedar: "1le3f0u" },
   },
 };
 
