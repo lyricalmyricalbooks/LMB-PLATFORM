@@ -5,7 +5,9 @@ import { isPromise } from "../../features/site/promises";
 import { applyStarter } from "./starterDesign";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { GENERAL_LOOK_WORDS, SAMPLE_SHOP_KEYS } from "./themeLook";
-import { sampleSectionList } from "./presetContent";
+import { presetPagesToAdd, sampleSectionList } from "./presetContent";
+import { buildNavItems, withShopLink } from "../../features/site/navItems";
+import { menuFromShop } from "./shopMenu";
 import { stillSample } from "./makeItYours";
 
 // Starter playbook stage 7, "Try it on a real shop" (plan "Starters on a real shop", step 5): every starter applied to a
@@ -55,5 +57,17 @@ describe("starters on a plain real shop", () => {
     const items = stillSample(real, getSectionMeta as any, Infinity);
     expect(items.filter((i) => i.go?.kind === "section").map((i) => (i.go as any).id).sort()).toEqual(samples.map((s) => s.id).sort());
     expect(items.some((i) => i.id === "logo")).toBe(true);
+  });
+
+  it.each(STARTERS)("%s: the menu never looks empty (its pages show in Studio's preview, Make it yours lists them)", (_id, theme) => {
+    const real = menuFromShop(applyStarter({}, theme, getSectionMeta), []);
+    const pages = presetPagesToAdd(theme, []).map((p, i) => ({ id: `p${i}`, ...p }));
+    const label = (items: any[]) => items.map((i) => i.label);
+    const preview = withShopLink(buildNavItems(real.categories || [], pages, real.navOrder, true), real, "Shop");
+    const shoppers = withShopLink(buildNavItems(real.categories || [], pages, real.navOrder, false), real, "Shop");
+    expect(label(preview).length).toBeGreaterThan(1);
+    expect(label(shoppers).every((l) => !pages.some((p) => p.title === l))).toBe(true);
+    const listed = stillSample(real, getSectionMeta as any, Infinity, pages).map((i) => i.id);
+    for (const p of pages.filter((p) => p.showInNav)) expect(listed).toContain(`page-${p.slug}`);
   });
 });
