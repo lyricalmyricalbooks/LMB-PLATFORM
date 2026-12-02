@@ -111,7 +111,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "CompositionSection",
     label: "Flexible composition",
-    description: "Nested groups, text, images and buttons with responsive grid placement.",
+    description: "Place words, photos and buttons anywhere on a grid, with a different arrangement for phones if you like.",
     category: "Layout",
     defaults: {
       title: "Flexible composition",
@@ -130,7 +130,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "HeroSection",
     label: "Hero Banner",
-    description: "Full-viewport hero with image, headline and CTA.",
+    description: "A photo that fills the screen, with a big headline and a button.",
     category: "Layout",
     defaults: {
       title: "NEW HERO",
@@ -143,7 +143,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "ImageBannerSection",
     label: "Image Banner",
-    description: "Responsive editorial image with overlaid copy and calls to action.",
+    description: "A wide photo with words and buttons on top of it.",
     category: "Media",
     defaults: {
       eyebrow: "NEW COLLECTION",
@@ -165,7 +165,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "FeatureGridSection",
     label: "Feature Grid",
-    description: "Multi-column highlights with icons or short copy.",
+    description: "A few short points side by side, each with an icon or a line of words.",
     category: "Promo",
     defaults: {
       title: "FEATURE HIGHLIGHTS",
@@ -183,7 +183,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "TestimonialsSection",
     label: "Testimonials",
-    description: "Quote cards with author + role.",
+    description: "Kind words from customers, each with their name.",
     category: "Trust",
     defaults: {
       title: "WHAT COLLECTORS SAY",
@@ -199,7 +199,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "FAQSection",
     label: "FAQ",
-    description: "Collapsible question and answer list.",
+    description: "Questions that open to show their answers.",
     category: "Trust",
     defaults: {
       title: "FREQUENTLY ASKED QUESTIONS",
@@ -216,7 +216,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "NewsletterSection",
     label: "Newsletter",
-    description: "Email capture with custom title and CTA.",
+    description: "A box where shoppers leave their email to hear from you.",
     category: "Engagement",
     defaults: {
       title: "STAY IN TOUCH",
@@ -235,7 +235,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "TextContentSection",
     label: "Text Content",
-    description: "Headline plus paragraph copy.",
+    description: "A heading and a paragraph.",
     category: "Layout",
     defaults: { title: "Our story", content: "Add your mission statement or store introduction here." },
   },
@@ -285,7 +285,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "ImageWithTextSection",
     label: "Image with Text",
-    description: "Side-by-side image and rich copy with CTA.",
+    description: "A photo beside a heading, words and a button.",
     category: "Layout",
     defaults: {
       eyebrow: "FEATURED",
@@ -299,7 +299,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "RichTextSection",
     label: "Rich Text",
-    description: "Free-form HTML / markdown content.",
+    description: "Words you format yourself: headings, lists, links and pictures.",
     category: "Layout",
     defaults: {
       align: "center",
@@ -309,7 +309,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "MarqueeSection",
     label: "Scrolling Text",
-    description: "Animated marquee strip of repeating text.",
+    description: "A line of words that slides slowly across the page.",
     category: "Promo",
     defaults: {
       text: "Free shipping over $100 · New arrivals weekly · Independent & original",
@@ -325,7 +325,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "MulticolumnSection",
     label: "Multicolumn",
-    description: "Reorderable columns with icon, image and link.",
+    description: "Columns side by side, each with a picture or icon, words and a link.",
     category: "Layout",
     defaults: {
       title: "Why choose us",
@@ -343,7 +343,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "SlideshowSection",
     label: "Slideshow",
-    description: "Image carousel with optional autoplay and CTAs per slide.",
+    description: "Photos that change one after another, each with its own words and button.",
     category: "Media",
     defaults: {
       autoplay: true,
@@ -369,14 +369,14 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "VideoSection",
     label: "Video",
-    description: "Embedded YouTube, Vimeo or self-hosted video.",
+    description: "A video from YouTube or Vimeo, or one you upload.",
     category: "Media",
     defaults: { title: "Watch", videoUrl: "", posterUrl: "" },
   },
   {
     type: "LogoListSection",
     label: "Logo List",
-    description: "Press, brands, or partner logos.",
+    description: "Logos of the press, shops or partners you work with.",
     category: "Trust",
     defaults: {
       title: "AS SEEN IN",
@@ -394,7 +394,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "CollapsibleSection",
     label: "Collapsible Rows",
-    description: "Stacked accordion (size guide, shipping, etc.).",
+    description: "Rows that open when clicked, for a size guide, shipping and the like.",
     category: "Layout",
     defaults: {
       title: "Details",
@@ -410,7 +410,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "CollectionListSection",
     label: "Collection List",
-    description: "Linked collection tiles with imagery.",
+    description: "A picture for each of your collections, linking to it.",
     category: "Commerce",
     defaults: {
       title: "Shop by collection",
@@ -428,14 +428,14 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "FeaturedProductSection",
     label: "Featured Product",
-    description: "Highlight one product with a buy CTA.",
+    description: "One product, large, with a button to buy it.",
     category: "Commerce",
     defaults: { eyebrow: "FEATURED", productSlug: "", ctaText: "View product", accentColor: "#A855F7" },
   },
   {
     type: "ProductGridHeaderSection",
     label: "Reference Product Grid",
-    description: "Screenshot-style masthead plus configurable product grid.",
+    description: "A big title over a grid of your products.",
     category: "Commerce",
     defaults: {
       title: "{{shop.name}}",
@@ -468,7 +468,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "BlogPostsSection",
     label: "Blog Posts",
-    description: "Editorial article cards for announcements, release notes, and journal entries.",
+    description: "Your latest posts as cards: news, announcements and journal entries.",
     category: "Engagement",
     defaults: {
       eyebrow: "JOURNAL",
@@ -493,7 +493,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "CountdownSection",
     label: "Countdown",
-    description: "Timer to a future date with a CTA.",
+    description: "Days, hours and minutes counting down to a date, with a button.",
     category: "Promo",
     defaults: {
       eyebrow: "LIMITED TIME",
@@ -612,14 +612,14 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "MapSection",
     label: "Map",
-    description: "Embedded Google Map for an address.",
+    description: "A Google map showing your address.",
     category: "Engagement",
     defaults: { title: "Visit us", address: "Brooklyn, NY" },
   },
   {
     type: "GallerySection",
     label: "Image Gallery",
-    description: "Lightboxable image grid.",
+    description: "A grid of photos that open larger when clicked.",
     category: "Media",
     defaults: {
       title: "Gallery",
@@ -655,15 +655,15 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   },
   {
     type: "CustomHTMLSection",
-    label: "Custom HTML / Liquid",
-    description: "Drop in raw HTML, embeds or scripts.",
+    label: "Your own code",
+    description: "Paste code from another service, such as a booking or sign-up form.",
     category: "Advanced",
     defaults: { html: "<!-- Your custom HTML here -->", fullBleed: false },
   },
   {
     type: "VideoHeroSection",
     label: "Video Hero",
-    description: "Full-viewport hero with background video and overlay text.",
+    description: "A video that fills the screen, with words on top of it.",
     category: "Media",
     defaults: {
       videoUrl: "",
@@ -679,7 +679,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "StatsCounterSection",
     label: "Stats Counter",
-    description: "Animated number counters for key metrics.",
+    description: "Big numbers that count up, like books sold or years open.",
     category: "Promo",
     defaults: {
       sectionTitle: "By The Numbers",
@@ -697,7 +697,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "PricingTableSection",
     label: "Pricing Table",
-    description: "Side-by-side plan comparison cards.",
+    description: "Your plans or packages side by side, with prices.",
     category: "Commerce",
     defaults: {
       sectionTitle: "Choose Your Plan",
@@ -716,7 +716,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "ProductCoverCarouselSection",
     label: "Cover Carousel Hero",
-    description: "Full-height hero that auto-cycles through your book covers with a serif wordmark overlay.",
+    description: "A full-screen opening that shows your covers one after another, with your shop's name over them.",
     category: "Commerce",
     defaults: {
       title: "{{shop.name}}",
@@ -740,7 +740,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "ProductShowcaseGridSection",
     label: "Showcase Product Grid",
-    description: "Editorial book grid with category tags, quick-add buttons and a film-grain cover treatment.",
+    description: "Your books in a grid with their category, a quick Add button and a soft grain over the covers.",
     category: "Commerce",
     defaults: {
       title: "Recent Releases",
@@ -766,7 +766,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "StaffNotesTableSection",
     label: "Staff Notes Table",
-    description: "Editorial table of books with a hand-written note per title. Rows link to the product page.",
+    description: "A list of books, each with a short note from you, linking to its page.",
     category: "Commerce",
     defaults: {
       title: "Staff Notes",
@@ -878,7 +878,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
   {
     type: "EphemeraRowSection",
     label: "Ephemera Row",
-    description: "Decorative row of publishing objects — book spine, film negative, wax seal, ribbon, ISBN sticker.",
+    description: "A decorative row of small printed things: a book spine, a wax seal, a ribbon and more.",
     category: "Layout",
     defaults: {
       align: "center",
