@@ -19,7 +19,8 @@ import { askBooking } from "./bookTimeAsk";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
-import { addDays, bookingIcs, googleCalendarLink, inArea, zonesDiffer } from "../../../shared/bookingTimes";
+import { addDays, bookingIcs, bookingReserveJsonLd, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
+import { isBookingPreview } from "./bookTimePreview";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { type BookingPerson,
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
@@ -138,6 +139,13 @@ function NewBooking({ c }: { c: Copy }) {
   const [also, setAlso] = useState<VisitPick[]>([]);
   // Service options (plan 4, 2.2): the length chosen of a service offered in several ("" = its first).
   const [lengthId, setLengthId] = useState("");
+  // Group / party size (plan 5, phase 4): 1..maxGroup on services with allowGroup.
+  const [guests, setGuests] = useState(1);
+  // Step 1 mode: browse by service or pick a team member first.
+  const [pickMode, setPickMode] = useState<"service" | "staff">("service");
+  const [pickedPerson, setPickedPerson] = useState<string | null>(null);
+  // Multiple locations (plan 5, phase 6): selected locationId when 2+ active locations exist.
+  const [locationId, setLocationId] = useState(() => new URLSearchParams(search).get("location") || "");
   const alsoKey = also.map((a) => `${a.serviceId}:${a.staffId}`).join(",");
   const service = useMemo(() => {
     if (!listed) return null;
@@ -168,6 +176,10 @@ function NewBooking({ c }: { c: Copy }) {
   // date of it is free at the picked time (null while it is being checked).
   const [run, setRun] = useState<BookingRun | null>(null);
   const [runFree, setRunFree] = useState<boolean | null>(null);
+  // Active membership perk for signed-in client (plan 5, phase 5).
+  const [memberBenefit, setMemberBenefit] = useState<{ planName: string; includedLeft: number; discountPercent: number } | null>(null);
+  const [redeemIncluded, setRedeemIncluded] = useState(true);
+  const [memberToken, setMemberToken] = useState("");
   // "Book a visit" on a pack's own page links here with the pack, so it is applied once the service is chosen.
   const usePack = useMemo(() => packFromSearch(search, "usepack"), [search]);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -178,7 +190,9 @@ function NewBooking({ c }: { c: Copy }) {
     setPicked([]);
     setAlso([]);
     setLengthId("");
-    setStaffId(service && wanted.person && peopleFor(info, service.id).some((p) => p.id === wanted.person) ? wanted.person : "");
+    setGuests(1);
+    const keepPerson = pickedPerson || wanted.person;
+    setStaffId(service && keepPerson && peopleFor(info, service.id).some((p) => p.id === keepPerson) ? keepPerson : "");
   }, [service?.id]);
   useEffect(() => {
     setPack(null);
@@ -187,6 +201,23 @@ function NewBooking({ c }: { c: Copy }) {
     ask("bookingPack", { serviceId: service.id, pack: usePack }).then((a) => { if (!gone) setPack({ ...(a as Omit<BookingPackUse, "code">), code: usePack }); }).catch(() => {});
     return () => { gone = true; };
   }, [service?.id, usePack]);
+  useEffect(() => {
+    setMemberBenefit(null);
+    if (!service || isBookingPreview()) return;
+    let gone = false;
+    import("../../../lib/firebase")
+      .then(async ({ auth }) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const tok = await user.getIdToken();
+        if (gone) return;
+        setMemberToken(tok);
+        const res = await ask("bookingMemberBenefit", { serviceId: service.id }, tok);
+        if (!gone && res.member) setMemberBenefit(res.member);
+      })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, [service?.id]);
   useEffect(() => setGift(null), [service?.id, applied?.code, picked.join(","), staffId]);
   // A code or gift card is priced for the email typed when it was applied (someone new pays the first-visit price):
   // a different email takes them off, so the amount shown is always what booking will charge.
@@ -282,7 +313,8 @@ function NewBooking({ c }: { c: Copy }) {
     try {
       const from = bookingFrom(window.location.search, embedded);
       const held = service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : {};
-      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) });
+      const usePerk = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0);
+      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: redeemIncluded && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
       if (answer.url) { goToPayment(answer.url, embedded); return; }
       navigate(`/book?booking=${encodeURIComponent(answer.id)}&key=${answer.key}`, { replace: true });
     } catch (err: any) {
@@ -349,9 +381,82 @@ function NewBooking({ c }: { c: Copy }) {
 
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
 
-      {step === "service" && (
+      {!isBookingPreview() && offered.length > 0 && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{
+          __html: JSON.stringify(bookingReserveJsonLd({
+            shopName: document.title || "Shop",
+            url: typeof window !== "undefined" ? window.location.href.split("?")[0] : "",
+            services: offered,
+            currency,
+          })),
+        }} />
+      )}
+      {step === "service" && (() => {
+        const locs = info.locations || [];
+        const pickedLoc = locs.find((l) => l.id === locationId) || null;
+        if (locs.length >= 2 && !pickedLoc) {
+          return (
+            <div className="fm-book-list" data-layout="cards">
+              <p className="fm-track-mono mb-3">{c("bookTimeChooseLocation")}</p>
+              {locs.map((loc) => (
+                <button key={loc.id} type="button" className="fm-book-service" onClick={() => setLocationId(loc.id)}>
+                  <h3>{loc.name}</h3>
+                  {loc.address && <p>{loc.address}</p>}
+                  {loc.phone && <span className="fm-book-meta fm-track-mono">{loc.phone}</span>}
+                </button>
+              ))}
+            </div>
+          );
+        }
+        const allPeople = info.staffPick === false ? [] : (info.staff || []);
+        const locServices = pickedLoc ? offered.filter((s) => serviceAtLocation(s, pickedLoc.id)) : offered;
+        const visibleServices = pickedPerson
+          ? locServices.filter((s) => !allPeople.find((p) => p.id === pickedPerson)?.serviceIds?.length || allPeople.find((p) => p.id === pickedPerson)?.serviceIds.includes(s.id))
+          : locServices;
+        return (<>
+        {pickedLoc && locs.length >= 2 && (
+          <p className="mb-3 text-sm fm-muted">
+            {c("bookTimeLocationLabel", { name: pickedLoc.name })} ·{" "}
+            <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => { setLocationId(""); setListed(null); setStart(""); }}>{c("bookTimeChange")}</button>
+          </p>
+        )}
+        {allPeople.length >= 2 && (
+          <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label={c("bookTimeBrowseBy")}>
+            <button type="button" className="fm-track-btn fm-track-btn-ghost" aria-pressed={pickMode === "service"} onClick={() => { setPickMode("service"); setPickedPerson(null); }}>
+              {c("bookTimeByService")}
+            </button>
+            <button type="button" className="fm-track-btn fm-track-btn-ghost" aria-pressed={pickMode === "staff"} onClick={() => setPickMode("staff")}>
+              {c("bookTimeByStaff")}
+            </button>
+          </div>
+        )}
+        {pickMode === "staff" && pickedPerson === null && allPeople.length >= 2 ? (
+          <div className="fm-book-people" role="group" aria-label={c("bookTimeWith")}>
+            <button type="button" className="fm-book-person" onClick={() => { setPickedPerson(""); setPickMode("service"); }}>
+              <span className="fm-book-person-text"><strong>{c("bookTimeAnyone")}</strong><span className="fm-book-person-rate">{c("bookTimeFirstAvailable")}</span></span>
+            </button>
+            {allPeople.map((p) => {
+              const count = offered.filter((s) => !p.serviceIds.length || p.serviceIds.includes(s.id)).length;
+              return (
+                <button key={p.id} type="button" className="fm-book-person" data-photo={p.photo ? "" : undefined} onClick={() => setPickedPerson(p.id)}>
+                  {p.photo && <img className="fm-book-person-photo" src={p.photo} alt="" loading="lazy" decoding="async" />}
+                  <span className="fm-book-person-text">
+                    <strong>{p.name}</strong>
+                    <span className="fm-book-person-rate">{count} {count === 1 ? "service" : "services"}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
         <div {...regionProps("bookingsServices")} className="fm-book-list" data-layout={tiles ? "tiles" : menu ? "menu" : "cards"}>
-          {groupServices(offered).map(({ group, services: inGroup }, gi, all) => (
+          {pickedPerson && (
+            <p className="mb-3 text-sm fm-muted">
+              {c("bookTimeShowingStaff", { name: allPeople.find((p) => p.id === pickedPerson)?.name || "" })} ·{" "}
+              <button type="button" className="fm-track-link bg-transparent border-0 p-0 cursor-pointer underline" onClick={() => setPickedPerson(null)}>{c("bookTimeShowAll")}</button>
+            </p>
+          )}
+          {groupServices(visibleServices).map(({ group, services: inGroup }, gi, all) => (
           <section key={group || "-"} className="fm-book-group" aria-labelledby={all.length > 1 || group ? `fm-book-group-${gi}` : undefined}>
           {(all.length > 1 || group) && <h2 {...regionProps("bookingsGroup")} id={`fm-book-group-${gi}`} className="fm-book-group-name fm-track-mono">{group || c("bookTimeGroupOther")}</h2>}
           {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); const pick = () => { setListed(s); setStart(""); setAnswers({}); setProblems({}); setError(""); if (menu) navigate({ search: pageSearch(search, { about: s.id }) }); else setStep("time"); };
@@ -389,7 +494,9 @@ function NewBooking({ c }: { c: Copy }) {
           </section>
           ))}
         </div>
-      )}
+        )}
+        </>);
+      })()}
 
       {step === "about" && listed && (
         <ServiceAbout service={listed} people={wanted.person ? [] : peopleFor(info, listed.id)} cancelHours={info.cancelHours} currency={currency} c={c} headingRef={headingRef}
@@ -433,7 +540,18 @@ function NewBooking({ c }: { c: Copy }) {
           {!course && !pack && !usePack && listed && canJoinVisit(listed) && (
             <VisitAdder offered={offered} first={listed} also={also} onChange={setAlso} info={info} currency={currency} c={c} />
           )}
-          {!course && <TimePicker serviceId={service.id} extras={picked} also={also} length={lengthId} staffId={staffId} zone={zone} clock={clock} today={today} lastDay={lastDay} picked={start} onPick={setStart} c={c}
+          {!course && !pack && !usePack && !also.length && listed?.allowGroup && (
+            <div className="fm-book-people" role="group" aria-label={c("bookTimePartySize")}>
+              <p className="fm-track-mono w-full" aria-hidden="true">{c("bookTimePartyQuestion")}</p>
+              <div className="flex items-center gap-3">
+                <button type="button" className="fm-book-arrow" disabled={guests <= 1} aria-label={c("bookTimeFewerPeople")} onClick={() => { setGuests((g) => Math.max(1, g - 1)); setStart(""); }}>−</button>
+                <strong className="fm-track-mono">{guests} {guests === 1 ? "person" : "people"}</strong>
+                <button type="button" className="fm-book-arrow" disabled={guests >= (listed.maxGroup || 4)} aria-label={c("bookTimeMorePeople")} onClick={() => { setGuests((g) => Math.min(listed.maxGroup || 4, g + 1)); setStart(""); }}>+</button>
+                {guests > 1 && service.priceMinor > 0 && <span className="text-sm fm-muted">{c("bookTimePartyTotal", { price: moneyText(service.priceMinor * guests, currency) })}</span>}
+              </div>
+            </div>
+          )}
+          {!course && <TimePicker serviceId={service.id} extras={picked} also={also} length={lengthId} staffId={staffId} guests={guests} locationId={locationId} zone={zone} clock={clock} today={today} lastDay={lastDay} picked={start} onPick={setStart} c={c}
             offer={service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : undefined}
             waitlist startDay={service.id === wanted.service && wanted.day >= today && wanted.day <= lastDay ? wanted.day : ""} />}
           {!course && service.repeats && !pack && !also.length && <RunPicker serviceId={service.id} extras={picked} length={lengthId} staffId={staffId} start={start} run={run} onRun={setRun} onFree={setRunFree} zone={zone} c={c} />}
@@ -468,6 +586,20 @@ function NewBooking({ c }: { c: Copy }) {
         return (
         <div className="grid gap-8 lg:grid-cols-[1fr_280px] items-start">
           <form {...regionProps("bookingsForm")} onSubmit={submit} noValidate className="fm-track-card p-6 sm:p-8 space-y-5">
+            {memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0) && (
+              <div className="fm-track-notice" role="status">
+                {memberBenefit.includedLeft > 0 ? (
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={redeemIncluded} onChange={(e) => setRedeemIncluded(e.target.checked)} />
+                    <span>
+                      {c("bookTimeMemberIncluded", { plan: memberBenefit.planName, left: String(memberBenefit.includedLeft), zero: moneyText(0, currency) })}
+                    </span>
+                  </label>
+                ) : (
+                  <p>{c("bookTimeMemberDiscount", { percent: String(memberBenefit.discountPercent), plan: memberBenefit.planName })}</p>
+                )}
+              </div>
+            )}
             <Field id="bt-name" label={c("bookTimeName")} problem={problems.name}>
               <input id="bt-name" className="fm-track-input" autoComplete="name" value={form.name} maxLength={100}
                 aria-invalid={!!problems.name} aria-describedby={problems.name ? "bt-name-err" : undefined}
@@ -1123,11 +1255,13 @@ function Row({ label, value }: { label: string; value: string }) {
 
 // ── The day and time picker (new bookings and Change time) ─────────────────────────────────────────────────────────
 
-function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = "", zone, clock, today, lastDay, picked, onPick, c, waitlist = false, startDay = "", offer }: {
+function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = "", guests = 1, locationId = "", zone, clock, today, lastDay, picked, onPick, c, waitlist = false, startDay = "", offer }: {
   serviceId: string; /** Add-ons ticked: they lengthen the visit, so fewer late times fit. */ extras?: string[];
   /** More services in the same visit, back to back (plan 4, 2.1): only times where they all fit. */ also?: VisitPick[];
   /** The length chosen of a service offered in several (plan 4, 2.2). */ length?: string;
-  /** Only this person's free times ("" = anyone free). */ staffId?: string; zone: string;
+  /** Only this person's free times ("" = anyone free). */ staffId?: string;
+  /** Party size (plan 5, phase 4). */ guests?: number;
+  /** Selected location ID (plan 5, phase 6). */ locationId?: string; zone: string;
   /** An online visit from another time zone (plan 4, 2.9): the clock shown and the switch between the two. */ clock?: { view: string; mine: string; onSwitch: () => void };
   today: string; lastDay: string; picked: string; onPick: (iso: string) => void; c: Copy;
   /** A place held for this person from the waiting list: the server shows it as free to them only. */
@@ -1150,13 +1284,15 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
   const [attempt, setAttempt] = useState(0);
   // The held place's start and how long it is held, once the server confirms it is still theirs.
   const [held, setHeld] = useState<{ start: string; until: string } | null>(null);
+  const [nextAvail, setNextAvail] = useState<{ day: string; start: string } | null>(null);
   const days = pageDays(from, lastDay);
 
   useEffect(() => {
     let cancelled = false;
     setTimes(null);
     setFailed(false);
-    ask("bookingTimes", { serviceId, from, days: days.length || 1, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(offer || {}) }).then((answer) => {
+    setNextAvail(null);
+    ask("bookingTimes", { serviceId, from, days: days.length || 1, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(offer || {}) }).then((answer) => {
       if (cancelled) return;
       const got = (answer.days || {}) as Record<string, string[]>;
       const hold = (answer.held || null) as { start: string; until: string } | null;
@@ -1172,7 +1308,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
       setDay((current) => (current && days.includes(current) && ((got[current] || []).length || (gone[current] || []).length || booked.includes(current)) ? current : firstOpenDay(days, got)));
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [serviceId, extras.join(","), also.map((a) => `${a.serviceId}:${a.staffId}`).join(","), length, staffId, from, attempt]);
+  }, [serviceId, extras.join(","), also.map((a) => `${a.serviceId}:${a.staffId}`).join(","), length, staffId, guests, locationId, from, attempt]);
 
   const back = pageStep(from, today, lastDay, -1);
   const next = pageStep(from, today, lastDay, 1);
@@ -1180,6 +1316,14 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
   const dayFull = full[day] || [];
   const shown = dayFull.length ? [...dayTimes, ...dayFull].sort() : dayTimes;
   const pageEmpty = !!times && days.every((d) => !(times[d] || []).length && !(full[d] || []).length && !fullDays.includes(d));
+  useEffect(() => {
+    if (!times || failed || (pageEmpty ? false : shown.length > 0)) { setNextAvail(null); return; }
+    let cancelled = false;
+    ask("bookingNextAvailable", { serviceId, from: day || from, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}) })
+      .then((a) => { if (!cancelled && a.found && a.day && a.start) setNextAvail({ day: a.day, start: a.start }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [times, failed, pageEmpty, shown.length, serviceId, day, from, staffId, guests]);
   const waitForm = waitFor && (
     <WaitForm key={waitFor.start || waitFor.day} serviceId={serviceId} wait={waitFor} zone={zone} c={c} onClose={() => setWaitFor(null)}
       onOpen={() => { setWaitFor(null); setWaitNote(c("bookTimeWaitOpen")); setAttempt((n) => n + 1); }} />
@@ -1217,7 +1361,14 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
       ) : !times ? <Loading c={c} /> : pageEmpty ? (
         <div className="fm-book-empty">
           <p className="mb-4">{c("bookTimeNoTimesPage")}</p>
-          {next && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setFrom(next)}>{c("bookTimeShowLater")}</button>}
+          <div className="flex flex-wrap justify-center gap-2">
+            {nextAvail && (
+              <button type="button" className="fm-track-btn" onClick={() => { setFrom(nextAvail.day); setDay(nextAvail.day); onPick(nextAvail.start); }}>
+                {c("bookTimeNextAvailable", { day: longDayText(nextAvail.day), time: slotText(nextAvail.start, view, zone) })}
+              </button>
+            )}
+            {next && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setFrom(next)}>{c("bookTimeShowLater")}</button>}
+          </div>
         </div>
       ) : !shown.length && fullDays.includes(day) ? (
         waitForm || (
@@ -1226,7 +1377,16 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
             <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setWaitFor({ day })}>{c("bookTimeWaitDay")}</button>
           </div>
         )
-      ) : !shown.length ? <p className="fm-book-empty fm-muted">{c("bookTimeNoTimesDay")}</p> : (
+      ) : !shown.length ? (
+        <div className="fm-book-empty">
+          <p className="fm-muted mb-3">{c("bookTimeNoTimesDay")}</p>
+          {nextAvail && (
+            <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setFrom(nextAvail.day); setDay(nextAvail.day); onPick(nextAvail.start); }}>
+              {c("bookTimeNextAvailable", { day: longDayText(nextAvail.day), time: slotText(nextAvail.start, view, zone) })}
+            </button>
+          )}
+        </div>
+      ) : (
         groupTimes(shown, view).map((g) => (
           <div key={g.group}>
             <p className="fm-track-mono fm-book-group">{c(g.group === "morning" ? "bookTimeMorning" : g.group === "afternoon" ? "bookTimeAfternoon" : "bookTimeEvening")}</p>

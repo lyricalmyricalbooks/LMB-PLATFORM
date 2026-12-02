@@ -636,3 +636,71 @@ describe("the no-show report (plan 4, 5.3)", () => {
     expect(noShowReport([], Z, "2026-11-01", "2026-11-24", Date.now())).toMatchObject({ due: 0, count: 0, percent: null, clients: [] });
   });
 });
+
+describe("calendar power upgrades (plan 5, phase 1)", () => {
+  it("computes month start, shifts across years, and formats label", async () => {
+    const { monthStartOf, shiftMonth, monthLabel } = await import("./bookingsView");
+    expect(monthStartOf("2026-11-17")).toBe("2026-11-01");
+    expect(shiftMonth("2026-01-01", -1)).toBe("2025-12-01");
+    expect(shiftMonth("2026-12-01", 1)).toBe("2027-01-01");
+    expect(monthLabel("2026-05-01")).toBe("May 2026");
+  });
+
+  it("builds a Monday-first month grid excluding cancelled bookings and capping previews to 3", async () => {
+    const { monthGrid } = await import("./bookingsView");
+    const day = "2026-11-17";
+    const rows = [
+      b({ id: "b1", start: "2026-11-17T14:00:00.000Z" }),
+      b({ id: "b2", start: "2026-11-17T15:00:00.000Z", status: "requested" }),
+      b({ id: "b3", start: "2026-11-17T16:00:00.000Z", noShow: true }),
+      b({ id: "b4", start: "2026-11-17T17:00:00.000Z", payment: "card", paid: true, priceMinor: 5000 }),
+      b({ id: "gone", start: "2026-11-17T18:00:00.000Z", status: "cancelled" }),
+    ];
+    const grid = monthGrid("2026-11-01", rows, DEFAULT_BOOKING_SETTINGS, ZONE);
+    expect(grid.length).toBeGreaterThanOrEqual(5);
+    expect(grid[0]).toHaveLength(7);
+    const cell = grid.flat().find((c) => c.day === day)!;
+    expect(cell.inMonth).toBe(true);
+    expect(cell.count).toBe(4);
+    expect(cell.requests).toBe(1);
+    expect(cell.noShows).toBe(1);
+    expect(cell.takenMinor).toBe(5000);
+    expect(cell.preview).toHaveLength(3);
+    expect(cell.preview.map((p) => p.id)).toEqual(["b1", "b2", "b3"]);
+  });
+
+  it("filters bookings by staff, service, and status including multi-part visits", async () => {
+    const { filterBookings, EMPTY_BOOKING_FILTER } = await import("./bookingsView");
+    const rows = [
+      b({ id: "1", staffId: "ana", serviceId: "cut", status: "confirmed", payment: "atShop", priceMinor: 5000, paid: false }),
+      b({ id: "2", staffId: "ben", serviceId: "dye", status: "requested" }),
+      b({ id: "3", staffId: "ana", serviceId: "cut", checkedInAt: "2026-11-17T14:55:00Z", noShow: true }),
+      b({ id: "4", staffId: "ana", serviceId: "cut", parts: [{ serviceId: "blow", serviceName: "Blowdry", minutes: 30, gapAfter: 0, priceMinor: 3000, staffId: "cora", staffName: "Cora", roomId: "", roomName: "", start: "", end: "" }] }),
+    ];
+    expect(filterBookings(rows, EMPTY_BOOKING_FILTER)).toHaveLength(4);
+    expect(filterBookings(rows, { staffId: "cora", serviceId: "", status: "" }).map((r) => r.id)).toEqual(["4"]);
+    expect(filterBookings(rows, { staffId: "", serviceId: "blow", status: "" }).map((r) => r.id)).toEqual(["4"]);
+    expect(filterBookings(rows, { staffId: "", serviceId: "", status: "requested" }).map((r) => r.id)).toEqual(["2"]);
+    expect(filterBookings(rows, { staffId: "", serviceId: "", status: "checkedIn" }).map((r) => r.id)).toEqual(["3"]);
+    expect(filterBookings(rows, { staffId: "", serviceId: "", status: "unpaid" }).map((r) => r.id)).toEqual(["1"]);
+    expect(filterBookings(rows, { staffId: "", serviceId: "", status: "noShow" }).map((r) => r.id)).toEqual(["3"]);
+  });
+
+  it("builds rebookInitial shifted forward by N weeks", async () => {
+    const { rebookInitial } = await import("./bookingsView");
+    const init = rebookInitial(b({
+      serviceId: "cut",
+      staffId: "ana",
+      extras: [{ id: "cond", name: "Conditioning", minutes: 15, priceMinor: 2000 }],
+      customer: { name: "Ada", email: "ada@example.com", phone: "416-555-0101" },
+      start: "2026-11-17T15:00:00.000Z",
+    }), 4, ZONE);
+    expect(init).toEqual({
+      serviceId: "cut",
+      staffId: "ana",
+      extras: ["cond"],
+      customer: { name: "Ada", email: "ada@example.com", phone: "416-555-0101" },
+      day: "2026-12-15",
+    });
+  });
+});

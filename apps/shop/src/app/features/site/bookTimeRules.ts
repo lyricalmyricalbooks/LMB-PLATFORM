@@ -19,6 +19,8 @@ export type BookingServiceView = { id: string; name: string; description: string
   /** A class that runs only with at least this many signed up (otherwise cancelled and refunded). */ minPlaces?: number;
   /** Its pack is a class pass: it books any weekly class. */ packAnyClass?: boolean;
   /** What someone new to the shop pays the first time (the server decides who is new). */ introPriceMinor?: number;
+  /** Group / party booking (plan 5, phase 4): allow 2..maxGroup guests together. */ allowGroup?: boolean; maxGroup?: number;
+  /** Multiple locations (plan 5, phase 6): location IDs offering this service. */ locationIds?: string[];
   /** How the price shows (booking menu plan, part 2): "from" ("From $45") or "varies" (set at the visit). */ priceShown?: "from" | "varies";
   /** The visit can run longer than its length: "1 hr 30 min+". */ lengthAtLeast?: boolean;
   /** Add-ons and options the client may tick: each adds minutes and, on a paid service, money. */ extras?: BookingExtraView[];
@@ -62,7 +64,8 @@ export const lengthLabel = lengthName;
 /** The ticked extras that cost something (a pack can't pay for those). */
 export const pricedPicks = (service: Pick<BookingServiceView, "extras"> | null | undefined, ids: readonly string[]): boolean =>
   (service?.extras || []).some((x) => ids.includes(x.id) && x.priceMinor > 0);
-export type BookingInfo = { on: boolean; zone?: string; currency?: string; cancelHours?: number; maxDaysAhead?: number; today?: string; services?: BookingServiceView[];
+export type BookingLocationView = { id: string; name: string; address: string; phone?: string };
+export type BookingInfo = { on: boolean; zone?: string; currency?: string; cancelHours?: number; maxDaysAhead?: number; today?: string; services?: BookingServiceView[]; locations?: BookingLocationView[];
   /** The shop's opening hours, Sunday first ("09:00" to "17:00" windows; none = closed). */
   hours?: Array<Array<{ start: string; end: string }>>;
   /** Approved reviews of visits, newest first, for the Client reviews section (empty while the shop doesn't take them). */

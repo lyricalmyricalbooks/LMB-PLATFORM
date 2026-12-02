@@ -1089,3 +1089,100 @@ describe("confirm requests (plan 4, 3.3)", () => {
     expect(cleanBookingSettings({ askToConfirm: "yes" }).askToConfirm).toBe(false);
   });
 });
+
+describe("client booking rules (plan 5, phase 3)", () => {
+  it("normalizes client rules and enforces card-on-file on atShop services", async () => {
+    const { cleanClientRule, effectivePaymentForClient } = await import("./bookingTimes");
+    const rule = cleanClientRule({ requireCard: true, blockOnline: false, note: "  Missed twice  " }, " Ada@Example.com ");
+    expect(rule).toEqual({
+      email: "ada@example.com",
+      requireCard: true,
+      blockOnline: false,
+      note: "Missed twice",
+      updatedAt: "",
+    });
+    const atShop = { payment: "atShop" as const, holdCard: false, priceMinor: 6000, lateFeeMinor: 0 };
+    expect(effectivePaymentForClient(atShop, rule)).toMatchObject({ holdCard: true, lateFeeMinor: 2500 });
+    const full = { payment: "full" as const, holdCard: false, priceMinor: 6000, lateFeeMinor: 0 };
+    expect(effectivePaymentForClient(full, rule)).toEqual(full);
+    const free = { payment: "free" as const, holdCard: false, priceMinor: 0, lateFeeMinor: 0 };
+    expect(effectivePaymentForClient(free, rule)).toEqual(free);
+  });
+});
+
+describe("group bookings & ReserveAction (plan 5, phase 4)", () => {
+  it("cleans allowGroup and maxGroup only on one-to-one non-course services", async () => {
+    const { cleanService } = await import("./bookingTimes");
+    const oneToOne = cleanService({ name: "Cut", minutes: 60, allowGroup: true, maxGroup: 5 });
+    expect("problem" in oneToOne ? null : { allowGroup: oneToOne.allowGroup, maxGroup: oneToOne.maxGroup }).toEqual({ allowGroup: true, maxGroup: 5 });
+    const cls = cleanService({ name: "Class", minutes: 60, places: 4, allowGroup: true, maxGroup: 5 });
+    expect("problem" in cls ? null : cls.allowGroup).toBeUndefined();
+  });
+
+  it("finds simultaneous slots with 2 staff or back-to-back slots with 1 staff", async () => {
+    const { groupStarts, DEFAULT_BOOKING_SETTINGS } = await import("./bookingTimes");
+    const service = { id: "cut", minutes: 60, gapAfter: 0, places: 1 };
+    const twoStaff = {
+      ...DEFAULT_BOOKING_SETTINGS,
+      minNoticeHours: 0,
+      staff: [
+        { id: "ana", name: "Ana", active: true, serviceIds: [], ownHours: false, hours: DEFAULT_BOOKING_SETTINGS.hours, daysOff: [], email: "", bio: "" },
+        { id: "ben", name: "Ben", active: true, serviceIds: [], ownHours: false, hours: DEFAULT_BOOKING_SETTINGS.hours, daysOff: [], email: "", bio: "" },
+      ],
+    };
+    const nowMs = Date.parse("2026-11-16T08:00:00-05:00");
+    // On 2026-11-17 (Tue, 10:00..17:00), even the last slot 16:00 works for 2 guests simultaneously when both Ana and Ben are free
+    const sim = groupStarts({ service, settings: twoStaff, busy: [], day: "2026-11-17", zone: "America/Toronto", nowMs, guests: 2 });
+    expect(sim).toContain(Date.parse("2026-11-17T16:00:00-05:00"));
+
+    // With 1 staff (solo), 16:00 cannot fit 2 back-to-back (16:00 + 17:00) because shop closes at 17:00, while 15:00 fits
+    const solo = groupStarts({ service, settings: { ...DEFAULT_BOOKING_SETTINGS, minNoticeHours: 0 }, busy: [], day: "2026-11-17", zone: "America/Toronto", nowMs, guests: 2 });
+    expect(solo).toContain(Date.parse("2026-11-17T15:00:00-05:00"));
+    expect(solo).not.toContain(Date.parse("2026-11-17T16:00:00-05:00"));
+  });
+
+  it("builds ReserveAction JSON-LD", async () => {
+    const { bookingReserveJsonLd } = await import("./bookingTimes");
+    const ld = bookingReserveJsonLd({
+      shopName: "Moth Studio",
+      url: "https://moth.example/book",
+      services: [{ name: "Haircut", priceMinor: 6000, payment: "atShop" }],
+      currency: "CAD",
+    });
+    expect(ld["@type"]).toBe("LocalBusiness");
+    expect((ld.potentialAction as any)["@type"]).toBe("ReserveAction");
+    expect((ld.hasOfferCatalog as any).itemListElement).toHaveLength(1);
+  });
+});
+
+describe("multiple locations (plan 5, phase 6)", () => {
+  it("cleans locations, filters active ones, and scopes settings and services to a location", async () => {
+    const { cleanBookingSettings, activeLocations, settingsForLocation, serviceAtLocation, DEFAULT_BOOKING_SETTINGS } = await import("./bookingTimes");
+    const settings = cleanBookingSettings({
+      ...DEFAULT_BOOKING_SETTINGS,
+      locations: [
+        { id: "downtown", name: "Downtown", address: "10 King St", active: true, daysOff: ["2026-11-20"] },
+        { id: "uptown", name: "Uptown", address: "200 Queen St", active: true },
+        { id: "closed", name: "Old Branch", address: "50 Elm St", active: false },
+      ],
+      staff: [
+        { id: "ana", name: "Ana", active: true, locationIds: ["downtown"] },
+        { id: "ben", name: "Ben", active: true },
+      ],
+      rooms: [
+        { id: "r1", name: "Room 1", locationId: "downtown" },
+        { id: "r2", name: "Room 2", locationId: "uptown" },
+      ],
+    });
+    expect(activeLocations(settings).map((l) => l.id)).toEqual(["downtown", "uptown"]);
+    const up = settingsForLocation(settings, "uptown");
+    expect(up.staff.map((p) => p.id)).toEqual(["ben"]);
+    expect(up.rooms.map((r) => r.id)).toEqual(["r2"]);
+    const dt = settingsForLocation(settings, "downtown");
+    expect(dt.daysOff).toContain("2026-11-20");
+
+    expect(serviceAtLocation({ locationIds: ["downtown"] }, "downtown")).toBe(true);
+    expect(serviceAtLocation({ locationIds: ["downtown"] }, "uptown")).toBe(false);
+    expect(serviceAtLocation({}, "uptown")).toBe(true);
+  });
+});

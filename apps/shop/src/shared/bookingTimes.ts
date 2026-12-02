@@ -144,6 +144,11 @@ export type BookingService = {
    */
   atClient?: boolean;
   areas?: string[];
+  /** Group / party booking (plan 5, phase 4): allow 2..MAX_GROUP_GUESTS guests on a one-to-one non-course service. */
+  allowGroup?: boolean;
+  maxGroup?: number;
+  /** Multiple locations (plan 5, phase 6): location IDs offering this service (empty = all locations). */
+  locationIds?: string[];
 };
 
 /** How long a request waits for the owner's answer before its time is let go (plan 4, 2.5). */
@@ -258,12 +263,14 @@ export type StaffMember = {
   /** Their photo (an https link) and a few words about them for the booking page (plan 4, 2.4). Left out when empty. */
   photo?: string;
   bio?: string;
+  /** Multiple locations (plan 5, phase 6): location IDs this person works at (empty = all locations). */
+  locationIds?: string[];
 };
 /**
  * A room, chair or machine a service needs. One booking uses it at a time, unless `units` says how many it takes at
  * once (equipment counts, plan 4, 1.9: three massage tables in one room, two kilns).
  */
-export type BookingRoom = { id: string; name: string; units?: number };
+export type BookingRoom = { id: string; name: string; units?: number; locationId?: string };
 export const MAX_ROOM_UNITS = 20;
 /** The counts the admin offers for a room. */
 export const ROOM_UNIT_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20] as const;
@@ -372,6 +379,20 @@ export type BookingSettings = {
   blocks?: TimeBlock[];
   /** Holiday hours (plan 4, 1.7): different opening hours for a stretch of dates. Left out while none. */
   specialHours?: SpecialHours[];
+  /** Multiple locations (plan 5, phase 6): up to MAX_LOCATIONS branches. Empty = single-location shop. */
+  locations?: BookingLocation[];
+};
+
+export const MAX_LOCATIONS = 10;
+
+export type BookingLocation = {
+  id: string;
+  name: string;
+  address: string;
+  phone?: string;
+  active: boolean;
+  hours?: HoursWindow[][];
+  daysOff?: string[];
 };
 
 /**
@@ -896,6 +917,11 @@ export function cleanService(raw: unknown, id = ""): BookingService | { problem:
     repeats: s.repeats === true && places === 1 && !courseDates.length && !approval,
     ...(approval ? { approval: true } : {}),
     ...(atClient ? { atClient: true, areas: cleanAreas(s.areas) } : {}),
+    ...(s.allowGroup === true && places === 1 && !courseDates.length ? { allowGroup: true, maxGroup: whole(s.maxGroup, 2, MAX_GROUP_GUESTS, 4) } : {}),
+    ...(() => {
+      const ids = [...new Set((Array.isArray(s.locationIds) ? s.locationIds : []).map((v) => text(v, 40)).filter((v) => /^[A-Za-z0-9_-]+$/.test(v)))].slice(0, MAX_LOCATIONS);
+      return ids.length ? { locationIds: ids } : {};
+    })(),
     // Extras change one person's booking length, so a class or course never has them; a free service adds time only.
     extras: places === 1 && !courseDates.length ? cleanExtras(s.extras, payment !== "free") : [],
     ...(processMinutes ? { processAfter, processMinutes } : {}),
@@ -1152,6 +1178,7 @@ export function cleanBookingSettings(raw: unknown): BookingSettings {
     ...(() => { const blocks = cleanBlocks(s.blocks); return blocks.length ? { blocks } : {}; })(),
     ...(() => { const specialHours = cleanSpecialHours(s.specialHours); return specialHours.length ? { specialHours } : {}; })(),
     ...((DAILY_CAPS as readonly number[]).includes(Number(s.dailyCap)) && Number(s.dailyCap) > 0 ? { dailyCap: Number(s.dailyCap) } : {}),
+    ...(() => { const locations = cleanLocations(s.locations); return locations.length ? { locations } : {}; })(),
   };
 }
 
@@ -1410,7 +1437,8 @@ export function cleanRooms(raw: unknown): BookingRoom[] {
     const name = text(r.name, 60);
     if (!name || out.length >= MAX_ROOMS) continue;
     const units = Math.round(Number(r.units));
-    out.push({ id: ownId(r.id, "room", taken, out.length), name, ...(units > 1 ? { units: Math.min(units, MAX_ROOM_UNITS) } : {}) });
+    const locationId = text(r.locationId, 40).replace(/[^A-Za-z0-9_-]/g, "");
+    out.push({ id: ownId(r.id, "room", taken, out.length), name, ...(units > 1 ? { units: Math.min(units, MAX_ROOM_UNITS) } : {}), ...(locationId ? { locationId } : {}) });
   }
   return out;
 }
@@ -1452,6 +1480,10 @@ export function cleanStaff(raw: unknown, shopHours: HoursWindow[][] = DEFAULT_BO
       ...(hourlyOf(p.hourlyMinor) ? { hourlyMinor: hourlyOf(p.hourlyMinor) } : {}),
       ...(servicePhoto(p.photo) ? { photo: servicePhoto(p.photo) } : {}),
       ...(personBio(p.bio) ? { bio: personBio(p.bio) } : {}),
+      ...(() => {
+        const ids = [...new Set((Array.isArray(p.locationIds) ? p.locationIds : []).map((v) => text(v, 40)).filter((v) => /^[A-Za-z0-9_-]+$/.test(v)))].slice(0, MAX_LOCATIONS);
+        return ids.length ? { locationIds: ids } : {};
+      })(),
     });
   }
   return out;
@@ -1733,7 +1765,7 @@ export function freeTimes(args: {
 }
 
 /** One calendar's free times on a day: the shop's (no person) or one person's, with their working hours. */
-function freeTimesFor({ service, settings, busy: booked, day, zone, nowMs }: {
+export function freeTimesFor({ service, settings, busy: booked, day, zone, nowMs }: {
   service: Bookable; settings: BookingSettings; busy: readonly Busy[]; day: string; zone: string; nowMs: number;
 }, windows: HoursWindow[], staffId: string): number[] {
   if (!isDay(day) || settings.daysOff.includes(day)) return [];
@@ -2134,4 +2166,193 @@ export function checkInCodeFrom(bytes: ArrayLike<number>): string {
   let text = "";
   for (let i = 0; i < 8; i++) text += CHECK_IN_ALPHABET[(bytes[i] ?? 0) % CHECK_IN_ALPHABET.length];
   return `${text.slice(0, 4)}-${text.slice(4)}`;
+}
+
+// ── Per-client booking controls (Bookings Plan 5, Phase 3) ──────────────────────────────────────────────────────────
+
+export type ClientBookingRule = {
+  email: string;
+  requireCard: boolean;
+  blockOnline: boolean;
+  note: string;
+  updatedAt: string;
+};
+
+/** Normalizes a stored or submitted per-client booking rule. */
+export function cleanClientRule(raw: unknown, email: string): ClientBookingRule {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    email: String(email || r.email || "").trim().toLowerCase(),
+    requireCard: r.requireCard === true,
+    blockOnline: r.blockOnline === true,
+    note: typeof r.note === "string" ? r.note.trim().slice(0, 300) : "",
+    updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : "",
+  };
+}
+
+/**
+ * Applies a client's `requireCard` rule to a service: when enabled on a priced service not already paid in full,
+ * forces `holdCard: true` with a default late fee up to $25 if none was set on the service.
+ */
+export function effectivePaymentForClient<T extends Pick<BookingService, "payment" | "holdCard" | "priceMinor" | "lateFeeMinor">>(
+  service: T,
+  rule?: Partial<ClientBookingRule> | null,
+): T {
+  if (rule?.requireCard !== true || service.payment === "full" || service.payment === "free") return service;
+  return {
+    ...service,
+    holdCard: true,
+    lateFeeMinor: service.lateFeeMinor > 0 ? service.lateFeeMinor : Math.min(service.priceMinor, 2500),
+  };
+}
+
+// ── Group / party bookings & structured data (Bookings Plan 5, Phase 4) ──────────────────────────────────────────────
+
+export const MAX_GROUP_GUESTS = 6;
+
+/**
+ * Returns start timestamps on `day` that can accommodate `guests` people:
+ * - For `guests <= 1`: delegates to `freeTimes`.
+ * - For `guests >= 2`: keeps starts where either `guests` distinct active staff members are simultaneously free
+ *   (when `staffId` is empty and team booking is enabled), OR `guests` consecutive slots are free back-to-back.
+ */
+export function groupStarts(args: {
+  service: Bookable;
+  settings: BookingSettings;
+  busy: readonly Busy[];
+  day: string;
+  zone: string;
+  nowMs: number;
+  guests: number;
+  staffId?: string;
+}): number[] {
+  const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(args.guests || 1)));
+  const starts = freeTimes(args);
+  if (guests <= 1) return starts;
+
+  const { service, settings, busy, day, zone, nowMs, staffId = "" } = args;
+  const stepMs = (service.minutes + (service.gapAfter || 0)) * MINUTE;
+  const startSet = new Set(starts);
+  const team = !staffId && booksByPerson(settings) ? staffFor(settings, service.id).filter((p) => !p.daysOff.includes(day)) : [];
+
+  return starts.filter((start) => {
+    if (team.length >= guests) {
+      let freeCount = 0;
+      for (const p of team) {
+        if (freeTimesFor({ service, settings, busy, day, zone, nowMs }, personHoursOn(settings, p, day), p.id).includes(start)) {
+          freeCount++;
+          if (freeCount >= guests) return true;
+        }
+      }
+    }
+    for (let i = 1; i < guests; i++) {
+      if (!startSet.has(start + i * stepMs)) return false;
+    }
+    return true;
+  });
+}
+
+/** Builds schema.org LocalBusiness + ReserveAction JSON-LD for the public booking page. */
+export function bookingReserveJsonLd({
+  shopName,
+  url,
+  services,
+  currency,
+}: {
+  shopName: string;
+  url: string;
+  services: readonly { name: string; description?: string; priceMinor: number; payment?: string }[];
+  currency: string;
+}): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: shopName || "Shop",
+    url,
+    potentialAction: {
+      "@type": "ReserveAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: url,
+        actionPlatform: [
+          "http://schema.org/DesktopWebPlatform",
+          "http://schema.org/MobileWebPlatform",
+        ],
+      },
+      result: {
+        "@type": "Reservation",
+        name: `Appointment at ${shopName || "our shop"}`,
+      },
+    },
+    ...(services.length ? {
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Services",
+        itemListElement: services.slice(0, 20).map((s) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: s.name,
+            ...(s.description ? { description: s.description } : {}),
+          },
+          ...(s.payment !== "free" && s.priceMinor > 0 ? { price: (s.priceMinor / 100).toFixed(2), priceCurrency: currency || "CAD" } : {}),
+        })),
+      },
+    } : {}),
+  };
+}
+
+// ── Multiple locations (Bookings Plan 5, Phase 6) ───────────────────────────────────────────────────────────────────
+
+/** Cleans up to MAX_LOCATIONS booking locations. */
+export function cleanLocations(raw: unknown): BookingLocation[] {
+  const taken = new Set<string>();
+  const out: BookingLocation[] = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const l = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const name = text(l.name, 80);
+    if (!name || out.length >= MAX_LOCATIONS) continue;
+    const address = text(l.address, 200);
+    const phone = text(l.phone, 40);
+    const hours = Array.isArray(l.hours) ? cleanHours(l.hours, DEFAULT_BOOKING_SETTINGS.hours) : undefined;
+    const daysOff = Array.isArray(l.daysOff) ? cleanDaysOff(l.daysOff) : undefined;
+    out.push({
+      id: ownId(l.id, "loc", taken, out.length),
+      name,
+      address,
+      ...(phone ? { phone } : {}),
+      active: l.active !== false,
+      ...(hours ? { hours } : {}),
+      ...(daysOff?.length ? { daysOff } : {}),
+    });
+  }
+  return out;
+}
+
+/** Active booking locations configured on `settings`. */
+export function activeLocations(settings: Pick<BookingSettings, "locations">): BookingLocation[] {
+  return (settings.locations || []).filter((l) => l.active);
+}
+
+/** Whether `service` is offered at `locationId` (empty `locationId` or empty `service.locationIds` means available everywhere). */
+export function serviceAtLocation(service: Pick<BookingService, "locationIds">, locationId?: string): boolean {
+  if (!locationId || !service.locationIds?.length) return true;
+  return service.locationIds.includes(locationId);
+}
+
+/**
+ * Returns a derived `BookingSettings` scoped to `locationId` (merging location-specific hours/daysOff
+ * and filtering staff/rooms assigned to other locations). Returns `settings` unchanged when `!locationId`.
+ */
+export function settingsForLocation(settings: BookingSettings, locationId?: string): BookingSettings {
+  if (!locationId) return settings;
+  const loc = activeLocations(settings).find((l) => l.id === locationId);
+  if (!loc) return settings;
+  return {
+    ...settings,
+    hours: loc.hours || settings.hours,
+    daysOff: loc.daysOff?.length ? [...new Set([...settings.daysOff, ...loc.daysOff])] : settings.daysOff,
+    staff: settings.staff.filter((p) => !p.locationIds?.length || p.locationIds.includes(locationId)),
+    rooms: settings.rooms.filter((r) => !r.locationId || r.locationId === locationId),
+  };
 }

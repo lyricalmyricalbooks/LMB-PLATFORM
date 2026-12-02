@@ -1032,3 +1032,157 @@ export function noShowReport(rows: readonly Booking[], zone: string, from: strin
 export function noShowRows(r: NoShowReport): string[][] {
   return [["Client", "Email", "Phone", "No-shows", "Last one", "Kept"], ...r.clients.map((c) => [c.name, c.email, c.phone, String(c.count), c.lastDay, (c.keptMinor / 100).toFixed(2)])];
 }
+
+export type CalendarView = "week" | "day" | "month" | "list";
+
+/** First day ("YYYY-MM-01") of the month containing `day`. */
+export function monthStartOf(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** Moves `monthStart` ("YYYY-MM-01") forward or backward by `delta` months. */
+export function shiftMonth(monthStart: string, delta: number): string {
+  const y = Number(monthStart.slice(0, 4));
+  const m = Number(monthStart.slice(5, 7)) - 1;
+  const d = new Date(Date.UTC(y, m + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+
+/** Human label for a month ("May 2026"). */
+export function monthLabel(monthStart: string): string {
+  const y = Number(monthStart.slice(0, 4));
+  const m = Number(monthStart.slice(5, 7)) - 1;
+  return `${MONTH_NAMES[m] ?? monthStart.slice(5, 7)} ${y}`;
+}
+
+export type MonthPreviewItem = {
+  id: string;
+  time: string;
+  name: string;
+  serviceName: string;
+  status: Booking["status"];
+};
+
+export type MonthCell = {
+  day: string;
+  inMonth: boolean;
+  closed: boolean;
+  count: number;
+  takenMinor: number;
+  requests: number;
+  noShows: number;
+  preview: MonthPreviewItem[];
+};
+
+/**
+ * Builds a Monday-first 5- or 6-week grid for `monthStart` ("YYYY-MM-01").
+ * Excludes cancelled bookings from counts and previews (up to 3 earliest items per day).
+ */
+export function monthGrid(monthStart: string, rows: readonly Booking[], settings: BookingSettings, zone: string): MonthCell[][] {
+  const targetYm = monthStart.slice(0, 7);
+  const nextYm = shiftMonth(monthStart, 1).slice(0, 7);
+  const gridStart = weekStartOf(monthStart);
+
+  const byDayMap = new Map<string, Booking[]>();
+  for (const b of rows) {
+    if (b.status === "cancelled") continue;
+    const d = dayOf(Date.parse(b.start), zone);
+    const list = byDayMap.get(d);
+    if (list) list.push(b);
+    else byDayMap.set(d, [b]);
+  }
+  for (const list of byDayMap.values()) {
+    list.sort((a, b) => a.start.localeCompare(b.start) || a.serviceName.localeCompare(b.serviceName));
+  }
+
+  const weeks: MonthCell[][] = [];
+  let cursor = gridStart;
+  for (let w = 0; w < 6; w++) {
+    if (w >= 4 && cursor.slice(0, 7) >= nextYm) break;
+    const row: MonthCell[] = [];
+    for (let d = 0; d < 7; d++) {
+      const day = cursor;
+      const inMonth = day.slice(0, 7) === targetYm;
+      const closed = hoursOnDay(settings, day).length === 0;
+      const list = byDayMap.get(day) || [];
+      let takenMinor = 0;
+      let requests = 0;
+      let noShows = 0;
+      for (const b of list) {
+        takenMinor += moneyKept(b);
+        if (b.status === "requested") requests++;
+        if (b.noShow) noShows++;
+      }
+      const preview = list.slice(0, 3).map((b) => ({
+        id: b.id,
+        time: timeText(b.start, zone),
+        name: b.customer.name,
+        serviceName: visitName(b),
+        status: b.status,
+      }));
+      row.push({ day, inMonth, closed, count: list.length, takenMinor, requests, noShows, preview });
+      cursor = addDays(cursor, 1);
+    }
+    weeks.push(row);
+  }
+  return weeks;
+}
+
+export type BookingFilter = {
+  staffId: string;
+  serviceId: string;
+  locationId?: string;
+  status: "" | "confirmed" | "requested" | "checkedIn" | "unpaid" | "noShow";
+};
+
+export const EMPTY_BOOKING_FILTER: BookingFilter = { staffId: "", serviceId: "", locationId: "", status: "" };
+
+/** Filters bookings by staff, service, location, and status across both single-service and multi-part visits. */
+export function filterBookings(rows: readonly Booking[], filter: BookingFilter): Booking[] {
+  if (!filter.staffId && !filter.serviceId && !filter.locationId && !filter.status) return [...rows];
+  return rows.filter((b) => {
+    if (filter.locationId && b.locationId !== filter.locationId) return false;
+    if (filter.staffId) {
+      const matchStaff = b.staffId === filter.staffId || (b.parts || []).some((p) => p.staffId === filter.staffId);
+      if (!matchStaff) return false;
+    }
+    if (filter.serviceId) {
+      const matchService = b.serviceId === filter.serviceId || (b.parts || []).some((p) => p.serviceId === filter.serviceId);
+      if (!matchService) return false;
+    }
+    if (filter.status) {
+      if (filter.status === "confirmed" && b.status !== "confirmed") return false;
+      if (filter.status === "requested" && b.status !== "requested") return false;
+      if (filter.status === "checkedIn" && !b.checkedInAt) return false;
+      if (filter.status === "unpaid" && !(b.status === "confirmed" && !b.paid && balanceDue(b) > 0)) return false;
+      if (filter.status === "noShow" && !b.noShow) return false;
+    }
+    return true;
+  });
+}
+
+export type RebookInitial = {
+  serviceId: string;
+  staffId: string;
+  extras: string[];
+  customer: { name: string; email: string; phone: string };
+  day: string;
+};
+
+/** Pre-fills NewBookingDialog from an existing booking, shifted forward by `weeksAhead` weeks. */
+export function rebookInitial(booking: Booking, weeksAhead: number, zone: string): RebookInitial {
+  const baseDay = dayOf(Date.parse(booking.start), zone);
+  return {
+    serviceId: booking.serviceId,
+    staffId: booking.staffId || "",
+    extras: (booking.extras || []).map((x) => x.id).filter(Boolean),
+    customer: {
+      name: booking.customer.name || "",
+      email: booking.customer.email || "",
+      phone: booking.customer.phone || "",
+    },
+    day: addDays(baseDay, Math.max(0, weeksAhead) * 7),
+  };
+}

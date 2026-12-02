@@ -62,17 +62,20 @@ export function percentFromText(raw: string): { percent: number } | { problem: s
 /** One product row in a box plan's form (M3a): a product, maybe one of its editions, and how many as typed. */
 export type BoxRow = { bookId: string; variantId: string; quantity: string };
 export type PlanForm = {
-  name: string; description: string; perks: string; interval: PlanInterval; price: string; trial: string; percent: string; hidden: boolean;
+  name: string; description: string; perks: string; interval: PlanInterval; price: string; trial: string; percent: string;
+  bookingPercent: string; includedVisits: string; hidden: boolean;
   /** Can be given as a gift (M5). */
   gifts: boolean;
   /** Ships a box every month: its product rows and the cut-off day as typed. */
   boxOn: boolean; boxRows: BoxRow[]; cutoff: string;
 };
 export const blankBoxRow = (): BoxRow => ({ bookId: "", variantId: "", quantity: "1" });
-export const blankPlanForm = (): PlanForm => ({ name: "", description: "", perks: "", interval: "month", price: "", trial: "", percent: "", hidden: false, gifts: false, boxOn: false, boxRows: [blankBoxRow()], cutoff: "15" });
-export function planFormOf(p: { name: string; description: string; perks: string[]; interval: PlanInterval; priceMinor: number; trialDays: number; hidden: boolean; memberPercent?: number; box?: PlanBox; gifts?: unknown }): PlanForm {
+export const blankPlanForm = (): PlanForm => ({ name: "", description: "", perks: "", interval: "month", price: "", trial: "", percent: "", bookingPercent: "", includedVisits: "", hidden: false, gifts: false, boxOn: false, boxRows: [blankBoxRow()], cutoff: "15" });
+export function planFormOf(p: { name: string; description: string; perks: string[]; interval: PlanInterval; priceMinor: number; trialDays: number; hidden: boolean; memberPercent?: number; bookingPercent?: number; includedVisits?: number; box?: PlanBox; gifts?: unknown }): PlanForm {
   return {
-    name: p.name, description: p.description, perks: p.perks.join("\n"), interval: p.interval, price: (p.priceMinor / 100).toFixed(2), trial: p.trialDays ? String(p.trialDays) : "", percent: p.memberPercent ? String(p.memberPercent) : "", hidden: p.hidden, gifts: !!p.gifts,
+    name: p.name, description: p.description, perks: p.perks.join("\n"), interval: p.interval, price: (p.priceMinor / 100).toFixed(2), trial: p.trialDays ? String(p.trialDays) : "", percent: p.memberPercent ? String(p.memberPercent) : "",
+    bookingPercent: p.bookingPercent ? String(p.bookingPercent) : "", includedVisits: p.includedVisits ? String(p.includedVisits) : "",
+    hidden: p.hidden, gifts: !!p.gifts,
     boxOn: !!p.box, boxRows: p.box ? p.box.items.map((i) => ({ bookId: i.bookId, variantId: i.variantId || "", quantity: String(i.quantity) })) : [blankBoxRow()], cutoff: p.box ? String(p.box.cutoffDay) : "15",
   };
 }
@@ -85,6 +88,10 @@ export function planFromForm(form: PlanForm, money: (minor: number) => string): 
   if ("problem" in trial) return { problem: trial.problem, field: "trial" };
   const percent = percentFromText(form.percent);
   if ("problem" in percent) return { problem: percent.problem, field: "percent" };
+  const bookingPct = percentFromText(form.bookingPercent);
+  if ("problem" in bookingPct) return { problem: bookingPct.problem, field: "percent" };
+  const includedRaw = form.includedVisits.trim() === "" ? 0 : Number(form.includedVisits);
+  if (!Number.isInteger(includedRaw) || includedRaw < 0 || includedRaw > 31) return { problem: "Included visits can be 0 to 31 per month.", field: "percent" };
   const perks = form.perks.split("\n").map((l) => l.trim()).filter(Boolean);
   let box: PlanBox | null = null;
   if (form.boxOn) {
@@ -94,7 +101,7 @@ export function planFromForm(form: PlanForm, money: (minor: number) => string): 
     if ("problem" in clean) return { problem: clean.problem, field: "box" };
     box = clean.box;
   }
-  return { plan: { name: form.name.trim(), description: form.description.trim(), perks, interval: form.interval, priceMinor: price.minor, trialDays: trial.days, hidden: form.hidden, memberPercent: percent.percent, box, ...(!form.boxOn && form.gifts ? { gifts: true } : {}) } };
+  return { plan: { name: form.name.trim(), description: form.description.trim(), perks, interval: form.interval, priceMinor: price.minor, trialDays: trial.days, hidden: form.hidden, memberPercent: percent.percent, ...(bookingPct.percent > 0 ? { bookingPercent: bookingPct.percent } : {}), ...(includedRaw > 0 ? { includedVisits: includedRaw } : {}), box, ...(!form.boxOn && form.gifts ? { gifts: true } : {}) } };
 }
 
 /** "A box of 3 things on the 15th of each month" for a plan card. */

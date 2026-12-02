@@ -150,3 +150,35 @@ describe("gift memberships (M5)", () => {
     expect(giftEnd("nope", 3)).toBe("");
   });
 });
+
+describe("booking perks (plan 5, phase 5)", () => {
+  test("cleanPlan validates bookingPercent, includedVisits, and includedServiceIds", async () => {
+    const { cleanPlan, memberBookingBenefit } = await import("./membershipRules");
+    const res = cleanPlan({
+      name: "Studio Member",
+      interval: "month",
+      priceMinor: 9900,
+      bookingPercent: 15,
+      includedVisits: 2,
+      includedServiceIds: ["cut", "blow"],
+    });
+    expect("plan" in res && res.plan).toMatchObject({ bookingPercent: 15, includedVisits: 2, includedServiceIds: ["cut", "blow"] });
+    const bad = cleanPlan({ name: "Bad", interval: "month", priceMinor: 1000, includedVisits: 40 });
+    expect("problem" in bad).toBe(true);
+
+    if ("plan" in res) {
+      expect(memberBookingBenefit(res.plan, "cut", 1)).toEqual({
+        planName: "Studio Member",
+        includedLeft: 1,
+        discountPercent: 15,
+        eligibleForIncluded: true,
+      });
+      expect(memberBookingBenefit(res.plan, "other", 0)).toEqual({
+        planName: "Studio Member",
+        includedLeft: 0,
+        discountPercent: 15,
+        eligibleForIncluded: false,
+      });
+    }
+  });
+});

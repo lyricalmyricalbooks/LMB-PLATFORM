@@ -7,7 +7,7 @@
 // A plan is paid every month or every year on the shop's own card account, with an optional free trial. A member's
 // state comes from the card provider's subscription (memberState), never from the browser.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.postFor = exports.POST_MESSAGES = exports.MAX_POST_BODY = exports.MAX_POST_TITLE = exports.MAX_POSTS = exports.mayPause = exports.dayOrdinal = exports.inStockWarning = exports.getsBox = exports.mayJoin = exports.hasPerks = exports.GIFT_MESSAGES = exports.MAX_GIFT_NAME = exports.MAX_GIFT_MESSAGE = exports.GIFT_MONTHS = exports.PLAN_MESSAGES = exports.PLAN_INTERVALS = exports.BOX_COUNTRIES = exports.MAX_CUTOFF_DAY = exports.MAX_BOX_QUANTITY = exports.MAX_BOX_ITEMS = exports.MAX_MEMBER_PERCENT = exports.MAX_TRIAL_DAYS = exports.MAX_PLAN_MINOR = exports.MIN_PLAN_MINOR = exports.MAX_PERK = exports.MAX_PERKS = exports.MAX_PLAN_DESCRIPTION = exports.MAX_PLAN_NAME = exports.MAX_PLANS = void 0;
+exports.postFor = exports.POST_MESSAGES = exports.MAX_POST_BODY = exports.MAX_POST_TITLE = exports.MAX_POSTS = exports.mayPause = exports.dayOrdinal = exports.inStockWarning = exports.getsBox = exports.mayJoin = exports.hasPerks = exports.GIFT_MESSAGES = exports.MAX_GIFT_NAME = exports.MAX_GIFT_MESSAGE = exports.GIFT_MONTHS = exports.PLAN_MESSAGES = exports.MAX_INCLUDED_VISITS = exports.PLAN_INTERVALS = exports.BOX_COUNTRIES = exports.MAX_CUTOFF_DAY = exports.MAX_BOX_QUANTITY = exports.MAX_BOX_ITEMS = exports.MAX_MEMBER_PERCENT = exports.MAX_TRIAL_DAYS = exports.MAX_PLAN_MINOR = exports.MIN_PLAN_MINOR = exports.MAX_PERK = exports.MAX_PERKS = exports.MAX_PLAN_DESCRIPTION = exports.MAX_PLAN_NAME = exports.MAX_PLANS = void 0;
 exports.cleanBox = cleanBox;
 exports.cleanPlan = cleanPlan;
 exports.giftPriceMinor = giftPriceMinor;
@@ -25,6 +25,7 @@ exports.paidByCutoff = paidByCutoff;
 exports.boxShortfall = boxShortfall;
 exports.nextBoxMonth = nextBoxMonth;
 exports.cleanPost = cleanPost;
+exports.memberBookingBenefit = memberBookingBenefit;
 exports.MAX_PLANS = 8;
 exports.MAX_PLAN_NAME = 60;
 exports.MAX_PLAN_DESCRIPTION = 400;
@@ -45,6 +46,7 @@ exports.MAX_CUTOFF_DAY = 28;
 /** Where a box can be sent (the provider's own address step asks for these). */
 exports.BOX_COUNTRIES = Object.freeze(["CA", "US"]);
 exports.PLAN_INTERVALS = Object.freeze(["month", "year"]);
+exports.MAX_INCLUDED_VISITS = 31;
 exports.PLAN_MESSAGES = Object.freeze({
     name: "Give the plan a name.",
     interval: "Choose monthly or yearly.",
@@ -105,11 +107,33 @@ function cleanPlan(raw) {
     const memberPercent = p.memberPercent === undefined || p.memberPercent === "" || p.memberPercent === null ? 0 : Number(p.memberPercent);
     if (!Number.isInteger(memberPercent) || memberPercent < 0 || memberPercent > exports.MAX_MEMBER_PERCENT)
         return { problem: exports.PLAN_MESSAGES.percent, field: "percent" };
+    const bookingPercent = p.bookingPercent === undefined || p.bookingPercent === "" || p.bookingPercent === null ? 0 : Number(p.bookingPercent);
+    if (!Number.isInteger(bookingPercent) || bookingPercent < 0 || bookingPercent > exports.MAX_MEMBER_PERCENT)
+        return { problem: exports.PLAN_MESSAGES.percent, field: "percent" };
+    const includedVisits = p.includedVisits === undefined || p.includedVisits === "" || p.includedVisits === null ? 0 : Number(p.includedVisits);
+    if (!Number.isInteger(includedVisits) || includedVisits < 0 || includedVisits > exports.MAX_INCLUDED_VISITS)
+        return { problem: `Included visits can be 0 to ${exports.MAX_INCLUDED_VISITS} per month.`, field: "percent" };
+    const includedServiceIds = [...new Set((Array.isArray(p.includedServiceIds) ? p.includedServiceIds : []).map((x) => text(x, 60)).filter(Boolean))].slice(0, 30);
     const perks = (Array.isArray(p.perks) ? p.perks : []).map((x) => text(x, exports.MAX_PERK)).filter(Boolean).slice(0, exports.MAX_PERKS);
     const boxed = cleanBox(p.box);
     if ("problem" in boxed)
         return { problem: boxed.problem, field: "box" };
-    return { plan: { name, description: String(p.description ?? "").replace(/\r\n?/g, "\n").trim().slice(0, exports.MAX_PLAN_DESCRIPTION), perks, interval, priceMinor, trialDays, hidden: p.hidden === true, memberPercent, ...(boxed.box ? { box: boxed.box } : p.gifts === true ? { gifts: true } : {}) } };
+    return {
+        plan: {
+            name,
+            description: String(p.description ?? "").replace(/\r\n?/g, "\n").trim().slice(0, exports.MAX_PLAN_DESCRIPTION),
+            perks,
+            interval,
+            priceMinor,
+            trialDays,
+            hidden: p.hidden === true,
+            memberPercent,
+            ...(bookingPercent > 0 ? { bookingPercent } : {}),
+            ...(includedVisits > 0 ? { includedVisits } : {}),
+            ...(includedServiceIds.length ? { includedServiceIds } : {}),
+            ...(boxed.box ? { box: boxed.box } : p.gifts === true ? { gifts: true } : {}),
+        },
+    };
 }
 // ── Gift memberships (M5) ─────────────────────────────────────────────────────────────────────────────────────────
 /** How many months a gift can be for. */
@@ -314,3 +338,16 @@ function cleanPost(raw) {
 /** Whether a member of `planId` sees a post for `planIds` (empty: every plan). Pure. */
 const postFor = (planIds, planId) => !planIds?.length || planIds.includes(planId);
 exports.postFor = postFor;
+/** Computes a member's booking benefit for a specific service and current monthly usage. Pure. */
+function memberBookingBenefit(plan, serviceId, usedThisMonth) {
+    const visits = plan.includedVisits || 0;
+    const eligibleForIncluded = visits > 0 && (!plan.includedServiceIds?.length || plan.includedServiceIds.includes(serviceId));
+    const includedLeft = eligibleForIncluded ? Math.max(0, visits - Math.max(0, usedThisMonth)) : 0;
+    const discountPercent = Math.max(0, plan.bookingPercent || 0);
+    return {
+        planName: plan.name,
+        includedLeft,
+        discountPercent,
+        eligibleForIncluded,
+    };
+}

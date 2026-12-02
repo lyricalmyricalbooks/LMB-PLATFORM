@@ -7,11 +7,11 @@ import type { BookingInfo } from "./bookTimeRules";
 
 export type BookingAnswer = Record<string, any> & { error?: string; code?: string };
 
-export async function askBooking(action: string, body: Record<string, unknown> = {}): Promise<BookingAnswer> {
+export async function askBooking(action: string, body: Record<string, unknown> = {}, token = ""): Promise<BookingAnswer> {
   if (isBookingPreview()) return previewAnswer(action, body, shopCurrency());
   const response = await functionFetch("validateDiscountCode", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ action, ...body }),
   });
   const data = await response.json().catch(() => ({}));
