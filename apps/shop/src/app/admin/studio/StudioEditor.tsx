@@ -1432,7 +1432,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
-        setMobilePanel("settings");
+        // On a phone, tapping the page picks a part and stays on the page (its toolbar is there); the toolbar's
+        // Edit (open) brings up the settings. From the other tabs, picking still opens them.
+        setMobilePanel(panel => (d.open || panel !== "preview" ? "settings" : panel));
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
@@ -2722,7 +2724,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               aria-label={mode === "edit" ? "Switch to Trying links" : "Switch to Editing"}
               title={mode === "edit" ? "You are editing: clicking the page picks a part to change. Switch to Trying links to use links and buttons like a shopper." : "You are trying links: links and buttons work like on your shop. Switch back to Editing to change things."}>
               <span data-on={mode === "edit" || undefined}><Pencil size={13} aria-hidden="true" /> Editing</span><span data-on={mode === "browse" || undefined}><Globe size={13} aria-hidden="true" /> Trying links</span></button>
-            <span className="studio-canvas-where">{template.label} · {mode === "edit" ? "Click a part to change it · double-click words to type" : "Links and buttons work like on your shop"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Switch to Trying links, just above your shop, to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+            <span className="studio-canvas-where">{template.label} · {mode === "edit" ? "Click a part to change it · double-click words to type" : "Links and buttons work like on your shop"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Switch to Trying links, just above your shop, to follow them.</span>}<span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : "studio-preview-status"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom">Screen width<select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <label className="studio-zoom">Zoom<select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>

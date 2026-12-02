@@ -68,6 +68,7 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   // A selected block always shows its Content; the section's tab is remembered for when the owner goes back.
   const tab: InspectorTab = block ? "content" : sectionTab;
+  const allFieldCount = (block ? getBlockFields(section.type) : getSectionFields(section.type)).length;
   const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type)).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
@@ -118,10 +119,10 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
         <button type="button" className="studio-link-button" data-tone="danger" onClick={onDelete}>Remove</button>
       </div>
     </div>}
-    <div className="studio-edit-context" role="status">
+    {device !== "desktop" && <div className="studio-edit-context" role="status">
       <strong>{device === "mobile" ? "Phone" : device === "tablet" ? "Tablet" : "Desktop"} preview</strong>
       <span>Words and pictures are the same on every screen. Layout changes here apply to this screen size only.</span>
-    </div>
+    </div>}
     <div className="studio-inspector-actions">
       {block && <IconButton label="Back to section" onClick={() => onSelectBlock(null)}><ArrowLeft size={15} /></IconButton>}
       <IconButton label={block ? (block.hidden ? "Show block" : "Hide block") : section.visible === false ? "Show section" : "Hide section"} onClick={block ? () => patchBlock({ hidden: !block.hidden }) : onToggle}>{(block ? block.hidden : section.visible === false) ? <EyeOff size={15} /> : <Eye size={15} />}</IconButton>
@@ -150,24 +151,8 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
       {SECTION_TABS.map(t => <button role="tab" aria-selected={tab === t.id} key={t.id} onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
     </div>}
     <div className="studio-inspector-body">
-      {(tab === "content" || tab === "style") && <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+      {(tab === "style" || (tab === "content" && (search || allFieldCount > 6))) && <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
       {tab === "content" && <>
-        {!block && !search && onDesign && designs && designs.length > 1 && (() => {
-          const at = Math.max(0, designs.findIndex(d => d.id === designId));
-          return <div className="studio-control-card studio-design-switch" data-studio-design-switch>
-            <strong>Design</strong>
-            <span className="studio-hint">Change how this section looks. Your words, photos and links stay.</span>
-            <div className="studio-inline-actions">
-              <select className="rp-input" aria-label="Section design" value={designs[at].id} onChange={e => onDesign(e.target.value)}>
-                {designs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-              </select>
-              <SecondaryButton size="sm" onClick={() => onDesign(designs[(at + 1) % designs.length].id)}>
-                <Shuffle size={14} aria-hidden="true" /> Try another design
-              </SecondaryButton>
-            </div>
-            <small>{at + 1} of {designs.length}</small>
-          </div>;
-        })()}
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
           <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
           <div className="studio-inline-actions">
@@ -206,6 +191,22 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
               <SectionFieldEditor field={f as any} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />
             </ConnectableField>}
         </div>)}
+        {!block && !search && onDesign && designs && designs.length > 1 && (() => {
+          const at = Math.max(0, designs.findIndex(d => d.id === designId));
+          return <div className="studio-control-card studio-design-switch" data-studio-design-switch>
+            <strong>Design</strong>
+            <span className="studio-hint">Change how this section looks. Your words, photos and links stay.</span>
+            <div className="studio-inline-actions">
+              <select className="rp-input" aria-label="Section design" value={designs[at].id} onChange={e => onDesign(e.target.value)}>
+                {designs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+              <SecondaryButton size="sm" onClick={() => onDesign(designs[(at + 1) % designs.length].id)}>
+                <Shuffle size={14} aria-hidden="true" /> Try another design
+              </SecondaryButton>
+            </div>
+            <small>{at + 1} of {designs.length}</small>
+          </div>;
+        })()}
         {block && section.type === "CompositionSection" && <div className="studio-control-card">
           <strong>Responsive layout · {device}</strong>
           <p className="studio-hint">Changes here only apply at this screen size. Blank = same as the computer version. The Hide boxes work whichever size you are previewing.</p>

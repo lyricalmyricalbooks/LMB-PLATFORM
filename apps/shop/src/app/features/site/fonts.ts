@@ -6,9 +6,9 @@
 export interface FontChoice { name: string; weights: number[]; note?: string; /** Also load the true italics (quotes and captions set in italic). */ italic?: boolean }
 
 export const FONT_CHOICES: FontChoice[] = [
-  { name: "Anton", weights: [400], note: "Riso display" },
-  { name: "Archivo", weights: [400, 500, 600, 700, 800], note: "Riso body" },
-  { name: "DM Mono", weights: [400, 500], note: "Riso labels" },
+  { name: "Anton", weights: [400], note: "Poster display" },
+  { name: "Archivo", weights: [400, 500, 600, 700, 800], note: "Plain sans" },
+  { name: "DM Mono", weights: [400, 500], note: "Typewriter labels" },
   { name: "Archivo Black", weights: [400] },
   { name: "Archivo Narrow", weights: [400, 500, 600, 700] },
   { name: "Bebas Neue", weights: [400] },
