@@ -67,7 +67,7 @@ import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { useRunLeft, useSetupShowing } from "./overview/firstStep";
+import { isTourSuppressedForVisit, resumeWizard, useRunLeft, useSetupShowing } from "./overview/firstStep";
 import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
 import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
 import { stockroomBridge } from "./stockroomBridge";
@@ -470,7 +470,7 @@ export function Dashboard() {
   const setupShowing = useSetupShowing();
   const tourMayOffer = activeTab !== "overview" || setupShowing === false;
   useEffect(() => {
-    if (!user || tourSeen() || !tourMayOffer) return;
+    if (!user || tourSeen() || !tourMayOffer || isTourSuppressedForVisit()) return;
     let alive = true;
     void tourSeenOnAccount().then((seen) => {
       if (!alive) return;
@@ -917,7 +917,7 @@ export function Dashboard() {
   const content = (() => {
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1093,7 +1093,7 @@ export function Dashboard() {
               {hasStockroom() && !COMBINED && <AppSwitchPill />}
               {wallUp && (
                 <span className="rp-open-shop">
-                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
+                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { resumeWizard(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
                     <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open</span>
                   </PrimaryButton>
                 </span>

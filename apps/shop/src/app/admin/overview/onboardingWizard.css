@@ -1,0 +1,418 @@
+/* Onboarding Wizard: full-screen modal sheet over the dimmed admin, Colophon look */
+
+.rp-wizard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: var(--rp-overlay);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.rp-wizard-sheet {
+  width: min(1040px, 100%);
+  height: min(820px, calc(100dvh - 40px));
+  background: var(--rp-canvas);
+  color: var(--rp-text);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-lg);
+  box-shadow: var(--rp-shadow-lg, 0 24px 64px var(--rp-overlay));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.rp-wizard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--rp-primary-tint);
+  border-bottom: 1px solid var(--rp-border);
+}
+
+.rp-wizard-head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rp-wizard-kicker {
+  margin: 0;
+  font-size: var(--rp-text-xs);
+  color: var(--rp-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.rp-wizard-title {
+  margin: 2px 0 0;
+  font-size: var(--rp-text-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-wizard-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.rp-wizard-progress-pill {
+  font-size: var(--rp-text-xs);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+
+.rp-wizard-body {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rp-wizard-body.is-celebrating {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rp-wizard-rail {
+  border-right: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  padding: 20px 14px;
+  overflow-y: auto;
+}
+
+.rp-wizard-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.rp-wizard-rail-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--rp-radius-md);
+  background: transparent;
+  color: var(--rp-text);
+  text-align: left;
+  font: inherit;
+  font-size: var(--rp-text-sm);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.rp-wizard-rail-btn:hover {
+  background: var(--rp-surface-2);
+}
+
+.rp-wizard-rail-btn[aria-current="step"] {
+  background: var(--rp-primary-tint);
+  font-weight: 700;
+}
+
+.rp-wizard-rail-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1.5px solid var(--rp-border-strong);
+  background: var(--rp-surface);
+}
+
+.rp-wizard-rail-btn[data-state="done"] .rp-wizard-rail-mark {
+  background: var(--rp-inverse);
+  color: var(--rp-on-inverse);
+  border-color: var(--rp-inverse);
+}
+
+.rp-wizard-rail-btn[aria-current="step"] .rp-wizard-rail-mark {
+  border-color: var(--rp-text);
+}
+
+.rp-wizard-rail-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-wizard-rail-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rp-text-muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--rp-surface-2);
+}
+
+.rp-wizard-stage {
+  padding: 24px 28px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.rp-wizard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--rp-surface);
+  border-top: 1px solid var(--rp-border);
+}
+
+/* Mobile top stepper */
+.rp-wizard-mobile-stepper {
+  display: none;
+}
+
+/* QuickFirstProduct & BringShopStage mode switch */
+.rp-bring-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--rp-surface-2);
+  border: 1px solid var(--rp-border);
+  margin-bottom: 18px;
+}
+
+.rp-bring-mode {
+  border: 0;
+  background: transparent;
+  color: var(--rp-text-muted);
+  font: inherit;
+  font-size: var(--rp-text-sm);
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.rp-bring-mode.is-active {
+  background: var(--rp-inverse);
+  color: var(--rp-on-inverse);
+}
+
+.rp-quick-product {
+  display: grid;
+  gap: 16px;
+}
+
+.rp-quick-product-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr);
+  gap: 14px;
+}
+
+.rp-quick-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rp-quick-photo-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--rp-radius-md);
+  border: 1px solid var(--rp-border);
+}
+
+.rp-quick-photo-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--rp-radius-md);
+  border: 1.5px dashed var(--rp-border-strong);
+  background: var(--rp-surface);
+  font-size: var(--rp-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-quick-done {
+  padding: 18px;
+  border-radius: var(--rp-radius-md);
+  background: var(--rp-primary-tint);
+  border: 1px solid var(--rp-primary);
+}
+
+.rp-quick-done-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+/* ResumeSetupCard */
+.rp-resume-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border-radius: var(--rp-radius-lg);
+  background: var(--rp-primary-tint);
+  border: 1px solid var(--rp-border);
+  margin-bottom: 20px;
+}
+
+.rp-resume-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rp-resume-title {
+  margin: 0;
+  font-size: var(--rp-text-md);
+  font-weight: 700;
+}
+
+.rp-resume-sub {
+  margin: 2px 0 0;
+  font-size: var(--rp-text-sm);
+  color: var(--rp-text-muted);
+}
+
+/* WizardCelebration */
+.rp-celebrate {
+  max-width: 680px;
+  margin: 12px auto;
+  display: grid;
+  gap: 20px;
+}
+
+.rp-celebrate-hero {
+  padding: 28px;
+  border-radius: var(--rp-radius-lg);
+  background: var(--rp-primary-tint);
+  border: 1px solid var(--rp-border);
+  display: grid;
+  gap: 12px;
+}
+
+.rp-celebrate-url {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  font-size: var(--rp-text-sm);
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rp-celebrate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.rp-celebrate-next {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  text-align: left;
+  border-radius: var(--rp-radius-md);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rp-celebrate-next:hover {
+  border-color: var(--rp-border-strong);
+}
+
+@media (max-width: 768px) {
+  .rp-wizard-backdrop {
+    padding: 0;
+  }
+
+  .rp-wizard-sheet {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .rp-wizard-head {
+    padding: 12px 16px;
+  }
+
+  .rp-wizard-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rp-wizard-rail {
+    display: none;
+  }
+
+  .rp-wizard-mobile-stepper {
+    display: block;
+    background: var(--rp-surface);
+    border-bottom: 1px solid var(--rp-border);
+  }
+
+  .rp-wizard-mobile-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--rp-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .rp-wizard-mobile-list {
+    padding: 4px 12px 12px;
+    border-top: 1px solid var(--rp-border);
+  }
+
+  .rp-wizard-stage {
+    padding: 16px;
+  }
+
+  .rp-wizard-foot {
+    padding: 12px 16px;
+  }
+
+  .rp-quick-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

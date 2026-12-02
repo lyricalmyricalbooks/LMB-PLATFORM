@@ -21,7 +21,7 @@ const StarterPreview = lazy(() => import("../StarterPreview").then((m) => ({ def
  * `settings` is settings/website as the Overview read it: undefined while it loads, null when it couldn't be read.
  * `onDone` gets what to record once the website is in the draft; the parent saves it (and puts the welcome away).
  */
-export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings, apply, intro: introWords, keep, chosen, settled = false, starters, kind: kindProp, lead }: {
+export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings, apply, intro: introWords, keep, chosen, settled = false, stayHere = false, starters, kind: kindProp, lead }: {
   publishes?: string | null;
   settings: any;
   onDone: (welcome: WelcomeDone) => Promise<void>;
@@ -38,6 +38,8 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   chosen?: { theme: string; style?: string } | null;
   /** The chosen website is already saved (setup mode's Design page): shown as "Your website", with no Use this on it. */
   settled?: boolean;
+  /** When true (inside the onboarding wizard), keep the owner in place instead of opening Studio immediately. */
+  stayHere?: boolean;
   /** The control room's starter choice (platformStarters.ts): which starters show, their order and New tags. */
   starters?: StarterChoice;
   /** The shop's kind (sign-up's answer, shop types plan); worked out from what it sells when left out. */
@@ -78,8 +80,8 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
       await onDone({ theme: theme.id, at: new Date().toISOString(), ...(skipped ? { skipped: true } : {}) });
       setPreview(null);
       // The website is in the draft: in the shop's own admin, Studio opens on Make it yours (the steps after the pick,
-      // studio/makeItYours.ts) beside the real preview. Skip keeps the owner on Home.
-      if (typeof window !== "undefined" && !apply && !skipped) window.location.hash = "designer?yours=1";
+      // studio/makeItYours.ts) beside the real preview. Skip or stayHere keeps the owner in place.
+      if (typeof window !== "undefined" && !apply && !skipped && !stayHere) window.location.hash = "designer?yours=1";
     } catch (err) {
       setError(friendlyError(err, `use “${theme.name}”`));
     } finally { setBusy(null); }
