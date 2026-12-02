@@ -679,19 +679,15 @@ ${S} .fm-footer-brand > p:first-of-type span{color:var(--accent-2);font-family:v
 /** Gallery (25 November 2026, round three phase 2): a big-photo shop with few products. Large untinted photos, quiet
  * spaced capitals, prices set small under the title, thin text-link buttons. */
 export const GALLERY_CSS = lookCss({
-  hWeight: "400", hLine: ".95", hSpace: "-.03em", navLine: "transparent",
-  frameW: "1px", frameLine: K("outline", "rgba(var(--border-rgb),.7)"),
-  hoverPhoto: "scale:1.02;", cardHover: "translate:0 -2px;",
-  titleCss: "font-weight:400;font-size:1.5rem;letter-spacing:-.02em;", priceCss: "font-size:.78rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;",
-  btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.16em;font-size:.7rem;font-weight:500;", corner: "0px", footLine: HAIR_U,
+  hWeight: "400", hLine: ".98", hSpace: "-.02em", navLine: K("outline", "rgba(var(--border-rgb),.7)"),
+  hoverPhoto: "scale:1.015;", cardHover: "translate:0 0;",
+  titleCss: "font-weight:400;font-size:1.3rem;letter-spacing:-.01em;", priceCss: "font-size:.8rem;font-variant-numeric:tabular-nums;",
+  btnRadius: "0px", btnCase: "none", btnCss: "letter-spacing:0;font-size:.8rem;font-weight:500;", corner: "0px", footLine: HAIR_U, footRule: "1px",
   extra: `
-${S} header[data-section="navigation"] .fm-logo{letter-spacing:.3em !important;text-transform:uppercase;font-weight:400 !important;}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
-${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important;text-transform:none;font-weight:400 !important;}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;}
-${S} .fm-eyebrow{letter-spacing:.18em;}
-${S} footer a{letter-spacing:.04em;}
+${S} .fm-card-meta{font-size:.75rem;}
+${S} .fm-eyebrow{letter-spacing:.16em;}
 `,
 });
 

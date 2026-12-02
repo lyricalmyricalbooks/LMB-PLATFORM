@@ -137,6 +137,20 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     const nextDay = addDays(today, weekdayOf(today) === 6 ? 2 : 1);
     return { on: true, found: true, day: nextDay, start: new Date(zonedTime(nextDay, TIMES[0], zone)).toISOString() };
   }
+  if (action === "bookingNextAvailableBatch") {
+    const nextDay = addDays(today, weekdayOf(today) === 6 ? 2 : 1);
+    const list = services();
+    const ids = Array.isArray(body.serviceIds) && body.serviceIds.length ? body.serviceIds : list.slice(0, 6).map((s) => s.id);
+    const nextByService: Record<string, { day: string; start: string }> = {};
+    const start = new Date(zonedTime(nextDay, TIMES[0], zone)).toISOString();
+    for (const id of ids) {
+      if (typeof id === "string") nextByService[id] = { day: nextDay, start };
+    }
+    return { on: true, nextByService, openingsToday: 3, weekSlots: list.slice(0, 4).map((s) => ({ day: nextDay, start, serviceName: s.name })) };
+  }
+  if (action === "bookingChannelHit") {
+    return { ok: true };
+  }
   if (action === "bookingTimes") {
     const from = typeof body.from === "string" ? body.from : today;
     const count = Math.min(14, Math.max(1, Number(body.days) || 7));

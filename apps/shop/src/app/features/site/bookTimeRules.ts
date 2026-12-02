@@ -2,7 +2,7 @@
 // time zone), so a shopper abroad sees the times the shop keeps, with the zone named under the picker.
 import { addDays, cleanZone, dayOf, depositOf, joinsVisit, lengthName, MAX_RUN_DAYS, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_VISIT_PARTS, visitService } from "../../../shared/bookingTimes";
 
-import type { BookingQuestion } from "../../../shared/bookingTimes";
+import type { BookingLinksConfig, BookingQuestion } from "../../../shared/bookingTimes";
 export type BookingServiceView = { id: string; name: string; description: string; minutes: number; priceMinor: number; payment: "free" | "full" | "deposit" | "atShop"; /** With payment "deposit": the deposit as an amount, or as a percent of the price. */ depositMinor?: number; depositPercent?: number; location: string; questions?: BookingQuestion[]; /** Above 1: a group class with this many places at each time. */ places?: number; /** Card on file: the customer saves a card, and missing the booking may cost `lateFeeMinor`. */ holdCard?: boolean; lateFeeMinor?: number;
   /** A pack of visits sold with it: `packVisits` visits for `packPriceMinor`, to use within `packDays` (0: no end). */ packVisits?: number; packPriceMinor?: number; packDays?: number;
   /** Sales tax added on top of `priceMinor` when booked (the service charges tax). */ taxMinor?: number;
@@ -65,7 +65,7 @@ export const lengthLabel = lengthName;
 export const pricedPicks = (service: Pick<BookingServiceView, "extras"> | null | undefined, ids: readonly string[]): boolean =>
   (service?.extras || []).some((x) => ids.includes(x.id) && x.priceMinor > 0);
 export type BookingLocationView = { id: string; name: string; address: string; phone?: string };
-export type BookingInfo = { on: boolean; zone?: string; currency?: string; cancelHours?: number; maxDaysAhead?: number; today?: string; services?: BookingServiceView[]; locations?: BookingLocationView[];
+export type BookingInfo = { on: boolean; zone?: string; currency?: string; cancelHours?: number; maxDaysAhead?: number; today?: string; services?: BookingServiceView[]; locations?: BookingLocationView[]; links?: BookingLinksConfig;
   /** The shop's opening hours, Sunday first ("09:00" to "17:00" windows; none = closed). */
   hours?: Array<Array<{ start: string; end: string }>>;
   /** Approved reviews of visits, newest first, for the Client reviews section (empty while the shop doesn't take them). */
