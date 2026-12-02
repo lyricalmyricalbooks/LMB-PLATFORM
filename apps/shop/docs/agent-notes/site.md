@@ -1184,3 +1184,17 @@ On `/book` the cookie notice (`components/CookieConsent.tsx`) is a slim full-wid
 height so it never sits over the last service. Every other page keeps the panel. Bookings › Share lists Instagram's
 three steps (`SOCIAL_PLACES[].steps` in `admin/bookingsView.ts`: copy the link, Edit profile › Links › Add external
 link, a story Link sticker) above its `from=instagram` link.
+
+## Password pages (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+Studio › Pages › a page › **Ask for a password** saves `status: "password"` (never on posts) and needs a password of 4+
+characters. The password never sits on the page: `adminApi.createPage/updatePage` take `password` off and keep it in
+admin-only `pagePasswords/{pageId}` (`keepPagePassword`; any other status deletes it, so a page published later can't
+show it), and list the address in public `settings/website.passwordPages` (page id → slug; `updateSettings` never writes
+it). `getPages` reads the passwords back for Studio. PageView asks the server only for an address on that list
+(`isPasswordPage`), so other missing pages never call it: `passwordPage.tsx` `usePasswordPage` → `validateDiscountCode`
+action `pagePassword` (`functions/pagePasswords.js`). The server answers the title, `wrong`, or the page's words; tries are
+slowed per visitor (12 in 15 minutes) and per page (200 an hour), compared whole in constant time. The right password is
+kept in `sessionStorage` for that tab. The page is noindex. The box (`PasswordPageBox`, region `passwordPageBox`, theme
+tokens only) words are Text & labels › Custom pages & 404 › `passwordPage*`, French twins. Rules emulator checks the
+owner-only password and a second shop. Control room: "Pages behind a password". Studio's preview shows the page itself.

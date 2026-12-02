@@ -210,6 +210,11 @@ service cloud.firestore {
         allow read: if isAdminReader() || resource.data.status == "published";
         allow write: if isAdmin();
       }
+      // A password page's password (Studio › Pages › Ask for a password): the owner's only. The server checks it
+      // (functions/pagePasswords.js); no shopper ever reads it.
+      match /pagePasswords/{pageId} {
+        allow read, write: if isAdmin();
+      }
       // Publisher packing, holds and internal notes never appear in guest tracking.
       // Written only by Cloud Functions (sendEmail); the admin reads it in Notifications.
       // Private email-sending credentials (Gmail app password). Admin-only: unlike settings/*,

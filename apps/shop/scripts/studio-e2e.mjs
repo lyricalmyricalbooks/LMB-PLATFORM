@@ -935,6 +935,19 @@ await check("a form: the Custom order design shows its questions, asks again for
   if (await page.evaluate(() => window.__studioFixture.calls.some(c => /contact/i.test(c.method)))) throw new Error("the preview sent a message");
 });
 
+await check("a password page: Pages › About › Ask for a password needs a password, then saves it with the page", desktop, async page => {
+  await rail(page, "Pages").click();
+  await page.getByRole("button", { name: "Edit About" }).click();
+  await page.locator("[data-page-password] input[type=checkbox]").check();
+  await page.getByRole("button", { name: "Save page" }).click();
+  await expectText(page, "Give the page a password of at least 4 letters or numbers.");
+  await page.locator("[data-page-password] input[type=text]").fill("trade2027");
+  await page.getByRole("button", { name: "Save page" }).click();
+  await expectText(page, "Page saved");
+  const saved = (await calls(page)).filter(c => c.method === "updatePage").pop();
+  if (saved?.args[1]?.status !== "password" || saved.args[1].password !== "trade2027") throw new Error(`saved ${JSON.stringify(saved?.args?.[1])}`);
+});
+
 await check("reusable list: FAQ questions saved as a list show in a second FAQ section, and both save linked", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {

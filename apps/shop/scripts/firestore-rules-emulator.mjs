@@ -36,6 +36,7 @@ await env.withSecurityRulesDisabled(async ctx => {
   const db = folder(ctx.firestore());
   await setDoc(doc(db, "pages/pub"), { status: "published", title: "About" });
   await setDoc(doc(db, "pages/draft"), { status: "draft", title: "Secret" });
+  await setDoc(doc(db, "pages/locked-page"), { status: "password", title: "Trade prices", body: "Secret list" });
   await setDoc(doc(db, "reviews/existing"), { status: "approved", createdAt: "x" });
   // Blog comments: one post open to comments, one closed, one plain page, and one comment already approved.
   await setDoc(doc(db, "pages/post-open"), { status: "published", kind: "post", commentsOn: true, title: "Open" });
@@ -424,6 +425,18 @@ await check("anon can't write the first week", assertFails(setDoc(doc(anon, "fir
   await check("a form name over 80 characters is refused", assertFails(setDoc(doc(anon, "contactMessages/form-long"), { ...message("ada@example.com"), form: "x".repeat(81), answers: [] })));
   await check("answers that aren't a list are refused", assertFails(setDoc(doc(anon, "contactMessages/form-map"), { ...message("ada@example.com"), form: "Workshop", answers: { a: 1 } })));
   await check("this shop's owner can't read another shop's form answers", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "contactMessages/form-ok"))));
+}
+
+// Password pages (plan phase 5): the password sits apart in pagePasswords, the owner's only, in this shop's folder only.
+{
+  const admin = signedIn("admin", { email: "owner@example.com", email_verified: true });
+  await check("the owner keeps a page's password", assertSucceeds(setDoc(doc(admin, "pagePasswords/p1"), { password: "letmein", updatedAt: "2026-12-02" })));
+  await check("the owner reads a page's password", assertSucceeds(getDoc(doc(admin, "pagePasswords/p1"))));
+  await check("a shopper can't read a page's password", assertFails(getDoc(doc(anon, "pagePasswords/p1"))));
+  await check("a shopper can't set a page's password", assertFails(setDoc(doc(anon, "pagePasswords/p1"), { password: "mine" })));
+  await check("a bookkeeper can't read a page's password", assertFails(getDoc(doc(signedIn("b1", { email: "books@press.test", email_verified: true, role: "bookkeeper" }), "pagePasswords/p1"))));
+  await check("another shop's owner can't read this shop's page password", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "pagePasswords/p1"))));
+  await check("a password page itself stays hidden from shoppers", assertFails(getDoc(doc(anon, "pages/locked-page"))));
 }
 
 // clientErrors: written only by the Functions; shoppers can neither add nor read crash reports

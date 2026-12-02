@@ -197,6 +197,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             productFields: productFieldsSummary(fieldDefs, products),
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
+            // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
+            passwordPages: Object.keys(website?.passwordPages ?? {}).length,
           },
         };
       } catch (failure) {

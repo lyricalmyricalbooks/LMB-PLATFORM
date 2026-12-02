@@ -154,8 +154,11 @@ export type Page = {
   title: string;
   slug: string;
   body: string;
-  /** "members": published for signed-in members only (Memberships beta); no rule lets a shopper read it. */
-  status: "published" | "draft" | "members";
+  /** "members": published for signed-in members only (Memberships beta); "password": for people with the page's
+   *  password (plan phase 5). No rule lets a shopper read either. */
+  status: "published" | "draft" | "members" | "password";
+  /** A password page's password, as the admin reads it from admin-only pagePasswords/{id}; never saved on the page. */
+  password?: string;
   showInNav: boolean;
   /** Linked from the footer only (Studio › Pages › Where the link shows › Footer only); ignored when showInNav is on. */
   showInFooter?: boolean;

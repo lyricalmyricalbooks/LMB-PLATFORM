@@ -130,4 +130,5 @@ test("the forms on the live website, their questions, and how many answers each 
   assert.deepEqual(formsSummary(null, []), { forms: [], elsewhere: 0 });
   const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
   assert.deepEqual(features.forms, { forms: [], elsewhere: 0 });
+  assert.equal(features.passwordPages, 0);
 });
