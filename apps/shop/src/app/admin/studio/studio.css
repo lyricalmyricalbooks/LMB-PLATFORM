@@ -967,3 +967,23 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-free-search { display: flex; gap: 8px; align-items: center; }
 .studio-free-search .studio-search { flex: 1 1 auto; margin: 0; }
 .studio-free-grid .studio-media-card:disabled { opacity: .6; cursor: progress; }
+
+/* Photo editor (Studio › Media › a picture › Edit photo, plan phase 6.3). */
+.studio-photo-editor { gap: 14px; }
+.studio-photo-preview { display: grid; place-items: center; min-height: 200px; padding: 12px; border-radius: 12px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
+.studio-photo-preview canvas { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--rp-border); }
+.studio-photo-failed { display: grid; gap: 8px; justify-items: center; text-align: center; font-size: 13px; color: var(--rp-text); }
+.studio-photo-failed p { margin: 0; }
+.studio-photo-group { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.studio-photo-group legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--rp-text-muted); }
+.studio-photo-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.studio-photo-shapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.studio-photo-shapes button { min-height: 32px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.studio-photo-shapes button[aria-checked="true"] { background: var(--rp-text); border-color: var(--rp-text); color: var(--rp-surface); }
+.studio-photo-shapes button:focus-visible, .studio-photo-slider input:focus-visible { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+.studio-photo-ratio label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rp-text); }
+.studio-photo-ratio input { width: 72px; }
+.studio-photo-slider { display: grid; grid-template-columns: 88px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; color: var(--rp-text); }
+.studio-photo-slider input { width: 100%; accent-color: var(--rp-text); }
+.studio-photo-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.studio-photo-group:disabled { opacity: .55; }

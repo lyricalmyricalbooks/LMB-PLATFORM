@@ -46,3 +46,13 @@ export function freePhotoAlt(photo: FreePhoto): string {
   const t = photo.title.trim();
   return t && !/^(img|dsc|photo|image)[\s_-]*\d*$/i.test(t) ? t.slice(0, 120) : "";
 }
+
+/** One of the shop's own library pictures, brought through the shop's server for the photo editor (photoEdit.ts). */
+export async function fetchLibraryPicture(path: string): Promise<File> {
+  const data = await call({ op: "library", path });
+  const bin = atob(String(data?.data || ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (!bytes.length) throw new Error("That picture couldn't be opened. Try again.");
+  return new File([bytes], "picture", { type: String(data.type || "image/webp") });
+}

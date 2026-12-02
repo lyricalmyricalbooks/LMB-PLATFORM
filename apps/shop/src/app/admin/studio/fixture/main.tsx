@@ -168,6 +168,8 @@ setFreePhotoTransport(async body => {
   fixture.calls.push({ method: "photoSearch", args: [body] } as any);
   const own = (fixture as any).freePhotos?.(body);
   if (own) return own;
+  // The photo editor asks for a library picture when the browser won't let it read the stored one directly.
+  if (body.op === "library") return { status: 200, data: { type: "image/png", data: samplePhoto.split(",")[1] } };
   if (body.op === "fetch") return { status: 200, data: { name: "bread-on-a-board.png", type: "image/png", data: samplePhoto.split(",")[1] } };
   const photos = ["Bread on a board", "Coffee and beans", "Linen in the sun"].map((title, i) => ({ id: `0000000${i}-0000-4000-8000-000000000000`, title, thumb: samplePhoto, width: 640, height: 480, creator: "", source: "sample", page: "" }));
   return { status: 200, data: { photos, more: false } };

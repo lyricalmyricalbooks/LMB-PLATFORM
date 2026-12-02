@@ -11,6 +11,8 @@ const FREE = new Set(["cc0", "pdm"]);
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PHOTO_SEARCH_LIMIT = { max: 60, windowMs: 10 * 60 * 1000 };
+/** A picture in the shop's own Media library: `assets/media/<id>/<file>` (mediaUpload.ts), nothing else. */
+const LIBRARY_PATH = /^assets\/media\/[A-Za-z0-9_-]{1,60}\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}$/;
 
 /** The search address: public-domain photographs only, safe search on, one page of results. Pure. */
 function searchUrl(words, page = 1) {
@@ -43,7 +45,7 @@ function cleanResult(r) {
   };
 }
 
-function photoSearchActions({ db, requireAdmin, hitLimit, fetchImpl = (...a) => fetch(...a) }) {
+function photoSearchActions({ db, requireAdmin, hitLimit, bucket = null, fetchImpl = (...a) => fetch(...a) }) {
   const fail = (res, status, error) => res.status(status).json({ error });
 
   async function handle(req, res) {
@@ -53,6 +55,7 @@ function photoSearchActions({ db, requireAdmin, hitLimit, fetchImpl = (...a) => 
       if (!(await hitLimit(db, "photo-search", req, PHOTO_SEARCH_LIMIT))) return fail(res, 429, "That's a lot of searches in a short time. Wait a few minutes and try again.");
       const body = req.body || {};
       if (body.op === "fetch") return await fetchPhoto(String(body.id || ""), res);
+      if (body.op === "library") return await libraryPhoto(String(body.path || ""), res);
       const words = String(body.q || "").trim();
       if (!words) return fail(res, 400, "Type what the photo should show.");
       const answer = await fetchImpl(searchUrl(words, body.page), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
@@ -84,7 +87,22 @@ function photoSearchActions({ db, requireAdmin, hitLimit, fetchImpl = (...a) => 
     return res.status(200).json({ name, type, data: bytes.toString("base64"), title: r.title, creator: r.creator, page: r.page });
   }
 
+  /**
+   * One of the shop's own library pictures, for the photo editor (phase 6.3): the browser may not be allowed to read a
+   * stored picture's pixels directly, so the editor asks for it here. Only `assets/media/…` image files, size-capped.
+   */
+  async function libraryPhoto(path, res) {
+    if (!bucket || !LIBRARY_PATH.test(path) || path.includes("..")) return fail(res, 404, "That picture can't be found.");
+    const file = bucket().file(path);
+    const [meta] = await file.getMetadata().catch(() => [null]);
+    const type = String(meta?.contentType || "").toLowerCase();
+    if (!meta || !TYPES.has(type)) return fail(res, 404, "That picture can't be found.");
+    if (Number(meta.size) > MAX_BYTES) return fail(res, 413, "That picture is too big to edit here.");
+    const [bytes] = await file.download();
+    return res.status(200).json({ type, data: Buffer.from(bytes).toString("base64") });
+  }
+
   return { photoSearch: handle };
 }
 
-module.exports = { photoSearchActions, searchUrl, cleanResult, PHOTO_SEARCH_LIMIT, MAX_BYTES };
+module.exports = { photoSearchActions, searchUrl, cleanResult, PHOTO_SEARCH_LIMIT, MAX_BYTES, LIBRARY_PATH };

@@ -60,4 +60,23 @@ describe("free photo search", () => {
     await desk(vi.fn())({ body: { op: "fetch", id: "nope" } }, res);
     expect(res.code).toBe(400);
   });
+  it("hands the photo editor the shop's own library pictures, and nothing outside the library", async () => {
+    const asked = [];
+    const files = { "assets/media/m1abc/1700-1600w.webp": { meta: { contentType: "image/webp", size: 4 }, bytes: Buffer.from([1, 2, 3, 4]) } };
+    const bucket = () => ({ file: (p) => { asked.push(p); const f = files[p]; return { getMetadata: async () => { if (!f) throw new Error("missing"); return [f.meta]; }, download: async () => [f.bytes] }; } });
+    const lib = photoSearchActions({ db: {}, requireAdmin: async () => ({ email: "owner@example.com" }), hitLimit: async () => true, bucket, fetchImpl: vi.fn() }).photoSearch;
+    let res = reply();
+    await lib({ body: { op: "library", path: "assets/media/m1abc/1700-1600w.webp" } }, res);
+    expect(res.code).toBe(200);
+    expect(res.body).toEqual({ type: "image/webp", data: Buffer.from([1, 2, 3, 4]).toString("base64") });
+    for (const path of ["orders/x", "assets/media/../orders/x", "assets/studio/2026/a.webp", "assets/media/m1/../../x", ""]) {
+      res = reply();
+      await lib({ body: { op: "library", path } }, res);
+      expect(res.code).toBe(404);
+    }
+    expect(asked).toEqual(["assets/media/m1abc/1700-1600w.webp"]);
+    res = reply();
+    await lib({ body: { op: "library", path: "assets/media/m1abc/gone.webp" } }, res);
+    expect(res.code).toBe(404);
+  });
 });

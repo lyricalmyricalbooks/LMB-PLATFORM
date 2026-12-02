@@ -608,6 +608,33 @@ await check("Media › Free photos: search public-domain photos, add one, and it
   if (asked[0]?.q !== "bread" || asked[1]?.op !== "fetch") throw new Error(`asked ${JSON.stringify(asked)}`);
 });
 
+await check("Media › Edit photo: turn, crop square and brighten a picture, then save it as a copy and over the original", desktop, async page => {
+  await rail(page, "Media").click();
+  await page.locator("[data-media-id='m-riso-print']").first().click();
+  await page.locator("[data-photo-edit]").click();
+  const preview = page.locator("[data-photo-preview] canvas");
+  await preview.waitFor({ timeout: 10000 });
+  const save = page.locator("[data-photo-save]");
+  if (!(await save.isDisabled())) throw new Error("Save changes should wait for a change");
+  await page.getByRole("button", { name: "Right" }).click();
+  await page.locator("[data-crop-shape='square']").click();
+  await page.locator("[data-photo-slider='brightness']").fill("20");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-photo-preview] canvas"); return c && c.width === c.height; });
+  await page.locator("[data-photo-copy]").click();
+  await expectText(page, "Edited copy added to your library.");
+  await expectText(page, "Where it's used");
+  await page.locator("[data-photo-edit]").click();
+  await preview.waitFor({ timeout: 10000 });
+  await page.locator("[data-crop-shape='other']").click();
+  const ratio = page.locator(".studio-photo-ratio");
+  await ratio.getByLabel("Width").fill("5");
+  await ratio.getByLabel("Height").fill("2");
+  await page.locator("[data-photo-save]").click();
+  await page.locator("[data-photo-edit]").waitFor({ timeout: 10000 });
+  const saves = (await calls(page)).filter(c => c.method === "saveMedia").map(c => c.args[0]);
+  if (saves.length < 2) throw new Error(`expected two saved pictures, got ${saves.length}`);
+});
+
 await check("an image field picks from the library; the preview gets srcset", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();

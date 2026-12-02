@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Copy, ImageUp, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, ImageUp, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { isMediaDenied, mediaApi } from "../mediaApi";
 import { uploadErrorMessage, uploadMediaImage } from "./mediaUpload";
 import { fetchFreePhoto, freePhotoAlt, searchFreePhotos, type FreePhoto } from "./freePhotos";
+import { StudioPhotoEditor } from "./StudioPhotoEditor";
 import {
   allPaths, applyMediaChange, budgetFor, collectStrings, filterMedia, formatBytes, isOverBudget, mainUrl, missingAlt,
   snapshotUses, sortMedia, storedDesignUses, thumbUrl, usagePaths, usagePlaces, type MediaFilter, type MediaItem, type UsagePlace,
@@ -168,7 +169,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
 
   if (lib.status !== "ready") return <div className="studio-media"><StatusNote status={lib.status} onRetry={lib.load} /></div>;
   if (freeOpen) return <FreePhotos lib={lib} onBack={() => setFreeOpen(false)} onAdded={item => { setFreeOpen(false); setOpenId(item.id); }} say={say} />;
-  if (open) return <MediaDetails key={open.id} item={open} usage={usageById.get(open.id) || usageOf(open)} lib={lib} onBack={() => setOpenId(null)}
+  if (open) return <MediaDetails key={open.id} item={open} usage={usageById.get(open.id) || usageOf(open)} lib={lib} onBack={() => setOpenId(null)} onOpenItem={setOpenId}
     savedThemes={savedThemes} getVersions={getVersions} getStoredDesigns={getStoredDesigns} onDesignChange={onDesignChange} onOpenPlace={onOpenPlace} onOpenPage={onOpenPage} say={say} askConfirm={askConfirm} />;
 
   return (
@@ -263,8 +264,8 @@ function FreePhotos({ lib, onBack, onAdded, say }: { lib: MediaLibrary; onBack: 
   );
 }
 
-function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getStoredDesigns, onDesignChange, onOpenPlace, onOpenPage, say, askConfirm }: Snapshots & {
-  item: MediaItem; usage: Usage; lib: MediaLibrary; onBack: () => void;
+function MediaDetails({ item, usage, lib, onBack, onOpenItem, savedThemes, getVersions, getStoredDesigns, onDesignChange, onOpenPlace, onOpenPage, say, askConfirm }: Snapshots & {
+  item: MediaItem; usage: Usage; lib: MediaLibrary; onBack: () => void; onOpenItem: (id: string) => void;
   onDesignChange: (fn: (d: any) => any, label: string) => void;
   onOpenPlace: (place: UsagePlace) => void; onOpenPage: (slug: string) => void;
   say: (kind: "ok" | "err", text: string) => void;
@@ -274,6 +275,7 @@ function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getS
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const replaceInput = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState(false);
   const used = usageCount(usage);
 
   const act = async (label: string, run: () => Promise<void>) => {
@@ -314,6 +316,9 @@ function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getS
       onBack();
     });
   };
+
+  if (editing) return <StudioPhotoEditor item={item} lib={lib} usedInDraft={usage.draft.length > 0} onBack={() => setEditing(false)}
+    onSaved={next => { setEditing(false); if (next.id !== item.id) onOpenItem(next.id); }} onDesignChange={onDesignChange} say={say} />;
 
   const sized = [...item.variants].sort((a, b) => a.w - b.w);
   const place = (p: UsagePlace, live: boolean): ReactNode => (
@@ -374,6 +379,7 @@ function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getS
               say("ok", usage.draft.length ? "Image replaced everywhere in your draft. Publish to show shoppers." : "Image replaced.");
             });
           }} />
+        <SecondaryButton disabled={!!busy} data-photo-edit onClick={() => setEditing(true)}><SlidersHorizontal size={14} aria-hidden /> Edit photo</SecondaryButton>
         <SecondaryButton disabled={!!busy} onClick={() => replaceInput.current?.click()}><RefreshCw size={14} aria-hidden /> Replace image…</SecondaryButton>
         <SecondaryButton disabled={!!busy} onClick={() => {
           if (!navigator.clipboard?.writeText) { say("err", `Couldn't copy the link here. Copy it by hand: ${mainUrl(item)}`); return; }
