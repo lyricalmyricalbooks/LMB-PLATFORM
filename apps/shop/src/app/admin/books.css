@@ -314,3 +314,8 @@
 .book-editor-riso .be-vg-off { color: var(--rp-text-muted); }
 .book-editor-riso .be-vg-num:disabled { opacity: .45; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .book-editor-riso .be-vg-made-track, .book-editor-riso .be-vg-made-track::after { transition: none; } }
+
+/* Photos per colour (sizes and colours plan step 3): which colour a photo shows. */
+.book-editor-riso .be-photo-choice { display: flex; flex-direction: column; gap: 4px; font: 600 var(--rp-text-sm) var(--rp-font-body); color: var(--rp-text-muted); }
+.book-editor-riso .be-photo-choice select { width: 100%; min-width: 0; min-height: 40px; }
+.book-editor-riso .be-photo-choice-hint { margin: 0 0 12px; }

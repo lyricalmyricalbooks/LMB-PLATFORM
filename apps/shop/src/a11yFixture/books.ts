@@ -11,9 +11,11 @@ export const A11Y_BOOKS: any[] = [
 ];
 
 // `?books=goods`: a general shop's products with sizes, colours and scents, to see the shop's option filters.
+// Photos per colour (sizes and colours plan step 3): each tee has one photo tied to each of its colours.
+const SWATCH: Record<string, string> = { Black: "#22201d", Bone: "#e6dccb" };
 const tee = (n: number, title: string, fill: string, sizes: string[], colours: string[]) => ({
   id: `g${n}`, slug: title.toLowerCase().replace(/ /g, "-"), title, retailPrice: 30 + n, stockLevel: 6, status: "published", kind: "clothing", typeId: "tops",
-  categories: ["Clothing"], photos: photo(10 + n, fill), description: "<p>Printed in the studio.</p>",
+  categories: ["Clothing"], photos: [...photo(10 + n, fill), ...colours.map((c, i) => ({ id: `p${10 + n}-${i}`, url: cover(SWATCH[c] || fill), alt: `${title} in ${c}`, choice: c }))], description: "<p>Printed in the studio.</p>",
   options: [{ name: "Size", values: sizes }, { name: "Colour", values: colours }],
   variants: sizes.flatMap((s) => colours.map((c) => ({ id: `${n}-${s}-${c}`, name: `${s} / ${c}`, options: { Size: s, Colour: c }, price: 30 + n, stockLevel: 2 }))),
 });

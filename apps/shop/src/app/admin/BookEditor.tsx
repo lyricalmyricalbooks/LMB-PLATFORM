@@ -97,7 +97,7 @@ import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
-import { adoptEditions, carryRenamedPicks, isBookKind, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
+import { adoptEditions, carryRenamedPicks, isBookKind, photoChoice, photoOption, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
 import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
 import { applyFormat, linkMarkup, type FormatAction } from "../features/site/descriptionLinks";
@@ -117,9 +117,11 @@ const MAX_BOOK_PHOTOS = 50;
 
 type BookTab = "details" | "media" | "pricing" | "inventory" | "stock" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
 
-function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked }: {
+function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked, choiceOption, onChoice }: {
   photo: any; index: number; onRemove: (id: string) => void; onAlt: (id: string, alt: string) => void; onMakeCover: (id: string) => void;
   onCrop: (id: string) => void; onDescribe: (id: string) => void; describing: boolean; aiLocked: boolean;
+  /** Photos per colour (sizes and colours plan step 3): the option photos follow, when the product has one. */
+  choiceOption?: { name: string; values: string[] } | null; onChoice?: (id: string, value: string) => void;
 }) {
   const fileNameAlt = !isVideoItem(photo) && !!String(photo.altText || "").trim() && !describedAlt(photo.altText);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
@@ -142,6 +144,20 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
       <input className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
         aria-describedby={fileNameAlt ? `be-alt-hint-${photo.id}` : undefined} />
       {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo, or use Describe with AI.</p>}
+      {choiceOption && onChoice && (() => {
+        const tied = photoChoice(photo);
+        const values = tied && !choiceOption.values.includes(tied) ? [...choiceOption.values, tied] : choiceOption.values;
+        return (
+          <label className="be-photo-choice">
+            <span>Shows which {choiceOption.name.toLowerCase()}</span>
+            <select className="rp-input" value={tied} onChange={(e) => onChoice(photo.id, e.target.value)}
+              aria-label={`${choiceOption.name} shown in ${index === 0 ? "the cover" : `image ${index + 1}`}`}>
+              <option value="">Every {choiceOption.name.toLowerCase()}</option>
+              {values.map((v) => <option key={v} value={v}>{v}{choiceOption.values.includes(v) ? "" : " (no longer a choice)"}</option>)}
+            </select>
+          </label>
+        );
+      })()}
       <div className="be-photo-actions">
         {!isVideoItem(photo) && aiWriterAvailable() && (
           <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onDescribe(photo.id)} disabled={aiLocked}
@@ -1101,6 +1117,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       markDescribing(id, false);
     }
   };
+  // Photos per colour (sizes and colours plan step 3): each photo can be tied to one colour once there are two or more.
+  const choiceOption = (() => { const o = usesOptionPicker(formData) ? photoOption(formData) : null; return o && o.values.length > 1 ? o : null; })();
   const photosToDescribe = (formData.photos || []).filter((p: any) => !isVideoItem(p) && !describedAlt(p.altText));
   const describeAllPhotos = async () => {
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
@@ -1477,6 +1495,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragOver(true); } }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={(e) => { e.preventDefault(); setDragOver(false); uploadFiles(e.dataTransfer.files); }}>
+                {choiceOption && formData.photos.length > 0 && (
+                  <p className="rp-hint be-photo-choice-hint">Set what each photo shows. A shopper who picks {choiceOption.values[0]} sees its photos first; photos set to every {choiceOption.name.toLowerCase()} show for all.</p>
+                )}
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <div className="be-photos">
                     <SortableContext items={formData.photos.map((p: any) => p.id)} strategy={rectSortingStrategy}>
@@ -1485,7 +1506,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                           onAlt={(id, alt) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === id ? { ...p, altText: alt } : p)) }))}
                           onCrop={setCropId}
                           onDescribe={describeOne} describing={describingIds.has(photo.id)} aiLocked={describingIds.size > 0}
-                          onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [p, ...prev.photos.filter((x: any) => x.id !== id)] }; })} />
+                          onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [p, ...prev.photos.filter((x: any) => x.id !== id)] }; })}
+                          choiceOption={choiceOption}
+                          onChoice={(id, value) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => { if (p.id !== id) return p; const { choice: _old, ...rest } = p; return value ? { ...rest, choice: value } : rest; }) }))} />
                       ))}
                     </SortableContext>
                     {formData.photos.length < MAX_BOOK_PHOTOS && (

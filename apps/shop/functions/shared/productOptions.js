@@ -28,6 +28,10 @@ exports.findVariant = findVariant;
 exports.picksPossible = picksPossible;
 exports.valueAvailable = valueAvailable;
 exports.valueMade = valueMade;
+exports.photoOption = photoOption;
+exports.photoChoice = photoChoice;
+exports.photosForPicks = photosForPicks;
+exports.choicePhoto = choicePhoto;
 /** What a product is. A product saved before kinds existed is a printed book. */
 exports.PRODUCT_KINDS = ["book", "ebook", "clothing", "shoes", "jewelry", "art", "music", "other"];
 /** At most three options per product (size, colour, material), as most shop systems allow. */
@@ -235,4 +239,44 @@ function valueAvailable(product, picks, optionName, value, canBuy) {
 function valueMade(product, optionName, value) {
     const options = productOptions(product);
     return (product.variants || []).some((v) => isMade(v) && variantPicks(v, options)?.[optionName] === value);
+}
+/** Option names that photos follow before any other (sizes and colours plan step 3): a red shirt looks different. */
+const PHOTO_OPTION = /colou?r|pattern|print|finish|style|material|fabric|design|scent|flavou?r/i;
+const SIZE_OPTION = /size|fit|length|width/i;
+/**
+ * The option whose values photos can be tied to (sizes and colours plan step 3): Colour or a look-changing option,
+ * else the first option that isn't a size. A product with only sizes has none, so its photos stay one gallery.
+ */
+function photoOption(product) {
+    const options = productOptions(product);
+    return options.find((o) => PHOTO_OPTION.test(o.name)) || options.find((o) => !SIZE_OPTION.test(o.name)) || null;
+}
+/** The value a photo is tied to ("Red"), or "" when it shows every colour. */
+function photoChoice(photo) {
+    const v = photo?.choice;
+    return typeof v === "string" ? v.trim() : "";
+}
+/**
+ * The gallery for the shopper's picks so far (sizes and colours plan step 3). Once the photo option is picked and
+ * some photos are tied to that value, the gallery is those photos then the ones tied to nothing; photos of other
+ * colours drop out. Before a pick, or for a value with no photos of its own, every photo shows as saved.
+ */
+function photosForPicks(product, photos, picks) {
+    const option = photoOption(product);
+    const value = option ? picks?.[option.name] : "";
+    if (!option || !value || !Array.isArray(photos))
+        return photos;
+    const own = photos.filter((p) => photoChoice(p) === value);
+    if (!own.length)
+        return photos;
+    return [...own, ...photos.filter((p) => !photoChoice(p))];
+}
+/**
+ * The photo that stands for one combination in the bag, the order and emails when it has no photo of its own
+ * (`photoUrl` still comes first): the first photo of its colour, else the product's first photo.
+ */
+function choicePhoto(product, variant) {
+    const list = Array.isArray(product?.photos) ? product.photos : [];
+    const picks = variant ? variantPicks(variant, productOptions(product)) : null;
+    return photosForPicks(product, list, picks)[0];
 }

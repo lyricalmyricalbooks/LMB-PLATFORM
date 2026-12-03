@@ -3,7 +3,11 @@ import {
   MAX_VARIANTS,
   carryRenamedPicks,
   adoptEditions,
+  choicePhoto,
   findVariant,
+  photoChoice,
+  photoOption,
+  photosForPicks,
   isMade,
   valueMade,
   withoutNotMade,
@@ -207,5 +211,36 @@ describe("combinations the shop doesn't make (sizes and colours plan step 2)", (
     expect(withoutNotMade(tee).variants?.map((v: { id: string }) => v.id)).toEqual(["s-r", "s-b", "xl-r"]);
     const plain = { variants: [{ id: "a" }] };
     expect(withoutNotMade(plain)).toBe(plain);
+  });
+});
+
+describe("photos per colour (sizes and colours plan step 3)", () => {
+  const tee = {
+    options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Red", "Blue"] }],
+    variants: [
+      { id: "s-r", options: { Size: "S", Colour: "Red" } },
+      { id: "s-b", options: { Size: "S", Colour: "Blue" } },
+      { id: "m-b", options: { Size: "M", Colour: "Blue" }, photoUrl: "https://x.example/own.jpg" },
+    ],
+    photos: [{ url: "all-1" }, { url: "red-1", choice: "Red" }, { url: "blue-1", choice: "Blue" }, { url: "red-2", choice: "Red" }, { url: "all-2" }],
+  };
+  const urls = (list: { url: string }[]) => list.map((p) => p.url);
+  it("ties photos to the colour, not the size, and to nothing for a sizes-only product", () => {
+    expect(photoOption(tee)?.name).toBe("Colour");
+    expect(photoOption({ options: [{ name: "Size", values: ["S"] }], variants: [] })).toBeNull();
+    expect(photoOption({ options: [{ name: "Size", values: ["S"] }, { name: "Edge", values: ["Gilt"] }], variants: [] })?.name).toBe("Edge");
+    expect(photoChoice({ choice: " Red " })).toBe("Red");
+    expect(photoChoice({})).toBe("");
+  });
+  it("shows the picked colour's photos first, then the shared ones, and drops other colours", () => {
+    expect(urls(photosForPicks(tee, tee.photos, {}))).toEqual(urls(tee.photos));
+    expect(urls(photosForPicks(tee, tee.photos, { Size: "S" }))).toEqual(urls(tee.photos));
+    expect(urls(photosForPicks(tee, tee.photos, { Colour: "Red" }))).toEqual(["red-1", "red-2", "all-1", "all-2"]);
+    // A colour with no photos of its own keeps the whole gallery.
+    expect(urls(photosForPicks(tee, [{ url: "all-1" }, { url: "red-1", choice: "Red" }], { Colour: "Blue" }))).toEqual(["all-1", "red-1"]);
+  });
+  it("gives each combination in the bag its colour's first photo", () => {
+    expect((choicePhoto(tee, tee.variants[1]) as { url: string }).url).toBe("blue-1");
+    expect((choicePhoto(tee, null) as { url: string }).url).toBe("all-1");
   });
 });

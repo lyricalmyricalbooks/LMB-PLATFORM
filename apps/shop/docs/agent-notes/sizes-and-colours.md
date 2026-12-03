@@ -27,3 +27,15 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
 - Admin: the grid's "Sold" switch (`VariantGrid.tsx`, `setMade` in variantGridRules.ts) sets stock to 0 when turned off,
   refuses while the stockroom holds stock for it, and asks first when it has stock. `gridSummary` counts them apart
   (`notMade`), and `fillEvery` skips them.
+
+## Step 3: photos per colour
+- A photo may carry `choice: "<value>"` (photos[i].choice) for the product's `photoOption` (shared/productOptions.ts:
+  Colour or another look-changing option by name, else the first non-size option; a sizes-only product has none).
+- `photosForPicks(product, photos, picks)`: once that option is picked and some photos carry the value, the gallery is
+  those photos then the untied ones; other colours drop out. No pick, or a value with no photos, keeps every photo.
+  `BookDetail` runs it before `galleryPhotos` and goes back to the first photo when the set changes.
+- `choicePhoto(product, variant)`: the bag (CartContext) and the gift line (Checkout) use it after `variant.photoUrl`,
+  which stays the per-combination override.
+- Admin: each photo card shows "Shows which colour" (`SortablePhoto` `choiceOption`/`onChoice`) when the product has a
+  photo option with two or more values; a value no longer offered stays listed as "(no longer a choice)".
+- The admin fixture's tees (`a11yFixture/books.ts`) have one photo per colour.
