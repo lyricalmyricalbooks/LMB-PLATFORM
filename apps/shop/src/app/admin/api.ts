@@ -2035,6 +2035,7 @@ export const adminApi = {
       appliesTo: discount.appliesTo || "all",
       selectedCategories: discount.selectedCategories ?? [],
       selectedProducts: discount.selectedProducts ?? [],
+      selectedTags: discount.selectedTags ?? [],
       allowedEmailDomains: discount.allowedEmailDomains ?? "",
       allowedCustomerEmails: discount.allowedCustomerEmails ?? "",
       description: discount.description || "",

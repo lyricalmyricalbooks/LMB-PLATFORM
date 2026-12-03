@@ -1212,7 +1212,7 @@ function authoritativeTax(items, discountAmount, discount, booksById, settings, 
   const address = order.customer?.address || {};
   const charged = parts => ({ tax: parts.reduce((sum, part) => sum + part.amount, 0), taxLines: taxLinesFor(parts) });
   // Each line's share after the discount comes off the lines it covers (a books-only code lowers only the books' tax).
-  const afterDiscount = discountedLineValues(items, discountAmount, discount, id => booksById[id]?.categories || []);
+  const afterDiscount = discountedLineValues(items, discountAmount, discount, id => booksById[id]);
   // Books › edit › Charge sales tax off: that product's share (after the discount) is taken out of the taxed amount.
   const taxed = item => chargesTax(booksById[item.id]);
   const lineKinds = lines => lines.map(item => ({ kind: productKind(booksById[item.id]), group: productTaxGroup(booksById[item.id]), value: taxed(item) ? afterDiscount[items.indexOf(item)] : 0 }));
@@ -4754,7 +4754,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
       res.status(200).json({ discounts: offers.map(d => ({
         id: d.id, title: String(d.title || ""), type: d.type, value: d.value ?? null,
         minOrderAmount: d.minOrderAmount ?? null, minQuantity: d.minQuantity ?? null, maxDiscountAmount: d.maxDiscountAmount ?? null,
-        appliesTo: d.appliesTo ?? "all", selectedCategories: d.selectedCategories ?? [], selectedProducts: d.selectedProducts ?? [],
+        appliesTo: d.appliesTo ?? "all", selectedCategories: d.selectedCategories ?? [], selectedProducts: d.selectedProducts ?? [], selectedTags: d.selectedTags ?? [],
         buyQuantity: d.buyQuantity ?? null, getQuantity: d.getQuantity ?? null, getDiscountValue: d.getDiscountValue ?? null, tiers: d.tiers ?? null,
         giftBookId: d.giftBookId ?? null, giftVariantId: d.giftVariantId ?? null,
         // Offers limited to some customers may not apply to this shopper: checkout re-prices on the server.
@@ -4808,6 +4808,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
         appliesTo: d.appliesTo ?? "all",
         selectedCategories: d.selectedCategories ?? [],
         selectedProducts: d.selectedProducts ?? [],
+        selectedTags: d.selectedTags ?? [],
         allowedEmailDomains: d.allowedEmailDomains ?? "",
         // The list itself stays private: checkout re-checks the shopper's email on the server.
         restrictedToCustomers: !!String(d.allowedCustomerEmails || "").trim(),

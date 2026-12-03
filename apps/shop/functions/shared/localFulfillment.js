@@ -15,6 +15,7 @@ exports.resolveLocalSelection = resolveLocalSelection;
 // destination in its own country, and letters never collide with digits, so no caller says which country the shop is in.
 const discountMath_1 = require("./discountMath");
 Object.defineProperty(exports, "bogoPercent", { enumerable: true, get: function () { return discountMath_1.bogoPercent; } });
+const discountCovers_1 = require("./discountCovers");
 const normalizePostalCode = (value) => typeof value === 'string' ? value.toUpperCase().replace(/\s/g, '').replace(/^(\d{5})-?\d{4}$/, '$1') : '';
 exports.normalizePostalCode = normalizePostalCode;
 const caPostal = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]\d[ABCEGHJ-NPRSTV-Z]\d$/;
@@ -113,11 +114,7 @@ function discountedPhysicalSubtotal(items, discountAmount, discount, booksById =
     const discountCents = Math.max(0, Math.min(cents(discountAmount), allCents));
     if (!discountCents)
         return physicalCents / 100;
-    const selected = (item) => discount?.appliesTo === 'products'
-        ? (discount.selectedProducts || []).includes(item.id)
-        : discount?.appliesTo === 'categories'
-            ? (booksById[item.id]?.categories || []).some((category) => (discount.selectedCategories || []).includes(category))
-            : true;
+    const selected = (item) => (0, discountCovers_1.discountCovers)(discount, item.id, booksById[item.id]);
     // A free gift's discount pays for the gift line itself.
     if (discount?.type === 'gift') {
         const gift = items.find(item => item.promoGift === true);

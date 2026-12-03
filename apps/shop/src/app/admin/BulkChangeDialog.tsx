@@ -1,13 +1,14 @@
 // More bulk actions (products round two, step 7): one preview dialog for the bulk bar's Publish, Set as draft,
-// Archive, Change price and Shipping rate. It shows "N products will change" with each before → after, and what is
+// Archive, Change price, Shipping rate and (step 11) Add tag / Remove tag. It shows "N products will change" with each before → after, and what is
 // left out and why, before anything is saved. Rules in bulkChanges.ts.
 import { useEffect, useMemo, useState } from "react";
 import { Checkbox, Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
 import { adminApi } from "./api";
 import { MONEY_SIGN } from "./moneySign";
-import { planPrices, planShipping, planStatus, willChange, type BulkChange, type BulkPlan } from "./bulkChanges";
+import { shopTags } from "./productTags";
+import { planPrices, planShipping, planStatus, planTag, willChange, type BulkChange, type BulkPlan } from "./bulkChanges";
 
-export type BulkKind = "publish" | "draft" | "archive" | "price" | "shipping";
+export type BulkKind = "publish" | "draft" | "archive" | "price" | "shipping" | "tagAdd" | "tagRemove";
 
 const TITLES: Record<BulkKind, { title: string; description: string; button: string }> = {
   publish: { title: "Publish", description: "Shoppers can see and buy these as soon as you confirm.", button: "Publish" },
@@ -15,12 +16,16 @@ const TITLES: Record<BulkKind, { title: string; description: string; button: str
   archive: { title: "Archive", description: "Archived products leave your website and the main list, and keep their sales history.", button: "Archive" },
   price: { title: "Change price", description: "Raise or lower prices together. Sale prices always stay below the new price.", button: "Change prices" },
   shipping: { title: "Shipping rate", description: "Choose which shipping rate these products use at checkout.", button: "Change shipping" },
+  tagAdd: { title: "Add a tag", description: "Tags are private words for you. Shoppers never see them.", button: "Add tag" },
+  tagRemove: { title: "Remove a tag", description: "The tag comes off these products. Collections and discounts using it follow.", button: "Remove tag" },
 };
 
 type PriceWay = "up%" | "down%" | "up$" | "down$" | "set";
 
-export function BulkChangeDialog({ kind, books, onClose, onSave }: {
+export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSave }: {
   kind: BulkKind; books: any[]; onClose: () => void;
+  /** Every product, for the tags already in use (Add a tag suggests them). */
+  allBooks?: any[];
   onSave: (plan: BulkPlan) => Promise<void>;
 }) {
   const [way, setWay] = useState<PriceWay>("up%");
@@ -29,6 +34,10 @@ export function BulkChangeDialog({ kind, books, onClose, onSave }: {
   const [profiles, setProfiles] = useState<{ id: string; name?: string }[] | null>(kind === "shipping" ? null : []);
   const [profileId, setProfileId] = useState("");
   const [saving, setSaving] = useState(false);
+  const tagging = kind === "tagAdd" || kind === "tagRemove";
+  // Remove a tag starts on the ticked products' most common tag; Add a tag suggests every tag the shop uses.
+  const suggestions = useMemo(() => (tagging ? shopTags(kind === "tagRemove" ? books : allBooks).map((t) => t.tag) : []), [tagging, kind, books, allBooks]);
+  const [tag, setTag] = useState(() => (kind === "tagRemove" ? [...shopTags(books)].sort((a, b) => b.count - a.count)[0]?.tag || "" : ""));
   useEffect(() => {
     if (kind !== "shipping") return;
     adminApi.getShippingProfiles().then((list: any[]) => { setProfiles(list); setProfileId(list[0]?.id || ""); }).catch(() => setProfiles([]));
@@ -42,11 +51,12 @@ export function BulkChangeDialog({ kind, books, onClose, onSave }: {
     if (kind === "draft") return planStatus(books, "draft");
     if (kind === "archive") return planStatus(books, "archived");
     if (kind === "shipping") return planShipping(books, profiles || [], profileId);
+    if (kind === "tagAdd" || kind === "tagRemove") return planTag(books, tag, kind === "tagAdd");
     if (priceProblem) return { changes: [], skipped: [] };
     const mode = way === "set" ? "set" : way.endsWith("%") ? "percent" : "amount";
     const value = way.startsWith("down") ? -n : n;
     return planPrices(books, mode, value, sizes);
-  }, [kind, books, profiles, profileId, way, n, sizes, priceProblem]);
+  }, [kind, books, profiles, profileId, way, n, sizes, priceProblem, tag]);
 
   const save = async () => { setSaving(true); try { await onSave(plan); } finally { setSaving(false); } };
   const t = TITLES[kind];
@@ -86,6 +96,14 @@ export function BulkChangeDialog({ kind, books, onClose, onSave }: {
                 {profiles.map((p) => <option key={p.id} value={p.id}>{p.name || "Shipping rate"}</option>)}
               </SelectField>
             </div>
+      )}
+      {tagging && (
+        <div className="bc-controls">
+          <TextField label="Tag" value={tag} list="bc-tags" maxLength={40} autoFocus placeholder={kind === "tagAdd" ? "summer" : ""}
+            hint={kind === "tagAdd" ? "Pick one you use, or type a new one." : suggestions.length ? undefined : "None of these products has a tag."}
+            onChange={(e) => setTag(e.target.value)} />
+          <datalist id="bc-tags">{suggestions.map((t) => <option key={t} value={t} />)}</datalist>
+        </div>
       )}
       <p className="bc-count" role="status" aria-live="polite">{count ? willChange(count) : "Nothing to change"}</p>
       {count > 0 && <ul className="bc-list" aria-label="What will change">{shown.map(row)}</ul>}

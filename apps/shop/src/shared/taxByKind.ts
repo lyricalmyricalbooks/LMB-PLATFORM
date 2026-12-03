@@ -12,6 +12,7 @@
 
 import { bogoPercent } from "./discountMath";
 import { typeOfProduct, type TaxGroup } from "./productTypes";
+import { discountCovers } from "./discountCovers";
 
 export type KindRate = { country?: string; region?: string; rate?: string | number; kinds?: string[] };
 /** One order line for tax: its product's kind, its tax group key (`group:<id>`, or none) and its value (any unit, only the shares matter). */
@@ -143,10 +144,10 @@ const centsOf = (value: unknown) => Math.round(Number(value || 0) * 100);
  * Each line's value after the order's discount, used as `taxPartsByKind`'s shares so each kind is taxed on what it
  * really costs. The discount comes off the lines it covers, by the rules `discountedPhysicalSubtotal`
  * (localFulfillment.ts) uses: a product or category discount only its products' lines (by value), buy-X-get-Y the
- * cheapest covered units, a free gift the gift line, any other discount every line by value. `categoriesOf` gives a
- * product's categories.
+ * cheapest covered units, a free gift the gift line, any other discount every line by value. `bookOf` gives a
+ * product's catalog record (its categories and tags; shared/discountCovers.ts).
  */
-export function discountedLineValues(lines: DiscountedLine[], discountAmount: number, discount: any, categoriesOf: (id: string) => string[]): number[] {
+export function discountedLineValues(lines: DiscountedLine[], discountAmount: number, discount: any, bookOf: (id: string) => any): number[] {
   const values = lines.map((line) => Math.max(0, centsOf(line.price) * (Number(line.quantity) || 0)));
   const allCents = values.reduce((sum, value) => sum + value, 0);
   const discountCents = Math.max(0, Math.min(centsOf(discountAmount), allCents));
@@ -155,11 +156,7 @@ export function discountedLineValues(lines: DiscountedLine[], discountAmount: nu
     const gift = lines.findIndex((line) => line.promoGift === true);
     if (gift >= 0) off[gift] = Math.min(values[gift], discountCents);
   } else if (discountCents) {
-    const covers = (line: DiscountedLine) => discount?.appliesTo === "products"
-      ? (discount.selectedProducts || []).includes(line.id)
-      : discount?.appliesTo === "categories"
-        ? (categoriesOf(line.id) || []).some((category) => (discount.selectedCategories || []).includes(category))
-        : true;
+    const covers = (line: DiscountedLine) => discountCovers(discount, line.id, bookOf(line.id));
     const eligible = lines.map((_line, index) => index).filter((index) => covers(lines[index]));
     if (discount?.type === "bogo") {
       const getQty = Number(discount.getQuantity) || 1;

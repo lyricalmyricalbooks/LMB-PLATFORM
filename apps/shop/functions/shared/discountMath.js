@@ -15,6 +15,8 @@ exports.capDiscountAmount = capDiscountAmount;
 exports.computeRawDiscountAmount = computeRawDiscountAmount;
 exports.discountAmountFor = discountAmountFor;
 exports.pickAutomaticDiscount = pickAutomaticDiscount;
+// The stored discount shape lives in ./discountRecord (with the schema the Discounts screen checks saves against).
+const discountCovers_1 = require("./discountCovers");
 /** Percent off the "get" items of a buy-X-get-Y offer: missing means fully free, others clamp to 0-100. */
 function bogoPercent(value) {
     if (value === undefined || value === null || value === '')
@@ -74,11 +76,7 @@ function capDiscountAmount(discount, amount) {
     const cap = Number(discount && discount.maxDiscountAmount);
     return cap > 0 && amount > cap ? cap : amount;
 }
-const inCategories = (discount, booksById, item) => {
-    const cats = (booksById[item.id] && booksById[item.id].categories) || [];
-    const selected = discount.selectedCategories || [];
-    return cats.some((c) => selected.includes(c));
-};
+const covered = (discount, booksById, item) => (0, discountCovers_1.discountCovers)(discount, item.id, booksById[item.id]);
 function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
     const subtotal = linesTotal(items);
     if (discount.minOrderAmount && subtotal < Number(discount.minOrderAmount)) {
@@ -95,13 +93,12 @@ function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
         const getVal = bogoPercent(discount.getDiscountValue);
         let qualItems;
         if (discount.appliesTo === "categories") {
-            qualItems = items.filter((i) => inCategories(discount, booksById, i));
+            qualItems = items.filter((i) => covered(discount, booksById, i));
             if (qualItems.length === 0)
                 throw new DiscountProblem("bogo_categories", "This BOGO code only applies to specific categories not in your cart.");
         }
-        else if (discount.appliesTo === "products") {
-            const selected = discount.selectedProducts || [];
-            qualItems = items.filter((i) => selected.includes(i.id));
+        else if (discount.appliesTo === "products" || (0, discountCovers_1.coversByTag)(discount)) {
+            qualItems = items.filter((i) => covered(discount, booksById, i));
             if (qualItems.length === 0)
                 throw new DiscountProblem("bogo_products", "This BOGO code only applies to specific products not in your cart.");
         }
@@ -129,13 +126,12 @@ function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
             return 0;
         let qualSubtotal = subtotal;
         if (discount.appliesTo === "categories") {
-            qualSubtotal = linesTotal(items, (i) => inCategories(discount, booksById, i));
+            qualSubtotal = linesTotal(items, (i) => covered(discount, booksById, i));
             if (qualSubtotal === 0)
                 throw new DiscountProblem("tiered_categories", "This tiered code only applies to specific categories not in your cart.");
         }
-        else if (discount.appliesTo === "products") {
-            const selected = discount.selectedProducts || [];
-            qualSubtotal = linesTotal(items, (i) => selected.includes(i.id));
+        else if (discount.appliesTo === "products" || (0, discountCovers_1.coversByTag)(discount)) {
+            qualSubtotal = linesTotal(items, (i) => covered(discount, booksById, i));
             if (qualSubtotal === 0)
                 throw new DiscountProblem("tiered_products", "This tiered code only applies to specific products not in your cart.");
         }
@@ -155,13 +151,12 @@ function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
     // 3. Percentage & fixed (and the targeting checks every other type shares)
     let qualifying = subtotal;
     if (discount.appliesTo === "categories") {
-        qualifying = linesTotal(items, (i) => inCategories(discount, booksById, i));
+        qualifying = linesTotal(items, (i) => covered(discount, booksById, i));
         if (qualifying === 0)
             throw new DiscountProblem("categories", "This code only applies to specific categories not in your cart.");
     }
-    else if (discount.appliesTo === "products") {
-        const selected = discount.selectedProducts || [];
-        qualifying = linesTotal(items, (i) => selected.includes(i.id));
+    else if (discount.appliesTo === "products" || (0, discountCovers_1.coversByTag)(discount)) {
+        qualifying = linesTotal(items, (i) => covered(discount, booksById, i));
         if (qualifying === 0)
             throw new DiscountProblem("products", "This code only applies to specific products not in your cart.");
     }

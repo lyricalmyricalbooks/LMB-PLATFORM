@@ -23,6 +23,7 @@ exports.discountedLineValues = discountedLineValues;
 // no group rate is taxed exactly as before.
 const discountMath_1 = require("./discountMath");
 const productTypes_1 = require("./productTypes");
+const discountCovers_1 = require("./discountCovers");
 /** The tax groups a rate can be limited to, with the words the Taxes page shows. */
 exports.TAX_GROUPS = {
     "kids-clothing": "Children's clothing and shoes",
@@ -138,10 +139,10 @@ const centsOf = (value) => Math.round(Number(value || 0) * 100);
  * Each line's value after the order's discount, used as `taxPartsByKind`'s shares so each kind is taxed on what it
  * really costs. The discount comes off the lines it covers, by the rules `discountedPhysicalSubtotal`
  * (localFulfillment.ts) uses: a product or category discount only its products' lines (by value), buy-X-get-Y the
- * cheapest covered units, a free gift the gift line, any other discount every line by value. `categoriesOf` gives a
- * product's categories.
+ * cheapest covered units, a free gift the gift line, any other discount every line by value. `bookOf` gives a
+ * product's catalog record (its categories and tags; shared/discountCovers.ts).
  */
-function discountedLineValues(lines, discountAmount, discount, categoriesOf) {
+function discountedLineValues(lines, discountAmount, discount, bookOf) {
     const values = lines.map((line) => Math.max(0, centsOf(line.price) * (Number(line.quantity) || 0)));
     const allCents = values.reduce((sum, value) => sum + value, 0);
     const discountCents = Math.max(0, Math.min(centsOf(discountAmount), allCents));
@@ -152,11 +153,7 @@ function discountedLineValues(lines, discountAmount, discount, categoriesOf) {
             off[gift] = Math.min(values[gift], discountCents);
     }
     else if (discountCents) {
-        const covers = (line) => discount?.appliesTo === "products"
-            ? (discount.selectedProducts || []).includes(line.id)
-            : discount?.appliesTo === "categories"
-                ? (categoriesOf(line.id) || []).some((category) => (discount.selectedCategories || []).includes(category))
-                : true;
+        const covers = (line) => (0, discountCovers_1.discountCovers)(discount, line.id, bookOf(line.id));
         const eligible = lines.map((_line, index) => index).filter((index) => covers(lines[index]));
         if (discount?.type === "bogo") {
             const getQty = Number(discount.getQuantity) || 1;

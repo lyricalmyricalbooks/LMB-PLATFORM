@@ -44,6 +44,7 @@ export function describeDiscount(d: any, books: any[] = [], thisYear = new Date(
   const titleOf = (id: string) => books.find(b => b.id === id)?.title;
   let target = "";
   if (d.appliesTo === "categories" && (d.selectedCategories || []).length) target = d.selectedCategories.join(", ");
+  else if (d.appliesTo === "tags" && (d.selectedTags || []).length) target = `books tagged ${d.selectedTags.join(" or ")}`;
   else if (d.appliesTo === "products" && (d.selectedProducts || []).length) {
     const ids: string[] = d.selectedProducts;
     target = ids.length === 1 ? titleOf(ids[0]) || "1 book" : `${ids.length} books`;

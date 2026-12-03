@@ -1547,7 +1547,11 @@ inventoryLinkApi.catalog = async () => ({ books: [
   // Products made here (Add several, Make a copy) join the list after the sample ones.
   const listed = (adminApi as any).getAllBooks;
   const goods = new URLSearchParams(location.search).get("books") === "goods";
-  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()];
+  // `&tags=1` (products round two, step 11): sample private tags, to see the Tag filter and the tag pickers.
+  const TAGS: Record<string, string[]> = new URLSearchParams(location.search).get("tags") === "1"
+    ? { b1: ["Summer", "staff pick"], b2: ["summer"], b3: ["gift"], b4: ["Gift", "summer"] } : {};
+  const tagged = (b: any) => (TAGS[b.id] ? { ...b, tags: TAGS[b.id] } : b);
+  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()].map(tagged);
 }
 
 // Products › Collections (products round two, step 9): two sample collections in memory (`?collections=empty`: none yet).

@@ -139,3 +139,20 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   rule or any one, order, rules (category picker has "Other: type its name", tags suggest the shop's own), and a live
   "N match now" list (published products only, as on the shop). The list shows "Automatic: on sale or under $20".
   Product editor chips and Add to collection offer hand-picked collections only.
+
+## Step 11: Tags (3 December 2026)
+
+Tags are private words on a product (`book.tags`); shoppers never see them (search still reads them, as before).
+- `src/shared/discountCovers.ts` is the one rule for which products a discount reaches (`discountCovers(discount, id, book)`,
+  `tagKey`, `coversByTag`): products, categories, and now `appliesTo: "tags"` with `selectedTags` (case and spaces don't
+  matter). discountMath, localFulfillment, checkoutFulfillment, taxByKind and Checkout.tsx all use it, so shop and server
+  agree. A tag discount with nothing tagged in the bag throws the products codes (`products`, `bogo_products`,
+  `tiered_products`), so checkout shows `coErrProducts`. `discountedLineValues` now takes `bookOf(id)` (the catalog
+  record), not `categoriesOf`. The discount record schema has `selectedTags` (optional); the server's discount payloads
+  and `saveDiscount` carry it. `discountMath.property.test.ts` includes tag targeting.
+- `admin/productTags.ts`: `cleanTags`, `shopTags` (with counts), `hasTag`, `withTag`, `withoutTag`, `tagsOf`.
+- Products list: a Tag select at the end of the views row filters the list; bulk bar › More › Add a tag / Remove a tag
+  (`planTag` in bulkChanges.ts, through BulkChangeDialog's preview and Undo).
+- Discounts: Applies to › "Books with a tag" (`w`), ticks for every tag in use with counts, plus an "Other tag" box.
+- Book editor: tags dedupe case-blind and suggest the shop's tags; the help line says they are private.
+- Admin fixture: `&tags=1` gives sample tags.
