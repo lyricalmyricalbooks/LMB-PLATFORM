@@ -1551,7 +1551,13 @@ inventoryLinkApi.catalog = async () => ({ books: [
   // `&tags=1` (products round two, step 11): sample private tags, to see the Tag filter and the tag pickers.
   const TAGS: Record<string, string[]> = new URLSearchParams(location.search).get("tags") === "1"
     ? { b1: ["Summer", "staff pick"], b2: ["summer"], b3: ["gift"], b4: ["Gift", "summer"] } : {};
-  const tagged = (b: any) => (TAGS[b.id] ? { ...b, tags: TAGS[b.id] } : b);
+  const TAGS_ON = (b: any) => (TAGS[b.id] ? { ...b, tags: TAGS[b.id] } : b);
+  // `&low=1` (products round two, step 16): stock tracked, with one size of Night Songs running low and a low point of 2.
+  const LOW = new URLSearchParams(location.search).get("low") === "1";
+  const lowStock = (b: any) => (!LOW ? b : b.id === "b2"
+    ? { ...b, trackInventory: true, lowStockAt: 2, variants: (b.variants || []).map((v: any) => ({ ...v, stockLevel: v.id === "v2" ? 1 : 9 })) }
+    : { ...b, trackInventory: true });
+  const tagged = (b: any) => lowStock(TAGS_ON(b));
   (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()].map(tagged);
 }
 

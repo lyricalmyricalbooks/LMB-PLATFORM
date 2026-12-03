@@ -211,3 +211,16 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
   the session, shared with the Products page.
 - Products page: a "Not sold in 90 days" view beside All / Needs attention; each row says "Last sale N days ago" or
   "Never sold".
+
+## Step 16: Running low, size by size (3 December 2026)
+
+- `src/shared/lowStock.ts` (generated copy in `functions/shared/`): `ownLowPoint(book)` reads the product's own
+  `lowStockAt` (whole number ≥ 0, blank = none) and `lowLineFor(book, shopLine)` gives the point that applies. The
+  shop's line is still Inventory › "Low-stock at or below" (`lowStockThreshold`, default 5).
+- Everything checks each size on its own against it: `stockInfo` (catalog list, "2 running low · 21 in all" when a size
+  is low but the total isn't), `buildInventory`'s status, the editor's badges and VariantGrid, the server's
+  `lowStockRows` (the 8am email, which already had its own switch in Notifications), and the new `runningLow(books,
+  line)` in inventoryInsights.ts (same rows as the email; `lowStock.test.ts` pins that).
+- Alerts: `lowStockAlert(rows)` ("3 items are running low (1 sold out)", first three named, action `stock` → Products).
+  The Dashboard reads the products for it at most every 15 minutes (`readLow`), alongside its other alert inputs.
+- Editor: Stock › Running low at (shown while stock is tracked).
