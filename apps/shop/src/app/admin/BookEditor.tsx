@@ -70,6 +70,7 @@ import { BOOK_VIDEO_ACCEPT, MAX_BOOK_VIDEOS, MAX_BOOK_VIDEO_BYTES, formatMegabyt
 import { isVideoItem } from "../features/site/bookVideo";
 import { framingStyle, photoAdjust, photoFraming } from "../features/site/photoFraming";
 import { smallPhotoUrl } from "../features/site/photoSources";
+import { ChoiceDots } from "./ChoiceDots";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
@@ -1989,7 +1990,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           {onDetails && !giftCard && (
           <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
           <ShopWordsContext.Provider value={w}>
-            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions} />
+            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions}>
+              <ChoiceDots form={formData} onChange={(swatches) => setFormData((prev: any) => ({ ...prev, swatches }))} />
+            </ProductOptionsEditor>
           </ShopWordsContext.Provider>
           </Part></div>
           )}

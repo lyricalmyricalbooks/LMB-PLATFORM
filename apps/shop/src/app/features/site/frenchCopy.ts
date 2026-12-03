@@ -265,6 +265,7 @@ export const FRENCH_COPY: Record<string, string> = {
   bookFormatLabel: "Format / Édition",
   pdpEditionChoose: "Choisissez une édition",
   pdpEditionMissing: "Veuillez d'abord choisir une édition.",
+  pdpOptionChoose: "Choisir : {option}",
   pdpOptionMissing: "Veuillez d'abord choisir : {option}.",
   pdpEditionSoldOut: "Épuisé",
   quickAddButton: "Ajouter au panier",

@@ -5,9 +5,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isSwatchOptionName = isSwatchOptionName;
 exports.swatchColorFor = swatchColorFor;
+exports.swatchOptionOf = swatchOptionOf;
+exports.ownSwatch = ownSwatch;
+exports.swatchFor = swatchFor;
+exports.withSwatch = withSwatch;
 exports.extractCardSwatches = extractCardSwatches;
 const productOptions_1 = require("./productOptions");
-const SWATCH_OPTION_RE = /^(colou?r|finish|wood|glaze|shade|tone|material)$/i;
+const SWATCH_OPTION_RE = /^(colou?r|finish|wood|glaze|shade|tone|material|pattern|print|fabric|leather)$/i;
 const SWATCH_HEX = {
     black: "#181818",
     charcoal: "#323437",
@@ -88,6 +92,48 @@ function swatchColorFor(value) {
     }
     return null;
 }
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const okImage = (url) => typeof url === "string" && (/^https:\/\/\S+$/i.test(url) || /^data:image\//i.test(url));
+/** The first option shown as dots: Colour, Finish, Wood, Pattern and the like. */
+function swatchOptionOf(product) {
+    return (0, productOptions_1.productOptions)(product).find((o) => isSwatchOptionName(o.name)) || null;
+}
+/**
+ * The dot the owner picked for a value (product.swatches[option][value]: a colour or a fabric photo), or null.
+ * A fabric photo wins over a colour when both are saved.
+ */
+function ownSwatch(product, optionName, value) {
+    const own = product?.swatches?.[optionName]?.[value];
+    if (!own || typeof own !== "object")
+        return null;
+    if (okImage(own.image))
+        return { image: own.image };
+    if (typeof own.color === "string" && HEX.test(own.color))
+        return { color: own.color.toLowerCase() };
+    return null;
+}
+/** The dot for a value: the owner's own pick, else a colour guessed from its name ("Rust"), else null. */
+function swatchFor(product, optionName, value) {
+    const own = ownSwatch(product, optionName, value);
+    if (own)
+        return own;
+    const guessed = swatchColorFor(value);
+    return guessed ? { color: guessed } : null;
+}
+/** Saves (or with null clears) one value's dot, leaving the rest of product.swatches as it was. */
+function withSwatch(swatches, optionName, value, swatch) {
+    const all = swatches && typeof swatches === "object" ? { ...swatches } : {};
+    const forOption = { ...(all[optionName] || {}) };
+    if (swatch && (swatch.image || swatch.color))
+        forOption[value] = swatch.image ? { image: swatch.image } : { color: swatch.color };
+    else
+        delete forOption[value];
+    if (Object.keys(forOption).length)
+        all[optionName] = forOption;
+    else
+        delete all[optionName];
+    return all;
+}
 /**
  * Extracts up to `max` visual swatches from a product's first swatchable option that has >= 2 resolvable colours.
  */
@@ -98,9 +144,9 @@ function extractCardSwatches(product, max = 5) {
             continue;
         const resolved = [];
         for (const val of option.values) {
-            const color = swatchColorFor(val);
-            if (color)
-                resolved.push({ label: val, color });
+            const dot = swatchFor(product, option.name, val);
+            if (dot)
+                resolved.push({ label: val, ...dot });
         }
         if (resolved.length >= 2) {
             return {
