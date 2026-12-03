@@ -360,7 +360,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
-  channels: { title: "Sales channels", description: "Sell where people already look: Facebook, Instagram, Pinterest, TikTok and Google." },
+  channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },
   design: { title: "Online store", description: "How your website looks, and its pages." },
   socialPosts: { title: "Social posts", description: "Post your products to your connected accounts, now or at a time you pick." },
   messages: { title: "Messages", description: "Messages people send you from the contact form on your website." },

@@ -7,6 +7,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 
 import { DataTable, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, Tabs, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm, type Column } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
+import "./sales.css";
 import { useShopWords } from "../shopWords";
 import { invoiceReminderState } from "@stockroom/payment-reminders.js";
 import { logReminder, promiseUntil, reminderMail, remindQuestion, remindRefusal } from "./invoiceRemind";
