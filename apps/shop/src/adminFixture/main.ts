@@ -2,6 +2,7 @@
 // sample orders and books. Every other admin call answers with nothing, as an offline shop would, so the check sees
 // each screen's real empty and error states too. Nothing here reaches Firestore.
 import { duplicateBookData } from "../app/admin/catalogList";
+import { shopCollections } from "../app/features/site/categoryMembership.mjs";
 import { adminApi } from "../app/admin/api";
 import { teamApi } from "../app/admin/teamApi";
 import { rememberShopOwner } from "../app/lib/ownerDevice";
@@ -1547,6 +1548,17 @@ inventoryLinkApi.catalog = async () => ({ books: [
   const listed = (adminApi as any).getAllBooks;
   const goods = new URLSearchParams(location.search).get("books") === "goods";
   (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()];
+}
+
+// Products › Collections (products round two, step 9): two sample collections in memory (`?collections=empty`: none yet).
+{
+  const empty = new URLSearchParams(location.search).get("collections") === "empty";
+  let cols: any[] = empty ? [] : [
+    { id: "col-staff", name: "Staff picks", description: "The ones we keep pressing into people's hands.", productIds: ["b2", "b1", "b3"], seoTitle: "Staff picks: books we love" },
+    { id: "col-gifts", name: "Gifts under $40", productIds: ["b1"] },
+  ];
+  (adminApi as any).getCollections = async () => shopCollections(cols);
+  (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };
 }
 
 // Settings › Team: the fixture signs in as the owner, with three people on the Team.

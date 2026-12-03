@@ -21,6 +21,7 @@ import { KindReviewDialog, kindsToCheck } from "./KindReviewDialog";
 import { planEndSale } from "./bulkPricing";
 import { ProductTable } from "./ProductTable";
 import { QuickEditDialog } from "./QuickEditDialog";
+import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { tableProducts } from "./tableEdit";
 import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
 import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
@@ -78,6 +79,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [saleOpen, setSaleOpen] = useState(false);
   /** Products round two, step 7: the bulk bar's other actions open one preview dialog; the last one can be undone. */
   const [bulkKind, setBulkKind] = useState<BulkKind | null>(null);
+  const [collecting, setCollecting] = useState(false);
   /** Step 8: the product whose price or stock is being changed right from the list. */
   const [quick, setQuick] = useState<any | null>(null);
   const [lastBulk, setLastBulk] = useState<{ label: string; undo: BulkChange[] } | null>(null);
@@ -308,6 +310,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <button type="button" className="bk-bulk-btn" onClick={() => setBulkKind("price")} disabled={drafting}>Change price</button>
             <button type="button" className="bk-bulk-btn" onClick={() => setSaleOpen(true)} disabled={drafting}>Put on sale</button>
             <ActionMenu label="More actions for the selected products" actions={[
+              { label: "Add to collection", onSelect: () => setCollecting(true) },
               { label: "End sale", onSelect: () => void endSale() },
               { label: "Shipping rate", onSelect: () => setBulkKind("shipping") },
               { label: "Archive", onSelect: () => setBulkKind("archive") },
@@ -375,6 +378,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           };
           await runBulk(plan, said[bulkKind]); setBulkKind(null);
         }} />}
+      {collecting && <AddToCollectionDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setCollecting(false)} />}
       {quick && <QuickEditDialog book={books.find((x) => x.id === quick.id) || quick} linked={linkedStock} onClose={() => setQuick(null)} onSaved={loadBooks} />}
       {saleOpen && <BulkSaleDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setSaleOpen(false)}
         onSave={async (changes) => {

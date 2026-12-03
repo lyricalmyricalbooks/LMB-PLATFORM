@@ -78,6 +78,8 @@ import type { LocalFulfillmentConfig } from "../../../shared/localFulfillment";
 
 export type SiteSettings = {
   localFulfillment?: LocalFulfillmentConfig;
+  /** The owner's collections (Products › Collections, products round two step 9); read through shopCollections(). */
+  collections?: unknown;
   /** Settings › Shipping › Returns (shared/returnRequests): off unless the press turns it on. */
   returns?: { enabled: boolean; windowDays: number };
   announcements?: Array<{ message: string }>;

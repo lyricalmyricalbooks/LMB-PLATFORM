@@ -3,7 +3,7 @@ import {
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
   Share2, Send, ChartLine, CalendarDays, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
-  Shapes,
+  Shapes, Layers,
   Database,
   DoorClosed,
 } from "lucide-react";
@@ -17,6 +17,8 @@ export const NAV: NavEntry[] = [
   { id: "customers", label: "Customers", icon: Users },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
+  // Collections (products round two, step 9): extra groups beside the categories, each with its own page.
+  { id: "collections", label: "Collections", icon: Layers },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "giftCards", label: "Gift cards", icon: Gift },
   { id: "reviews", label: "Reviews", icon: Star },
@@ -89,7 +91,7 @@ export const MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
-  { label: "Books", icon: BookOpen, pages: ["catalog", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -108,7 +110,7 @@ export const WEBSITE_SIDE: Menu = [
   // The v3 mockups (Julian, 11 November 2026): Messages is its own item; Customers and All sales sit under Orders.
   { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB, "customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
@@ -229,7 +231,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -240,7 +242,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB, "customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "channels"] },
@@ -254,14 +256,14 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
 export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
@@ -359,6 +361,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   catalog: { title: "Books", description: "Add and edit your books, their prices and their stock." },
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
+  collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
   channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },
   design: { title: "Online store", description: "How your website looks, and its pages." },

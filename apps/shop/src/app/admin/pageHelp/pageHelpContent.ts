@@ -125,6 +125,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances with you.", at: ["Bring gift cards over"] },
     ],
   },
+  collections: {
+    intro: "Extra groups of products, like Staff picks or Gifts under $40. Each one gets its own page on your website.",
+    parts: [
+      { title: "New collection", text: "Name it, then add products and drag them into the order shoppers see.", at: ["New collection"] },
+      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["Your collections"] },
+      { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
+    ],
+  },
   reviews: {
     intro: "What customers say about your books. Nothing shows on your website until you approve it.",
     parts: [
