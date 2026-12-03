@@ -8,6 +8,7 @@ import { detailFieldRows, fieldBadges, fieldShown, type FieldShown } from "./boo
 import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { shopCollections } from "./categoryMembership.mjs";
 import { STICKY_PHOTO_LAYOUTS, useStickyPhotos } from "./pdpStickyPhotos";
 import toast from "react-hot-toast";
 import { useParams, Link, useNavigate, useLocation } from "react-router";
@@ -426,7 +427,11 @@ export default function BookDetail() {
     ${softSignupBoxCss(tokenSource)}
   `;
 
-  const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true });
+  // Products round two, step 12, "Goes well with": the owner's picks, else the same collection, then category.
+  const collectionList = useMemo(() => shopCollections((settings as any)?.collections), [settings]);
+  const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true, collections: collectionList });
+  // The related row follows the shop grid's "Add to bag" switch (Style › Book cards in the shop grid): one tap adds.
+  const relatedQuickAdd = storefrontDesign.showQuickAdd === true;
   const otherBooks = related.books;
 
   const { has: isWished, toggle: toggleWish } = useWishlist();
@@ -1989,6 +1994,18 @@ export default function BookDetail() {
                           </p>
                         )}
                       </Link>
+                      {relatedQuickAdd && (() => {
+                        const needsChoice = (Array.isArray(rel.variants) && rel.variants.length > 1) || (Array.isArray((rel as any).addOns) && (rel as any).addOns.length > 0) || (rel as any).productType === "giftCard" || (Array.isArray((rel as any).bundleItems) && (rel as any).bundleItems.length > 0);
+                        const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
+                        if (needsChoice) return <Link to={productHref(relSlug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(settings?.design, "quickAddChoose")}</Link>;
+                        if (!relChoice.inStock || relChoice.comingSoon) return null;
+                        return (
+                          <button type="button" data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}
+                            aria-label={getCopy(settings?.design, "sectionQuickAddAria", { title: rel.title })} onClick={() => addToCart(rel, relChoice.variant)}>
+                            {getCopy(settings?.design, "quickAddButton")}
+                          </button>
+                        );
+                      })()}
                     </m.article>
                   );
                 })}

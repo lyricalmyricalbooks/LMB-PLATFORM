@@ -13,7 +13,8 @@ import { Link, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
-import { dailyBagSuggestion } from "../features/site/bagSuggestion";
+import { bagGoesWellWith, dailyBagSuggestion } from "../features/site/bagSuggestion";
+import { shopCollections } from "../features/site/categoryMembership.mjs";
 import { isLiveBook } from "../features/site/liveBook";
 import { useSiteData } from "../features/site/useSiteData";
 import { getCopy } from "../features/site/storeCopy";
@@ -161,7 +162,9 @@ export function CartDrawer() {
   const recommendedChoice = (book: any) => quickAddChoice(book).variant;
   const cartCategories = new Set(cart.flatMap((i) => booksMap.get(i.id)?.categories || []));
   // A different book each Toronto day (the same one for every shopper that day), same category when possible.
-  const recommendedBook = dailyBagSuggestion(candidateBooks, cartCategories);
+  // Products round two, step 12: what the bag's products "go well with" comes first (the owner's picks, else the same collection).
+  const collectionList = useMemo(() => shopCollections((settings as any)?.collections), [settings]);
+  const recommendedBook = dailyBagSuggestion(candidateBooks, cartCategories, Date.now(), bagGoesWellWith(cart.map((i) => i.id), (id) => booksMap.get(id), collectionList));
 
   // Resolve storefront design settings (flat or nested under `.storefront`).
   const rawDesign = (settings as any)?.design || {};
