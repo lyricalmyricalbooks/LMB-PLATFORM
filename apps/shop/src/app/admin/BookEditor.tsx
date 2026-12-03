@@ -51,6 +51,7 @@ import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories, parentOf } from "../features/site/navItems";
 import { ProductCollections } from "./ProductCollections";
 import { cleanTags, shopTags, tagKey } from "./productTags";
+import { isoToTorontoLocal, SHOP_TZ, torontoLocalToIso } from "../features/site/shopTime";
 import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
@@ -917,6 +918,12 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     } finally { setIsbnBusy(false); }
   };
 
+  // Launch day (step 13): the launch time is picked in the shop's own time and saved as an exact moment.
+  const launchMs = formData.launchAt ? Date.parse(formData.launchAt) : NaN;
+  const launchProblem = formData.comingSoon && formData.launchAt && !(launchMs > Date.now()) ? "Pick a time still ahead, or clear it." : "";
+  const launchHint = Number.isFinite(launchMs) && !launchProblem
+    ? `Goes on sale ${new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: SHOP_TZ }).format(launchMs)} (your shop's time).`
+    : "Your shop's time. Leave it empty to launch by hand.";
   // The tags other products already use, so "Summer" isn't typed as a second, different tag.
   const tagSuggestions = useMemo(() => {
     const mine = new Set((formData.tags || []).map(tagKey));
@@ -1401,7 +1408,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     customs: formData.hsTariffNumber || formData.customsDescription ? [formData.customsDescription, formData.hsTariffNumber].filter(Boolean).join(" · ") : "The usual customs form",
     rows: (formData.detailRows || []).length ? `${(formData.detailRows || []).length} rows` : "The usual rows",
     sale: formData.isOnSale ? `On sale${num(formData.salePrice) > 0 ? ` at ${MONEY_SIGN}${num(formData.salePrice).toFixed(2)}` : ""}` : "Not on sale",
-    coming: formData.comingSoon ? "On: shown before it can be bought" : "Off",
+    coming: formData.comingSoon ? (formData.launchAt && Number.isFinite(Date.parse(formData.launchAt)) ? `On: launches ${new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ }).format(Date.parse(formData.launchAt))}` : "On: shown before it can be bought") : "Off",
     preorder: formData.preorder ? "On: taking pre-orders" : "Off",
     shipping: [shippingProfiles.find((p) => p.id === formData.shippingProfileId)?.name || "Your usual rates", formData.madeToOrderTime ? `made to order, ships in ${formData.madeToOrderTime}` : ""].filter(Boolean).join(" · "),
     digital: isDigital ? "On: buyers download it" : "Off",
@@ -2060,10 +2067,20 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       </div>
                       <div className="be-stock-status"><StatusBadge tone="info">Coming soon · not for sale</StatusBadge></div>
                     </div>
+                    <div className="be-launch">
+                      <TextField label="Launch time (optional)" type="datetime-local" value={formData.launchAt ? isoToTorontoLocal(formData.launchAt) : ""}
+                        min={isoToTorontoLocal(new Date().toISOString())}
+                        hint={launchHint}
+                        error={launchProblem || undefined}
+                        onChange={(e) => { const local = e.target.value; setFormData((prev: any) => ({ ...prev, launchAt: local ? torontoLocalToIso(local) || "" : "" })); }} />
+                      {formData.launchAt && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setFormData((prev: any) => ({ ...prev, launchAt: "" }))}>No launch time</button>}
+                    </div>
                     <p className="rp-hint">
-                      Shoppers see a “Coming soon” badge on shop cards and a Coming soon button on the book page instead of Add to bag; pressing it lets them leave their email.
-                      {" "}When the book is ready, turn this switch off and save: it goes on sale and everyone who signed up gets an “Out now” email (for an edition that has stock, or isn't stock-counted).
-                      {" "}It stays on until you turn it off — the publication date doesn't switch it off by itself. Want orders before release instead? Use Pre-order below.
+                      {w("Shoppers see a Coming soon badge and a Notify me button that takes their email.")}
+                      {" "}{formData.launchAt
+                        ? w("At the launch time it goes on sale by itself, the page counts down to it, and everyone who signed up gets an “Out now” email a few minutes later.")
+                        : w("Without a launch time it stays Coming soon until you turn this off; then it goes on sale and everyone who signed up gets an “Out now” email.")}
+                      {" "}Want orders before release instead? Use Pre-order below.
                     </p>
                     {formData.status !== "published" && <p className="be-warn" role="status">⚠ Coming soon books only show in the shop once the book's Status is Published.</p>}
                   </>

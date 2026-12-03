@@ -50,6 +50,7 @@ import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from 
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
+import { launchTimeOf, nextLaunch } from "../../shared/launchDay";
 import { useShopSocial } from "../features/site/shopSocial";
 
 // ──────────────────────────────
@@ -2695,13 +2696,20 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
 // COUNTDOWN
 // ──────────────────────────────
 
-export function CountdownSection({ settings, enableAnimations }: any) {
+export function CountdownSection({ settings, books, enableAnimations }: any) {
   // With no date set, count down a fixed day from when the section first showed (not a fresh day each tick).
   const [defaultTarget] = useState(() => Date.now() + 86400000);
-  // The date box has no time zone: it means the shop's own (Toronto) time, wherever the shopper is.
-  const chosen = settings.targetDate ? shopInstant(settings.targetDate) : NaN;
-  const target = Number.isFinite(chosen) ? chosen : defaultTarget;
   const [now, setNow] = useState(Date.now());
+  // Launch day (products round two, step 13): "Counts down to › A book's launch time" follows the picked book's launch
+  // time, or the next book to launch; the button goes to that book unless the owner gave it a link of their own.
+  const launching: any = settings.countTo === "launch"
+    ? (settings.productSlug ? (books || []).find((b: any) => b?.slug === settings.productSlug || b?.id === settings.productSlug) : nextLaunch(books || [], now))
+    : null;
+  const launchAt = launching ? launchTimeOf(launching) : null;
+  // The date box has no time zone: it means the shop's own (Toronto) time, wherever the shopper is.
+  const chosen = launchAt ?? (settings.targetDate ? shopInstant(settings.targetDate) : NaN);
+  const target = Number.isFinite(chosen) ? chosen : defaultTarget;
+  const ctaHref = launching && (!settings.ctaUrl || settings.ctaUrl === "#") ? productHref(launching.slug || launching.id) : siteHref(settings.ctaUrl);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -2745,7 +2753,7 @@ export function CountdownSection({ settings, enableAnimations }: any) {
           </div>
           {settings.ctaText && (
             <a
-              href={siteHref(settings.ctaUrl)}
+              href={ctaHref}
               className="inline-block mt-10 px-8 py-3.5 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase"
               style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}
             >
