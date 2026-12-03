@@ -17,6 +17,7 @@ import { useProductGroups } from "./productGroups";
 import { sellsGroups } from "../../shared/productTypes";
 import { draftsWord } from "./addSeveral";
 import { BulkSaleDialog } from "./BulkSaleDialog";
+import { KindReviewDialog, kindsToCheck } from "./KindReviewDialog";
 import { planEndSale } from "./bulkPricing";
 import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
@@ -58,6 +59,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [kindsOpen, setKindsOpen] = useState(false);
   const [severalOpen, setSeveralOpen] = useState(false);
   const groups = useProductGroups(sellsGroups(sells));
   const [deleting, setDeleting] = useState<any | null>(null);
@@ -216,6 +218,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     <div className="bk-tile" data-tone={value > 0 ? tone : undefined}><span>{label}</span><strong>{value}</strong></div>
   );
 
+  const kindCheck = kindsToCheck(books);
   const tickedHere = shownRows.filter((b) => picked.has(b.id)).length;
   const allTicked = shownRows.length > 0 && tickedHere === shownRows.length;
   const tick = (id: string, on: boolean) => setPicked((p) => { const next = new Set(p); if (on) next.add(id); else next.delete(id); return next; });
@@ -242,6 +245,13 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         </div>
       )}
       {attentionOnly && attentionCount === 0 && <p className="rp-hint" role="status" style={{ margin: 0 }}>Nothing needs attention now.</p>}
+      {kindCheck.length > 0 && !attentionOnly && (
+        <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
+          {kindCheck.length === 1 ? "1 product has a suggested kind to check." : `${kindCheck.length} products have a suggested kind to check.`}{" "}
+          {"Kinds help shoppers filter, Google list them and tax follow them."}{" "}
+          <button type="button" className="rp-link" onClick={() => setKindsOpen(true)}>Check kinds</button>
+        </p>
+      )}
       {noPhotoCount > 0 && !attentionOnly && (
         <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
           {noPhotoCount === 1 ? w("1 book has no photo yet.") : w(`${noPhotoCount} books have no photo yet.`)}{" "}
@@ -308,6 +318,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       </div>
       {importDialog}
       {severalDialog}
+      {kindsOpen && <KindReviewDialog books={kindCheck} onClose={() => setKindsOpen(false)}
+        onSave={async (changes) => { await savePatches(changes, (n) => `${n} kind${n === 1 ? "" : "s"} confirmed.`); setKindsOpen(false); }} />}
       {saleOpen && <BulkSaleDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setSaleOpen(false)}
         onSave={async (changes) => { await savePatches(changes, (n) => `${n} put on sale.`); setSaleOpen(false); }} />}
       <ConfirmDialog open={!!deleting} title="Delete this title?" confirmLabel="Delete title"

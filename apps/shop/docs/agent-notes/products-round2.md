@@ -70,3 +70,10 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
 - Editor: `TaxGroupField.tsx` under the price figures while Charge tax is on (not gift cards); first line follows the
   product, last is "Always the standard rate".
 - Settings › Taxes: "What's in each tax group" card (`GROUP_KINDS_WORDS`, types from `PRODUCT_TYPES`), styles in `taxes.css`.
+
+## Step 5: sort out the products you already have
+- `KindReviewDialog.tsx`: `kindsToCheck(books)` = products that aren't examples, gift cards or books (printed or e-book)
+  whose `standardKind` is missing or still `auto`. The dialog lists each with its suggested kind (`effectiveKind`), a
+  Change button opens `KindPicker`, and Confirm saves `{ standardKind: { id, path } }` (no `auto`) for every row through
+  the catalog's `savePatches`, so confirmed rows leave the list.
+- `BookCatalog.tsx` shows a one-line nudge with "Check kinds" while any are waiting; styles `.kr-*` in `books.css`.
