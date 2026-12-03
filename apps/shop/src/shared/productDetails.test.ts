@@ -97,3 +97,21 @@ describe("spelling", () => {
     expect(spelled("Grayson", false)).toBe("Grayson");
   });
 });
+
+describe("facets for the shop and Google", () => {
+  it("keeps only what the owner set, with names and labels", async () => {
+    const { kindFacets, cleanKindFacets, relabelFacets } = await import("./productDetails");
+    const facets = kindFacets(apparel, "aa-1-13-8", { fabric: ["cotton", "~Organic hemp"], color: ["navy"], nope: ["x"], pattern: [] }, { color__navy: "Ink" });
+    expect(facets).toEqual({
+      fabric: { name: "Fabric", values: [["cotton", "Cotton"], ["~", "Organic hemp"]] },
+      color: { name: "Colour", values: [["navy", "Ink"]] },
+    });
+    expect(kindFacets(apparel, "aa-1-13-8", { color: ["gray"] }, {}, true).color).toEqual({ name: "Color", values: [["gray", "Gray"]] });
+    expect(cleanKindFacets(facets)).toEqual(facets);
+    expect(cleanKindFacets({ x: { name: "X", values: [["Bad Handle", "a"], ["ok", ""]] }, y: "z" })).toEqual({});
+    const renamed = relabelFacets(facets, (h, v) => (h === "color" && v === "navy" ? "Midnight" : null));
+    expect(renamed?.color.values).toEqual([["navy", "Midnight"]]);
+    expect(renamed?.fabric).toEqual(facets.fabric);
+    expect(relabelFacets(facets, () => null)).toBeNull();
+  });
+});

@@ -9,12 +9,12 @@ import { adminApi } from "./api";
 import { Dialog, PrimaryButton, SecondaryButton, SectionCard, TextField } from "./riso/components";
 import { effectiveKind, useKinds } from "./ProductKindField";
 import { kindLeaf } from "../../shared/productKinds";
-import { productOptions } from "../../shared/productOptions";
+import { isBookKind, productKind, productOptions } from "../../shared/productOptions";
 import { US_SHOP } from "./moneySign";
 
 const say = (text: string) => spelled(text, US_SHOP);
 import {
-  OWN_VALUE, spelled, cleanDetailNames, cleanKindDetails, detailsForKind, orderDetails, productDetails, topKindOf, valueLabel,
+  OWN_VALUE, spelled, cleanDetailNames, kindFacets, relabelFacets, cleanKindFacets, cleanKindDetails, detailsForKind, orderDetails, productDetails, topKindOf, valueLabel,
   type DetailNames, type DetailsFile, type KindDetails,
 } from "../../shared/productDetails";
 
@@ -73,11 +73,27 @@ function useDetailNames(): DetailNames {
   return now;
 }
 
-async function saveNames(next: DetailNames) {
+async function saveNames(next: DetailNames, file: DetailsFile) {
   const clean = cleanDetailNames(next);
   await adminApi.saveDetailNames(clean);
   names = clean;
   namesListeners.forEach((fn) => fn(clean));
+  // Products already saved show the new names on the shop at once: only their saved labels change.
+  await adminApi.relabelProductDetails((facets) => relabelFacets(cleanKindFacets(facets), (handle, value) => {
+    if (!file.details[handle]?.[1].some(([h]) => h === value)) return null;
+    return spelled(valueLabel(file, handle, value, clean), US_SHOP);
+  }));
+}
+
+/** The form as saved, with the details the shop's filters, search and Google read (step 3). Books and gift cards
+ *  carry none. When the kind's list hasn't loaded, what the product had stays. */
+export function withKindFacets<T extends Record<string, any>>(form: T, giftCard = false): T {
+  if (giftCard || isBookKind(productKind(form))) return "kindFacets" in form ? { ...form, kindFacets: {} } : form;
+  const kind = effectiveKind(form);
+  const file = kind.id === "na" ? null : files.get(topKindOf(kind.id));
+  if (kind.id === "na") return { ...form, kindFacets: {} };
+  if (!file) return form;
+  return { ...form, kindFacets: kindFacets(file, kind.id, cleanKindDetails(form.kindDetails), names ?? {}, US_SHOP) };
 }
 
 /** For tests: forget what was loaded. */
@@ -215,7 +231,7 @@ function RenameValues({ file, values, names, onClose }: {
   const [problem, setProblem] = useState("");
   const save = async () => {
     setSaving(true); setProblem("");
-    try { await saveNames(draft); onClose(); } catch { setProblem("Your names couldn't be saved. Try again in a moment."); setSaving(false); }
+    try { await saveNames(draft, file); onClose(); } catch { setProblem("Your names couldn't be saved. Try again in a moment."); setSaving(false); }
   };
   return (
     <Dialog open onClose={onClose} title="Your own names for values" size="md" appearance="light"

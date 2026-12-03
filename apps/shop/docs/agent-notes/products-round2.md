@@ -40,3 +40,22 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   values" window.
 - UI: `KindDetailsCard.tsx`, after the type facts card, for non-book, non-gift-card products with a kind other than
   Uncategorized. Loads only the product's top-kind file, once per visit.
+
+## Step 3: filters, search and Google from the details
+- Saved on a product at every editor save: `kindFacets: { handle: { name, values: [[value handle or "~", label]] } }`
+  (`withKindFacets` in `KindDetailsCard.tsx`, from shared `kindFacets`): only details the owner set, with the shown name
+  and labels (shop names and Canadian spelling applied). Books and gift cards get `{}`; when the kind's file hasn't loaded
+  the old value stays. Details that follow options aren't copied: the option filters already cover them.
+- Renaming values (`saveNames`) rewrites only `kindFacets` on products whose labels change (`adminApi.relabelProductDetails`,
+  batches of 400, shared `relabelFacets`), so the shop shows new names without re-saving products.
+- Shop: `CatalogControls.tsx` `facetsOf` turns `kindFacets` into filter rows. A detail whose handle is an option filter
+  key (colour, material…) joins that row; others are `d-<handle>` rows, A to Z, at most `MAX_DETAIL_FILTERS` (6), shown
+  when two or more values are on screen. `matchesOptions` applies a product's details to every combination.
+  `bookSearch.ts` counts detail labels like tags.
+- Google: `public/product-kinds/google.json` (builder `compactGoogle`, from the release's
+  `integrations.all_mappings.en.json`: `map` = kind id → Google category id where it differs from the parent).
+  `scripts/generate-sitemap.mjs` passes `kindCategory: kindCategoryFrom(file)` to `merchantFeedItems`; the kind's Google
+  category wins over the type's `googleCategory`, books keep their format rule. `detailAttributes` adds colour (when no
+  option gives one), material/fabric, `g:pattern`, gender (target-gender) and age group (`AGE_FROM_DETAIL`); the owner's
+  Google gender and age boxes still win. The social CSV has a `pattern` column.
+- Fixture: the tees in `a11yFixture/books.ts` carry a fabric (Cotton, Fleece); `a11y-fixture.html?books=goods&path=/collections/all&design={"showCatalogControls":true}` shows the Fabric row.

@@ -1710,6 +1710,23 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "productDetails"), { names: cleanDetailNames(names), updatedAt: new Date().toISOString() });
   },
 
+  /** After the shop renames detail values: rewrites only `kindFacets` on products whose labels change. */
+  relabelProductDetails: async (relabel: (facets: unknown) => Record<string, unknown> | null): Promise<number> => {
+    const snap = await getDocs(collection(db, "books"));
+    const writes = snap.docs.flatMap((d) => {
+      const facets = (d.data() as any).kindFacets;
+      const next = facets ? relabel(facets) : null;
+      return next ? [{ id: d.id, kindFacets: next }] : [];
+    });
+    const updatedAt = new Date().toISOString();
+    for (let i = 0; i < writes.length; i += 400) {
+      const batch = writeBatch(firestore);
+      for (const w of writes.slice(i, i + 400)) batch.update(doc(db, "books", w.id), { kindFacets: w.kindFacets, updatedAt });
+      await batch.commit();
+    }
+    return writes.length;
+  },
+
   // Parcel presets (box sizes) for the label dialog. Not secret, so a settings doc is fine.
   getParcelPresets: async (): Promise<any[] | null> => {
     const snap = await getDoc(doc(db, "settings", "parcelPresets"));

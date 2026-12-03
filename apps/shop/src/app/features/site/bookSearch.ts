@@ -21,7 +21,11 @@ function fieldsOf(book: Book): Fields {
   const title = normalizeSearch(book.title);
   const subtitle = normalizeSearch(book.subtitle);
   const author = normalizeSearch(book.authorName);
-  const tags = normalizeSearch([...(book.categories || []), ...(book.genres || []), ...(book.tags || [])].join(" "));
+  // Ready-made details (products round two, step 3) count like tags: "linen" finds a shirt whose fabric is linen.
+  const details = book.kindFacets && typeof book.kindFacets === "object"
+    ? Object.values(book.kindFacets as Record<string, any>).flatMap((f) => (Array.isArray(f?.values) ? f.values.map((v: any) => (Array.isArray(v) ? v[1] : "")) : []))
+    : [];
+  const tags = normalizeSearch([...(book.categories || []), ...(book.genres || []), ...(book.tags || []), ...details].join(" "));
   const other = normalizeSearch([book.publisher, book.series, book.isbn, book.sku].filter(Boolean).join(" "));
   const digits = String(book.isbn ?? "").replace(/\D/g, "");
   const words = [...new Set(`${title} ${subtitle} ${author}`.split(" ").filter(Boolean))];
