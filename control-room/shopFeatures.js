@@ -127,6 +127,33 @@ export function productFieldsSummary(defsDoc, products) {
 }
 
 /**
+ * Sizes and colours (plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj, step 6): how many products have choices,
+ * their combinations (and how many are switched off as "Not made"), which carry their own sale price or weight, which
+ * products show a photo per colour or have their own colour dots, the biggest product, and how the website shows the
+ * choices (Style › Product page). So "my red one shows the wrong photo" or "the sale doesn't show on M" reads at once.
+ * Null when no product has choices.
+ */
+export function choicesSummary(products, website) {
+  const withChoices = products.filter((p) => Array.isArray(p?.options) && p.options.some((o) => o && Array.isArray(o.values) && o.values.length) && Array.isArray(p.variants) && p.variants.length);
+  if (!withChoices.length) return null;
+  const variants = withChoices.flatMap((p) => p.variants.filter(Boolean));
+  const has = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+  const biggest = withChoices.reduce((a, b) => (b.variants.length > a.variants.length ? b : a));
+  const style = website?.design?.pdpSwatchStyle;
+  return {
+    products: withChoices.length,
+    combinations: variants.length,
+    notMade: variants.filter((v) => v.notMade === true).length,
+    ownSalePrice: variants.filter((v) => has(v.salePrice)).length,
+    ownWeight: variants.filter((v) => has(v.weight)).length,
+    photoPerColour: withChoices.filter((p) => (p.photos || []).some((ph) => ph && has(ph.choice))).length,
+    ownDots: withChoices.filter((p) => p.swatches && typeof p.swatches === "object" && Object.values(p.swatches).some((m) => m && Object.keys(m).length)).length,
+    biggest: { title: String(biggest.title ?? "").slice(0, 150), combinations: biggest.variants.length },
+    shownAs: style === "dropdown" ? "drop-down lists" : style === "swatches" ? "colour dots, buttons for the rest" : "buttons",
+  };
+}
+
+/**
  * The website blocks its apps offer (Settings > Apps, plan phase 4.5; kept in settings/website.appBlocks by the platform)
  * and how many sections of the live design place each. So "my reviews don't show" reads as removed or never placed.
  */
@@ -192,7 +219,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const fieldDefs = await shopData.get(shopId, "settings/bookFields");
         const messages = (await shopData.find(shopId, "contactMessages", { limit: MAX_MESSAGES })).map((d) => d.data);
         const website = await shopData.get(shopId, "settings/website");
-        const products = fieldDefs?.fields?.length ? (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data) : [];
+        const products = (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
         return {
           shopId,
           features: {
@@ -201,6 +228,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             orders: ordersSummary(orders),
             blog: blogSummary(posts, comments, new Date(nowMs)),
             productFields: productFieldsSummary(fieldDefs, products),
+            choices: choicesSummary(products, website),
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.

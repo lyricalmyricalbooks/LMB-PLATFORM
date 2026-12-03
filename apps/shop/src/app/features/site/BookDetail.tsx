@@ -111,7 +111,7 @@ import { adjustStyle, framingStyle, motionFraming } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { ThumbStrip } from "./ThumbStrip.tsx";
 import { PHONE_MAX } from "./breakpoints";
-import { productHref, productSegment } from "../../lib/productHref";
+import { productHref, productSegment, variantFromSearch, withVariant } from "../../lib/productHref";
 import { shopCurrency, homeCountryName } from "../../../lib/shopProfile";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -273,13 +273,15 @@ export default function BookDetail() {
   // Keyed on the book's id: a background catalog refresh hands us a new book
   // object, and that must not snap the shopper's chosen edition back to the first.
   useEffect(() => {
+    // A "?variant=<id>" link (sizes and colours plan step 6) opens on that combination.
+    const linked = book ? variantFromSearch(book.variants, location.search) : null;
     if (book && usesOptionPicker(book)) {
       // A product with options starts on its first combination that can be bought (else the first one).
-      const first = editionDropdown && book.variants!.length > 1 ? null : (book.variants!.find(variantBuyable) || book.variants![0]);
+      const first = linked || (editionDropdown && book.variants!.length > 1 ? null : (book.variants!.find(variantBuyable) || book.variants![0]));
       setSelectedVariant(first);
       setOptionPicks(variantPicks(first, productOptions(book)) || {});
     } else if (book?.variants && book.variants.length > 0) {
-      setSelectedVariant(editionDropdown && book.variants.length > 1 ? null : book.variants[0]);
+      setSelectedVariant(linked || (editionDropdown && book.variants.length > 1 ? null : book.variants[0]));
     } else {
       setSelectedVariant(null);
     }
@@ -598,6 +600,13 @@ export default function BookDetail() {
     const missing = book && usesOptionPicker(book) ? productOptions(book).find((o) => !optionPicks[o.name]) : undefined;
     return missing ? getCopy(settings?.design, "pdpOptionMissing", { option: missing.name }) : getCopy(settings?.design, "pdpEditionMissing");
   };
+  // A shopper's own choice puts the combination in the address, so a copied link opens on it (never on page open).
+  const chooseVariant = (variant: any) => {
+    setSelectedVariant(variant);
+    if (inPreview) return;
+    const search = withVariant(location.search, variant?.id ? String(variant.id) : null);
+    if (search !== location.search) navigate({ pathname: location.pathname, search, hash: location.hash }, { replace: true, preventScrollReset: true });
+  };
   // A pick keeps the shopper's other picks when that combination exists, else starts over from this pick.
   const pickOption = (name: string, value: string) => {
     if (!book) return;
@@ -606,7 +615,7 @@ export default function BookDetail() {
     const variant = findVariant(book, next);
     if ((variant?.id || null) !== (selectedVariant?.id || null)) ga4PdpInteract("edition_switch");
     setOptionPicks(next);
-    setSelectedVariant(variant);
+    chooseVariant(variant);
     setEditionError("");
   };
 
@@ -783,6 +792,8 @@ export default function BookDetail() {
   const photoDotsMode = storefrontDesign.pdpPhotoDots || "";
   const showPhotoDots = photos.length > 1 && photos.length <= 20 && (photoDotsMode === "always" || (photoDotsMode === "" && !showThumbRail));
   const isLowStock    = stockLevel > 0 && stockLevel !== 999 && stockLevel <= designNumber(settings?.design, "lowStockProductThreshold", 10);
+  // "Only 2 left in M" (plan step 6): a product with choices names the picked combination ("M", "Red / M").
+  const lowChoice     = isLowStock && book && usesOptionPicker(book) && selectedVariant ? Object.values(variantPicks(selectedVariant, productOptions(book)) || {}).join(" / ") : "";
   const isBackorder   = !!(selectedVariant ? (selectedVariant as any).onBackorder : (book as any)?.onBackorder);
   // Pre-order (Books › Inventory › Pre-order): sold before its publication date.
   const isPreorder    = !isComingSoon && preorderActive(book);
@@ -798,7 +809,7 @@ export default function BookDetail() {
     : isPreorder ? (preorderDate ? getCopy(settings?.design, "pdpPreorder", { date: preorderDate }) : getCopy(settings?.design, "pdpPreorderTba"))
     : isBackorder ? getCopy(settings?.design, "pdpBackorder")
     : madeTime ? getCopy(settings?.design, "pdpMadeToOrder", { time: madeTime })
-    : isLowStock ? getCopy(settings?.design, "pdpInStockCount", { count: stockLevel }) : getCopy(settings?.design, "pdpInStock");
+    : isLowStock ? (lowChoice ? getCopy(settings?.design, "pdpInStockChoice", { count: stockLevel, choice: lowChoice }) : getCopy(settings?.design, "pdpInStockCount", { count: stockLevel })) : getCopy(settings?.design, "pdpInStock");
   // Books › edit › Publishing details › Details tab rows: the owner's order, wording and own rows.
   const SPEC_ICONS: Record<string, React.ReactNode> = { specLanguage: <Globe size={11} />, specDimensions: <Ruler size={11} />, specIsbn: <Package size={11} />, specWeight: <Weight size={11} /> };
   const specRows = shownDetailRows(bk, (key) => getCopy(settings?.design, key), {
@@ -1202,7 +1213,7 @@ export default function BookDetail() {
                             aria-invalid={!!editionError}
                             aria-describedby={editionError ? "pdp-edition-error" : undefined}
                             value={selectedVariant?.id || ""}
-                            onChange={(e) => { setSelectedVariant(book.variants?.find((v: any) => v.id === e.target.value) || null); setEditionError(""); ga4PdpInteract("edition_switch"); }}
+                            onChange={(e) => { chooseVariant(book.variants?.find((v: any) => v.id === e.target.value) || null); setEditionError(""); ga4PdpInteract("edition_switch"); }}
                             className="fm-pdp-select"
                           >
                             <option value="" disabled>{getCopy(settings?.design, "pdpEditionChoose")}</option>
@@ -1222,7 +1233,7 @@ export default function BookDetail() {
                             <button
                               key={v.id}
                               type="button"
-                              onClick={() => { if (selectedVariant?.id !== v.id) ga4PdpInteract("edition_switch"); setSelectedVariant(v); }}
+                              onClick={() => { if (selectedVariant?.id !== v.id) ga4PdpInteract("edition_switch"); chooseVariant(v); }}
                               aria-pressed={selectedVariant?.id === v.id}
                               data-soldout={Number(vStock) <= 0}
                               className="fm-pdp-chip"

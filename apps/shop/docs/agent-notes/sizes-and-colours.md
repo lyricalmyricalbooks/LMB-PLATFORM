@@ -66,3 +66,20 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
 - Layout: the table sits in `.be-vg-table` (compact boxes, no hover tint because rows are inputs). From 768px the Pick
   and first-choice columns are sticky (`left: -4px` and `60px`, because the Colophon table wrap has 4px side padding);
   below that `stackOnPhone` turns each row into a card.
+
+## Step 6: a link per choice, "Only 2 left in M", downloads and imports, control room
+
+- `lib/productHref.ts` `withVariant` / `variantFromSearch`: `?variant=<id>` opens the product page on that combination
+  (never a not-made one). `BookDetail` `chooseVariant` writes it with a replace navigation (same path, so no scroll) only
+  when the shopper picks; never on page open and never in the Studio preview (`preview=true`).
+- Low stock with choices: Text & labels `pdpInStockChoice` "Only {count} left in {choice}" ({choice} is the picked values,
+  "L / Bone"); French twin in `frenchCopy.ts`.
+- `shopExport.ts`: not-made combinations are left out; a combination's sale price goes out as Variant Price with its regular
+  price as Compare At; Variant Image falls back to its colour's photo. `shopMove.ts`: a shop that keeps options gets each
+  combination's sale price back (`editionsFor`) and the product is put on sale; a books shop (options dropped) keeps the
+  old "came over at the regular price" note.
+- Control room, a live shop's features: `control-room/shopFeatures.js` `choicesSummary` (products with choices,
+  combinations, not made, own sale prices and weights, photo per colour, own dots, biggest product, how the website shows
+  them). It now reads products for every live shop (up to 2000), not only shops with own product details.
+- `a11yFixture` tees track stock now (the a11y check uses the books fixture, not goods), and `path=` may carry its own
+  search words (`/products/moth-tee?variant=1-L-Bone`).

@@ -16,8 +16,8 @@
 // Note, Tags. Consent is "yes" or "no" per channel: "yes" only for someone on this shop's newsletter now (confirmed, not
 // opted out). Everyone else gets "no", as the source says for people who never agreed or unsubscribed.
 import { parseWeightGrams } from "../../shared/weightGrams";
-import { saleActive } from "../../shared/promotions";
-import { productOptions, usesOptionPicker, variantPicks } from "../../shared/productOptions";
+import { saleActive, variantSalePrice } from "../../shared/promotions";
+import { choicePhoto, isMade, productOptions, usesOptionPicker, variantPicks } from "../../shared/productOptions";
 import { buildCustomers } from "./customerInsights";
 
 export const PRODUCT_HEADINGS = [
@@ -96,14 +96,21 @@ export function productsForAnotherShop(books: any[], { vendor = "", now = new Da
     const photos = photosOf(b);
     const tracked = b.trackInventory !== false;
     const status = STATUS[String(b.status || "published")] || "draft";
-    const variants = (Array.isArray(b.variants) ? b.variants : []).filter((v: any) => v && v.price !== undefined && v.price !== null && v.price !== "");
+    // Combinations marked "Not made" are left out: the other system would sell them.
+    const variants = (Array.isArray(b.variants) ? b.variants : []).filter((v: any) => v && isMade(v) && v.price !== undefined && v.price !== null && v.price !== "");
     const onSale = saleActive(b, now) && Number(b.salePrice) > 0 && Number(b.salePrice) < Number(b.retailPrice);
     const editions = variants.length
-      ? variants.map((v: any) => ({
-        name: String(v.name || "Edition"), price: money(v.price), was: "", sku: String(v.sku || b.sku || ""),
-        stock: tracked ? String(Math.max(0, Number(v.stock ?? v.stockLevel ?? 0) || 0)) : "", grams: grams(v.weight || b.weight),
-        barcode: String(v.isbn || v.barcode || ""), image: String(v.photoUrl || ""),
-      }))
+      ? variants.map((v: any) => {
+        // A combination's own sale price goes out as its price with the regular one as "compare at" (plan step 6),
+        // and its colour's photo (photos per colour, step 3) as its picture.
+        const sale = variantSalePrice(b, v, now);
+        const photo: any = choicePhoto(b, v);
+        return {
+          name: String(v.name || "Edition"), price: money(sale ?? v.price), was: sale !== null ? money(v.price) : "", sku: String(v.sku || b.sku || ""),
+          stock: tracked ? String(Math.max(0, Number(v.stock ?? v.stockLevel ?? 0) || 0)) : "", grams: grams(v.weight || b.weight),
+          barcode: String(v.isbn || v.barcode || ""), image: String(v.photoUrl || (photo && photo.choice && photo.url) || ""),
+        };
+      })
       : [{
         name: "", price: money(onSale ? b.salePrice : b.retailPrice ?? 0), was: onSale ? money(b.retailPrice) : "", sku: String(b.sku || ""),
         stock: tracked ? String(Math.max(0, Number(b.stockLevel ?? 0) || 0)) : "", grams: grams(b.weight),
