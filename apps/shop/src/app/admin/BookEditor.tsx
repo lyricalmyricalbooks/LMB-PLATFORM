@@ -1502,7 +1502,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </ul>
         </div>
       )}
-      <ConfirmDialog open={confirmSlug} appearance="light" title={w("Change this book's web address?")} confirmLabel="Change web address"
+      <ConfirmDialog open={confirmSlug} appearance="light" tone="plain" title={w("Change this book's web address?")} confirmLabel="Change web address"
         message={w("When you save, people who use the old address (search results, emails, bookmarks) are sent to the new one automatically.")}
         onConfirm={() => { setConfirmSlug(false); setSlugUnlocked(true); }} onCancel={() => setConfirmSlug(false)} />
       <ConfirmDialog open={confirmDiscard} appearance="light" title="Discard unsaved changes?" confirmLabel="Discard changes"
