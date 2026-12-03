@@ -88,3 +88,12 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
 - Category cell = the main (first) category; changing it replaces only that one.
 - `ProductTable.tsx` renders it; BookCatalog's List / Edit in a table switch asks before leaving with unsaved boxes.
   Styles `.pt-*` in `books.css` (changed box `--rp-warning-tint`).
+
+## Step 7: more bulk actions
+- `bulkChanges.ts` (pure, `bulkChanges.test.ts`): `planStatus` (publish skips types that need our check and products
+  with no price), `planPrices` (on `bulkPricing.planPriceChange`), `planShipping` (`shippingProfileId`), `undoPlan`
+  (each patched key's old value) and `willChange`. Every plan is `{ changes: { id, title, from, to, patch }, skipped }`.
+- `BulkChangeDialog.tsx` previews any plan ("N products will change", before → after, "N left out" with reasons).
+- BookCatalog bulk bar: Publish, Set as draft, Change price, Put on sale, then a ⋯ menu with End sale, Shipping rate and
+  Archive. All go through `runBulk` (writes via `savePatches` → `updateBook`), which leaves an Undo strip for the last one.
+  Collections and tags join the bar in steps 9 and 11.

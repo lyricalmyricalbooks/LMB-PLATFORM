@@ -20,6 +20,8 @@ import { BulkSaleDialog } from "./BulkSaleDialog";
 import { KindReviewDialog, kindsToCheck } from "./KindReviewDialog";
 import { planEndSale } from "./bulkPricing";
 import { ProductTable } from "./ProductTable";
+import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
+import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
 import { isStockLinked } from "./inventoryLink";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories } from "../features/site/navItems";
@@ -27,7 +29,7 @@ import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
 import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
-import { LOW_STOCK, bookAuthor, bookReferences, draftableOf, bookTiles, listStatus, priceInfo, publicationState, stockInfo, stockroomCount } from "./catalogList";
+import { LOW_STOCK, bookAuthor, bookReferences, bookTiles, listStatus, priceInfo, publicationState, stockInfo, stockroomCount } from "./catalogList";
 import { attentionReasons } from "./needsAttention";
 import { combinedAdmin } from "./combined";
 import { inventoryLinkApi } from "./inventoryLinkApi";
@@ -72,6 +74,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [drafting, setDrafting] = useState(false);
   /** Bulk bar › Put on sale is open. */
   const [saleOpen, setSaleOpen] = useState(false);
+  /** Products round two, step 7: the bulk bar's other actions open one preview dialog; the last one can be undone. */
+  const [bulkKind, setBulkKind] = useState<BulkKind | null>(null);
+  const [lastBulk, setLastBulk] = useState<{ label: string; undo: BulkChange[] } | null>(null);
   // Inventory's low-stock line, so "Running low" here matches Inventory, Home and the 8am email.
   const [lowLine, setLowLine] = useState(LOW_STOCK);
   // Products round two, step 6: the list, or the same products as a table to type into.
@@ -161,29 +166,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     ]} />
   );
 
-  // v4 bulk bar: Set as draft takes the ticked products off the shop. Only `status` is written, through the same
-  // transactional save as the editor, so stock and every other field keep their live values.
-  const setAsDraft = async () => {
-    const { change, already } = draftableOf(books, picked);
-    if (!change.length) { toast("Those are drafts already"); setPicked(new Set()); return; }
-    setDrafting(true);
-    const failedIds: string[] = [];
-    for (const b of change) {
-      try { await adminApi.updateBook(b.id, { title: b.title, status: "draft" }, b); }
-      catch { failedIds.push(b.id); }
-    }
-    setDrafting(false);
-    setPicked(new Set(failedIds));
-    await loadBooks();
-    const done = change.length - failedIds.length;
-    const parts = [done ? `${done} set as draft` : "", already ? `${already} already a draft` : ""].filter(Boolean);
-    if (failedIds.length) toast.error(`${parts.join(". ")}${parts.length ? ". " : ""}Couldn't change ${failedIds.length}: try again.`);
-    else toast.success(`${parts.join(". ")}. They're off the shop until you publish them.`);
-  };
-
   // Bulk bar › Put on sale / End sale (gap list item 5): writes only the four sale fields through the editor's
   // transactional save, one product at a time; failed rows stay ticked.
-  const savePatches = async (changes: { id: string; patch: Record<string, any> }[], done: (n: number) => string) => {
+  const savePatches = async (changes: { id: string; patch: Record<string, any> }[], done: (n: number) => string): Promise<string[]> => {
     const failedIds: string[] = [];
     for (const c of changes) {
       const b = books.find((x) => x.id === c.id);
@@ -195,12 +180,30 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     const ok = changes.length - failedIds.length;
     if (failedIds.length) toast.error(`${ok ? `${done(ok)} ` : ""}Couldn't change ${failedIds.length}: try again.`);
     else toast.success(done(ok));
+    return failedIds;
+  };
+  // Step 7: any bulk plan, then an Undo that writes each product's old values back.
+  const runBulk = async (plan: BulkPlan, said: (products: string) => string) => {
+    const label = (n: number) => said(`${n} product${n === 1 ? "" : "s"}`);
+    const before = books;
+    setDrafting(true);
+    try {
+      const failed = await savePatches(plan.changes, label);
+      const undo = undoPlan(before, { ...plan, changes: plan.changes.filter((c) => !failed.includes(c.id)) });
+      setLastBulk(undo.length ? { label: label(undo.length), undo } : null);
+    } finally { setDrafting(false); }
+  };
+  const undoBulk = async () => {
+    if (!lastBulk) return;
+    const { undo } = lastBulk;
+    setLastBulk(null);
+    setDrafting(true);
+    try { await savePatches(undo, (n) => `Put back ${n} product${n === 1 ? "" : "s"} as they were.`); } finally { setDrafting(false); }
   };
   const endSale = async () => {
     const changes = planEndSale(books.filter((b) => picked.has(b.id)));
     if (!changes.length) { toast("None of those are on sale"); return; }
-    setDrafting(true);
-    try { await savePatches(changes, (n) => `Sale ended on ${n}. Shoppers see the regular price.`); } finally { setDrafting(false); }
+    await runBulk({ changes: changes.map((c) => ({ ...c, from: "On sale", to: "Regular price" })), skipped: [] }, (n) => `Sale ended on ${n}. Shoppers see the regular price.`);
   };
 
   const importDialog = importOpen && <BookImportDialog books={books} onClose={() => setImportOpen(false)} onDone={() => loadBooks()} />;
@@ -281,12 +284,25 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         </p>
       )}
       <div className="bk-table-card">
+        {lastBulk && picked.size === 0 && (
+          <div className="bk-bulk" role="status">
+            <strong>{lastBulk.label}</strong>
+            <button type="button" className="bk-bulk-btn" onClick={() => void undoBulk()} disabled={drafting}>Undo</button>
+            <button type="button" className="bk-bulk-clear" onClick={() => setLastBulk(null)}>Done</button>
+          </div>
+        )}
         {picked.size > 0 && (
           <div className="bk-bulk" role="region" aria-label={w("Selected books")}>
             <strong>{picked.size} selected</strong>
-            <button type="button" className="bk-bulk-btn" onClick={() => void setAsDraft()} disabled={drafting}>{drafting ? "Saving…" : "Set as draft"}</button>
+            <button type="button" className="bk-bulk-btn" onClick={() => setBulkKind("publish")} disabled={drafting}>Publish</button>
+            <button type="button" className="bk-bulk-btn" onClick={() => setBulkKind("draft")} disabled={drafting}>{drafting ? "Saving…" : "Set as draft"}</button>
+            <button type="button" className="bk-bulk-btn" onClick={() => setBulkKind("price")} disabled={drafting}>Change price</button>
             <button type="button" className="bk-bulk-btn" onClick={() => setSaleOpen(true)} disabled={drafting}>Put on sale</button>
-            <button type="button" className="bk-bulk-clear" onClick={() => void endSale()} disabled={drafting}>End sale</button>
+            <ActionMenu label="More actions for the selected products" actions={[
+              { label: "End sale", onSelect: () => void endSale() },
+              { label: "Shipping rate", onSelect: () => setBulkKind("shipping") },
+              { label: "Archive", onSelect: () => setBulkKind("archive") },
+            ]} />
             <button type="button" className="bk-bulk-clear" onClick={() => setPicked(new Set())}>Clear</button>
           </div>
         )}
@@ -342,8 +358,19 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {severalDialog}
       {kindsOpen && <KindReviewDialog books={kindCheck} onClose={() => setKindsOpen(false)}
         onSave={async (changes) => { await savePatches(changes, (n) => `${n} kind${n === 1 ? "" : "s"} confirmed.`); setKindsOpen(false); }} />}
+      {bulkKind && <BulkChangeDialog kind={bulkKind} books={books.filter((b) => picked.has(b.id))} onClose={() => setBulkKind(null)}
+        onSave={async (plan) => {
+          const said: Record<BulkKind, (n: string) => string> = {
+            publish: (n) => `Published ${n}.`, draft: (n) => `Moved ${n} to drafts. They're off the shop until you publish them.`,
+            archive: (n) => `Archived ${n}.`, price: (n) => `Changed the price of ${n}.`, shipping: (n) => `Changed the shipping rate of ${n}.`,
+          };
+          await runBulk(plan, said[bulkKind]); setBulkKind(null);
+        }} />}
       {saleOpen && <BulkSaleDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setSaleOpen(false)}
-        onSave={async (changes) => { await savePatches(changes, (n) => `${n} put on sale.`); setSaleOpen(false); }} />}
+        onSave={async (changes) => {
+          await runBulk({ changes: changes.map((c: any) => ({ id: c.id, title: c.title || "", patch: c.patch, from: String(c.from ?? ""), to: String(c.to ?? "") })), skipped: [] }, (n) => `Put ${n} on sale.`);
+          setSaleOpen(false);
+        }} />}
       <ConfirmDialog open={leaving} title="Leave without saving?" confirmLabel="Leave without saving"
         message="Your changes in the table aren't saved yet. They'll be lost." tone="danger"
         onConfirm={() => { setLeaving(false); setTableDirty(false); setView("list"); }} onCancel={() => setLeaving(false)} />
