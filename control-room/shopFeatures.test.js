@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, appBlocksSummary, blogSummary, createShopFeatures, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -138,4 +138,19 @@ test("comingSoonSummary reads the wall's look, date and email box from the publi
   const { comingSoonSummary } = await import("./shopFeatures.js");
   assert.deepEqual(comingSoonSummary({ design: { showUnderConstruction: true, underConstructionLook: "shop", underConstructionDate: " 12 January ", underConstructionSignup: true } }), { on: true, look: "shop", date: "12 January", signup: true });
   assert.deepEqual(comingSoonSummary(null), { on: false, look: "poster", date: "", signup: false });
+});
+
+test("sizes and colours: products with choices, not-made ones, own sale prices and weights, photos per colour, dots", () => {
+  assert.equal(choicesSummary([{ title: "Plain", variants: [{ id: "a" }] }], {}), null);
+  const tee = {
+    title: "Moth Tee", options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Black"] }],
+    photos: [{ url: "x" }, { url: "y", choice: "Black" }], swatches: { Colour: { Black: { color: "#111111" } } },
+    variants: [{ id: "a", salePrice: 20, weight: "200 g" }, { id: "b", notMade: true }],
+  };
+  const mug = { title: "Mug", options: [{ name: "Glaze", values: ["Oat", "Rust", "Sage"] }], variants: [{ id: "c" }, { id: "d" }, { id: "e", salePrice: "" }] };
+  assert.deepEqual(choicesSummary([tee, mug, { title: "Book" }], { design: { pdpSwatchStyle: "dropdown" } }), {
+    products: 2, combinations: 5, notMade: 1, ownSalePrice: 1, ownWeight: 1, photoPerColour: 1, ownDots: 1,
+    biggest: { title: "Mug", combinations: 3 }, shownAs: "drop-down lists",
+  });
+  assert.equal(choicesSummary([mug], {}).shownAs, "buttons");
 });

@@ -83,3 +83,20 @@ describe("files search engines and other sites read", () => {
     expect(llms).toContain(`(${SITE}/products/tee)`);
   });
 });
+
+describe("links to one combination", () => {
+  it("adds, swaps and removes ?variant while keeping other words", async () => {
+    const { withVariant } = await import("./productHref");
+    expect(withVariant("", "v2")).toBe("?variant=v2");
+    expect(withVariant("?utm_source=ig&variant=v1", "v2")).toBe("?utm_source=ig&variant=v2");
+    expect(withVariant("?variant=v1", null)).toBe("");
+  });
+  it("finds the named combination, never a not-made one or an unknown id", async () => {
+    const { variantFromSearch } = await import("./productHref");
+    const variants = [{ id: "a" }, { id: "b", notMade: true }];
+    expect(variantFromSearch(variants, "?variant=a")).toEqual({ id: "a" });
+    expect(variantFromSearch(variants, "?variant=b")).toBeNull();
+    expect(variantFromSearch(variants, "?variant=zz")).toBeNull();
+    expect(variantFromSearch(undefined, "?variant=a")).toBeNull();
+  });
+});

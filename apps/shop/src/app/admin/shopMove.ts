@@ -214,9 +214,10 @@ function book(line: number, cells: Record<string, string>, editions: MovedEditio
     if (unpriced.length) notes.push(`${unpriced.map(e => e.name || "An edition").join(", ")} had no price in the file, so ${unpriced.length === 1 ? "it was" : "they were"} left out.`);
     const kept = editions.filter(e => !Number.isNaN(e.price));
     if (kept.length === 1) return { ...book(line, out, kept, [], oldPaths, notes), line };
-    // An edition has one price here, so a sale on one edition comes over at its regular price, and says so.
+    // A product with sizes and colours keeps each combination's sale price (plan step 6) and is put on sale; plain
+    // editions have one price here, so a sale on one comes over at its regular price, and says so.
     const onSale = kept.filter(e => e.salePrice > 0);
-    if (onSale.length) notes.push(`${onSale.map(e => `${e.name || "An edition"} (${e.salePrice.toFixed(2)})`).join(", ")} ${onSale.length === 1 ? "was" : "were"} on sale in your old shop. Each edition has one price here, so ${onSale.length === 1 ? "it comes" : "they come"} over at the regular price; change it in the book editor to keep the sale.`);
+    if (onSale.length && !optionsOf(kept).length) notes.push(`${onSale.map(e => `${e.name || "An edition"} (${e.salePrice.toFixed(2)})`).join(", ")} ${onSale.length === 1 ? "was" : "were"} on sale in your old shop. Each edition has one price here, so ${onSale.length === 1 ? "it comes" : "they come"} over at the regular price; change it in the book editor to keep the sale.`);
     if (kept.length) out.Price = String(Math.min(...kept.map(e => e.price)));
     const stock = kept.map(e => e.stock).filter((n): n is number => n !== null);
     if (stock.length) out.Stock = String(stock.reduce((t, n) => t + n, 0));
@@ -721,6 +722,7 @@ const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? c
 export function editionsFor(moved: MovedBook): Record<string, any>[] {
   return moved.editions.map(e => ({
     id: newId(), name: e.name || "Edition", price: e.price, stock: e.stock ?? 0, stockLevel: e.stock ?? 0, sku: e.sku, weight: e.weight, photoUrl: e.photoUrl,
+    ...(moved.options.length && e.salePrice > 0 ? { salePrice: e.salePrice } : {}),
     // Each version's choices, so the product page shows a button per size and colour (plan 10.6).
     ...(moved.options.length && e.picks ? { options: { ...e.picks } } : {}),
   }));
@@ -760,10 +762,16 @@ export function planShopMove(text: string, books: any[], shopCategories: string[
     }
     if (m.editions.length > 1) {
       // A books shop keeps today's editions list: an old shop's "Format: Hardcover" stays an edition (plan 10.20).
-      if (!keepOptions) m = { ...m, options: [] };
+      if (!keepOptions && m.options.length) {
+        const onSale = m.editions.filter(e => e.salePrice > 0);
+        if (onSale.length) next.warnings.push(`${onSale.map(e => `${e.name || "An edition"} (${e.salePrice.toFixed(2)})`).join(", ")} ${onSale.length === 1 ? "was" : "were"} on sale in your old shop. Each edition has one price here, so ${onSale.length === 1 ? "it comes" : "they come"} over at the regular price; change it in the book editor to keep the sale.`);
+        m = { ...m, options: [] };
+      }
       const names = m.editions.map(e => e.name || "Edition").join("; ");
       if (row.action === "create") {
-        next.patch = { ...next.patch, variants: editionsFor(m), ...(m.options.length ? { options: m.options } : {}) };
+        // Sizes and colours keep each one's sale price, so the product comes over on sale (plan step 6).
+        const onSale = m.options.length > 0 && m.editions.some(e => e.salePrice > 0);
+        next.patch = { ...next.patch, variants: editionsFor(m), ...(m.options.length ? { options: m.options } : {}), ...(onSale ? { isOnSale: true } : {}) };
         next.changes = [...row.changes, { field: "variants", label: "Editions", from: "", to: names }];
         if (m.options.length) next.changes.push({ field: "options", label: "Options", from: "", to: m.options.map(o => `${o.name}: ${o.values.join(", ")}`).join("; ") });
       } else if (row.action !== "error") {

@@ -237,6 +237,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "comingSoonAlertHeading", label: "Coming soon signup: heading", default: "Email me when it's out" },
       { key: "comingSoonAlertSuccess", label: "Coming soon signup: success message", default: "✓ We'll email you as soon as it's out." },
       { key: "pdpInStockCount", label: "Stock line (few left)", default: "In stock · {count} left", hint: "Shown at or below the “only N left” threshold. Use {count} for the number left." },
+      { key: "pdpInStockChoice", label: "Stock line (few left in a size or colour)", default: "Only {count} left in {choice}", hint: "For products with sizes and colours. Use {count} for the number left and {choice} for the picked size or colour." },
       { key: "pdpPhotosAria", label: "Thumbnails (read aloud by screen readers, not shown)", default: "Photos" },
       { key: "pdpDetailsAria", label: "Details tabs (read aloud by screen readers, not shown)", default: "Product information" },
       { key: "pdpDescriptionMore", label: "Long description · Read more button", default: "Read more", hint: "Under a long book description when Style › Book page · photos & layout › “Read more” for long descriptions is on." },

@@ -4107,7 +4107,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch } = features;
     fill(slot,
       ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
       el("p", { className: "rp-hint", textContent: n
@@ -4120,6 +4120,9 @@ function shopFeaturesSection(shop) {
       el("p", { className: "rp-hint", textContent: pf
         ? `Own product details: ${pf.fields.map((f) => `${f.label} (${f.kind}${f.groups ? `, for ${plural(f.groups, "kind")} of product` : ""}${f.details ? ", in the Details tab" : ""}${f.badge ? ", as a badge" : ""}): ${f.answered} of ${plural(pf.products, "product")} answered`).join("; ")}.`
         : "Own product details: none yet." }),
+      el("p", { className: "rp-hint", textContent: ch
+        ? `Sizes and colours: ${plural(ch.products, "product")} with ${plural(ch.combinations, "combination")}${ch.notMade ? ` (${ch.notMade} not made)` : ""}, shown as ${ch.shownAs}. ${ch.ownSalePrice} with their own sale price, ${ch.ownWeight} with their own weight; ${plural(ch.photoPerColour, "product")} with a photo per colour, ${ch.ownDots} with their own colour dots. Biggest: "${ch.biggest.title}" (${ch.biggest.combinations}).`
+        : "Sizes and colours: no product has them." }),
       el("p", { className: "rp-hint", textContent: ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
         : "App blocks: none." }),

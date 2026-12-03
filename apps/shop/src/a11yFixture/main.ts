@@ -33,5 +33,6 @@ win.__studioPreviewStatus = "live";
 win.__a11yThemes = [STARTING_LOOK, ...(THEME_LIBRARY as any[]).map(t => t.id)];
 
 const path = params.get("path") || "/";
-history.replaceState(null, "", `${path.startsWith("/") ? path : `/${path}`}?preview=true`);
+// A path may carry its own search words ("/products/tee?variant=…"): preview=true joins them.
+history.replaceState(null, "", `${path.startsWith("/") ? path : `/${path}`}${path.includes("?") ? "&" : "?"}preview=true`);
 await import("../main");

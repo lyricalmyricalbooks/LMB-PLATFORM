@@ -172,6 +172,7 @@ export const FRENCH_COPY: Record<string, string> = {
   comingSoonAlertHeading: "M'écrire à sa sortie",
   comingSoonAlertSuccess: "✓ Nous vous écrirons dès sa sortie.",
   pdpInStockCount: "En stock · {count} restant(s)",
+  pdpInStockChoice: "Plus que {count} en {choice}",
   pdpPhotosAria: "Photos",
   pdpDetailsAria: "Renseignements sur le produit",
   pdpSaleEnds: "Solde jusqu'au {date}",

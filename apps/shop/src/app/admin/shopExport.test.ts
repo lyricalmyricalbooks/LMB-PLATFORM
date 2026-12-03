@@ -156,3 +156,41 @@ describe("customers for another shop system", () => {
     expect(back.customers.find((c) => c.email === "sam@reader.example")).toMatchObject({ acceptsEmail: false, note: "Likes zines", tags: ["zines", "local"] });
   });
 });
+
+describe("sizes and colours go out and come back (plan step 6)", () => {
+  const tee = {
+    id: "t1", title: "Moth Tee", retailPrice: 30, isOnSale: true, trackInventory: true, status: "published",
+    options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Black", "Bone"] }],
+    photos: [{ url: "https://img.example/cover.jpg" }, { url: "https://img.example/bone.jpg", choice: "Bone" }],
+    variants: [
+      { id: "a", name: "S / Black", options: { Size: "S", Colour: "Black" }, price: 30, salePrice: 24, stock: 2, weight: "200 g" },
+      { id: "b", name: "S / Bone", options: { Size: "S", Colour: "Bone" }, price: 30, stock: 1 },
+      { id: "c", name: "M / Black", options: { Size: "M", Colour: "Black" }, price: 32, stock: 3 },
+      { id: "d", name: "M / Bone", options: { Size: "M", Colour: "Bone" }, price: 32, notMade: true },
+    ],
+  };
+  const csv = productsForAnotherShop([tee], { now: NOW });
+  const [head, ...rows] = parseCsv(csv);
+  const col = (r: string[], h: string) => r[head.indexOf(h)];
+
+  it("leaves out not-made ones, sends a sale as price + compare at, and each colour's photo", () => {
+    expect(rows.filter(r => col(r, "Variant Price")).map(r => [col(r, "Option1 Value"), col(r, "Option2 Value"), col(r, "Variant Price"), col(r, "Variant Compare At Price"), col(r, "Variant Grams")]))
+      .toEqual([["S", "Black", "24.00", "30.00", "200"], ["S", "Bone", "30.00", "", ""], ["M", "Black", "32.00", "", ""]]);
+    expect(rows.map(r => col(r, "Variant Image")).filter(Boolean)).toContain("https://img.example/bone.jpg");
+  });
+
+  it("a shop that keeps options gets the sale price back on its combination, on sale", () => {
+    const row = planShopMove(csv, [], [], {}, { keepOptions: true }).plan.rows[0];
+    const patch: any = row.patch;
+    expect(patch.isOnSale).toBe(true);
+    expect(patch.variants.map((v: any) => [v.options, v.price, v.salePrice ?? null])).toEqual([
+      [{ Size: "S", Colour: "Black" }, 30, 24], [{ Size: "S", Colour: "Bone" }, 30, null], [{ Size: "M", Colour: "Black" }, 32, null],
+    ]);
+  });
+
+  it("a books shop keeps editions at the regular price and says so", () => {
+    const row = planShopMove(csv, [], [], {}).plan.rows[0];
+    expect((row.patch as any).variants.every((v: any) => v.salePrice === undefined)).toBe(true);
+    expect(row.warnings.join(" ")).toMatch(/on sale in your old shop/);
+  });
+});
