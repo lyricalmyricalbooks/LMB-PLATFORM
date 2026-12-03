@@ -240,3 +240,14 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Fixes the walk found: the countdown now shows where the stock line is off (Larder, `launchShown` in BookDetail); a
   coming-soon dot uses the accent; the related row's text quick-add lost its mismatched aria-label (like the grid's);
   the sold-out/coming-soon tag picks white or ink when the button words are too faint on the accent (Workshop).
+
+## Step 18: Control room, Help and What's new (3 December 2026)
+
+- Table saves leave a History line: `writeTableEdits(books, rows, edits, from)` records `table_edit` ("Changed 3 products in
+  the table.") or `quick_edit` (QuickEditDialog) in `audit-log` once per save that changed something.
+- Control room (root `control-room/shopFeatures.js`): `productsRound2Summary(products, website, history, now)` on a live
+  shop's record (kinds and owner-picked kinds, collections with self-filling, hidden and empty, tags, hand-picked Goes
+  well with, launches ahead and passed, limits, own low points, table and quick saves), and `productFeatures` across
+  shops (`GET /api/control/product-features`, Shops › Shop types › Product features).
+- Help (root `help/articles.js`): product-kinds, edit-in-a-table, collections, product-tags, goes-well-with, launch-day,
+  order-limit, product-report, running-low. Every step of the round has its own What's new note (23 to 28 today).
