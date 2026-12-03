@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extraFieldsCss, phoneThumbsCss, photoViewerCss, productPageCss, productPageFontNames, signupBoxCss, titleFitSize } from "./productPageStyle";
+import { choiceCss, extraFieldsCss, phoneThumbsCss, photoViewerCss, productPageCss, productPageFontNames, signupBoxCss, titleFitSize } from "./productPageStyle";
 import { STYLE_GROUPS } from "../../admin/studio/styleSchema";
 
 describe("product page (catalogue card) CSS", () => {
@@ -211,5 +211,30 @@ describe("photo size against a fill-the-column layout", () => {
     const src = Object.values(mod).filter((v) => typeof v === "function").map(String).join("\n");
     expect(src).not.toContain(".fm-pdp-photos{max-width:none !important");
     expect(src).toContain("max-width:var(--pdp-photo-max, none) !important");
+  });
+});
+
+describe("colour dots: size and shape (sizes and colours step 8)", () => {
+  it("adds nothing until a size or shape is set, so older shops look the same", () => {
+    expect(choiceCss({}, ".x")).not.toContain("fm-pdp-swatch");
+  });
+
+  it("sizes the dots and sets their corners for the dot and its fill", () => {
+    const css = choiceCss({ pdpSwatchSize: 40, pdpSwatchShape: "soft" }, ".x");
+    expect(css).toContain(".x .fm-pdp-swatch{width:40px;height:40px;--pdp-swatch-radius:28%;}");
+    expect(choiceCss({ pdpSwatchShape: "square" }, ".x")).toContain("--pdp-swatch-radius:2px;");
+    expect(choiceCss({ pdpSwatchSize: 999 }, ".x")).toContain("width:56px;");
+  });
+
+  it("gives every starter its own style for choices", async () => {
+    const { THEME_LIBRARY } = await import("../../admin/studio/themeLibrary");
+    const starters = ["juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-larder", "starter-salon", "starter-workshop", "starter-commission"];
+    for (const id of starters) {
+      const look: any = (THEME_LIBRARY as any[]).find((t) => t.id === id);
+      expect(look, id).toBeTruthy();
+      expect(look.global.pdpSwatchStyle, id).toBe("swatches");
+      expect(look.global.pdpSwatchSize, id).toBeGreaterThan(0);
+      expect(look.global.pdpChipRadius, id).toBeTypeOf("number");
+    }
   });
 });

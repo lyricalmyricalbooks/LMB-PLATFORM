@@ -19,7 +19,8 @@ it("all nine starters are covered", () => expect(STARTERS.map((t: any) => t.id).
 describe.each(STARTERS.map((t: any) => [t.id, t]))("starter %s is a finished sample shop", (id, look: any) => {
   const words = JSON.stringify({ sections: look.content.sections, global: look.global, samples: look.content.sampleProducts })
     .replace(/"(imageUrl|photo|ctaUrl|plusUrl|[a-zA-Z]*Font|themeStyle)":"[^"]*"/g, "")
-    .replace(/"morePhotos":\[[^\]]*\]/g, "");
+    .replace(/"morePhotos":\[[^\]]*\]/g, "")
+    .replace(/"choicePhotos":\{[^}]*\}/g, "");
 
   it("has its own made-up brand, unlike every other starter", () => {
     expect(look.content.sampleBrand).toMatch(/^[A-Z]/);
@@ -69,5 +70,36 @@ describe("a real shop never goes live with a sample brand's promise", () => {
     expect(sample).toMatch(/Free shipping/);
     expect(withOwnBanner({ announcementText: sample }, aurel, "other").announcementText).toBe(startingBanner("other"));
     expect(withOwnBanner({ announcementText: "Open late on Fridays" }, aurel, "other").announcementText).toBe("Open late on Fridays");
+  });
+});
+
+// Sizes and colours plan step 9: the sample shops show the owner's own dots, photos that change with the colour and a
+// combination that isn't made, so a starter's product page looks like a real shop's.
+describe("sample shops show sizes and colours like a real shop", () => {
+  const all = STARTERS.flatMap((look: any) => (look.content.sampleProducts || []).map((p: any) => [look.id, p, starterSampleBooks(look).find((b: any) => b.title === p.title)]));
+
+  it.each(all.filter(([, p]: any) => p.choicePhotos))("%s: every colour of %s has its own photos", (_id, p: any, book: any) => {
+    const photoOption = book.options.find((o: any) => Object.keys(p.choicePhotos).every((v) => o.values.includes(v)));
+    expect(photoOption, p.title).toBeTruthy();
+    for (const value of photoOption.values) expect(book.photos.filter((ph: any) => ph.choice === value).length, `${p.title} ${value}`).toBeGreaterThan(0);
+    expect(book.photos[0].choice).toBe(photoOption.values[0]);
+  });
+
+  it.each(all.filter(([, p]: any) => p.swatches))("%s: %s has a dot for every value", (_id, p: any, book: any) => {
+    for (const [option, dots] of Object.entries(p.swatches as Record<string, Record<string, string>>)) {
+      const values = book.options.find((o: any) => o.name === option)?.values || [];
+      expect(Object.keys(dots).sort()).toEqual([...values].sort());
+      for (const color of Object.values(dots)) expect(color).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it.each(all.filter(([, p]: any) => p.notMade))("%s: %s leaves out a combination it doesn't make", (_id, p: any, book: any) => {
+    for (const name of p.notMade) expect(book.variants.find((v: any) => v.name === name)?.notMade, name).toBe(true);
+  });
+
+  it("covers the five starters named in the plan, with Warehouse showing a combination not made", () => {
+    const withPhotos = new Set(all.filter(([, p]: any) => p.choicePhotos).map(([id]: any) => id));
+    for (const id of ["starter-warehouse", "juniper-slow-season", "starter-gallery", "juniper-catalogue", "aurel-editorial"]) expect(withPhotos.has(id), id).toBe(true);
+    expect(all.some(([id, p]: any) => id === "starter-warehouse" && p.notMade)).toBe(true);
   });
 });

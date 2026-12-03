@@ -68,7 +68,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                       data-swatch={value}
                       className="fm-pdp-swatch relative w-9 h-9 rounded-full p-1 flex items-center justify-center transition-transform"
                       style={{
-                        borderRadius: "9999px",
+                        borderRadius: "var(--pdp-swatch-radius, 9999px)",
                         border: selected
                           ? "2px solid rgb(var(--fg-rgb, 255, 255, 255))"
                           : "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.45)",
@@ -78,7 +78,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                       <span
                         className="w-full h-full rounded-full block"
                         style={{
-                          borderRadius: "9999px",
+                          borderRadius: "var(--pdp-swatch-radius, 9999px)",
                           backgroundColor: dot.color,
                           ...(dot.image ? { backgroundImage: `url("${dot.image.replace(/"/g, "%22")}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
                           border: "1px solid rgba(var(--fg-rgb, 255, 255, 255), 0.2)",

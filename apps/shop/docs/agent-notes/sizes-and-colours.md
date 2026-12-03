@@ -83,3 +83,37 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
   them). It now reads products for every live shop (up to 2000), not only shops with own product details.
 - `a11yFixture` tees track stock now (the a11y check uses the books fixture, not goods), and `path=` may carry its own
   search words (`/products/moth-tee?variant=1-L-Bone`).
+
+## Step 7: every shopper page
+
+- Already in place before this plan and checked: card dots (`CardSwatches`), size/colour/scent filters, the bag, checkout
+  and order emails name the combination (`variantName`, kept current by step 1's renames), back-in-stock asks per
+  combination (`BackInStockForm` keyed on the variant).
+- Quick view: photos follow the picked colour (`photosForPicks`), the price is the combination's sale price while on
+  sale, "View full details" carries `?variant=`, and the choice buttons/drop-downs get the product page's styles through
+  `productPageStyle.ts` `choiceCss(design, scope)` (the product page uses the same function with its own scope and the
+  buy card's scheme tint).
+- Cards and sorting: `displayPrice.ts` `editionPrices` skips not-made combinations and uses each one's sale price
+  (`ignoreSale` gives regular prices).
+- Google per choice is step 15.
+
+## Step 8: each starter's own style for choices
+
+- Studio › Style › Edition choices gains `pdpSwatchSize` (24–56 px, default 36) and `pdpSwatchShape` ("" round, "soft",
+  "square"). `choiceCss` writes them only when set (an older shop looks the same); the dot and its fill read the shape
+  through `--pdp-swatch-radius` (inline style in `OptionPicker.tsx`), so the quick view follows too.
+- Every starter's `global` sets `pdpSwatchStyle: "swatches"`, a dot size, and its chip corners, case and outline:
+  Warehouse round dots + square uppercase buttons, Larder and Slow Season / Salon / Workshop pills, Catalogue square dots
+  and buttons, Aurel and Gallery thin square buttons, Commission soft-square wood dots with 12 px corners.
+  `productPageStyle.test.ts` checks all nine. Changing any of these in Studio shows "Changed from <starter>" as usual.
+
+## Step 9: the sample shops show it
+
+- `StarterSampleProduct` (presetContent.ts) gains `swatches` (`{ Colour: { Oat: "#hex" } }` → the product's own dots),
+  `choicePhotos` (`{ value: [url…] }`; every url must also be in photo / morePhotos, and gets `choice` and an alt with
+  the colour) and `notMade` (variant names, "Navy / XL").
+- Data: Warehouse merino crew (Oat / Charcoal / Navy photos, Navy XL not made) and moss knit; Slow Season mug (Sage /
+  Oat) and notebook dots; Gallery mug (Oat / Sage); Catalogue reading throw (Ink / Oat); Aurel fold wallet (Sand /
+  Cognac) and the arc bag's dots. Colour photos borrow a sister starter's file where the starter had no second colour
+  (the Oat mug and throw); `sampleShops.test.ts` checks every colour has photos, every value a dot, every not-made name.
+- Each starter got a release in `starterVersions.ts` (steps 8 and 9 change every starter's look signature).
