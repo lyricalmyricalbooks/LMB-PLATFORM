@@ -80,6 +80,7 @@ import { ScanBarcodeButton } from "./ScanBarcodeButton";
 import { studioHash } from "../lib/studioLocation";
 
 import { BookSeoPane } from "./BookSeoPane";
+import { ProductReportCard } from "./ProductReportCard";
 import { askAi, aiWriterAvailable, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
 import { describedAlt } from "../features/site/photoAlt";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "../features/site/preorder";
@@ -2303,6 +2304,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </div>
             </SectionCard>
             <BookSeoPane book={{ ...formData, id: book?.id }} onChange={set} /></Part></div>}
+
+          {/* Products round two, step 15: a saved product's own report (views, adds, sold, money in, sizes). */}
+          {onDetails && book?.id && <div className="be-sec" data-be-section="report"><Part id="report" title="How it's doing" summary="Views, sales and sizes, last 90 days">
+            <ProductReportCard book={book} /></Part></div>}
 
           {/* Round 3, change 7: a draft gets Save draft (needs a name) and Publish (needs the Ready to publish list, and
               jumps to the first thing missing); a live or archived product gets one Save. */}

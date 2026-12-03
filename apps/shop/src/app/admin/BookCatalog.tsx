@@ -5,6 +5,8 @@
 // as draft. The mockup's Mark sold out is left out: sold out comes from stock counts, which the stockroom owns.
 import { isBookKind, productKind } from "../../shared/productOptions";
 import { isExampleProduct } from "./exampleProducts";
+import { notSoldIn, REPORT_DAYS } from "./productReport";
+import { reportData } from "./ProductReportCard";
 import { useState, useEffect, useMemo } from "react";
 import { Plus, Rows3, Upload } from "lucide-react";
 import "./books.css";
@@ -136,10 +138,16 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
   const noPhotoCount = books.filter((b) => !isExampleProduct(b) && (reasons.get(b.id) || []).includes("No photo")).length;
   const [attentionOnly, setAttentionOnly] = useState(false);
+  // Products round two, step 15: live products with no real sale in 90 days (null while the orders load).
+  const [orders, setOrders] = useState<any[] | null>(null);
+  useEffect(() => { reportData().then((d) => setOrders(d.orders)).catch(() => setOrders(null)); }, []);
+  const unsold = useMemo(() => (orders ? new Map(notSoldIn(books, orders).map((r) => [r.id, r.lastSaleDays])) : null), [books, orders]);
+  const [unsoldOnly, setUnsoldOnly] = useState(false);
+  const unsoldWhy = (id: string) => { const d = unsold?.get(id); return d === null || d === undefined ? "Never sold" : `Last sale ${d} days ago`; };
   // Products round two, step 11: show only the products with one tag.
   const tagList = useMemo(() => shopTags(books), [books]);
   const [tagFilter, setTagFilter] = useState("");
-  const shownRows = (attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : rows).filter((b) => !tagFilter || hasTag(b, tagFilter));
+  const shownRows = (attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : unsoldOnly && unsold ? [...unsold.keys()].map((id) => byId.get(id)).filter(Boolean) : rows).filter((b) => !tagFilter || hasTag(b, tagFilter));
 
   const linkedStock = useMemo(() => (COMBINED ? (bookId: string, variantId: string | null) => isStockLinked(links, bookId, variantId) : undefined), [links]);
 
@@ -276,11 +284,12 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       </div>
       {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
       {view === "list" && <>
-      {(attentionCount > 0 || attentionOnly || tagList.length > 0) && (
+      {(attentionCount > 0 || attentionOnly || tagList.length > 0 || (unsold?.size || 0) > 0 || unsoldOnly) && (
         <div className="bk-views" role="group" aria-label={w("Which books to show")}>
-          {(attentionCount > 0 || attentionOnly) && <>
-            <button type="button" className="bk-view" aria-pressed={!attentionOnly} onClick={() => setAttentionOnly(false)}>All <span>{books.length}</span></button>
-            <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => setAttentionOnly(true)}>Needs attention <span>{attentionCount}</span></button>
+          {(attentionCount > 0 || attentionOnly || (unsold?.size || 0) > 0 || unsoldOnly) && <>
+            <button type="button" className="bk-view" aria-pressed={!attentionOnly && !unsoldOnly} onClick={() => { setAttentionOnly(false); setUnsoldOnly(false); }}>All <span>{books.length}</span></button>
+            {(attentionCount > 0 || attentionOnly) && <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => { setAttentionOnly(true); setUnsoldOnly(false); }}>Needs attention <span>{attentionCount}</span></button>}
+            {((unsold?.size || 0) > 0 || unsoldOnly) && <button type="button" className="bk-view" aria-pressed={unsoldOnly} onClick={() => { setUnsoldOnly(true); setAttentionOnly(false); setPicked(new Set()); }}>Not sold in {REPORT_DAYS} days <span>{unsold?.size || 0}</span></button>}
           </>}
           {tagList.length > 0 && (
             <label className="bk-tag-filter">
@@ -291,6 +300,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
               </select>
             </label>
           )}
+          {unsoldOnly && <p className="bk-views-note">{w(`Live books with no paid order in the last ${REPORT_DAYS} days, longest wait first. Try a sale, a collection or a new photo.`)}</p>}
           {attentionOnly && <p className="bk-views-note">{w("Live books shoppers can see that are missing a photo, a weight, stock, a fact the law asks for, or what Google needs to show them well.")}</p>}
         </div>
       )}
@@ -370,6 +380,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
                         <button type="button" className="bk-list-title" onClick={(e) => { e.stopPropagation(); onEdit(b); }}>{b.title || "Untitled"}</button>
                         {by && <span className="bk-list-sub">{by}</span>}
                         {attentionOnly && (reasons.get(b.id) || []).length > 0 && <span className="bk-list-why">{(reasons.get(b.id) || []).join(" · ")}</span>}
+                        {unsoldOnly && unsold?.has(b.id) && <span className="bk-list-why">{unsoldWhy(b.id)}</span>}
                       </span>
                     </span>
                   </td>
