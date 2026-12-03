@@ -266,6 +266,13 @@ async function walkKind(starter, kind) {
       // A category is a link on some shop pages and a chip ("Bread (2)") on others: the second chip, after "All".
       const openCategory = async () => {
         await go("/collections/all");
+        // The chips come in with the catalog, which can land after the page itself on a busy machine (CI ran three
+        // starters at once and sometimes counted none): wait for two of them, as long as any other step may wait.
+        await page.waitForFunction(() => {
+          const shown = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          const buttons = [...document.querySelectorAll("main button")].filter(shown);
+          return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip")).length >= 2;
+        }, null, { timeout: 10000 }).catch(() => {});
         // Chips without counts (Category chips as plain words) carry the fm-cat-chip class.
         const counted = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
         const chips = (await counted.count()) >= 2 ? counted : page.locator("main button.fm-cat-chip").filter({ visible: true });

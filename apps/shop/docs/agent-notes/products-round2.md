@@ -97,3 +97,9 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
 - BookCatalog bulk bar: Publish, Set as draft, Change price, Put on sale, then a ⋯ menu with End sale, Shipping rate and
   Archive. All go through `runBulk` (writes via `savePatches` → `updateBook`), which leaves an Undo strip for the last one.
   Collections and tags join the bar in steps 9 and 11.
+
+## Step 8: quick changes right in the list
+- `QuickEditDialog.tsx`: price and stock (− / +, 44px) for one product, built on `tableRows([book])` and saved by
+  `tableSave.ts` `writeTableEdits` (moved out of ProductTable, shared by both). Opened from the list's price and stock
+  cells (`.bk-quick` buttons, desktop) and the row ⋯ menu "Change price or stock" (phone, where those columns hide).
+  Gift cards, box sets and examples aren't offered (`tableProducts`).
