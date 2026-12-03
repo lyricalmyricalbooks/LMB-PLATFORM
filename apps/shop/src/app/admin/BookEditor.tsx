@@ -97,7 +97,8 @@ import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
-import { adoptEditions, isBookKind, productKind, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
+import { adoptEditions, carryRenamedPicks, isBookKind, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
+import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
 import { applyFormat, linkMarkup, type FormatAction } from "../features/site/descriptionLinks";
 import { DescriptionText } from "../features/site/DescriptionText";
@@ -906,8 +907,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     }));
   };
 
-  // Options (plan 10.2): one edition per combination, keeping the price and stock of editions that already had one.
-  const applyOptions = async (options: ProductOption[]) => {
+  // Options (plan 10.2; sizes and colours plan step 1): one edition per combination, keeping the price and stock of
+  // editions that already had one (a renamed option carries its picks). It runs as the owner types, so it asks only
+  // when the change would drop stock or a plain edition, and answers false when they say no.
+  const applyOptions = async (options: ProductOption[]): Promise<boolean> => {
     const usdRate = rates.USD || 0.73;
     const eurRate = rates.EUR || 0.67;
     let n = (formData.variants || []).length;
@@ -917,14 +920,19 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       return { id: crypto.randomUUID(), price, usdPrice: Number((price * usdRate).toFixed(2)), eurPrice: Number((price * eurRate).toFixed(2)),
         stock: 0, stockLevel: 0, photoUrl: "", sku: `${formData.sku || "ITEM"}-${n}`, weight: formData.weight || "" };
     };
-    const { variants, removed } = variantsForOptions(options, adoptEditions(options, formData.variants || []), fresh);
-    if (removed.length) {
+    const carried = carryRenamedPicks(productOptions(formData), options, formData.variants || []);
+    const { variants, removed } = variantsForOptions(options, adoptEditions(options, carried), fresh);
+    const units = removed.reduce((sum: number, v: any) => sum + gridStock(v), 0);
+    const plain = removed.filter((v: any) => !v?.options || !Object.keys(v.options).length);
+    if (units > 0 || plain.length) {
       const names = removed.map((v: any) => v.name ? `“${v.name}”` : w("an unnamed edition")).join(", ");
-      const ok = await askConfirm({ title: w(removed.length === 1 ? "Remove 1 edition?" : `Remove ${removed.length} editions?`), confirmLabel: w("Make the editions"),
-        message: `${names} ${removed.length === 1 ? "doesn't match" : "don't match"} any combination of these options, so ${removed.length === 1 ? "it" : "they"} will be removed when you save, with ${removed.length === 1 ? "its" : "their"} stock. Shoppers will no longer be able to buy ${removed.length === 1 ? "it" : "them"}.` });
-      if (!ok) return;
+      const stockLine = units > 0 ? ` ${units} ${units === 1 ? "is" : "are"} in stock and will leave the product.` : "";
+      const ok = await askConfirm({ title: w(removed.length === 1 ? "Remove 1 edition?" : `Remove ${removed.length} editions?`), confirmLabel: w("Remove them"),
+        message: `${names} ${removed.length === 1 ? "doesn't match" : "don't match"} the sizes and colours now, so ${removed.length === 1 ? "it" : "they"} will be removed when you save.${stockLine} Shoppers will no longer be able to buy ${removed.length === 1 ? "it" : "them"}.` });
+      if (!ok) return false;
     }
     setFormData((prev: any) => ({ ...prev, options, variants }));
+    return true;
   };
   const clearOptions = () => setFormData((prev: any) => ({ ...prev, options: [] }));
   const optionsOn = usesOptionPicker(formData);
@@ -1958,7 +1966,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           {onDetails && !giftCard && (
           <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
           <ShopWordsContext.Provider value={w}>
-            <ProductOptionsEditor form={formData} onApply={(o) => void applyOptions(o)} onClear={clearOptions} />
+            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions} />
           </ShopWordsContext.Provider>
           </Part></div>
           )}

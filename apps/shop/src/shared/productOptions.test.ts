@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_VARIANTS,
+  carryRenamedPicks,
   adoptEditions,
   findVariant,
   isBookKind,
@@ -154,5 +155,22 @@ describe("picking on the product page", () => {
     expect(valueAvailable(shirt, { Size: "M" }, "Colour", "White", inStock)).toBe(true);
     // Changing a size ignores the size picked so far, so the shopper can switch freely.
     expect(valueAvailable(shirt, { Size: "M", Colour: "White" }, "Size", "S", (v) => v.id === "s-w" || inStock(v))).toBe(true);
+  });
+});
+
+describe("renamed options keep their combinations (sizes and colours plan step 1)", () => {
+  const before = [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Red"] }];
+  const variants = [{ id: "a", price: 30, options: { Size: "S", Colour: "Red" } }, { id: "b", price: 35, options: { Size: "M", Colour: "Red" } }];
+  it("moves each pick to the new name so the same variants come back", () => {
+    const after = [{ name: "Fit", values: ["S", "M"] }, { name: "Colour", values: ["Red"] }];
+    const carried = carryRenamedPicks(before, after, variants);
+    expect(carried.map((v) => v.options)).toEqual([{ Fit: "S", Colour: "Red" }, { Fit: "M", Colour: "Red" }]);
+    const { variants: made, removed } = variantsForOptions(after, carried, () => ({ id: "new" }));
+    expect(made.map((v) => [v.id, v.price, v.name])).toEqual([["a", 30, "S / Red"], ["b", 35, "M / Red"]]);
+    expect(removed).toEqual([]);
+  });
+  it("carries nothing when an option was removed or swapped", () => {
+    expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }], variants)).toBe(variants);
+    expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }, { name: "Size", values: ["S"] }], variants)).toBe(variants);
   });
 });
