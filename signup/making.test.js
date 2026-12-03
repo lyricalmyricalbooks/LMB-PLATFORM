@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STEP_WORDS } from "./shopMaker.js";
-import { MAKING_ROWS, makingView } from "./making.js";
+import { MAKING_ROWS, SLOW_QUEUE_MS, SLOW_WORDS, makingView } from "./making.js";
 
 const states = (view) => view.rows.map((r) => r.state);
 
@@ -40,4 +40,24 @@ test("the rows' thresholds are real shop maker steps", () => {
   assert.equal(Object.keys(STEP_WORDS).length, 20);
   for (const row of MAKING_ROWS) if (Number.isFinite(row.doneAt)) assert.ok(STEP_WORDS[row.doneAt], row.id);
   assert.match(STEP_WORDS[9], /pages online/);
+});
+
+test("a store still in line after a minute and a half says so and offers Try again", () => {
+  const openedAt = "2026-12-03T23:00:00.000Z";
+  const press = { status: "opening", openedAt, making: { status: "queued", done: 0, total: 11 } };
+  const fresh = makingView(press, Date.parse(openedAt) + 10_000);
+  assert.equal(fresh.phase, "queued");
+  assert.equal(fresh.canRetry, false);
+  const slow = makingView(press, Date.parse(openedAt) + SLOW_QUEUE_MS + 1);
+  assert.equal(slow.phase, "stuck");
+  assert.equal(slow.message, SLOW_WORDS);
+  assert.ok(slow.canRetry);
+});
+
+test("stores not being made yet: saved, nothing moving, the server's words", () => {
+  const view = makingView({ status: "opening", openedAt: "2026-12-01T00:00:00.000Z", making: { status: "soon", done: 0, total: 20, message: "Saved." } }, Date.parse("2026-12-03T00:00:00.000Z"));
+  assert.equal(view.phase, "soon");
+  assert.equal(view.percent, 0);
+  assert.equal(view.message, "Saved.");
+  assert.equal(view.canRetry, false);
 });

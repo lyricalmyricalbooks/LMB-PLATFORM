@@ -276,9 +276,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
   const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
+  const startMaking = env.K_SERVICE ? (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() : null;
   const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
-    ...(env.K_SERVICE ? { startMaking: (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() } : {}) });
+    ...(startMaking ? { startMaking } : {}),
+    // Whether anything makes shops here: read when asked, since the shared run is built below.
+    makingOn: () => Boolean(sharedRun) });
   // The clock for a press that hasn't opened (18.11): two warnings, then its setup is cleared.
   const setupClock = createSetupClock({ presses: firestoreFrontDoorStores(platform).presses, stagedFiles, email, settings, now });
   const repairStore = firestoreRepairs(platform);
@@ -503,7 +506,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
   const routes = {
-    "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
+    // Try again on "Setting up your store": queued again, and the shop maker started now rather than at the next sweep.
+    "POST /api/signup/retry": async (claims, request) => {
+      const retried = await shopMaker.retry(claims, request.body?.shopId);
+      if (retried?.status === "queued" && startMaking) { try { await startMaking(retried.shopId); } catch { /* the sweep makes it */ } }
+      return retried;
+    },
     ...frontDoorRoutes(frontDoor),
     ...accountRoutes(accounts),
     ...deletionRoutes(deletion),

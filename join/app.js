@@ -14,7 +14,7 @@ const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signIn
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
-const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand", later: "brand", invite: "brand" };
+const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand", later: "brand", invite: "brand", soon: "brand" };
 // A press whose shop is opening or open is run from its admin, reached from the account page.
 const ACCOUNT_PAGE = "../account/";
 const STATUS_WORDS = { setup: "Not started", opening: "Being set up", open: "Open", expired: "Setup ran out" };
@@ -403,6 +403,8 @@ startForm.addEventListener("submit", (event) => {
     press = opened.press;
     // Its country hasn't opened yet: nothing is made and the place is kept. A calm page says so, not an error.
     if (opened.shop?.status === "later") return showLater();
+    // Nothing makes stores yet: no trial started, the answers are kept, and a calm page says so (3 December 2026).
+    if (opened.shop?.status === "soon") return showSoon(opened.shop.message);
     making();
   });
 });
@@ -421,6 +423,13 @@ $("#later-change").addEventListener("click", () => {
   show("start");
   startForm.country.focus();
 });
+
+/** Stores aren't being made yet: the answers are kept and the trial hasn't started. */
+function showSoon(message) {
+  if (message) $("#soon-words").textContent = message;
+  for (const spot of document.querySelectorAll(".fd-email-again")) spot.textContent = signedInEmail();
+  show("soon");
+}
 
 /** Sign-up is by invite and this email has none yet: it joins the waitlist with the starter it picked. */
 async function showInvite() {
@@ -450,16 +459,27 @@ function drawMaking(view) {
     return item;
   }));
   $("#making-bar").style.width = `${view.percent}%`;
+  // "soon": nothing is being made yet, so no rows or bar that look like work, just what happens next and a way out.
+  const soon = view.phase === "soon";
+  $("#making-rows").hidden = soon;
+  $("#making-bar").parentElement.hidden = soon;
   const go = $("#making-go");
+  // Stalled in line: Try again is the one thing to do, so the disabled way in steps aside.
+  go.hidden = soon || view.slow;
+  $("#making-close").hidden = !soon;
   if (view.openUrl) { go.href = view.openUrl; go.removeAttribute("aria-disabled"); } else { go.removeAttribute("href"); go.setAttribute("aria-disabled", "true"); }
-  $("#making-title").textContent = view.phase === "ready" ? "Your store is ready." : "Setting up your store…";
+  $("#making-title").textContent = view.phase === "ready" ? "Your store is ready." : soon ? "Your store is saved." : view.phase === "stuck" ? "Your store is taking a while" : "Setting up your store…";
   $("#making-hint").textContent = view.phase === "ready" ? "Your setup guide is waiting inside."
-    : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
-      : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
+    : soon || view.slow ? view.message
+      : view.phase === "stuck" ? ""
+        : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
+          : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
   const error = $("#making-error");
-  error.textContent = view.phase === "stuck" ? view.message : "";
-  error.hidden = view.phase !== "stuck" || !view.message;
+  // A real stop is an error; a store that is only slow in line is told calmly in the hint above.
+  error.textContent = view.phase === "stuck" && !view.slow ? view.message : "";
+  error.hidden = !error.textContent;
   $("#making-retry").hidden = !view.canRetry;
+  $("#making-retry").className = view.slow ? "primary" : "ghost";
 }
 
 /** Shows the overlay and follows the press's store until it is ready (or the person leaves). */
@@ -482,8 +502,22 @@ function making() {
   following = setTimeout(check, 1000);
 }
 $("#making-retry").addEventListener("click", async () => {
-  $("#making-retry").hidden = true;
-  try { await api("POST", "/signup/retry", { shopId: press.shopId }); } catch (failure) { status.textContent = failure.message; }
+  const retry = $("#making-retry");
+  retry.disabled = true;
+  retry.textContent = "Trying again…";
+  try {
+    await api("POST", "/signup/retry", { shopId: press.shopId });
+    // A fresh start: the slow-queue clock counts from this press, not the first one.
+    press = { ...press, openedAt: new Date().toISOString() };
+    drawMaking(makingView(press));
+  } catch (failure) {
+    const error = $("#making-error");
+    error.textContent = failure.message;
+    error.hidden = false;
+  } finally {
+    retry.disabled = false;
+    retry.textContent = "Try again";
+  }
 });
 
 $("#sign-out")?.addEventListener("click", async () => {

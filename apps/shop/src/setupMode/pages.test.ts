@@ -14,7 +14,7 @@ describe("setup mode's menu (code plan 18.6)", () => {
     // Bookings is turned on shop by shop (beta), so it isn't shown before the shop exists.
     expect(menu).toEqual(withoutPages(sidebarItems(NAV, WEBSITE_SIDE), new Set(["bookings", "events", "classes", "giving", "memberships"])));
     expect(JSON.stringify(menu)).not.toContain("bookings");
-    expect(menu.map((i) => i.label)).toEqual(["Home", "Orders", "Messages", "Books", "Marketing", "Analytics", "Online store", "Settings"]);
+    expect(menu.map((i) => i.label)).toEqual(["Home", "Orders", "Messages", "Books", "Customers", "Marketing", "Analytics", "Online store", "Settings"]);
     expect(setupMenu("stockroom")).toEqual(sidebarItems(NAV, STOCKROOM_SIDE));
     expect(setupSide("stockroom/expenses")).toBe("stockroom");
     expect(setupSide(GENERAL_PAGE)).toBe("website");

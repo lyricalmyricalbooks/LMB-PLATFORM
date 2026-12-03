@@ -54,6 +54,8 @@ const shownRecord = (record, shopDomain = "") => ({
   pressId: record.pressId, status: record.status, plan: record.plan ?? "", shopId: record.shopId ?? "",
   // How the shop is starting once opened (18.8): "queued", or "in-line" with the words saying why it waits.
   shopStatus: record.shopStatus ?? "", shopMessage: record.shopMessage ?? "",
+  // When Open my shop was pressed: setup mode says so plainly if the store is still in line long after (making.js).
+  openedAt: record.openedAt ?? "",
   // Once the shop is ready (18.9): the way into its admin.
   openUrl: record.openUrl ?? "", pressName: record.pressName, sells: record.sells, sellingToday: record.sellingToday ?? "", alsoSells: cleanAlsoSells(record.alsoSells), productGroups: cleanProductGroups(record.productGroups), sellsProducts: record.sellsProducts === true && isServiceSells(record.sells), country: record.country,
   look: record.look ?? "", lookStyle: record.lookStyle ?? "", adminLook: record.adminLook ?? "",
@@ -105,8 +107,17 @@ const UPLOAD_MINUTES = 15;
  *
  * `startMaking(shopId)`, optional, starts the shop maker now once Open my shop queued a shop (server/jobsNudge.js on
  * the hosted server, the shop maker's own `make` in the walkthrough). Without it the minute's sweep makes the shop.
+ *
+ * `makingOn`, a boolean or () -> boolean: whether anything makes shops here (server/world.js: the shared system's
+ * settings are saved). While it is off, Open my shop starts no trial and queues nothing (the press stays in setup and
+ * is told its store starts soon), and a press already opening is shown as "soon" instead of a bar that never moves
+ * (3 December 2026: a sign-up sat on "Waiting" for good because the live server had no shop maker switched on).
  */
-export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null }) {
+export const SOON_WORDS = "We're switching on new stores in the next few days. Your answers are saved: we'll email you as soon as yours can start, and it takes one press from here.";
+export const SOON_SAVED_WORDS = "It's first in line. New stores are being switched on in the next few days: it starts by itself and we'll email you the way in. You can close this page.";
+
+export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true }) {
+  const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);
   const shown = (record) => shownRecord(record, settings?.shopAddressDomain ?? "");
   // A name for the free address held by another press still setting up (or opening), or a shop that has it already.
   /** Endings tried, in order, to suggest a free name close to a taken one. */
@@ -150,6 +161,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
   /** An opening press as its owner sees it, with how far its shop has got; a shop found ready opens the record. */
   async function withProgress(record, claims) {
     if (record.status !== "opening" || !record.shopId || !making) return shown(record);
+    if (!isMakingOn()) return { ...shown(record), making: { status: "soon", done: 0, total: 1, now: "", message: SOON_SAVED_WORDS, canRetry: false } };
     const progress = await Promise.resolve().then(() => making(record.shopId)).catch(() => null);
     if (!progress) return shown(record);
     const live = { status: progress.status, done: progress.done, total: progress.total, now: progress.now ?? "", message: progress.message ?? "", canRetry: !!progress.canRetry, ...(progress.marks ? { marks: progress.marks } : {}) };
@@ -383,6 +395,8 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       // One plan for every shop (10 November 2026): whatever an older page sends, the shop opens with both apps.
       const plan = "both";
       for (const [field, words] of Object.entries(OPEN_NEEDS)) if (!record[field]) throw new SignupError(400, words, { [field]: words });
+      // Nothing makes shops here yet: no trial clock, nothing queued. The press keeps its answers and presses again later.
+      if (!isMakingOn()) return { press: shown(record), shop: { status: "soon", trialEnd: null, message: SOON_WORDS } };
       // Square only where it works with the shop's checkout (form.js SQUARE_COUNTRIES): a country changed after picking it.
       const cardProvider = record.cardProvider;
       if (cardProvider === "square" && !SQUARE_COUNTRIES.includes(record.country)) throw new SignupError(400, squareWords(record.country), { cardProvider: squareWords(record.country) });

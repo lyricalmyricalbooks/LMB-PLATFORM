@@ -301,7 +301,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {view === "list" && <>
       <div className="bk-views" role="group" aria-label={w("Which books to show")}>
         <div className="bk-search-wrap">
-          <SearchField label={w("Filter books")} placeholder={w("Filter by title, author, SKU…")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
+          <SearchField label={w("Filter books")} placeholder={w("Filter by title, author, item code…")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
         </div>
         <button type="button" className="bk-view" aria-pressed={viewFilter === "all"} onClick={() => { setViewFilter("all"); setPicked(new Set()); }}>All <span>{filterCounts.all}</span></button>
         <button type="button" className="bk-view" aria-pressed={viewFilter === "published"} onClick={() => { setViewFilter("published"); setPicked(new Set()); }}>Published <span>{filterCounts.published}</span></button>

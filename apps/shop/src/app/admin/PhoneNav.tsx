@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 
 // Phones (v3 mockups, 11 Nov 2026): a bottom menu with the side's first four items and, when the side has more than
-// five, a More pill that opens a page listing the rest, then fair mode, help and the night look.
+// five, a More pill that opens a page listing the rest, then fair mode, What's new, help and the night look (the top bar's
+// fair mode, bell and help are hidden on phones).
 export interface PhoneNavItem { id: string; label: string; children?: { id: string }[]; badge?: number }
 
 export function phoneNavSplit<T>(items: T[]): { shown: T[]; more: T[] } {
   return items.length > 5 ? { shown: items.slice(0, 4), more: items.slice(4) } : { shown: items, more: [] };
 }
 
-export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, night, onNight }: {
+export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, night, onNight, onNews }: {
   items: PhoneNavItem[]; activeId: string | null; onPick: (id: string) => void;
-  fairMode?: boolean; onFair?: () => void; onHelp: () => void; night: boolean; onNight: () => void;
+  fairMode?: boolean; onFair?: () => void; onHelp: () => void; night: boolean; onNight: () => void; onNews?: () => void;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { shown, more } = phoneNavSplit(items);
@@ -41,6 +42,11 @@ export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, ni
               <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onFair(); }}>
                 <span className="rp-more-label">{fairMode ? "End fair mode" : "Start fair mode"}</span>
                 <span className="rp-more-sub">{fairMode ? "Back to the whole stockroom" : "Till, QR codes and stock check only"}</span>
+              </button></li>
+            )}
+            {onNews && (
+              <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onNews(); }}>
+                <span className="rp-more-label">What's new</span><span className="rp-more-sub">The latest changes to your admin</span>
               </button></li>
             )}
             <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onHelp(); }}>

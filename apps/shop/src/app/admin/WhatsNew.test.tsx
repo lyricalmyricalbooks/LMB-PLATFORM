@@ -9,17 +9,26 @@ import { APP_UPDATES } from './appUpdates';
 let container: HTMLDivElement;
 beforeEach(() => { container = document.createElement('div'); document.body.replaceChildren(container); try { localStorage.clear(); } catch {} });
 
-it('is a small button that opens every note in a pop-up and clears its new-update dot', async () => {
+it('is a bell that opens every note in a pop-up and clears its new-update dot', async () => {
   const onHistoryOpen = vi.fn();
   const root = createRoot(container);
   await act(async () => root.render(<WhatsNew appearance="light" onNavigate={() => {}} onHistoryOpen={onHistoryOpen} />));
-  const button = container.querySelector<HTMLButtonElement>('button.rp-whats-new')!;
-  expect(button.textContent).toContain(APP_UPDATES[0].title);
+  const button = container.querySelector<HTMLButtonElement>('button.rp-news-bell')!;
+  expect(button.getAttribute('aria-label')).toContain(APP_UPDATES[0].title);
   expect(container.textContent).not.toContain(APP_UPDATES[0].summary);
-  expect(container.querySelector('.rp-whats-new-dot')).not.toBeNull();
+  expect(container.querySelector('.rp-news-dot')).not.toBeNull();
   await act(async () => button.click());
   expect(onHistoryOpen).toHaveBeenCalled();
   expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(APP_UPDATES[0].summary);
-  expect(container.querySelector('.rp-whats-new-dot')).toBeNull();
+  expect(container.querySelector('.rp-news-dot')).toBeNull();
+  await act(async () => root.unmount());
+});
+
+it('opens from outside too (the phone More page) and reports closing', async () => {
+  const onOpenChange = vi.fn();
+  const root = createRoot(container);
+  await act(async () => root.render(<WhatsNew appearance="light" onNavigate={() => {}} onHistoryOpen={() => {}} open onOpenChange={onOpenChange} />));
+  expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(APP_UPDATES[0].summary);
+  expect(container.querySelector('.rp-news-dot')).toBeNull();
   await act(async () => root.unmount());
 });
