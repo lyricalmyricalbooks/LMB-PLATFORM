@@ -40,6 +40,7 @@ export function StudioSiteStyles({ design, change, onClose, onOwnSchemes, starte
         <p className="studio-hint">One click tries a style on every page. Undo takes it back, and nothing changes for shoppers until you publish.</p>
       </div>
       <div className="studio-library-body">
+        <SiteSample design={design} />
         <section className="studio-library-group" aria-labelledby="site-styles-colours">
           <h3 id="site-styles-colours">Colours</h3>
           {own && <p className="studio-hint" data-site-styles-own>
@@ -78,5 +79,28 @@ export function StudioSiteStyles({ design, change, onClose, onOwnSchemes, starte
         </section>
       </div>
     </div>
+  );
+}
+
+/** The look as it stands: the page colour, a heading, a line of reading text, a link and a button, in the shop's own
+ *  fonts and colours. It changes with every click above (Studio plan phase 2: one place, a live sample). */
+function SiteSample({ design }: { design: any }) {
+  const bg = design?.backgroundColor || "#ffffff", text = design?.textColor || "#1f1e1b", accent = design?.primaryColor || text;
+  const btnBg = design?.buttonColor || accent, btnText = design?.buttonTextColor || bg;
+  const outline = design?.buttonStyle === "outline";
+  const heading = design?.headingFont ? `"${design.headingFont}", serif` : undefined;
+  const body = design?.bodyFont ? `"${design.bodyFont}", sans-serif` : undefined;
+  return (
+    <figure className="studio-site-sample" data-site-sample aria-label="How your shop looks now" style={{ background: bg, color: text, fontFamily: body }}>
+      {design?.headingFont && <link rel="stylesheet" href={googleFontHref(design.headingFont)} />}
+      {design?.bodyFont && design.bodyFont !== design.headingFont && <link rel="stylesheet" href={googleFontHref(design.bodyFont)} />}
+      <strong style={{ fontFamily: heading, fontWeight: design?.headingWeight || undefined }}>Fresh this week</strong>
+      <p>New arrivals, made in small batches. <span style={{ color: accent, textDecoration: "underline" }}>Read more</span></p>
+      <span className="studio-site-sample-button" style={{
+        background: outline ? "transparent" : btnBg, color: outline ? btnBg : btnText, border: `1px solid ${btnBg}`,
+        borderRadius: Math.min(Number(design?.buttonRadius ?? 999), 999), textTransform: design?.buttonUppercase ? "uppercase" : undefined,
+      }}>Shop now</span>
+      <figcaption>Your shop now</figcaption>
+    </figure>
   );
 }

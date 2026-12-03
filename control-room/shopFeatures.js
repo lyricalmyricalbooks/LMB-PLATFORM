@@ -7,11 +7,19 @@
 // The daily watch (driftWatch.js) also keeps a paused newsletter on the shop's registry row (`newsletterPaused`), so
 // Today lists it without reading every shop.
 //
+// App blocks (phase 4.5): which blocks the shop's apps offer and how many live sections place each.
+//
+// The blog (plan "Studio to Shopify/Squarespace level", phase 3, 2 December 2026): how many posts are published,
+// drafts or dated ahead, the newest published one, how many take comments, and comments waiting or published. So when a
+// press writes "my post isn't showing" (a draft, or dated ahead) or "comments don't appear" (waiting for approval), the
+// record already says why.
+//
 // Clients passed in:
 //   registry  getShop(shopId)
 //   shopData  get(shopId, path); find(shopId, collection, { where, limit }) -> [{ id, data }]
-import { ControlError, adminOf } from "./controlRoom.js";
+import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { PLANS } from "../setup/steps.js";
+import { dayKey } from "./incomeHistory.js";
 
 const DAY = 86_400_000;
 /** Orders looked at for parts and added items: the last 90 days. */
@@ -19,6 +27,8 @@ export const ORDER_DAYS = 90;
 const MAX_ISSUES = 200;
 const MAX_ORDERS = 2000;
 const SHOWN_ISSUES = 5;
+const MAX_POSTS = 500;
+const MAX_COMMENTS = 1000;
 
 /** The newsletters, newest first: how many went, the last few with their counts, and any stopped part-way. */
 export function newslettersSummary(issues) {
@@ -36,6 +46,30 @@ export function newslettersSummary(issues) {
     lastSentAt: sent[0]?.finishedAt ?? null,
     paused: sorted.filter((i) => i.status === "paused").map(pick),
     latest: sorted.slice(0, SHOWN_ISSUES).map(pick),
+  };
+}
+
+/**
+ * The blog: posts are custom pages with `kind: "post"`; a published post dated after today (Toronto) waits for its day.
+ * Comments are `comments` records, `pending` until the owner approves them in Reviews › Blog comments.
+ */
+export function blogSummary(posts, comments, now) {
+  if (!posts.length && !comments.length) return null;
+  const today = dayKey(now);
+  const day = (p) => String(p.publishedOn || p.createdAt || "").slice(0, 10);
+  const published = posts.filter((p) => p.status === "published");
+  const live = published.filter((p) => day(p) <= today).sort((a, b) => day(b).localeCompare(day(a)));
+  const latest = live[0];
+  return {
+    posts: posts.length,
+    live: live.length,
+    scheduled: published.length - live.length,
+    drafts: posts.length - published.length,
+    takingComments: posts.filter((p) => p.commentsOn === true).length,
+    latest: latest ? { title: String(latest.title ?? "").slice(0, 150), day: day(latest) || null } : null,
+    waiting: comments.filter((c) => c.status === "pending").length,
+    approved: comments.filter((c) => c.status === "approved").length,
+    lastCommentAt: comments.map((c) => String(c.createdAt ?? "")).sort().pop() || null,
   };
 }
 
@@ -68,6 +102,140 @@ export function ordersSummary(orders) {
   };
 }
 
+const MAX_PRODUCTS = 2000;
+const FIELD_KINDS = { text: "words", multiline: "words", number: "number", date: "date", url: "link", image: "photo", yesno: "yes or no", file: "file" };
+
+/**
+ * The shop's own product details (Books › edit › More details, settings/bookFields): each field's name and kind, whether
+ * it shows in the Details tab, which kinds of product it is for, and how many products (of up to MAX_PRODUCTS read)
+ * have answered it. Null when the shop has none.
+ */
+export function productFieldsSummary(defsDoc, products) {
+  const defs = Array.isArray(defsDoc?.fields) ? defsDoc.fields.filter((f) => f && typeof f.key === "string" && typeof f.label === "string") : [];
+  if (!defs.length) return null;
+  return {
+    fields: defs.map((f) => ({
+      label: f.label,
+      kind: FIELD_KINDS[f.kind] ?? "words",
+      details: f.details === true,
+      badge: f.badge === true,
+      groups: Array.isArray(f.groups) ? f.groups.length : 0,
+      answered: products.filter((p) => { const v = p?.custom?.[f.key]; return v !== undefined && v !== null && String(v).trim() !== ""; }).length,
+    })),
+    products: products.length,
+  };
+}
+
+/**
+ * Sizes and colours (plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj, step 6): how many products have choices,
+ * their combinations (and how many are switched off as "Not made"), which carry their own sale price or weight, which
+ * products show a photo per colour or have their own colour dots, the biggest product, and how the website shows the
+ * choices (Style › Product page). So "my red one shows the wrong photo" or "the sale doesn't show on M" reads at once.
+ * Null when no product has choices.
+ */
+export function choicesSummary(products, website) {
+  const withChoices = products.filter((p) => Array.isArray(p?.options) && p.options.some((o) => o && Array.isArray(o.values) && o.values.length) && Array.isArray(p.variants) && p.variants.length);
+  if (!withChoices.length) return null;
+  const variants = withChoices.flatMap((p) => p.variants.filter(Boolean));
+  const has = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+  const biggest = withChoices.reduce((a, b) => (b.variants.length > a.variants.length ? b : a));
+  const style = website?.design?.pdpSwatchStyle;
+  return {
+    products: withChoices.length,
+    combinations: variants.length,
+    notMade: variants.filter((v) => v.notMade === true).length,
+    ownSalePrice: variants.filter((v) => has(v.salePrice)).length,
+    ownWeight: variants.filter((v) => has(v.weight)).length,
+    photoPerColour: withChoices.filter((p) => (p.photos || []).some((ph) => ph && has(ph.choice))).length,
+    ownDots: withChoices.filter((p) => p.swatches && typeof p.swatches === "object" && Object.values(p.swatches).some((m) => m && Object.keys(m).length)).length,
+    biggest: { title: String(biggest.title ?? "").slice(0, 150), combinations: biggest.variants.length },
+    shownAs: style === "dropdown" ? "drop-down lists" : style === "swatches" ? "colour dots, buttons for the rest" : "buttons",
+  };
+}
+
+// Ready for Google (sizes and colours plan step 16), the same rules as the shop admin's checks (apps/shop
+// src/app/lib/bookSeo.ts sentenceCount, features/site/photoAlt.ts looksLikeFileName, admin/needsAttention.ts).
+const plainText = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const sentences = (text) => (plainText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
+function fileNameLike(text) {
+  const core = String(text ?? "").trim().replace(/\s*\(\d+\)/g, "").trim();
+  if (!core) return true;
+  if (/\.(jpe?g|png|webp|gif|heic|tiff?|avif)$/i.test(core)) return true;
+  if (/\s/.test(core)) return false;
+  return /[\d_]/.test(core) || core.length <= 3 || /^(img|dsc|image|photo|foto|libro|scan|preview|copertina|cover)$/i.test(core);
+}
+
+/**
+ * Live products and how many are ready for Google: a photo, every photo described, and search words (a search summary,
+ * or a description of at least two sentences). Gift cards and products kept off Google are left out. Null when the shop
+ * has no live product.
+ */
+export function googleReadySummary(products) {
+  const live = products.filter((p) => p && (!p.status || p.status === "published") && p.productType !== "giftCard");
+  if (!live.length) return null;
+  const out = { live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0 };
+  for (const p of live) {
+    if (p.seoNoindex === true) { out.keptOff += 1; continue; }
+    out.live += 1;
+    const photos = (Array.isArray(p.photos) ? p.photos : []).filter((ph) => ph && ph.url && !ph.videoUrl);
+    const noPhoto = !photos.length && !p.photoUrl;
+    const undescribed = photos.some((ph) => fileNameLike(ph.altText));
+    const noWords = !String(p.metaDescription ?? "").trim() && sentences(p.description) < 2;
+    if (noPhoto) out.noPhoto += 1;
+    if (undescribed) out.photosNotDescribed += 1;
+    if (noWords) out.missingWords += 1;
+    if (!noPhoto && !undescribed && !noWords) out.ready += 1;
+  }
+  return out;
+}
+
+/**
+ * The website blocks its apps offer (Settings > Apps, plan phase 4.5; kept in settings/website.appBlocks by the platform)
+ * and how many sections of the live design place each. So "my reviews don't show" reads as removed or never placed.
+ */
+export function appBlocksSummary(website) {
+  const blocks = Array.isArray(website?.appBlocks) ? website.appBlocks.filter((b) => b && typeof b.appId === "string") : [];
+  const text = JSON.stringify(website?.design ?? {});
+  return blocks.map((b) => ({ name: String(b.name ?? ""), appName: String(b.appName ?? ""), placed: text.split(`"appId":${JSON.stringify(b.appId)}`).length - 1 }));
+}
+
+const MAX_MESSAGES = 500;
+
+/** Every section of a design, wherever it sits (pages, templates, header and footer groups). */
+function sectionsIn(node, out = []) {
+  if (Array.isArray(node)) node.forEach((n) => sectionsIn(n, out));
+  else if (node && typeof node === "object") {
+    if (typeof node.type === "string" && node.settings && typeof node.settings === "object") out.push(node);
+    Object.values(node).forEach((v) => sectionsIn(v, out));
+  }
+  return out;
+}
+
+/** The coming-soon page as the published design has it (Style › Show or hide whole features). */
+export function comingSoonSummary(website) {
+  const d = website?.design ?? {};
+  return { on: d.showUnderConstruction === true, look: d.underConstructionLook === "shop" ? "shop" : "poster", date: String(d.underConstructionDate ?? "").trim(), signup: d.underConstructionSignup === true };
+}
+
+/**
+ * Forms built in Studio (plan phase 5): each Form section on the live website with its name and question count, and how
+ * many answers each form has had in the newest messages. So "nobody fills in my form" reads as unplaced or unanswered.
+ */
+export function formsSummary(website, messages) {
+  const forms = sectionsIn(website?.design ?? {}).filter((s) => s.type === "FormSection").map((s) => {
+    const name = String(s.settings.formName || s.settings.title || "Form").trim().slice(0, 80);
+    const questions = (Array.isArray(s.settings.items) ? s.settings.items : []).filter((b) => b && !b.hidden && String(b.label || "").trim()).length;
+    return { name, questions, answers: 0 };
+  });
+  let elsewhere = 0;
+  for (const m of messages ?? []) {
+    if (typeof m?.form !== "string" || !m.form) continue;
+    const form = forms.find((f) => f.name === m.form);
+    if (form) form.answers += 1; else elsewhere += 1;
+  }
+  return { forms, elsewhere };
+}
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -82,12 +250,28 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const issues = (await shopData.find(shopId, "newsletterIssues", { limit: MAX_ISSUES })).map((d) => ({ id: d.id, ...d.data }));
         const since = new Date(nowMs - ORDER_DAYS * DAY).toISOString();
         const orders = (await shopData.find(shopId, "orders", { where: [["createdAt", ">=", since]], limit: MAX_ORDERS })).map((d) => d.data);
+        const posts = (await shopData.find(shopId, "pages", { where: [["kind", "==", "post"]], limit: MAX_POSTS })).map((d) => d.data);
+        const comments = (await shopData.find(shopId, "comments", { limit: MAX_COMMENTS })).map((d) => d.data);
+        const fieldDefs = await shopData.get(shopId, "settings/bookFields");
+        const messages = (await shopData.find(shopId, "contactMessages", { limit: MAX_MESSAGES })).map((d) => d.data);
+        const website = await shopData.get(shopId, "settings/website");
+        const products = (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
         return {
           shopId,
           features: {
             newsletters: newslettersSummary(issues),
             alerts: alertsSummary(await shopData.get(shopId, "settings/notifications"), await shopData.get(shopId, "systemStatus/lowStockAlerts")),
             orders: ordersSummary(orders),
+            blog: blogSummary(posts, comments, new Date(nowMs)),
+            productFields: productFieldsSummary(fieldDefs, products),
+            choices: choicesSummary(products, website),
+            google: googleReadySummary(products),
+            appBlocks: appBlocksSummary(website),
+            forms: formsSummary(website, messages),
+            // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
+            passwordPages: Object.keys(website?.passwordPages ?? {}).length,
+            // Coming-soon page (plan phase 5): whether the wall is up, its look, and the opening date and email box.
+            comingSoon: comingSoonSummary(website),
           },
         };
       } catch (failure) {
@@ -95,11 +279,34 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         throw new ControlError(502, `Couldn't read the shop's records: ${failure.message}`);
       }
     },
+
+    /** Products ready for Google across every live shop with a website; a shop that can't be read is named, not fatal. */
+    async productsForGoogle(claims) {
+      adminOf(claims, admins, now().getTime());
+      if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
+      const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
+      const totals = { shops: 0, live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0 };
+      const unread = [];
+      await eachInTurn(rows, 4, async (row) => {
+        try {
+          const summary = googleReadySummary((await shopData.find(row.shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data));
+          totals.shops += 1;
+          if (summary) for (const key of Object.keys(summary)) totals[key] += summary[key];
+        } catch (failure) {
+          unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
+        }
+      });
+      return { totals, unread };
+    },
   };
 }
 
-//   POST /api/control/shop-features  { shopId }: newsletters, the morning emails and changed orders (read only)
+//   POST /api/control/shop-features  { shopId }: newsletters, the morning emails, changed orders and the blog (read only)
 export function shopFeaturesRoutes(desk) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
-  return { "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)) };
+  return {
+    "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)),
+    //   GET /api/control/products-for-google: live products ready for Google across every shop (read only)
+    "GET /api/control/products-for-google": (claims) => desk.productsForGoogle(claims),
+  };
 }

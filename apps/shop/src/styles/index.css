@@ -629,3 +629,11 @@ a.fm-folio-photo:hover img { transform: scale(1.03); }
 .fm-iwt-cta-body { margin: 14px 0 0; max-width: 560px; font-size: 16px; line-height: 1.6; opacity: .85; }
 .fm-iwt-cta-btn { background: var(--btn-text); color: var(--accent); }
 @media (max-width: 767px) { .fm-iwt-cta-in { padding: 8px 0 0; } .fm-iwt-cta-box { padding: 44px 22px; border-radius: 0; } .fm-iwt-cta-btn { width: 100%; } }
+/* Form section (Studio forms, 2 December 2026): choice rows, the required star, hints and the missing-answer line. */
+.fm-form-option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(var(--border-rgb, var(--fg-rgb)), 0.3); font-weight: 400; font-size: 15px; cursor: pointer; }
+.fm-form-option:has(input:checked) { border-color: var(--accent); background: rgba(var(--accent-rgb, var(--fg-rgb)), .06); }
+.fm-form-option input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.fm-form-req { margin-left: 4px; color: var(--accent); }
+.fm-form-hint { font-size: 13px; font-weight: 400; color: rgba(var(--fg-rgb), .66); }
+.fm-form-error { font-size: 13px; font-weight: 600; color: var(--danger, #b3261e); }
+fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }

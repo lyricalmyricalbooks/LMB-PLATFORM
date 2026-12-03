@@ -59,6 +59,10 @@ service cloud.firestore {
       function isAdminReader() {
         return isAdmin() || isSupportViewer();
       }
+      // A blog post readers may comment on (Studio › Pages › a post › Let readers comment).
+      function commentablePost(page) {
+        return page.get("status", "") == "published" && page.get("kind", "") == "post" && page.get("commentsOn", false) == true;
+      }
       function isAdmin() {
         return isOwner()
           || isSupport()
@@ -205,6 +209,11 @@ service cloud.firestore {
         // drafts and hidden pages are the admin's.
         allow read: if isAdminReader() || resource.data.status == "published";
         allow write: if isAdmin();
+      }
+      // A password page's password (Studio › Pages › Ask for a password): the owner's only. The server checks it
+      // (functions/pagePasswords.js); no shopper ever reads it.
+      match /pagePasswords/{pageId} {
+        allow read, write: if isAdmin();
       }
       // Publisher packing, holds and internal notes never appear in guest tracking.
       // Written only by Cloud Functions (sendEmail); the admin reads it in Notifications.
@@ -839,7 +848,10 @@ service cloud.firestore {
       }
       match /contactMessages/{messageId} {
         // Storefront contact form: anyone can send; only admin (and Functions) can read/change.
-        allow create: if request.resource.data.keys().hasOnly(["name", "email", "phone", "subject", "message", "page", "status", "createdAt"])
+        // Forms built in Studio (Form section, plan phase 5) add the form's name and up to 30 answers ({ label, value }).
+        allow create: if request.resource.data.keys().hasOnly(["name", "email", "phone", "subject", "message", "page", "status", "createdAt", "form", "answers"])
+          && (!("form" in request.resource.data) || (request.resource.data.form is string && request.resource.data.form.size() <= 80))
+          && (!("answers" in request.resource.data) || (request.resource.data.answers is list && request.resource.data.answers.size() <= 30))
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
           && request.resource.data.email is string && request.resource.data.email.size() <= 254
           // One plain address: no commas, semicolons, spaces or angle brackets, so the shop's
@@ -912,6 +924,26 @@ service cloud.firestore {
           && request.resource.data.bookId is string
           && request.resource.data.body is string
           && request.resource.data.body.size() <= 4000;
+        allow update, delete: if isAdmin();
+      }
+      match /comments/{commentId} {
+        // Blog comments (2 December 2026): the public sees approved ones only. A reader's comment lands "pending",
+        // only on a published blog post whose owner turned comments on, with a name and words and nothing else.
+        allow read: if isAdminReader() || resource.data.status == "approved";
+        allow create: if request.resource.data.status == "pending"
+          && request.resource.data.keys().hasOnly(["pageId", "authorName", "body", "status", "createdAt"])
+          && request.resource.data.pageId is string
+          && request.resource.data.pageId.size() > 0
+          && request.resource.data.pageId.size() <= 200
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 2000
+          && request.resource.data.createdAt is string
+          && request.resource.data.createdAt.size() <= 40
+          && commentablePost(get(/databases/$(database)/documents/shops/$(shopId)/pages/$(request.resource.data.pageId)).data);
         allow update, delete: if isAdmin();
       }
       match /abandoned-carts/{cartId} {

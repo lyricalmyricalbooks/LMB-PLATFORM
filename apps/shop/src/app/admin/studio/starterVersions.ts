@@ -38,9 +38,10 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop." },
-      { version: 19, date: "2026-12-02", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
+      { version: 19, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between sage and oat, and the notebook shows its real colour dots." },
+      { version: 20, date: "2026-12-03", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
     ],
-    looks: { terracotta: "1wejrb1", sage: "1rbarlt", night: "p34zfk", ochre: "1khwgn6" },
+    looks: { terracotta: "1hq5med", sage: "hgdpl5", night: "1cfbd7s", ochre: "138k2y" },
   },
   "juniper-catalogue": {
     releases: [
@@ -59,9 +60,10 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 13, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 14, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 15, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: product pages with the photo beside plain words and ruled details like the Figma design, calm square checkout and order pages, each card's number shown once and moved clear of a sold-out label, and sample products with choices and one sold out." },
-      { version: 16, date: "2026-12-02", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
+      { version: 16, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample reading throw changes photos between ink and oat." },
+      { version: 17, date: "2026-12-03", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
     ],
-    looks: { acid: "lh7md9", blueprint: "1jcmkw0", night: "1olccw3", crimson: "18fh438" },
+    looks: { acid: "mfp9l0", blueprint: "3hf11j", night: "f4ssy2", crimson: "1mpvdff" },
   },
   "aurel-editorial": {
     releases: [
@@ -82,9 +84,10 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: a plain three-column shop page, a calm product page with a big photo, plain small words and ruled details, a simpler bag that slides in from the side, calm square checkout and order pages, and a sold-out scarf in the sample shop." },
-      { version: 18, date: "2026-12-02", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
+      { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample wallet comes in sand and cognac with a photo of each, and the bag shows its real colour dots." },
+      { version: 19, date: "2026-12-03", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
     ],
-    looks: { cobalt: "17qtaoo", sand: "v6bo9b", night: "1dfvssa", oxblood: "bcpqgd" },
+    looks: { cobalt: "18vwwiy", sand: "a56xpd", night: "kbq7ak", oxblood: "tx741r" },
   },
   "starter-gallery": {
     releases: [
@@ -109,8 +112,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 20, date: "2026-12-02", note: "A new design, Limestone Plinth: one wide photo with your words in three columns under it, two products hung like pieces on a wall then three in a row, your story beside a photo, a slim sign-up strip, a light footer, and a header with your links on the left, your name in the middle and Search and Bag as words." },
       { version: 21, date: "2026-12-02", note: "The shop page, product page, bag and About page follow Limestone Plinth: plain category words with the chosen one underlined, a calm product page with ruled details, quiet bag buttons and the About story beside a photo to the edge." },
+      { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between oat and sage glazes." },
     ],
-    looks: { linen: "1mb2q94", stone: "11mo09f", night: "1n88qhk", slate: "t308wm" },
+    looks: { linen: "36nedv", stone: "esoqzi", night: "swbjs3", slate: "8s6czl" },
   },
   "starter-warehouse": {
     releases: [
@@ -135,8 +139,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 20, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 21, date: "2026-12-02", note: "A new design, Pure White Index: a huge wide headline beside one photo with a round New in sticker, your categories over ruled name bars, new arrivals in a ruled grid with colours and sizes, your story on a bright panel, three numbered promises, and a black footer with the sign-up and your name across the bottom. The shop page is a ruled grid, the product page opens up with no box, and About carries the same bright panel." },
+      { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample merino sweater changes photos with each colour and isn't made in Navy XL, and the knits show their real colour dots." },
     ],
-    looks: { signal: "9ljzq", cobalt: "1bd407q", night: "m3qdgo", olive: "vgf7ze" },
+    looks: { signal: "1fj0d9z", cobalt: "ww21jr", night: "1cp06y1", olive: "5f3pgr" },
   },
   "starter-larder": {
     releases: [
@@ -168,8 +173,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 26, date: "2026-12-01", note: "Classes show as photo cards, the Shop drop-down has two link columns and a big photo, and the phone menu folds the categories away under a +." },
       { version: 27, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 28, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 29, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
     ],
-    looks: { berry: "265zaq", harvest: "1vh21d5", olive: "oqz3m5", night: "1a6q3td" },
+    looks: { berry: "bverv5", harvest: "upfmw8", olive: "17wz364", night: "1ljhhu8" },
   },
   "starter-salon": {
     releases: [
@@ -190,8 +196,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-29", note: "Added the Dusk fourth colourway and refined eyebrow and masthead spacing." },
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
+      { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
     ],
-    looks: { sage: "6neu11", blush: "5kbt5b", night: "u73yer", dusk: "6dtka4" },
+    looks: { sage: "1cwdd3a", blush: "1kamahc", night: "1octaac", dusk: "1tp65xp" },
   },
   "starter-workshop": {
     releases: [
@@ -212,8 +219,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-11-29", note: "Added the Cobalt fourth colourway and bolder navigation and metadata typography." },
       { version: 16, date: "2026-11-29", note: "Class-first split opening with a next-class spotlight and upcoming classes moved right under the hero." },
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
+      { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
     ],
-    looks: { sunny: "1547tt1", mint: "17ht6kc", night: "bmc43j", cobalt: "1vq37zp" },
+    looks: { sunny: "16slotg", mint: "1acv1x7", night: "2aqha6", cobalt: "mst0ok" },
   },
   "starter-commission": {
     releases: [
@@ -236,8 +244,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-12-01", note: "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website." },
       { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
+      { version: 20, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
     ],
-    looks: { walnut: "gh2n9t", espresso: "10zs56y", chalk: "eqsckt", cedar: "1le3f0u" },
+    looks: { walnut: "f2amb", espresso: "1b3ir0c", chalk: "wfi8m7", cedar: "1wbpmtc" },
   },
 };
 

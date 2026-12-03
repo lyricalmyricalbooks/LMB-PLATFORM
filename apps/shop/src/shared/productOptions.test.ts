@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_VARIANTS,
+  carryRenamedPicks,
   adoptEditions,
+  choicePhoto,
   findVariant,
+  photoChoice,
+  photoOption,
+  photosForPicks,
+  isMade,
+  valueMade,
+  withoutNotMade,
   isBookKind,
   optionCombinations,
   optionProblems,
@@ -96,7 +104,7 @@ describe("options", () => {
   });
   it("names problems in plain words", () => {
     expect(optionProblems(productOptions(shirt))).toEqual([]);
-    const many = Array.from({ length: 11 }, (_, i) => `v${i}`);
+    const many = Array.from({ length: 16 }, (_, i) => `v${i}`);
     expect(optionProblems([{ name: "A", values: many }, { name: "B", values: many }])[0]).toMatch(`at most ${MAX_VARIANTS}`);
     expect(optionProblems([{ name: "Size", values: [] }])).toEqual(["Add at least one choice to Size."]);
   });
@@ -154,5 +162,85 @@ describe("picking on the product page", () => {
     expect(valueAvailable(shirt, { Size: "M" }, "Colour", "White", inStock)).toBe(true);
     // Changing a size ignores the size picked so far, so the shopper can switch freely.
     expect(valueAvailable(shirt, { Size: "M", Colour: "White" }, "Size", "S", (v) => v.id === "s-w" || inStock(v))).toBe(true);
+  });
+});
+
+describe("renamed options keep their combinations (sizes and colours plan step 1)", () => {
+  const before = [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Red"] }];
+  const variants = [{ id: "a", price: 30, options: { Size: "S", Colour: "Red" } }, { id: "b", price: 35, options: { Size: "M", Colour: "Red" } }];
+  it("moves each pick to the new name so the same variants come back", () => {
+    const after = [{ name: "Fit", values: ["S", "M"] }, { name: "Colour", values: ["Red"] }];
+    const carried = carryRenamedPicks(before, after, variants);
+    expect(carried.map((v) => v.options)).toEqual([{ Fit: "S", Colour: "Red" }, { Fit: "M", Colour: "Red" }]);
+    const { variants: made, removed } = variantsForOptions(after, carried, () => ({ id: "new" }));
+    expect(made.map((v) => [v.id, v.price, v.name])).toEqual([["a", 30, "S / Red"], ["b", 35, "M / Red"]]);
+    expect(removed).toEqual([]);
+  });
+  it("carries nothing when an option was removed or swapped", () => {
+    expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }], variants)).toBe(variants);
+    expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }, { name: "Size", values: ["S"] }], variants)).toBe(variants);
+  });
+});
+
+describe("combinations the shop doesn't make (sizes and colours plan step 2)", () => {
+  const tee = {
+    options: [{ name: "Size", values: ["S", "XL"] }, { name: "Colour", values: ["Red", "Blue"] }],
+    variants: [
+      { id: "s-r", options: { Size: "S", Colour: "Red" } },
+      { id: "s-b", options: { Size: "S", Colour: "Blue" } },
+      { id: "xl-r", options: { Size: "XL", Colour: "Red" } },
+      { id: "xl-b", options: { Size: "XL", Colour: "Blue" }, notMade: true },
+    ],
+  };
+  it("lets 250 combinations be made", () => {
+    expect(MAX_VARIANTS).toBe(250);
+  });
+  it("never finds a combination that isn't made", () => {
+    expect(isMade(tee.variants[0])).toBe(true);
+    expect(isMade(tee.variants[3])).toBe(false);
+    expect(findVariant(tee, { Size: "XL", Colour: "Blue" })).toBeNull();
+    expect(picksPossible(tee, { Size: "XL", Colour: "Blue" })).toBe(false);
+    expect(valueAvailable(tee, { Size: "XL" }, "Colour", "Blue", () => true)).toBe(false);
+  });
+  it("drops a value only when none of its combinations is made", () => {
+    expect(valueMade(tee, "Colour", "Blue")).toBe(true);
+    const allBlueOff = { ...tee, variants: tee.variants.map((v) => (v.options.Colour === "Blue" ? { ...v, notMade: true } : v)) };
+    expect(valueMade(allBlueOff, "Colour", "Blue")).toBe(false);
+  });
+  it("strips them before shoppers see the product, keeping the same object when there are none", () => {
+    expect(withoutNotMade(tee).variants?.map((v: { id: string }) => v.id)).toEqual(["s-r", "s-b", "xl-r"]);
+    const plain = { variants: [{ id: "a" }] };
+    expect(withoutNotMade(plain)).toBe(plain);
+  });
+});
+
+describe("photos per colour (sizes and colours plan step 3)", () => {
+  const tee = {
+    options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Red", "Blue"] }],
+    variants: [
+      { id: "s-r", options: { Size: "S", Colour: "Red" } },
+      { id: "s-b", options: { Size: "S", Colour: "Blue" } },
+      { id: "m-b", options: { Size: "M", Colour: "Blue" }, photoUrl: "https://x.example/own.jpg" },
+    ],
+    photos: [{ url: "all-1" }, { url: "red-1", choice: "Red" }, { url: "blue-1", choice: "Blue" }, { url: "red-2", choice: "Red" }, { url: "all-2" }],
+  };
+  const urls = (list: { url: string }[]) => list.map((p) => p.url);
+  it("ties photos to the colour, not the size, and to nothing for a sizes-only product", () => {
+    expect(photoOption(tee)?.name).toBe("Colour");
+    expect(photoOption({ options: [{ name: "Size", values: ["S"] }], variants: [] })).toBeNull();
+    expect(photoOption({ options: [{ name: "Size", values: ["S"] }, { name: "Edge", values: ["Gilt"] }], variants: [] })?.name).toBe("Edge");
+    expect(photoChoice({ choice: " Red " })).toBe("Red");
+    expect(photoChoice({})).toBe("");
+  });
+  it("shows the picked colour's photos first, then the shared ones, and drops other colours", () => {
+    expect(urls(photosForPicks(tee, tee.photos, {}))).toEqual(urls(tee.photos));
+    expect(urls(photosForPicks(tee, tee.photos, { Size: "S" }))).toEqual(urls(tee.photos));
+    expect(urls(photosForPicks(tee, tee.photos, { Colour: "Red" }))).toEqual(["red-1", "red-2", "all-1", "all-2"]);
+    // A colour with no photos of its own keeps the whole gallery.
+    expect(urls(photosForPicks(tee, [{ url: "all-1" }, { url: "red-1", choice: "Red" }], { Colour: "Blue" }))).toEqual(["all-1", "red-1"]);
+  });
+  it("gives each combination in the bag its colour's first photo", () => {
+    expect((choicePhoto(tee, tee.variants[1]) as { url: string }).url).toBe("blue-1");
+    expect((choicePhoto(tee, null) as { url: string }).url).toBe("all-1");
   });
 });

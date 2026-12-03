@@ -10,6 +10,7 @@ import { hasStockroom } from "../../lib/shopProfile";
 import { PRIVATE_BOOK_KEYS, mergeBookPrivate, privateKeysIn, splitBookPrivate } from "./bookPrivate";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectPageIds, redirectsToPages, type Redirect } from "../features/site/redirects";
 import { BOOK_FIELDS_DOC, cleanBookFields, type BookFieldDef } from "../features/site/bookFields";
+import { shopCollections, type ShopCollection } from "../features/site/categoryMembership.mjs";
 import { alternatesFor, type AltBase, type AlternateTemplate } from "../features/site/templateAlternates";
 import { newOrderAccessKey, rememberOrderAccess, orderAccessHeaders } from "../lib/orderAccessClient";
 import { addressKey, addressIssues, packingKey, dispatchProblem, disputeOpen, reviewOpen, REVIEW_PROBLEM, queueOf, fulfillmentMethod, trackingFields } from "./fulfillment";
@@ -132,6 +133,24 @@ async function afterAdminSignIn(user: import("firebase/auth").User) {
     throw Object.assign(new Error("Unauthorized: this account is not on the shop's Team list"), { signedInAs: user.email || "" });
   }
   return { token: await user.getIdToken(), user };
+}
+
+/**
+ * A password page's password (Studio › Pages › Ask for a password) lives apart from the page, in admin-only
+ * `pagePasswords/{pageId}`, so a page published later never shows it. Any other status drops the kept password.
+ */
+async function keepPagePassword(pageId: string, status: unknown, password: unknown, slug: unknown) {
+  const ref = doc(db, "pagePasswords", pageId);
+  // The public list of password pages by address (settings/website.passwordPages, written only here), so the shop asks
+  // the server only on those addresses, never on every missing page.
+  const listed = (value: string | null) => setDoc(doc(db, "settings", "website"), { passwordPages: { [pageId]: value === null ? deleteField() : value } }, { merge: true });
+  if (status === "password" && typeof password === "string" && password.trim()) {
+    await setDoc(ref, { password: password.trim().slice(0, 100), updatedAt: new Date().toISOString() });
+    if (typeof slug === "string" && slug) await listed(slug);
+  } else if (status !== undefined && status !== "password") {
+    await deleteDoc(ref).catch(() => {});
+    await listed(null).catch(() => {});
+  }
 }
 
 export const adminApi = {
@@ -752,6 +771,9 @@ export const adminApi = {
   saveBookFields: async (fields: BookFieldDef[]): Promise<BookFieldDef[]> => {
     const clean = cleanBookFields(fields);
     await setDoc(doc(db, "settings", BOOK_FIELDS_DOC), { fields: clean, updatedAt: new Date().toISOString() });
+    // The shop page reads its copy from settings/website (features/site/useBookFieldDefs.ts), so the catalog file and
+    // Studio's preview carry the fields; only this save writes it (updateSettings leaves `bookFields` alone).
+    await setDoc(doc(db, "settings", "website"), { bookFields: clean }, { mergeFields: ["bookFields"] });
     await adminApi.recordAuditLog("catalog", `Updated book fields (${clean.length})`);
     return clean;
   },
@@ -842,13 +864,33 @@ export const adminApi = {
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, ...ownedHere } = publicSettings as Record<string, any>;
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections.
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
+  },
+
+  // Collections (products round two, step 9): extra groups beside the categories, in settings/website.collections so the
+  // shop page and the catalog file read them with the rest of the settings. Only these two write it (updateSettings
+  // leaves `collections` alone, so a settings form holding an older copy never puts one back).
+  getCollections: async (): Promise<ShopCollection[]> => {
+    const snap = await getDoc(doc(db, "settings", "website"));
+    return shopCollections((snap.data() as any)?.collections);
+  },
+  /** Reads the live list, applies `change` and writes it back in one go, so two tabs never undo each other. */
+  changeCollections: async (change: (list: ShopCollection[]) => ShopCollection[], note: string): Promise<ShopCollection[]> => {
+    const docRef = doc(db, "settings", "website");
+    let saved: ShopCollection[] = [];
+    await runTransaction(firestore, async tx => {
+      const live = shopCollections(((await tx.get(docRef)).data() as any)?.collections);
+      saved = shopCollections(change(live));
+      tx.set(docRef, { collections: saved }, { mergeFields: ["collections"] });
+    });
+    await adminApi.recordAuditLog("catalog", note).catch(error => console.warn("Collections saved; audit log unavailable", error));
+    return saved;
   },
 
   // Categories are catalog structure, not a theme draft. Keep the published
@@ -1678,6 +1720,34 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "productTypes"), { own: cleanOwnTypes(own), updatedAt: new Date().toISOString() });
   },
 
+  // The shop's own names for ready-made detail values (products round two, step 2): public, the shop's filters read it.
+  getDetailNames: async (): Promise<import("../../shared/productDetails").DetailNames> => {
+    const snap = await getDoc(doc(db, "settings", "productDetails"));
+    const { cleanDetailNames } = await import("../../shared/productDetails");
+    return snap.exists() ? cleanDetailNames((snap.data() as any).names) : {};
+  },
+  saveDetailNames: async (names: import("../../shared/productDetails").DetailNames) => {
+    const { cleanDetailNames } = await import("../../shared/productDetails");
+    await setDoc(doc(db, "settings", "productDetails"), { names: cleanDetailNames(names), updatedAt: new Date().toISOString() });
+  },
+
+  /** After the shop renames detail values: rewrites only `kindFacets` on products whose labels change. */
+  relabelProductDetails: async (relabel: (facets: unknown) => Record<string, unknown> | null): Promise<number> => {
+    const snap = await getDocs(collection(db, "books"));
+    const writes = snap.docs.flatMap((d) => {
+      const facets = (d.data() as any).kindFacets;
+      const next = facets ? relabel(facets) : null;
+      return next ? [{ id: d.id, kindFacets: next }] : [];
+    });
+    const updatedAt = new Date().toISOString();
+    for (let i = 0; i < writes.length; i += 400) {
+      const batch = writeBatch(firestore);
+      for (const w of writes.slice(i, i + 400)) batch.update(doc(db, "books", w.id), { kindFacets: w.kindFacets, updatedAt });
+      await batch.commit();
+    }
+    return writes.length;
+  },
+
   // Parcel presets (box sizes) for the label dialog. Not secret, so a settings doc is fine.
   getParcelPresets: async (): Promise<any[] | null> => {
     const snap = await getDoc(doc(db, "settings", "parcelPresets"));
@@ -1965,6 +2035,7 @@ export const adminApi = {
       appliesTo: discount.appliesTo || "all",
       selectedCategories: discount.selectedCategories ?? [],
       selectedProducts: discount.selectedProducts ?? [],
+      selectedTags: discount.selectedTags ?? [],
       allowedEmailDomains: discount.allowedEmailDomains ?? "",
       allowedCustomerEmails: discount.allowedCustomerEmails ?? "",
       description: discount.description || "",
@@ -2293,6 +2364,11 @@ export const adminApi = {
   getPages: async (): Promise<Page[]> => {
     const snap = await getDocs(collection(db, "pages"));
     const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as any[];
+    // Password pages: each password sits apart in admin-only pagePasswords/{pageId}, shown to the owner in Studio.
+    if (docs.some((p) => p.status === "password")) {
+      const kept = await getDocs(collection(db, "pagePasswords")).catch(() => null);
+      kept?.docs.forEach((d) => { const page = docs.find((p) => p.id === d.id); if (page) page.password = String(d.data().password || ""); });
+    }
     return docs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   },
 
@@ -2306,24 +2382,28 @@ export const adminApi = {
 
   getPublishedPages: publicApi.getPublishedPages,
 
-  createPage: async (data: any) => {
+  createPage: async (input: any) => {
     const now = new Date().toISOString();
+    const { password, ...data } = input || {};
     const docRef = await addDoc(collection(db, "pages"), {
       ...data,
       createdAt: now,
       updatedAt: now,
     });
+    await keepPagePassword(docRef.id, data.status, password, data.slug);
     await adminApi.recordAuditLog("settings", `Created page: ${data.title}`);
-    return { id: docRef.id, ...data, createdAt: now, updatedAt: now };
+    return { id: docRef.id, ...data, ...(data.status === "password" ? { password: String(password || "") } : {}), createdAt: now, updatedAt: now };
   },
 
-  updatePage: async (id: string, data: any) => {
+  updatePage: async (id: string, input: any) => {
     const now = new Date().toISOString();
+    const { password, ...data } = input || {};
     const payload = { ...data, updatedAt: now };
     delete payload.id;
     await updateDoc(doc(db, "pages", id), payload);
+    if (password !== undefined || data.status !== undefined) await keepPagePassword(id, data.status, password, data.slug);
     await adminApi.recordAuditLog("settings", `Updated page: ${data.title || id}`);
-    return { id, ...payload };
+    return { id, ...payload, ...(data.status === "password" ? { password: String(password || "") } : {}) };
   },
 
   deletePage: async (id: string) => {
@@ -2331,6 +2411,7 @@ export const adminApi = {
       const snap = await getDoc(doc(db, "pages", id));
       const title = snap.exists() ? snap.data().title : id;
       await deleteDoc(doc(db, "pages", id));
+      await keepPagePassword(id, "deleted", undefined, undefined).catch(() => {});
       await adminApi.recordAuditLog("settings", `Deleted page: ${title}`);
     } catch (err) {
       await deleteDoc(doc(db, "pages", id));

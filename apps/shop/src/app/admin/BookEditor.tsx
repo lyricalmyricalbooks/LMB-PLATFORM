@@ -49,6 +49,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { adminApi } from "./api";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories, parentOf } from "../features/site/navItems";
+import { ProductCollections } from "./ProductCollections";
+import { cleanTags, shopTags, tagKey } from "./productTags";
 import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
@@ -70,6 +72,7 @@ import { BOOK_VIDEO_ACCEPT, MAX_BOOK_VIDEOS, MAX_BOOK_VIDEO_BYTES, formatMegabyt
 import { isVideoItem } from "../features/site/bookVideo";
 import { framingStyle, photoAdjust, photoFraming } from "../features/site/photoFraming";
 import { smallPhotoUrl } from "../features/site/photoSources";
+import { ChoiceDots } from "./ChoiceDots";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
@@ -86,6 +89,8 @@ import { VariantGrid } from "./VariantGrid";
 import { ShopWordsContext } from "./shopWords";
 import { currentSells, goodsWords, startingKind } from "./sells";
 import { Part, PartsFold, revealPart } from "./BookEditorParts";
+import { EditorJumpList } from "./EditorJumpList";
+import { editorJumpList } from "./bookEditorJump";
 import { descriptionHint, otherPricesLine, photosHint, saveBarWords } from "./productPageWords";
 import { forgetLastDraft, rememberLastDraft } from "./lastDraft";
 import { hasColourChoice, nextProductStart } from "./addAnother";
@@ -97,7 +102,10 @@ import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
-import { adoptEditions, isBookKind, productKind, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
+import { KindDetailsCard, withKindFacets } from "./KindDetailsCard";
+import { TaxGroupField } from "./TaxGroupField";
+import { adoptEditions, carryRenamedPicks, isBookKind, photoChoice, photoOption, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
+import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
 import { applyFormat, linkMarkup, type FormatAction } from "../features/site/descriptionLinks";
 import { DescriptionText } from "../features/site/DescriptionText";
@@ -107,8 +115,14 @@ import { lowStockThreshold } from "./inventoryInsights";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
+import { withStandardKind } from "./ProductKindField";
+import type { StandardKind } from "../../shared/productKinds";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
+import { followAutoSeo, seoChecks } from "../lib/bookSeo";
+import { withProductMove } from "../features/site/redirects";
+import { PHOTO_VIEWS, followPhotoAlts, startingAlt, startingView, type PhotoView } from "./photoStartAlt";
+import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN } from "./moneySign";
 import { useWaysOn } from "./waysApi";
 
@@ -116,10 +130,16 @@ const MAX_BOOK_PHOTOS = 50;
 
 type BookTab = "details" | "media" | "pricing" | "inventory" | "stock" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
 
-function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked }: {
+function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked, choiceOption, onChoice, productTitle, onView }: {
   photo: any; index: number; onRemove: (id: string) => void; onAlt: (id: string, alt: string) => void; onMakeCover: (id: string) => void;
   onCrop: (id: string) => void; onDescribe: (id: string) => void; describing: boolean; aiLocked: boolean;
+  /** Photos per colour (sizes and colours plan step 3): the option photos follow, when the product has one. */
+  choiceOption?: { name: string; values: string[] } | null; onChoice?: (id: string, value: string) => void;
+  /** Starting descriptions (plan step 13): one tap on a view rewrites "Name in colour, from the back". */
+  productTitle?: string; onView?: (id: string, view: PhotoView) => void;
 }) {
+  const altRef = useRef<HTMLInputElement>(null);
+  const pickedView = startingView(photo.altText, productTitle, photoChoice(photo));
   const fileNameAlt = !isVideoItem(photo) && !!String(photo.altText || "").trim() && !describedAlt(photo.altText);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : 1, opacity: isDragging ? 0.6 : 1 };
@@ -138,9 +158,31 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
         )}
         <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="be-photo-grip" aria-label={`Reorder image ${index + 1}`}><GripVertical size={16} aria-hidden /></button>
       </div>
-      <input className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
+      <input ref={altRef} className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : startingAlt(productTitle, photoChoice(photo)) || "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
         aria-describedby={fileNameAlt ? `be-alt-hint-${photo.id}` : undefined} />
       {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo, or use Describe with AI.</p>}
+      {!isVideoItem(photo) && onView && String(productTitle || "").trim() && (
+        <div className="be-photo-views" role="group" aria-label={`What ${index === 0 ? "the cover" : `image ${index + 1}`} shows`}>
+          {PHOTO_VIEWS.map((view) => (
+            <button key={view.id} type="button" className="be-photo-view" aria-pressed={pickedView === view.id} onClick={() => onView(photo.id, view.id)}>{view.label}</button>
+          ))}
+          <button type="button" className="be-photo-view" onClick={() => { altRef.current?.focus(); altRef.current?.select(); }}>Other</button>
+        </div>
+      )}
+      {choiceOption && onChoice && (() => {
+        const tied = photoChoice(photo);
+        const values = tied && !choiceOption.values.includes(tied) ? [...choiceOption.values, tied] : choiceOption.values;
+        return (
+          <label className="be-photo-choice">
+            <span>Shows which {choiceOption.name.toLowerCase()}</span>
+            <select className="rp-input" value={tied} onChange={(e) => onChoice(photo.id, e.target.value)}
+              aria-label={`${choiceOption.name} shown in ${index === 0 ? "the cover" : `image ${index + 1}`}`}>
+              <option value="">Every {choiceOption.name.toLowerCase()}</option>
+              {values.map((v) => <option key={v} value={v}>{v}{choiceOption.values.includes(v) ? "" : " (no longer a choice)"}</option>)}
+            </select>
+          </label>
+        );
+      })()}
       <div className="be-photo-actions">
         {!isVideoItem(photo) && aiWriterAvailable() && (
           <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onDescribe(photo.id)} disabled={aiLocked}
@@ -608,7 +650,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       if (name === "title" && slugFollowsTitle(prev, slugLocked(initialData, slugUnlocked))) {
         newData.slug = slugifyTitle(value);
       }
-      return newData;
+      return followPhotoAlts(prev, followAutoSeo(prev, newData, name, getCopy(liveDesign, "siteName")));
     });
   };
 
@@ -667,6 +709,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     (form.variants || []).forEach((v: any, i: number) => {
       const p = v?.price;
       if (p === "" || p == null || !Number.isFinite(Number(p)) || Number(p) < 0) add("editions", `Edition ${v?.name || i + 1} needs a price (0 or more).`);
+      // Sizes and colours plan step 5: a combination's sale price must be below its own price, or it is never charged.
+      const sale = v?.salePrice;
+      if (sale !== "" && sale != null && !v?.notMade && (!(Number(sale) > 0) || Number(sale) >= Number(p))) add("editions", `The sale price of ${v?.name || `edition ${i + 1}`} must be above 0 and below its price.`);
     });
     const giftCard = isGiftCardProduct(form);
     const boxSet = !giftCard && isBoxSet(form);
@@ -691,7 +736,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     // Review when the book goes live, or when a live book gains a problem it didn't have when opened.
     if (!reviewed && needsPublishReview(form, book ? initialData : null)) { setPublishReview(true); return; }
     // Gift cards are digital and untracked; box sets take stock from the books inside (productExtras).
-    const toSave = withMetricWeights(productForSave(form));
+    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind(form), giftCard)));
     // Edits typed while the save is in flight are kept (and stay unsaved), never replaced by the saved copy.
     const snapshot = formData;
     setLoading(true);
@@ -708,6 +753,16 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         else if (sync?.updated) toast.success(`Release date updated on ${sync.updated} paid pre-order${sync.updated === 1 ? "" : "s"}.`);
         setSlugUnlocked(false);
         setBook({ ...(book as any), ...toSave, id: book.id });
+        // A live product's new address (plan step 14): the old link sends people to the new one, automatically.
+        const oldSlug = String(initialData?.slug || ""), newSlug = String(toSave.slug || "");
+        if (initialData?.status === "published" && oldSlug && newSlug && oldSlug !== newSlug) {
+          try {
+            await adminApi.saveRedirects(withProductMove(await adminApi.getRedirects(), productHref(oldSlug), productHref(newSlug)));
+            toast.success(w("The old link now sends people to the new address."));
+          } catch {
+            toast.error(w("Saved, but the old link couldn't be pointed at the new address. Add it under Settings › General › URL redirects."));
+          }
+        }
       } else {
         const created = await adminApi.createBook(toSave);
         if (!onAddAnother) toast.success("New title added to library");
@@ -739,7 +794,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     autoBusy.current = true;
     setAutoState("saving");
     const snapshot = formData;
-    const toSave = withMetricWeights(productForSave({ ...formData, status: "draft" }));
+    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind({ ...formData, status: "draft" }), giftCard)));
     // The first save creates the product: hold the buttons so Publish can't create a second copy meanwhile.
     const creating = !book;
     if (creating) setLoading(true);
@@ -801,7 +856,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     for (const file of list.slice(0, room)) {
       try {
         const uploaded = await uploadBookPhoto(file);
-        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: file.name.replace(/\.[^.]+$/, "") }] }));
+        // A new photo starts described from the product's name (plan step 13); the file name only while there is none.
+        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: startingAlt(prev.title) || file.name.replace(/\.[^.]+$/, "") }] }));
       } catch (err: any) {
         console.error("Upload error:", err);
         failedNames.push(file.name);
@@ -861,10 +917,15 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     } finally { setIsbnBusy(false); }
   };
 
+  // The tags other products already use, so "Summer" isn't typed as a second, different tag.
+  const tagSuggestions = useMemo(() => {
+    const mine = new Set((formData.tags || []).map(tagKey));
+    return shopTags(recommendationCatalog || []).map((t) => t.tag).filter((t) => !mine.has(tagKey(t)));
+  }, [recommendationCatalog, formData.tags]);
   const commitTags = () => {
     const newTags = tagInput.split(",").map((t) => t.trim()).filter(Boolean);
     if (!newTags.length) { setTagInput(""); return; }
-    setFormData((prev: any) => ({ ...prev, tags: Array.from(new Set([...(prev.tags || []), ...newTags])) }));
+    setFormData((prev: any) => ({ ...prev, tags: cleanTags([...(prev.tags || []), ...newTags]) }));
     setTagInput("");
   };
 
@@ -906,8 +967,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     }));
   };
 
-  // Options (plan 10.2): one edition per combination, keeping the price and stock of editions that already had one.
-  const applyOptions = async (options: ProductOption[]) => {
+  // Options (plan 10.2; sizes and colours plan step 1): one edition per combination, keeping the price and stock of
+  // editions that already had one (a renamed option carries its picks). It runs as the owner types, so it asks only
+  // when the change would drop stock or a plain edition, and answers false when they say no.
+  const applyOptions = async (options: ProductOption[]): Promise<boolean> => {
     const usdRate = rates.USD || 0.73;
     const eurRate = rates.EUR || 0.67;
     let n = (formData.variants || []).length;
@@ -917,14 +980,19 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       return { id: crypto.randomUUID(), price, usdPrice: Number((price * usdRate).toFixed(2)), eurPrice: Number((price * eurRate).toFixed(2)),
         stock: 0, stockLevel: 0, photoUrl: "", sku: `${formData.sku || "ITEM"}-${n}`, weight: formData.weight || "" };
     };
-    const { variants, removed } = variantsForOptions(options, adoptEditions(options, formData.variants || []), fresh);
-    if (removed.length) {
+    const carried = carryRenamedPicks(productOptions(formData), options, formData.variants || []);
+    const { variants, removed } = variantsForOptions(options, adoptEditions(options, carried), fresh);
+    const units = removed.reduce((sum: number, v: any) => sum + gridStock(v), 0);
+    const plain = removed.filter((v: any) => !v?.options || !Object.keys(v.options).length);
+    if (units > 0 || plain.length) {
       const names = removed.map((v: any) => v.name ? `“${v.name}”` : w("an unnamed edition")).join(", ");
-      const ok = await askConfirm({ title: w(removed.length === 1 ? "Remove 1 edition?" : `Remove ${removed.length} editions?`), confirmLabel: w("Make the editions"),
-        message: `${names} ${removed.length === 1 ? "doesn't match" : "don't match"} any combination of these options, so ${removed.length === 1 ? "it" : "they"} will be removed when you save, with ${removed.length === 1 ? "its" : "their"} stock. Shoppers will no longer be able to buy ${removed.length === 1 ? "it" : "them"}.` });
-      if (!ok) return;
+      const stockLine = units > 0 ? ` ${units} ${units === 1 ? "is" : "are"} in stock and will leave the product.` : "";
+      const ok = await askConfirm({ title: w(removed.length === 1 ? "Remove 1 edition?" : `Remove ${removed.length} editions?`), confirmLabel: w("Remove them"),
+        message: `${names} ${removed.length === 1 ? "doesn't match" : "don't match"} the sizes and colours now, so ${removed.length === 1 ? "it" : "they"} will be removed when you save.${stockLine} Shoppers will no longer be able to buy ${removed.length === 1 ? "it" : "them"}.` });
+      if (!ok) return false;
     }
     setFormData((prev: any) => ({ ...prev, options, variants }));
+    return true;
   };
   const clearOptions = () => setFormData((prev: any) => ({ ...prev, options: [] }));
   const optionsOn = usesOptionPicker(formData);
@@ -1010,7 +1078,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     }
   };
 
-  const set = (name: string, value: any) => setFormData((prev: any) => ({ ...prev, [name]: value }));
+  // Search and sharing follows the name and description while the owner hasn't written their own (plan step 12).
+  const set = (name: string, value: any) => setFormData((prev: any) => followPhotoAlts(prev, followAutoSeo(prev, { ...prev, [name]: value }, name, getCopy(liveDesign, "siteName"))));
   // Description links: remember the caret so Add link inserts where the owner was typing.
   // The Artist bio box shares the Description's tools: `field` says which box a tool acts on.
   type RichField = "description" | "artistBio";
@@ -1093,6 +1162,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       markDescribing(id, false);
     }
   };
+  // Photos per colour (sizes and colours plan step 3): each photo can be tied to one colour once there are two or more.
+  const choiceOption = (() => { const o = usesOptionPicker(formData) ? photoOption(formData) : null; return o && o.values.length > 1 ? o : null; })();
   const photosToDescribe = (formData.photos || []).filter((p: any) => !isVideoItem(p) && !describedAlt(p.altText));
   const describeAllPhotos = async () => {
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
@@ -1212,6 +1283,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     else { if (isGiftCardProduct(formData)) setProductType("book"); setKind(type.kind); }
     setFormData((prev: any) => ({ ...prev, typeId: type.id, ...(type.kind !== "book" ? { googleCategory: type.google || "" } : {}), ...(own ? { typeName: own.name } : prev.typeName ? { typeName: "" } : {}), ...safetyForType(prev, type) }));
   };
+  // Products round two, step 1: the owner's own pick of kind (null goes back to the suggestion).
+  const setStandardKind = (kind: StandardKind | null) => setFormData((prev: any) => ({ ...prev, standardKind: kind }));
   // Digital D1: a book format that is a download, or the "Digital product" switch any kind of shop has.
   const digitalFormat = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(formData.format);
   const isDigital = digitalFormat || formData.digital === true;
@@ -1244,7 +1317,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const goodToAdd = [
     { label: isBookKind(productKind(formData)) ? "ISBN or item code" : "Item code", ok: !!(formData.isbn || formData.sku), tab: "details" as BookTab, field: isBookKind(productKind(formData)) ? "isbn" : "sku" },
     { label: "Category", ok: (formData.categories || []).length > 0, tab: "organize" as BookTab },
-    { label: "Search description", ok: !!formData.metaDescription, tab: "seo" as BookTab },
+    { label: "Search summary", ok: !!formData.metaDescription, tab: "seo" as BookTab },
   ];
   const doneCount = checklist.filter((c) => c.ok).length;
   const named = !!formData.title?.trim();
@@ -1391,6 +1464,19 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         return (
           <div role="status" className="be-created">
             <p><strong>Saved.</strong> {justCreated.title || w("Your product")} {live ? "is live in your shop." : "is saved as a draft."}</p>
+            {live && justCreated.seoNoindex !== true && (() => {
+              // Sizes and colours plan step 16: the done moment says it's ready for Google and what would help.
+              const todo = seoChecks(justCreated).filter((c) => !c.ok && c.id !== "published");
+              return (
+                <div className="be-created-google">
+                  <p><strong>{w("Ready for Google.")}</strong> {w("It's listed for search engines with its price, stock and photos.")}</p>
+                  {todo.length > 0
+                    ? <><p className="be-created-help">{w("What would help it show well:")}</p>
+                        <ul>{todo.slice(0, 3).map((c) => <li key={c.id}>{c.label}</li>)}</ul></>
+                    : <p className="be-created-help">{w("Nothing left to do: it has everything Google looks for.")}</p>}
+                </div>
+              );
+            })()}
             <div className="be-created-actions">
               <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" title={kindName ? `Starts a new ${kindName} with the same maker, price and sizes` : undefined}
                 onClick={() => { onAddAnother(nextProductStart(justCreated, "another")); toast.success("Started the next one with the same maker, price and sizes."); }}>
@@ -1429,8 +1515,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </ul>
         </div>
       )}
-      <ConfirmDialog open={confirmSlug} appearance="light" title={w("Change this book's web address?")} confirmLabel="Change web address"
-        message="Links people already have to this book (search results, emails, social posts, bookmarks) will stop working, and the site cannot redirect them. Only continue if the old address was wrong."
+      <ConfirmDialog open={confirmSlug} appearance="light" tone="plain" title={w("Change this book's web address?")} confirmLabel="Change web address"
+        message={w("When you save, people who use the old address (search results, emails, bookmarks) are sent to the new one automatically.")}
         onConfirm={() => { setConfirmSlug(false); setSlugUnlocked(true); }} onCancel={() => setConfirmSlug(false)} />
       <ConfirmDialog open={confirmDiscard} appearance="light" title="Discard unsaved changes?" confirmLabel="Discard changes"
         message="You have edits that haven't been saved. Closing now will lose them."
@@ -1450,7 +1536,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <>
               <div role="tabpanel" id="bd-panel-basics" aria-labelledby="rp-tab-bd-basics" className="be-subpanel">
               {/* A new product chooses its type first; an existing one rarely changes it, so it moves to the end. */}
-              {!book && <ProductTypeCard form={formData} onType={setType} />}
+              {!book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
               {/* Round 3, change 2: photos, then name and story, then price — what a shopper sees first, together. */}
           {onDetails && (
           <div className="be-sec" data-be-section="media">
@@ -1469,6 +1555,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragOver(true); } }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={(e) => { e.preventDefault(); setDragOver(false); uploadFiles(e.dataTransfer.files); }}>
+                {choiceOption && formData.photos.length > 0 && (
+                  <p className="rp-hint be-photo-choice-hint">Set what each photo shows. A shopper who picks {choiceOption.values[0]} sees its photos first; photos set to every {choiceOption.name.toLowerCase()} show for all.</p>
+                )}
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <div className="be-photos">
                     <SortableContext items={formData.photos.map((p: any) => p.id)} strategy={rectSortingStrategy}>
@@ -1477,7 +1566,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                           onAlt={(id, alt) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === id ? { ...p, altText: alt } : p)) }))}
                           onCrop={setCropId}
                           onDescribe={describeOne} describing={describingIds.has(photo.id)} aiLocked={describingIds.size > 0}
-                          onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [p, ...prev.photos.filter((x: any) => x.id !== id)] }; })} />
+                          onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [p, ...prev.photos.filter((x: any) => x.id !== id)] }; })}
+                          choiceOption={choiceOption}
+                          onChoice={(id, value) => setFormData((prev: any) => followPhotoAlts(prev, { ...prev, photos: prev.photos.map((p: any) => { if (p.id !== id) return p; const { choice: _old, ...rest } = p; return value ? { ...rest, choice: value } : rest; }) }))}
+                          productTitle={formData.title}
+                          onView={(id, view) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === id ? { ...p, altText: startingAlt(prev.title, photoChoice(p), view) } : p)) }))} />
                       ))}
                     </SortableContext>
                     {formData.photos.length < MAX_BOOK_PHOTOS && (
@@ -1522,7 +1615,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </details>
               {libraryOpen && <MediaLibraryDialog onClose={() => setLibraryOpen(false)} onChoose={(url, alt, sizes) => {
                 setLibraryOpen(false);
-                setFormData((prev: any) => prev.photos.length >= MAX_BOOK_PHOTOS ? prev : ({ ...prev, photos: [...prev.photos, { url, ...sizes, id: Math.random().toString(36).substr(2, 9), altText: alt || "" }] }));
+                setFormData((prev: any) => prev.photos.length >= MAX_BOOK_PHOTOS ? prev : ({ ...prev, photos: [...prev.photos, { url, ...sizes, id: Math.random().toString(36).substr(2, 9), altText: alt || startingAlt(prev.title) }] }));
               }} />}
             </SectionCard>
           </div>
@@ -1576,6 +1669,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   <div><span>Margin</span><strong>{activePrice > 0 ? `${marginPct.toFixed(0)}%` : "—"}</strong></div>
                   <div><span>Charge tax</span><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
                 </div>
+                {formData.chargeTax && !isGiftCardProduct(formData) && <TaxGroupField form={formData} set={set} />}
                 {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status">⚠ Cost is higher than the selling price — you'd lose money on each copy.</p>}
                 {(pickedType?.traits.personalised || formData.addOns?.some((a: any) => a?.personal)) && !isBoxSet(formData) && (
                   <div className="mt-4"><PersonalTextFields form={formData} type={pickedType} set={set} /></div>
@@ -1612,6 +1706,94 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </SectionCard></Part>
             </>
           </div>
+          )}
+          {/* Product types plan, change 5: sizes and choices sit on a new product's short page when its type has them; sizes and colours plan step 11: right after the price. */}
+          {onDetails && !giftCard && (
+          <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
+          <ShopWordsContext.Provider value={w}>
+            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions}>
+              <ChoiceDots form={formData} onChange={(swatches) => setFormData((prev: any) => ({ ...prev, swatches }))} />
+            </ProductOptionsEditor>
+          </ShopWordsContext.Provider>
+          </Part></div>
+          )}
+          {onDetails && (
+          <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
+          <ShopWordsContext.Provider value={w}>
+          {!giftCard && optionsOn && (
+            <VariantGrid form={formData} lowLine={lowLine} onChange={updateVariant} onReplace={replaceVariants}
+              stockLocked={(id) => stockLocked(id)} stockLockHint={(id) => stockLockHint(id)} />
+          )}
+          {!giftCard && optionsOn && !showEachVariant ? (
+            <div className="be-inline-actions">
+              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={false} onClick={() => setShowEachVariant(true)}>{w("Weight, shelf and photo for each edition")}</button>
+            </div>
+          ) : (
+            <SectionCard title={giftCard ? "Gift card amounts" : optionsOn ? w("Each edition in full") : w("Editions & pricing")}
+              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("Sell multiple formats or special editions of the same book. Base price and stock are replaced by these.")}
+              actions={optionsOn && !giftCard ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded onClick={() => setShowEachVariant(false)}>Hide</button> : <button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : w("Add edition")}</button>}>
+              {giftCard && (
+                <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
+                  <span className="be-label-xs">Quick add:</span>
+                  {[10, 25, 50, 100].map((n) => (
+                    <button key={n} type="button" className="rp-btn rp-btn-secondary rp-btn-sm"
+                      disabled={(formData.variants || []).some((v: any) => num(v.price) === n)}
+                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n)])}><Plus size={13} aria-hidden /> {MONEY_SIGN}{n}</button>
+                  ))}
+                </div>
+              )}
+              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No special editions. The base price and stock on the Pricing and Inventory tabs apply.")}</p>}
+              <div className="be-variants">
+                {(formData.variants || []).map((v: Variant, i: number) => (
+                  <fieldset key={v.id} className="be-variant">
+                    <legend>{giftCard ? "Amount" : w("Edition")} {i + 1}{v.name ? ` — ${v.name}` : ""}</legend>
+                    <div className="be-variant-tools">
+                      {!giftCard && stockBadge(num((v as any).stockLevel ?? v.stock))}
+                      {!optionsOn && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => duplicateVariant(v.id)}><Copy size={13} aria-hidden /> Duplicate</button>}
+                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => void removeVariant(v.id)} aria-label={`Remove ${giftCard ? "amount" : "edition"} ${v.name || i + 1}`}><Trash2 size={13} aria-hidden /> Remove</button>
+                    </div>
+                    {giftCard ? (
+                    <div className="be-grid be-grid-3">
+                      <TextField label="Amount name" placeholder={`e.g. ${MONEY_SIGN}25`} value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)} hint="What shoppers see in the amount picker." />
+                      <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
+                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
+                    </div>
+                    ) : (
+                    <div className="be-grid be-grid-4">
+                      <div className="be-span-2"><TextField label={w("Edition name")} placeholder="e.g. Signed Collector's Copy" value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)}
+                        readOnly={optionsOn} hint={optionsOn ? "Made from the options above." : undefined} /></div>
+                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
+                      <WeightField label="Weight" value={v.weight || ""} onChange={(w) => updateVariant(v.id, "weight", w)} />
+                      <TextField label="Price (CAD)" type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
+                      <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />
+                      <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
+                      <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
+                        disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
+                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        <Toggle label="Digital edition (buyers download a file)" checked={(v as any).digital === true} onChange={(on) => updateVariant(v.id, "digital", on)} />
+                        {(v as any).digital === true && (
+                          <DigitalFilesEditor holder={v} label={`Download files for ${v.name || "this edition"}`} notify={digitalNotify}
+                            emptyNote={w("No files yet: buyers of this edition get the book's main digital files, if it has any.")}
+                            onChange={(files) => setFormData((prev: any) => ({ ...prev, variants: (prev.variants || []).map((x: any) => x.id === v.id ? { ...x, ...filesPatch(files), ...(files.length ? {} : { digitalFilePath: "" }) } : x) }))} />
+                        )}
+                      </div>
+                    </div>
+                    )}
+                    <div className="be-variant-img">
+                      {v.photoUrl && <img src={v.photoUrl} alt="" />}
+                      <SelectField label={w("Edition image")} value={v.photoUrl || ""} onChange={(e) => updateVariant(v.id, "photoUrl", e.target.value)}>
+                        <option value="">— Use the main image —</option>
+                        {(formData.photos || []).map((p: any, idx: number) => isVideoItem(p) ? null : <option key={p.id || idx} value={p.url}>Image {idx + 1}{p.altText ? ` (${p.altText})` : ""}</option>)}
+                      </SelectField>
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            </SectionCard>
+          )}
+          </ShopWordsContext.Provider>
+          </Part></div>
           )}
           {/* Round 3, change 2: stock sits right under the price, the fourth essential. */}
           {onDetails && (
@@ -1706,7 +1888,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               {!bookKind && !giftCard && typeOfProduct(formData) && (
                 <TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} />
               )}
-              {book && <ProductTypeCard form={formData} onType={setType} />}
+              {!bookKind && !giftCard && (
+                <KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} />
+              )}
+              {book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
               </div>
               <div role="tabpanel" id="bd-panel-publishing" aria-labelledby="rp-tab-bd-publishing" className="be-subpanel">
               <Part id="publishing" title={bookKind ? "Publishing details" : "Codes and measurements"} summary={parts.publishing}><SectionCard title={bookKind ? "Publishing details" : "Codes and measurements"} description={bookKind ? "Bibliographic data used on the product page and in search." : "Codes and facts used on the product page, for shipping and in search. Empty boxes don't show to shoppers."}>
@@ -1954,92 +2139,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </div>
           )}
 
-          {/* Product types plan, change 5: sizes and choices sit on a new product's short page when its type has them. */}
-          {onDetails && !giftCard && (
-          <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
-          <ShopWordsContext.Provider value={w}>
-            <ProductOptionsEditor form={formData} onApply={(o) => void applyOptions(o)} onClear={clearOptions} />
-          </ShopWordsContext.Provider>
-          </Part></div>
-          )}
-          {onDetails && (
-          <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
-          <ShopWordsContext.Provider value={w}>
-          {!giftCard && optionsOn && (
-            <VariantGrid form={formData} lowLine={lowLine} onChange={updateVariant} onReplace={replaceVariants}
-              stockLocked={(id) => stockLocked(id)} stockLockHint={(id) => stockLockHint(id)} />
-          )}
-          {!giftCard && optionsOn && !showEachVariant ? (
-            <div className="be-inline-actions">
-              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={false} onClick={() => setShowEachVariant(true)}>{w("Weight, shelf and photo for each edition")}</button>
-            </div>
-          ) : (
-            <SectionCard title={giftCard ? "Gift card amounts" : optionsOn ? w("Each edition in full") : w("Editions & pricing")}
-              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("Sell multiple formats or special editions of the same book. Base price and stock are replaced by these.")}
-              actions={optionsOn && !giftCard ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded onClick={() => setShowEachVariant(false)}>Hide</button> : <button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : w("Add edition")}</button>}>
-              {giftCard && (
-                <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
-                  <span className="be-label-xs">Quick add:</span>
-                  {[10, 25, 50, 100].map((n) => (
-                    <button key={n} type="button" className="rp-btn rp-btn-secondary rp-btn-sm"
-                      disabled={(formData.variants || []).some((v: any) => num(v.price) === n)}
-                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n)])}><Plus size={13} aria-hidden /> {MONEY_SIGN}{n}</button>
-                  ))}
-                </div>
-              )}
-              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No special editions. The base price and stock on the Pricing and Inventory tabs apply.")}</p>}
-              <div className="be-variants">
-                {(formData.variants || []).map((v: Variant, i: number) => (
-                  <fieldset key={v.id} className="be-variant">
-                    <legend>{giftCard ? "Amount" : w("Edition")} {i + 1}{v.name ? ` — ${v.name}` : ""}</legend>
-                    <div className="be-variant-tools">
-                      {!giftCard && stockBadge(num((v as any).stockLevel ?? v.stock))}
-                      {!optionsOn && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => duplicateVariant(v.id)}><Copy size={13} aria-hidden /> Duplicate</button>}
-                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => void removeVariant(v.id)} aria-label={`Remove ${giftCard ? "amount" : "edition"} ${v.name || i + 1}`}><Trash2 size={13} aria-hidden /> Remove</button>
-                    </div>
-                    {giftCard ? (
-                    <div className="be-grid be-grid-3">
-                      <TextField label="Amount name" placeholder={`e.g. ${MONEY_SIGN}25`} value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)} hint="What shoppers see in the amount picker." />
-                      <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
-                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
-                    </div>
-                    ) : (
-                    <div className="be-grid be-grid-4">
-                      <div className="be-span-2"><TextField label={w("Edition name")} placeholder="e.g. Signed Collector's Copy" value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)}
-                        readOnly={optionsOn} hint={optionsOn ? "Made from the options above." : undefined} /></div>
-                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
-                      <WeightField label="Weight" value={v.weight || ""} onChange={(w) => updateVariant(v.id, "weight", w)} />
-                      <TextField label="Price (CAD)" type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
-                      <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />
-                      <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
-                      <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
-                        disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
-                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
-                      <div style={{ gridColumn: "1 / -1" }}>
-                        <Toggle label="Digital edition (buyers download a file)" checked={(v as any).digital === true} onChange={(on) => updateVariant(v.id, "digital", on)} />
-                        {(v as any).digital === true && (
-                          <DigitalFilesEditor holder={v} label={`Download files for ${v.name || "this edition"}`} notify={digitalNotify}
-                            emptyNote={w("No files yet: buyers of this edition get the book's main digital files, if it has any.")}
-                            onChange={(files) => setFormData((prev: any) => ({ ...prev, variants: (prev.variants || []).map((x: any) => x.id === v.id ? { ...x, ...filesPatch(files), ...(files.length ? {} : { digitalFilePath: "" }) } : x) }))} />
-                        )}
-                      </div>
-                    </div>
-                    )}
-                    <div className="be-variant-img">
-                      {v.photoUrl && <img src={v.photoUrl} alt="" />}
-                      <SelectField label={w("Edition image")} value={v.photoUrl || ""} onChange={(e) => updateVariant(v.id, "photoUrl", e.target.value)}>
-                        <option value="">— Use the main image —</option>
-                        {(formData.photos || []).map((p: any, idx: number) => isVideoItem(p) ? null : <option key={p.id || idx} value={p.url}>Image {idx + 1}{p.altText ? ` (${p.altText})` : ""}</option>)}
-                      </SelectField>
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
-            </SectionCard>
-          )}
-          </ShopWordsContext.Provider>
-          </Part></div>
-          )}
 
           {onDetails && (
           <div className="be-sec" data-be-section="boxset"><Part id="boxset" title={"Add-ons & box set"} summary={parts.boxset}>
@@ -2054,7 +2153,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           {onDetails && (
           <div className="be-sec" data-be-section="organize"><Part id="organize" title={"Categories & tags"} summary={parts.organize}>
             <>
-            <SectionCard title="Categories & tags" description={w("Categories build the shop menus — pick every one this book belongs in. New categories created here are published to the shop and added to Design › Menus automatically. Tags power search.")}>
+            <SectionCard title="Categories & tags" description={w("Categories build the shop menus — pick every one this book belongs in. New categories created here are published to the shop and added to Design › Menus automatically.")}>
               <div className="be-chips" role="group" aria-label="Categories">
                 {categories.map((cat) => {
                   const on = (formData.categories || []).includes(cat);
@@ -2080,6 +2179,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               <p className="be-category-help">Category changes show on your website straight away and match Studio.</p>
               <div className="be-tags">
                 <span className="be-label-xs">Tags</span>
+                <p className="be-category-help">{w("Private words only you see, like “summer” or “staff pick”. Use them to find books, fill a collection or aim a discount.")}</p>
                 <div className="be-chips">
                   {(formData.tags || []).map((tag: string) => (
                     <span key={tag} className="be-tag">{tag}
@@ -2087,21 +2187,23 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     </span>
                   ))}
                 </div>
-                <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
+                <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} list="be-tag-list" onChange={(e) => setTagInput(e.target.value)}
                   onBlur={commitTags}
                   onKeyDown={(e) => { if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) { e.preventDefault(); commitTags(); } }} />
+                <datalist id="be-tag-list">{tagSuggestions.map((t) => <option key={t} value={t} />)}</datalist>
               </div>
+              <ProductCollections productId={book?.id} />
             </SectionCard>
             <BookTemplatePicker value={formData.templateId} onChange={id => set("templateId", id ?? null)} />
-            <SectionCard title="Curated recommendations" description={w("Choose up to four companion books in display order. Only published books appear to shoppers. Save this book to apply your selection.")}>
-              <SelectField label="Recommendation source" value={Array.isArray(formData.relatedBookIds) ? "curated" : "automatic"} onChange={(event) => setFormData((prev: any) => {
+            <SectionCard title="Goes well with" description={w("Up to four books shown under this one and suggested in the bag. Only published books show.")}>
+              <SelectField label="Which ones" value={Array.isArray(formData.relatedBookIds) ? "curated" : "automatic"} onChange={(event) => setFormData((prev: any) => {
                 const next = { ...prev };
                 if (event.target.value === "automatic") delete next.relatedBookIds;
                 else next.relatedBookIds = [];
                 return next;
               })}>
-                <option value="automatic">Automatic category matches</option>
-                <option value="curated">Publisher selection (empty hides recommendations)</option>
+                <option value="automatic">{w("Choose for me: same collection, then same category")}</option>
+                <option value="curated">{w("I'll pick them (none picked shows none)")}</option>
               </SelectField>
               {Array.isArray(formData.relatedBookIds) && <>
                 <ol className="be-chips">
@@ -2114,13 +2216,13 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                         [ids[index - 1], ids[index]] = [ids[index], ids[index - 1]];
                         return { ...prev, relatedBookIds: ids };
                       })}>Move up</button>
-                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Remove recommendation ${candidate?.title || "book"}`} onClick={() => setFormData((prev: any) => ({ ...prev, relatedBookIds: prev.relatedBookIds.filter((value: string) => value !== id) }))}>Remove</button>
+                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Remove ${candidate?.title || "it"} from goes well with`} onClick={() => setFormData((prev: any) => ({ ...prev, relatedBookIds: prev.relatedBookIds.filter((value: string) => value !== id) }))}>Remove</button>
                     </li>;
                   })}
                 </ol>
                 {recommendationError ? <p role="alert">The catalog could not be loaded. Your saved selection is preserved; reopen this editor to retry.</p> : <>
                   <TextField label={w("Find a companion book")} value={recommendationSearch} onChange={(event) => setRecommendationSearch(event.target.value)} />
-                  <SelectField label="Add recommendation" value="" disabled={formData.relatedBookIds.length >= 4} onChange={(event) => {
+                  <SelectField label={w("Add a book")} value="" disabled={formData.relatedBookIds.length >= 4} onChange={(event) => {
                     const id = event.target.value;
                     if (id) setFormData((prev: any) => ({ ...prev, relatedBookIds: [...prev.relatedBookIds, id] }));
                   }}>
@@ -2156,14 +2258,17 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
           {onDetails && <div className="be-sec" data-be-section="more"><Part id="more" title="More details" summary={parts.more}><BookCustomFields form={formData} set={set} onDefinitionsDirty={setFieldsDirty} /></Part></div>}
 
-          {onDetails && <div className="be-sec" data-be-section="seo"><Part id="seo" title="Search engines and web address" summary={parts.seo}>
+          {onDetails && <div className="be-sec" data-be-section="seo"><Part id="seo" title="Search and sharing" summary={parts.seo}>
             {/* Round 3, change 4: the web address fills itself from the name, so it waits here with the search words. */}
             <SectionCard title="Web address" description={w("Made from the name. Change it only if you need to.")}>
               <div className="be-grid">
                   <div className="be-span-2">
                     <TextField label="Web address (URL slug)" name="slug" value={formData.slug} onChange={handleChange} placeholder={bookKind ? "the-book-slug" : "made-from-the-title"}
                       readOnly={addressLocked}
-                      hint={addressLocked ? `${productHref(formData.slug || addressExample)} — locked while the book is published, so existing links keep working.` : productHref(formData.slug || addressExample)} error={slugWarn || undefined} />
+                      hint={addressLocked ? `${productHref(formData.slug || addressExample)}. ${w("Locked while it's live, so links people have keep working.")}`
+                        : initialData?.status === "published" && initialData?.slug && formData.slug && formData.slug !== initialData.slug
+                          ? `${productHref(formData.slug)}. ${w("Once you save, the old address")} ${productHref(initialData.slug)} ${w("sends people here.")}`
+                          : productHref(formData.slug || addressExample)} error={slugWarn || undefined} />
                     <div className="be-inline-actions">
                       {addressLocked
                         ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setConfirmSlug(true)}><RefreshCw size={13} aria-hidden /> Change web address</button>
@@ -2195,6 +2300,15 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
         {publishReview && <CatalogReviewDialog books={[{ ...formData, ...(pendingStatus.current ? { status: pendingStatus.current } : {}), id: book?.id || "new" }]} action="publish" onClose={() => setPublishReview(false)} onConfirm={async () => { setPublishReview(false); await handleSave(undefined, true, undefined, pendingStatus.current); }} />}
         <aside className="be-rail" aria-label={w("Book summary")}>
+          {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
+            if (item.field) { goTo("details", item.field); return; }
+            if (item.part && partsFold.folded && !partsFold.opened.has(item.part)) { partsFold.open(item.part); return; }
+            requestAnimationFrame(() => {
+              const root = document.querySelector(".book-editor-riso");
+              const target = root?.querySelector<HTMLElement>(item.section ? `[data-be-section="${item.section}"] > *` : `[data-part="${item.part}"] > *`);
+              target?.scrollIntoView({ block: "start", behavior: "smooth" });
+            });
+          }} />}
           <SummaryRail tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
             sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `$${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}

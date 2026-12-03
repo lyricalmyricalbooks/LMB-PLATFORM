@@ -5,7 +5,8 @@ import { formatKey } from '../features/site/CatalogControls';
 import { descriptionPlainText } from '../features/site/descriptionLinks';
 import { describedAlt } from '../features/site/photoAlt';
 import { canonicalUrl } from './canonicalUrl';
-import { isBookKind, productKind } from '../../shared/productOptions';
+import { isBookKind, photoChoice, productKind, productOptions } from '../../shared/productOptions';
+import { variantSalePrice } from '../../shared/promotions';
 
 /** Search descriptions are plain text, even when catalog descriptions are rich HTML. */
 export function searchText(value = ''): string {
@@ -134,6 +135,20 @@ export function autoBookSeo(book: Partial<Book> & Record<string, any>, siteName 
     ].filter(Boolean).join(' '));
   }
   return { metaTitle, metaDescription };
+}
+
+/** Search and sharing fills itself in (sizes and colours plan step 12): after an edit to the name, description or
+ *  author, the search title and summary follow it while each is blank or still what was written for the owner.
+ *  A search title or summary the owner wrote themselves is never touched. */
+const SEO_SOURCES = new Set(['title', 'description', 'authorName', 'subtitle', 'contributors', 'edition', 'format', 'pageCount', 'publisher']);
+export function followAutoSeo<T extends Record<string, any>>(prev: T, next: T, field: string, siteName = ''): T {
+  if (!SEO_SOURCES.has(field)) return next;
+  const before = autoBookSeo(prev, siteName), after = autoBookSeo(next, siteName);
+  const follows = (current: unknown, was: string) => !searchText(String(current ?? "")) || searchText(String(current ?? "")) === was;
+  let out = next;
+  if (after.metaTitle !== before.metaTitle && follows(prev.metaTitle, before.metaTitle)) out = { ...out, metaTitle: after.metaTitle };
+  if (after.metaDescription !== before.metaDescription && follows(prev.metaDescription, before.metaDescription)) out = { ...out, metaDescription: after.metaDescription };
+  return out;
 }
 
 /** A valid ISBN-13 (978/979, correct check digit) without hyphens, or ''. Never invented. */
@@ -337,13 +352,89 @@ export function shippingDetailsData(quote: { price: number; deliveryDays?: strin
   };
 }
 
+/** Which schema.org property an option fills (Google reads size, color, material and pattern); '' for any other. */
+function variesByKey(name: string): 'size' | 'color' | 'material' | 'pattern' | '' {
+  const key = String(name).trim().toLowerCase();
+  if (/^(shoe\s*|ring\s*)?sizes?$/.test(key)) return 'size';
+  if (/^colou?rs?$/.test(key)) return 'color';
+  if (/^materials?$/.test(key)) return 'material';
+  if (/^(patterns?|prints?)$/.test(key)) return 'pattern';
+  return '';
+}
+
+/**
+ * A product with sizes and colours (sizes and colours plan step 15): a ProductGroup with one Product per combination,
+ * each with its own link (?variant=), price (its sale price while the sale is on), stock and photo (its own, else its
+ * colour's, else the first). Combinations marked not made are left out; a sold-out one says OutOfStock.
+ */
+export function productGroupData(book: Book & Record<string, any>, options: { currency: string; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
+  const convert = options.convert || ((n: number) => n);
+  const soon = comingSoonActive(book);
+  const preorder = preorderActive(book);
+  const opts = productOptions(book);
+  const photos: any[] = (book.photos || []).filter((p: any) => p?.url && !p.videoUrl);
+  const abs = (url: string) => absolute(String(url || '').trim(), options.url);
+  const shared = {
+    itemCondition: 'https://schema.org/NewCondition',
+    ...(options.seller ? { seller: shopRef(options.seller, options.shopUrl) } : {}),
+    ...(options.returnPolicy ? { hasMerchantReturnPolicy: options.returnPolicy } : {}),
+    ...(options.shipping ? { shippingDetails: options.shipping } : {}),
+  };
+  const groupId = String(book.sku || book.id || '').slice(0, 50);
+  const material = searchText(String(book.material || ''));
+  const variesBy = [...new Set(opts.map(o => variesByKey(o.name)).filter(Boolean))].map(k => `https://schema.org/${k}`);
+  const hasVariant = (book.variants || []).filter((v: any) => v && v.id && !v.notMade).flatMap((v: any) => {
+    const regular = Number(v.price);
+    if (!(regular > 0)) return [];
+    const price = convert(variantSalePrice(book, v) ?? regular);
+    const picks: Record<string, string> = v.options && typeof v.options === 'object' ? v.options : {};
+    const picked = Object.values(picks).map(String);
+    const photo = v.photoUrl || photos.find(p => picked.includes(photoChoice(p)))?.url || photos[0]?.url || '';
+    const stock = Number(v.stockLevel ?? v.stock ?? 0);
+    const tracked = book.trackInventory === true;
+    const inStock = !soon && (!tracked || stock > 0 || book.allowBackorder === true);
+    const backorder = inStock && tracked && stock <= 0;
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(picks)) { const key = variesByKey(name); if (key && !attrs[key]) attrs[key] = searchText(String(value)); }
+    const sep = options.url.includes('?') ? '&' : '?';
+    return [{
+      '@type': 'Product',
+      name: `${searchText(book.title)} – ${searchText(String(v.name || picked.join(' / ')))}`,
+      ...(v.sku ? { sku: String(v.sku) } : {}),
+      ...(photo && abs(photo) ? { image: abs(photo) } : {}),
+      ...attrs,
+      ...(material && !attrs.material ? { material } : {}),
+      offers: {
+        '@type': 'Offer', url: `${options.url}${sep}variant=${encodeURIComponent(v.id)}`, priceCurrency: options.currency, price: price.toFixed(2),
+        availability: `https://schema.org/${preorder && inStock ? 'PreOrder' : !inStock ? 'OutOfStock' : backorder ? 'BackOrder' : 'InStock'}`,
+        ...shared,
+      },
+    }];
+  });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProductGroup',
+    '@id': options.url + '#book',
+    url: options.url,
+    name: book.title,
+    description: searchText(descriptionPlainText(book.description)),
+    image: [...new Set(photos.map(p => abs(p.url)).filter(Boolean))],
+    ...(groupId ? { productGroupID: groupId } : {}),
+    ...(variesBy.length ? { variesBy } : {}),
+    ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
+    hasVariant,
+    ...ratingData(options.reviews, options.ratingSummary),
+  };
+}
+
 /**
  * Search data for a shirt, a ring, a print (plan 10.21): a plain Product, never a Book. A product with sizes or colours
  * gives an AggregateOffer: the price range, how many versions there are, and each version's own price and stock, so
  * Google can show "from $40" and an in-stock size. The page's own price (`options.price`) is used for a product
  * with no versions.
  */
-function goodsStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData> }) {
+function goodsStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
+  if (productOptions(book).length && (book.variants || []).some((v: any) => v && v.id && !v.notMade && Number(v.price) > 0)) return productGroupData(book, options);
   const variants = (book.variants || []).filter((v: any) => v && v.id);
   const soon = comingSoonActive(book);
   const preorder = preorderActive(book);
@@ -403,7 +494,7 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
   };
 }
 
-export function bookStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData> }) {
+export function bookStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
   if (!isBookKind(productKind(book))) return goodsStructuredData(book, options);
   const variants = book.variants || [];
   const backorder = book.onBackorder || (variants.length > 0 && variants.every((v: any) => v.onBackorder));
@@ -444,17 +535,30 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
   };
 }
 
+/** How many sentences a plain description holds (a sentence ends with . ! or ? and has a few words). */
+export function sentenceCount(text: string): number {
+  return (searchText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
+}
+
+/** Books › edit › Search and sharing › checks (sizes and colours plan step 12): plain checks for every kind of product;
+ *  the artist, ISBN and edition checks only for books. Guidance, never a ranking score. */
 export function seoChecks(book: Partial<Book>, listingTitle = bookMetadata(book).title) {
   const meta = bookMetadata(book);
+  const kind = productKind(book);
+  const isBook = isBookKind(kind);
+  const thing = isBook ? 'book' : 'product';
+  const plainDescription = searchText(descriptionPlainText(book.description));
+  const photos = Array.isArray(book.photos) ? book.photos : [];
   return [
-    { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Use a clear, unique search title; about 60 characters is a useful guide.' },
-    { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Write a useful search summary of about 80–160 characters. Google may choose its own snippet.' },
-    { id: 'content', ok: searchText(descriptionPlainText(book.description)).length >= 100, label: 'Describe this book’s subject, creator and edition in the book description.' },
-    { id: 'cover', ok: !!book.photos?.[0]?.url, label: 'Add a cover photo so product results can include an image.' },
-    { id: 'alt', ok: !!book.photos?.length && book.photos.every(p => !!describedAlt(p.altText)), label: 'Describe each book photo in Images (a file name like "IMG_1234" doesn\'t count). Describe with AI can write them.' },
-    ...creatorChecks(book, listingTitle, meta.description),
-    { id: 'isbn', ok: !!book.isbn?.trim(), label: 'Add the ISBN when this edition has one; do not invent an identifier.' },
-    { id: 'published', ok: book.status === 'published', label: 'Publish the book to make its public page available to search engines.' },
+    { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Keep the search title clear and under about 60 characters, so Google shows all of it.' },
+    { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Keep the search summary between about 80 and 160 characters. Google may choose its own.' },
+    { id: 'content', ok: sentenceCount(plainDescription) >= 2, label: isBook ? 'Add a description of at least two sentences: what the book is about, who made it and the edition.' : 'Add a description of at least two sentences.' },
+    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!searchText((book as any).material), label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
+    { id: 'cover', ok: !!photos[0]?.url, label: `Add a photo, so Google can show the ${thing} with a picture.` },
+    { id: 'alt', ok: photos.length > 0 && photos.every(p => !!describedAlt(p.altText)), label: 'Describe the photos (a file name like "IMG_1234" doesn\u2019t count).' },
+    ...(isBook ? creatorChecks(book, listingTitle, meta.description) : []),
+    ...(kind === 'book' ? [{ id: 'isbn', ok: !!book.isbn?.trim(), label: 'Add the ISBN when this edition has one; never make one up.' }] : []),
+    { id: 'published', ok: book.status === 'published', label: `Publish the ${thing}, so search engines can find its page.` },
   ];
 }
 

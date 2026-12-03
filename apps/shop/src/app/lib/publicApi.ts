@@ -5,6 +5,7 @@ import { defaultSettings } from "../admin/defaultSettings";
 import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectsFromStore, type Redirect } from "../features/site/redirects";
+import { withoutNotMade } from "../../shared/productOptions";
 
 /**
  * The shopper-side reads the storefront needs to render. Kept apart from `admin/api.ts` so the public
@@ -19,7 +20,8 @@ export const publicApi = {
     const { collection, documentId, getDocs, limit, orderBy, query, startAfter, where, liteDb } = await lite();
     const constraints = [where("status", "==", "published"), orderBy(documentId()), ...(lastVisible ? [startAfter(lastVisible)] : []), limit(limitCount)];
     const snap = await getDocs(query(collection(liteDb, "books"), ...constraints));
-    return snap.docs.map(d => ({ ...d.data(), id: d.id, _lastDoc: d }));
+    // "Not made" combinations never reach shoppers (shared productOptions `withoutNotMade`).
+    return snap.docs.map(d => withoutNotMade({ ...d.data(), id: d.id, _lastDoc: d }));
   },
 
   // A shopper's read of one book: null for a missing book and for one that is not published (the rules refuse
@@ -30,7 +32,7 @@ export const publicApi = {
     try { snap = await getDoc(doc(liteDb, "books", id)); }
     catch (err: any) { if (err?.code === "permission-denied") return null; throw err; }
     if (!snap.exists()) return null;
-    return { id: snap.id, ...snap.data() };
+    return withoutNotMade({ id: snap.id, ...snap.data() });
   },
 
   getShippingProfiles: async () => {

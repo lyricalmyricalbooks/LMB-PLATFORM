@@ -11,7 +11,7 @@ import { quickAddChoice } from "./buyable";
 import { matchesSearch } from "./bookSearch";
 import { compareShopOrder } from "./shopOrder";
 import { comingSoonActive } from "./comingSoon";
-import { productOptions } from "../../../shared/productOptions";
+import { productOptions, usesOptionPicker, valueMade } from "../../../shared/productOptions";
 
 export type SortKey = "featured" | "newest" | "oldest" | "price_asc" | "price_desc" | "title_az" | "title_za";
 
@@ -98,21 +98,52 @@ export function optionFilterKey(name: unknown): string | null {
 
 const valueKey = (value: unknown) => String(value ?? "").trim().toLowerCase();
 
+/** A product's ready-made details as the shop's filters read them (products round two, step 3): filter key → labels.
+ *  A detail with the same meaning as an option filter (Colour, Material, Pattern…) joins that row. */
+function facetsOf(item: any): Array<{ key: string; name: string; labels: string[] }> {
+  const raw = item?.kindFacets;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const out: Array<{ key: string; name: string; labels: string[] }> = [];
+  for (const [handle, f] of Object.entries(raw as Record<string, any>)) {
+    if (!/^[a-z0-9-]{1,60}$/.test(handle) || !f || typeof f.name !== "string" || !Array.isArray(f.values)) continue;
+    const labels = f.values.map((v: unknown) => (Array.isArray(v) ? String(v[1] ?? "").trim() : "")).filter(Boolean);
+    if (labels.length) out.push({ key: optionFilterKey(handle) ?? `d-${handle}`, name: f.name.trim(), labels });
+  }
+  return out;
+}
+
+/** At most this many detail rows (beyond size, colour and the other option rows), so the filters stay short. */
+const MAX_DETAIL_FILTERS = 6;
+
 export function optionFiltersIn(items: any[]): OptionFilter[] {
   const found = new Map<string, { name: string; values: Map<string, string> }>();
   for (const item of items) {
+    const picker = usesOptionPicker(item);
     for (const option of productOptions(item)) {
       const key = optionFilterKey(option.name);
       if (!key) continue;
       const entry = found.get(key) ?? { name: option.name.trim(), values: new Map() };
-      for (const value of option.values) { const v = valueKey(value); if (v && !entry.values.has(v)) entry.values.set(v, String(value).trim()); }
+      for (const value of option.values) {
+        // A value no combination is made in (sizes and colours plan step 2) isn't offered as a filter.
+        if (picker && !valueMade(item, option.name, value)) continue;
+        const v = valueKey(value); if (v && !entry.values.has(v)) entry.values.set(v, String(value).trim());
+      }
       found.set(key, entry);
     }
+    for (const facet of facetsOf(item)) {
+      const entry = found.get(facet.key) ?? { name: facet.name, values: new Map() };
+      for (const label of facet.labels) { const v = valueKey(label); if (v && !entry.values.has(v)) entry.values.set(v, label); }
+      found.set(facet.key, entry);
+    }
   }
-  return FILTER_OPTIONS.flatMap((key) => {
+  const row = (key: string): OptionFilter[] => {
     const entry = found.get(key);
     return entry && entry.values.size >= 2 ? [{ key, name: entry.name, values: [...entry.values].map(([k, label]) => ({ key: k, label })) }] : [];
-  });
+  };
+  const details = [...found.keys()].filter((k) => k.startsWith("d-"))
+    .sort((a, b) => found.get(a)!.name.localeCompare(found.get(b)!.name))
+    .flatMap(row).slice(0, MAX_DETAIL_FILTERS);
+  return [...FILTER_OPTIONS.flatMap(row), ...details];
 }
 
 export function matchesOptions(item: any, picked: Record<string, string[]>): boolean {
@@ -121,6 +152,11 @@ export function matchesOptions(item: any, picked: Record<string, string[]>): boo
   const fits = (own: Map<string, Set<string>>) => wanted.every(([key, values]) => values.some((v) => own.get(key)?.has(v)));
   const variants = (Array.isArray(item?.variants) ? item.variants : [])
     .filter((v: any) => v && v.options && typeof v.options === "object" && Object.keys(v.options).length);
+  // The product's details apply to every one of its combinations.
+  const withFacets = (own: Map<string, Set<string>>) => {
+    for (const facet of facetsOf(item)) own.set(facet.key, new Set([...(own.get(facet.key) ?? []), ...facet.labels.map(valueKey)]));
+    return own;
+  };
   if (variants.length) {
     return variants.some((v: any) => {
       const own = new Map<string, Set<string>>();
@@ -128,10 +164,10 @@ export function matchesOptions(item: any, picked: Record<string, string[]>): boo
         const key = optionFilterKey(name);
         if (key) own.set(key, new Set([...(own.get(key) ?? []), valueKey(value)]));
       }
-      return fits(own);
+      return fits(withFacets(own));
     });
   }
-  const own = new Map<string, Set<string>>();
+  const own = withFacets(new Map<string, Set<string>>());
   for (const option of productOptions(item)) {
     const key = optionFilterKey(option.name);
     if (key) own.set(key, new Set([...(own.get(key) ?? []), ...option.values.map(valueKey)]));

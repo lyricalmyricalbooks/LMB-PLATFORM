@@ -16,6 +16,8 @@ export type PageStarter = {
   showInFooter?: boolean;
   /** Arrives only with a starter that brings its sections (Build a box); not offered under New page. */
   starterOnly?: boolean;
+  /** The page lists the shop's blog posts under its words (Journal). */
+  listsPosts?: boolean;
 };
 
 const h2 = (t: string) => `<h2>${t}</h2>`;
@@ -59,9 +61,9 @@ export const PAGE_STARTERS: PageStarter[] = [
     body: [h2("Steps"), p("[What shoppers pick at each step.]"), h2("Your box"), p("[When it arrives and how delivery or pick-up works.]")].join(""),
   },
   {
-    id: "journal", label: "Journal", summary: "A page for news, notes and behind-the-scenes posts.", outline: ["Latest", "From the archive"],
-    title: "Journal", slug: "journal", showInNav: true,
-    body: [h2("Latest"), p("[Your newest note: a book on press, an event, a new stockist.]"), h2("From the archive"), p("[Older notes you want to keep handy.]")].join(""),
+    id: "journal", label: "Journal", summary: "Your blog: a line about it, then every post, newest first.", outline: ["About this journal"],
+    title: "Journal", slug: "journal", showInNav: true, listsPosts: true,
+    body: [h2("About this journal"), p("[One line on what you write about: new work, events, behind the scenes.]")].join(""),
   },
 ];
 
@@ -82,5 +84,6 @@ export function pageFromStarter(starter: PageStarter, pages: { slug?: string }[]
     title: starter.title, slug: uniqueSlug(starter.slug, pages), body: starter.body,
     status: (starter.id === "blank" ? "published" : "draft") as "published" | "draft",
     showInNav: starter.showInNav, showInFooter: !!starter.showInFooter, order: pages.length, seoTitle: "", metaDescription: "", seoImage: "",
+    ...(starter.listsPosts ? { listsPosts: true } : {}),
   };
 }

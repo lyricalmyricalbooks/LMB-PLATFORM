@@ -282,6 +282,10 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-field { display: flex; flex-direction: column; gap: 6px; }
 .rp-label { font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
 .rp-hint { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+/* A form message's answers in Messages (Studio forms, 2 December 2026): question above, answer below. */
+.rp-form-answers { display: grid; gap: 10px; margin: 4px 0 10px; padding: 12px 14px; border: 1px solid var(--rp-border); border-radius: 12px; }
+.rp-form-answers dt { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-form-answers dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A table row's name: the one underlined link that opens the row. Same size on every list (Inventory, Books, Customers…). */
 .rp-row-link { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--rp-text-md); font-weight: 600; line-height: 1.3; color: var(--rp-text); overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .rp-row-link.rp-mono { font-family: var(--rp-font-mono); font-size: var(--rp-text-md); letter-spacing: 0.02em; }
@@ -389,7 +393,7 @@ div.rp-listcard-main { cursor: default; }
 .rp-listcard[data-tone="lilac"] > li { border-top-color: color-mix(in srgb, var(--rp-on-tile, var(--rp-text)) 14%, transparent); }
 .rp-listcard[data-tone="lilac"] > li:first-child { border-top: 0; }
 .rp-listcard[data-tone="lilac"] .rp-listcard-main, .rp-listcard[data-tone="lilac"] .rp-listcard-sub { color: inherit; }
-.rp-listcard-side { flex-shrink: 0; font-size: var(--rp-text-base); font-variant-numeric: tabular-nums; text-align: right; }
+.rp-listcard-side { flex-shrink: 0; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; font-size: var(--rp-text-base); font-variant-numeric: tabular-nums; text-align: right; }
 @media (max-width: 767px) { .rp-listcard-side { flex-shrink: 1; max-width: 60%; } }
 /* A titled card holding a list card's rows (Design › Pages): the title, a hairline, then the rows. */
 .rp-cardbox { background: var(--rp-surface); border-radius: var(--rp-radius-lg); padding: 20px 22px 8px; }
@@ -809,6 +813,14 @@ div.rp-listcard-main { cursor: default; }
 .book-editor-riso .be-field-defs { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
 .book-editor-riso .be-field-def, .book-editor-riso .be-field-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .book-editor-riso .be-field-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.book-editor-riso .be-field-def { padding-bottom: 12px; border-bottom: 1px solid var(--rp-border); }
+.book-editor-riso .be-field-def-more { grid-column: 1 / -1; display: grid; gap: 8px; }
+.book-editor-riso .be-field-groups summary { cursor: pointer; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.book-editor-riso .be-field-group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; margin: 10px 0 6px; }
+.book-editor-riso .be-field-upload { display: grid; gap: 8px; justify-items: start; }
+.book-editor-riso .be-field-upload-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-editor-riso .be-field-upload label.rp-btn { cursor: pointer; }
+.book-editor-riso .be-field-photo { max-width: 160px; max-height: 160px; object-fit: contain; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--rp-surface); }
 @media (max-width: 640px) { .book-editor-riso .be-field-def, .book-editor-riso .be-field-add { grid-template-columns: 1fr; } }
 .book-editor-riso .be-stock-status { align-self: end; padding-bottom: 10px; }
 .book-editor-riso .be-drop { border: 2px dashed transparent; padding: 4px; transition: border-color .15s; }
@@ -2043,6 +2055,12 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs { gap: 8px; border: 0; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab[aria-selected="true"] { background: var(--rp-text); color: var(--rp-surface); }
+/* Every pill tab reads 600 like the chosen one (v4: "Pill tabs / filters: 14px/600"), so the row doesn't look half
+   greyed out (ink words on white, as v4 draws them) and a tab keeps its width when it is picked (3 December 2026 polish). */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab:not([aria-selected="true"]) { color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { padding: 0 18px; font-weight: 600; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab-count { font: 500 12px var(--rp-font-mono); color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab[aria-selected="true"] .rp-tab-count { color: inherit; opacity: 0.75; }
 /* Page title on the canvas with its one-line lede and the page's buttons on the right (redesign, 11 November 2026). */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header { padding: 12px 0 0; margin: 8px 0 20px; background: transparent; align-items: flex-end; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-title { font-size: 36px; font-weight: 600; font-style: normal; letter-spacing: -0.03em; }
@@ -2117,7 +2135,8 @@ div.rp-listcard-main { cursor: default; }
 .rp-page-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 20px; }
 .rp-page-tabs-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rp-page-tabs-heading { font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); color: var(--rp-text-subtle); text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
-.rp-page-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); text-decoration: none; }
+/* v4: sub-page tabs are 13px with 8px 16px, a step under a page's own pill tabs (3 December 2026 polish; was 12px). */
+.rp-page-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); text-decoration: none; }
 .rp-page-tab:hover { background: var(--rp-tab-hover); }
 .rp-page-tab:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-page-tab[aria-current="page"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
@@ -2566,6 +2585,9 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-section-head > .brand-logo, .rp .rp-fk-section-head > [data-brand] { margin-bottom: 8px; }
 :root[data-admin-look] .rp .rp-fk-card .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
 :root[data-admin-look] .rp .rp-fk-card :is(.rp-input, .rp-textarea, .rp-select) { min-height: 44px; padding: 11px 14px; border: 0; border-radius: 12px; background: var(--rp-input-bg); box-shadow: none; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+/* A search box inside a form card (the product type and kind pickers open from one) keeps room for its magnifier. */
+:root[data-admin-look] .rp .rp-fk-card .rp-search .rp-input { padding-left: 40px; }
+:root[data-admin-look] .rp .rp-fk-card .rp-tp-search .rp-input { padding-left: 44px; min-height: 52px; font-size: var(--rp-text-lg, 18px); }
 :root[data-admin-look] .rp .rp-fk-card :is(.rp-input, .rp-textarea, .rp-select):focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
 :root[data-admin-look] .rp .rp-fk-card :is(.rp-input, .rp-textarea, .rp-select)[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--rp-warning); }
 :root[data-admin-look] .rp .rp-fk-card .rp-hint { font-size: 12px; color: var(--rp-text-subtle); }

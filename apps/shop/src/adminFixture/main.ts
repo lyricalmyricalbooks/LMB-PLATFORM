@@ -2,6 +2,7 @@
 // sample orders and books. Every other admin call answers with nothing, as an offline shop would, so the check sees
 // each screen's real empty and error states too. Nothing here reaches Firestore.
 import { duplicateBookData } from "../app/admin/catalogList";
+import { shopCollections } from "../app/features/site/categoryMembership.mjs";
 import { adminApi } from "../app/admin/api";
 import { teamApi } from "../app/admin/teamApi";
 import { rememberShopOwner } from "../app/lib/ownerDevice";
@@ -1389,6 +1390,14 @@ const known: Record<string, (...a: any[]) => any> = {
   getFulfillmentOrders: async () => ORDERS,
   getRecentFulfillmentOrders: async () => ORDERS,
   getBooks: async () => A11Y_BOOKS,
+  // Books › edit › More details: own details, one only for books, a yes or no, a photo and a file (phase 4 shots).
+  getBookFields: async () => [
+    { key: "series", label: "Series", kind: "text", details: true },
+    { key: "signed", label: "Signed by the author", kind: "yesno", groups: ["books"], details: true },
+    { key: "size_chart", label: "Size chart", kind: "image", groups: ["clothing"], details: true },
+    { key: "reading_guide", label: "Reading guide", kind: "file", details: true },
+  ],
+  saveBookFields: async (fields: any[]) => fields,
   // A screenshot of the post composer sets __fixtureWebPhotos: the composer only offers web (https) photos, which the
   // check's own page.route answers; every other check keeps the offline pictures.
   getAllBooks: async () => ((window as any).__fixtureWebPhotos
@@ -1514,6 +1523,10 @@ inventoryLinkApi.catalog = async () => ({ books: [
 // The shop's own product types (product types plan, change 4): one to start with, kept in memory.
 {
   let ownTypes: any[] = [{ id: "own-pillar-candles", name: "Pillar candles", base: "candles" }];
+  let detailNames: Record<string, string> = {};
+  (adminApi as any).getDetailNames = async () => ({ ...detailNames });
+  (adminApi as any).saveDetailNames = async (names: Record<string, string>) => { detailNames = { ...names }; };
+  (adminApi as any).relabelProductDetails = async () => 0;
   (adminApi as any).getOwnTypes = async () => ownTypes.map((t) => ({ ...t }));
   (adminApi as any).saveOwnTypes = async (own: any[]) => { ownTypes = own.map((t) => ({ ...t })); };
   // A new product saves into memory too (Saved · Add another), unless a mode below keeps its own shelf.
@@ -1534,7 +1547,23 @@ inventoryLinkApi.catalog = async () => ({ books: [
   // Products made here (Add several, Make a copy) join the list after the sample ones.
   const listed = (adminApi as any).getAllBooks;
   const goods = new URLSearchParams(location.search).get("books") === "goods";
-  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()];
+  // `&tags=1` (products round two, step 11): sample private tags, to see the Tag filter and the tag pickers.
+  const TAGS: Record<string, string[]> = new URLSearchParams(location.search).get("tags") === "1"
+    ? { b1: ["Summer", "staff pick"], b2: ["summer"], b3: ["gift"], b4: ["Gift", "summer"] } : {};
+  const tagged = (b: any) => (TAGS[b.id] ? { ...b, tags: TAGS[b.id] } : b);
+  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()].map(tagged);
+}
+
+// Products › Collections (products round two, step 9): two sample collections in memory (`?collections=empty`: none yet).
+{
+  const empty = new URLSearchParams(location.search).get("collections") === "empty";
+  let cols: any[] = empty ? [] : [
+    { id: "col-staff", name: "Staff picks", description: "The ones we keep pressing into people's hands.", productIds: ["b2", "b1", "b3"], seoTitle: "Staff picks: books we love" },
+    { id: "col-gifts", name: "Gifts under $40", productIds: ["b1"] },
+    { id: "col-sale", name: "On sale now", productIds: [], rules: { match: "any", conditions: [{ field: "onSale" }, { field: "priceUnder", value: "20" }], sort: "price_asc" } },
+  ];
+  (adminApi as any).getCollections = async () => shopCollections(cols);
+  (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };
 }
 
 // Settings › Team: the fixture signs in as the owner, with three people on the Team.

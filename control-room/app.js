@@ -234,7 +234,7 @@ async function load() {
     await loadCosts();
     await loadUsage();
     await loadSetup();
-    await loadShopTypes();
+    await Promise.all([loadShopTypes(), loadProductsForGoogle()]);
     await loadBookingsBeta();
     await loadWaysBeta();
   } catch (failure) {
@@ -1532,7 +1532,7 @@ function card(shop) {
     shop.status === "live" && shop.plan !== "stockroom" ? waysBetaSection(shop) : null,
     shop.status === "live" && shop.plan !== "stockroom" ? el("h3", { className: "cr-section", textContent: "Products that need a check" }) : null,
     shop.status === "live" && shop.plan !== "stockroom" ? productApprovalSection(shop) : null,
-    shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Newsletters, morning emails and changed orders" }) : null,
+    shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Newsletters, morning emails, changed orders, blog and own product details" }) : null,
     shop.status === "live" ? shopFeaturesSection(shop) : null,
     shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Website look" }) : null,
     shop.status === "live" ? shopLookSection(shop) : null,
@@ -1926,7 +1926,7 @@ function appCard(app) {
     body: [
       d.tagline ? el("p", { className: "cr-body", textContent: d.tagline }) : null,
       d.description ? el("p", { className: "cr-quote", textContent: d.description }) : null,
-      el("p", { className: "rp-hint", textContent: [d.website ? d.website : null, d.installAddress ? `adds from ${d.installAddress}` : null, d.alertsAddress ? `alerts to ${d.alertsAddress}` : null, d.returnAddresses?.length ? `returns to ${d.returnAddresses.join(", ")}` : null].filter(Boolean).join(" · ") }),
+      el("p", { className: "rp-hint", textContent: [d.website ? d.website : null, d.installAddress ? `adds from ${d.installAddress}` : null, d.alertsAddress ? `alerts to ${d.alertsAddress}` : null, d.returnAddresses?.length ? `returns to ${d.returnAddresses.join(", ")}` : null, d.blockAddress ? `website block "${d.blockName}" from ${d.blockAddress}, ${d.blockHeight} px tall` : null].filter(Boolean).join(" · ") }),
       el("h4", { className: "cr-section", textContent: "Asks to" }),
       scopes.length ? el("ul", { className: "cr-steps" }, ...scopes.map(permissionLine)) : el("p", { className: "rp-hint", textContent: "No permissions." }),
       ...(app.ours || d.brand ? logoPicker(app, d) : []),
@@ -4017,7 +4017,28 @@ async function loadShopTypes() {
     $("#shop-types-changes").replaceChildren(emptyState(failure.message));
   }
 }
-$("#shop-types-refresh").addEventListener("click", loadShopTypes);
+$("#shop-types-refresh").addEventListener("click", () => { loadShopTypes(); loadProductsForGoogle(); });
+
+// Shops › Shop types › Ready for Google (control-room/shopFeatures.js `productsForGoogle`, sizes and colours plan step 16):
+// live products across every shop with a photo, described photos and search words.
+async function loadProductsForGoogle() {
+  const target = $("#products-for-google");
+  if (!target) return;
+  try {
+    const { totals: t, unread } = await api("GET", "/control/products-for-google");
+    const figure = (label, value, foot) => el("div", { className: "rp-card rp-metric" },
+      el("div", { className: "rp-metric-label", textContent: label }), el("div", { className: "rp-metric-value", textContent: String(value) }), el("div", { className: "rp-metric-foot", textContent: foot }));
+    const share = t.live ? Math.round((t.ready / t.live) * 100) : 0;
+    fill(target,
+      figure("Ready for Google", t.ready, t.live ? `${share}% of ${plural(t.live, "live product")} in ${plural(t.shops, "shop")}` : "no live products yet"),
+      figure("Missing search words", t.missingWords, "no summary and a short description"),
+      figure("Photos not described", t.photosNotDescribed, "a photo with no description or a file name"),
+      figure("No photo", t.noPhoto, t.keptOff ? `${t.keptOff} kept off Google on purpose` : "Google needs one to list it"),
+      unread.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${unread.map((u) => u.pressName).join(", ")}; left out.` }) : null);
+  } catch (failure) {
+    target.replaceChildren(emptyState(failure.message));
+  }
+}
 
 // Shops › Ways to sell (beta) (control-room/waysBeta.js `overview`): how many shops have each way, and which.
 async function loadWaysBeta() {
@@ -4107,13 +4128,35 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg } = features;
     fill(slot,
       ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
       el("p", { className: "rp-hint", textContent: n
         ? `Newsletters: ${plural(n.sentIssues, "sent")} of ${n.issues}, reaching ${plural(n.people, "person", "people")} in all${n.lastSentAt ? `, the last on ${dateOnly(n.lastSentAt)}` : ""}.`
         : "Newsletters: none written yet." }),
       el("p", { className: "rp-hint", textContent: `Morning emails: orders needing them ${a.ordersDigest ? "on" : "off"}; running low ${a.lowStock ? "on" : "off"}${a.low || a.out ? ` (${a.low} running low, ${a.out} sold out right now)` : ""}.` }),
+      el("p", { className: "rp-hint", textContent: b
+        ? `Blog: ${plural(b.live, "post")} showing${b.latest ? ` (newest "${b.latest.title}", ${dateOnly(`${b.latest.day}T12:00:00Z`)})` : ""}${b.scheduled ? `, ${b.scheduled} dated ahead and waiting for ${b.scheduled === 1 ? "its" : "their"} day` : ""}${b.drafts ? `, ${plural(b.drafts, "draft")}` : ""}. ${b.takingComments || b.waiting || b.approved ? `${plural(b.takingComments, "post")} ${b.takingComments === 1 ? "takes" : "take"} comments: ${b.waiting} waiting for approval in Reviews, ${b.approved} published${b.lastCommentAt ? `, the last on ${dateOnly(b.lastCommentAt)}` : ""}.` : "No post takes comments."}`
+        : "Blog: no posts yet." }),
+      el("p", { className: "rp-hint", textContent: pf
+        ? `Own product details: ${pf.fields.map((f) => `${f.label} (${f.kind}${f.groups ? `, for ${plural(f.groups, "kind")} of product` : ""}${f.details ? ", in the Details tab" : ""}${f.badge ? ", as a badge" : ""}): ${f.answered} of ${plural(pf.products, "product")} answered`).join("; ")}.`
+        : "Own product details: none yet." }),
+      el("p", { className: "rp-hint", textContent: ch
+        ? `Sizes and colours: ${plural(ch.products, "product")} with ${plural(ch.combinations, "combination")}${ch.notMade ? ` (${ch.notMade} not made)` : ""}, shown as ${ch.shownAs}. ${ch.ownSalePrice} with their own sale price, ${ch.ownWeight} with their own weight; ${plural(ch.photoPerColour, "product")} with a photo per colour, ${ch.ownDots} with their own colour dots. Biggest: "${ch.biggest.title}" (${ch.biggest.combinations}).`
+        : "Sizes and colours: no product has them." }),
+      el("p", { className: "rp-hint", textContent: gg
+        ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
+        : "Ready for Google: no live products yet." }),
+      el("p", { className: "rp-hint", textContent: ab?.length
+        ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
+        : "App blocks: none." }),
+      el("p", { className: "rp-hint", textContent: fm?.forms.length
+        ? `Forms on the website: ${fm.forms.map((f) => `${f.name} (${plural(f.questions, "question")}), ${plural(f.answers, "answer")} in the newest messages`).join("; ")}${fm.elsewhere ? `; ${plural(fm.elsewhere, "answer")} from forms no longer on the website` : ""}.`
+        : fm?.elsewhere ? `Forms: none on the website now; ${plural(fm.elsewhere, "answer")} from earlier forms.` : "Forms: none." }),
+      el("p", { className: "rp-hint", textContent: pp ? `Pages behind a password: ${pp}.` : "Pages behind a password: none." }),
+      el("p", { className: "rp-hint", textContent: cs?.on
+        ? `Coming-soon page: up, in the ${cs.look === "shop" ? "shop's own look" : "poster look"}${cs.date ? `, opening ${cs.date}` : ""}${cs.signup ? ", with the Tell me box" : ""}.`
+        : "Coming-soon page: off (the website is open)." }),
       el("p", { className: "rp-hint", textContent: `Last 90 days: ${plural(o.partShipped, "order")} shipped in parts (${plural(o.parts, "parcel")}${o.partRefunded ? `, ${o.partRefunded} refunded with the sent copies kept off the shelf` : ""}), ${plural(o.itemsAdded, "order")} of items added after payment (${o.paidAdded} paid${o.byCustomer ? `; ${o.byCustomer} added by customers from their order page, ${o.byCustomerPaid} paid` : ""}).` }),
       n?.latest.length ? table({
         caption: "Latest newsletters",

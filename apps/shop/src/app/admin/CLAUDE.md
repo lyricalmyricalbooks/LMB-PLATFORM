@@ -117,3 +117,5 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Shop types: Product shop, Services or Both (26 November 2026, plan https://claude.ai/artifact/7nZNMBxFoF3bYzNMga37DJ)
 - One website picker (26 November 2026, plan https://claude.ai/artifact/Rfj5WFBC58QyUsgMyXbU9J, step 2)
 - Choose your website (26 November 2026, one website picker plan step 4)
+- Sizes, colours, adding products and Google (3 December 2026, plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj): notes in [`docs/agent-notes/sizes-and-colours.md`](../../../docs/agent-notes/sizes-and-colours.md)
+- Products, round two (3 December 2026, plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d): notes in [`docs/agent-notes/products-round2.md`](../../../docs/agent-notes/products-round2.md)

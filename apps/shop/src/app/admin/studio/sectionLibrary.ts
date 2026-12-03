@@ -17,10 +17,12 @@ export function placementHint(meta: LibraryMeta, here: string): { note: string; 
 }
 
 /** The design the preview shows while a card is pointed at: the candidate inserted at `at` on `surface`. */
-export function withCandidate(design: any, surface: string, sections: Section[], at: number, candidate: Section): any {
-  const list = sections.filter(s => s.id !== CANDIDATE_ID);
+export function withCandidate(design: any, surface: string, sections: Section[], at: number, candidate: Section | Section[]): any {
+  const list = sections.filter(s => !String(s.id).startsWith(CANDIDATE_ID));
   const index = Math.max(0, Math.min(list.length, at));
-  return writeSections(design, surface, [...list.slice(0, index), { ...candidate, id: CANDIDATE_ID }, ...list.slice(index)]);
+  // A drafted page shows several: the first keeps the id the preview scrolls to, the rest follow it.
+  const shown = (Array.isArray(candidate) ? candidate : [candidate]).map((c, i) => ({ ...c, id: i ? `${CANDIDATE_ID}-${i}` : CANDIDATE_ID }));
+  return writeSections(design, surface, [...list.slice(0, index), ...shown, ...list.slice(index)]);
 }
 
 // ── saved sections ─────────────────────────────────────────────────────────────────────────────

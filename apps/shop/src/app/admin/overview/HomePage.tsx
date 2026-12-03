@@ -221,7 +221,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh}
         onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
-      {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard variant="prompt" />}
+      {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard />}
       {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} onOpen={go} /> :
       <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={fundraiser} glance={glance}
         onOpen={go} onOpenTill={() => stockroomBridge.openPage("pos")} onRetry={refresh} />}

@@ -155,3 +155,25 @@ export function parseRedirectLines(text: string, existing: Redirect[]): { added:
   }
   return { added, skipped };
 }
+
+/**
+ * A live product moved from one address to another (sizes and colours plan step 14): the list with the old address
+ * sending people to the new one. Redirects that led to the old address now lead straight to the new one (no chains),
+ * and a redirect that claimed the new address is dropped, since the product lives there now. Unchanged when the two
+ * are the same or either is unusable. The result still goes through `cleanRedirects` when saved.
+ */
+export function withProductMove(list: Redirect[], from: string, to: string): Redirect[] {
+  const oldPath = normalizePath(from);
+  const newPath = normalizePath(to);
+  const target = normalizeTarget(to);
+  const items = Array.isArray(list) ? list : [];
+  if (!oldPath || !newPath || !target || oldPath === newPath || oldPath === "/" || RESERVED.test(oldPath)) return items;
+  const out: Redirect[] = [];
+  for (const r of items) {
+    const rFrom = normalizePath(r.from);
+    if (rFrom === newPath || rFrom === oldPath) continue;
+    const rTo = normalizeTarget(r.to);
+    out.push(!isExternalTarget(rTo) && normalizePath(rTo) === oldPath ? { from: r.from, to: target } : r);
+  }
+  return [...out, { from: oldPath, to: target }];
+}

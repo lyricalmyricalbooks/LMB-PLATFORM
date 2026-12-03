@@ -278,3 +278,40 @@ describe("amounts read off a receipt photo", () => {
     expect(total("n/a")).toBe("");
   });
 });
+
+describe("Studio AI: whole pages and versions (plan phase 6)", () => {
+  it("drafts a whole page: known kinds only, each kind's own fields, items complete, at most five", async () => {
+    const page = { sections: [
+      { type: "HeroSection", eyebrow: "Candles", title: "Poured by hand", subtitle: "Small batches.", ctaText: "Shop now", body: "not a hero field" },
+      { type: "TestimonialSection", title: "Praise" },
+      { type: "FAQSection", title: "Questions", subtitle: "", items: [{ question: "Do you ship?", answer: "Across Canada." }, { question: "Half" }] },
+      { type: "TextContentSection", title: "", content: "<p>No title</p>" },
+      { type: "NewsletterSection", title: "Letters", description: "Now and then.", buttonLabel: "Join" },
+      { type: "ImageWithTextSection", title: "Studio", body: "Where we pour." },
+      { type: "FeatureGridSection", title: "Why us", items: [{ title: "Soy", description: "Clean burn." }] },
+      { type: "HeroSection", title: "A sixth" },
+    ] };
+    const fetchImpl = vi.fn(async () => answer(page));
+    const { status, body } = await handleAiWrite({ task: "pageDraft", input: { brief: "An about page for a candle shop" } }, deps({ fetchImpl }));
+    expect(status).toBe(200);
+    const types = body.result.sections.map(s => s.type);
+    expect(types).toEqual(["HeroSection", "FAQSection", "NewsletterSection"]);
+    expect(body.result.sections[0]).not.toHaveProperty("body");
+    expect(body.result.sections[1].items).toEqual([{ question: "Do you ship?", answer: "Across Canada." }]);
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body);
+    expect(sent.contents[0].parts[0].text).toContain("An about page for a candle shop");
+    expect(sent.contents[0].parts[0].text).not.toMatch(/poetry/);
+  });
+  it("asks for a page's brief first", async () => {
+    const { status, body } = await handleAiWrite({ task: "pageDraft", input: { brief: "  " } }, deps());
+    expect(status).toBe(400);
+    expect(body.error).toBe("Say what the page should be about first.");
+  });
+  it("gives each of the three versions its own angle, and the first none", () => {
+    const text = angle => buildRequest("sectionDraft", { type: "HeroSection", brief: "Winter sale", angle }).contents[0].parts[0].text;
+    expect(text(0)).not.toMatch(/angle/);
+    expect(text(1)).toMatch(/different angle/);
+    expect(text(2)).toMatch(/third, distinct angle/);
+    expect(text(9)).not.toMatch(/angle/);
+  });
+});

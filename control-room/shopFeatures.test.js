@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, createShopFeatures, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -34,6 +34,16 @@ async function world() {
   await shopData.set(SHOP, "orders/o1", { createdAt: ago(5), paymentStatus: "paid", partiallyRefunded: true, partShipments: [{}, {}] });
   await shopData.set(SHOP, "orders/o2", { createdAt: ago(4), paymentStatus: "paid", shipsWith: "o1" });
   await shopData.set(SHOP, "orders/o3", { createdAt: ago(3), paymentStatus: "unpaid", shipsWith: "o1", addedByCustomer: true });
+  await shopData.set(SHOP, "pages/p1", { kind: "post", title: "Spring titles", status: "published", publishedOn: "2026-10-30", commentsOn: true });
+  await shopData.set(SHOP, "pages/p2", { kind: "post", title: "Open studio", status: "published", publishedOn: "2026-11-02" });
+  await shopData.set(SHOP, "pages/p3", { kind: "post", title: "Winter fair", status: "published", publishedOn: "2026-12-15" });
+  await shopData.set(SHOP, "pages/p4", { kind: "post", title: "Half written", status: "draft" });
+  await shopData.set(SHOP, "pages/about", { title: "About", status: "published" });
+  await shopData.set(SHOP, "comments/c1", { pageId: "p1", status: "pending", createdAt: ago(1) });
+  await shopData.set(SHOP, "comments/c2", { pageId: "p1", status: "approved", createdAt: ago(3) });
+  await shopData.set(SHOP, "settings/bookFields", { fields: [{ key: "burn", label: "Burn time", kind: "number", groups: ["home"], details: true }, { key: "made", label: "Made in Canada", kind: "yesno", badge: true }] });
+  await shopData.set(SHOP, "books/b1", { title: "Fig candle", custom: { burn: "40", made: "yes" } });
+  await shopData.set(SHOP, "books/b2", { title: "Tote", custom: { made: " " } });
   await shopData.set(SHOP, "orders/old", { createdAt: ago(200), paymentStatus: "paid", partShipments: [{}] });
   const desk = createShopFeatures({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, shopData, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: shopFeaturesRoutes(desk), log: () => {} });
@@ -57,6 +67,12 @@ test("newsletters newest first, the stopped one named; alerts on unless switched
   assert.deepEqual(features.orders, { partShipped: 1, parts: 2, partRefunded: 1, itemsAdded: 2, paidAdded: 1, byCustomer: 1, byCustomerPaid: 0 });
 });
 
+test("the blog: posts showing, dated ahead and drafts, the newest showing one, and comments waiting or published", async () => {
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.blog, { posts: 4, live: 2, scheduled: 1, drafts: 1, takingComments: 1, latest: { title: "Open studio", day: "2026-11-02" }, waiting: 1, approved: 1, lastCommentAt: ago(1) });
+  assert.equal(blogSummary([], [], new Date(NOW)), null);
+});
+
 test("a shop not live, a plan without the website, and nothing used yet", async () => {
   const w = await world();
   assert.equal((await w.desk.forShop(ADMIN, { shopId: "new-press" })).features, null);
@@ -73,6 +89,90 @@ test("a team member deleting their own account shows on the timeline", () => {
 test("the shop drawer shows the section, and both web doors serve the route", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/shop-features"/);
-  assert.match(app, /"Newsletters, morning emails and changed orders"/);
+  assert.match(app, /"Newsletters, morning emails, changed orders, blog and own product details"/);
+  assert.match(app, /Own product details: none yet\./);
+  assert.match(app, /App blocks: none\./);
+  assert.match(app, /Blog: no posts yet\./);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /shopFeaturesRoutes\(shopFeatures\)/, door);
 });
+
+test("the shop's own product details: each field, its kind, where it shows and how many products answer it", async () => {
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.productFields, {
+    fields: [
+      { label: "Burn time", kind: "number", details: true, badge: false, groups: 1, answered: 1 },
+      { label: "Made in Canada", kind: "yes or no", details: false, badge: true, groups: 0, answered: 1 },
+    ],
+    products: 2,
+  });
+  assert.equal(productFieldsSummary(null, []), null);
+  assert.equal(productFieldsSummary({ fields: [] }, []), null);
+});
+
+test("the website blocks the shop's apps offer, and how many live sections place each", async () => {
+  const website = { appBlocks: [{ appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews" }, { appId: "app_fedcba9876543210", appName: "Fit", name: "Size finder" }],
+    design: { heroPage: { sections: [{ type: "AppBlockSection", settings: { appId: "app_0123456789abcdef" } }] }, productPage: { sections: [{ type: "AppBlockSection", settings: { appId: "app_0123456789abcdef" } }] } } };
+  assert.deepEqual(appBlocksSummary(website), [{ name: "Reviews", appName: "Kind Words", placed: 2 }, { name: "Size finder", appName: "Fit", placed: 0 }]);
+  assert.deepEqual(appBlocksSummary(null), []);
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.appBlocks, []);
+});
+
+test("the forms on the live website, their questions, and how many answers each has had", async () => {
+  const form = (formName, title, items) => ({ type: "FormSection", settings: { formName, title, items } });
+  const website = { design: { heroPage: { sections: [form("Custom order", "Ask", [{ label: "How many?" }, { label: "When", hidden: true }, { label: " " }])] },
+    customPages: [{ sections: [form("", "Workshop sign-up", [{ label: "Which date?" }, { label: "I agree" }])] }] } };
+  const messages = [{ form: "Custom order" }, { form: "Custom order" }, { form: "Old survey" }, { subject: "Hello" }];
+  assert.deepEqual(formsSummary(website, messages), {
+    forms: [{ name: "Custom order", questions: 1, answers: 2 }, { name: "Workshop sign-up", questions: 2, answers: 0 }],
+    elsewhere: 1,
+  });
+  assert.deepEqual(formsSummary(null, []), { forms: [], elsewhere: 0 });
+  const { features } = await (await world()).desk.forShop(ADMIN, { shopId: SHOP });
+  assert.deepEqual(features.forms, { forms: [], elsewhere: 0 });
+  assert.equal(features.passwordPages, 0);
+  assert.deepEqual(features.comingSoon, { on: false, look: "poster", date: "", signup: false });
+});
+
+test("comingSoonSummary reads the wall's look, date and email box from the published design", async () => {
+  const { comingSoonSummary } = await import("./shopFeatures.js");
+  assert.deepEqual(comingSoonSummary({ design: { showUnderConstruction: true, underConstructionLook: "shop", underConstructionDate: " 12 January ", underConstructionSignup: true } }), { on: true, look: "shop", date: "12 January", signup: true });
+  assert.deepEqual(comingSoonSummary(null), { on: false, look: "poster", date: "", signup: false });
+});
+
+test("sizes and colours: products with choices, not-made ones, own sale prices and weights, photos per colour, dots", () => {
+  assert.equal(choicesSummary([{ title: "Plain", variants: [{ id: "a" }] }], {}), null);
+  const tee = {
+    title: "Moth Tee", options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Black"] }],
+    photos: [{ url: "x" }, { url: "y", choice: "Black" }], swatches: { Colour: { Black: { color: "#111111" } } },
+    variants: [{ id: "a", salePrice: 20, weight: "200 g" }, { id: "b", notMade: true }],
+  };
+  const mug = { title: "Mug", options: [{ name: "Glaze", values: ["Oat", "Rust", "Sage"] }], variants: [{ id: "c" }, { id: "d" }, { id: "e", salePrice: "" }] };
+  assert.deepEqual(choicesSummary([tee, mug, { title: "Book" }], { design: { pdpSwatchStyle: "dropdown" } }), {
+    products: 2, combinations: 5, notMade: 1, ownSalePrice: 1, ownWeight: 1, photoPerColour: 1, ownDots: 1,
+    biggest: { title: "Mug", combinations: 3 }, shownAs: "drop-down lists",
+  });
+  assert.equal(choicesSummary([mug], {}).shownAs, "buttons");
+});
+
+test("ready for Google: a photo, every photo described and search words (sizes and colours plan step 16)", async () => {
+  const ready = { title: "Mug", status: "published", photos: [{ url: "a.jpg", altText: "A white mug from the side" }], metaDescription: "A white mug." };
+  assert.deepEqual(googleReadySummary([
+    ready,
+    { ...ready, metaDescription: "", description: "<p>A mug.</p>" },
+    { ...ready, photos: [{ url: "b.jpg", altText: "IMG_1234" }] },
+    { ...ready, photos: [] },
+    { ...ready, seoNoindex: true },
+    { ...ready, status: "draft" },
+    { ...ready, productType: "giftCard" },
+  ]), { live: 4, ready: 1, noPhoto: 1, photosNotDescribed: 1, missingWords: 1, keptOff: 1 });
+  assert.equal(googleReadySummary([{ title: "Draft", status: "draft" }]), null);
+  const w = await world();
+  const { totals, unread } = await w.desk.productsForGoogle(ADMIN);
+  // Only the live shop with a website counts; its two sample products have no photos or words.
+  assert.deepEqual([totals.shops, totals.live, totals.ready, totals.noPhoto, totals.missingWords, unread.length], [1, 2, 0, 2, 2, 0]);
+  await assert.rejects(w.desk.productsForGoogle(PRESS));
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(app, /"\/control\/products-for-google"/);
+});
+

@@ -78,6 +78,8 @@ import type { LocalFulfillmentConfig } from "../../../shared/localFulfillment";
 
 export type SiteSettings = {
   localFulfillment?: LocalFulfillmentConfig;
+  /** The owner's collections (Products › Collections, products round two step 9); read through shopCollections(). */
+  collections?: unknown;
   /** Settings › Shipping › Returns (shared/returnRequests): off unless the press turns it on. */
   returns?: { enabled: boolean; windowDays: number };
   announcements?: Array<{ message: string }>;
@@ -154,8 +156,11 @@ export type Page = {
   title: string;
   slug: string;
   body: string;
-  /** "members": published for signed-in members only (Memberships beta); no rule lets a shopper read it. */
-  status: "published" | "draft" | "members";
+  /** "members": published for signed-in members only (Memberships beta); "password": for people with the page's
+   *  password (plan phase 5). No rule lets a shopper read either. */
+  status: "published" | "draft" | "members" | "password";
+  /** A password page's password, as the admin reads it from admin-only pagePasswords/{id}; never saved on the page. */
+  password?: string;
   showInNav: boolean;
   /** Linked from the footer only (Studio › Pages › Where the link shows › Footer only); ignored when showInNav is on. */
   showInFooter?: boolean;
@@ -169,4 +174,21 @@ export type Page = {
   seoImage?: string;
   /** A starter's own sample words (plan "Starters on par", step 2): Studio says so until the owner saves the page. */
   sample?: boolean;
+  /** "post": a blog post (Studio › Pages › New post). Listed newest first by Blog posts sections and on pages that list
+   *  posts; never in the menus by default. Missing = an ordinary page. */
+  kind?: "page" | "post";
+  /** A post's date, YYYY-MM-DD (blank = the day it was created). */
+  publishedOn?: string;
+  /** A post's short summary on its card (blank = its opening words). */
+  excerpt?: string;
+  /** A post's cover photo, on its card and above its words (blank = its first picture). */
+  coverImage?: string;
+  /** A post's author line ("By …"); blank = none. */
+  author?: string;
+  /** A post's tags, shown on it and used to filter the blog page (?tag=). */
+  tags?: string[];
+  /** This page lists every published post under its words (the blog page; the Journal starter turns it on). */
+  listsPosts?: boolean;
+  /** A post readers may comment on (firestore.rules commentablePost); comments wait for the owner. */
+  commentsOn?: boolean;
 };

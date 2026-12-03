@@ -11,9 +11,11 @@ import { placeholderImage } from "./constants";
 import { photoSrcSet } from "./photoSources";
 import { framingStyle } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
-import { productHref } from "../../lib/productHref";
+import { productHref, withVariant } from "../../lib/productHref";
 import { OptionPicker, variantBuyable } from "./OptionPicker";
-import { findVariant, picksPossible, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
+import { findVariant, photosForPicks, picksPossible, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
+import { variantSalePrice } from "./promotions";
+import { choiceCss } from "./productPageStyle";
 import { comingSoonActive, exampleProductOnly } from "./comingSoon";
 
 /** Plain-text blurb from a book's description (which may hold HTML), cut on a word. */
@@ -78,9 +80,11 @@ export function QuickView({ book, design, onClose }: { book: any; design: any; o
     setOptionPicks(next);
     setSelectedVariant(variant);
     setOptionError("");
+    // Photos per colour: a new colour shows its own photos from the first (sizes and colours plan step 7).
+    setPhotoIdx(0);
   };
 
-  const photos: any[] = Array.isArray(book?.photos) && book.photos.length ? book.photos : [];
+  const photos: any[] = Array.isArray(book?.photos) && book.photos.length ? photosForPicks(book, book.photos, hasOptions ? optionPicks : null) : [];
   const photo = photos[photoIdx] || photos[0];
   const blurb = quickViewBlurb(book.description);
   const title = getCopy(design, "quickViewAria", { title: book.title });
@@ -94,8 +98,10 @@ export function QuickView({ book, design, onClose }: { book: any; design: any; o
     ? variantBuyable(selectedVariant)
     : (choice.inStock && activeStock > 0);
   const canBuy = !needsPage && !isComingSoon && !isExample && variantInStock && Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined));
-  const priceText = selectedVariant && Number.isFinite(Number(selectedVariant.price)) && selectedVariant.price > 0
-    ? formatPrice(Number(selectedVariant.price))
+  // A combination's own sale price is what it costs while the product is on sale (step 5's shared rule).
+  const variantPrice = selectedVariant ? (variantSalePrice(book, selectedVariant) ?? Number(selectedVariant.price)) : NaN;
+  const priceText = selectedVariant && Number.isFinite(variantPrice) && variantPrice > 0
+    ? formatPrice(variantPrice)
     : formatBookPrice(book);
   const buttonBg = design?.buttonColor || design?.primaryColor || "var(--accent, #111111)";
   const buttonText = design?.buttonTextColor || "var(--on-accent, #ffffff)";
@@ -131,6 +137,8 @@ export function QuickView({ book, design, onClose }: { book: any; design: any; o
           border: "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.25)",
         }}
       >
+        {/* Size and colour buttons look as on the product page (Style › Product page › Edition choices). */}
+        <style>{choiceCss(design, ".fm-quick-view")}</style>
         <button
           type="button"
           onClick={onClose}
@@ -225,7 +233,7 @@ export function QuickView({ book, design, onClose }: { book: any; design: any; o
               </button>
             )}
             <Link
-              to={productHref(slug)}
+              to={`${productHref(slug)}${hasOptions && selectedVariant?.id ? withVariant("", String(selectedVariant.id)) : ""}`}
               onClick={onClose}
               className="min-h-[44px] flex items-center justify-center px-5 text-[11px] font-bold tracking-[0.18em] uppercase transition-opacity hover:opacity-75"
               style={{

@@ -177,6 +177,21 @@ function draftSchema(spec) {
   if (spec.items) props.items = { type: "ARRAY", items: { type: "OBJECT", properties: Object.fromEntries(Object.keys(spec.items).map(k => [k, str])), required: Object.keys(spec.items) } };
   return { type: "OBJECT", properties: props, required: [...Object.keys(spec.fields), ...(spec.items ? ["items"] : [])] };
 }
+const PAGE_DRAFT_MAX = 5;
+const PAGE_BRIEF_MAX = 600;
+/** A whole page: a list of sections, each a type plus any of the drafted fields (only that type's are kept). */
+function pageDraftSchema() {
+  const str = { type: "STRING" };
+  const fieldKeys = [...new Set(Object.values(DRAFT_TYPES).flatMap(spec => Object.keys(spec.fields)))];
+  const itemKeys = [...new Set(Object.values(DRAFT_TYPES).flatMap(spec => Object.keys(spec.items || {})))];
+  return { type: "OBJECT", properties: { sections: { type: "ARRAY", items: { type: "OBJECT", properties: {
+    type: { type: "STRING", enum: Object.keys(DRAFT_TYPES) },
+    ...Object.fromEntries(fieldKeys.map(k => [k, str])),
+    items: { type: "ARRAY", items: { type: "OBJECT", properties: Object.fromEntries(itemKeys.map(k => [k, str])) } },
+  }, required: ["type", "title"] } } }, required: ["sections"] };
+}
+// Studio's "Show 3 versions" asks the same brief three times, each from its own angle, so the owner can pick one.
+const DRAFT_ANGLES = ["", "Take a different angle from the obvious one: lead with what makes it personal.", "Take a third, distinct angle: brief and plain-spoken, with a different title."];
 
 const TASKS = {
   // Books › edit › Search (SEO): title used exactly as written, so it carries the shop name when it fits.
@@ -341,43 +356,66 @@ ${clip(f.brief, 300)}`,
     prompt: (f, ctx) => {
       const spec = draftSpec(f.type);
       const fields = Object.entries(spec.fields).map(([k, max]) => `${k} (at most ${max} characters${(spec.html || []).includes(k) ? ", simple HTML: <p>, <strong>, <em>, <ul>, <li>" : ""})`).join(", ");
-      return `Draft the words for a "${spec.label}" section on ${ctx.siteName || "an independent publisher's online shop"}.
+      return `Draft the words for a "${spec.label}" section on ${ctx.siteName || "an independent shop's website"}.
 - Fields: ${fields}.${spec.items ? `\n- items: 3 to 6 entries, each with ${Object.entries(spec.items).map(([k, max]) => `${k} (at most ${max} characters)`).join(" and ")}.` : ""}
 - ${STUDIO_HONESTY} Where the brief lacks a fact, write around it instead of guessing.
-- Short, specific and warm, suited to an independent art and poetry publisher.
+- Short, specific and warm, in the voice of the shop.${DRAFT_ANGLES[Number(f.angle)] ? `\n- ${DRAFT_ANGLES[Number(f.angle)]}` : ""}
 
 What the owner wants this section to say:
 ${clip(f.brief, 500)}`;
     },
     schemaFor: f => draftSchema(draftSpec(f?.type) || DRAFT_TYPES.HeroSection),
     schema: draftSchema(DRAFT_TYPES.HeroSection),
-    clean: (out, ctx) => {
-      const spec = draftSpec(ctx.input?.type);
-      if (!spec) return {};
-      const cleaned = {};
-      for (const [k, max] of Object.entries(spec.fields)) {
-        const v = String(out[k] ?? "");
-        cleaned[k] = (spec.html || []).includes(k) ? sanitizeHtml(v).slice(0, max * 2) : fitWords(v.replace(/\*\*|__|`/g, ""), max);
-      }
-      if (spec.items) {
-        cleaned.items = (Array.isArray(out.items) ? out.items : []).slice(0, 6).map(item => Object.fromEntries(Object.entries(spec.items).map(([k, max]) => [k, fitWords(String(item?.[k] ?? ""), max)])))
-          .filter(item => Object.values(item).every(Boolean));
-      }
-      return cleaned;
-    },
-    ok: (out, ctx) => {
-      const spec = draftSpec(ctx.input?.type);
-      return Boolean(spec && out.title && (!spec.items || out.items.length > 0));
-    },
+    clean: (out, ctx) => cleanDraft(draftSpec(ctx.input?.type), out),
+    ok: (out, ctx) => draftUsable(draftSpec(ctx.input?.type), out),
+  },
+  // Studio › Add section › Draft with AI › A whole page (plan "Studio to Shopify/Squarespace level", phase 6): the AI
+  // plans 2 to 5 sections from DRAFT_TYPES and writes each one's words. Same honesty rules; never quotes or reviews.
+  pageDraft: {
+    needs: f => Boolean(clip(f?.brief, PAGE_BRIEF_MAX)),
+    prompt: (f, ctx) => `Plan and write a web page for ${ctx.siteName || "an independent shop"}: 2 to ${PAGE_DRAFT_MAX} sections, in the order a visitor reads them.
+- Each section's "type" is one of: ${Object.entries(DRAFT_TYPES).map(([t, spec]) => `${t} (${spec.label}: ${Object.keys(spec.fields).join(", ")}${spec.items ? `, plus items of ${Object.keys(spec.items).join(" and ")}` : ""})`).join("; ")}.
+- Usually start with a HeroSection. Use each type at most once, except ImageWithTextSection (at most twice). Fill only the fields that type lists, keeping each short enough for a web page (titles under 90 characters, a ctaText under 30).
+- TextContentSection's content may use simple HTML: <p>, <strong>, <em>, <ul>, <li>. Items: 3 to 6 per section that has them.
+- ${STUDIO_HONESTY} Where the brief lacks a fact, write around it instead of guessing.
+- Short, specific and warm, in the voice of the shop.
+
+What the owner wants this page to be:
+${clip(f.brief, PAGE_BRIEF_MAX)}`,
+    schema: pageDraftSchema(),
+    clean: out => ({
+      sections: (Array.isArray(out.sections) ? out.sections : []).slice(0, PAGE_DRAFT_MAX)
+        .map(sec => ({ sec, spec: draftSpec(sec?.type) }))
+        .filter(({ spec }) => spec)
+        .map(({ sec, spec }) => ({ type: sec.type, ...cleanDraft(spec, sec) }))
+        .filter(sec => draftUsable(draftSpec(sec.type), sec)),
+    }),
+    ok: out => out.sections.length > 0,
   },
 };
+
+/** One drafted section's words, each field cut to its length (simple HTML only where allowed), items complete only. */
+function cleanDraft(spec, out) {
+  if (!spec || !out || typeof out !== "object") return {};
+  const cleaned = {};
+  for (const [k, max] of Object.entries(spec.fields)) {
+    const v = String(out[k] ?? "");
+    cleaned[k] = (spec.html || []).includes(k) ? sanitizeHtml(v).slice(0, max * 2) : fitWords(v.replace(/\*\*|__|`/g, ""), max);
+  }
+  if (spec.items) {
+    cleaned.items = (Array.isArray(out.items) ? out.items : []).slice(0, 6).map(item => Object.fromEntries(Object.entries(spec.items).map(([k, max]) => [k, fitWords(String(item?.[k] ?? ""), max)])))
+      .filter(item => Object.values(item).every(Boolean));
+  }
+  return cleaned;
+}
+const draftUsable = (spec, out) => Boolean(spec && out?.title && (!spec.items || out.items?.length > 0));
 
 function systemText(voice, task, siteName = "") {
   const v = clip(voice, VOICE_MAX);
   const press = clip(siteName, 80);
   return [
     `You write shop copy for ${press ? `${press}, an independent publisher` : "an independent publisher"}. You return only the JSON asked for.`,
-    task === "rewrite" || task === "sectionDraft" || task === "starterWords" ? STUDIO_HONESTY : HONESTY,
+    task === "rewrite" || task === "sectionDraft" || task === "pageDraft" || task === "starterWords" ? STUDIO_HONESTY : HONESTY,
     v ? `The shop owner's house style (follow it unless it conflicts with the rules above):\n${v}` : "",
   ].filter(Boolean).join("\n\n");
 }
@@ -387,7 +425,7 @@ function buildRequest(task, input, ctx = {}, model = MODELS[0]) {
   const spec = TASKS[task];
   const generationConfig = {
     temperature: 0.7,
-    maxOutputTokens: task === "rewrite" || task === "sectionDraft" ? 8192 : 2048,
+    maxOutputTokens: task === "rewrite" || task === "sectionDraft" || task === "pageDraft" ? 8192 : 2048,
     responseMimeType: "application/json",
     responseSchema: spec.schemaFor ? spec.schemaFor(input || {}) : spec.schema,
   };
@@ -576,7 +614,7 @@ function buildOpenRouterRequest(task, input, ctx = {}, model = OPENROUTER_MODELS
       { role: "user", content: ctx.image ? [{ type: "text", text }, { type: "image_url", image_url: { url: `data:${ctx.image.mimeType};base64,${ctx.image.data}` } }] : text },
     ],
     temperature: 0.7,
-    max_tokens: task === "rewrite" || task === "sectionDraft" ? 8192 : 2048,
+    max_tokens: task === "rewrite" || task === "sectionDraft" || task === "pageDraft" ? 8192 : 2048,
     ...(structured ? { response_format: { type: "json_schema", json_schema: { name: task, strict: false, schema } } } : {}),
   };
 }
@@ -835,9 +873,9 @@ async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, sit
     const file = receiptFile(input);
     image = file && !(provider.name === "openrouter" && file.mimeType === "application/pdf") ? file : null;
   }
-  const raw = task === "receiptEmail" || task === "receiptRead" || task === "pageSeo" || task === "rewrite" || task === "sectionDraft" || task === "starterWords";
+  const raw = task === "receiptEmail" || task === "receiptRead" || task === "pageSeo" || task === "rewrite" || task === "sectionDraft" || task === "pageDraft" || task === "starterWords";
   if (!TASKS[task].needs(raw ? input : bookFacts(input))) {
-    const why = { pageSeo: "Write the page title or some text first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.", starterWords: "Write a sentence about your shop first." };
+    const why = { pageSeo: "Write the page title or some text first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.", pageDraft: "Say what the page should be about first.", starterWords: "Write a sentence about your shop first." };
     return { status: 400, body: { error: why[task] || "Give the book a title first." } };
   }
   try {
@@ -848,4 +886,4 @@ async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, sit
   }
 }
 
-module.exports = { receiptImage, receiptFile, generateVertex, vertexErrorMessage, VERTEX_MODELS, VERTEX_LITE_MODELS, LITE_TASKS, backupProvider, worthBackup, runWithBackup, resetProviderRest, MODELS, OPENROUTER_MODELS, TASKS, openRouterKeyProblem, openRouterModelProblem, toJsonSchema, buildOpenRouterRequest, fromOpenRouter, openRouterErrorMessage, generateOpenRouter, pickProvider, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, aiKeyProblem, bookFacts, buildRequest, parseResponse, aiErrorMessage, generate, handleAiWrite, fitWords, plainText };
+module.exports = { PAGE_DRAFT_MAX, DRAFT_ANGLES, receiptImage, receiptFile, generateVertex, vertexErrorMessage, VERTEX_MODELS, VERTEX_LITE_MODELS, LITE_TASKS, backupProvider, worthBackup, runWithBackup, resetProviderRest, MODELS, OPENROUTER_MODELS, TASKS, openRouterKeyProblem, openRouterModelProblem, toJsonSchema, buildOpenRouterRequest, fromOpenRouter, openRouterErrorMessage, generateOpenRouter, pickProvider, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, aiKeyProblem, bookFacts, buildRequest, parseResponse, aiErrorMessage, generate, handleAiWrite, fitWords, plainText };

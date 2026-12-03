@@ -66,5 +66,6 @@ export function ConnectableField({ fieldKind, label, value, onChange, children, 
   // The fixed value typed before connecting, so Disconnect in the same session puts it back (else the field is blank).
   const before = useRef<any>("");
   if (isDynamic(value)) return <ConnectedField label={label} path={value.$dyn} onDisconnect={() => { onChange(before.current ?? ""); before.current = ""; }} />;
-  return <>{children}<StudioAiRewrite kind={fieldKind} label={label} where={aiWhere} value={value} onChange={onChange} />{kind && <ConnectMenu label={label} kind={kind} onConnect={(next) => { before.current = value ?? ""; onChange(next); }} />}</>;
+  // The helpers share one quiet row under the field (Studio plan phase 2: the words come first).
+  return <>{children}<div className="studio-field-tools"><StudioAiRewrite kind={fieldKind} label={label} where={aiWhere} value={value} onChange={onChange} />{kind && <ConnectMenu label={label} kind={kind} onConnect={(next) => { before.current = value ?? ""; onChange(next); }} />}</div></>;
 }

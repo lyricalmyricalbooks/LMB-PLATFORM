@@ -191,7 +191,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
   productCard: [
     { title: "Buy card box", keys: ["pdpCardBg", "pdpCardBorderColor", "pdpCardBorderWidth", "pdpCardShadowColor", "pdpCardShadowOffset", "pdpCardPadding", "pdpCardDividerColor"] },
     { title: "Title, price & stock", keys: ["pdpEditionPicker", "pdpStickyBar", "pdpStickyPhoneOnly", "pdpShowBuyNow", "pdpRuledRows", "pdpShowTag", "pdpTagStyle", "pdpTitleFont", "pdpTitleSize", "pdpTitleSizeMobile", "pdpTitleColor", "pdpTitleCase", "pdpPriceFont", "pdpPriceSize", "pdpPriceSizeMobile", "pdpPriceColor", "pdpShowStock", "pdpStockColor"] },
-    { title: "Edition choices", keys: ["pdpSwatchStyle", "pdpChipShowPrice", "pdpChipTextSize", "pdpChipCase", "pdpChipTextColor", "pdpChipBorderColor", "pdpChipBorderWidth", "pdpChipRadius", "pdpChipActiveBg", "pdpChipActiveText", "pdpChipSoldOutStrike"] },
+    { title: "Edition choices", keys: ["pdpSwatchStyle", "pdpSwatchSize", "pdpSwatchShape", "pdpChipShowPrice", "pdpChipTextSize", "pdpChipCase", "pdpChipTextColor", "pdpChipBorderColor", "pdpChipBorderWidth", "pdpChipRadius", "pdpChipActiveBg", "pdpChipActiveText", "pdpChipSoldOutStrike"] },
     { title: "“Notify me” signup box", keys: ["pdpAlertBg", "pdpAlertBorderColor", "pdpAlertBorderWidth", "pdpAlertRadius", "pdpAlertPadding", "pdpAlertHeadingColor", "pdpAlertFieldBorderColor", "pdpAlertButtonBg", "pdpAlertButtonText", "pdpAlertButtonBorderColor"] },
     { title: "Extras & gift card fields", keys: ["pdpFieldBg", "pdpFieldText", "pdpFieldBorderColor", "pdpFieldBorderWidth", "pdpFieldRadius", "pdpFieldFocusColor"] },
     { title: "Enlarged photo viewer", keys: ["pdpViewerButtonBg", "pdpViewerButtonIcon", "pdpViewerButtonBorderColor", "pdpViewerButtonShape", "pdpViewerShade", "pdpViewerShowCount", "pdpViewerCountColor"] },
@@ -324,6 +324,14 @@ export const TEXT_BLURBS: Record<string, string> = {
  */
 type TextSub = { title: string; match: RegExp; order?: number };
 export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
+  "Custom pages & 404": [
+    { title: "Blog", match: /^blog(ReadMore|Empty|AllTags)$/ },
+    { title: "Blog comments", match: /^blogComment/ },
+    { title: "Members-only pages", match: /^membersOnly/ },
+    { title: "Password pages", match: /^passwordPage/ },
+    { title: "Missing page (404)", match: /^notFound/ },
+    { title: "Errors & loading", match: /^(error|page(Loading|Eyebrow|HomeLink)|history)/ },
+  ],
   "Site & sharing": [
     { title: "Preview banners & checks", match: /^(themePreview|draftPreview|appVerification|googleSiteVerification)/ },
     { title: "Shop name & search listings", match: /^(site|seo)/ },
@@ -420,7 +428,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Photos & breadcrumb", match: /^(pdpCrumb|pdpBreadcrumb|pdpCaption|pdpPhotos|ariaGoToPhoto|ariaPrevPhoto|ariaNextPhoto|ariaEnlargePhoto|ariaClosePhoto|ariaPhotoViewer|bookPhotoAlt|bookVideoLabel|ariaGoToVideo|backToCatalog|categoryFallback)/ },
     { title: "Buy box, options, stock, pay what you want, samples, pre-orders & coming soon", match: /^(pdpPwyw|pdpSample|pdpInStock|pdpBackorder|pdpMadeToOrder|pdpPreorder|pdpComingSoon|comingSoon|pdpSaleEnds|pdpSaleCountdown|pdpTaxNote|pdpReleaseCountdown|pdpPaymentIcons|pdpInBag|pdpFreeShip|pdpShipBy|pdpPickup|saleBadge|preorder|addToBag|pdpBuyNow|quickAdd|onlyLeft|saveAmount|priceOnRequest|ariaQty|bookAdded|bookFormat|pdpEdition|pdpOption|wishlist|bookShare|bookLinkCopied)/ },
     { title: "Extras, questions, box sets & gift cards", match: /^(pdpAddOn|pdpBoxSet|pdpGift|pdpAsk|pdpQuote)/ },
-    { title: "Description, details & tabs", match: /^(tab|spec|productDescriptionLabel|pdpDescription|noDescription|pdpDetailsAria|pdpPolicy)/ },
+    { title: "Description, details & tabs", match: /^(tab|spec|field(Yes|No|OpenFile)$|productDescriptionLabel|pdpDescription|noDescription|pdpDetailsAria|pdpPolicy)/ },
     { title: "Back-in-stock alert", match: /^alert/ },
     { title: "Related books & bundles", match: /^(related|bundle)/ },
   ],

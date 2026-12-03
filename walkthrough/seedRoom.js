@@ -193,6 +193,15 @@ export async function seedRoom(world) {
   await world.shopData.set("kestrel", "systemStatus/lowStockAlerts", { items: { birdsong: "low", "wren-songs": "low", "old-zine": "out" } });
   await world.shopData.set("kestrel", "orders/seed-parts", { paymentStatus: "paid", createdAt: daysAgo(8), total: 52, partShipments: [{ at: daysAgo(7) }, { at: daysAgo(3) }] });
   await world.shopData.set("kestrel", "orders/seed-added", { paymentStatus: "paid", status: "paid", source: "payment_link", createdAt: daysAgo(6), total: 18, shipsWith: "seed-parts", addedByCustomer: true });
+  // Its blog: two posts showing (one taking comments, with one comment waiting and one published) and one dated ahead.
+  await world.shopData.set("kestrel", "pages/post-autumn", { kind: "post", slug: "autumn-books", title: "Autumn books are here", status: "published", publishedOn: daysAgo(12).slice(0, 10), commentsOn: true });
+  await world.shopData.set("kestrel", "pages/post-fair", { kind: "post", slug: "fair-weekend", title: "See us at the fair", status: "published", publishedOn: daysAgo(4).slice(0, 10) });
+  await world.shopData.set("kestrel", "pages/post-winter", { kind: "post", slug: "winter-list", title: "The winter list", status: "published", publishedOn: daysAgo(-20).slice(0, 10) });
+  await world.shopData.set("kestrel", "comments/c1", { pageId: "post-autumn", authorName: "Ruth", body: "Can't wait for the novel.", status: "pending", createdAt: daysAgo(1) });
+  await world.shopData.set("kestrel", "comments/c2", { pageId: "post-autumn", authorName: "Sam", body: "Lovely covers.", status: "approved", createdAt: daysAgo(5) });
+  // Own product details (Books › edit › More details): one for every product, one for books only, in the Details tab.
+  await world.shopData.set("kestrel", "settings/bookFields", { fields: [{ key: "series", label: "Series", kind: "text", details: true }, { key: "signed", label: "Signed copies", kind: "yesno", groups: ["books"], details: true }] });
+  await world.shopData.set("kestrel", "books/field-sample", { title: "Birdsong", custom: { series: "Coastal Notes", signed: "yes" } });
   await world.driftWatch.sweep();
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on

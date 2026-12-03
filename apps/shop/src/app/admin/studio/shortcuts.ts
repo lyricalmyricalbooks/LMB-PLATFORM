@@ -46,7 +46,7 @@ export const SHORTCUTS: { action: ShortcutAction; keys: string; label: string; g
   { action: "desktop", keys: "1", label: "Desktop preview", group: "Preview" },
   { action: "tablet", keys: "2", label: "Tablet preview", group: "Preview" },
   { action: "mobile", keys: "3", label: "Phone preview", group: "Preview" },
-  { action: "toggleMode", keys: "E", label: "Switch between Edit and Browse mode", group: "Preview" },
+  { action: "toggleMode", keys: "E", label: "Switch between Editing and Trying links", group: "Preview" },
 ];
 
 export type KeyInput = { key: string; ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean; typing?: boolean; dialogOpen?: boolean; /** Focus is on a button or link (Backspace there must not delete). */ onControl?: boolean };

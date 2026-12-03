@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeStrict, markerNewerThanFile, nanoTime, readStorefrontData, shippingProfilesDiffer } from "./storefrontDataFile.mjs";
+import { decodeStrict, markerNewerThanFile, nanoTime, readStorefrontData, shippingProfilesDiffer, withoutNotMade } from "./storefrontDataFile.mjs";
+import { withoutNotMade as sharedWithoutNotMade } from "../src/shared/productOptions";
 import { nanoTime as browserNanoTime } from "../src/app/features/site/storefrontDataFile";
 
 const base = "https://firestore.test/v1/projects/p/databases/(default)/documents";
@@ -103,5 +104,14 @@ describe("storefront data file (build side)", () => {
     await readStorefrontData(`${base}/shops/moth`, "p", fetchImpl as any);
     expect(urls[0]).toBe(`${base}:batchGet`);
     expect(urls[1]).toBe(`${base}/shops/moth:runQuery`);
+  });
+});
+describe("combinations the shop doesn't make (sizes and colours plan step 2)", () => {
+  it("leave the catalog file exactly as the Firestore path leaves them", () => {
+    const tee = { id: "tee", variants: [{ id: "a" }, { id: "b", notMade: true }] };
+    expect(withoutNotMade(tee)).toEqual(sharedWithoutNotMade(tee));
+    expect(withoutNotMade(tee).variants).toEqual([{ id: "a" }]);
+    const plain = { id: "p" };
+    expect(withoutNotMade(plain)).toBe(plain);
   });
 });

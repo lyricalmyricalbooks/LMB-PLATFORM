@@ -6,9 +6,9 @@ import { bookCreators } from "../../lib/bookSeo";
  *  published books credited to one of this book's artists (names compared case-insensitively, as `bookCreators`
  *  splits them), with `artist` = the name to put in the heading. A curated selection (`relatedBookIds`) always wins,
  *  and a book whose artists have nothing else in the shop keeps the usual row (`artist` undefined). Display only. */
-export function relatedRow(book: any, catalog: Book[], options: { byArtist?: boolean; limit?: number } = {}): { books: Book[]; artist?: string } {
+export function relatedRow(book: any, catalog: Book[], options: { byArtist?: boolean; limit?: number; collections?: { productIds?: string[]; rules?: unknown }[] } = {}): { books: Book[]; artist?: string } {
   const limit = options.limit ?? 4;
-  const usual = () => ({ books: recommendedBooks(book, catalog, limit) });
+  const usual = () => ({ books: recommendedBooks(book, catalog, limit, options.collections) });
   if (!options.byArtist || !book || Array.isArray(book.relatedBookIds)) return usual();
   const mine = bookCreators(book);
   if (!mine.length) return usual();

@@ -25,7 +25,7 @@
 //   roleIn    (person, shopId) -> role | null (accounts/accounts.js)
 import { createHash, randomBytes } from "node:crypto";
 import { SignupError, personOf } from "../../signup/signup.js";
-import { returnAddressAllowed } from "./makers.js";
+import { blockOf, returnAddressAllowed } from "./makers.js";
 import { grantedScopes, scopeWords } from "./scopes.js";
 
 export const CODE_MINUTES = 10;
@@ -41,14 +41,17 @@ const forShop = (install, app) => {
     appId: install.appId, name: details.name ?? install.appName, tagline: details.tagline ?? "", category: details.category ?? "other", ...(details.brand ? { brand: details.brand } : {}),
     supportEmail: details.supportEmail ?? "", website: details.website ?? "",
     permissions: scopeWords(install.scopes), installedAt: install.installedAt, installedBy: install.installedBy, testing: install.testing === true,
+    ...(blockOf(details) ? { block: blockOf(details) } : {}),
   };
 };
 
 export function createAppInstalls({
-  apps, makers, installs, codes, roleIn, registry, auditLog, onRemoved = async () => {}, now = () => new Date(),
+  apps, makers, installs, codes, roleIn, registry, auditLog, onRemoved = async () => {}, onChanged = async () => {}, now = () => new Date(),
   newCode = () => randomBytes(24).toString("base64url"), newKey = () => `cak_${randomBytes(32).toString("base64url")}`,
 }) {
   const at = () => now().toISOString();
+  // The shop's website blocks follow its installs (websiteBlocks.js); a failure there never undoes an install.
+  const changed = (shopId) => Promise.resolve().then(() => onChanged(shopId)).catch(() => {});
 
   async function log(shopId, what, detail) {
     const entry = { id: `apps-${at()}-${what}-${randomBytes(4).toString("hex")}`, source: "apps", at: at(), what, ...detail };
@@ -127,6 +130,7 @@ export function createAppInstalls({
           Object.assign(install, { status: "removed", keyHash: null, removedAt: at(), removedBy: "platform: install code used twice" });
           await installs.put(installIdOf(found.shopId, found.appId), install);
           await log(found.shopId, "app-key-revoked", { appId: app.appId, why: "install code used twice" });
+          await changed(found.shopId);
         }
         throw new SignupError(400, "That code was already used. Send the press through the install page again.");
       }
@@ -144,6 +148,7 @@ export function createAppInstalls({
       };
       await installs.put(installId, install);
       await log(found.shopId, before?.status === "active" ? "app-permissions-updated" : "app-installed", { appId: app.appId, appName: install.appName, scopes: found.scopes, by: found.approvedBy });
+      await changed(found.shopId);
       return { accessToken, shopId: found.shopId, scopes: found.scopes };
     },
 
@@ -191,6 +196,7 @@ export function createAppInstalls({
       // The app is removed whatever happens to its goodbye alert.
     }
     await log(shopId, "app-removed", { appId: install.appId, appName: install.appName, by });
+    await changed(shopId);
     return { removed: true };
   }
 

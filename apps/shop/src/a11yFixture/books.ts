@@ -11,10 +11,19 @@ export const A11Y_BOOKS: any[] = [
 ];
 
 // `?books=goods`: a general shop's products with sizes, colours and scents, to see the shop's option filters.
+// Photos per colour (sizes and colours plan step 3): each tee has one photo tied to each of its colours.
+const SWATCH: Record<string, string> = { Black: "#22201d", Bone: "#e6dccb" };
+// Ready-made details (products round two, steps 2 and 3): the owner set each tee's fabric, which the shop filters by.
+const FABRIC: Record<number, [string, string]> = { 1: ["cotton", "Cotton"], 2: ["fleece", "Fleece"] };
 const tee = (n: number, title: string, fill: string, sizes: string[], colours: string[]) => ({
-  id: `g${n}`, slug: title.toLowerCase().replace(/ /g, "-"), title, retailPrice: 30 + n, stockLevel: 6, status: "published", kind: "clothing", typeId: "tops",
-  categories: ["Clothing"], photos: photo(10 + n, fill), description: "<p>Printed in the studio.</p>",
+  id: `g${n}`, slug: title.toLowerCase().replace(/ /g, "-"), title, retailPrice: 30 + n, stockLevel: 6, trackInventory: true, status: "published", kind: "clothing", typeId: "tops",
+  categories: ["Clothing"], photos: [...photo(10 + n, fill), ...colours.map((c, i) => ({ id: `p${10 + n}-${i}`, url: cover(SWATCH[c] || fill), alt: `${title} in ${c}`, choice: c }))], description: "<p>Printed in the studio.</p>",
   options: [{ name: "Size", values: sizes }, { name: "Colour", values: colours }],
+  standardKind: { id: "aa-1-13-8", path: "Apparel & Accessories > Clothing > Clothing Tops > T-Shirts" },
+  kindDetails: { fabric: [FABRIC[n][0]] },
+  kindFacets: { fabric: { name: "Fabric", values: [FABRIC[n]] } },
+  // Colour dots (sizes and colours plan step 4): "Bone" is no colour the shop can guess, so the owner picked its dot.
+  ...(colours.includes("Bone") ? { swatches: { Colour: { Bone: { color: SWATCH.Bone } } } } : {}),
   variants: sizes.flatMap((s) => colours.map((c) => ({ id: `${n}-${s}-${c}`, name: `${s} / ${c}`, options: { Size: s, Colour: c }, price: 30 + n, stockLevel: 2 }))),
 });
 const candle = (n: number, title: string, fill: string, scents: string[]) => ({

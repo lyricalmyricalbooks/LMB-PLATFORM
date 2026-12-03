@@ -1,6 +1,7 @@
 import type { FulfillmentSelection } from './FulfillmentMethodPicker';
 import { isGiftCardProduct } from './promotions';
 import { bogoPercent } from '../../../shared/discountMath';
+import { discountCovers } from '../../../shared/discountCovers';
 
 export { bogoPercent };
 
@@ -27,11 +28,7 @@ export function discountedPhysicalSubtotal(items: CatalogFulfillmentItem[], disc
   if (!physicalCents || !allCents) return 0;
   const discountCents = Math.max(0, Math.min(cents(discountAmount), allCents));
   if (!discountCents) return physicalCents / 100;
-  const selected = (item: CatalogFulfillmentItem) => discount?.appliesTo === 'products'
-    ? (discount.selectedProducts || []).includes(item.id)
-    : discount?.appliesTo === 'categories'
-      ? (books.get(item.id)?.categories || []).some((category: string) => (discount.selectedCategories || []).includes(category))
-      : true;
+  const selected = (item: CatalogFulfillmentItem) => discountCovers(discount, item.id, books.get(item.id));
   // A free gift's discount pays for the gift line itself (shared/localFulfillment.ts).
   if (discount?.type === 'gift') {
     const gift = items.find(item => item.promoGift === true);

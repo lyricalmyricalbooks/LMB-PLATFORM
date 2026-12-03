@@ -36,7 +36,9 @@ export const CATEGORIES = Object.freeze({
   "in-person": "Selling in person",
   other: "Something else",
 });
-export const LIMITS = Object.freeze({ name: 60, tagline: 100, description: 4000, reason: 1000 });
+export const LIMITS = Object.freeze({ name: 60, tagline: 100, description: 4000, reason: 1000, blockName: 40 });
+/** The height a website block may ask for, in pixels (plan "Studio to Shopify/Squarespace level", phase 4.5). */
+export const BLOCK_HEIGHT = Object.freeze({ min: 80, max: 1200, fallback: 320 });
 const HISTORY_KEPT = 50;
 const ID = /^app_[a-f0-9]{12,32}$/;
 
@@ -75,6 +77,9 @@ export function detailsFrom(input, before = {}, { mayUseBrand = false } = {}) {
   const returnList = pick("returnAddresses");
   const scopes = cleanScopes(pick("scopes"));
   const topicList = pick("alertTopics") ?? [];
+  const blockName = oneLine(pick("blockName"));
+  const blockText = oneLine(pick("blockAddress"));
+  const blockHeightValue = pick("blockHeight");
 
   if (name.length < 2) problems.name = "Give your app a name.";
   if (name.length > LIMITS.name) problems.name = `Keep the name under ${LIMITS.name} characters.`;
@@ -113,12 +118,31 @@ export function detailsFrom(input, before = {}, { mayUseBrand = false } = {}) {
     else if (alertTopics.length && !alertsAddress) problems.alertsAddress = "Give the address to send alerts to.";
   }
 
+  // A block for the shop's website (phase 4.5): a page of the app's own, shown in a closed-off frame on the press's
+  // website where the press places it in Studio. Optional; the name is what Studio's Add section lists.
+  let block = null;
+  if (blockText || blockName) {
+    const address = blockText ? webAddress(blockText) : null;
+    const height = blockHeightValue === undefined || blockHeightValue === null || blockHeightValue === "" ? BLOCK_HEIGHT.fallback : Number(blockHeightValue);
+    if (!address || !publicAlertAddress(address)) problems.blockAddress = "Give the block's address as a full https address on the public internet.";
+    if (blockName.length < 2) problems.blockName = "Give the block a short name, like \"Reviews\".";
+    else if (blockName.length > LIMITS.blockName) problems.blockName = `Keep the block's name under ${LIMITS.blockName} characters.`;
+    if (!Number.isInteger(height) || height < BLOCK_HEIGHT.min || height > BLOCK_HEIGHT.max) problems.blockHeight = `Give the block's height in pixels, ${BLOCK_HEIGHT.min} to ${BLOCK_HEIGHT.max}.`;
+    block = { blockName, blockAddress: address, blockHeight: height };
+  }
+
   // A company's logo only on Colophon's own apps that connect to that company (shared/brand-logos/README.md).
   if (brand && brand !== before.brand && !mayUseBrand) problems.brand = "Company logos are added by the Colophon team.";
   else if (brand && !Object.hasOwn(BRAND_LOGOS, brand)) problems.brand = "Pick a logo from the kit.";
 
   if (Object.keys(problems).length) throw new SignupError(400, "Check the highlighted fields.", problems);
-  return { name, tagline, description, category, supportEmail, website, installAddress, alertsAddress, alertTopics, returnAddresses, scopes, ...(brand ? { brand } : {}) };
+  return { name, tagline, description, category, supportEmail, website, installAddress, alertsAddress, alertTopics, returnAddresses, scopes, ...(brand ? { brand } : {}), ...(block ?? {}) };
+}
+
+/** An app's website block from its details, or null: { name, address, height }. */
+export function blockOf(details) {
+  if (!details?.blockAddress || !details.blockName) return null;
+  return { name: details.blockName, address: details.blockAddress, height: Number(details.blockHeight) || BLOCK_HEIGHT.fallback };
 }
 
 const sameDetails = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -132,11 +156,12 @@ function forMaker(app) {
 /** What anyone sees in the store: the approved copy only, with the permissions in plain words. */
 function forStore(app) {
   const { name, tagline, description, category, supportEmail, website, installAddress = "", scopes, brand } = app.listing.details;
-  return { appId: app.appId, name, tagline, description, category, ...(brand ? { brand } : {}), categoryName: CATEGORIES[category], supportEmail, website, installAddress, permissions: scopeWords(scopes), listedSince: app.listing.firstApprovedAt };
+  const block = blockOf(app.listing.details);
+  return { appId: app.appId, name, tagline, description, category, ...(brand ? { brand } : {}), categoryName: CATEGORIES[category], supportEmail, website, installAddress, permissions: scopeWords(scopes), ...(block ? { blockName: block.name } : {}), listedSince: app.listing.firstApprovedAt };
 }
 
 export function createAppMakers({
-  store, admins, now = () => new Date(), ensureOwnApps = async () => {},
+  store, admins, now = () => new Date(), ensureOwnApps = async () => {}, onListed = async () => {},
   newId = () => `app_${randomBytes(8).toString("hex")}`,
   newSecret = () => `cs_${randomBytes(32).toString("hex")}`,
 }) {
@@ -286,6 +311,8 @@ export function createAppMakers({
       Object.assign(app, { status: "listed", onStore: true, review: { ...app.review, sentBack: null, decidedAt: at() } });
       note(app, by, "approved");
       await store.put(app.appId, app);
+      // Shops that have it get the approved block on their website (websiteBlocks.js); never undoes the approval.
+      await Promise.resolve().then(() => onListed(app.appId)).catch(() => {});
       return { app: forMaker(app) };
     },
 
