@@ -224,3 +224,30 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Alerts: `lowStockAlert(rows)` ("3 items are running low (1 sold out)", first three named, action `stock` → Products).
   The Dashboard reads the products for it at most every 15 minutes (`readLow`), alongside its other alert inputs.
 - Editor: Stock › Running low at (shown while stock is tracked).
+
+## Step 17: Every starter shows it (3 December 2026)
+
+- Sample data only (starters stay design-only): `StarterSampleProduct.details` (`{ Room: "Kitchen" }`, `{ Fit: "Relaxed" }`,
+  `{ Origin: … }`, `{ Occasion: … }`, `{ "Good for": … }`) becomes `kindFacets` in `starterSampleBooks`, so the filter panel
+  shows a detail row. Handles are never option filter keys, so the row is a `d-` row.
+- `starterSampleBooks(preset, now)` picks one launch (`comingSoon` + `launchAt` nine days ahead of `now`) and one
+  `maxPerOrder: 2` from the products in stock, plain ones first, never the first product (most screens open it).
+- `starterSampleCollections(books)`: "New in" (first four) and "Gift ideas" (four cheapest buyable), slugs `new-in` and
+  `gift-ideas`. The demo shop (`demoShop.ts` → `main.ts` settings) and Studio's starter preview (sample mode only) pass
+  them as `settings.collections`. The collection banner carries `data-collection-page="<id>"`.
+- Screen list: `collection`, `detail-filter`, `goes-well-with`, `launch`, `order-limit` (specials `product-launch` and
+  `product-limit` in `starter-check.mjs`), all in `EVERY_STARTER_SCREENS`. Test: `sampleShopFeatures.test.ts`.
+- Fixes the walk found: the countdown now shows where the stock line is off (Larder, `launchShown` in BookDetail); a
+  coming-soon dot uses the accent; the related row's text quick-add lost its mismatched aria-label (like the grid's);
+  the sold-out/coming-soon tag picks white or ink when the button words are too faint on the accent (Workshop).
+
+## Step 18: Control room, Help and What's new (3 December 2026)
+
+- Table saves leave a History line: `writeTableEdits(books, rows, edits, from)` records `table_edit` ("Changed 3 products in
+  the table.") or `quick_edit` (QuickEditDialog) in `audit-log` once per save that changed something.
+- Control room (root `control-room/shopFeatures.js`): `productsRound2Summary(products, website, history, now)` on a live
+  shop's record (kinds and owner-picked kinds, collections with self-filling, hidden and empty, tags, hand-picked Goes
+  well with, launches ahead and passed, limits, own low points, table and quick saves), and `productFeatures` across
+  shops (`GET /api/control/product-features`, Shops › Shop types › Product features).
+- Help (root `help/articles.js`): product-kinds, edit-in-a-table, collections, product-tags, goes-well-with, launch-day,
+  order-limit, product-report, running-low. Every step of the round has its own What's new note (23 to 28 today).

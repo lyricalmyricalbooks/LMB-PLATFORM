@@ -30,7 +30,7 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
   const save = async () => {
     setSaving(true);
     try {
-      const failed = await writeTableEdits([book], rows, edits);
+      const failed = await writeTableEdits([book], rows, edits, "quick");
       await onSaved();
       if (failed.length) { toast.error("Couldn't save everything: a sale may have changed the stock. Check the numbers and try again."); return; }
       toast.success(`${book.title || "Product"} saved.`);

@@ -2,11 +2,15 @@
 // Shared by Edit in a table (step 6) and the list's quick changes (step 8).
 import { adminApi } from "./api";
 import { inventoryApi } from "./inventoryApi";
+import { auditLog } from "./auditLog";
 import { planTableSave, realEdits, type TableEdits, type TableRow } from "./tableEdit";
 
 /** Saves the edits; returns the cell keys that couldn't be saved (a sale changed the stock, or the connection dropped). */
-export async function writeTableEdits(books: any[], rows: TableRow[], edits: TableEdits): Promise<string[]> {
+export async function writeTableEdits(books: any[], rows: TableRow[], edits: TableEdits, from: "table" | "quick" = "table"): Promise<string[]> {
   const plan = planTableSave(books, rows, edits);
+  // One History line per save (products round two, step 18): the control room counts table saves from it.
+  const changed = new Set([...plan.patches.map((p) => p.id), ...plan.stock.map((s) => s.bookId)]).size;
+  if (changed) void auditLog.record(from === "table" ? "table_edit" : "quick_edit", `Changed ${changed} ${changed === 1 ? "product" : "products"} ${from === "table" ? "in the table" : "from the list"}.`);
   const failedBooks = new Set<string>();
   const failedRows = new Set<string>();
   for (const p of plan.patches) {

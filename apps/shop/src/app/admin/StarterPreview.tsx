@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Monitor, Smartphone, X } from "lucide-react";
 import { IconButton, PrimaryButton, SecondaryButton } from "./riso/components";
 import { applyStarter, starterForShop, type LeadSide, type StarterKind } from "./studio/starterDesign";
-import { starterSampleBooks } from "./studio/presetContent";
+import { starterSampleBooks, starterSampleCollections } from "./studio/presetContent";
 import { sampleShopBooks } from "../../designFirst/beforeShop";
 import { starterPhotos } from "./studio/starterPhotos";
 import { buildPreviewState, deliverPreviewState } from "./studio/studioWorkflow";
@@ -167,6 +167,8 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     const bookings = !takesBookings ? { starterServices: [], starterTeam: [] } : starterBookingSamples(theme);
     const shown = {
       ...settings,
+      // The sample shop's own collections (products round two, step 17), never the shop's.
+      collections: starterSampleCollections(books),
       sellsProducts,
       bookingsLive: takesBookings,
       ...(brand ? { info: { ...(settings?.info || {}), name: brand } } : {}),

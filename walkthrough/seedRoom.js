@@ -201,7 +201,14 @@ export async function seedRoom(world) {
   await world.shopData.set("kestrel", "comments/c2", { pageId: "post-autumn", authorName: "Sam", body: "Lovely covers.", status: "approved", createdAt: daysAgo(5) });
   // Own product details (Books › edit › More details): one for every product, one for books only, in the Details tab.
   await world.shopData.set("kestrel", "settings/bookFields", { fields: [{ key: "series", label: "Series", kind: "text", details: true }, { key: "signed", label: "Signed copies", kind: "yesno", groups: ["books"], details: true }] });
-  await world.shopData.set("kestrel", "books/field-sample", { title: "Birdsong", custom: { series: "Coastal Notes", signed: "yes" } });
+  await world.shopData.set("kestrel", "books/field-sample", { title: "Birdsong", custom: { series: "Coastal Notes", signed: "yes" }, standardKind: { id: "me-1-3", auto: true }, tags: ["fair"], maxPerOrder: 3 });
+  // Products, round two: a launch ahead, two collections (one self-filling) and a save in the product table.
+  await world.shopData.set("kestrel", "books/winter-novel", { title: "The Winter Novel", standardKind: { id: "me-1-3" }, comingSoon: true, launchAt: daysAgo(-9), relatedBookIds: ["field-sample"] });
+  await world.shopData.set("kestrel", "settings/website", { ...((await world.shopData.get("kestrel", "settings/website")) ?? {}), collections: [
+    { id: "new-in", name: "New in", productIds: ["field-sample"] },
+    { id: "on-sale", name: "On sale", rules: { match: "all", conditions: [{ field: "onSale" }] } },
+  ] });
+  await world.shopData.set("kestrel", "audit-log/table-1", { type: "table_edit", message: "Changed 2 products in the table.", createdAt: daysAgo(2) });
   await world.driftWatch.sweep();
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on
