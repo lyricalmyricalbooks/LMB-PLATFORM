@@ -34,24 +34,39 @@ export function gridSummary(variants: GridVariant[], lowLine: number): GridSumma
   };
 }
 
+/** A field "same for every row" can write (sizes and colours plan step 5 adds the sale price). */
+export type FillField = "price" | "stock" | "salePrice";
+
 /**
- * "Same for every row": one price or one stock count written on every combination. Stock counted in the stockroom
- * (`locked`) is left alone, as the editor's own stock box is. A value that isn't a whole, non-negative number (stock)
- * or a non-negative amount (price) changes nothing: the editor keeps the button off until it is one.
+ * "Same for every row": one price, sale price or stock count written on every combination, or only on the ticked
+ * ones (`only`, sizes and colours plan step 5). Stock counted in the stockroom (`locked`) is left alone, as the
+ * editor's own stock box is, and not-made rows are skipped. A value that isn't a whole, non-negative number (stock)
+ * or a non-negative amount (prices) changes nothing: the editor keeps the button off until it is one.
  */
-export function fillEvery(variants: GridVariant[], field: "price" | "stock", raw: string, locked: (id: string) => boolean = () => false): GridVariant[] {
+export function fillEvery(variants: GridVariant[], field: FillField, raw: string, locked: (id: string) => boolean = () => false, only?: ReadonlySet<string> | null): GridVariant[] {
   const value = parseFill(field, raw);
   if (value === null) return variants;
   return (variants || []).map((v) => {
-    if (!v?.id || notMadeRow(v)) return v;
-    if (field === "price") return { ...v, price: value };
+    if (!v?.id || notMadeRow(v) || (only && only.size && !only.has(v.id))) return v;
+    if (field !== "stock") return { ...v, [field]: value };
     if (locked(v.id)) return v;
     return { ...v, stock: value, stockLevel: value };
   });
 }
 
+/** The rows with one choice ("All Red", "All M"): the quick ticks over the grid. */
+export function rowsWith(variants: GridVariant[], optionName: string, value: string): string[] {
+  return (variants || []).filter((v) => v?.id && v.options && typeof v.options === "object" && v.options[optionName] === value).map((v) => v.id);
+}
+
+/** A combination's sale price that the shop would charge: a positive amount below its own price, else null. */
+export function rowSalePrice(v: GridVariant): number | null {
+  const sale = Number(v?.salePrice), own = Number(v?.price);
+  return v?.salePrice !== "" && v?.salePrice != null && sale > 0 && Number.isFinite(own) && sale < own ? sale : null;
+}
+
 /** The typed "same for every row" value, or null when it can't be used. */
-export function parseFill(field: "price" | "stock", raw: string): number | null {
+export function parseFill(field: FillField, raw: string): number | null {
   const text = String(raw ?? "").trim();
   if (!text) return null;
   const n = Number(text);

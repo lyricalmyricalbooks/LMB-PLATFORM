@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactN
 import { preorderActive, releaseDateOf } from "./features/site/preorder";
 import { notForSale } from "./features/site/comingSoon";
 import { clearBagNote } from "./features/site/bagNote";
-import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, type GiftCardDetails } from "./features/site/promotions";
+import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, variantSalePrice, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { choicePhoto } from "../shared/productOptions";
 import { shopCurrency } from "../lib/shopProfile";
@@ -238,7 +238,10 @@ export function sanitizeCart(raw: unknown): CartItem[] {
 export function catalogUnitPrice(book: any, variant?: any, now: Date = new Date()): number {
   if (variant) {
     const own = variant.price;
-    return own === undefined || own === null || own === "" ? NaN : Number(own);
+    if (own === undefined || own === null || own === "") return NaN;
+    // A combination's own sale price while the product's sale is on (sizes and colours plan step 5).
+    const sale = variantSalePrice(book, variant, now);
+    return sale === null ? Number(own) : sale;
   }
   // Sale price only while the sale is on (positive price, inside its optional dates).
   return saleActive(book, now) ? Number(book.salePrice) : Number(book?.retailPrice);

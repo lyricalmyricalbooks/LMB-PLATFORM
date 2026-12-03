@@ -100,7 +100,7 @@ import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
-import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, type GiftCardDetails } from "./promotions";
+import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, variantSalePrice, type GiftCardDetails } from "./promotions";
 import { displayPrice, salePercentOff, showsSale } from "./displayPrice";
 import { amountText, minSteps, perLabel, pricePerUnit, soldAmount } from "../../../shared/soldByAmount";
 import { ga4Once, ga4PageNotFound, ga4PdpInteract, pdpTabName } from "../../lib/ga4";
@@ -500,7 +500,7 @@ export default function BookDetail() {
     edition: selectedVariant.name || book.edition,
     format: (selectedVariant as any).format || book.format,
   } : book;
-  const seoPrice = book ? (selectedVariant ? convertPrice(selectedVariant.price) : getBookPrice(book)) : 0;
+  const seoPrice = book ? (selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)) : 0;
   const seoOffer = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl }).offers.availability : "";
   useSEO(book ? {
     ...bookMetadata(book),
@@ -728,7 +728,8 @@ export default function BookDetail() {
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
   const isOutOfStock  = !isComingSoon && (isExample || Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
-  const retailPrice   = selectedVariant ? selectedVariant.price : ((book as any)?.retailPrice ?? 0);
+  // A combination's own sale price while the product's sale is on (sizes and colours plan step 5): the price charged.
+  const retailPrice   = selectedVariant ? (variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : ((book as any)?.retailPrice ?? 0);
   const salePrice     = selectedVariant ? 0 : ((book as any)?.salePrice   ?? 0);
   // Only while the sale is on (inside its optional start/end dates) — the price the server charges.
   const isOnSale      = selectedVariant ? false : (saleActive(book) && salePrice > 0);
@@ -1163,7 +1164,7 @@ export default function BookDetail() {
                         </>
                       ) : (
                         <span className="fm-pdp-price" translate={retailPrice > 0 ? "no" : undefined}>
-                          {retailPrice > 0 ? (selectedVariant ? editionPriceText(selectedVariant.price) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
+                          {retailPrice > 0 ? (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
                         </span>
                       )}
                     </div>
@@ -2013,7 +2014,7 @@ export default function BookDetail() {
                     )}
                     {retailPrice > 0 || !selectedVariant ? (
                       <span className="fm-pdp-sticky-price">
-                        {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(selectedVariant.price) : formatBookPrice(book)}
+                        {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(retailPrice) : formatBookPrice(book)}
                       </span>
                     ) : null}
                   </div>

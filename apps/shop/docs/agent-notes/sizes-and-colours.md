@@ -49,3 +49,20 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
   a colour picker, a photo pick from the product's photos (saved as the small copy's address) and Reset.
 - Studio `pdpSwatchStyle`: "buttons" | "swatches" (colour dots, buttons for the rest) | "dropdown" (one `fm-pdp-select`
   per option, first line Text & labels `pdpOptionChoose`, sold-out values marked with `pdpEditionSoldOut`).
+
+## Step 5: pick rows, sale price and weight per combination
+
+- `VariantGrid.tsx`: a Pick column (ticked set in state, ids only), quick picks "All" and "All <value>" for each choice
+  (`variantGridRules.ts` `rowsWith`), and fills that write only the ticked rows when any are ticked (`fillEvery(…, only)`;
+  not-made rows are always skipped). Labels say "Price for the 3 picked" or "Price for every row".
+- Sale price per combination (`variants[].salePrice`): column and fill shown only while the product's On sale switch is on.
+  `promotions.ts` `variantSalePrice` is the one rule: charged while the product's sale is on (inside its dates) when it is
+  above 0 and below that combination's price, else the combination's own price. The server (`functions/catalogPrice.js`)
+  and the bag (`CartContext` `catalogUnitPrice`) use it; `catalogPrice.test.js` checks both agree. The editor refuses a
+  sale price of 0 or at/above the price. Product pages show it as the price only, never struck through: an edition's
+  saving is not a 30-day was price (honest pricing rule).
+- Weight per combination (`variants[].weight`, same "250 g" string as the product's) in the product's own unit
+  (`splitWeight`/`joinWeight`); shipping already read a variant's weight first.
+- Layout: the table sits in `.be-vg-table` (compact boxes, no hover tint because rows are inputs). From 768px the Pick
+  and first-choice columns are sticky (`left: -4px` and `60px`, because the Colophon table wrap has 4px side padding);
+  below that `stackOnPhone` turns each row into a card.

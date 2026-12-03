@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bumpBySize, fillEvery, gridStock, gridSummary, parseFill, setMade, sizeOptionOf } from "./variantGridRules";
+import { bumpBySize, fillEvery, gridStock, gridSummary, parseFill, rowSalePrice, rowsWith, setMade, sizeOptionOf } from "./variantGridRules";
 import { variantsForOptions, type ProductOption } from "../../shared/productOptions";
 import { buildInventory } from "./inventoryInsights";
 import { goodsWords } from "./sells";
@@ -92,5 +92,23 @@ describe("Not made switch (sizes and colours plan step 2)", () => {
     expect(fillEvery(off, "price", "40")[3].price).toBe(30);
     const on = setMade(off, id, true);
     expect(on[3].notMade).toBeUndefined();
+  });
+});
+
+describe("picked rows, sale prices (sizes and colours plan step 5)", () => {
+  it("writes a value only on the picked rows, and on every row when none is picked", () => {
+    const tee = shirt();
+    const blacks = rowsWith(tee.variants, "Colour", "Black");
+    expect(blacks).toHaveLength(2);
+    const picked = fillEvery(tee.variants, "price", "40", undefined, new Set(blacks));
+    expect(picked.map((v) => v.price)).toEqual(tee.variants.map((v) => (blacks.includes(v.id) ? 40 : 30)));
+    expect(fillEvery(tee.variants, "price", "41", undefined, new Set()).every((v) => v.price === 41)).toBe(true);
+    const sale = fillEvery(tee.variants, "salePrice", "25", undefined, new Set(blacks));
+    expect(sale.filter((v) => v.salePrice === 25)).toHaveLength(2);
+  });
+  it("counts a sale price only when it is above 0 and below the row's price", () => {
+    expect(rowSalePrice({ id: "a", price: 30, salePrice: 24 })).toBe(24);
+    expect(rowSalePrice({ id: "a", price: 30, salePrice: 30 })).toBeNull();
+    expect(rowSalePrice({ id: "a", price: 30, salePrice: "" })).toBeNull();
   });
 });

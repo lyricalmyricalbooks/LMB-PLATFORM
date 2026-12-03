@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.isGiftCardProduct = exports.isBundle = exports.MAX_BUNDLE_PARTS = exports.MAX_ADD_ONS = exports.PromotionProblem = void 0;
 exports.saleWindowOpen = saleWindowOpen;
 exports.saleActive = saleActive;
+exports.variantSalePrice = variantSalePrice;
 exports.saleEndDate = saleEndDate;
 exports.bookAddOns = bookAddOns;
 exports.addOnSelection = addOnSelection;
@@ -47,6 +48,18 @@ function saleWindowOpen(book, now = new Date()) {
 /** The sale price is charged only when this is true (functions/catalogPrice.js). */
 function saleActive(book, now = new Date()) {
     return !!book && !!book.isOnSale && Number(book.salePrice) > 0 && saleWindowOpen(book, now);
+}
+/**
+ * A combination's own sale price (sizes and colours plan step 5): charged while the product's sale is on (Pricing ›
+ * On sale, inside its optional dates) when it is a positive amount below the combination's price, else null.
+ */
+function variantSalePrice(book, variant, now = new Date()) {
+    if (!book || !variant || !book.isOnSale || !saleWindowOpen(book, now))
+        return null;
+    if (variant.salePrice === "" || variant.salePrice == null)
+        return null;
+    const sale = Number(variant.salePrice), own = Number(variant.price);
+    return sale > 0 && Number.isFinite(own) && sale < own ? sale : null;
 }
 /** The sale's last day (YYYY-MM-DD) while a dated sale is on, else "". */
 function saleEndDate(book, now = new Date()) {
