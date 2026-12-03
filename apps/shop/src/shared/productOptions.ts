@@ -143,6 +143,33 @@ export function adoptEditions(options: ProductOption[], variants: OptionVariant[
   });
 }
 
+/**
+ * Options renamed where they stand (Size became Fit): each variant's pick moves to the new name, so it still matches its
+ * combination and keeps its price and stock. Only a new name counts; an option that moved or was removed carries nothing.
+ */
+export function carryRenamedPicks(before: ProductOption[], after: ProductOption[], variants: OptionVariant[]): OptionVariant[] {
+  const renames: [string, string][] = [];
+  for (let i = 0; i < Math.min(before.length, after.length); i++) {
+    const from = before[i].name;
+    const to = after[i].name;
+    if (sameWord(from, to) || before.some((o) => sameWord(o.name, to)) || after.some((o) => sameWord(o.name, from))) continue;
+    renames.push([from, to]);
+  }
+  if (!renames.length) return variants || [];
+  return (variants || []).map((v) => {
+    if (!v?.options || typeof v.options !== "object") return v;
+    const picks: OptionPicks = { ...v.options };
+    for (const [from, to] of renames) {
+      const key = Object.keys(picks).find((k) => sameWord(k, from));
+      if (key === undefined) continue;
+      const value = picks[key];
+      delete picks[key];
+      picks[to] = value;
+    }
+    return { ...v, options: picks };
+  });
+}
+
 const sameCombo = (a: OptionPicks | null, b: OptionPicks) => !!a && Object.keys(b).every((k) => a[k] === b[k]);
 
 /** The variant matching every pick, or null while a pick is missing or no variant has that combination. */

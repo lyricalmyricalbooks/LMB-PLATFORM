@@ -21,6 +21,7 @@ exports.optionCombinations = optionCombinations;
 exports.optionProblems = optionProblems;
 exports.variantsForOptions = variantsForOptions;
 exports.adoptEditions = adoptEditions;
+exports.carryRenamedPicks = carryRenamedPicks;
 exports.findVariant = findVariant;
 exports.picksPossible = picksPossible;
 exports.valueAvailable = valueAvailable;
@@ -150,6 +151,36 @@ function adoptEditions(options, variants) {
             return v;
         const value = option.values.find((x) => sameWord(x, word(v?.name)));
         return value ? { ...v, options: { [option.name]: value } } : v;
+    });
+}
+/**
+ * Options renamed where they stand (Size became Fit): each variant's pick moves to the new name, so it still matches its
+ * combination and keeps its price and stock. Only a new name counts; an option that moved or was removed carries nothing.
+ */
+function carryRenamedPicks(before, after, variants) {
+    const renames = [];
+    for (let i = 0; i < Math.min(before.length, after.length); i++) {
+        const from = before[i].name;
+        const to = after[i].name;
+        if (sameWord(from, to) || before.some((o) => sameWord(o.name, to)) || after.some((o) => sameWord(o.name, from)))
+            continue;
+        renames.push([from, to]);
+    }
+    if (!renames.length)
+        return variants || [];
+    return (variants || []).map((v) => {
+        if (!v?.options || typeof v.options !== "object")
+            return v;
+        const picks = { ...v.options };
+        for (const [from, to] of renames) {
+            const key = Object.keys(picks).find((k) => sameWord(k, from));
+            if (key === undefined)
+                continue;
+            const value = picks[key];
+            delete picks[key];
+            picks[to] = value;
+        }
+        return { ...v, options: picks };
     });
 }
 const sameCombo = (a, b) => !!a && Object.keys(b).every((k) => a[k] === b[k]);
