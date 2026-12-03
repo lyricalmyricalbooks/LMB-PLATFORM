@@ -1777,3 +1777,17 @@ in `websiteChoice.ts` (tests in `websiteChoice.test.ts`).
   llms.txt with 404. Google Search and Shopping are never blocked.
 - The monthly check-up email counts photos with no description (`services/checkup`), and the control room shows the
   switch per shop and across shops (`control-room/shopFeatures.js`).
+
+## Admin loading screen (3 December 2026)
+
+Julian: "redesign the loading page in colophon bento style". `/admin` used to open behind the website's splash
+(`BootSplash`, the shop's own riso look) and then a plain "Opening your admin…" screen.
+- `admin/AdminBootScreen.tsx` is the one loading screen: the Colophon shell in outline (dark rail, search pill, bento
+  tiles; phone: top bar, stacked tiles, bottom pills) with the words in the mint tile. States: opening (dots), slow
+  (after 8 s: "Reload"), failed (alert tile, "Try again"); offline changes the line. Night look follows `adminThemeReso`.
+- It paints before the admin's stylesheet, so it carries its own `<style>`; `BOOT_COLOURS` copies the Colophon tokens
+  and `AdminBootScreen.test.tsx` fails when they drift from `riso/adminThemes.css`.
+- `admin/AdminOpening.tsx` (lazy from App.tsx, so the shop's pages carry none of it) shows it while `Dashboard`
+  downloads; a failed download renders the failed state. App's `PageLoading` returns nothing on `/admin`, and
+  `index.html` paints the page Colophon paper (day/night) from the first frame on `/admin` paths.
+- `Dashboard.tsx` shows the same screen while the sign-in is checked, so there is no jump between the two.
