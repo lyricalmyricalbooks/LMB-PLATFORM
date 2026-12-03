@@ -237,7 +237,7 @@
 .book-editor-riso .be-other-prices + .be-stats { margin-top: 4px; }
 /* Round 3, set every size in one go: the price bump for bigger sizes sits under "same for every row". */
 .book-editor-riso .be-vg-select { min-width: 96px; }
-.book-editor-riso .be-vg-fill-note { flex-basis: 100%; margin: 0; font: 400 var(--rp-text-sm) var(--rp-font-body); color: var(--rp-text-muted); }
+.book-editor-riso .be-vg-fill-note { margin: 0 0 16px; font: 400 var(--rp-text-sm) var(--rp-font-body); color: var(--rp-text-muted); }
 /* Round 3, "Needs attention": All / Needs attention pills over the list, and each row's reasons. Tokens only. */
 .bk-views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bk-view { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-sm) var(--rp-font-body); cursor: pointer; }
@@ -337,3 +337,26 @@
   .book-editor-riso .be-dots-photo { grid-column: 2 / -1; }
   .book-editor-riso .be-dots-reset { grid-column: 2 / -1; justify-self: start; }
 }
+
+/* Pick rows (sizes and colours plan step 5, VariantGrid.tsx). */
+.book-editor-riso .be-vg-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.book-editor-riso .be-vg-picks .be-label-xs { margin-right: 4px; }
+.book-editor-riso .be-vg-pick { min-height: 36px; padding: 0 14px; border-radius: 999px; border: var(--rp-hair) solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-sm) var(--rp-font-body); cursor: pointer; }
+.book-editor-riso .be-vg-pick:hover { border-color: var(--rp-border-strong); }
+.book-editor-riso .be-vg-pick[aria-pressed="true"] { background: var(--rp-primary); border-color: var(--rp-primary); color: var(--rp-on-primary); }
+.book-editor-riso .be-vg-pick:focus-visible { outline: 2px solid var(--rp-border-strong); outline-offset: 2px; }
+.book-editor-riso .be-vg-tick { width: 20px; height: 20px; accent-color: var(--rp-primary); cursor: pointer; }
+.book-editor-riso .be-vg-num[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--rp-danger); }
+.book-editor-riso .be-vg-fill > .be-vg-fill-note { flex-basis: 100%; margin: 0; }
+.book-editor-riso .be-vg-fill-pair { display: inline-grid; grid-template-columns: auto auto; gap: 4px 8px; align-items: center; }
+.book-editor-riso .be-vg-fill-pair > .be-vg-fill-field { display: contents; }
+.book-editor-riso .be-vg-fill-pair .be-label-xs { grid-column: 1 / -1; }
+/* The table: compact boxes, and on wider screens the tick and the first choice stay put while the rest scrolls. */
+.book-editor-riso .be-vg-table .be-vg-num { width: 5.5rem; }
+.book-editor-riso .be-vg-table .be-vg-sku { width: 8rem; }
+@media (min-width: 768px) {
+  .book-editor-riso .be-vg-table th:first-child, .book-editor-riso .be-vg-table td:first-child { position: sticky; left: -4px; /* the wrap's own side padding */ z-index: 1; width: 64px; min-width: 64px; background: var(--rp-surface); }
+  .book-editor-riso .be-vg-table th:nth-child(2), .book-editor-riso .be-vg-table td:nth-child(2) { position: sticky; left: 60px; z-index: 1; background: var(--rp-surface); box-shadow: inset -1px 0 0 var(--rp-border); }
+}
+/* Rows hold boxes to type in, so no hover tint (it hid the boxes). */
+.book-editor-riso .be-vg-table tbody tr:hover { background: transparent; }

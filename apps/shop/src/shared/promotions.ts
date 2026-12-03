@@ -41,6 +41,17 @@ export function saleActive(book: any, now: Date = new Date()): boolean {
   return !!book && !!book.isOnSale && Number(book.salePrice) > 0 && saleWindowOpen(book, now);
 }
 
+/**
+ * A combination's own sale price (sizes and colours plan step 5): charged while the product's sale is on (Pricing ›
+ * On sale, inside its optional dates) when it is a positive amount below the combination's price, else null.
+ */
+export function variantSalePrice(book: any, variant: any, now: Date = new Date()): number | null {
+  if (!book || !variant || !book.isOnSale || !saleWindowOpen(book, now)) return null;
+  if (variant.salePrice === "" || variant.salePrice == null) return null;
+  const sale = Number(variant.salePrice), own = Number(variant.price);
+  return sale > 0 && Number.isFinite(own) && sale < own ? sale : null;
+}
+
 /** The sale's last day (YYYY-MM-DD) while a dated sale is on, else "". */
 export function saleEndDate(book: any, now: Date = new Date()): string {
   if (!saleActive(book, now)) return "";

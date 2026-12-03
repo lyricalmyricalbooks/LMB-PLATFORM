@@ -685,6 +685,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     (form.variants || []).forEach((v: any, i: number) => {
       const p = v?.price;
       if (p === "" || p == null || !Number.isFinite(Number(p)) || Number(p) < 0) add("editions", `Edition ${v?.name || i + 1} needs a price (0 or more).`);
+      // Sizes and colours plan step 5: a combination's sale price must be below its own price, or it is never charged.
+      const sale = v?.salePrice;
+      if (sale !== "" && sale != null && !v?.notMade && (!(Number(sale) > 0) || Number(sale) >= Number(p))) add("editions", `The sale price of ${v?.name || `edition ${i + 1}`} must be above 0 and below its price.`);
     });
     const giftCard = isGiftCardProduct(form);
     const boxSet = !giftCard && isBoxSet(form);
