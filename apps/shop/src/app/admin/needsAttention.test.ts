@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { attentionReasons } from "./needsAttention";
 import { stockInfo } from "./catalogList";
 
-const fine = { title: "Mug", typeId: "ceramics", photos: [{ url: "p" }], weight: "400", trackInventory: true, stockLevel: 5, status: "published" };
+const fine = { title: "Mug", typeId: "ceramics", photos: [{ url: "p", altText: "A white mug from the side" }], metaDescription: "A white stoneware mug.", weight: "400", trackInventory: true, stockLevel: 5, status: "published" };
 const why = (b: any, live = true) => attentionReasons(b, stockInfo(b), live);
 
 describe("Needs attention", () => {
@@ -23,5 +23,11 @@ describe("Needs attention", () => {
   });
   it("names a fact the law asks for that is blank", () => {
     expect(why({ ...fine, typeId: "home-scents" })).toContain("No ingredients");
+  });
+  it("names missing search words and photos not described (sizes and colours plan step 16)", () => {
+    expect(why({ ...fine, metaDescription: "", description: "A mug." })).toEqual(["Missing search words"]);
+    expect(why({ ...fine, metaDescription: "", description: "A white stoneware mug. It holds a big coffee." })).toEqual([]);
+    expect(why({ ...fine, photos: [{ url: "p", altText: "IMG_1234" }] })).toEqual(["Photos not described"]);
+    expect(why({ ...fine, photos: [...fine.photos, { url: "v", videoUrl: "v.mp4" }] })).toEqual([]);
   });
 });

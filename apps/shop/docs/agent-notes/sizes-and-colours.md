@@ -147,3 +147,40 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
   previews side by side (`.be-previews`), the address shown before the first save, artist links only for books.
 - `seoChecks` by kind: two-sentence description (`sentenceCount`), "Say what it's made of" (material) for goods except
   music, plain photo checks; artist checks for books, ISBN for printed books only.
+
+## Step 13: starting photo descriptions
+
+- `admin/photoStartAlt.ts`: `startingAlt(title, choice, view)` ("Linen work shirt in red, from the back"; a colour
+  reads lower case unless typed with more capitals), `PHOTO_VIEWS` (Front, Back, Side, Close up, In use; the tile adds
+  Other, which focuses the box), `isStartingAlt` (blank, a file name or one written here) and `followPhotoAlts(prev,
+  next)`, which the editor runs after every change (`set`, `handleChange`, a photo's colour pick): a following
+  description takes the new name and colour and keeps its view. The owner's own words are never replaced.
+- Uploads start from `startingAlt(prev.title)` (the file name only while there is no name); the box's placeholder
+  shows the suggestion.
+
+## Step 14: old links follow a new address
+
+- `withProductMove(list, from, to)` (features/site/redirects.ts): the old address leads to the new one, older redirects
+  to the old address are pointed straight at the new one (no chains), and a redirect claiming the new address is
+  dropped. The editor saves it after a live product's slug changed (`adminApi.getRedirects` + `saveRedirects`), with a
+  toast either way; the address box says "Once you save, the old address … sends people here." `ConfirmDialog` gained
+  `tone="plain"` (a black button) for this safe step.
+
+## Step 15: each size and colour on Google
+
+- `productGroupData` (lib/bookSeo.ts): a non-book product with options gives a ProductGroup (`productGroupID`,
+  `variesBy` size/color/material/pattern) with one Product per made combination: `?variant=` link, its sale price while
+  the sale is on (`variantSalePrice`, converted with the page's `convert`), stock, its own or its colour's photo.
+  BookDetail reads availability from the group's variants.
+- `merchantFeed.mjs`: not-made combinations left out, each item's `link` carries `?variant=`, the image falls back to
+  the colour's photo, and a combination's own sale price is sent (`variantSalePrice` there mirrors the shared one;
+  `merchantFeedChoices.test.ts` compares them).
+
+## Step 16: ready for Google
+
+- The done moment (live, not kept off Google) says "Ready for Google." and lists up to three failing `seoChecks`.
+- `needsAttention.ts`: "Missing search words" (`missingSearchWords`: no search summary and under two sentences) and
+  "Photos not described".
+- Control room: the shop record's features line "Ready for Google: x of y live products…", and Shop types › Ready for
+  Google tiles across every live shop (`GET /api/control/products-for-google`, `productsForGoogle` in
+  control-room/shopFeatures.js; `googleReadySummary` keeps the shop's rules).

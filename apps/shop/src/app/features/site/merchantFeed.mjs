@@ -77,6 +77,18 @@ export function unitPrice(book, variant, now = new Date()) {
   return saleActive(book, now) ? Number(book.salePrice) : Number(book?.retailPrice);
 }
 
+/** A combination's own sale price while the product's sale is on, below its price (shared/promotions variantSalePrice). */
+export function variantSalePrice(book, variant, now = new Date()) {
+  if (!book?.isOnSale || !variant) return null;
+  const today = shopDate(now);
+  const start = String(book.saleStartsAt || '').slice(0, 10);
+  const end = String(book.saleEndsAt || '').slice(0, 10);
+  if ((DATE_ONLY.test(start) && start > today) || (DATE_ONLY.test(end) && end < today)) return null;
+  if (variant.salePrice === '' || variant.salePrice == null) return null;
+  const sale = Number(variant.salePrice), own = Number(variant.price);
+  return sale > 0 && Number.isFinite(own) && sale < own ? sale : null;
+}
+
 export function preorderDate(book, now = new Date()) {
   if (!book || book.preorder !== true) return null;
   const date = String(book.publishDate || '').slice(0, 10);
@@ -237,13 +249,18 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
       kind, googleCategory: googleCategory(book.format, kind, book.googleCategory || (book.typeId ? typeCategory(book.typeId) : '')), productType: (book.categories || book.genres || [])[0] || '',
       bundle, creators,
     };
-    const variants = Array.isArray(book.variants) ? book.variants.filter(v => v && v.id) : [];
+    // Combinations marked not made are never sent (sizes and colours plan step 15).
+    const variants = Array.isArray(book.variants) ? book.variants.filter(v => v && v.id && v.notMade !== true) : [];
     const editions = variants.length ? variants : [null];
+    const photoList = (Array.isArray(book.photos) ? book.photos : []).filter(p => p && p.url && !p.videoUrl);
     for (const variant of editions) {
       const listed = titleWithCreators(title, creators);
       const name = variant ? `${listed} – ${String(variant.name || '').trim() || 'Edition'}` : listed;
       const price = unitPrice(book, variant, now);
-      const image = (variant && httpsUrl(variant.photoUrl, base + '/')) || photos[0] || '';
+      // A combination's own photo, else its colour's (photos tied to a choice), else the first.
+      const picked = variant && variant.options && typeof variant.options === 'object' ? Object.values(variant.options).map(String) : [];
+      const choicePhoto = picked.length ? photoList.find(p => typeof p.choice === 'string' && picked.includes(p.choice)) : null;
+      const image = (variant && httpsUrl(variant.photoUrl, base + '/')) || (choicePhoto && httpsUrl(choicePhoto.url, base + '/')) || photos[0] || '';
       if (!(price > 0)) { skipped.push({ id: book.id, title: name, reason: variant ? 'This edition has no price' : 'No price' }); continue; }
       if (!image) { skipped.push({ id: book.id, title: name, reason: 'No photo (Google requires one)' }); continue; }
       const stock = bundle ? bundleStock(book, id => byId.get(id)) : stockOf(book, variant?.id);
@@ -252,10 +269,13 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         : stock > 0 ? (tracked && book.allowBackorder === true && !(Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel) > 0) ? 'backorder' : 'in_stock')
         : 'out_of_stock';
       const was = variant ? price : wasPrice(book, now);
+      const variantSale = variant ? variantSalePrice(book, variant, now) : null;
       const item = {
         ...common,
         id: variant ? `${book.id}_${variant.id}`.slice(0, 50) : String(book.id).slice(0, 50),
         groupId: variant ? String(book.id).slice(0, 50) : '',
+        // Each combination opens on itself (BookDetail reads ?variant=).
+        ...(variant ? { link: `${link}?variant=${encodeURIComponent(variant.id)}` } : {}),
         title: cut(name, 150),
         image,
         additionalImages: photos.filter(p => p !== image).slice(0, 10),
@@ -268,8 +288,9 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
           : gtinOf(variant?.barcode) || gtinOf(variant?.isbn) || gtinOf(book.barcode) || gtinOf(book.isbn),
         ...(isBook(kind) ? {} : { ...variantAttributes(variant), ...(variantAttributes(variant).material ? {} : { material: cut(plain(book.material), 200) }), ...(kind === 'clothing' || kind === 'shoes' ? apparelAudience(book) : {}) }),
       };
-      if (!variant && saleActive(book, now) && was > price) {
-        item.salePrice = money(price);
+      if (variantSale !== null) item.salePrice = money(variantSale);
+      if ((variantSale !== null) || (!variant && saleActive(book, now) && was > price)) {
+        if (!variant) item.salePrice = money(price);
         const start = String(book.saleStartsAt || '').slice(0, 10);
         const end = String(book.saleEndsAt || '').slice(0, 10);
         if (DATE_ONLY.test(end)) {

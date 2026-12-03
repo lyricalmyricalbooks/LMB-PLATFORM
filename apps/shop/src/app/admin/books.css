@@ -388,3 +388,16 @@
 .book-editor-riso .be-share-title { margin-top: 2px !important; font-weight: 700; font-size: var(--rp-text-sm); color: var(--rp-text); }
 .book-editor-riso .be-share-desc { margin-top: 2px !important; font-size: var(--rp-text-xs); color: var(--rp-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 760px) { .book-editor-riso .be-previews { grid-template-columns: minmax(0, 1fr); } }
+
+/* Starting photo descriptions: one tap on what the photo shows (sizes and colours plan step 13). */
+.book-editor-riso .be-photo-views { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.book-editor-riso .be-photo-view { min-height: 28px; padding: 2px 9px; border: var(--rp-hair) solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text-muted); font: 600 var(--rp-text-xs) var(--rp-font-body); cursor: pointer; }
+.book-editor-riso .be-photo-view:hover { border-color: var(--rp-border-strong); color: var(--rp-text); }
+.book-editor-riso .be-photo-view[aria-pressed="true"] { background: var(--rp-text); border-color: var(--rp-text); color: var(--rp-surface); }
+
+/* Ready for Google in the done moment (sizes and colours plan step 16). */
+.be-created-google { flex: 1 0 100%; order: 1; padding-top: 12px; border-top: var(--rp-hair) solid var(--rp-border); }
+.be-created-google ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.be-created-google li + li { margin-top: 2px; }
+.be-created .be-created-help { margin-top: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.be-created-actions { order: 0; }

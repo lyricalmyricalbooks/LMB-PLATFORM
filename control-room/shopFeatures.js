@@ -17,7 +17,7 @@
 // Clients passed in:
 //   registry  getShop(shopId)
 //   shopData  get(shopId, path); find(shopId, collection, { where, limit }) -> [{ id, data }]
-import { ControlError, adminOf } from "./controlRoom.js";
+import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { PLANS } from "../setup/steps.js";
 import { dayKey } from "./incomeHistory.js";
 
@@ -153,6 +153,42 @@ export function choicesSummary(products, website) {
   };
 }
 
+// Ready for Google (sizes and colours plan step 16), the same rules as the shop admin's checks (apps/shop
+// src/app/lib/bookSeo.ts sentenceCount, features/site/photoAlt.ts looksLikeFileName, admin/needsAttention.ts).
+const plainText = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const sentences = (text) => (plainText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
+function fileNameLike(text) {
+  const core = String(text ?? "").trim().replace(/\s*\(\d+\)/g, "").trim();
+  if (!core) return true;
+  if (/\.(jpe?g|png|webp|gif|heic|tiff?|avif)$/i.test(core)) return true;
+  if (/\s/.test(core)) return false;
+  return /[\d_]/.test(core) || core.length <= 3 || /^(img|dsc|image|photo|foto|libro|scan|preview|copertina|cover)$/i.test(core);
+}
+
+/**
+ * Live products and how many are ready for Google: a photo, every photo described, and search words (a search summary,
+ * or a description of at least two sentences). Gift cards and products kept off Google are left out. Null when the shop
+ * has no live product.
+ */
+export function googleReadySummary(products) {
+  const live = products.filter((p) => p && (!p.status || p.status === "published") && p.productType !== "giftCard");
+  if (!live.length) return null;
+  const out = { live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0 };
+  for (const p of live) {
+    if (p.seoNoindex === true) { out.keptOff += 1; continue; }
+    out.live += 1;
+    const photos = (Array.isArray(p.photos) ? p.photos : []).filter((ph) => ph && ph.url && !ph.videoUrl);
+    const noPhoto = !photos.length && !p.photoUrl;
+    const undescribed = photos.some((ph) => fileNameLike(ph.altText));
+    const noWords = !String(p.metaDescription ?? "").trim() && sentences(p.description) < 2;
+    if (noPhoto) out.noPhoto += 1;
+    if (undescribed) out.photosNotDescribed += 1;
+    if (noWords) out.missingWords += 1;
+    if (!noPhoto && !undescribed && !noWords) out.ready += 1;
+  }
+  return out;
+}
+
 /**
  * The website blocks its apps offer (Settings > Apps, plan phase 4.5; kept in settings/website.appBlocks by the platform)
  * and how many sections of the live design place each. So "my reviews don't show" reads as removed or never placed.
@@ -229,6 +265,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             blog: blogSummary(posts, comments, new Date(nowMs)),
             productFields: productFieldsSummary(fieldDefs, products),
             choices: choicesSummary(products, website),
+            google: googleReadySummary(products),
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
@@ -242,11 +279,34 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         throw new ControlError(502, `Couldn't read the shop's records: ${failure.message}`);
       }
     },
+
+    /** Products ready for Google across every live shop with a website; a shop that can't be read is named, not fatal. */
+    async productsForGoogle(claims) {
+      adminOf(claims, admins, now().getTime());
+      if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
+      const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
+      const totals = { shops: 0, live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0 };
+      const unread = [];
+      await eachInTurn(rows, 4, async (row) => {
+        try {
+          const summary = googleReadySummary((await shopData.find(row.shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data));
+          totals.shops += 1;
+          if (summary) for (const key of Object.keys(summary)) totals[key] += summary[key];
+        } catch (failure) {
+          unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
+        }
+      });
+      return { totals, unread };
+    },
   };
 }
 
 //   POST /api/control/shop-features  { shopId }: newsletters, the morning emails, changed orders and the blog (read only)
 export function shopFeaturesRoutes(desk) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
-  return { "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)) };
+  return {
+    "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)),
+    //   GET /api/control/products-for-google: live products ready for Google across every shop (read only)
+    "GET /api/control/products-for-google": (claims) => desk.productsForGoogle(claims),
+  };
 }

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -154,3 +154,25 @@ test("sizes and colours: products with choices, not-made ones, own sale prices a
   });
   assert.equal(choicesSummary([mug], {}).shownAs, "buttons");
 });
+
+test("ready for Google: a photo, every photo described and search words (sizes and colours plan step 16)", async () => {
+  const ready = { title: "Mug", status: "published", photos: [{ url: "a.jpg", altText: "A white mug from the side" }], metaDescription: "A white mug." };
+  assert.deepEqual(googleReadySummary([
+    ready,
+    { ...ready, metaDescription: "", description: "<p>A mug.</p>" },
+    { ...ready, photos: [{ url: "b.jpg", altText: "IMG_1234" }] },
+    { ...ready, photos: [] },
+    { ...ready, seoNoindex: true },
+    { ...ready, status: "draft" },
+    { ...ready, productType: "giftCard" },
+  ]), { live: 4, ready: 1, noPhoto: 1, photosNotDescribed: 1, missingWords: 1, keptOff: 1 });
+  assert.equal(googleReadySummary([{ title: "Draft", status: "draft" }]), null);
+  const w = await world();
+  const { totals, unread } = await w.desk.productsForGoogle(ADMIN);
+  // Only the live shop with a website counts; its two sample products have no photos or words.
+  assert.deepEqual([totals.shops, totals.live, totals.ready, totals.noPhoto, totals.missingWords, unread.length], [1, 2, 0, 2, 2, 0]);
+  await assert.rejects(w.desk.productsForGoogle(PRESS));
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(app, /"\/control\/products-for-google"/);
+});
+

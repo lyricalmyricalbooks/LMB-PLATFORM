@@ -588,15 +588,19 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
 /** Compact confirm dialog for destructive actions. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, tone = "danger" }: {
   open: boolean; title: string; message: string; confirmLabel?: string;
   onConfirm: () => void; onCancel: () => void; appearance?: "light" | "dark";
+  /** "plain" for a safe yes (nothing is lost), so the button isn't red. */
+  tone?: "danger" | "plain";
 }) {
   return (
     <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
-        <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>
+        {tone === "plain"
+          ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton>
+          : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
       </>}>
       <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{message}</p>
     </Dialog>

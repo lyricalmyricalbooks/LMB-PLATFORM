@@ -234,7 +234,7 @@ async function load() {
     await loadCosts();
     await loadUsage();
     await loadSetup();
-    await loadShopTypes();
+    await Promise.all([loadShopTypes(), loadProductsForGoogle()]);
     await loadBookingsBeta();
     await loadWaysBeta();
   } catch (failure) {
@@ -4017,7 +4017,28 @@ async function loadShopTypes() {
     $("#shop-types-changes").replaceChildren(emptyState(failure.message));
   }
 }
-$("#shop-types-refresh").addEventListener("click", loadShopTypes);
+$("#shop-types-refresh").addEventListener("click", () => { loadShopTypes(); loadProductsForGoogle(); });
+
+// Shops › Shop types › Ready for Google (control-room/shopFeatures.js `productsForGoogle`, sizes and colours plan step 16):
+// live products across every shop with a photo, described photos and search words.
+async function loadProductsForGoogle() {
+  const target = $("#products-for-google");
+  if (!target) return;
+  try {
+    const { totals: t, unread } = await api("GET", "/control/products-for-google");
+    const figure = (label, value, foot) => el("div", { className: "rp-card rp-metric" },
+      el("div", { className: "rp-metric-label", textContent: label }), el("div", { className: "rp-metric-value", textContent: String(value) }), el("div", { className: "rp-metric-foot", textContent: foot }));
+    const share = t.live ? Math.round((t.ready / t.live) * 100) : 0;
+    fill(target,
+      figure("Ready for Google", t.ready, t.live ? `${share}% of ${plural(t.live, "live product")} in ${plural(t.shops, "shop")}` : "no live products yet"),
+      figure("Missing search words", t.missingWords, "no summary and a short description"),
+      figure("Photos not described", t.photosNotDescribed, "a photo with no description or a file name"),
+      figure("No photo", t.noPhoto, t.keptOff ? `${t.keptOff} kept off Google on purpose` : "Google needs one to list it"),
+      unread.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${unread.map((u) => u.pressName).join(", ")}; left out.` }) : null);
+  } catch (failure) {
+    target.replaceChildren(emptyState(failure.message));
+  }
+}
 
 // Shops › Ways to sell (beta) (control-room/waysBeta.js `overview`): how many shops have each way, and which.
 async function loadWaysBeta() {
@@ -4107,7 +4128,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg } = features;
     fill(slot,
       ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
       el("p", { className: "rp-hint", textContent: n
@@ -4123,6 +4144,9 @@ function shopFeaturesSection(shop) {
       el("p", { className: "rp-hint", textContent: ch
         ? `Sizes and colours: ${plural(ch.products, "product")} with ${plural(ch.combinations, "combination")}${ch.notMade ? ` (${ch.notMade} not made)` : ""}, shown as ${ch.shownAs}. ${ch.ownSalePrice} with their own sale price, ${ch.ownWeight} with their own weight; ${plural(ch.photoPerColour, "product")} with a photo per colour, ${ch.ownDots} with their own colour dots. Biggest: "${ch.biggest.title}" (${ch.biggest.combinations}).`
         : "Sizes and colours: no product has them." }),
+      el("p", { className: "rp-hint", textContent: gg
+        ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
+        : "Ready for Google: no live products yet." }),
       el("p", { className: "rp-hint", textContent: ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
         : "App blocks: none." }),
