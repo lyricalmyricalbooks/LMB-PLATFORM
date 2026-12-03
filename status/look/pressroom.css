@@ -393,7 +393,7 @@ div.rp-listcard-main { cursor: default; }
 .rp-listcard[data-tone="lilac"] > li { border-top-color: color-mix(in srgb, var(--rp-on-tile, var(--rp-text)) 14%, transparent); }
 .rp-listcard[data-tone="lilac"] > li:first-child { border-top: 0; }
 .rp-listcard[data-tone="lilac"] .rp-listcard-main, .rp-listcard[data-tone="lilac"] .rp-listcard-sub { color: inherit; }
-.rp-listcard-side { flex-shrink: 0; font-size: var(--rp-text-base); font-variant-numeric: tabular-nums; text-align: right; }
+.rp-listcard-side { flex-shrink: 0; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; font-size: var(--rp-text-base); font-variant-numeric: tabular-nums; text-align: right; }
 @media (max-width: 767px) { .rp-listcard-side { flex-shrink: 1; max-width: 60%; } }
 /* A titled card holding a list card's rows (Design › Pages): the title, a hairline, then the rows. */
 .rp-cardbox { background: var(--rp-surface); border-radius: var(--rp-radius-lg); padding: 20px 22px 8px; }
@@ -2055,6 +2055,12 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs { gap: 8px; border: 0; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab[aria-selected="true"] { background: var(--rp-text); color: var(--rp-surface); }
+/* Every pill tab reads 600 like the chosen one (v4: "Pill tabs / filters: 14px/600"), so the row doesn't look half
+   greyed out (ink words on white, as v4 draws them) and a tab keeps its width when it is picked (3 December 2026 polish). */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab:not([aria-selected="true"]) { color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { padding: 0 18px; font-weight: 600; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab-count { font: 500 12px var(--rp-font-mono); color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab[aria-selected="true"] .rp-tab-count { color: inherit; opacity: 0.75; }
 /* Page title on the canvas with its one-line lede and the page's buttons on the right (redesign, 11 November 2026). */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header { padding: 12px 0 0; margin: 8px 0 20px; background: transparent; align-items: flex-end; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-title { font-size: 36px; font-weight: 600; font-style: normal; letter-spacing: -0.03em; }
@@ -2129,7 +2135,8 @@ div.rp-listcard-main { cursor: default; }
 .rp-page-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 20px; }
 .rp-page-tabs-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rp-page-tabs-heading { font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); color: var(--rp-text-subtle); text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
-.rp-page-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); text-decoration: none; }
+/* v4: sub-page tabs are 13px with 8px 16px, a step under a page's own pill tabs (3 December 2026 polish; was 12px). */
+.rp-page-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); text-decoration: none; }
 .rp-page-tab:hover { background: var(--rp-tab-hover); }
 .rp-page-tab:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-page-tab[aria-current="page"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }

@@ -248,3 +248,33 @@ announcement bar open), Pages › Menus, Words, Media, Page, and the preview bar
 - Basics: "Your shop's name" says what the name does twice (above the box and again below Rewrite with AI).
 - Top bar: "Live / the shop shows this" sits on two lines; "Previewing: Home" under each panel title repeats the page picker.
 - Menus: Find categories is an empty box with no hint, larger than every other search box in Studio.
+
+## 3 December 2026 (desktop only)
+
+**Screens reviewed** (shop admin fixture, desktop 1440 and 1280, phone glanced at): Marketing › Gift cards, Social posts
+and Sales channels, Settings › Payments, Taxes, Emails, Google, Apps, Plan & billing, Security and Close shop, Online
+store, Stockroom › Invoices, Quotes and Repeating, Tax centre, Bookkeeping › Expenses.
+
+**Fixed** (one PR)
+- Pill tabs (Payments, Apps, invoice and quote filters, Tax centre periods): the tabs you weren't on were grey and thin
+  beside a bold chosen one, so the row looked half switched off and each tab changed width when picked; every tab is
+  ink 600 on white as v4 draws them, with v4's 18px sides.
+- Tabs above a page (Marketing, Invoices) were 12px; they are v4's 13px sub-page pills.
+- Sales channels: the line under the title wrapped to two rows, so Marketing's tabs dropped 20px when you switched to it;
+  it reads "Sell on Facebook, Instagram, Pinterest, TikTok and Google." on one line.
+- Gift cards: a Disabled tag touched the amount beside it; they sit 10px apart.
+- Invoices: invoice numbers were 16px against 14px quote numbers on the next tab (the row button's reset only loaded
+  with the Quotes page); they match.
+- Tax centre › Tax by channel: each row sized its own columns, so the bars started and ended at different places; they
+  line up.
+- Settings › Google: a "Google — Every Google service now has its own page. Open Google settings" card pointed back to
+  the page it sat on; it is gone.
+
+**Noticed, left for later**
+- Bookkeeping › Expenses: "You have 2167.00 of website sales" shows money without the currency sign or thousands comma
+  (the stockroom's gap wording, shared with the stockroom app); Remind me later / Not missing sit 10px in from the text.
+- Plan & billing: the "No plan details yet" and "No bills yet" lines sit 20px in from their card titles.
+- Online store: the Live now tile and the Your website card both show the look's name large ("Atlas" twice).
+- Tax centre at 1280: "Before you file" wraps every line, making the four tiles very tall with empty white space.
+- Settings › Google: a 48px gap between the connection card and Your own visits (24px elsewhere).
+- Payments: the third tab reads "On the shop & related settings"; a shorter name would scan better.

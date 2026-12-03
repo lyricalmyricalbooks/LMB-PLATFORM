@@ -32,7 +32,6 @@ import { AddressFinderCard } from "./AddressFinderCard";
 import { AiWriterCard } from "./AiWriterCard";
 import { OwnAccountOnly } from "./OwnAccountOnly";
 import { GoogleAnalyticsCard } from "./GoogleAnalyticsCard";
-import { ConnectGoogleCard } from "./ConnectGoogleCard";
 import { useGoogleConnect } from "./googleConnect";
 import { ClarityCard } from "./ClarityCard";
 import { AdPixelsCard } from "./AdPixelsCard";
@@ -1755,8 +1754,9 @@ function VisitorsSettings() {
   return (
     <div className="rp-stack">
         <SettingsAnchor id="gs-own-visits"><OwnVisitsCard /></SettingsAnchor>
-        {/* Plan 6.17: a shop run by Colophon connects Google with one sign-in; other shops keep the older cards. */}
-        <SettingsAnchor id="gs-analytics"><ConnectGoogleCard fallback={<OwnAccountOnly><GoogleAnalyticsCard /></OwnAccountOnly>} /></SettingsAnchor>
+        {/* Plan 6.17: a shop run by Colophon connects Google with one sign-in at the top of this page; other shops keep
+            the older card. */}
+        <OwnKeysOnly><SettingsAnchor id="gs-analytics"><OwnAccountOnly><GoogleAnalyticsCard /></OwnAccountOnly></SettingsAnchor></OwnKeysOnly>
         <SettingsAnchor id="gs-clarity"><ClarityCard /></SettingsAnchor>
         <SettingsAnchor id="gs-ad-tracking"><AdPixelsCard /></SettingsAnchor>
         <SettingsAnchor id="gs-search-console"><OwnAccountOnly><OwnKeysOnly><SearchConsoleCard /></OwnKeysOnly></OwnAccountOnly></SettingsAnchor>
