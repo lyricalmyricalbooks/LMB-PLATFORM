@@ -1791,3 +1791,10 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
   downloads; a failed download renders the failed state. App's `PageLoading` returns nothing on `/admin`, and
   `index.html` paints the page Colophon paper (day/night) from the first frame on `/admin` paths.
 - `Dashboard.tsx` shows the same screen while the sign-in is checked, so there is no jump between the two.
+## Top bar tools (3 December 2026, sidebar options artifact https://claude.ai/artifact/Dr8GK1tApz7Swpfb5bAjT6, Julian picked B)
+- The rail's foot holds only `DrawerAccount`. Fair mode (`.rp-topbar-fair`, combined admin, not services), the What's new
+  bell (`WhatsNew`, `.rp-news-bell` + `.rp-news-dot`) and Help (`.rp-topbar-help`, `data-tour="help"`) sit first in
+  `.rp-topbar-actions`. Night look lives in the account menu (`accountActions` key `theme`, labelled Night look / Day look).
+- Phones (≤767px) hide all three; `PhoneNav`'s More page lists fair mode, What's new (`onNews`), Help and Night look.
+  `WhatsNew` takes optional `open`/`onOpenChange` so More can open the same window; opening marks the latest note seen.
+- The walkthrough's fair and help stops point at the top bar (`AdminTour.tsx` `TARGETS`).
