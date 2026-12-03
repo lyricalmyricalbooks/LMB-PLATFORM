@@ -21,3 +21,22 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   "None of these" = broader kind, "Use the suggestion" goes back to `auto`). The list loads once in the background.
 - Fixed at the source: a search box inside a form card lost its magnifier room (`shared/admin-look/pressroom.css`), which
   also fixes the product type picker.
+
+## Step 2: ready-made details for each kind
+- `scripts/build-product-kinds.mjs` `compactDetails` writes `public/product-kinds/details/<top kind>.en.json` (26 files):
+  `kinds` lists a kind's detail handles only where they differ from its parent's; `details` holds each handle's name and
+  values as `[value handle without the "<detail>__" prefix, name]`. Committed, like `kinds.en.json`.
+- `src/shared/productDetails.ts` (pure, generated copy in `functions/shared/`): `detailsForKind` (walks up), `orderDetails`
+  (`MAIN_DETAILS` first, the rest A to Z, shown under "More details"), `matchValue` (name, bracket short form "M", handle,
+  the shop's own name, grey/gray), `detailFromChoices`, `productDetails` (owner's set + details that follow an option:
+  `FOLLOWS` maps colour, size, material, fabric, pattern to option names), `cleanKindDetails`, `cleanDetailNames`,
+  `valueLabel`, `spelled` (Colour and Grey outside the US; the list is US English).
+- Saved on a product: `kindDetails: { handle: string[] }`, only what the owner set (a value handle, or `~Own words`). A
+  detail the owner sets stops following the option; "Follow your choices again" deletes it. An empty array means "none"
+  and stays. `withStandardKind` tidies it on every save. Details that follow options are never stored: read them with
+  `productDetails`, so filters and Google (step 3) see the same answer as the editor.
+- Shop-wide value names: `settings/productDetails` `{ names: { "color__navy": "Ink" } }` (public read like every settings
+  doc, admin write; `adminApi.getDetailNames` / `saveDetailNames`). Edited in the card's "Use your own names for these
+  values" window.
+- UI: `KindDetailsCard.tsx`, after the type facts card, for non-book, non-gift-card products with a kind other than
+  Uncategorized. Loads only the product's top-kind file, once per visit.

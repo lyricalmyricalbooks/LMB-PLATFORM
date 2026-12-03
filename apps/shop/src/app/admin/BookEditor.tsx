@@ -100,6 +100,7 @@ import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
+import { KindDetailsCard } from "./KindDetailsCard";
 import { adoptEditions, carryRenamedPicks, isBookKind, photoChoice, photoOption, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
 import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
@@ -1877,6 +1878,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </SectionCard></Part></div>
               {!bookKind && !giftCard && typeOfProduct(formData) && (
                 <TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} />
+              )}
+              {!bookKind && !giftCard && (
+                <KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} />
               )}
               {book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
               </div>

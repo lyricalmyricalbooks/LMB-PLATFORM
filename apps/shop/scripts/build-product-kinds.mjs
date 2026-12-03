@@ -7,7 +7,10 @@
 //   KINDS_SOURCE=dir node scripts/build-product-kinds.mjs   read categories.en.json(.gz) from a folder instead
 //
 // The file is committed, so builds and tests never reach the network. Run it again only to move to a newer release
-// (change VERSION, run, check the diff: an id that disappears must be added to MOVED_KINDS in shared/productKinds.ts).
+// (change VERSION, run, check the diff: an id that disappears needs its products moved to the new id).
+//
+// Step 2 (3 December 2026) adds public/product-kinds/details/<top kind>.en.json: { version, kinds: { id: [detail
+// handles] } (only where a kind differs from its parent), details: { handle: [name, [[value, name], ...]] } }.
 //
 // Shape: { version, kinds: [[id, name], ...] } in the release's order. A kind's parent is its id without the last
 // "-part" ("aa-1-13" is the parent of "aa-1-13-8"), so the file needs no parent column and full names are rebuilt
@@ -50,6 +53,32 @@ export function compactKinds(release) {
   return { version: release.version, kinds };
 }
 
+/** One details file per top kind: the details its kinds can have, and which ones each kind has. Exported for the test. */
+export function compactDetails(release, attributes) {
+  const byHandle = new Map(attributes.attributes.map((a) => [a.handle, a]));
+  const files = {};
+  for (const vertical of release.verticals || []) {
+    const used = new Map();
+    const kinds = {};
+    const listOf = {};
+    for (const c of vertical.categories || []) {
+      const id = String(c.id).split("/").pop();
+      const handles = (c.attributes || []).map((a) => a.handle).filter((h) => byHandle.has(h));
+      listOf[id] = handles;
+      const parent = id.includes("-") ? id.slice(0, id.lastIndexOf("-")) : null;
+      // A kind with the same details as its parent isn't written: the reader walks up.
+      if (!parent || JSON.stringify(listOf[parent]) !== JSON.stringify(handles)) kinds[id] = handles;
+      for (const h of handles) used.set(h, byHandle.get(h));
+    }
+    const details = {};
+    for (const [h, a] of [...used].sort(([x], [y]) => x.localeCompare(y))) {
+      details[h] = [a.name, (a.values || []).map((v) => [String(v.handle).split("__").pop(), v.name])];
+    }
+    files[vertical.prefix] = { version: release.version, details, kinds };
+  }
+  return files;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const release = JSON.parse(await source("categories.en.json"));
   if (release.version !== VERSION) throw new Error(`Expected release ${VERSION}, got ${release.version}`);
@@ -58,4 +87,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // One kind per line keeps a move to a newer release a readable diff.
   writeFileSync(out, `{"version":${JSON.stringify(data.version)},"kinds":[\n${data.kinds.map((k) => JSON.stringify(k)).join(",\n")}\n]}\n`);
   console.log(`${data.kinds.length} kinds written to ${out}`);
+  // Step 2: the details (Shopify calls them attributes) for each kind, one file per top kind so the editor loads only
+  // the part of the list a product is in (Apparel is about 120 KB once compressed).
+  const attributes = JSON.parse(await source("attributes.en.json"));
+  const files = compactDetails(release, attributes);
+  const dir = join(dirname(out), "details");
+  mkdirSync(dir, { recursive: true });
+  for (const [prefix, file] of Object.entries(files)) {
+    const kinds = Object.entries(file.kinds).map(([id, list]) => `${JSON.stringify(id)}:${JSON.stringify(list)}`).join(",\n");
+    const details = Object.entries(file.details).map(([h, d]) => `${JSON.stringify(h)}:${JSON.stringify(d)}`).join(",\n");
+    writeFileSync(join(dir, `${prefix}.en.json`), `{"version":${JSON.stringify(file.version)},"kinds":{\n${kinds}\n},"details":{\n${details}\n}}\n`);
+  }
+  console.log(`Details for ${Object.keys(files).length} top kinds written to ${dir}`);
 }

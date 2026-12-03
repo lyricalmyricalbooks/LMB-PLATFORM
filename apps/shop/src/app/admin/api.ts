@@ -1699,6 +1699,17 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "productTypes"), { own: cleanOwnTypes(own), updatedAt: new Date().toISOString() });
   },
 
+  // The shop's own names for ready-made detail values (products round two, step 2): public, the shop's filters read it.
+  getDetailNames: async (): Promise<import("../../shared/productDetails").DetailNames> => {
+    const snap = await getDoc(doc(db, "settings", "productDetails"));
+    const { cleanDetailNames } = await import("../../shared/productDetails");
+    return snap.exists() ? cleanDetailNames((snap.data() as any).names) : {};
+  },
+  saveDetailNames: async (names: import("../../shared/productDetails").DetailNames) => {
+    const { cleanDetailNames } = await import("../../shared/productDetails");
+    await setDoc(doc(db, "settings", "productDetails"), { names: cleanDetailNames(names), updatedAt: new Date().toISOString() });
+  },
+
   // Parcel presets (box sizes) for the label dialog. Not secret, so a settings doc is fine.
   getParcelPresets: async (): Promise<any[] | null> => {
     const snap = await getDoc(doc(db, "settings", "parcelPresets"));

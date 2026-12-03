@@ -13,6 +13,7 @@ import {
   type KindIndex, type KindRow, type StandardKind,
 } from "../../shared/productKinds";
 import { typeOfProduct } from "../../shared/productTypes";
+import { cleanKindDetails } from "../../shared/productDetails";
 
 let loaded: KindIndex | null = null;
 let loading: Promise<KindIndex> | null = null;
@@ -58,7 +59,10 @@ export function effectiveKind(form: any, index: KindIndex | null = loaded): Stan
 
 /** The form as it is saved: always with a kind (the suggestion when the owner hasn't picked one). */
 export function withStandardKind<T extends Record<string, any>>(form: T): T {
-  return { ...form, standardKind: effectiveKind(form) };
+  const out: Record<string, any> = { ...form, standardKind: effectiveKind(form) };
+  // The details the owner set (step 2), tidied. Kept even when empty, so clearing them all saves.
+  if ("kindDetails" in out) out.kindDetails = cleanKindDetails(out.kindDetails);
+  return out as T;
 }
 
 export function ProductKindRow({ form, onPick }: { form: any; onPick: (kind: StandardKind | null) => void }) {
