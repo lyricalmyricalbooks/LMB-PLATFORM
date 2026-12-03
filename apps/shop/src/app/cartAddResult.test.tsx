@@ -79,3 +79,23 @@ it("a quiet add puts the line in the bag without opening it", async () => {
   expect(cart!.isCartOpen).toBe(true);
   await act(async () => root.unmount());
 });
+
+// Limit per order (products round two, step 14): the bag stops at it, across sizes and lines.
+it("addToCart stops at the limit per order", async () => {
+  localStorage.clear();
+  const container = document.createElement("div");
+  document.body.replaceChildren(container);
+  let cart: ReturnType<typeof useCart> | null = null;
+  function Probe() { cart = useCart(); return null; }
+  const root = createRoot(container);
+  await act(async () => { root.render(<CartProvider><Probe /></CartProvider>); });
+  const tee = { id: "tee", title: "Tee", retailPrice: 10, maxPerOrder: 2, variants: [{ id: "s", name: "S", price: 10 }, { id: "m", name: "M", price: 10 }] };
+  let more = true;
+  await act(async () => { cart!.addToCart(tee, tee.variants[0], 5); });
+  expect(cart!.cart[0].quantity).toBe(2);
+  await act(async () => { more = cart!.addToCart(tee, tee.variants[1]); });
+  expect(more).toBe(false);
+  await act(async () => { cart!.updateQuantity(cart!.cart[0].lineKey!, 1); });
+  expect(cart!.cart[0].quantity).toBe(2);
+  await act(async () => root.unmount());
+});

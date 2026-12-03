@@ -1777,6 +1777,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
                         disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
                       <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
+                      <TextField label="Limit per order" type="number" min={1} step={1} placeholder="No limit" value={(v as any).maxPerOrder ?? ""}
+                        onChange={(e) => updateVariant(v.id, "maxPerOrder", e.target.value === "" ? "" : Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+                        hint="Most of this one in one order." />
                       <div style={{ gridColumn: "1 / -1" }}>
                         <Toggle label="Digital edition (buyers download a file)" checked={(v as any).digital === true} onChange={(on) => updateVariant(v.id, "digital", on)} />
                         {(v as any).digital === true && (
@@ -1825,6 +1828,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     hint={!hasVariants ? (stockLockHint(null) || (sellAmount ? `That's ${stockText(formData, num(formData.stockLevel))} in stock.` : undefined)) : undefined} />
                   <div className="be-stock-status">{formData.trackInventory && !!book && stockBadge(num(formData.stockLevel))}</div>
                   <TextField label="Shelf location" name="shelfLocation" value={formData.shelfLocation || ""} onChange={handleChange} placeholder="e.g. B2 or Box 4" hint={w(hasVariants ? "Shown on the packing checklist for editions without their own shelf location." : "Shown next to this book on the packing checklist.")} />
+                  <TextField label="Limit per order" type="number" min={1} step={1} placeholder="No limit" value={formData.maxPerOrder ?? ""}
+                    onChange={(e) => set("maxPerOrder", e.target.value === "" ? "" : Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+                    hint={hasVariants ? "Most a shopper can buy in one order, all sizes together. Blank = no limit." : "Most a shopper can buy in one order. Blank = no limit."} />
                 </div>
                 {lowStock && <p className="be-warn" role="status">{num(formData.stockLevel) <= 0 ? (formData.allowBackorder ? "⚠ Out of stock. Orders are still taken as backorders." : "⚠ Out of stock. Shoppers can't buy it until you add stock or turn on backorders.") : "⚠ Low stock. Make or order more, or turn on backorders."}</p>}
               </SectionCard>

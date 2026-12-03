@@ -183,3 +183,18 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Book editor › Coming soon: "Launch time (optional)" in the shop's time (`torontoLocalToIso`), must be ahead.
 - Studio › Countdown section: "Count down to" › "A product's launch time" with a product picker (blank = the next
   launch); a blank button link opens that product.
+
+## Step 14: Limit per order (3 December 2026)
+
+- `maxPerOrder` (whole number ≥ 1, blank = none) on a product (all sizes together) and on a size (`variants[].maxPerOrder`).
+  `src/shared/orderLimit.ts` is the one rule: `limitValue`, `productLimitOf`, `sizeLimitOf`, `lineLimitOf`,
+  `orderLimitProblem(lines, bookOf)` (lines of the same product and size add up) and `limitRoom(others, line)`.
+- Server: `priceOrder` refuses an order over a limit with 400 `order_limit` and a plain message ("You can buy up to 2 of
+  "Tee (S)" in one order…"), shown at checkout through `coServerRefused`. Payment links the owner makes and stockist
+  orders skip it (the owner's call).
+- Bag (`CartContext.tsx`): lines carry `productLimit` / `sizeLimit`; `lineCap` folds the room under them into every add and
+  quantity change; `repriceCart` refreshes them from the catalog and trims a saved bag (earlier lines first, a line with
+  no room left is removed and named).
+- Product page: extra `pdp-order-limit` ("Limit 2 per order", "… · the most is in your bag"; on by default, Studio switch
+  `showPdpOrderLimit`, region `productOrderLimit`); the quantity stepper stops at the room left.
+- Editor: Stock › Limit per order, and each size's card › Limit per order.

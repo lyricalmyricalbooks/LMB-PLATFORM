@@ -55,6 +55,7 @@ const { checkoutRate, rateAmount } = require("./checkoutRate");
 const { liveRateExtra, withLiveRateExtra, cleanLiveRateExtra } = require("./liveRateExtra");
 const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
+const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
@@ -1352,6 +1353,19 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   // when the bag holds one, and refuse a product whose type this shop isn't cleared to sell.
   let approvals;
   const approvalsNow = async () => (approvals ??= (await db.collection("platform").doc("approvals").get()).data() || {});
+  // Limit per order (products round two, step 14): the most of a product, or of one size, in a single order. Lines for
+  // the same product add up. Payment links the owner makes and stockist orders are the owner's own call.
+  if (!link && !stockist) {
+    const lines = (order.items || []).filter(i => i && i.promoGift !== true && typeof i.id === "string")
+      .map(i => ({ id: i.id, variantId: i.variantId || null, quantity: Math.max(1, Math.min(99, Math.floor(Number(i.quantity) || 1))) }));
+    for (const line of lines) await getBook(line.id);
+    const hit = orderLimitProblem(lines, id => booksById[id]);
+    if (hit) {
+      const book = booksById[hit.id] || {};
+      const variant = hit.variantId ? (book.variants || []).find(v => v.id === hit.variantId) : null;
+      throw new PricingError(`You can buy up to ${hit.limit} of "${book.title || "this product"}${variant?.name ? ` (${variant.name})` : ""}" in one order. Please lower the number in your bag.`, "order_limit");
+    }
+  }
   for (const requested of order.items || []) {
     // A free gift is never taken from the browser: it is re-added below when the order earns it.
     if (!requested || requested.promoGift === true) continue;
