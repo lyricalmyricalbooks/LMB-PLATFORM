@@ -49,6 +49,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { adminApi } from "./api";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories, parentOf } from "../features/site/navItems";
+import { ProductCollections } from "./ProductCollections";
 import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
@@ -2183,6 +2184,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   onBlur={commitTags}
                   onKeyDown={(e) => { if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) { e.preventDefault(); commitTags(); } }} />
               </div>
+              <ProductCollections productId={book?.id} />
             </SectionCard>
             <BookTemplatePicker value={formData.templateId} onChange={id => set("templateId", id ?? null)} />
             <SectionCard title="Curated recommendations" description={w("Choose up to four companion books in display order. Only published books appear to shoppers. Save this book to apply your selection.")}>

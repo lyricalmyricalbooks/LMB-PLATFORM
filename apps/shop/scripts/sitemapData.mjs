@@ -1,4 +1,4 @@
-import { bookInCategory, normalizeCategories } from '../src/app/features/site/categoryMembership.mjs';
+import { bookInCategory, collectionAsCategory, normalizeCategories, shopCollections } from '../src/app/features/site/categoryMembership.mjs';
 import { safeSlug } from './routeSafety.mjs';
 import { effectivePublishedSettings, releaseArrived } from './publicStorefrontData.mjs';
 import { resolveProductRoutes } from '../src/app/features/site/productRouteData.mjs';
@@ -56,6 +56,14 @@ export function sitemapArtifacts(siteUrl, books, pages, collections, settings = 
     const name = typeof category === 'string' ? category : category?.name;
     const slug = slugify(name);
     if (slug) urls.push({ loc: `${base}/collections/${encodeURIComponent(slug)}` });
+  }
+  // The owner's own collections (Products › Collections; products round two, step 9): listed when shown and holding a live
+  // product, after the categories so a category of the same address wins (the page opens the category first).
+  for (const col of shopCollections(settings?.collections)) {
+    if (col.hidden || !col.slug) continue;
+    const asCategory = collectionAsCategory(col);
+    if (!includeEmptyCollections && !live.some(book => book.status === 'published' && bookInCategory(book, asCategory))) continue;
+    urls.push({ loc: `${base}/collections/${encodeURIComponent(col.slug)}` });
   }
   const unique = [...new Map(urls.map(url => [url.loc, url])).values()];
   // The home page lists every book and page, so it changes whenever they do.

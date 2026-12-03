@@ -103,3 +103,23 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   `tableSave.ts` `writeTableEdits` (moved out of ProductTable, shared by both). Opened from the list's price and stock
   cells (`.bk-quick` buttons, desktop) and the row ⋯ menu "Change price or stock" (phone, where those columns hide).
   Gift cards, box sets and examples aren't offered (`tableProducts`).
+
+## Step 9: Collections (3 December 2026)
+
+- Extra groups beside the categories (plan pick A: the category stays the main home, address and breadcrumb). Saved in
+  `settings/website.collections` (shape `ShopCollection` in `features/site/categoryMembership.mjs`, cleaned by
+  `shopCollections`). Only `adminApi.changeCollections` writes it, in a transaction that reads the live list first;
+  `updateSettings` drops `collections` like `bookFields`. No rules change (settings is admin-written already).
+- Shop page: `/collections/<slug>` tries the categories first, then a shown collection (`collectionForSlug`), drawn as a
+  pseudo-category (`collectionAsCategory`: `imageUrl`, `seoTitle`, `seoDescription`, `collection.productIds`).
+  `bookInCategory` matches a collection by product id only. The grid keeps the owner's order by giving each product its
+  place as `sortOrder` (so "Featured" follows it). SEO title and description prefer the collection's search words.
+- Sitemap lists shown collections holding a live product, after the categories. Prerender follows the sitemap.
+- Admin: `CollectionsPage.tsx` (list, empty state with three starting names, editor with details, picture via Studio's
+  `ImageUploadButton`, products with drag plus up/down/remove, "On your website" toggle and address, search words with a
+  Google preview, delete). Rules in `admin/collections.ts` (an address never clashes with a category, an old category
+  name or `all`). Product editor › Categories & tags has Collections chips (`ProductCollections.tsx`, saves at once,
+  only after the product's first save). Bulk bar › More › Add to collection (`AddToCollectionDialog.tsx`, "Other: a new
+  collection" makes one). Menu: `collections` after `catalog` in every menu with it.
+- Fixture: `admin-fixture.html?page=collections` (two samples), `&collections=empty`. Storefront check:
+  `a11y-fixture.html?path=/collections/staff-picks&settings={"collections":[…]}`.

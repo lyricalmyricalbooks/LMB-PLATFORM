@@ -10,6 +10,7 @@ import { hasStockroom } from "../../lib/shopProfile";
 import { PRIVATE_BOOK_KEYS, mergeBookPrivate, privateKeysIn, splitBookPrivate } from "./bookPrivate";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectPageIds, redirectsToPages, type Redirect } from "../features/site/redirects";
 import { BOOK_FIELDS_DOC, cleanBookFields, type BookFieldDef } from "../features/site/bookFields";
+import { shopCollections, type ShopCollection } from "../features/site/categoryMembership.mjs";
 import { alternatesFor, type AltBase, type AlternateTemplate } from "../features/site/templateAlternates";
 import { newOrderAccessKey, rememberOrderAccess, orderAccessHeaders } from "../lib/orderAccessClient";
 import { addressKey, addressIssues, packingKey, dispatchProblem, disputeOpen, reviewOpen, REVIEW_PROBLEM, queueOf, fulfillmentMethod, trackingFields } from "./fulfillment";
@@ -863,13 +864,33 @@ export const adminApi = {
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections.
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
+  },
+
+  // Collections (products round two, step 9): extra groups beside the categories, in settings/website.collections so the
+  // shop page and the catalog file read them with the rest of the settings. Only these two write it (updateSettings
+  // leaves `collections` alone, so a settings form holding an older copy never puts one back).
+  getCollections: async (): Promise<ShopCollection[]> => {
+    const snap = await getDoc(doc(db, "settings", "website"));
+    return shopCollections((snap.data() as any)?.collections);
+  },
+  /** Reads the live list, applies `change` and writes it back in one go, so two tabs never undo each other. */
+  changeCollections: async (change: (list: ShopCollection[]) => ShopCollection[], note: string): Promise<ShopCollection[]> => {
+    const docRef = doc(db, "settings", "website");
+    let saved: ShopCollection[] = [];
+    await runTransaction(firestore, async tx => {
+      const live = shopCollections(((await tx.get(docRef)).data() as any)?.collections);
+      saved = shopCollections(change(live));
+      tx.set(docRef, { collections: saved }, { mergeFields: ["collections"] });
+    });
+    await adminApi.recordAuditLog("catalog", note).catch(error => console.warn("Collections saved; audit log unavailable", error));
+    return saved;
   },
 
   // Categories are catalog structure, not a theme draft. Keep the published
