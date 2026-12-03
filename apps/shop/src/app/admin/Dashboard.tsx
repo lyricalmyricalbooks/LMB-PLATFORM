@@ -10,7 +10,7 @@ import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Tent,
+  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Tent, Settings,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -981,7 +981,7 @@ export function Dashboard() {
   const content = (() => {
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1157,6 +1157,12 @@ export function Dashboard() {
                 aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { void goTo("help"); }}>
                 <HelpCircle size={18} aria-hidden />
               </button>
+              {COMBINED && currentSide === "stockroom" && !fairMode && (
+                <button type="button" className="rp-topbar-tool" aria-label="Settings" title="Settings"
+                  aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => { void openSettingsPage("general"); }}>
+                  <Settings size={18} aria-hidden />
+                </button>
+              )}
               {hasStockroom() && !COMBINED && <AppSwitchPill />}
               {wallUp && (
                 <span className="rp-open-shop">

@@ -23,12 +23,14 @@ export function addToBagOverride(design: any): boolean {
 }
 
 /** Missing copy inherits its default; a deliberately empty string remains empty. */
-export function StudioCopyField({ field: bookField, design, settings, onChange, aiWhere }: {
+export function StudioCopyField({ field: bookField, design, settings, onChange, aiWhere, hideHint }: {
   field: CopyField; design: any; onChange: (value: string | undefined) => void;
   /** The Text & labels group, told to the AI when the owner chooses Rewrite with AI (3.0 phase 8). */
   aiWhere?: string;
   /** Published shop settings, for defaults that come from the shop's own text (`shopCopyFallback`). */
   settings?: any;
+  /** Suppress the field's hint when the surrounding section already displays it. */
+  hideHint?: boolean;
 }) {
   const id = useId();
   const w = useShopWords();
@@ -60,7 +62,7 @@ export function StudioCopyField({ field: bookField, design, settings, onChange, 
         <button type="button" className="studio-reset" onClick={() => onChange(idea)} aria-label={`Use the idea from ${ideas!.starter}: ${field.label}`}>Use it</button>
       </div>;
     })()}
-    {field.hint && <p className="studio-hint">{field.hint}</p>}
+    {!hideHint && field.hint && <p className="studio-hint">{field.hint}</p>}
     {field.key === "addToBagLabel" && addToBagOverride(design) && <p className="studio-hint" data-copy-override-note>
       Style › Product page › Add-to-bag text is set and wins. Clear it there to use these words.
       {openTarget && <> <button type="button" className="studio-reset" onClick={() => openTarget("style:productPage", w("Book page · photos & layout"))}>Open Add-to-bag text</button></>}

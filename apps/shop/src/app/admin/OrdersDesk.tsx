@@ -357,8 +357,20 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         </PageActions>
         <div className="od-pills" role="group" aria-label="Show">
           {LIST_FILTERS.map((f) => (
-            <button key={f.id} type="button" className="od-pill" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setPicked(new Set()); }}>{f.label}</button>
+            <button key={f.id} type="button" className="od-pill" aria-pressed={filter === f.id && !only} onClick={() => { setOnly(""); setFilter(f.id); setPicked(new Set()); }}>{f.label}</button>
           ))}
+          {([
+            ["Unpaid", outside.waitingPayment, "Waiting on payment"],
+            ["Awaiting release", outside.preorders, "Pre-orders"],
+            ["In transit", outside.inTransit, "On the way"],
+          ] as const).filter(([key, n]) => n > 0 || only === key).map(([key, n, label]) => (
+            <button key={key} type="button" className="od-pill" aria-pressed={only === key} onClick={() => { setOnly((cur) => (cur === key ? "" : key)); setFilter("all"); setPicked(new Set()); }}>
+              {label} ({n})
+            </button>
+          ))}
+          {only && (
+            <button type="button" className="od-link" onClick={() => setOnly("")}>Clear</button>
+          )}
         </div>
         {bringingPast && <PastOrdersDialog onClose={() => setBringingPast(false)} onDone={() => void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true))} />}
         <PaymentLinkDialog open={makingLink} onClose={() => setMakingLink(false)} loadBooks={loadOrderBooks} makeLink={adminApi.makePaymentLink}

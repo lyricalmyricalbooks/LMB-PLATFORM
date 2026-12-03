@@ -36,7 +36,7 @@ describe("the combined admin (shop + stockroom plan)", () => {
   });
 
   it("splits the menu in two sides, website and stockroom, each named by the job", () => {
-    expect(WEBSITE_SIDE.map((g) => g.label)).toEqual(["Home", "Orders", "Messages", "Books", "Ways to sell", "Marketing", "Analytics", "Online store", "Settings"]);
+    expect(WEBSITE_SIDE.map((g) => g.label)).toEqual(["Home", "Orders", "Messages", "Books", "Customers", "Ways to sell", "Marketing", "Analytics", "Online store", "Settings"]);
     expect(STOCKROOM_SIDE.map((g) => g.label)).toEqual(["Inventory", "Sales", "Stockists", "Invoices", "Tax centre", "Bookkeeping", "Backups"]);
     expect(FAIR_MENU.map((g) => g.label)).toEqual(["Till", "Record a sale", "QR codes", "Today's sales", "Stock check"]);
     // v4: the Google Sheet is Settings › Google's "Sales spreadsheet", on the website side.
@@ -55,7 +55,7 @@ describe("the combined admin (shop + stockroom plan)", () => {
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "taxcenter", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "taxcenter");
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "consignment", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "consignment");
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "reconcile", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "books");
-    expect(menuItemFor("customers", COMBINED_MENU)).toBe("orders");
+    expect(menuItemFor("customers", COMBINED_MENU)).toBe("customers");
     expect(menuItemFor("channels", COMBINED_MENU)).toBe("discounts");
   });
 
