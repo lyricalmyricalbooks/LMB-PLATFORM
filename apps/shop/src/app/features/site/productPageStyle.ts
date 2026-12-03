@@ -205,6 +205,31 @@ export function photoViewerCss(d: any): string {
   return css;
 }
 
+/**
+ * The size, colour and edition choices (drop-down and buttons), shared by the product page and the quick view pop-up
+ * (sizes and colours plan step 7), so both read the same Style › Product page › Edition choices controls.
+ */
+export function choiceCss(d: any, scope: string, tint: (key: string, fallback: string) => string = (key, fallback) => color(d || {}, key, fallback)): string {
+  d = d || {};
+  let css = "";
+  css += `${scope} .fm-pdp-select{width:100%;min-height:48px;padding:0 14px;background:var(--surface);color:rgb(var(--fg-rgb));border:2px solid rgba(var(--border-rgb), 0.6);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;}`;
+  css += `${scope} .fm-pdp-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}`;
+  css += `${scope} .fm-pdp-select[aria-invalid="true"]{border-color:var(--danger);}`;
+  css += `${scope} .fm-pdp-select option{background:var(--surface);color:rgb(var(--fg-rgb));}`;
+  // Edition buttons (Style › Product page · buy card & details › Edition choices; defaults = the original look).
+  const chipActiveBg = tint("pdpChipActiveBg", "var(--active-bg)");
+  const chipRadius = num(d, "pdpChipRadius", 0, 0, 32);
+  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
+  css += `${scope} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
+  css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
+  css += `${scope} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}opacity:.55;}`;
+  // Colour dots (Style › Edition choices › Colour dots: size and shape; each starter sets its own, sizes and colours step 8).
+  const dotSize = has(d.pdpSwatchSize) ? num(d, "pdpSwatchSize", 36, 24, 56) : 0;
+  const dotRadius = d.pdpSwatchShape === "square" ? "2px" : d.pdpSwatchShape === "soft" ? "28%" : "";
+  if (dotSize || dotRadius) css += `${scope} .fm-pdp-swatch{${dotSize ? `width:${dotSize}px;height:${dotSize}px;` : ""}${dotRadius ? `--pdp-swatch-radius:${dotRadius};` : ""}}`;
+  return css;
+}
+
 export function productPageCss(design: any): string {
   const d = design || {};
 
@@ -279,17 +304,7 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-stock[data-state="out"]::before{background:var(--danger);}`;
 
   // Format chips, quantity and the square wishlist/share buttons.
-  css += `${S} .fm-pdp-select{width:100%;min-height:48px;padding:0 14px;background:var(--surface);color:rgb(var(--fg-rgb));border:2px solid rgba(var(--border-rgb), 0.6);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;}`;
-  css += `${S} .fm-pdp-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}`;
-  css += `${S} .fm-pdp-select[aria-invalid="true"]{border-color:var(--danger);}`;
-  css += `${S} .fm-pdp-select option{background:var(--surface);color:rgb(var(--fg-rgb));}`;
-  // Edition buttons (Style › Product page · buy card & details › Edition choices; defaults = the original look).
-  const chipActiveBg = cardTint("pdpChipActiveBg", "var(--active-bg)");
-  const chipRadius = num(d, "pdpChipRadius", 0, 0, 32);
-  css += `${S} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${cardTint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${cardTint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
-  css += `${S} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
-  css += `${S} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${cardTint("pdpChipActiveText", "var(--active-fg)")};}`;
-  css += `${S} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}opacity:.55;}`;
+  css += choiceCss(d, S, cardTint);
   css += `${S} .fm-pdp-qty{display:inline-flex;align-items:stretch;height:52px;flex:none;border:2px solid ${outline};}`;
   css += `${S} .fm-pdp-qty button{width:44px;display:grid;place-items:center;background:transparent;}`;
   css += `${S} .fm-pdp-qty button:hover:not(:disabled){background:var(--surface-2);}`;

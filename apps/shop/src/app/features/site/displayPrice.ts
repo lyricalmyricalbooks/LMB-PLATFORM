@@ -1,4 +1,4 @@
-import { saleActive } from "./promotions";
+import { saleActive, variantSalePrice } from "./promotions";
 
 /**
  * The CAD price a book card shows (and the shop filters/sorts by).
@@ -9,17 +9,20 @@ import { saleActive } from "./promotions";
  * its optional start/end dates — promotions.saleActive, the same rule the server charges by).
  * Never shows CA$ 0.00 for a book whose editions all cost money.
  */
-export function editionPrices(book: any): number[] {
+export function editionPrices(book: any, ignoreSale = false, now: Date = new Date()): number[] {
   const variants = Array.isArray(book?.variants) ? book.variants : [];
+  // A combination switched off ("Not made") is never sold; one with its own sale price costs that while the sale is on
+  // (sizes and colours plan steps 2 and 5), so a card's "from" price is what the cheapest one is charged.
   return variants
-    .map((variant: any) => (variant?.price === undefined || variant?.price === null || variant?.price === "" ? NaN : Number(variant.price)))
+    .filter((variant: any) => variant?.notMade !== true)
+    .map((variant: any) => (variant?.price === undefined || variant?.price === null || variant?.price === "" ? NaN : (ignoreSale ? null : variantSalePrice(book, variant, now)) ?? Number(variant.price)))
     .filter((price: number) => Number.isFinite(price) && price >= 0);
 }
 
 // `ignoreSale` asks for the "was" price a sale is shown against (wasPrice).
 export function displayPrice(book: any, ignoreSale = false, now: Date = new Date()): number {
   if (!book) return 0;
-  const editions = editionPrices(book);
+  const editions = editionPrices(book, ignoreSale, now);
   if (editions.length) return Math.min(...editions);
   if (!saleActive(book, now)) return Number(book.retailPrice) || 0;
   return ignoreSale ? wasPrice(book, now) : Number(book.salePrice);
