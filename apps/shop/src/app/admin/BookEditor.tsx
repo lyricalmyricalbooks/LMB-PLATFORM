@@ -81,6 +81,7 @@ import { studioHash } from "../lib/studioLocation";
 
 import { BookSeoPane } from "./BookSeoPane";
 import { ProductReportCard } from "./ProductReportCard";
+import { lowLineFor } from "../../shared/lowStock";
 import { askAi, aiWriterAvailable, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
 import { describedAlt } from "../features/site/photoAlt";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "../features/site/preorder";
@@ -1309,7 +1310,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const addressLocked = slugLocked(initialData, slugUnlocked);
   const slugWarn =slugClash(formData.slug, book?.id, recommendationCatalog);
   // Not on a new product: it has no stock yet because it hasn't been saved, not because it sold out.
-  const lowStock = !!book && formData.trackInventory && !hasVariants && num(formData.stockLevel) <= lowLine;
+  // Products round two, step 16: the product's own low point, else the shop's line.
+  const lowAt = lowLineFor(formData, lowLine);
+  const lowStock = !!book && formData.trackInventory && !hasVariants && num(formData.stockLevel) <= lowAt;
 
   // Product types plan, change 9: four must-haves, plus any fact the law asks for this type; the rest is good to add.
   const typeFactKeys = new Set(giftCard || isBookKind(productKind(formData)) ? [] : (typeOfProduct(formData)?.facts ?? []).map((f) => f.key));
@@ -1436,7 +1439,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     </div>
   );
 
-  const stockBadge = (n: number) => (n <= 0 ? <StatusBadge tone="danger">Out of stock</StatusBadge> : n <= lowLine ? <StatusBadge tone="warning">Low: {n}</StatusBadge> : <StatusBadge tone="success">{n} in stock</StatusBadge>);
+  const stockBadge = (n: number) => (n <= 0 ? <StatusBadge tone="danger">Out of stock</StatusBadge> : n <= lowAt ? <StatusBadge tone="warning">Low: {n}</StatusBadge> : <StatusBadge tone="success">{n} in stock</StatusBadge>);
 
   return (
     <div className="book-editor-riso be-page">
@@ -1729,7 +1732,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
           <ShopWordsContext.Provider value={w}>
           {!giftCard && optionsOn && (
-            <VariantGrid form={formData} lowLine={lowLine} onChange={updateVariant} onReplace={replaceVariants}
+            <VariantGrid form={formData} lowLine={lowAt} onChange={updateVariant} onReplace={replaceVariants}
               stockLocked={(id) => stockLocked(id)} stockLockHint={(id) => stockLockHint(id)} />
           )}
           {!giftCard && optionsOn && !showEachVariant ? (
@@ -1832,6 +1835,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   <TextField label="Limit per order" type="number" min={1} step={1} placeholder="No limit" value={formData.maxPerOrder ?? ""}
                     onChange={(e) => set("maxPerOrder", e.target.value === "" ? "" : Math.max(1, Math.floor(Number(e.target.value)) || 1))}
                     hint={hasVariants ? "Most a shopper can buy in one order, all sizes together. Blank = no limit." : "Most a shopper can buy in one order. Blank = no limit."} />
+                  {formData.trackInventory && (
+                    <TextField label="Running low at" type="number" min={0} step={1} placeholder={`Shop's: ${lowLine}`} value={formData.lowStockAt ?? ""}
+                      onChange={(e) => set("lowStockAt", e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value)) || 0))}
+                      hint={hasVariants ? `Each size or colour at this many or fewer shows as running low. Blank = your shop's ${lowLine}.` : `At this many or fewer it shows as running low. Blank = your shop's ${lowLine}.`} />
+                  )}
                 </div>
                 {lowStock && <p className="be-warn" role="status">{num(formData.stockLevel) <= 0 ? (formData.allowBackorder ? "⚠ Out of stock. Orders are still taken as backorders." : "⚠ Out of stock. Shoppers can't buy it until you add stock or turn on backorders.") : "⚠ Low stock. Make or order more, or turn on backorders."}</p>}
               </SectionCard>
