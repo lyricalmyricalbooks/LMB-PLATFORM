@@ -6,6 +6,7 @@ import { approvalTypeOf } from "../../shared/typeApproval";
 import { isGiftCardProduct } from "../features/site/promotions";
 import { MONEY_SIGN } from "./moneySign";
 import { planPriceChange, type PriceMode } from "./bulkPricing";
+import { hasTag, tagsOf, withTag, withoutTag } from "./productTags";
 
 export type BulkChange = { id: string; title: string; from: string; to: string; patch: Record<string, any> };
 export type BulkSkip = { id: string; title: string; reason: string };
@@ -61,6 +62,20 @@ export function planShipping(books: any[], profiles: { id: string; name?: string
   return plan;
 }
 
+/** Products round two, step 11: add a tag to the ticked products, or take one off. */
+export function planTag(books: any[], tag: string, add: boolean): BulkPlan {
+  const plan: BulkPlan = { changes: [], skipped: [] };
+  const word = tag.trim();
+  if (!word) return plan;
+  for (const b of books) {
+    if (hasTag(b, word) === add) { plan.skipped.push({ id: b.id, title: titleOf(b), reason: add ? "has it already" : "doesn't have it" }); continue; }
+    const tags = add ? withTag(b, word) : withoutTag(b, word);
+    const said = (list: string[]) => (list.length ? list.join(", ") : "No tags");
+    plan.changes.push({ id: b.id, title: titleOf(b), from: said(tagsOf(b)), to: said(tags), patch: { tags } });
+  }
+  return plan;
+}
+
 /** "3 products will change" / "1 product will change". */
 export const willChange = (n: number) => `${n} product${n === 1 ? "" : "s"} will change`;
 
@@ -74,7 +89,7 @@ export function undoPlan(before: any[], plan: BulkPlan): BulkChange[] {
     const b = byId.get(c.id);
     if (!b) return [];
     const patch: Record<string, any> = {};
-    for (const key of Object.keys(c.patch)) patch[key] = b[key] === undefined ? (key === "status" ? "published" : key === "variants" ? [] : "") : b[key];
+    for (const key of Object.keys(c.patch)) patch[key] = b[key] === undefined ? (key === "status" ? "published" : key === "variants" || key === "tags" ? [] : "") : b[key];
     return [{ id: c.id, title: c.title, from: c.to, to: c.from, patch }];
   });
 }

@@ -24,6 +24,7 @@ import { QuickEditDialog } from "./QuickEditDialog";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { tableProducts } from "./tableEdit";
 import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
+import { hasTag, shopTags } from "./productTags";
 import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
 import { isStockLinked } from "./inventoryLink";
 import { CATEGORIES } from "../features/site/constants";
@@ -135,7 +136,10 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
   const noPhotoCount = books.filter((b) => !isExampleProduct(b) && (reasons.get(b.id) || []).includes("No photo")).length;
   const [attentionOnly, setAttentionOnly] = useState(false);
-  const shownRows = attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : rows;
+  // Products round two, step 11: show only the products with one tag.
+  const tagList = useMemo(() => shopTags(books), [books]);
+  const [tagFilter, setTagFilter] = useState("");
+  const shownRows = (attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : rows).filter((b) => !tagFilter || hasTag(b, tagFilter));
 
   const linkedStock = useMemo(() => (COMBINED ? (bookId: string, variantId: string | null) => isStockLinked(links, bookId, variantId) : undefined), [links]);
 
@@ -272,14 +276,28 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       </div>
       {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
       {view === "list" && <>
-      {(attentionCount > 0 || attentionOnly) && (
+      {(attentionCount > 0 || attentionOnly || tagList.length > 0) && (
         <div className="bk-views" role="group" aria-label={w("Which books to show")}>
-          <button type="button" className="bk-view" aria-pressed={!attentionOnly} onClick={() => setAttentionOnly(false)}>All <span>{books.length}</span></button>
-          <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => setAttentionOnly(true)}>Needs attention <span>{attentionCount}</span></button>
+          {(attentionCount > 0 || attentionOnly) && <>
+            <button type="button" className="bk-view" aria-pressed={!attentionOnly} onClick={() => setAttentionOnly(false)}>All <span>{books.length}</span></button>
+            <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => setAttentionOnly(true)}>Needs attention <span>{attentionCount}</span></button>
+          </>}
+          {tagList.length > 0 && (
+            <label className="bk-tag-filter">
+              <span>Tag</span>
+              <select className="rp-input" value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPicked(new Set()); }}>
+                <option value="">Any tag</option>
+                {tagList.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
+              </select>
+            </label>
+          )}
           {attentionOnly && <p className="bk-views-note">{w("Live books shoppers can see that are missing a photo, a weight, stock, a fact the law asks for, or what Google needs to show them well.")}</p>}
         </div>
       )}
       {attentionOnly && attentionCount === 0 && <p className="rp-hint" role="status" style={{ margin: 0 }}>Nothing needs attention now.</p>}
+      {tagFilter && shownRows.length === 0 && !(attentionOnly && attentionCount === 0) && (
+        <p className="rp-hint" role="status" style={{ margin: 0 }}>{w("No books here have that tag.")} <button type="button" className="rp-link" onClick={() => setTagFilter("")}>Show every tag</button></p>
+      )}
       {kindCheck.length > 0 && !attentionOnly && (
         <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
           {kindCheck.length === 1 ? "1 product has a suggested kind to check." : `${kindCheck.length} products have a suggested kind to check.`}{" "}
@@ -311,6 +329,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <button type="button" className="bk-bulk-btn" onClick={() => setSaleOpen(true)} disabled={drafting}>Put on sale</button>
             <ActionMenu label="More actions for the selected products" actions={[
               { label: "Add to collection", onSelect: () => setCollecting(true) },
+              { label: "Add a tag", onSelect: () => setBulkKind("tagAdd") },
+              { label: "Remove a tag", onSelect: () => setBulkKind("tagRemove") },
               { label: "End sale", onSelect: () => void endSale() },
               { label: "Shipping rate", onSelect: () => setBulkKind("shipping") },
               { label: "Archive", onSelect: () => setBulkKind("archive") },
@@ -370,11 +390,12 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {severalDialog}
       {kindsOpen && <KindReviewDialog books={kindCheck} onClose={() => setKindsOpen(false)}
         onSave={async (changes) => { await savePatches(changes, (n) => `${n} kind${n === 1 ? "" : "s"} confirmed.`); setKindsOpen(false); }} />}
-      {bulkKind && <BulkChangeDialog kind={bulkKind} books={books.filter((b) => picked.has(b.id))} onClose={() => setBulkKind(null)}
+      {bulkKind && <BulkChangeDialog kind={bulkKind} books={books.filter((b) => picked.has(b.id))} allBooks={books} onClose={() => setBulkKind(null)}
         onSave={async (plan) => {
           const said: Record<BulkKind, (n: string) => string> = {
             publish: (n) => `Published ${n}.`, draft: (n) => `Moved ${n} to drafts. They're off the shop until you publish them.`,
             archive: (n) => `Archived ${n}.`, price: (n) => `Changed the price of ${n}.`, shipping: (n) => `Changed the shipping rate of ${n}.`,
+            tagAdd: (n) => `Tagged ${n}.`, tagRemove: (n) => `Took the tag off ${n}.`,
           };
           await runBulk(plan, said[bulkKind]); setBulkKind(null);
         }} />}

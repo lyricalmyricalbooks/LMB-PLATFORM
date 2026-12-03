@@ -10,10 +10,10 @@ const server = createRequire(import.meta.url)("../../functions/shared/discountMa
 
 const IDS = ["poetry", "photo", "zine", "shirt"];
 const booksById: Record<string, any> = {
-  poetry: { categories: ["Poetry"] },
-  photo: { categories: ["Photography", "Art"] },
+  poetry: { categories: ["Poetry"], tags: ["Summer"] },
+  photo: { categories: ["Photography", "Art"], tags: ["gift", "summer"] },
   zine: { categories: [] },
-  shirt: { categories: ["Merch"] },
+  shirt: { categories: ["Merch"], tags: ["Gift"] },
 };
 
 const price = fc.integer({ min: 0, max: 20_000 }).map((cents) => cents / 100);
@@ -30,6 +30,8 @@ const targeting = fc.oneof(
   fc.record({ appliesTo: fc.constant("all") }),
   fc.record({ appliesTo: fc.constant("categories"), selectedCategories: fc.subarray(["Poetry", "Art", "Merch"]) }),
   fc.record({ appliesTo: fc.constant("products"), selectedProducts: fc.subarray(IDS) }),
+  // Products round two, step 11: a discount aimed at private tags (any case).
+  fc.record({ appliesTo: fc.constant("tags"), selectedTags: fc.subarray(["summer", "GIFT", "autumn"]) }),
 );
 const conditions = fc.record(
   { minOrderAmount: fc.constantFrom(0, 25, 100), minQuantity: fc.constantFrom(0, 2, 5), maxDiscountAmount: fc.constantFrom(0, 10, 30) },

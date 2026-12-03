@@ -16,6 +16,7 @@ import {
 import { ImageUploadButton } from "./studio/ImageUploadButton";
 import { CollectionRulesCard } from "./CollectionRulesCard";
 import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type CollectionRule } from "../features/site/collectionRules";
+import { shopTags } from "./productTags";
 import { normalizeCategories } from "../features/site/categoryMembership.mjs";
 import { MONEY_SIGN } from "./moneySign";
 import { collectionProblem, moveItem, newCollection, productCount, withoutMissing, type ShopCollection } from "./collections";
@@ -156,7 +157,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
   const matches = useMemo(() => (rules ? sortByRules(books.filter((b) => b.status === "published" && matchesRules(b, rules, categories)), rules.sort) : []), [books, rules && JSON.stringify(rules), categories]);
   const items = draft.rules ? matches : picked;
   const categoryNames = useMemo(() => normalizeCategories(categories as any[]).map((c) => c.name || "").filter((n) => n && n !== "PUBLICATIONS"), [categories]);
-  const tags = useMemo(() => [...new Set(books.flatMap((b) => (Array.isArray(b.tags) ? b.tags : [])).map((t: unknown) => String(t).trim()).filter(Boolean))].sort(), [books]);
+  const tags = useMemo(() => shopTags(books).map((t) => t.tag), [books]);
   const slugTouched = useRef(collection.slug !== slugOfName(collection.name));
 
   const save = async () => {

@@ -5,6 +5,7 @@
 // or a US ZIP code ("10001", ZIP+4 read as its first five digits, areas "1" to "10001"). A code only ever matches a
 // destination in its own country, and letters never collide with digits, so no caller says which country the shop is in.
 import { bogoPercent } from './discountMath';
+import { discountCovers } from "./discountCovers";
 
 export { bogoPercent };
 
@@ -88,11 +89,7 @@ export function discountedPhysicalSubtotal(items: any[], discountAmount: number,
   if (!physicalCents || !allCents) return 0;
   const discountCents = Math.max(0, Math.min(cents(discountAmount), allCents));
   if (!discountCents) return physicalCents / 100;
-  const selected = (item: any) => discount?.appliesTo === 'products'
-    ? (discount.selectedProducts || []).includes(item.id)
-    : discount?.appliesTo === 'categories'
-      ? (booksById[item.id]?.categories || []).some((category: string) => (discount.selectedCategories || []).includes(category))
-      : true;
+  const selected = (item: any) => discountCovers(discount, item.id, booksById[item.id]);
   // A free gift's discount pays for the gift line itself.
   if (discount?.type === 'gift') {
     const gift = items.find(item => item.promoGift === true);

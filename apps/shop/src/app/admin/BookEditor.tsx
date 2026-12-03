@@ -50,6 +50,7 @@ import { adminApi } from "./api";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories, parentOf } from "../features/site/navItems";
 import { ProductCollections } from "./ProductCollections";
+import { cleanTags, shopTags, tagKey } from "./productTags";
 import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
@@ -916,10 +917,15 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     } finally { setIsbnBusy(false); }
   };
 
+  // The tags other products already use, so "Summer" isn't typed as a second, different tag.
+  const tagSuggestions = useMemo(() => {
+    const mine = new Set((formData.tags || []).map(tagKey));
+    return shopTags(recommendationCatalog || []).map((t) => t.tag).filter((t) => !mine.has(tagKey(t)));
+  }, [recommendationCatalog, formData.tags]);
   const commitTags = () => {
     const newTags = tagInput.split(",").map((t) => t.trim()).filter(Boolean);
     if (!newTags.length) { setTagInput(""); return; }
-    setFormData((prev: any) => ({ ...prev, tags: Array.from(new Set([...(prev.tags || []), ...newTags])) }));
+    setFormData((prev: any) => ({ ...prev, tags: cleanTags([...(prev.tags || []), ...newTags]) }));
     setTagInput("");
   };
 
@@ -2147,7 +2153,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           {onDetails && (
           <div className="be-sec" data-be-section="organize"><Part id="organize" title={"Categories & tags"} summary={parts.organize}>
             <>
-            <SectionCard title="Categories & tags" description={w("Categories build the shop menus — pick every one this book belongs in. New categories created here are published to the shop and added to Design › Menus automatically. Tags power search.")}>
+            <SectionCard title="Categories & tags" description={w("Categories build the shop menus — pick every one this book belongs in. New categories created here are published to the shop and added to Design › Menus automatically.")}>
               <div className="be-chips" role="group" aria-label="Categories">
                 {categories.map((cat) => {
                   const on = (formData.categories || []).includes(cat);
@@ -2173,6 +2179,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               <p className="be-category-help">Category changes show on your website straight away and match Studio.</p>
               <div className="be-tags">
                 <span className="be-label-xs">Tags</span>
+                <p className="be-category-help">{w("Private words only you see, like “summer” or “staff pick”. Use them to find books, fill a collection or aim a discount.")}</p>
                 <div className="be-chips">
                   {(formData.tags || []).map((tag: string) => (
                     <span key={tag} className="be-tag">{tag}
@@ -2180,9 +2187,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     </span>
                   ))}
                 </div>
-                <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
+                <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} list="be-tag-list" onChange={(e) => setTagInput(e.target.value)}
                   onBlur={commitTags}
                   onKeyDown={(e) => { if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) { e.preventDefault(); commitTags(); } }} />
+                <datalist id="be-tag-list">{tagSuggestions.map((t) => <option key={t} value={t} />)}</datalist>
               </div>
               <ProductCollections productId={book?.id} />
             </SectionCard>
