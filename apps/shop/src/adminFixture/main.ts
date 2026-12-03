@@ -1522,6 +1522,9 @@ inventoryLinkApi.catalog = async () => ({ books: [
 // The shop's own product types (product types plan, change 4): one to start with, kept in memory.
 {
   let ownTypes: any[] = [{ id: "own-pillar-candles", name: "Pillar candles", base: "candles" }];
+  let detailNames: Record<string, string> = {};
+  (adminApi as any).getDetailNames = async () => ({ ...detailNames });
+  (adminApi as any).saveDetailNames = async (names: Record<string, string>) => { detailNames = { ...names }; };
   (adminApi as any).getOwnTypes = async () => ownTypes.map((t) => ({ ...t }));
   (adminApi as any).saveOwnTypes = async (own: any[]) => { ownTypes = own.map((t) => ({ ...t })); };
   // A new product saves into memory too (Saved · Add another), unless a mode below keeps its own shelf.
