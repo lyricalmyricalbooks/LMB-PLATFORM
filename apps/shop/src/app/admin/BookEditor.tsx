@@ -111,6 +111,8 @@ import { lowStockThreshold } from "./inventoryInsights";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
+import { withStandardKind } from "./ProductKindField";
+import type { StandardKind } from "../../shared/productKinds";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
 import { followAutoSeo, seoChecks } from "../lib/bookSeo";
@@ -730,7 +732,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     // Review when the book goes live, or when a live book gains a problem it didn't have when opened.
     if (!reviewed && needsPublishReview(form, book ? initialData : null)) { setPublishReview(true); return; }
     // Gift cards are digital and untracked; box sets take stock from the books inside (productExtras).
-    const toSave = withMetricWeights(productForSave(form));
+    const toSave = withMetricWeights(productForSave(withStandardKind(form)));
     // Edits typed while the save is in flight are kept (and stay unsaved), never replaced by the saved copy.
     const snapshot = formData;
     setLoading(true);
@@ -788,7 +790,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     autoBusy.current = true;
     setAutoState("saving");
     const snapshot = formData;
-    const toSave = withMetricWeights(productForSave({ ...formData, status: "draft" }));
+    const toSave = withMetricWeights(productForSave(withStandardKind({ ...formData, status: "draft" })));
     // The first save creates the product: hold the buttons so Publish can't create a second copy meanwhile.
     const creating = !book;
     if (creating) setLoading(true);
@@ -1272,6 +1274,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     else { if (isGiftCardProduct(formData)) setProductType("book"); setKind(type.kind); }
     setFormData((prev: any) => ({ ...prev, typeId: type.id, ...(type.kind !== "book" ? { googleCategory: type.google || "" } : {}), ...(own ? { typeName: own.name } : prev.typeName ? { typeName: "" } : {}), ...safetyForType(prev, type) }));
   };
+  // Products round two, step 1: the owner's own pick of kind (null goes back to the suggestion).
+  const setStandardKind = (kind: StandardKind | null) => setFormData((prev: any) => ({ ...prev, standardKind: kind }));
   // Digital D1: a book format that is a download, or the "Digital product" switch any kind of shop has.
   const digitalFormat = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(formData.format);
   const isDigital = digitalFormat || formData.digital === true;
@@ -1523,7 +1527,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <>
               <div role="tabpanel" id="bd-panel-basics" aria-labelledby="rp-tab-bd-basics" className="be-subpanel">
               {/* A new product chooses its type first; an existing one rarely changes it, so it moves to the end. */}
-              {!book && <ProductTypeCard form={formData} onType={setType} />}
+              {!book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
               {/* Round 3, change 2: photos, then name and story, then price — what a shopper sees first, together. */}
           {onDetails && (
           <div className="be-sec" data-be-section="media">
@@ -1874,7 +1878,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               {!bookKind && !giftCard && typeOfProduct(formData) && (
                 <TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} />
               )}
-              {book && <ProductTypeCard form={formData} onType={setType} />}
+              {book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
               </div>
               <div role="tabpanel" id="bd-panel-publishing" aria-labelledby="rp-tab-bd-publishing" className="be-subpanel">
               <Part id="publishing" title={bookKind ? "Publishing details" : "Codes and measurements"} summary={parts.publishing}><SectionCard title={bookKind ? "Publishing details" : "Codes and measurements"} description={bookKind ? "Bibliographic data used on the product page and in search." : "Codes and facts used on the product page, for shipping and in search. Empty boxes don't show to shoppers."}>
