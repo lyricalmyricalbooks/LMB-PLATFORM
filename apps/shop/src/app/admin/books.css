@@ -445,3 +445,21 @@
 
 /* Tax group (products round two, step 4): under the price figures, half width on desktop. */
 .book-editor-riso .be-taxgroup { margin-top: 16px; max-width: 420px; }
+
+/* Check your product kinds (products round two, step 5). */
+.kr-count { margin: 0 0 8px; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
+.kr-list { list-style: none; margin: 0; padding: 0; }
+.kr-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 12px 20px; padding: 12px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.kr-row:first-child { border-top: 0; }
+.kr-row[data-changed] .kr-kind strong::after { content: " · changed"; font-weight: 400; color: var(--rp-text-muted); }
+.kr-product { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kr-photo { width: 40px; height: 40px; flex: none; border-radius: 10px; object-fit: cover; background: var(--rp-surface-2); }
+.kr-title { font-weight: 600; color: var(--rp-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kr-kind { display: grid; gap: 2px; min-width: 0; }
+.kr-kind strong { color: var(--rp-text); }
+.kr-path { color: var(--rp-text-muted); font-size: var(--rp-text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .kr-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .kr-kind { grid-column: 1; grid-row: 2; padding-left: 52px; }
+  .kr-row > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+}
