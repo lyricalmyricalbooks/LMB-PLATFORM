@@ -168,3 +168,33 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
   products' picks, else their collection mates; then the old same-category rule. Still one product a day.
 - One-tap add on the product page's row follows the shop grid's switch (`showQuickAdd`, Studio label says so): "Add to
   bag" for a simple product in stock, "Choose options" (link) when it needs a choice. Same classes and words as the grid.
+
+## Step 13: Launch day (3 December 2026)
+
+- `book.launchAt` (ISO text, optional) on a `comingSoon` product. `src/shared/launchDay.ts` is the one rule
+  (`launchTimeOf`, `launchArrived`, `stillComingSoon`, `launchCountdown`, `nextLaunch`); `comingSoonActive` and the
+  server's `purchaseProblem` both use `stillComingSoon`, so the product sells from the launch moment even before the
+  sweep flips it.
+- The flip runs inside `backInStockSweep` (no new schedule job): `launchDueBooks(db)` sets `comingSoon: false` and
+  `launchedAt` on books whose launch arrived. That write fires `onBookRestocked`, which sends the Notify me sign-ups
+  their "Out now" email (the existing coming-soon sign-up is the email box; no second list).
+- Product page: extra `pdp-launch-countdown` ("Out in 2d 4h 10m", Studio switch `showPdpLaunchCountdown`, words in
+  Text & labels with French twins). It ticks each second and re-renders the page at launch.
+- Book editor › Coming soon: "Launch time (optional)" in the shop's time (`torontoLocalToIso`), must be ahead.
+- Studio › Countdown section: "Count down to" › "A product's launch time" with a product picker (blank = the next
+  launch); a blank button link opens that product.
+
+## Step 14: Limit per order (3 December 2026)
+
+- `maxPerOrder` (whole number ≥ 1, blank = none) on a product (all sizes together) and on a size (`variants[].maxPerOrder`).
+  `src/shared/orderLimit.ts` is the one rule: `limitValue`, `productLimitOf`, `sizeLimitOf`, `lineLimitOf`,
+  `orderLimitProblem(lines, bookOf)` (lines of the same product and size add up) and `limitRoom(others, line)`.
+- Server: `priceOrder` refuses an order over a limit with 400 `order_limit` and a plain message ("You can buy up to 2 of
+  "Tee (S)" in one order…"), shown at checkout through `coServerRefused`. Payment links the owner makes and stockist
+  orders skip it (the owner's call).
+- Bag (`CartContext.tsx`): lines carry `productLimit` / `sizeLimit`; `lineCap` folds the room under them into every add and
+  quantity change; `repriceCart` refreshes them from the catalog and trims a saved bag (earlier lines first, a line with
+  no room left is removed and named).
+- Product page: extra `pdp-order-limit` ("Limit 2 per order", "… · the most is in your bag"; on by default, Studio switch
+  `showPdpOrderLimit`, region `productOrderLimit`); the quantity stepper stops at the room left.
+- Editor: Stock › Limit per order, and each size's card › Limit per order.

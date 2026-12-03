@@ -8,6 +8,7 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { SHOP_ZONE } = require("./tick");
 const { lowStockLine, lowStockRows, newlyLow, lowStockLabel, lowStockEmailEnabled } = require("./lowStockAlert");
 const { sayer, shopLanguage } = require("./emailFrench");
+const { launchArrived, stillComingSoon } = require("./shared/launchDay");
 
 function scheduledJobs({
   onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
@@ -318,6 +319,9 @@ function scheduledJobs({
   const backInStockSweep = onSchedule(
     { schedule: "every 15 minutes", name: "backInStockSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) },
     async () => {
+      // Launch day (products round two, step 13): a Coming soon product whose launch time has come goes on sale here,
+      // which fires onBookRestocked and its "Out now" emails. Checkout already sells it from that moment (launchDay.js).
+      await launchDueBooks(db).catch(err => console.error("launchDueBooks:", err.message));
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
       if (snap.empty) return;
@@ -333,7 +337,7 @@ function scheduledJobs({
         const bookSnap = bookId && !bookId.includes("/") ? await db.collection("books").doc(bookId).get().catch(() => null) : null;
         const book = bookSnap?.exists ? bookSnap.data() : null;
         // Back to "Coming soon" before the sweep ran: wait for its next release.
-        if (!book || book.isTest === true || (book.status && book.status !== "published") || book.comingSoon === true) { await Promise.all(alerts.map(clear)); continue; }
+        if (!book || book.isTest === true || (book.status && book.status !== "published") || stillComingSoon(book)) { await Promise.all(alerts.map(clear)); continue; }
         const available = new Set();
         if (stockOf(book, 1) > 0) available.add("");
         // A release signup is for the whole book: any edition in stock will do.
@@ -349,4 +353,12 @@ function scheduledJobs({
   return { dailyOrderDigest, weeklySummary, fairDaySummary, abandonedCartSweep, storageImageSweep, backInStockSweep };
 }
 
-module.exports = { scheduledJobs };
+/** Turns Coming soon off on every product whose launch time has come; returns how many. Safe to run twice. */
+async function launchDueBooks(db, now = Date.now()) {
+  const snap = await db.collection("books").where("comingSoon", "==", true).limit(300).get();
+  const due = snap.docs.filter(doc => launchArrived(doc.data(), now));
+  await Promise.all(due.map(doc => doc.ref.update({ comingSoon: false, launchedAt: new Date(now).toISOString() })));
+  return due.length;
+}
+
+module.exports = { scheduledJobs, launchDueBooks };

@@ -75,9 +75,12 @@ import { paysWhatTheyWant } from "../../../shared/payWhatYouWant";
 import PdpPaymentIcons from "./extras/pdp-payment-icons/PdpPaymentIcons";
 import { resolveFooterBadges } from "./paymentBadges";
 import PdpTaxNote from "./extras/pdp-tax-note/PdpTaxNote.tsx";
+import OrderLimitNote from "./extras/pdp-order-limit/OrderLimitNote.tsx";
+import { limitRoom, lineLimitOf, productLimitOf, sizeLimitOf } from "../../../shared/orderLimit";
 import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
+import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownText";
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
 import { policyHtml, policySlug, policyTitle } from "./policyPages";
@@ -726,7 +729,10 @@ export default function BookDetail() {
   // Copies of this edition already in the bag count toward its stock and the 99-per-line limit.
   // Lines of this edition with different extras share its stock, so all of them count.
   const inBag = cart.filter(item => item.id === book?.id && (item.variantId || undefined) === (selectedVariant?.id || undefined)).reduce((n, item) => n + item.quantity, 0);
-  const qtyMax = Math.max(1, lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag);
+  // Limit per order (products round two, step 14): copies of the product (all sizes) and of this size already in the bag count.
+  const orderLimit = book ? lineLimitOf(book, selectedVariant) : null;
+  const limitLeft = book ? limitRoom(cart, { id: book.id, variantId: selectedVariant?.id || null, productLimit: productLimitOf(book), sizeLimit: sizeLimitOf(selectedVariant) }) : Infinity;
+  const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft));
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
   // The sticky bar shows only after the real Add to bag button has scrolled out of view (and not while it is below the fold).
   const [buyEl, setBuyEl] = useState<HTMLElement | null>(null);
@@ -742,6 +748,8 @@ export default function BookDetail() {
   // Oversold stock goes below zero: that is sold out too, not "in stock".
   // An edition with no usable price can't be bought either; treat it like sold out rather than fake an add.
   // Coming soon (Books › Inventory › Coming soon): not for sale yet, so never "sold out" — the buy button opens the signup instead.
+  // Launch day (step 13): the countdown ticks the page over at the launch moment, so Add to bag appears by itself.
+  const [, setLaunchTick] = useState(0);
   const isComingSoon  = comingSoonActive(book);
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
@@ -1110,7 +1118,9 @@ export default function BookDetail() {
   };
   const stockLine = pdpShowStock && !isGiftCard ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
-      {isPreorder && !isOutOfStock && preorderDate
+      {isComingSoon && book?.launchAt
+        ? <LaunchCountdownText book={book} fallback={stockText} design={settings?.design} look={storefrontDesign} onArrive={() => setLaunchTick((n) => n + 1)} />
+        : isPreorder && !isOutOfStock && preorderDate
         ? <ReleaseCountdownText releaseDate={releaseDateOf(book)} fallback={stockText} design={settings?.design} look={storefrontDesign} />
         : stockText}
     </span>
@@ -1197,6 +1207,9 @@ export default function BookDetail() {
                       <PdpTaxNote design={settings?.design} policies={settings?.policies}
                         physical={!isGiftCard && isPickupItem(book, selectedVariant)}
                         taxed={!isGiftCard && taxCollectionOn(settings)} />
+                    )}
+                    {storefrontDesign.showPdpOrderLimit !== false && !isComingSoon && regionVisible(regionDesign, "productOrderLimit") && (
+                      <OrderLimitNote design={settings?.design} limit={orderLimit} reached={limitLeft <= 0} />
                     )}
                   </div>
         </Fragment>;
