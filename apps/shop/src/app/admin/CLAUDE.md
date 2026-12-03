@@ -120,3 +120,4 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Sizes, colours, adding products and Google (3 December 2026, plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj): notes in [`docs/agent-notes/sizes-and-colours.md`](../../../docs/agent-notes/sizes-and-colours.md)
 - Products, round two (3 December 2026, plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d): notes in [`docs/agent-notes/products-round2.md`](../../../docs/agent-notes/products-round2.md)
 - Marketing › Search (3 December 2026, search helpers plan)
+- Top bar tools (3 December 2026, sidebar options artifact, Julian picked B)

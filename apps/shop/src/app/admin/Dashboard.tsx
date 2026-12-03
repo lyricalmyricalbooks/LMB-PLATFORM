@@ -9,7 +9,7 @@ import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  BookOpen, LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store,
+  BookOpen, LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Tent,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -455,6 +455,7 @@ export function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, selectedOrder === null]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
   // Fair mode (v3 mockups): the rail shows only the Till and its shortcuts. Kept on this device until ended.
   const [fairMode, setFairMode] = useState(() => COMBINED && rememberedFair());
   const [settings, setSettings] = useState<any>(null);
@@ -901,7 +902,7 @@ export function Dashboard() {
     { key: "site", label: "View site", icon: <Globe size={16} aria-hidden />, run: openSite },
     { key: "tour", label: "Take the tour", icon: <Compass size={16} aria-hidden />, run: () => startTour(0) },
     { key: "help", label: "Help", icon: <HelpCircle size={16} aria-hidden />, run: () => { void goTo("help"); } },
-    { key: "theme", label: adminTheme === "light" ? "Dark appearance" : "Light appearance", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
+    { key: "theme", label: adminTheme === "light" ? "Night look" : "Day look", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
     { key: "logout", label: loggingOut ? "Logging out…" : "Log out", icon: <LogOut size={16} aria-hidden />, run: handleLogout, tone: "danger" as const, busy: loggingOut },
   ];
   const accountMenuItems = (close: () => void) => accountActions.map((a) => (
@@ -1132,19 +1133,6 @@ export function Dashboard() {
             )}
             footer={
               <>
-              {COMBINED && menuKind !== "services" && (
-                <button type="button" className="rp-fair-toggle" aria-pressed={fairMode} onClick={() => { setSidebarOpen(false); setFair(!fairMode); }}>
-                  {fairMode ? "End fair mode" : "Start fair mode"}
-                </button>
-              )}
-              <WhatsNew appearance={appearance} onHistoryOpen={() => setSidebarOpen(false)} onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
-              <button type="button" className="rp-rail-help" data-tour="help" aria-current={activeTab === "help" ? "page" : undefined}
-                onClick={() => { setSidebarOpen(false); void goTo("help"); }}>
-                <HelpCircle size={14} aria-hidden /> Help
-              </button>
-              <button type="button" className="rp-night-look" aria-pressed={adminTheme === "dark"} onClick={toggleTheme}>
-                {adminTheme === "dark" ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {adminTheme === "dark" ? "Day look" : "Night look"}
-              </button>
               <DrawerAccount avatar={avatar} name={userName} role={isShopOwner(user.email) ? "Owner" : "Team"} email={user.email} onViewSite={openSite}
                 menuItems={(close) => accountMenuItems(() => { close(); setSidebarOpen(false); })} />
               </>
@@ -1164,6 +1152,18 @@ export function Dashboard() {
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
             <div className="rp-topbar-actions">
+              {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
+              {COMBINED && menuKind !== "services" && (
+                <button type="button" className="rp-topbar-fair" aria-pressed={fairMode} onClick={() => setFair(!fairMode)}>
+                  <Tent size={16} aria-hidden /> {fairMode ? "End fair mode" : "Fair mode"}
+                </button>
+              )}
+              <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
+                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
+              <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help"
+                aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { void goTo("help"); }}>
+                <HelpCircle size={18} aria-hidden />
+              </button>
               {hasStockroom() && !COMBINED && <AppSwitchPill />}
               {wallUp && (
                 <span className="rp-open-shop">
@@ -1265,7 +1265,7 @@ export function Dashboard() {
         </div>
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
-          night={adminTheme === "dark"} onNight={toggleTheme} />}
+          night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}
