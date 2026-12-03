@@ -1,3 +1,4 @@
+import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
@@ -9,7 +10,7 @@ import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  BookOpen, LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store,
+  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -683,16 +684,8 @@ export function Dashboard() {
   const [pickingType, setPickingType] = useState(false);
 
   if (loading) {
-    return (
-      <div className="rp" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
-        <div className="rp-login" role="status" aria-live="polite">
-          <div style={{ display: "grid", justifyItems: "center", gap: 16 }}>
-            <div className="rp-brand-mark"><BookOpen size={20} aria-hidden /></div>
-            <p className="rp-wordmark-sub">Opening your admin…</p>
-          </div>
-        </div>
-      </div>
-    );
+    // The same Colophon loading screen the /admin route shows while this code downloads (AdminBootScreen.tsx).
+    return <AdminBootScreen />;
   }
 
   if (bookkeeper) {
