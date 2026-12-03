@@ -180,6 +180,99 @@ export const ARTICLES = Object.freeze([
     where: ["Books › a product › Editions"],
   },
   {
+    id: "product-kinds", side: "products",
+    topic: "Getting started",
+    question: "What is a product kind, and do I have to pick one?",
+    answer: [
+      "A product kind says exactly what something is, such as a mug, a tote bag or a hardcover book. It comes from a long shared list that Google also reads, so your products land in the right place in search and shopping results.",
+      "You never have to pick one. The shop suggests a kind from the product type and name, and keeps following them until you choose your own. Open the product and use Change beside Product kind to pick another, or Use the suggestion to go back.",
+      "The kind also brings ready-made details to fill in, such as fabric or room, and shoppers can filter your shop page by them.",
+    ],
+    where: ["Books › a product"],
+  },
+  {
+    id: "edit-in-a-table", side: "products",
+    topic: "Selling",
+    question: "Can I change the prices or stock of many products at once?",
+    answer: [
+      "Yes. On the Books page, switch from List to Edit in a table. Every product has a row, and every size or colour has its own row under it. Type new prices, sale prices or stock counts, then save them all at once.",
+      "A box you changed is marked until you save, and Undo puts the old values back. For one product, tap its price or stock in the list to change just that.",
+      "To change a whole group, tick the products and use the bar that appears. It can publish them, put them on sale, change their price, tag them or add them to a collection. You see every change before it happens.",
+    ],
+    where: ["Books"],
+  },
+  {
+    id: "collections", side: "products",
+    topic: "Selling",
+    question: "How do I make a collection, like New in or Gift ideas?",
+    answer: [
+      "Open Collections and choose New collection. Give it a name and a short description, and add a picture if you like. A collection has its own page on your website, and a product can sit in as many collections as you want.",
+      "Choose I pick them to add products by hand and set their order. Choose Automatically to let the collection fill itself, for example everything on sale or everything under $30, and it keeps up as your products change.",
+      "Your categories stay as they are. A collection is an extra way to group products, for a season, a gift guide or a theme.",
+    ],
+    where: ["Collections", "Books › a product"],
+  },
+  {
+    id: "product-tags", side: "products",
+    topic: "Selling",
+    question: "What are tags for? Do shoppers see them?",
+    answer: [
+      "Tags are private words you put on products to find and group them, such as summer, fair or staff pick. Shoppers never see them, though search still uses them.",
+      "Pick a tag on the Books page to show only those products. A discount can also cover every product with a tag: choose Books with a tag under Applies to.",
+    ],
+    where: ["Books", "Discounts"],
+  },
+  {
+    id: "goes-well-with", side: "products",
+    topic: "Selling",
+    question: "How do I choose what shows under a product as Goes well with?",
+    answer: [
+      "Open the product and find Goes well with. Choose for me fills it with products from the same collection, then the same category. Choose I'll pick them to choose up to four yourself.",
+      "The same picks help the bag suggest one more thing a shopper might like.",
+    ],
+    where: ["Books › a product"],
+  },
+  {
+    id: "launch-day", side: "products",
+    topic: "Selling",
+    question: "Can a product go on sale by itself at a set time?",
+    answer: [
+      "Yes. Mark the product Coming soon, then set a Launch time. Its page counts down to the moment, and shoppers can leave their email to hear when it is out.",
+      "At the launch time the product can be bought straight away, and everyone who signed up gets an email that it is out now. You can also count down to it from a Countdown section in Design.",
+    ],
+    where: ["Books › a product", "Design"],
+  },
+  {
+    id: "order-limit", side: "products",
+    topic: "Orders",
+    question: "Can I stop one person buying all of something?",
+    answer: [
+      "Yes. Open the product and set Limit per order under Stock. The limit counts every size together, and each size can have its own limit too.",
+      "The product's page shows the limit, the bag stops at it, and checkout refuses an order over it. Payment links you make yourself are not limited.",
+    ],
+    where: ["Books › a product"],
+  },
+  {
+    id: "product-report", side: "products",
+    topic: "Selling",
+    question: "How do I see how one product is selling?",
+    answer: [
+      "Open the product and find How it's doing. It shows the last 90 days: how often its page was opened, how many times it was added to a bag, how many sold and the money it brought in. Products with sizes or colours show which ones sell.",
+      "Only real paid orders count, never your own test orders. On the Books page, the Not sold in 90 days view lists live products that have not sold, longest wait first.",
+    ],
+    where: ["Books › a product", "Books"],
+  },
+  {
+    id: "running-low", side: "products",
+    topic: "Stockroom",
+    question: "How do I know when a product or one size is running low?",
+    answer: [
+      "The shop checks every product and every size or colour on its own. When one gets to your running-low number, it shows on the Books page and in Alerts, and the morning email tells you.",
+      "The shop has one running-low number for everything. To give a product its own, open it and set Running low at under Stock.",
+    ],
+    where: ["Books › a product", "Books"],
+  },
+  {
     id: "what-you-sell",
     topic: "Getting started",
     question: "I sell something different now. Can I change what my shop sells?",
