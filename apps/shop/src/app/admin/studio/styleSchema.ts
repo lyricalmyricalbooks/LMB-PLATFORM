@@ -299,7 +299,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showQtyStepper", label: "Quantity stepper on product page", kind: "toggle" },
       { key: "productDescriptionStyle", label: "Description style", kind: "select", options: [{ value: "plain", label: "Plain" }, { value: "designed", label: "Designed card" }] },
       { key: "showPriceOnHover", label: "Show price only on hover", kind: "toggle" },
-      { key: "showQuickAdd", label: "“Add to bag” button under each book in the shop grid (books with several editions get “Choose options”)", kind: "toggle" },
+      { key: "showQuickAdd", label: "“Add to bag” button under each book in the shop grid and in the “goes well with” row on book pages (books with several editions get “Choose options”)", kind: "toggle" },
       { key: "quickAddStyle", label: "“Add to bag” button style", kind: "select", defaultValue: "", options: [{ value: "", label: "A button under the card" }, { value: "round", label: "A round + on the photo’s corner" }] },
       { key: "showQuickView", label: "“Quick view” button on shop cards (opens a pop-up with the photo, price, short description and Add to bag; words: Text & labels › Catalog & empty states)", kind: "toggle", defaultValue: false },
       { key: "showCardWishlist", label: "Heart (save to wishlist) button on shop cards", kind: "toggle", defaultValue: true },

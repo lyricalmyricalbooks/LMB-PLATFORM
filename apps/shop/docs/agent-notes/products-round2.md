@@ -156,3 +156,15 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Discounts: Applies to › "Books with a tag" (`w`), ticks for every tag in use with counts, plus an "Other tag" box.
 - Book editor: tags dedupe case-blind and suggest the shop's tags; the help line says they are private.
 - Admin fixture: `&tags=1` gives sample tags.
+
+## Step 12: Goes well with (3 December 2026)
+
+- Same data as before (`relatedBookIds`, up to four, an empty list means none on purpose). The editor card is now
+  "Goes well with" ("Choose for me: same collection, then same category" / "I'll pick them").
+- Filled by itself when nothing is picked: `recommendedBooks(book, catalog, limit, collections)` puts products sharing a
+  hand-picked collection first (the collection's order), then the same category, then the rest. `relatedRow` passes
+  `collections` (BookDetail reads `shopCollections(settings.collections)`). Self-filling collections don't count.
+- The bag's suggestion card (`dailyBagSuggestion`) prefers `bagGoesWellWith(bagIds, bookOf, collections)`: the bag
+  products' picks, else their collection mates; then the old same-category rule. Still one product a day.
+- One-tap add on the product page's row follows the shop grid's switch (`showQuickAdd`, Studio label says so): "Add to
+  bag" for a simple product in stock, "Choose options" (link) when it needs a choice. Same classes and words as the grid.

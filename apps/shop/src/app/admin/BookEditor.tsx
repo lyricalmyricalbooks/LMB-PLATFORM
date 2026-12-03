@@ -2195,15 +2195,15 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               <ProductCollections productId={book?.id} />
             </SectionCard>
             <BookTemplatePicker value={formData.templateId} onChange={id => set("templateId", id ?? null)} />
-            <SectionCard title="Curated recommendations" description={w("Choose up to four companion books in display order. Only published books appear to shoppers. Save this book to apply your selection.")}>
-              <SelectField label="Recommendation source" value={Array.isArray(formData.relatedBookIds) ? "curated" : "automatic"} onChange={(event) => setFormData((prev: any) => {
+            <SectionCard title="Goes well with" description={w("Up to four books shown under this one and suggested in the bag. Only published books show.")}>
+              <SelectField label="Which ones" value={Array.isArray(formData.relatedBookIds) ? "curated" : "automatic"} onChange={(event) => setFormData((prev: any) => {
                 const next = { ...prev };
                 if (event.target.value === "automatic") delete next.relatedBookIds;
                 else next.relatedBookIds = [];
                 return next;
               })}>
-                <option value="automatic">Automatic category matches</option>
-                <option value="curated">Publisher selection (empty hides recommendations)</option>
+                <option value="automatic">{w("Choose for me: same collection, then same category")}</option>
+                <option value="curated">{w("I'll pick them (none picked shows none)")}</option>
               </SelectField>
               {Array.isArray(formData.relatedBookIds) && <>
                 <ol className="be-chips">
@@ -2216,13 +2216,13 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                         [ids[index - 1], ids[index]] = [ids[index], ids[index - 1]];
                         return { ...prev, relatedBookIds: ids };
                       })}>Move up</button>
-                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Remove recommendation ${candidate?.title || "book"}`} onClick={() => setFormData((prev: any) => ({ ...prev, relatedBookIds: prev.relatedBookIds.filter((value: string) => value !== id) }))}>Remove</button>
+                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Remove ${candidate?.title || "it"} from goes well with`} onClick={() => setFormData((prev: any) => ({ ...prev, relatedBookIds: prev.relatedBookIds.filter((value: string) => value !== id) }))}>Remove</button>
                     </li>;
                   })}
                 </ol>
                 {recommendationError ? <p role="alert">The catalog could not be loaded. Your saved selection is preserved; reopen this editor to retry.</p> : <>
                   <TextField label={w("Find a companion book")} value={recommendationSearch} onChange={(event) => setRecommendationSearch(event.target.value)} />
-                  <SelectField label="Add recommendation" value="" disabled={formData.relatedBookIds.length >= 4} onChange={(event) => {
+                  <SelectField label={w("Add a book")} value="" disabled={formData.relatedBookIds.length >= 4} onChange={(event) => {
                     const id = event.target.value;
                     if (id) setFormData((prev: any) => ({ ...prev, relatedBookIds: [...prev.relatedBookIds, id] }));
                   }}>

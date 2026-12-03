@@ -12,6 +12,11 @@ describe("publisher recommendations", () => {
   it("an explicitly empty selection hides automatic recommendations", () => {
     expect(recommendedBooks({ id: "a", relatedBookIds: [] }, catalog)).toEqual([]);
   });
+  it("fills itself from a hand-picked collection first, then the category (goes well with)", () => {
+    const collections = [{ productIds: ["copy2", "a", "c", "sss"] }, { productIds: ["test"], rules: { conditions: [] } }, { productIds: ["b"] }];
+    expect(recommendedBooks({ id: "a", categories: ["Poetry"] }, catalog, 4, collections).map(b => b.id)).toEqual(["copy2", "sss", "b", "test"]);
+    expect(recommendedBooks({ id: "a", relatedBookIds: ["b"] }, catalog, 4, collections).map(b => b.id)).toEqual(["b"]);
+  });
   it("preserves automatic matches for older records without a selection", () => {
     expect(recommendedBooks({ id: "a", categories: ["Poetry"] }, catalog).map(b => b.id)).toEqual(["b", "test", "sss", "copy"]);
   });
