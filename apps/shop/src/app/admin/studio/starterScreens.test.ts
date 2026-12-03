@@ -76,3 +76,23 @@ describe("what a starter's sample shop must let the check reach (part 2)", () =>
     expect(order.items).toHaveLength(1);
   });
 });
+
+describe("sizes and colours screens (plan step 10)", () => {
+  it("walks colour photos and a combination not made only where the sample shop has them", () => {
+    const ids = (samples: any[]) => screensFor("products", "desktop", {}, {}, samples).map((s) => s.id);
+    expect(ids([])).not.toContain("colour-photos");
+    expect(ids([])).not.toContain("not-made");
+    expect(ids([{ choicePhotos: { Oat: ["/a.jpg"] } }])).toContain("colour-photos");
+    expect(ids([{ notMade: ["Navy / XL"] }])).toContain("not-made");
+    expect(ids([])).toContain("quick-view-choices");
+    expect(ids([])).not.toContain("bag-sized");
+    expect(ids([{ options: [{ name: "Size", values: ["S", "M"] }] }])).toContain("bag-sized");
+    expect(screensFor("products", "desktop", { showQuickView: false }).map((s) => s.id)).not.toContain("quick-view-choices");
+  });
+
+  it("Warehouse walks all four", () => {
+    const look: any = THEME_LIBRARY.find((t: any) => t.id === "starter-warehouse");
+    const ids = screensFor("products", "desktop", look.global, look.content.sections, look.content.sampleProducts).map((s) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(["colour-photos", "not-made", "quick-view-choices", "bag-sized"]));
+  });
+});

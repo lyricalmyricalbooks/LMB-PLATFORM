@@ -117,3 +117,33 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
   Cognac) and the arc bag's dots. Colour photos borrow a sister starter's file where the starter had no second colour
   (the Oat mug and throw); `sampleShops.test.ts` checks every colour has photos, every value a dot, every not-made name.
 - Each starter got a release in `starterVersions.ts` (steps 8 and 9 change every starter's look signature).
+
+## Step 10: every starter walks the choices
+
+- `starterScreens.ts` gains four screens every starter walks (`EVERY_STARTER_SCREENS`): `colour-photos` (click a
+  swatch that isn't pressed), `not-made` (a dashed, struck-through chip), `quick-view-choices` (needs `showQuickView` and
+  a card with `data-choices`, set in `MainSite.tsx`) and `bag-sized` (the bag's `.fm-bag-meta` line). `whenSample`
+  ("choicePhotos", "notMade", "options") skips a screen when the starter's sample products have none (Salon has no
+  product with options). `screensFor` takes the sample products as a fifth argument.
+- `scripts/starter-check.mjs`: with `SCREENS=only`, starters not fully checked walk only that list. The not-made page
+  opens on a made combination of the not-made colour (`?variant=`). The stability wait skips infinite animations (a
+  scrolling announcement bar never "finishes") and gives up after 4 s.
+- The sold-out / not-made chip is struck through with a dashed border instead of faded (fading failed contrast).
+
+## Step 11: one-page editor with a jump list
+
+- `bookEditorJump.ts` `editorJumpList(form, { giftCard, parcel, words })` lists the parts in the plan's order with an
+  `ok` tick each; `EditorJumpList.tsx` draws it at the top of the side rail ("On this page · n of m"), marks the part in
+  view (IntersectionObserver) and jumps by field, folded part or section. Hidden at ≤1100 px, where the parts fold.
+- Sizes and colours (options + editions) moved to right after pricing in `BookEditor.tsx`; the last part is now
+  "Search and sharing".
+
+## Step 12: search and sharing fill themselves in
+
+- `followAutoSeo(prev, next, field, siteName)` (lib/bookSeo.ts) runs inside the editor's `set` and `handleChange`: after
+  an edit to the name, description or a book fact, `metaTitle` / `metaDescription` follow `autoBookSeo` while blank or
+  still equal to the previous auto value. Words the owner wrote are never touched (tested).
+- `BookSeoPane`: "n / 60" and "n / 160" counters (`.be-count[data-over]` turns `--rp-warning`), Google and sharing
+  previews side by side (`.be-previews`), the address shown before the first save, artist links only for books.
+- `seoChecks` by kind: two-sentence description (`sentenceCount`), "Say what it's made of" (material) for goods except
+  music, plain photo checks; artist checks for books, ISBN for printed books only.

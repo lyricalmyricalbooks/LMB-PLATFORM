@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoBookSeo, bookCreators, creatorLinks, creatorPeople, namesCreator, bookMetadata, bookStructuredData, defaultBookTitle, breadcrumbData, canonicalUrl, collectionStructuredData, isbn13, ratingData, seoChecks, fittingTitle, leadSentences, seoTopicList, siteStructuredData, snippet, profileLinks } from './bookSeo';
+import { followAutoSeo, autoBookSeo, bookCreators, creatorLinks, creatorPeople, namesCreator, bookMetadata, bookStructuredData, defaultBookTitle, breadcrumbData, canonicalUrl, collectionStructuredData, isbn13, ratingData, seoChecks, fittingTitle, leadSentences, seoTopicList, siteStructuredData, snippet, profileLinks } from './bookSeo';
 const book = { id: 'one', title: 'Photo book', description: '<p>Art &amp; photography.</p>', retailPrice: 24, stockLevel: 0, status: 'published', slug: 'photo-book', metaTitle: 'An artist’s photo book', metaDescription: 'A unique collection of photographs.', seoImage: 'https://example.com/share.jpg' };
 describe('book search metadata', () => {
   it('uses saved search fields and sharing image', () => {
@@ -207,3 +207,39 @@ describe('artist links', () => {
     expect(seoChecks({ ...hound, subtitle: 'Various artists' }).some(c => c.id === 'creator')).toBe(false);
   });
 });
+
+describe('search and sharing for every kind of product (plan step 12)', () => {
+  const shirt: any = { kind: 'clothing', title: 'Linen work shirt', status: 'published', photos: [{ url: '/a.jpg', altText: 'Linen work shirt in red, from the back' }],
+    description: '<p>A loose shirt cut from washed linen. It softens with every wash.</p>', material: '100% linen' };
+  it('drops the book checks for a shirt and asks plain questions', () => {
+    const ids = seoChecks(shirt).map(c => c.id);
+    expect(ids).not.toContain('isbn');
+    expect(ids).not.toContain('creator');
+    expect(ids).toContain('material');
+    expect(seoChecks(shirt).find(c => c.id === 'content')?.label).toBe('Add a description of at least two sentences.');
+    expect(seoChecks(shirt).find(c => c.id === 'content')?.ok).toBe(true);
+    expect(seoChecks({ ...shirt, description: 'Nice shirt.' }).find(c => c.id === 'content')?.ok).toBe(false);
+    expect(seoChecks({ ...shirt, material: '' }).find(c => c.id === 'material')?.ok).toBe(false);
+  });
+  it('keeps the ISBN check for printed books only', () => {
+    expect(seoChecks({ title: 'Poems' }).map(c => c.id)).toContain('isbn');
+    expect(seoChecks({ title: 'Poems', kind: 'ebook' } as any).map(c => c.id)).not.toContain('isbn');
+    expect(seoChecks({ title: 'Poems' }).map(c => c.id)).not.toContain('material');
+  });
+  it('fills the search title and summary as the name and description are typed', () => {
+    let form: any = { title: '', description: '', metaTitle: '', metaDescription: '' };
+    form = followAutoSeo(form, { ...form, title: 'Linen work shirt' }, 'title', 'Field Goods');
+    expect(form.metaTitle).toBe('Linen work shirt — Field Goods');
+    form = followAutoSeo(form, { ...form, description: '<p>A loose shirt cut from washed linen. It softens with every wash.</p>' }, 'description', 'Field Goods');
+    expect(form.metaDescription).toBe('A loose shirt cut from washed linen. It softens with every wash.');
+    form = followAutoSeo(form, { ...form, title: 'Linen shirt' }, 'title', 'Field Goods');
+    expect(form.metaTitle).toBe('Linen shirt — Field Goods');
+  });
+  it('never touches words the owner wrote', () => {
+    const form: any = { title: 'Linen shirt', metaTitle: 'Best linen shirt in Toronto', metaDescription: '' };
+    const next = followAutoSeo(form, { ...form, title: 'Linen work shirt' }, 'title', 'Field Goods');
+    expect(next.metaTitle).toBe('Best linen shirt in Toronto');
+    expect(followAutoSeo(form, { ...form, price: 5 }, 'price', 'Field Goods')).toEqual({ ...form, price: 5 });
+  });
+});
+
