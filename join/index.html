@@ -99,6 +99,7 @@
   .fd-making li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; font: 600 16px/1.2 var(--rp-font-body); }
   .fd-overlay .cp-bar { margin-top: 0; }
   .fd-overlay .cp-bar i { background: var(--rp-inverse); }
+  .fd-overlay [hidden] { display: none !important; }
   .fd-overlay a.primary[aria-disabled="true"] { opacity: .45; pointer-events: none; }
   @media (min-width: 901px) { .fd-addr { display: none; } }
   @media (max-width: 900px) { .fd { grid-template-columns: minmax(0, 1fr); } .cp .fd-new { display: none; } .fd-strip { display: flex; } }
@@ -195,6 +196,15 @@
     <div class="fd-row"><button type="button" class="ghost" id="later-change">Change my country</button><a class="ghost button" href="/">Back to Colophon</a></div>
   </section>
 
+  <!-- Nothing makes shops yet (3 December 2026): no trial starts and the answers are kept, instead of a store that waits for good. -->
+  <section id="view-soon" class="stack" hidden aria-labelledby="soon-title">
+    <span class="pill fd-kept" data-tone="success">Your answers are saved</span>
+    <h2 id="soon-title" tabindex="-1" class="cp-title">Your store starts soon</h2>
+    <p id="soon-words">We're switching on new stores in the next few days. Your answers are saved: we'll email you as soon as yours can start, and it takes one press from here.</p>
+    <p class="hint">Your free trial hasn't started, so you lose no days. Sign in with <strong class="fd-email-again"></strong> when the email comes.</p>
+    <div class="fd-row"><a class="ghost button" href="/">Back to Colophon</a></div>
+  </section>
+
   <section id="view-invite" class="stack" hidden aria-labelledby="invite-title">
     <span class="pill fd-kept" data-tone="success">You're on the waitlist</span>
     <h2 id="invite-title" tabindex="-1" class="cp-title">We'll email you an invite</h2>
@@ -238,7 +248,7 @@
     <div class="cp-bar" aria-hidden="true"><i id="making-bar" style="width:4%"></i></div>
     <p class="hint" id="making-hint" aria-live="polite">About a minute. You'll land in your store's setup guide.</p>
     <p class="error" id="making-error" role="alert" hidden></p>
-    <div class="fd-row"><a class="button primary" id="making-go" aria-disabled="true">Go to my store &rarr;</a><button type="button" class="ghost" id="making-retry" hidden>Try again</button></div>
+    <div class="fd-row"><a class="button primary" id="making-go" aria-disabled="true">Go to my store &rarr;</a><button type="button" class="ghost" id="making-retry" hidden>Try again</button><a class="ghost button" id="making-close" href="/" hidden>Close</a></div>
   </div>
 </div>
 <script type="module" src="./app.js"></script>
