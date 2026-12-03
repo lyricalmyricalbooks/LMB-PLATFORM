@@ -1,0 +1,13 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:5199/demo.html?starter=starter-workshop&kind=both&frame=1");
+await p.waitForSelector("header", { timeout: 60000 });
+await p.evaluate(() => { history.pushState(null, "", "/products/studio-mug"); dispatchEvent(new PopStateEvent("popstate")); });
+await p.waitForTimeout(4000);
+console.log(await p.evaluate(() => [...document.querySelectorAll(".fm-soldout")].map((e) => { const cs = getComputedStyle(e); return `${JSON.stringify([window.__studioPreviewDesign?.primaryColor, window.__studioPreviewDesign?.buttonTextColor, window.__studioPreviewDesign?.accentColor])}|${e.textContent}|${cs.color}|${cs.backgroundColor}|${e.className}|${e.parentElement.className.slice(0,80)}`; }).join("\n")));
+await p.locator('[data-store-region="relatedBooks"]').scrollIntoViewIfNeeded();
+await p.waitForTimeout(800);
+await p.locator('[data-store-region="relatedBooks"]').screenshot({ path: "/tmp/shots/rel.png" });
+await b.close();

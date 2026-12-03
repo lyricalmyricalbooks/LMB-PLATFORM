@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { wantsLightText } from "./colorSchemes";
+import { contrastRatio, wantsLightText } from "./colorSchemes";
 
 // The "sold out" mark on book photos (shop grid, wishlist, product page). One component so every
 // surface follows Studio › Style › Product cards & grid › Sold-out badge:
@@ -53,6 +53,11 @@ const size = (design: any, auto: number, scale = 1) => {
 function tagInk(design: any): string {
   const accent = String(design?.primaryColor || "").trim();
   if (!design?.buttonTextColor && /^#[0-9a-f]{6}$/i.test(accent) && wantsLightText(accent)) return "var(--sold-paper, #ffffff)";
+  // Button words too faint on the accent for this small type (Workshop's cream on orange): plain white or ink instead.
+  const ink = String(design?.buttonTextColor || "").trim();
+  if (ink && /^#[0-9a-f]{6}$/i.test(accent) && (contrastRatio(ink, accent) ?? 21) < 4.5) {
+    return wantsLightText(accent) ? "var(--sold-paper, #ffffff)" : "var(--sold-ink, #000000)";
+  }
   return "var(--on-accent, #100f0d)";
 }
 

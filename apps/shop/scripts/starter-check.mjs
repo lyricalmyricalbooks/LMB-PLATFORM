@@ -219,9 +219,11 @@ async function walkKind(starter, kind) {
       const special = async (name) => {
         if (found[name] !== undefined) return found[name];
         // A sample product with photos per colour, or one opened on a colour missing a size (sizes and colours step 10).
-        if (name === "product-colour-photos" || name === "product-not-made") {
+        // The sample launching soon and the one with a limit per order (products round two, step 17).
+        const which = { "product-colour-photos": (b) => b.photos.some((ph) => ph.choice), "product-not-made": (b) => b.variants?.some((v) => v.notMade), "product-launch": (b) => !!b.launchAt, "product-limit": (b) => !!b.maxPerOrder }[name];
+        if (which) {
           const books = starterSampleBooks(starter);
-          const book = books.find((b) => (name === "product-colour-photos" ? b.photos.some((ph) => ph.choice) : b.variants?.some((v) => v.notMade)));
+          const book = books.find(which);
           if (!book) return (found[name] = null);
           let search = "";
           if (name === "product-not-made") {
