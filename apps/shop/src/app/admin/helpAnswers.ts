@@ -203,6 +203,7 @@ const FIRST: Record<string, string> = {
   overview: "overview", home: "overview", orders: "orders", customers: "customers", books: "catalog", products: "catalog",
   discounts: "discounts", "gift cards": "giftCards", inventory: "inventory", "sales channels": "channels",
   "social posts": "socialPosts", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
+  collections: "collections", design: "design",
 };
 const STOCKROOM: Record<string, string> = { stockroom: "dashboard", "tax centre": "taxcenter", bookkeeping: "books", invoices: "invoices", stockists: "consignment", backups: "backups" };
 

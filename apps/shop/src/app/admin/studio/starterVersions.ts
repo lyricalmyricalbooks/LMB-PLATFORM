@@ -39,8 +39,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop." },
       { version: 19, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between sage and oat, and the notebook shows its real colour dots." },
+      { version: 20, date: "2026-12-03", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
     ],
-    looks: { terracotta: "1622hgq", sage: "1wh1pbd", night: "p9va2d", ochre: "12qvyno" },
+    looks: { terracotta: "1hq5med", sage: "hgdpl5", night: "1cfbd7s", ochre: "138k2y" },
   },
   "juniper-catalogue": {
     releases: [
@@ -60,8 +61,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 14, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 15, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: product pages with the photo beside plain words and ruled details like the Figma design, calm square checkout and order pages, each card's number shown once and moved clear of a sold-out label, and sample products with choices and one sold out." },
       { version: 16, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample reading throw changes photos between ink and oat." },
+      { version: 17, date: "2026-12-03", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
     ],
-    looks: { acid: "1xve6bi", blueprint: "bv0sm9", night: "19lyq9w", crimson: "1s03f4l" },
+    looks: { acid: "mfp9l0", blueprint: "3hf11j", night: "f4ssy2", crimson: "1mpvdff" },
   },
   "aurel-editorial": {
     releases: [
@@ -83,8 +85,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: a plain three-column shop page, a calm product page with a big photo, plain small words and ruled details, a simpler bag that slides in from the side, calm square checkout and order pages, and a sold-out scarf in the sample shop." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample wallet comes in sand and cognac with a photo of each, and the bag shows its real colour dots." },
+      { version: 19, date: "2026-12-03", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
     ],
-    looks: { cobalt: "5tzhrc", sand: "1txb94o", night: "pjjfg", oxblood: "m5sxtf" },
+    looks: { cobalt: "18vwwiy", sand: "a56xpd", night: "kbq7ak", oxblood: "tx741r" },
   },
   "starter-gallery": {
     releases: [

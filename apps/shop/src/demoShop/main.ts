@@ -29,7 +29,7 @@ async function showShop() {
   const choice = demoChoice({ starter: params.get("starter") || saved?.starter, style: params.get("style") || saved?.style, sells: params.get("sells") || saved?.sells, kind: params.get("kind") || saved?.kind, lead: params.get("lead") || saved?.lead });
   if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify(choice)); } catch { /* the starter is still shown */ }
 
-  const { design, books, pages, name, sells, shopName: shownName, bookingSamples } = demoDesign(choice, import.meta.env.BASE_URL, shopName);
+  const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = demoDesign(choice, import.meta.env.BASE_URL, shopName);
   document.title = `${name}: a sample shop`;
   const win = window as any;
   win.__studioPreviewDesign = design;
@@ -40,7 +40,7 @@ async function showShop() {
   // A shop with services takes bookings, so its header, phone menu and footer show "Book a time" as a live one's do: a
   // booking starter, or any starter shown as Services or Both (its Book a time page shows the sample services).
   const takesBookings = choice.kind !== "products" && (bookingSamples.starterServices.length > 0 || choice.kind === "services" || choice.kind === "both");
-  win.__studioPreviewState = { settings: { design, sells, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
+  win.__studioPreviewState = { settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
 
   if (params.get("preview") !== "true") {
     const url = new URL(location.href);

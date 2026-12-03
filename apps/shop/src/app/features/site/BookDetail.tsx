@@ -1116,7 +1116,9 @@ export default function BookDetail() {
       default: return null;
     }
   };
-  const stockLine = pdpShowStock && !isGiftCard ? (
+  // A launch countdown shows even where the stock line is turned off (Larder): the owner set a launch time to show it.
+  const launchShown = isComingSoon && !!book?.launchAt && storefrontDesign.showPdpLaunchCountdown !== false;
+  const stockLine = (pdpShowStock || launchShown) && !isGiftCard ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
       {isComingSoon && book?.launchAt
         ? <LaunchCountdownText book={book} fallback={stockText} design={settings?.design} look={storefrontDesign} onArrive={() => setLaunchTick((n) => n + 1)} />
@@ -2013,9 +2015,9 @@ export default function BookDetail() {
                         if (needsChoice) return <Link to={productHref(relSlug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(settings?.design, "quickAddChoose")}</Link>;
                         if (!relChoice.inStock || relChoice.comingSoon) return null;
                         return (
-                          // The read-aloud name starts with the visible words, then names the product (axe label-content-name-mismatch).
                           <button type="button" data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}
                             onClick={() => addToCart(rel, relChoice.variant)}>
+                            {/* Visible words first, title for screen readers after, so the spoken name contains what is shown */}
                             {getCopy(settings?.design, "quickAddButton")}<span className="sr-only">: {rel.title}</span>
                           </button>
                         );

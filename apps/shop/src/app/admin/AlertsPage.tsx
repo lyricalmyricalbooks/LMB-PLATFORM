@@ -11,7 +11,7 @@ const TONE: Record<string, string> = { danger: "alert", warning: "apricot" };
 
 const ACTION_LABEL: Record<string, string> = {
   retry: "Try again", general: "Open Backups", backups: "Open Backups", notifications: "Open email deliveries",
-  payments: "Open Payments", invoices: "Open invoices", bills: "Open bills to pay", cardAccount: "Open Payments", webhook: "Open payment checks", order: "Open order", billing: "See running costs",
+  payments: "Open Payments", invoices: "Open invoices", bills: "Open bills to pay", cardAccount: "Open Payments", webhook: "Open payment checks", order: "Open order", billing: "See running costs", stock: "Open products",
 };
 
 export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpenOrder, onOpenOrders, onOpenWebhook, onOpenNotifications, onOpenGeneral, onOpenBackups, onOpenInvoices, onOpenBills, onOpenRoute, onRetry, onHome = false }: {

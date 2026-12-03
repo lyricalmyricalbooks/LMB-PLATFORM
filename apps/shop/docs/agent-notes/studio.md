@@ -1751,3 +1751,23 @@ and the focal point is carried through the turn, mirror and crop (`focalAfter`).
 the shop's server instead (`photoSearch` action `op: "library"`, admin only, `assets/media/…` image files only, 12 MB
 cap). Save changes goes through the library's Replace (`lib.upload(file, item)`, old files kept in `previous`) and one
 undoable draft change; Save as a copy uploads a new picture with the same description.
+
+## Slow Season, Catalogue and Aurel footers (2 December 2026)
+
+Julian: "you need to redesign the footers on these ones". Each footer now follows its Figma Make design (sources in the
+`figma/` renders under `starter-playbook/juniper-aurel/` in the project files), drawn by the template CSS in
+`features/site/templateStyles.ts` over the existing footer designs, so no new Studio choice was added:
+- **Slow Season** (`footerDesign: "contact"`, as Catalogue; `""` clashed with Salon and Commission in `starterFrames.test.ts`): the inner column is one grid with `.fm-footer-main` and the brand `display:contents` (contact band under the name, left; brand
+  `display:contents`): the name spans the top row in huge capitals with a hairline under it, the brand's line sits left
+  and the link groups take three equal columns on the right (a third left empty like Figma). Starter words: Visit / Help
+  headings, "Made for taking it slow." and a short copyright (`STARTER_PAGES` `shopWords`).
+- **Catalogue** (`footerDesign: "contact"`, kept for `starterFrames.test.ts`: Gallery already shares its product page and
+  cards): the footer's inner column is the grid and both `.fm-footer-main` and the brand are `display:contents`, so the
+  contact band becomes column two (contact link or email, then the location) between the name and the links; the note in
+  the serif is the fourth column. Padding follows Studio through `--fm-footer-pad`, a variable `footerStyleCss` now writes
+  beside the old padding rule.
+- **Aurel** (`footerDesign: "line"`): one slim row on the page's own paper (`footerBg` = background in every style), the
+  name in the serif at 23px, links on the right.
+- Every shop: the Cookie settings button inherits the copyright line's size (the base `button` font size made it larger),
+  and the envelope icon only shows when the shop has an email. Previews and the demo use the starter's own `footerAbout`
+  word when it has one, instead of the shop page's intro line.

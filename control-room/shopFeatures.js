@@ -236,6 +236,47 @@ export function formsSummary(website, messages) {
   return { forms, elsewhere };
 }
 
+/**
+ * Products, round two (plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d, step 18): how many products have a
+ * product kind (and how many the owner picked rather than the editor's suggestion), the shop's collections (hand-picked
+ * or self-filling, shown or hidden), tags, hand-picked "Goes well with", launches still ahead, limits per order, own
+ * running-low points, and saves made in the product table or the list's quick changes (History lines `table_edit`,
+ * `quick_edit`). So "my collection is empty" or "the launch didn't happen" reads at once. Null with no products.
+ */
+export function productsRound2Summary(products, website, history, now) {
+  const list = (products ?? []).filter(Boolean);
+  const collections = Array.isArray(website?.collections) ? website.collections.filter((c) => c && typeof c.id === "string") : [];
+  if (!list.length && !collections.length) return null;
+  const has = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+  const nowMs = now.getTime();
+  const launches = list.filter((p) => p.comingSoon === true && has(p.launchAt)).map((p) => ({ title: String(p.title ?? "").slice(0, 150), at: String(p.launchAt) }));
+  const ahead = launches.filter((l) => Date.parse(l.at) > nowMs).sort((a, b) => a.at.localeCompare(b.at));
+  const saves = (type) => (history ?? []).filter((h) => h?.type === type);
+  const lastOf = (type) => saves(type).map((h) => String(h.createdAt ?? "")).sort().pop() || null;
+  return {
+    products: list.length,
+    withKind: list.filter((p) => p.standardKind && has(p.standardKind.id)).length,
+    kindPicked: list.filter((p) => p.standardKind && has(p.standardKind.id) && p.standardKind.auto !== true).length,
+    collections: collections.length,
+    selfFilling: collections.filter((c) => c.rules && Array.isArray(c.rules.conditions) && c.rules.conditions.length).length,
+    hiddenCollections: collections.filter((c) => c.hidden === true).length,
+    emptyCollections: collections.filter((c) => !(c.rules && Array.isArray(c.rules.conditions) && c.rules.conditions.length) && !(Array.isArray(c.productIds) && c.productIds.length)).length,
+    tagged: list.filter((p) => Array.isArray(p.tags) && p.tags.some(has)).length,
+    tags: new Set(list.flatMap((p) => (Array.isArray(p.tags) ? p.tags : [])).filter(has).map((t) => String(t).trim().toLowerCase())).size,
+    goesWellWithPicked: list.filter((p) => Array.isArray(p.relatedBookIds) && p.relatedBookIds.length).length,
+    launchesAhead: ahead.length,
+    nextLaunch: ahead[0] ?? null,
+    launchesPassed: launches.length - ahead.length,
+    limited: list.filter((p) => has(p.maxPerOrder) || (Array.isArray(p.variants) && p.variants.some((v) => v && has(v.maxPerOrder)))).length,
+    ownLowPoint: list.filter((p) => has(p.lowStockAt)).length,
+    tableSaves: saves("table_edit").length,
+    quickSaves: saves("quick_edit").length,
+    lastTableSave: lastOf("table_edit"),
+  };
+}
+
+const MAX_HISTORY = 500;
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -256,6 +297,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const messages = (await shopData.find(shopId, "contactMessages", { limit: MAX_MESSAGES })).map((d) => d.data);
         const website = await shopData.get(shopId, "settings/website");
         const products = (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
+        const history = [];
+        for (const type of ["table_edit", "quick_edit"]) history.push(...(await shopData.find(shopId, "audit-log", { where: [["type", "==", type]], limit: MAX_HISTORY })).map((d) => d.data));
         return {
           shopId,
           features: {
@@ -274,6 +317,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             passwordPages: Object.keys(website?.passwordPages ?? {}).length,
             // Coming-soon page (plan phase 5): whether the wall is up, its look, and the opening date and email box.
             comingSoon: comingSoonSummary(website),
+            // Products, round two (step 18): kinds, collections, tags, launches, limits and table saves.
+            productsRound2: productsRound2Summary(products, website, history, new Date(nowMs)),
           },
         };
       } catch (failure) {
@@ -302,6 +347,39 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       });
       return { totals, unread };
     },
+
+    /**
+     * Products, round two across every live shop with a website (step 18): how many products have a kind, and how many
+     * shops use collections, launches, limits and the product table. A shop that can't be read is named, not fatal.
+     */
+    async productFeatures(claims) {
+      const nowMs = now().getTime();
+      adminOf(claims, admins, nowMs);
+      if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
+      const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, limits: 0, table: 0, tags: 0 };
+      const unread = [];
+      await eachInTurn(rows, 4, async (row) => {
+        try {
+          const products = (await shopData.find(row.shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
+          const website = await shopData.get(row.shopId, "settings/website");
+          const history = (await shopData.find(row.shopId, "audit-log", { where: [["type", "==", "table_edit"]], limit: 1 })).map((d) => d.data);
+          const s = productsRound2Summary(products, website, history, new Date(nowMs));
+          totals.shops += 1;
+          if (!s) return;
+          totals.products += s.products;
+          totals.withKind += s.withKind;
+          if (s.collections) totals.collections += 1;
+          if (s.launchesAhead) totals.launches += 1;
+          if (s.limited) totals.limits += 1;
+          if (s.tableSaves) totals.table += 1;
+          if (s.tags) totals.tags += 1;
+        } catch (failure) {
+          unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
+        }
+      });
+      return { totals, unread };
+    },
   };
 }
 
@@ -312,5 +390,7 @@ export function shopFeaturesRoutes(desk) {
     "POST /api/control/shop-features": (claims, request) => desk.forShop(claims, body(request)),
     //   GET /api/control/products-for-google: live products ready for Google across every shop (read only)
     "GET /api/control/products-for-google": (claims) => desk.productsForGoogle(claims),
+    //   GET /api/control/product-features: product kinds, collections, launches, limits and table saves across shops (read only)
+    "GET /api/control/product-features": (claims) => desk.productFeatures(claims),
   };
 }

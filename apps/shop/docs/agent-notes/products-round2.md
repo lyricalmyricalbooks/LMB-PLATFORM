@@ -198,3 +198,56 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Product page: extra `pdp-order-limit` ("Limit 2 per order", "… · the most is in your bag"; on by default, Studio switch
   `showPdpOrderLimit`, region `productOrderLimit`); the quantity stepper stops at the room left.
 - Editor: Stock › Limit per order, and each size's card › Limit per order.
+
+## Step 15: A report for each product (3 December 2026)
+
+- `admin/productReport.ts` (pure): `isCountedSale` (paid or partly refunded; never `isTest`, `sandboxPayment`, `practice`,
+  `practiceOrder`), `productReport(book, orders, traffic, { days, now })` (views and adds from the daily
+  `analytics/<date>` `bookViews` / `bookAdds` maps keyed by `analyticsKey(id)`, null when no day was recorded; sold,
+  money and orders from the lines; sizes by `variantId`; days since the last sale) and `notSoldIn(books, orders)` (live,
+  not Coming soon, not a sample, older than the window, no counted sale in it; longest wait first).
+- `ProductReportCard.tsx`: "How it's doing" part at the end of a saved product's page (four figures plus a sizes table,
+  with loading and error states). `reportData()` reads all orders and the window's traffic once per five minutes for
+  the session, shared with the Products page.
+- Products page: a "Not sold in 90 days" view beside All / Needs attention; each row says "Last sale N days ago" or
+  "Never sold".
+
+## Step 16: Running low, size by size (3 December 2026)
+
+- `src/shared/lowStock.ts` (generated copy in `functions/shared/`): `ownLowPoint(book)` reads the product's own
+  `lowStockAt` (whole number ≥ 0, blank = none) and `lowLineFor(book, shopLine)` gives the point that applies. The
+  shop's line is still Inventory › "Low-stock at or below" (`lowStockThreshold`, default 5).
+- Everything checks each size on its own against it: `stockInfo` (catalog list, "2 running low · 21 in all" when a size
+  is low but the total isn't), `buildInventory`'s status, the editor's badges and VariantGrid, the server's
+  `lowStockRows` (the 8am email, which already had its own switch in Notifications), and the new `runningLow(books,
+  line)` in inventoryInsights.ts (same rows as the email; `lowStock.test.ts` pins that).
+- Alerts: `lowStockAlert(rows)` ("3 items are running low (1 sold out)", first three named, action `stock` → Products).
+  The Dashboard reads the products for it at most every 15 minutes (`readLow`), alongside its other alert inputs.
+- Editor: Stock › Running low at (shown while stock is tracked).
+
+## Step 17: Every starter shows it (3 December 2026)
+
+- Sample data only (starters stay design-only): `StarterSampleProduct.details` (`{ Room: "Kitchen" }`, `{ Fit: "Relaxed" }`,
+  `{ Origin: … }`, `{ Occasion: … }`, `{ "Good for": … }`) becomes `kindFacets` in `starterSampleBooks`, so the filter panel
+  shows a detail row. Handles are never option filter keys, so the row is a `d-` row.
+- `starterSampleBooks(preset, now)` picks one launch (`comingSoon` + `launchAt` nine days ahead of `now`) and one
+  `maxPerOrder: 2` from the products in stock, plain ones first, never the first product (most screens open it).
+- `starterSampleCollections(books)`: "New in" (first four) and "Gift ideas" (four cheapest buyable), slugs `new-in` and
+  `gift-ideas`. The demo shop (`demoShop.ts` → `main.ts` settings) and Studio's starter preview (sample mode only) pass
+  them as `settings.collections`. The collection banner carries `data-collection-page="<id>"`.
+- Screen list: `collection`, `detail-filter`, `goes-well-with`, `launch`, `order-limit` (specials `product-launch` and
+  `product-limit` in `starter-check.mjs`), all in `EVERY_STARTER_SCREENS`. Test: `sampleShopFeatures.test.ts`.
+- Fixes the walk found: the countdown now shows where the stock line is off (Larder, `launchShown` in BookDetail); a
+  coming-soon dot uses the accent; the related row's text quick-add lost its mismatched aria-label (like the grid's);
+  the sold-out/coming-soon tag picks white or ink when the button words are too faint on the accent (Workshop).
+
+## Step 18: Control room, Help and What's new (3 December 2026)
+
+- Table saves leave a History line: `writeTableEdits(books, rows, edits, from)` records `table_edit` ("Changed 3 products in
+  the table.") or `quick_edit` (QuickEditDialog) in `audit-log` once per save that changed something.
+- Control room (root `control-room/shopFeatures.js`): `productsRound2Summary(products, website, history, now)` on a live
+  shop's record (kinds and owner-picked kinds, collections with self-filling, hidden and empty, tags, hand-picked Goes
+  well with, launches ahead and passed, limits, own low points, table and quick saves), and `productFeatures` across
+  shops (`GET /api/control/product-features`, Shops › Shop types › Product features).
+- Help (root `help/articles.js`): product-kinds, edit-in-a-table, collections, product-tags, goes-well-with, launch-day,
+  order-limit, product-report, running-low. Every step of the round has its own What's new note (23 to 28 today).

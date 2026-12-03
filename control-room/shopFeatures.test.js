@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -184,4 +184,49 @@ test("the AI tools switch (Marketing › Search): welcome unless the shop asked 
   await w.shopData.set(SHOP, "settings/website", { aiCrawlers: false });
   assert.equal((await w.desk.forShop(ADMIN, { shopId: SHOP })).features.aiCrawlers, false);
   assert.equal((await w.desk.productsForGoogle(ADMIN)).totals.aiAway, 1);
+});
+
+test("products, round two: kinds, collections, tags, launches, limits and table saves", async () => {
+  const now = new Date(NOW);
+  assert.equal(productsRound2Summary([], {}, [], now), null);
+  const products = [
+    { title: "Tee", standardKind: { id: "aa-1", auto: true }, tags: ["Summer", " summer "], maxPerOrder: 2 },
+    { title: "Mug", standardKind: { id: "hg-2" }, relatedBookIds: ["x"], lowStockAt: 3, variants: [{ id: "v1" }] },
+    { title: "Zine", comingSoon: true, launchAt: ago(-5), variants: [{ id: "v1", maxPerOrder: 1 }] },
+    { title: "Old", comingSoon: true, launchAt: ago(2) },
+  ];
+  const website = { collections: [
+    { id: "a", name: "New in", productIds: ["x"] },
+    { id: "b", name: "Sale", rules: { match: "all", conditions: [{ field: "onSale" }] } },
+    { id: "c", name: "Empty", productIds: [], hidden: true },
+  ] };
+  const history = [{ type: "table_edit", createdAt: ago(3) }, { type: "table_edit", createdAt: ago(1) }, { type: "quick_edit", createdAt: ago(1) }];
+  const s = productsRound2Summary(products, website, history, now);
+  assert.deepEqual(
+    { ...s, nextLaunch: s.nextLaunch?.title },
+    { products: 4, withKind: 2, kindPicked: 1, collections: 3, selfFilling: 1, hiddenCollections: 1, emptyCollections: 1, tagged: 1, tags: 1, goesWellWithPicked: 1,
+      launchesAhead: 1, nextLaunch: "Zine", launchesPassed: 1, limited: 2, ownLowPoint: 1, tableSaves: 2, quickSaves: 1, lastTableSave: ago(1) },
+  );
+
+  const { shopData, desk } = await world();
+  await shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 3 products in the table.", createdAt: ago(1) });
+  await shopData.set(SHOP, "audit-log/o1", { type: "theme_publish", message: "Published", createdAt: ago(1) });
+  const answer = await desk.forShop(ADMIN, { shopId: SHOP });
+  // Only the table's own History lines count, never the rest of History.
+  assert.equal(answer.features.productsRound2.tableSaves, 1);
+  assert.equal(answer.features.productsRound2.lastTableSave, ago(1));
+});
+
+test("product features across shops (products round two, step 18): admins only, counted per shop", async () => {
+  const w = await world();
+  await w.shopData.set(SHOP, "books/b3", { title: "Mug", standardKind: { id: "hg-2" }, comingSoon: true, launchAt: ago(-3) });
+  await w.shopData.set(SHOP, "settings/website", { collections: [{ id: "a", name: "New in", productIds: ["b3"] }] });
+  await w.shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 1 product in the table.", createdAt: ago(1) });
+  const { totals, unread } = await w.desk.productFeatures(ADMIN);
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, limits: 0, table: 1, tags: 0 });
+  assert.equal(unread.length, 0);
+  await assert.rejects(w.desk.productFeatures(PRESS));
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(app, /"\/control\/product-features"/);
+  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="product-features"/);
 });
