@@ -39,3 +39,13 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
 - Admin: each photo card shows "Shows which colour" (`SortablePhoto` `choiceOption`/`onChoice`) when the product has a
   photo option with two or more values; a value no longer offered stays listed as "(no longer a choice)".
 - The admin fixture's tees (`a11yFixture/books.ts`) have one photo per colour.
+
+## Step 4: owner-picked dots, Studio option style
+- `product.swatches[optionName][value] = { color: "#hex" } | { image: url }` (an https or data image; a photo wins).
+  shared/productSwatches.ts: `swatchOptionOf` (first option named Colour, Finish, Wood, Glaze, Pattern, Print, Fabric,
+  Leather...), `ownSwatch`, `swatchFor` (own, else the name's guess), `withSwatch` (set or clear one value).
+  `extractCardSwatches` and the product page dots use `swatchFor`, so a name nothing guesses ("Bone") shows its owner dot.
+- Admin: `ChoiceDots.tsx` sits at the foot of the Options card (`ProductOptionsEditor` children): per value a preview,
+  a colour picker, a photo pick from the product's photos (saved as the small copy's address) and Reset.
+- Studio `pdpSwatchStyle`: "buttons" | "swatches" (colour dots, buttons for the rest) | "dropdown" (one `fm-pdp-select`
+  per option, first line Text & labels `pdpOptionChoose`, sold-out values marked with `pdpEditionSoldOut`).

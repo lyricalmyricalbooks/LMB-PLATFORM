@@ -5,7 +5,7 @@
 // (src/shared/productOptions.ts `variantsForOptions`, `carryRenamedPicks`); only a change that would drop stock asks
 // first (BookEditor `applyOptions`, which answers false when the owner says no, and the rows go back).
 // A book with plain editions never needs this card; leaving it empty changes nothing.
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { SectionCard } from "./riso/components";
 import { MAX_OPTIONS, optionCombinations, optionProblems, productOptions, type ProductOption } from "../../shared/productOptions";
@@ -68,8 +68,10 @@ export function nameChoices(typeChoices: readonly string[], current: string): st
 
 const rowsOf = (form: any): Row[] => productOptions(form).map((o) => ({ name: o.name, values: o.values, set: setForOption(o.name, o.values)?.id }));
 
-export function ProductOptionsEditor({ form, onApply, onClear }: {
+export function ProductOptionsEditor({ form, onApply, onClear, children }: {
   form: any;
+  /** Shown at the foot of the card (the colour dots, sizes and colours plan step 4). */
+  children?: ReactNode;
   /** Make one edition per combination of these options; false when the owner turned the change down. */
   onApply: (options: ProductOption[]) => Promise<boolean> | boolean | void;
   /** Stop using options: the editions stay as a plain list. */
@@ -236,6 +238,7 @@ export function ProductOptionsEditor({ form, onApply, onClear }: {
           )}
         </div>
       )}
+      {children}
     </SectionCard>
   );
 }

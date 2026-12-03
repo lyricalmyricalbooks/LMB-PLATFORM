@@ -50,3 +50,19 @@ describe("combinations the shop doesn't make (sizes and colours plan step 2)", (
     expect(out).not.toContain(">White<");
   });
 });
+
+describe("owner dots and drop-down lists (sizes and colours plan step 4)", () => {
+  it("draws the owner's own dot, even for a colour name no guess knows", () => {
+    const product = { ...shirt, options: [{ name: "Size", values: ["S", "M"] }, { name: "Colour", values: ["Black", "White"] }], swatches: { Colour: { White: { image: "https://x.example/w.jpg" } } } };
+    const out = renderToStaticMarkup(<OptionPicker design={{ pdpSwatchStyle: "swatches" }} product={product} picks={{}} onPick={() => {}} align="start" />);
+    expect(out).toContain('data-swatch="White"');
+    expect(out).toContain("https://x.example/w.jpg");
+  });
+  it("shows one drop-down list per option, with sold-out values marked", () => {
+    const out = renderToStaticMarkup(<OptionPicker design={{ pdpSwatchStyle: "dropdown" }} product={shirt} picks={{}} onPick={() => {}} align="start" />);
+    expect(out.match(/<select/g)).toHaveLength(2);
+    expect(out).toContain("Choose a Size");
+    expect(out).toContain("S · Sold out");
+    expect(out).not.toContain("fm-pdp-chip");
+  });
+});

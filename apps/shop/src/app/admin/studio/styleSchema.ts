@@ -707,7 +707,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "pdpViewerShowCount", label: "Enlarged photo viewer: show the photo count (“2 of 5”)", kind: "toggle", defaultValue: true },
       { key: "pdpViewerCountColor", label: "Enlarged photo viewer: photo count colour", kind: "color" },
       { key: "pdpEditionPicker", label: "Edition picker (signed / unsigned…)", kind: "select", options: [{ value: "", label: "Buttons (first edition picked)" }, { value: "dropdown", label: "Drop-down menu (shopper must choose)" }] },
-      { key: "pdpSwatchStyle", label: "Colour & finish option style", kind: "select", defaultValue: "buttons", options: [{ value: "buttons", label: "Text buttons (default)" }, { value: "swatches", label: "Colour swatches" }] },
+      { key: "pdpSwatchStyle", label: "How shoppers pick sizes and colours", kind: "select", defaultValue: "buttons", options: [{ value: "buttons", label: "Text buttons (default)" }, { value: "swatches", label: "Colour dots, buttons for the rest" }, { value: "dropdown", label: "Drop-down lists" }] },
       { key: "pdpChipShowPrice", label: "Edition choices: show each edition's price", kind: "toggle", defaultValue: true },
       { key: "pdpChipTextSize", label: "Edition buttons: text size", kind: "range", defaultValue: 11, min: 9, max: 18, step: 1, suffix: "px" },
       { key: "pdpChipCase", label: "Edition buttons: letter case", kind: "select", options: [{ value: "", label: "UPPERCASE (default)" }, { value: "none", label: "As typed" }] },
