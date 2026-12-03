@@ -136,6 +136,20 @@ export function autoBookSeo(book: Partial<Book> & Record<string, any>, siteName 
   return { metaTitle, metaDescription };
 }
 
+/** Search and sharing fills itself in (sizes and colours plan step 12): after an edit to the name, description or
+ *  author, the search title and summary follow it while each is blank or still what was written for the owner.
+ *  A search title or summary the owner wrote themselves is never touched. */
+const SEO_SOURCES = new Set(['title', 'description', 'authorName', 'subtitle', 'contributors', 'edition', 'format', 'pageCount', 'publisher']);
+export function followAutoSeo<T extends Record<string, any>>(prev: T, next: T, field: string, siteName = ''): T {
+  if (!SEO_SOURCES.has(field)) return next;
+  const before = autoBookSeo(prev, siteName), after = autoBookSeo(next, siteName);
+  const follows = (current: unknown, was: string) => !searchText(String(current ?? "")) || searchText(String(current ?? "")) === was;
+  let out = next;
+  if (after.metaTitle !== before.metaTitle && follows(prev.metaTitle, before.metaTitle)) out = { ...out, metaTitle: after.metaTitle };
+  if (after.metaDescription !== before.metaDescription && follows(prev.metaDescription, before.metaDescription)) out = { ...out, metaDescription: after.metaDescription };
+  return out;
+}
+
 /** A valid ISBN-13 (978/979, correct check digit) without hyphens, or ''. Never invented. */
 export function isbn13(value: unknown): string {
   const digits = String(value ?? '').replace(/[\s-]/g, '');
@@ -444,17 +458,30 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
   };
 }
 
+/** How many sentences a plain description holds (a sentence ends with . ! or ? and has a few words). */
+export function sentenceCount(text: string): number {
+  return (searchText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
+}
+
+/** Books › edit › Search and sharing › checks (sizes and colours plan step 12): plain checks for every kind of product;
+ *  the artist, ISBN and edition checks only for books. Guidance, never a ranking score. */
 export function seoChecks(book: Partial<Book>, listingTitle = bookMetadata(book).title) {
   const meta = bookMetadata(book);
+  const kind = productKind(book);
+  const isBook = isBookKind(kind);
+  const thing = isBook ? 'book' : 'product';
+  const plainDescription = searchText(descriptionPlainText(book.description));
+  const photos = Array.isArray(book.photos) ? book.photos : [];
   return [
-    { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Use a clear, unique search title; about 60 characters is a useful guide.' },
-    { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Write a useful search summary of about 80–160 characters. Google may choose its own snippet.' },
-    { id: 'content', ok: searchText(descriptionPlainText(book.description)).length >= 100, label: 'Describe this book’s subject, creator and edition in the book description.' },
-    { id: 'cover', ok: !!book.photos?.[0]?.url, label: 'Add a cover photo so product results can include an image.' },
-    { id: 'alt', ok: !!book.photos?.length && book.photos.every(p => !!describedAlt(p.altText)), label: 'Describe each book photo in Images (a file name like "IMG_1234" doesn\'t count). Describe with AI can write them.' },
-    ...creatorChecks(book, listingTitle, meta.description),
-    { id: 'isbn', ok: !!book.isbn?.trim(), label: 'Add the ISBN when this edition has one; do not invent an identifier.' },
-    { id: 'published', ok: book.status === 'published', label: 'Publish the book to make its public page available to search engines.' },
+    { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Keep the search title clear and under about 60 characters, so Google shows all of it.' },
+    { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Keep the search summary between about 80 and 160 characters. Google may choose its own.' },
+    { id: 'content', ok: sentenceCount(plainDescription) >= 2, label: isBook ? 'Add a description of at least two sentences: what the book is about, who made it and the edition.' : 'Add a description of at least two sentences.' },
+    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!searchText((book as any).material), label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
+    { id: 'cover', ok: !!photos[0]?.url, label: `Add a photo, so Google can show the ${thing} with a picture.` },
+    { id: 'alt', ok: photos.length > 0 && photos.every(p => !!describedAlt(p.altText)), label: 'Describe the photos (a file name like "IMG_1234" doesn\u2019t count).' },
+    ...(isBook ? creatorChecks(book, listingTitle, meta.description) : []),
+    ...(kind === 'book' ? [{ id: 'isbn', ok: !!book.isbn?.trim(), label: 'Add the ISBN when this edition has one; never make one up.' }] : []),
+    { id: 'published', ok: book.status === 'published', label: `Publish the ${thing}, so search engines can find its page.` },
   ];
 }
 

@@ -954,6 +954,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
                   className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
                   style={cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                  // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
+                  data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
                 >
                   {showCardWishlist && (
                   <button

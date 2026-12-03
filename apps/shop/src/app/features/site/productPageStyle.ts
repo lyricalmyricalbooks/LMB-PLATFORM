@@ -222,7 +222,9 @@ export function choiceCss(d: any, scope: string, tint: (key: string, fallback: s
   css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
   css += `${scope} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
   css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
-  css += `${scope} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}opacity:.55;}`;
+  // Sold out or not made: struck through and a dashed outline, never faded, so the size stays readable (sizes and colours
+  // step 10: the faded word failed the contrast check in the starter walk).
+  css += `${scope} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}border-style:dashed;}`;
   // Colour dots (Style › Edition choices › Colour dots: size and shape; each starter sets its own, sizes and colours step 8).
   const dotSize = has(d.pdpSwatchSize) ? num(d, "pdpSwatchSize", 36, 24, 56) : 0;
   const dotRadius = d.pdpSwatchShape === "square" ? "2px" : d.pdpSwatchShape === "soft" ? "28%" : "";

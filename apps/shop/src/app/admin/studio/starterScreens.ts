@@ -10,6 +10,8 @@
 //   "product-options"  the first product whose card says "Choose options"
 //   "product-sold-out" the first product whose card says it is sold out (each starter's sample shop has one)
 //   "category"         the first category button on the shop page
+//   "product-colour-photos"  the first sample product with photos for each colour (sizes and colours plan step 10)
+//   "product-not-made"       the first sample product with a combination not made, opened on a colour that lacks it
 // A screen that the preview shop can't reach yet carries `pending` with the plan part that makes it reachable; the
 // check lists those instead of failing, and the test makes sure each one names its part.
 import type { StarterKind } from "./starterDesign";
@@ -47,6 +49,8 @@ export type StarterScreen = {
   whenGroup?: string;
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
   whenPage?: string;
+  /** Only when one of the starter's sample products has this (photos per colour, a combination not made). */
+  whenSample?: "choicePhotos" | "notMade" | "options";
   steps: ScreenStep[];
   /** What must be on screen for the screen to count as shown. */
   shows: ScreenTarget;
@@ -68,6 +72,9 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "category", group: "Shop pages", name: "One category", kinds: ["products", "both"], steps: [{ go: "category" }], shows: { css: "main" } },
   { id: "product", group: "Shop pages", name: "Product page", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { css: "main" } },
   { id: "product-options", group: "Shop pages", name: "Product with many options", kinds: ["products", "both"], steps: [{ go: "product-options" }], shows: { css: "main" } },
+  // Sizes and colours (plan step 10): what a shopper sees while choosing.
+  { id: "colour-photos", group: "Shop pages", name: "Choosing a colour (the photos change)", kinds: ["products", "both"], whenSample: "choicePhotos", steps: [{ go: "product-colour-photos" }, { click: { css: 'main .fm-pdp-swatch[aria-pressed="false"]' } }], shows: { css: 'main .fm-pdp-swatch[aria-pressed="true"]' } },
+  { id: "not-made", group: "Shop pages", name: "A combination that isn't made", kinds: ["products", "both"], whenSample: "notMade", steps: [{ go: "product-not-made" }], shows: { css: 'main .fm-pdp-chip[data-soldout="true"]' } },
   { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [{ go: "product-sold-out" }], shows: { css: "main" } },
   { id: "search", group: "Shop pages", name: "Search pop-up and results", steps: [...SEARCH, { fill: { region: "searchField" }, text: "a" }], shows: { region: "searchPanel" } },
   { id: "search-empty", group: "Shop pages", name: "Search, nothing found", steps: [...SEARCH, { fill: { region: "searchField" }, text: "zzqxv" }], shows: { region: "searchEmpty" } },
@@ -78,6 +85,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "bag-address", group: "Bag and buying", name: "Bag page (the /cart address)", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/cart" }], shows: { dialog: true } },
   { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }, { click: { label: "cartRemoveLabel" } }], shows: { dialog: true } },
   { id: "added", group: "Bag and buying", name: "“Added to bag” message", kinds: ["products", "both"], steps: ADD_ONE, shows: { css: "main" } },
+  { id: "bag-sized", group: "Bag and buying", name: "Bag with a size or colour picked", kinds: ["products", "both"], whenSample: "options", steps: [{ go: "product-options" }, { click: { label: "addToBagLabel" } }, { press: "Escape" }, { go: "/" }, { click: { label: "ariaCart" } }], shows: { css: '[role="dialog"] .fm-bag-meta' } },
   { id: "checkout", group: "Bag and buying", name: "Checkout: address, delivery, pay", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/checkout" }], shows: { region: "checkoutForm" } },
   { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [{ go: "/checkout?success=true&order_id=sample&preview=true" }], shows: { region: "checkoutSuccess" } },
   { id: "track", group: "Bag and buying", name: "Track an order", steps: [{ go: "/track" }], shows: { region: "trackingForm" } },
@@ -106,6 +114,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "account", group: "Account", name: "Sign in and my orders", steps: [{ go: "/account" }], shows: { region: "accountIntro" } },
   { id: "wishlist", group: "Account", name: "Wishlist", steps: [{ go: "/wishlist" }], shows: { region: "wishlistHeader" } },
   { id: "quick-view", group: "Account", name: "Quick view", kinds: ["products", "both"], whenOn: "showQuickView", steps: [{ go: "/collections/all" }, { hover: { css: "main article.fm-card" } }, { click: { label: "quickViewButton" } }], shows: { dialog: true } },
+  { id: "quick-view-choices", group: "Account", name: "Quick view with sizes and colours", kinds: ["products", "both"], whenOn: "showQuickView", steps: [{ go: "/collections/all" }, { hover: { css: "main article.fm-card[data-choices]" } }, { click: { css: "main article.fm-card[data-choices] .fm-card-quickview" } }], shows: { css: '[role="dialog"] :is(.fm-pdp-chip, .fm-pdp-swatch, .fm-pdp-select)' } },
 
   // Services and extras (only when the shop has them)
   { id: "book", group: "Services and extras", name: "Book a time", kinds: ["services", "both"], steps: [{ go: "/book" }], shows: { region: "bookingsIntro" } },
@@ -120,13 +129,20 @@ export const STARTER_SCREENS: StarterScreen[] = [
  */
 export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial"];
 
+/**
+ * Screens every starter walks on each pull request, fully checked or not (sizes and colours plan step 10: choosing a
+ * colour, a combination not made, quick view with choices, the bag with a size picked).
+ */
+export const EVERY_STARTER_SCREENS: string[] = ["colour-photos", "not-made", "quick-view-choices", "bag-sized"];
+
 /** The screens a starter has for one shop kind and width (pending ones included, so the check can list them). */
-export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}): StarterScreen[] {
+export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}, samples: any[] = []): StarterScreen[] {
   return STARTER_SCREENS.filter((s) =>
     (!s.kinds || s.kinds.includes(kind)) &&
     (!s.size || s.size === size) &&
     (!s.whenOn || global[s.whenOn] !== false) &&
     (!s.whenSet || global[s.whenSet] === true) &&
     (!s.unless || !Object.entries(s.unless).some(([k, v]) => global[k] === v)) &&
-    (!s.whenGroup || (Array.isArray(sections[s.whenGroup]) && sections[s.whenGroup].length > 0)));
+    (!s.whenGroup || (Array.isArray(sections[s.whenGroup]) && sections[s.whenGroup].length > 0)) &&
+    (!s.whenSample || (Array.isArray(samples) && samples.some((p) => p && p[s.whenSample!] && Object.keys(p[s.whenSample!]).length > 0))));
 }

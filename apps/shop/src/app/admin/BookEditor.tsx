@@ -87,6 +87,8 @@ import { VariantGrid } from "./VariantGrid";
 import { ShopWordsContext } from "./shopWords";
 import { currentSells, goodsWords, startingKind } from "./sells";
 import { Part, PartsFold, revealPart } from "./BookEditorParts";
+import { EditorJumpList } from "./EditorJumpList";
+import { editorJumpList } from "./bookEditorJump";
 import { descriptionHint, otherPricesLine, photosHint, saveBarWords } from "./productPageWords";
 import { forgetLastDraft, rememberLastDraft } from "./lastDraft";
 import { hasColourChoice, nextProductStart } from "./addAnother";
@@ -111,6 +113,8 @@ import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
+import { followAutoSeo } from "../lib/bookSeo";
+import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN } from "./moneySign";
 import { useWaysOn } from "./waysApi";
 
@@ -626,7 +630,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       if (name === "title" && slugFollowsTitle(prev, slugLocked(initialData, slugUnlocked))) {
         newData.slug = slugifyTitle(value);
       }
-      return newData;
+      return followAutoSeo(prev, newData, name, getCopy(liveDesign, "siteName"));
     });
   };
 
@@ -1038,7 +1042,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     }
   };
 
-  const set = (name: string, value: any) => setFormData((prev: any) => ({ ...prev, [name]: value }));
+  // Search and sharing follows the name and description while the owner hasn't written their own (plan step 12).
+  const set = (name: string, value: any) => setFormData((prev: any) => followAutoSeo(prev, { ...prev, [name]: value }, name, getCopy(liveDesign, "siteName")));
   // Description links: remember the caret so Add link inserts where the owner was typing.
   // The Artist bio box shares the Description's tools: `field` says which box a tool acts on.
   type RichField = "description" | "artistBio";
@@ -1274,7 +1279,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const goodToAdd = [
     { label: isBookKind(productKind(formData)) ? "ISBN or item code" : "Item code", ok: !!(formData.isbn || formData.sku), tab: "details" as BookTab, field: isBookKind(productKind(formData)) ? "isbn" : "sku" },
     { label: "Category", ok: (formData.categories || []).length > 0, tab: "organize" as BookTab },
-    { label: "Search description", ok: !!formData.metaDescription, tab: "seo" as BookTab },
+    { label: "Search summary", ok: !!formData.metaDescription, tab: "seo" as BookTab },
   ];
   const doneCount = checklist.filter((c) => c.ok).length;
   const named = !!formData.title?.trim();
@@ -1648,6 +1653,94 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             </>
           </div>
           )}
+          {/* Product types plan, change 5: sizes and choices sit on a new product's short page when its type has them; sizes and colours plan step 11: right after the price. */}
+          {onDetails && !giftCard && (
+          <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
+          <ShopWordsContext.Provider value={w}>
+            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions}>
+              <ChoiceDots form={formData} onChange={(swatches) => setFormData((prev: any) => ({ ...prev, swatches }))} />
+            </ProductOptionsEditor>
+          </ShopWordsContext.Provider>
+          </Part></div>
+          )}
+          {onDetails && (
+          <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
+          <ShopWordsContext.Provider value={w}>
+          {!giftCard && optionsOn && (
+            <VariantGrid form={formData} lowLine={lowLine} onChange={updateVariant} onReplace={replaceVariants}
+              stockLocked={(id) => stockLocked(id)} stockLockHint={(id) => stockLockHint(id)} />
+          )}
+          {!giftCard && optionsOn && !showEachVariant ? (
+            <div className="be-inline-actions">
+              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={false} onClick={() => setShowEachVariant(true)}>{w("Weight, shelf and photo for each edition")}</button>
+            </div>
+          ) : (
+            <SectionCard title={giftCard ? "Gift card amounts" : optionsOn ? w("Each edition in full") : w("Editions & pricing")}
+              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("Sell multiple formats or special editions of the same book. Base price and stock are replaced by these.")}
+              actions={optionsOn && !giftCard ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded onClick={() => setShowEachVariant(false)}>Hide</button> : <button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : w("Add edition")}</button>}>
+              {giftCard && (
+                <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
+                  <span className="be-label-xs">Quick add:</span>
+                  {[10, 25, 50, 100].map((n) => (
+                    <button key={n} type="button" className="rp-btn rp-btn-secondary rp-btn-sm"
+                      disabled={(formData.variants || []).some((v: any) => num(v.price) === n)}
+                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n)])}><Plus size={13} aria-hidden /> {MONEY_SIGN}{n}</button>
+                  ))}
+                </div>
+              )}
+              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No special editions. The base price and stock on the Pricing and Inventory tabs apply.")}</p>}
+              <div className="be-variants">
+                {(formData.variants || []).map((v: Variant, i: number) => (
+                  <fieldset key={v.id} className="be-variant">
+                    <legend>{giftCard ? "Amount" : w("Edition")} {i + 1}{v.name ? ` — ${v.name}` : ""}</legend>
+                    <div className="be-variant-tools">
+                      {!giftCard && stockBadge(num((v as any).stockLevel ?? v.stock))}
+                      {!optionsOn && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => duplicateVariant(v.id)}><Copy size={13} aria-hidden /> Duplicate</button>}
+                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => void removeVariant(v.id)} aria-label={`Remove ${giftCard ? "amount" : "edition"} ${v.name || i + 1}`}><Trash2 size={13} aria-hidden /> Remove</button>
+                    </div>
+                    {giftCard ? (
+                    <div className="be-grid be-grid-3">
+                      <TextField label="Amount name" placeholder={`e.g. ${MONEY_SIGN}25`} value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)} hint="What shoppers see in the amount picker." />
+                      <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
+                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
+                    </div>
+                    ) : (
+                    <div className="be-grid be-grid-4">
+                      <div className="be-span-2"><TextField label={w("Edition name")} placeholder="e.g. Signed Collector's Copy" value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)}
+                        readOnly={optionsOn} hint={optionsOn ? "Made from the options above." : undefined} /></div>
+                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
+                      <WeightField label="Weight" value={v.weight || ""} onChange={(w) => updateVariant(v.id, "weight", w)} />
+                      <TextField label="Price (CAD)" type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
+                      <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />
+                      <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
+                      <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
+                        disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
+                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        <Toggle label="Digital edition (buyers download a file)" checked={(v as any).digital === true} onChange={(on) => updateVariant(v.id, "digital", on)} />
+                        {(v as any).digital === true && (
+                          <DigitalFilesEditor holder={v} label={`Download files for ${v.name || "this edition"}`} notify={digitalNotify}
+                            emptyNote={w("No files yet: buyers of this edition get the book's main digital files, if it has any.")}
+                            onChange={(files) => setFormData((prev: any) => ({ ...prev, variants: (prev.variants || []).map((x: any) => x.id === v.id ? { ...x, ...filesPatch(files), ...(files.length ? {} : { digitalFilePath: "" }) } : x) }))} />
+                        )}
+                      </div>
+                    </div>
+                    )}
+                    <div className="be-variant-img">
+                      {v.photoUrl && <img src={v.photoUrl} alt="" />}
+                      <SelectField label={w("Edition image")} value={v.photoUrl || ""} onChange={(e) => updateVariant(v.id, "photoUrl", e.target.value)}>
+                        <option value="">— Use the main image —</option>
+                        {(formData.photos || []).map((p: any, idx: number) => isVideoItem(p) ? null : <option key={p.id || idx} value={p.url}>Image {idx + 1}{p.altText ? ` (${p.altText})` : ""}</option>)}
+                      </SelectField>
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            </SectionCard>
+          )}
+          </ShopWordsContext.Provider>
+          </Part></div>
+          )}
           {/* Round 3, change 2: stock sits right under the price, the fourth essential. */}
           {onDetails && (
           <div className="be-sec" data-be-section="stock-level">
@@ -1989,94 +2082,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </div>
           )}
 
-          {/* Product types plan, change 5: sizes and choices sit on a new product's short page when its type has them. */}
-          {onDetails && !giftCard && (
-          <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
-          <ShopWordsContext.Provider value={w}>
-            <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions}>
-              <ChoiceDots form={formData} onChange={(swatches) => setFormData((prev: any) => ({ ...prev, swatches }))} />
-            </ProductOptionsEditor>
-          </ShopWordsContext.Provider>
-          </Part></div>
-          )}
-          {onDetails && (
-          <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
-          <ShopWordsContext.Provider value={w}>
-          {!giftCard && optionsOn && (
-            <VariantGrid form={formData} lowLine={lowLine} onChange={updateVariant} onReplace={replaceVariants}
-              stockLocked={(id) => stockLocked(id)} stockLockHint={(id) => stockLockHint(id)} />
-          )}
-          {!giftCard && optionsOn && !showEachVariant ? (
-            <div className="be-inline-actions">
-              <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={false} onClick={() => setShowEachVariant(true)}>{w("Weight, shelf and photo for each edition")}</button>
-            </div>
-          ) : (
-            <SectionCard title={giftCard ? "Gift card amounts" : optionsOn ? w("Each edition in full") : w("Editions & pricing")}
-              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("Sell multiple formats or special editions of the same book. Base price and stock are replaced by these.")}
-              actions={optionsOn && !giftCard ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded onClick={() => setShowEachVariant(false)}>Hide</button> : <button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : w("Add edition")}</button>}>
-              {giftCard && (
-                <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
-                  <span className="be-label-xs">Quick add:</span>
-                  {[10, 25, 50, 100].map((n) => (
-                    <button key={n} type="button" className="rp-btn rp-btn-secondary rp-btn-sm"
-                      disabled={(formData.variants || []).some((v: any) => num(v.price) === n)}
-                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n)])}><Plus size={13} aria-hidden /> {MONEY_SIGN}{n}</button>
-                  ))}
-                </div>
-              )}
-              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No special editions. The base price and stock on the Pricing and Inventory tabs apply.")}</p>}
-              <div className="be-variants">
-                {(formData.variants || []).map((v: Variant, i: number) => (
-                  <fieldset key={v.id} className="be-variant">
-                    <legend>{giftCard ? "Amount" : w("Edition")} {i + 1}{v.name ? ` — ${v.name}` : ""}</legend>
-                    <div className="be-variant-tools">
-                      {!giftCard && stockBadge(num((v as any).stockLevel ?? v.stock))}
-                      {!optionsOn && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => duplicateVariant(v.id)}><Copy size={13} aria-hidden /> Duplicate</button>}
-                      <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => void removeVariant(v.id)} aria-label={`Remove ${giftCard ? "amount" : "edition"} ${v.name || i + 1}`}><Trash2 size={13} aria-hidden /> Remove</button>
-                    </div>
-                    {giftCard ? (
-                    <div className="be-grid be-grid-3">
-                      <TextField label="Amount name" placeholder={`e.g. ${MONEY_SIGN}25`} value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)} hint="What shoppers see in the amount picker." />
-                      <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
-                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
-                    </div>
-                    ) : (
-                    <div className="be-grid be-grid-4">
-                      <div className="be-span-2"><TextField label={w("Edition name")} placeholder="e.g. Signed Collector's Copy" value={v.name} onChange={(e) => updateVariant(v.id, "name", e.target.value)}
-                        readOnly={optionsOn} hint={optionsOn ? "Made from the options above." : undefined} /></div>
-                      <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
-                      <WeightField label="Weight" value={v.weight || ""} onChange={(w) => updateVariant(v.id, "weight", w)} />
-                      <TextField label="Price (CAD)" type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
-                      <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />
-                      <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
-                      <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
-                        disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
-                      <TextField label="Shelf location" placeholder="e.g. B2" value={(v as any).shelfLocation || ""} onChange={(e) => updateVariant(v.id, "shelfLocation", e.target.value)} hint="Packing checklist; blank = the book's." />
-                      <div style={{ gridColumn: "1 / -1" }}>
-                        <Toggle label="Digital edition (buyers download a file)" checked={(v as any).digital === true} onChange={(on) => updateVariant(v.id, "digital", on)} />
-                        {(v as any).digital === true && (
-                          <DigitalFilesEditor holder={v} label={`Download files for ${v.name || "this edition"}`} notify={digitalNotify}
-                            emptyNote={w("No files yet: buyers of this edition get the book's main digital files, if it has any.")}
-                            onChange={(files) => setFormData((prev: any) => ({ ...prev, variants: (prev.variants || []).map((x: any) => x.id === v.id ? { ...x, ...filesPatch(files), ...(files.length ? {} : { digitalFilePath: "" }) } : x) }))} />
-                        )}
-                      </div>
-                    </div>
-                    )}
-                    <div className="be-variant-img">
-                      {v.photoUrl && <img src={v.photoUrl} alt="" />}
-                      <SelectField label={w("Edition image")} value={v.photoUrl || ""} onChange={(e) => updateVariant(v.id, "photoUrl", e.target.value)}>
-                        <option value="">— Use the main image —</option>
-                        {(formData.photos || []).map((p: any, idx: number) => isVideoItem(p) ? null : <option key={p.id || idx} value={p.url}>Image {idx + 1}{p.altText ? ` (${p.altText})` : ""}</option>)}
-                      </SelectField>
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
-            </SectionCard>
-          )}
-          </ShopWordsContext.Provider>
-          </Part></div>
-          )}
 
           {onDetails && (
           <div className="be-sec" data-be-section="boxset"><Part id="boxset" title={"Add-ons & box set"} summary={parts.boxset}>
@@ -2193,7 +2198,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
           {onDetails && <div className="be-sec" data-be-section="more"><Part id="more" title="More details" summary={parts.more}><BookCustomFields form={formData} set={set} onDefinitionsDirty={setFieldsDirty} /></Part></div>}
 
-          {onDetails && <div className="be-sec" data-be-section="seo"><Part id="seo" title="Search engines and web address" summary={parts.seo}>
+          {onDetails && <div className="be-sec" data-be-section="seo"><Part id="seo" title="Search and sharing" summary={parts.seo}>
             {/* Round 3, change 4: the web address fills itself from the name, so it waits here with the search words. */}
             <SectionCard title="Web address" description={w("Made from the name. Change it only if you need to.")}>
               <div className="be-grid">
@@ -2232,6 +2237,15 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
         {publishReview && <CatalogReviewDialog books={[{ ...formData, ...(pendingStatus.current ? { status: pendingStatus.current } : {}), id: book?.id || "new" }]} action="publish" onClose={() => setPublishReview(false)} onConfirm={async () => { setPublishReview(false); await handleSave(undefined, true, undefined, pendingStatus.current); }} />}
         <aside className="be-rail" aria-label={w("Book summary")}>
+          {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
+            if (item.field) { goTo("details", item.field); return; }
+            if (item.part && partsFold.folded && !partsFold.opened.has(item.part)) { partsFold.open(item.part); return; }
+            requestAnimationFrame(() => {
+              const root = document.querySelector(".book-editor-riso");
+              const target = root?.querySelector<HTMLElement>(item.section ? `[data-be-section="${item.section}"] > *` : `[data-part="${item.part}"] > *`);
+              target?.scrollIntoView({ block: "start", behavior: "smooth" });
+            });
+          }} />}
           <SummaryRail tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
             sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `$${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}
