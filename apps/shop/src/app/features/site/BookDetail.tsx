@@ -75,6 +75,8 @@ import { paysWhatTheyWant } from "../../../shared/payWhatYouWant";
 import PdpPaymentIcons from "./extras/pdp-payment-icons/PdpPaymentIcons";
 import { resolveFooterBadges } from "./paymentBadges";
 import PdpTaxNote from "./extras/pdp-tax-note/PdpTaxNote.tsx";
+import OrderLimitNote from "./extras/pdp-order-limit/OrderLimitNote.tsx";
+import { limitRoom, lineLimitOf, productLimitOf, sizeLimitOf } from "../../../shared/orderLimit";
 import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
@@ -727,7 +729,10 @@ export default function BookDetail() {
   // Copies of this edition already in the bag count toward its stock and the 99-per-line limit.
   // Lines of this edition with different extras share its stock, so all of them count.
   const inBag = cart.filter(item => item.id === book?.id && (item.variantId || undefined) === (selectedVariant?.id || undefined)).reduce((n, item) => n + item.quantity, 0);
-  const qtyMax = Math.max(1, lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag);
+  // Limit per order (products round two, step 14): copies of the product (all sizes) and of this size already in the bag count.
+  const orderLimit = book ? lineLimitOf(book, selectedVariant) : null;
+  const limitLeft = book ? limitRoom(cart, { id: book.id, variantId: selectedVariant?.id || null, productLimit: productLimitOf(book), sizeLimit: sizeLimitOf(selectedVariant) }) : Infinity;
+  const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft));
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
   // The sticky bar shows only after the real Add to bag button has scrolled out of view (and not while it is below the fold).
   const [buyEl, setBuyEl] = useState<HTMLElement | null>(null);
@@ -1202,6 +1207,9 @@ export default function BookDetail() {
                       <PdpTaxNote design={settings?.design} policies={settings?.policies}
                         physical={!isGiftCard && isPickupItem(book, selectedVariant)}
                         taxed={!isGiftCard && taxCollectionOn(settings)} />
+                    )}
+                    {storefrontDesign.showPdpOrderLimit !== false && !isComingSoon && regionVisible(regionDesign, "productOrderLimit") && (
+                      <OrderLimitNote design={settings?.design} limit={orderLimit} reached={limitLeft <= 0} />
                     )}
                   </div>
         </Fragment>;

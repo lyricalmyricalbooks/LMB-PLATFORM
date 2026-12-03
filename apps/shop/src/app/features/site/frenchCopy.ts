@@ -164,6 +164,8 @@ export const FRENCH_COPY: Record<string, string> = {
   pdpLaunchCountdownDays: "Sortie dans {days} j {hours} h {minutes} min",
   pdpLaunchCountdownHours: "Sortie dans {hours} h {minutes} min",
   pdpLaunchCountdownMinutes: "Sortie dans {minutes} min {seconds} s",
+  pdpOrderLimit: "Limite de {count} par commande",
+  pdpOrderLimitReached: "Limite de {count} par commande · le maximum est dans votre panier",
   preorderButton: "PRÉCOMMANDER",
   saleBadgePercent: "{label} −{percent} %",
   preorderBadge: "Précommande",

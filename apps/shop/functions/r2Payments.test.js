@@ -878,3 +878,16 @@ test('membership box: one paid order at nothing, stock taken, never twice for th
   expect(Object.keys(app.docs.orders)).toHaveLength(1);
   expect(app.docs.books.tee.stockLevel).toBe(3);
 });
+
+// Products round two, step 14: the server refuses an order over a product's or a size's limit per order.
+test('limit per order: lines of one product add up, and a size keeps its own limit', async () => {
+  const app = harness({ docs: {
+    settings: baseSettings(),
+    books: { tee: { status: 'published', title: 'Tee', retailPrice: 20, maxPerOrder: 3, variants: [{ id: 's', name: 'S', price: 20, maxPerOrder: 1 }, { id: 'm', name: 'M', price: 20 }] } },
+  } });
+  const order = items => ({ customer: { email: 'r@example.com', address: { country: 'CA', state: 'ON' }, billingAddress: { country: 'Canada', state: 'ON' } }, items, fulfillmentSelection: { method: 'pickup', optionId: 'pickup:shop' } });
+  await expect(app.priceOrder(order([{ id: 'tee', variantId: 'm', quantity: 2 }, { id: 'tee', variantId: 'm', quantity: 2 }]))).rejects.toMatchObject({ status: 400, code: 'order_limit' });
+  await expect(app.priceOrder(order([{ id: 'tee', variantId: 's', quantity: 2 }]))).rejects.toMatchObject({ code: 'order_limit', message: expect.stringMatching(/up to 1 of "Tee \(S\)"/) });
+  const ok = await app.priceOrder(order([{ id: 'tee', variantId: 's', quantity: 1 }, { id: 'tee', variantId: 'm', quantity: 2 }]));
+  expect(ok.items.length).toBe(2);
+});
