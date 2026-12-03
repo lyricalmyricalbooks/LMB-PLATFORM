@@ -101,6 +101,7 @@ import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
 import { KindDetailsCard, withKindFacets } from "./KindDetailsCard";
+import { TaxGroupField } from "./TaxGroupField";
 import { adoptEditions, carryRenamedPicks, isBookKind, photoChoice, photoOption, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
 import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
@@ -1661,6 +1662,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   <div><span>Margin</span><strong>{activePrice > 0 ? `${marginPct.toFixed(0)}%` : "—"}</strong></div>
                   <div><span>Charge tax</span><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
                 </div>
+                {formData.chargeTax && !isGiftCardProduct(formData) && <TaxGroupField form={formData} set={set} />}
                 {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status">⚠ Cost is higher than the selling price — you'd lose money on each copy.</p>}
                 {(pickedType?.traits.personalised || formData.addOns?.some((a: any) => a?.personal)) && !isBoxSet(formData) && (
                   <div className="mt-4"><PersonalTextFields form={formData} type={pickedType} set={set} /></div>

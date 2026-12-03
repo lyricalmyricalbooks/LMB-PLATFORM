@@ -59,3 +59,14 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   option gives one), material/fabric, `g:pattern`, gender (target-gender) and age group (`AGE_FROM_DETAIL`); the owner's
   Google gender and age boxes still win. The social CSV has a `pattern` column.
 - Fixture: the tees in `a11yFixture/books.ts` carry a fabric (Cotton, Fleece); `a11y-fixture.html?books=goods&path=/collections/all&design={"showCatalogControls":true}` shows the Fabric row.
+
+## Step 4: tax follows the kind
+- `src/shared/taxByKind.ts`: `KIND_TAX_GROUPS` (kind id → group, longest match; every id checked against the kinds file in
+  `taxByKindGroups.test.ts`), `kindTaxGroup` (also clothing and shoes whose `age-group` facet is a children's age),
+  `taxGroupOf` (owner's `taxGroup` on the product: a group or `"none"`, then the type's group, then the kind's) and
+  `productTaxGroup` on top of it, so checkout and the server (`functions/index.js` via `functions/shared/taxByKind.js`)
+  agree. The kind only fills a gap: no product leaves a group its type gave it, and a shop with no group rate is
+  taxed as before.
+- Editor: `TaxGroupField.tsx` under the price figures while Charge tax is on (not gift cards); first line follows the
+  product, last is "Always the standard rate".
+- Settings › Taxes: "What's in each tax group" card (`GROUP_KINDS_WORDS`, types from `PRODUCT_TYPES`), styles in `taxes.css`.
