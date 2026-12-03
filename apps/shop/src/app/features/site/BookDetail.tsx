@@ -2013,9 +2013,10 @@ export default function BookDetail() {
                         if (needsChoice) return <Link to={productHref(relSlug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(settings?.design, "quickAddChoose")}</Link>;
                         if (!relChoice.inStock || relChoice.comingSoon) return null;
                         return (
+                          // The read-aloud name starts with the visible words, then names the product (axe label-content-name-mismatch).
                           <button type="button" data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}
-                            aria-label={getCopy(settings?.design, "sectionQuickAddAria", { title: rel.title })} onClick={() => addToCart(rel, relChoice.variant)}>
-                            {getCopy(settings?.design, "quickAddButton")}
+                            onClick={() => addToCart(rel, relChoice.variant)}>
+                            {getCopy(settings?.design, "quickAddButton")}<span className="sr-only">: {rel.title}</span>
                           </button>
                         );
                       })()}
