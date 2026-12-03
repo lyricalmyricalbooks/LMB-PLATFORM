@@ -17,6 +17,8 @@ export type Variant = {
 };
 
 export type Book = {
+  /** Products round two, step 13: when a Coming soon product goes on sale by itself (ISO time; src/shared/launchDay.ts). */
+  launchAt?: string;
   metaTitle?: string;
   metaDescription?: string;
   seoImage?: string;

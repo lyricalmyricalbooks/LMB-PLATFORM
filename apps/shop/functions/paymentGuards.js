@@ -1,5 +1,6 @@
 const { isPaymentId } = require("./payments/ids");
 const { shopTimeZone } = require("./shared/shopTimeZone");
+const { stillComingSoon } = require("./shared/launchDay");
 
 // Currencies the shop prices in (exchange rates exist only for these). Any other
 // value would fall back to a 1:1 rate and let a shopper pay e.g. 100 INR for a
@@ -80,8 +81,9 @@ function purchaseProblem(book, variantId, nowISO = new Date().toISOString()) {
   // Books saved before statuses existed have none; the storefront treats them as published.
   if (book.status && book.status !== "published") return "unavailable";
   if (!releaseArrived(book.scheduleDate, nowISO)) return "unavailable";
-  // Coming soon (Books › edit › Inventory): shown on the shop, not for sale yet (features/site/comingSoon.ts).
-  if (book.comingSoon === true) return "unavailable";
+  // Coming soon (Books › edit › Inventory): shown on the shop, not for sale yet (features/site/comingSoon.ts),
+  // until its launch time comes (shared/launchDay.ts; the sweep turns the switch off a few minutes later).
+  if (stillComingSoon(book, Date.parse(nowISO))) return "unavailable";
   // Example products (admin/exampleProducts.ts) fill a new shop and are never sold (features/site/comingSoon.ts).
   if (book.isExample === true) return "unavailable";
   if (!variantId && Array.isArray(book.variants) && book.variants.length) return "choose_edition";

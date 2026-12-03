@@ -78,6 +78,7 @@ import PdpTaxNote from "./extras/pdp-tax-note/PdpTaxNote.tsx";
 import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
+import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownText";
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
 import { policyHtml, policySlug, policyTitle } from "./policyPages";
@@ -742,6 +743,8 @@ export default function BookDetail() {
   // Oversold stock goes below zero: that is sold out too, not "in stock".
   // An edition with no usable price can't be bought either; treat it like sold out rather than fake an add.
   // Coming soon (Books › Inventory › Coming soon): not for sale yet, so never "sold out" — the buy button opens the signup instead.
+  // Launch day (step 13): the countdown ticks the page over at the launch moment, so Add to bag appears by itself.
+  const [, setLaunchTick] = useState(0);
   const isComingSoon  = comingSoonActive(book);
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
@@ -1110,7 +1113,9 @@ export default function BookDetail() {
   };
   const stockLine = pdpShowStock && !isGiftCard ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
-      {isPreorder && !isOutOfStock && preorderDate
+      {isComingSoon && book?.launchAt
+        ? <LaunchCountdownText book={book} fallback={stockText} design={settings?.design} look={storefrontDesign} onArrive={() => setLaunchTick((n) => n + 1)} />
+        : isPreorder && !isOutOfStock && preorderDate
         ? <ReleaseCountdownText releaseDate={releaseDateOf(book)} fallback={stockText} design={settings?.design} look={storefrontDesign} />
         : stockText}
     </span>
