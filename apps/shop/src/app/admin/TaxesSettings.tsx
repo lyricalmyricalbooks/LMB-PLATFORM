@@ -1,3 +1,4 @@
+import "./taxes.css";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { COUNTRIES } from "../features/site/shippingZones";
@@ -15,7 +16,7 @@ import { useShopSells } from "./shopWords";
 import { registrationWords, answerTaxRegistration, provincialPlaces, provincialQuestion, taxRegistration } from "./taxRegistration";
 import { SHOP_COUNTRY, US_SHOP } from "./moneySign";
 import { TAX_GROUPS, taxGroupKey } from "../../shared/taxByKind";
-import type { TaxGroup } from "../../shared/productTypes";
+import { PRODUCT_TYPES, type TaxGroup } from "../../shared/productTypes";
 import { useShopWords } from "./shopWords";
 
 const WORDS = registrationWords(SHOP_COUNTRY);
@@ -26,6 +27,13 @@ const WORDS = registrationWords(SHOP_COUNTRY);
 const KIND_LABELS: Record<string, string> = { book: "Printed books", ebook: "E-books", clothing: "Clothing", shoes: "Shoes", jewelry: "Jewelry", art: "Art and prints", music: "Music", other: "Other items" };
 // Tax groups come from each product's type (product types round 2): a group's rate wins over its kind's.
 const GROUP_LABELS: Record<string, string> = Object.fromEntries((Object.keys(TAX_GROUPS) as TaxGroup[]).map((g) => [taxGroupKey(g), TAX_GROUPS[g]]));
+// Tax follows the kind (products round two, step 4): the kinds each group takes, in words (shared KIND_TAX_GROUPS).
+const GROUP_KINDS_WORDS: Record<TaxGroup, string> = {
+  "kids-clothing": "Kinds: baby and children's clothing, accessories and shoes, and any clothing with a children's age group.",
+  grocery: "Kinds: food items, plus coffee, tea, milk and hot chocolate.",
+  books: "Kinds: printed books and audiobooks.",
+  digital: "Kinds: e-books, music, video and sheet music downloads, and other digital goods.",
+};
 const appliesLabel = (kind: string) => GROUP_LABELS[kind] || KIND_LABELS[kind] || kind;
 
 export function TaxesSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection }: any) {
@@ -195,7 +203,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
             <optgroup label="Kinds of product">
               {Object.entries(KIND_LABELS).map(([id, name]) => <option key={id} value={id}>{name} only</option>)}
             </optgroup>
-            <optgroup label="Tax groups (from each product's type)">
+            <optgroup label="Tax groups (from each product's type or kind)">
               {Object.entries(GROUP_LABELS).map(([id, name]) => <option key={id} value={id}>{name} only</option>)}
             </optgroup>
           </SelectField>
@@ -206,6 +214,21 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
           <div><PrimaryButton onClick={add}>Add rate</PrimaryButton></div>
         </div>
         <p className="rp-hint" style={{ margin: "12px 0 0" }}>Applies on save. Not tax advice.</p>
+      </SectionCard>
+
+      <SectionCard title="What's in each tax group" description="A product's type or kind puts it in a group. You can change it.">
+        <dl className="tx-groups">
+          {(Object.keys(TAX_GROUPS) as TaxGroup[]).map((g) => (
+            <div key={g} className="tx-group">
+              <dt>{TAX_GROUPS[g]}</dt>
+              <dd>
+                <span>{GROUP_KINDS_WORDS[g]}</span>
+                <span className="rp-hint">Types: {PRODUCT_TYPES.filter((t) => t.traits.taxGroup === g).map((t) => t.name).join(", ") || "none"}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="rp-hint" style={{ margin: "12px 0 0" }}>To move one product, open it and change Tax group under its price.</p>
       </SectionCard>
       </SettingsAnchor>
 

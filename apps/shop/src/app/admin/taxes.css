@@ -1,0 +1,7 @@
+/* Settings › Taxes › What's in each tax group (products round two, step 4). */
+.rp .tx-groups { display: grid; gap: 0; margin: 0; }
+.rp .tx-group { display: grid; gap: 4px 24px; padding: 14px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp .tx-group:first-child { border-top: 0; padding-top: 0; }
+.rp .tx-group dt { font: 600 var(--rp-text-md) var(--rp-font-body); color: var(--rp-text); }
+.rp .tx-group dd { display: grid; gap: 4px; margin: 0; color: var(--rp-text); font-size: var(--rp-text-sm); line-height: 1.5; }
+@media (min-width: 900px) { .rp .tx-group { grid-template-columns: 220px 1fr; } }

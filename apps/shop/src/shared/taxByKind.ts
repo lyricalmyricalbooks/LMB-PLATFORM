@@ -28,9 +28,54 @@ export const TAX_GROUPS: Record<TaxGroup, string> = {
 /** The key a rate lists to cover a tax group: `group:kids-clothing`. */
 export const taxGroupKey = (group: TaxGroup): string => `group:${group}`;
 
-/** The product's tax group key from its type (`group:grocery`), or "" when its type has none. */
+// Tax follows the kind (products round two, step 4, 3 December 2026): a product kind from the standard list may suggest a
+// tax group too. Longest match wins; a kind not listed suggests none.
+export const KIND_TAX_GROUPS: Record<string, TaxGroup> = {
+  "me-1": "books", "me-1-2": "digital",
+  "me-3-1": "digital", "me-6-2": "digital", "me-7-2": "digital", "so-2": "digital", "so-3-1": "digital",
+  "fb-2": "grocery", "fb-1-2": "grocery", "fb-1-3": "grocery", "fb-1-6": "grocery", "fb-1-9": "grocery", "fb-1-10": "grocery",
+  "fb-1-14": "grocery",
+  "aa-1-25": "kids-clothing", "aa-2-33": "kids-clothing", "aa-8-11": "kids-clothing",
+};
+/** Clothing and shoes whose Age group detail is one of these count as children's clothing. */
+const KIDS_AGES = new Set(["newborn", "preemie", "babies", "toddlers", "kids", "big-kid", "little-kid", "small-child", "tweens",
+  "youth", "junior", "grade-school", "preschool", "child-6-15-years"]);
+
+const kindIdOf = (product: any): string => {
+  const id = product?.standardKind?.id;
+  return typeof id === "string" && /^[a-z]{2}(-\d+)*$/.test(id) ? id : "";
+};
+
+/** The tax group a product's kind suggests, or null. */
+export function kindTaxGroup(product: unknown): TaxGroup | null {
+  const id = kindIdOf(product);
+  if (!id) return null;
+  for (let at: string | null = id; at; at = at.includes("-") ? at.slice(0, at.lastIndexOf("-")) : null) {
+    if (KIND_TAX_GROUPS[at]) return KIND_TAX_GROUPS[at];
+  }
+  if (id.startsWith("aa-1") || id.startsWith("aa-8")) {
+    const ages = (product as any)?.kindFacets?.["age-group"]?.values;
+    if (Array.isArray(ages) && ages.some((v: unknown) => Array.isArray(v) && KIDS_AGES.has(String(v[0])))) return "kids-clothing";
+  }
+  return null;
+}
+
+export type TaxGroupSource = "own" | "type" | "kind";
+/** A product's tax group and where it comes from: the owner's own pick (`taxGroup`, "none" for the standard rate), else
+ *  its type's, else its kind's. The kind only fills a gap, so no product leaves a group its type gave it. */
+export function taxGroupOf(product: unknown): { group: TaxGroup | null; from: TaxGroupSource | null } {
+  const own = (product as any)?.taxGroup;
+  if (own === "none") return { group: null, from: "own" };
+  if (typeof own === "string" && own in TAX_GROUPS) return { group: own as TaxGroup, from: "own" };
+  const typed = typeOfProduct(product)?.traits?.taxGroup;
+  if (typed) return { group: typed, from: "type" };
+  const kind = kindTaxGroup(product);
+  return kind ? { group: kind, from: "kind" } : { group: null, from: null };
+}
+
+/** The product's tax group key (`group:grocery`), or "" when it has none. */
 export function productTaxGroup(product: unknown): string {
-  const group = typeOfProduct(product)?.traits?.taxGroup;
+  const { group } = taxGroupOf(product);
   return group ? taxGroupKey(group) : "";
 }
 export type TaxPart<R> = { rate: R | null; amount: number };
