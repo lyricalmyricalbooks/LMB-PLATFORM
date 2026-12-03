@@ -19,6 +19,10 @@ import { draftsWord } from "./addSeveral";
 import { BulkSaleDialog } from "./BulkSaleDialog";
 import { KindReviewDialog, kindsToCheck } from "./KindReviewDialog";
 import { planEndSale } from "./bulkPricing";
+import { ProductTable } from "./ProductTable";
+import { isStockLinked } from "./inventoryLink";
+import { CATEGORIES } from "../features/site/constants";
+import { normalizeCategories } from "../features/site/navItems";
 import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
@@ -70,6 +74,11 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [saleOpen, setSaleOpen] = useState(false);
   // Inventory's low-stock line, so "Running low" here matches Inventory, Home and the 8am email.
   const [lowLine, setLowLine] = useState(LOW_STOCK);
+  // Products round two, step 6: the list, or the same products as a table to type into.
+  const [view, setView] = useState<"list" | "table">("list");
+  const [tableDirty, setTableDirty] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [siteCategories, setSiteCategories] = useState<string[]>([]);
   // The stockroom's counts (its published feed, read by the server) and which stockroom book each edition is matched to.
   const [links, setLinks] = useState<InventoryLinks>({});
   const [onHand, setOnHand] = useState<Map<string, number | null> | null>(null);
@@ -77,7 +86,11 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   useEffect(() => { loadBooks(); }, [refreshTrigger]);
   useEffect(() => {
     adminApi.getAuthors().then((list: any[]) => setAuthors(Object.fromEntries(list.map(a => [a.id, a.name || ""])))).catch(() => {});
-    adminApi.getPublicSettings().then((s: any) => setLowLine(lowStockThreshold(s))).catch(() => {});
+    adminApi.getPublicSettings().then((s: any) => {
+      setLowLine(lowStockThreshold(s));
+      const cats = s?.design?.categories || CATEGORIES;
+      setSiteCategories(normalizeCategories(Array.isArray(cats) ? cats : [...CATEGORIES]).map((c: any) => c?.name).filter((n: any) => n && n !== "PUBLICATIONS"));
+    }).catch(() => {});
     if (COMBINED) {
       inventoryLinkApi.links().then(setLinks).catch(() => {});
       inventoryLinkApi.catalog().then((r) => setOnHand(new Map((r.books || []).map((b) => [b.id, b.onHand])))).catch(() => setOnHand(new Map()));
@@ -112,6 +125,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const noPhotoCount = books.filter((b) => !isExampleProduct(b) && (reasons.get(b.id) || []).includes("No photo")).length;
   const [attentionOnly, setAttentionOnly] = useState(false);
   const shownRows = attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : rows;
+
+  const linkedStock = useMemo(() => (COMBINED ? (bookId: string, variantId: string | null) => isStockLinked(links, bookId, variantId) : undefined), [links]);
 
   const references = useMemo(() => (deleting ? bookReferences([deleting.id], books) : []), [deleting, books]);
   const referenceText = references.length
@@ -237,6 +252,12 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         {tile("Sold out", tiles.soldOut, "out")}
       </div>
       {books.some(isExampleProduct) && <p className="rp-hint" role="status" style={{ margin: 0 }}>Some of these are examples so your shop isn't empty. They disappear when you add your first real product.</p>}
+      <div className="bk-views" role="group" aria-label="How to show your products">
+        <button type="button" className="bk-view" aria-pressed={view === "list"} onClick={() => { if (tableDirty) setLeaving(true); else setView("list"); }}>List</button>
+        <button type="button" className="bk-view" aria-pressed={view === "table"} onClick={() => { setAttentionOnly(false); setPicked(new Set()); setView("table"); }}>Edit in a table</button>
+      </div>
+      {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
+      {view === "list" && <>
       {(attentionCount > 0 || attentionOnly) && (
         <div className="bk-views" role="group" aria-label={w("Which books to show")}>
           <button type="button" className="bk-view" aria-pressed={!attentionOnly} onClick={() => setAttentionOnly(false)}>All <span>{books.length}</span></button>
@@ -316,12 +337,16 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           </tbody>
         </table>
       </div>
+      </>}
       {importDialog}
       {severalDialog}
       {kindsOpen && <KindReviewDialog books={kindCheck} onClose={() => setKindsOpen(false)}
         onSave={async (changes) => { await savePatches(changes, (n) => `${n} kind${n === 1 ? "" : "s"} confirmed.`); setKindsOpen(false); }} />}
       {saleOpen && <BulkSaleDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setSaleOpen(false)}
         onSave={async (changes) => { await savePatches(changes, (n) => `${n} put on sale.`); setSaleOpen(false); }} />}
+      <ConfirmDialog open={leaving} title="Leave without saving?" confirmLabel="Leave without saving"
+        message="Your changes in the table aren't saved yet. They'll be lost." tone="danger"
+        onConfirm={() => { setLeaving(false); setTableDirty(false); setView("list"); }} onCancel={() => setLeaving(false)} />
       <ConfirmDialog open={!!deleting} title="Delete this title?" confirmLabel="Delete title"
         message={deleting ? `Are you sure you want to delete “${deleting.title}”? This cannot be undone.${referenceText}` : ""}
         onConfirm={() => { const b = deleting; setDeleting(null); deleteOne(b); }} onCancel={() => setDeleting(null)} />

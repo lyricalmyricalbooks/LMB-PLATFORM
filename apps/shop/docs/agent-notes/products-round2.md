@@ -77,3 +77,14 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   Change button opens `KindPicker`, and Confirm saves `{ standardKind: { id, path } }` (no `auto`) for every row through
   the catalog's `savePatches`, so confirmed rows leave the list.
 - `BookCatalog.tsx` shows a one-line nudge with "Check kinds" while any are waiting; styles `.kr-*` in `books.css`.
+
+## Step 6: edit in a table
+- `tableEdit.ts` (pure, `tableEdit.test.ts`): `tableRows` (one row per product, one per made combination; gift cards,
+  box sets and examples left out; per-size figures sit on the combination rows; stockroom-counted and untracked stock is
+  read-only; Live is offered only when the product's type needs no check, `approvalTypeOf`), `realEdits` (a box typed
+  back to its saved value isn't a change), `tableProblems`, `planTableSave` (product fields → `updateBook` patches, the
+  whole `variants` array for combination price/sale/weight so `keepLiveStock` keeps live stock; stock → `adjustStock`
+  `set` with `expected`, reason Count correction) and `undoEdits` (Undo = the same plan run with the old values).
+- Category cell = the main (first) category; changing it replaces only that one.
+- `ProductTable.tsx` renders it; BookCatalog's List / Edit in a table switch asks before leaving with unsaved boxes.
+  Styles `.pt-*` in `books.css` (changed box `--rp-warning-tint`).
