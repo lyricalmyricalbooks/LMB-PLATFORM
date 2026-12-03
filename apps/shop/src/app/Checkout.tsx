@@ -67,7 +67,7 @@ import { discountAmountFor, discountableItems, emailDomainAllowed, pickAutomatic
 import { expandDiscountCategories } from "./features/site/discountCategories";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
 import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, untaxedValue } from "../shared/taxByKind";
-import { productKind } from "../shared/productOptions";
+import { choicePhoto, productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
@@ -716,7 +716,7 @@ export function Checkout() {
   const freeGift = useMemo(() => {
     if (activeDiscount?.type !== "gift") return null;
     const found = giftOffer(activeDiscount);
-    return found ? { id: found.book.id, variantId: found.variant?.id, title: found.book.title || "", variantName: found.variant?.name, price: found.price, photoUrl: found.variant?.photoUrl || smallPhotoUrl(found.book.photos?.[0]) } : null;
+    return found ? { id: found.book.id, variantId: found.variant?.id, title: found.book.title || "", variantName: found.variant?.name, price: found.price, photoUrl: found.variant?.photoUrl || smallPhotoUrl(choicePhoto(found.book, found.variant)) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDiscount, booksMap, cart]);
   const freeGiftPrice = freeGift?.price || 0;

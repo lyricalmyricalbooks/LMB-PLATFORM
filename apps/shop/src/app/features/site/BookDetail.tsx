@@ -29,7 +29,7 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { ShareMenu } from "./ShareMenu";
 import { OptionPicker, variantBuyable } from "./OptionPicker";
-import { findVariant, isBookKind, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
+import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
 import { comingSoonActive, exampleProductOnly } from "./comingSoon";
 import { designNumber } from "./designNumber";
@@ -691,7 +691,10 @@ export default function BookDetail() {
   // Videos sit in the photo list (Books › edit › Images › Add video); Studio › Style › Product page ›
   // Show book videos can leave them out. Their `url` is a still frame, so everything below that only
   // knows photos (preloading, frame shape, thumbnails) works on them unchanged.
-  const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(configuredPhotos, storefrontDesign.showProductVideos !== false) : [];
+  const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(photosForPicks(book, configuredPhotos, optionPicks), storefrontDesign.showProductVideos !== false) : [];
+  // Photos per colour (sizes and colours plan step 3): picking Red shows Red's photos first, from the first one.
+  const pickedGalleryKey = shownPhotos.map((p: any) => p?.url || "").join("\n");
+  useEffect(() => { setActivePhoto(0); }, [pickedGalleryKey]);
   const photos        = shownPhotos.length > 0
     ? shownPhotos
     : [{ url: placeholderImage(settings?.design, book) }];

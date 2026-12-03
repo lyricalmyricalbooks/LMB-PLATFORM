@@ -7,6 +7,7 @@ import { notForSale } from "./features/site/comingSoon";
 import { clearBagNote } from "./features/site/bagNote";
 import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
+import { choicePhoto } from "../shared/productOptions";
 import { shopCurrency } from "../lib/shopProfile";
 import { chosenUnitPrice } from "../shared/payWhatYouWant";
 import { minSteps, soldAmount, type SoldAmount } from "../shared/soldByAmount";
@@ -326,7 +327,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       title: product.title,
       price,
       quantity: 0,
-      photoUrl: (variant && variant.photoUrl) ? variant.photoUrl : smallPhotoUrl(product.photos?.[0]),
+      photoUrl: (variant && variant.photoUrl) ? variant.photoUrl : smallPhotoUrl(choicePhoto(product, variant)),
       stripePriceId: variant?.stripePriceId || product.stripePriceId || "",
       stockLimit: typeof stockLimit === "number" ? stockLimit : undefined,
       shippingProfileId: product.shippingProfileId || "",

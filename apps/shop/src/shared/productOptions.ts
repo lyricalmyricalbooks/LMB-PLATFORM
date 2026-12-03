@@ -229,3 +229,46 @@ export function valueMade(product: { variants?: OptionVariant[] } & Record<strin
   const options = productOptions(product);
   return (product.variants || []).some((v) => isMade(v) && variantPicks(v, options)?.[optionName] === value);
 }
+
+/** Option names that photos follow before any other (sizes and colours plan step 3): a red shirt looks different. */
+const PHOTO_OPTION = /colou?r|pattern|print|finish|style|material|fabric|design|scent|flavou?r/i;
+const SIZE_OPTION = /size|fit|length|width/i;
+
+/**
+ * The option whose values photos can be tied to (sizes and colours plan step 3): Colour or a look-changing option,
+ * else the first option that isn't a size. A product with only sizes has none, so its photos stay one gallery.
+ */
+export function photoOption(product: any): ProductOption | null {
+  const options = productOptions(product);
+  return options.find((o) => PHOTO_OPTION.test(o.name)) || options.find((o) => !SIZE_OPTION.test(o.name)) || null;
+}
+
+/** The value a photo is tied to ("Red"), or "" when it shows every colour. */
+export function photoChoice(photo: unknown): string {
+  const v = (photo as { choice?: unknown } | null)?.choice;
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/**
+ * The gallery for the shopper's picks so far (sizes and colours plan step 3). Once the photo option is picked and
+ * some photos are tied to that value, the gallery is those photos then the ones tied to nothing; photos of other
+ * colours drop out. Before a pick, or for a value with no photos of its own, every photo shows as saved.
+ */
+export function photosForPicks<P>(product: any, photos: P[], picks: OptionPicks | null | undefined): P[] {
+  const option = photoOption(product);
+  const value = option ? picks?.[option.name] : "";
+  if (!option || !value || !Array.isArray(photos)) return photos;
+  const own = photos.filter((p) => photoChoice(p) === value);
+  if (!own.length) return photos;
+  return [...own, ...photos.filter((p) => !photoChoice(p))];
+}
+
+/**
+ * The photo that stands for one combination in the bag, the order and emails when it has no photo of its own
+ * (`photoUrl` still comes first): the first photo of its colour, else the product's first photo.
+ */
+export function choicePhoto<P>(product: any, variant: OptionVariant | null | undefined): P | undefined {
+  const list: P[] = Array.isArray(product?.photos) ? product.photos : [];
+  const picks = variant ? variantPicks(variant, productOptions(product)) : null;
+  return photosForPicks(product, list, picks)[0];
+}
