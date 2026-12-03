@@ -2,11 +2,10 @@
 // saves them all, and Undo puts back the last save the same way.
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { adminApi } from "./api";
-import { inventoryApi } from "./inventoryApi";
+import { writeTableEdits } from "./tableSave";
 import { MONEY_SIGN } from "./moneySign";
 import {
-  cellKey, cellValue, planTableSave, realEdits, tableProblems, tableRows, undoEdits,
+  cellKey, cellValue, realEdits, tableProblems, tableRows, undoEdits,
   type TableEdits, type TableField, type TableRow,
 } from "./tableEdit";
 
@@ -43,31 +42,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
     return () => window.removeEventListener("beforeunload", stay);
   }, [count > 0]);
 
-  /** Writes a plan; returns the cell keys that couldn't be saved. */
-  const write = async (forRows: TableRow[], changes: TableEdits): Promise<string[]> => {
-    const plan = planTableSave(books, forRows, changes);
-    const failedBooks = new Set<string>();
-    const failedRows = new Set<string>();
-    for (const p of plan.patches) {
-      const b = books.find((x) => x.id === p.id);
-      try { await adminApi.updateBook(p.id, { title: b?.title, ...p.patch }, b); }
-      catch { failedBooks.add(p.id); }
-    }
-    for (const s of plan.stock) {
-      const key = s.variantId ? `${s.bookId}~${s.variantId}` : s.bookId;
-      try {
-        const res = await inventoryApi.adjustStock(s.bookId, s.variantId, { kind: "set", to: s.to, expected: s.from },
-          { reason: "Count correction", title: s.title, edition: s.edition });
-        if (!res.ok) failedRows.add(key);
-      } catch { failedRows.add(key); }
-    }
-    const real = realEdits(forRows, changes);
-    return Object.keys(real).filter((k) => {
-      const [rowKey, field] = [k.slice(0, k.lastIndexOf("|")), k.slice(k.lastIndexOf("|") + 1)];
-      const row = forRows.find((r) => r.key === rowKey);
-      return field === "stock" ? failedRows.has(rowKey) : !!row && failedBooks.has(row.bookId);
-    });
-  };
+  const write = (forRows: TableRow[], changes: TableEdits) => writeTableEdits(books, forRows, changes);
 
   const save = async () => {
     if (!count || problemCount) return;

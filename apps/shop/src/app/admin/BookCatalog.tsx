@@ -20,6 +20,8 @@ import { BulkSaleDialog } from "./BulkSaleDialog";
 import { KindReviewDialog, kindsToCheck } from "./KindReviewDialog";
 import { planEndSale } from "./bulkPricing";
 import { ProductTable } from "./ProductTable";
+import { QuickEditDialog } from "./QuickEditDialog";
+import { tableProducts } from "./tableEdit";
 import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
 import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
 import { isStockLinked } from "./inventoryLink";
@@ -76,6 +78,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [saleOpen, setSaleOpen] = useState(false);
   /** Products round two, step 7: the bulk bar's other actions open one preview dialog; the last one can be undone. */
   const [bulkKind, setBulkKind] = useState<BulkKind | null>(null);
+  /** Step 8: the product whose price or stock is being changed right from the list. */
+  const [quick, setQuick] = useState<any | null>(null);
   const [lastBulk, setLastBulk] = useState<{ label: string; undo: BulkChange[] } | null>(null);
   // Inventory's low-stock line, so "Running low" here matches Inventory, Home and the 8am email.
   const [lowLine, setLowLine] = useState(LOW_STOCK);
@@ -155,9 +159,14 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     } catch { toast.error("Couldn't make the copy. Check your connection and try again."); }
   };
 
+  const quickable = (b: any) => tableProducts([b]).length > 0;
+  const quickCell = (b: any, text: string, what: string) => quickable(b)
+    ? <button type="button" className="bk-quick" aria-label={`${what} of ${b.title || "Untitled"}: ${text}. Change it`} onClick={(e) => { e.stopPropagation(); setQuick(b); }}>{text}</button>
+    : text;
   const actionsOf = (b: any) => (
     <ActionMenu label={`Actions for ${b.title}`} actions={[
       { label: "Edit", onSelect: () => onEdit(b) },
+      ...(quickable(b) ? [{ label: "Change price or stock", onSelect: () => setQuick(b) }] : []),
       { label: "Make a copy", onSelect: () => duplicate(b) },
       { label: "View listing", onSelect: () => window.open(listingUrl(b), "_blank", "noopener") },
       // Social posts' composer, started with this product (plan 27.6).
@@ -342,8 +351,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
                     </span>
                   </td>
                   <td className="bk-list-mono bk-wide">{[b.format, b.isbn || b.sku].filter(Boolean).join(" · ") || "—"}</td>
-                  <td className="bk-num bk-wide">{priceInfo(b).text}</td>
-                  <td className="bk-num bk-wide">{Number.isFinite(stock.count) ? stockText(b, stock.count) : "—"}</td>
+                  <td className="bk-num bk-wide">{quickCell(b, priceInfo(b).text, "Price")}</td>
+                  <td className="bk-num bk-wide">{quickCell(b, Number.isFinite(stock.count) ? stockText(b, stock.count) : "—", "Stock")}</td>
                   {COMBINED && <td className="bk-num bk-wide">{onHand ? stockroomCount(b.id, links, onHand) ?? "—" : "…"}</td>}
                   <td><StatusBadge tone={st.tone} glyph={false}>{st.text}</StatusBadge></td>
                   <td className="bk-list-act" onClick={(e) => e.stopPropagation()}>{actionsOf(b)}</td>
@@ -366,6 +375,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           };
           await runBulk(plan, said[bulkKind]); setBulkKind(null);
         }} />}
+      {quick && <QuickEditDialog book={books.find((x) => x.id === quick.id) || quick} linked={linkedStock} onClose={() => setQuick(null)} onSaved={loadBooks} />}
       {saleOpen && <BulkSaleDialog books={books.filter((b) => picked.has(b.id))} onClose={() => setSaleOpen(false)}
         onSave={async (changes) => {
           await runBulk({ changes: changes.map((c: any) => ({ id: c.id, title: c.title || "", patch: c.patch, from: String(c.from ?? ""), to: String(c.to ?? "") })), skipped: [] }, (n) => `Put ${n} on sale.`);
