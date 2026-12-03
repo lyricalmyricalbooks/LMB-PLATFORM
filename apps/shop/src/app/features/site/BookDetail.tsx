@@ -503,7 +503,10 @@ export default function BookDetail() {
     format: (selectedVariant as any).format || book.format,
   } : book;
   const seoPrice = book ? (selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)) : 0;
-  const seoOffer = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl }).offers.availability : "";
+  // A ProductGroup (sizes and colours) has no offer of its own: it is in stock while any combination is.
+  const seoData: any = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl, convert: convertPrice }) : null;
+  const seoOffer: string = !seoData ? "" : seoData.offers?.availability
+    ?? ((seoData.hasVariant || []).map((v: any) => String(v.offers?.availability || "")).find((a: string) => a.endsWith("InStock")) || (seoData.hasVariant || [])[0]?.offers?.availability || "");
   useSEO(book ? {
     ...bookMetadata(book),
     // No custom search title: "Title by Author" (Text & labels › Site & sharing) while it stays short.
@@ -516,6 +519,7 @@ export default function BookDetail() {
     jsonLd: [
       bookStructuredData(seoBook!, {
         currency,
+        convert: convertPrice,
         price: seoPrice,
         url: bookUrl,
         reviews: reviewsReady ? seoReviews!.list : [],

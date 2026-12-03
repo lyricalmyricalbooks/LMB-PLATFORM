@@ -113,7 +113,9 @@ import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
-import { followAutoSeo } from "../lib/bookSeo";
+import { followAutoSeo, seoChecks } from "../lib/bookSeo";
+import { withProductMove } from "../features/site/redirects";
+import { PHOTO_VIEWS, followPhotoAlts, startingAlt, startingView, type PhotoView } from "./photoStartAlt";
 import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN } from "./moneySign";
 import { useWaysOn } from "./waysApi";
@@ -122,12 +124,16 @@ const MAX_BOOK_PHOTOS = 50;
 
 type BookTab = "details" | "media" | "pricing" | "inventory" | "stock" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
 
-function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked, choiceOption, onChoice }: {
+function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onDescribe, describing, aiLocked, choiceOption, onChoice, productTitle, onView }: {
   photo: any; index: number; onRemove: (id: string) => void; onAlt: (id: string, alt: string) => void; onMakeCover: (id: string) => void;
   onCrop: (id: string) => void; onDescribe: (id: string) => void; describing: boolean; aiLocked: boolean;
   /** Photos per colour (sizes and colours plan step 3): the option photos follow, when the product has one. */
   choiceOption?: { name: string; values: string[] } | null; onChoice?: (id: string, value: string) => void;
+  /** Starting descriptions (plan step 13): one tap on a view rewrites "Name in colour, from the back". */
+  productTitle?: string; onView?: (id: string, view: PhotoView) => void;
 }) {
+  const altRef = useRef<HTMLInputElement>(null);
+  const pickedView = startingView(photo.altText, productTitle, photoChoice(photo));
   const fileNameAlt = !isVideoItem(photo) && !!String(photo.altText || "").trim() && !describedAlt(photo.altText);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : 1, opacity: isDragging ? 0.6 : 1 };
@@ -146,9 +152,17 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
         )}
         <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="be-photo-grip" aria-label={`Reorder image ${index + 1}`}><GripVertical size={16} aria-hidden /></button>
       </div>
-      <input className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
+      <input ref={altRef} className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : startingAlt(productTitle, photoChoice(photo)) || "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
         aria-describedby={fileNameAlt ? `be-alt-hint-${photo.id}` : undefined} />
       {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo, or use Describe with AI.</p>}
+      {!isVideoItem(photo) && onView && String(productTitle || "").trim() && (
+        <div className="be-photo-views" role="group" aria-label={`What ${index === 0 ? "the cover" : `image ${index + 1}`} shows`}>
+          {PHOTO_VIEWS.map((view) => (
+            <button key={view.id} type="button" className="be-photo-view" aria-pressed={pickedView === view.id} onClick={() => onView(photo.id, view.id)}>{view.label}</button>
+          ))}
+          <button type="button" className="be-photo-view" onClick={() => { altRef.current?.focus(); altRef.current?.select(); }}>Other</button>
+        </div>
+      )}
       {choiceOption && onChoice && (() => {
         const tied = photoChoice(photo);
         const values = tied && !choiceOption.values.includes(tied) ? [...choiceOption.values, tied] : choiceOption.values;
@@ -630,7 +644,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       if (name === "title" && slugFollowsTitle(prev, slugLocked(initialData, slugUnlocked))) {
         newData.slug = slugifyTitle(value);
       }
-      return followAutoSeo(prev, newData, name, getCopy(liveDesign, "siteName"));
+      return followPhotoAlts(prev, followAutoSeo(prev, newData, name, getCopy(liveDesign, "siteName")));
     });
   };
 
@@ -733,6 +747,16 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         else if (sync?.updated) toast.success(`Release date updated on ${sync.updated} paid pre-order${sync.updated === 1 ? "" : "s"}.`);
         setSlugUnlocked(false);
         setBook({ ...(book as any), ...toSave, id: book.id });
+        // A live product's new address (plan step 14): the old link sends people to the new one, automatically.
+        const oldSlug = String(initialData?.slug || ""), newSlug = String(toSave.slug || "");
+        if (initialData?.status === "published" && oldSlug && newSlug && oldSlug !== newSlug) {
+          try {
+            await adminApi.saveRedirects(withProductMove(await adminApi.getRedirects(), productHref(oldSlug), productHref(newSlug)));
+            toast.success(w("The old link now sends people to the new address."));
+          } catch {
+            toast.error(w("Saved, but the old link couldn't be pointed at the new address. Add it under Settings › General › URL redirects."));
+          }
+        }
       } else {
         const created = await adminApi.createBook(toSave);
         if (!onAddAnother) toast.success("New title added to library");
@@ -826,7 +850,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     for (const file of list.slice(0, room)) {
       try {
         const uploaded = await uploadBookPhoto(file);
-        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: file.name.replace(/\.[^.]+$/, "") }] }));
+        // A new photo starts described from the product's name (plan step 13); the file name only while there is none.
+        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: startingAlt(prev.title) || file.name.replace(/\.[^.]+$/, "") }] }));
       } catch (err: any) {
         console.error("Upload error:", err);
         failedNames.push(file.name);
@@ -1043,7 +1068,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
 
   // Search and sharing follows the name and description while the owner hasn't written their own (plan step 12).
-  const set = (name: string, value: any) => setFormData((prev: any) => followAutoSeo(prev, { ...prev, [name]: value }, name, getCopy(liveDesign, "siteName")));
+  const set = (name: string, value: any) => setFormData((prev: any) => followPhotoAlts(prev, followAutoSeo(prev, { ...prev, [name]: value }, name, getCopy(liveDesign, "siteName"))));
   // Description links: remember the caret so Add link inserts where the owner was typing.
   // The Artist bio box shares the Description's tools: `field` says which box a tool acts on.
   type RichField = "description" | "artistBio";
@@ -1426,6 +1451,19 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         return (
           <div role="status" className="be-created">
             <p><strong>Saved.</strong> {justCreated.title || w("Your product")} {live ? "is live in your shop." : "is saved as a draft."}</p>
+            {live && justCreated.seoNoindex !== true && (() => {
+              // Sizes and colours plan step 16: the done moment says it's ready for Google and what would help.
+              const todo = seoChecks(justCreated).filter((c) => !c.ok && c.id !== "published");
+              return (
+                <div className="be-created-google">
+                  <p><strong>{w("Ready for Google.")}</strong> {w("It's listed for search engines with its price, stock and photos.")}</p>
+                  {todo.length > 0
+                    ? <><p className="be-created-help">{w("What would help it show well:")}</p>
+                        <ul>{todo.slice(0, 3).map((c) => <li key={c.id}>{c.label}</li>)}</ul></>
+                    : <p className="be-created-help">{w("Nothing left to do: it has everything Google looks for.")}</p>}
+                </div>
+              );
+            })()}
             <div className="be-created-actions">
               <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" title={kindName ? `Starts a new ${kindName} with the same maker, price and sizes` : undefined}
                 onClick={() => { onAddAnother(nextProductStart(justCreated, "another")); toast.success("Started the next one with the same maker, price and sizes."); }}>
@@ -1465,7 +1503,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         </div>
       )}
       <ConfirmDialog open={confirmSlug} appearance="light" title={w("Change this book's web address?")} confirmLabel="Change web address"
-        message="Links people already have to this book (search results, emails, social posts, bookmarks) will stop working, and the site cannot redirect them. Only continue if the old address was wrong."
+        message={w("When you save, people who use the old address (search results, emails, bookmarks) are sent to the new one automatically.")}
         onConfirm={() => { setConfirmSlug(false); setSlugUnlocked(true); }} onCancel={() => setConfirmSlug(false)} />
       <ConfirmDialog open={confirmDiscard} appearance="light" title="Discard unsaved changes?" confirmLabel="Discard changes"
         message="You have edits that haven't been saved. Closing now will lose them."
@@ -1517,7 +1555,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                           onDescribe={describeOne} describing={describingIds.has(photo.id)} aiLocked={describingIds.size > 0}
                           onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [p, ...prev.photos.filter((x: any) => x.id !== id)] }; })}
                           choiceOption={choiceOption}
-                          onChoice={(id, value) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => { if (p.id !== id) return p; const { choice: _old, ...rest } = p; return value ? { ...rest, choice: value } : rest; }) }))} />
+                          onChoice={(id, value) => setFormData((prev: any) => followPhotoAlts(prev, { ...prev, photos: prev.photos.map((p: any) => { if (p.id !== id) return p; const { choice: _old, ...rest } = p; return value ? { ...rest, choice: value } : rest; }) }))}
+                          productTitle={formData.title}
+                          onView={(id, view) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === id ? { ...p, altText: startingAlt(prev.title, photoChoice(p), view) } : p)) }))} />
                       ))}
                     </SortableContext>
                     {formData.photos.length < MAX_BOOK_PHOTOS && (
@@ -1562,7 +1602,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </details>
               {libraryOpen && <MediaLibraryDialog onClose={() => setLibraryOpen(false)} onChoose={(url, alt, sizes) => {
                 setLibraryOpen(false);
-                setFormData((prev: any) => prev.photos.length >= MAX_BOOK_PHOTOS ? prev : ({ ...prev, photos: [...prev.photos, { url, ...sizes, id: Math.random().toString(36).substr(2, 9), altText: alt || "" }] }));
+                setFormData((prev: any) => prev.photos.length >= MAX_BOOK_PHOTOS ? prev : ({ ...prev, photos: [...prev.photos, { url, ...sizes, id: Math.random().toString(36).substr(2, 9), altText: alt || startingAlt(prev.title) }] }));
               }} />}
             </SectionCard>
           </div>
@@ -2205,7 +2245,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   <div className="be-span-2">
                     <TextField label="Web address (URL slug)" name="slug" value={formData.slug} onChange={handleChange} placeholder={bookKind ? "the-book-slug" : "made-from-the-title"}
                       readOnly={addressLocked}
-                      hint={addressLocked ? `${productHref(formData.slug || addressExample)} — locked while the book is published, so existing links keep working.` : productHref(formData.slug || addressExample)} error={slugWarn || undefined} />
+                      hint={addressLocked ? `${productHref(formData.slug || addressExample)}. ${w("Locked while it's live, so links people have keep working.")}`
+                        : initialData?.status === "published" && initialData?.slug && formData.slug && formData.slug !== initialData.slug
+                          ? `${productHref(formData.slug)}. ${w("Once you save, the old address")} ${productHref(initialData.slug)} ${w("sends people here.")}`
+                          : productHref(formData.slug || addressExample)} error={slugWarn || undefined} />
                     <div className="be-inline-actions">
                       {addressLocked
                         ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setConfirmSlug(true)}><RefreshCw size={13} aria-hidden /> Change web address</button>
