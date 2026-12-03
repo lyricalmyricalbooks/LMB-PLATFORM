@@ -27,6 +27,8 @@ describe("admin route ↔ hash", () => {
     expect(routeFromHash("#social-posts")).toEqual({ tab: "socialPosts" });
     expect(routeFromHash("#social-posts/book/abc123")).toEqual({ tab: "socialPosts", bookId: "abc123" });
     expect(hashForRoute({ tab: "socialPosts" })).toBe("#social-posts");
+    expect(routeFromHash("#search-check")).toEqual({ tab: "searchCheck" });
+    expect(hashForRoute({ tab: "searchCheck" })).toBe("#search-check");
     expect(routeFromHash("#channels")).toEqual({ tab: "channels" });
   });
   it("leaves Studio links and unknown hashes alone", () => {

@@ -1976,6 +1976,41 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+if (new URLSearchParams(location.search).get("page") === "search-check") {
+  // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos
+  // still named by the camera, a page with no description, a hidden product). `&search=ready` shows a shop with none,
+  // `&ai=off` one that asked AI tools to stay away. Writes stay in memory.
+  const q = new URLSearchParams(location.search);
+  const api = adminApi as any;
+  const ready = q.get("search") === "ready";
+  const calls: any[] = [];
+  (window as any).__adminFixture.calls = calls;
+  const record = (name: string, answer: (...a: any[]) => any) => async (...a: any[]) => { calls.push([name, ...a]); return answer(...a); };
+  const art = (fill: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${fill}"/></svg>`)}`;
+  const LONG = "<p>Songs for the late shift, set in two colours on recycled paper. Thirty-two pages, stapled by hand in our studio.</p>";
+  const books: any[] = [
+    { id: "s1", slug: "salt-hours", title: "Salt Hours", status: "published", description: LONG, photos: [{ url: art("#7a8b99"), altText: "Salt Hours cover, blue risograph print" }] },
+    { id: "s2", slug: "night-songs", title: "Night Songs", status: "published", description: ready ? LONG : "<p>Poems for the late shift, the night bus and the last train home, printed in two colours.</p>",
+      photos: [{ url: art("#4b3b5c"), altText: ready ? "Night Songs cover" : "IMG_2041.jpg" }, { url: art("#2f2a3a"), altText: ready ? "Night Songs inside pages" : "" }] },
+    { id: "s3", slug: "paper-weather", title: "Paper Weather", status: "published", description: ready ? LONG : "", photos: ready ? [{ url: art("#c9b28a"), altText: "Paper Weather cover" }] : [] },
+    { id: "s4", slug: "linen-tote", title: "Linen Tote", status: "published", description: LONG, seoNoindex: !ready, photos: [{ url: art("#b8a98f"), altText: "Linen tote bag" }] },
+    { id: "s5", slug: "draft-zine", title: "Draft zine", status: "draft", description: "" },
+  ];
+  const pages: any[] = [
+    { id: "pg1", title: "About the press", slug: "about", status: "published", order: 1, ...(ready ? { seoTitle: "About the press", metaDescription: "A small press in Toronto printing poetry and zines on a risograph since 2019, by hand in our own studio." } : {}),
+      body: "<p>We are a small press in Toronto printing poetry and zines on a risograph since 2019. Everything is printed and bound by hand in our studio.</p>" },
+    { id: "pg2", title: "Stockists", slug: "stockists", status: "published", order: 2, body: ready ? "<p>Find our books at independent shops across Canada, from Montreal to Vancouver, and at every fair we go to.</p>" : "", ...(ready ? { metaDescription: "Independent bookshops across Canada that carry our poetry and zines, from Montreal to Vancouver." } : {}) },
+    { id: "pg3", title: "Studio notes: printing in two colours", slug: "two-colours", kind: "post", status: "published", order: 3, publishedOn: "2026-11-20", metaDescription: "How we print our covers in two colours on the risograph, and why the second colour always goes down first." },
+  ];
+  api.getAllBooks = async () => books.map((b) => ({ ...b }));
+  api.getPages = async () => pages.map((p) => ({ ...p }));
+  api.updateBook = record("updateBook", (id: string, patch: any) => { Object.assign(books.find((b) => b.id === id) || {}, patch); });
+  api.updatePage = record("updatePage", (id: string, patch: any) => { Object.assign(pages.find((p) => p.id === id) || {}, patch); return { id, ...patch }; });
+  api.setAiCrawlers = record("setAiCrawlers", () => undefined);
+  api.recordAuditLog = async () => undefined;
+  api.getSettings = async () => ({ info: { name: "Moth Press" }, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
+}
+
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
   // days ago that can be switched back. Every starter is offered, two of them marked New.

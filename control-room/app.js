@@ -4034,6 +4034,7 @@ async function loadProductsForGoogle() {
       figure("Missing search words", t.missingWords, "no summary and a short description"),
       figure("Photos not described", t.photosNotDescribed, "a photo with no description or a file name"),
       figure("No photo", t.noPhoto, t.keptOff ? `${t.keptOff} kept off Google on purpose` : "Google needs one to list it"),
+      figure("AI tools asked away", t.aiAway ?? 0, `of ${plural(t.shops, "shop")}, from Marketing › Search`),
       unread.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${unread.map((u) => u.pressName).join(", ")}; left out.` }) : null);
   } catch (failure) {
     target.replaceChildren(emptyState(failure.message));
@@ -4171,6 +4172,9 @@ function shopFeaturesSection(shop) {
       el("p", { className: "rp-hint", textContent: gg
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
         : "Ready for Google: no live products yet." }),
+      el("p", { className: "rp-hint", textContent: features.aiCrawlers === false
+        ? "AI tools: the shop asked them not to read it (Marketing › Search). Google is not affected."
+        : "AI tools: welcome to read the shop (Marketing › Search)." }),
       el("p", { className: "rp-hint", textContent: ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
         : "App blocks: none." }),

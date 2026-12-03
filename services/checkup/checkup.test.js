@@ -33,6 +33,13 @@ test("the lines say what is fine and what to fix, each fix with a button, and le
   assert.deepEqual(checkupLines({}), []);
 });
 
+test("photos with no description get a line that opens Marketing › Search, and none when every photo is described", () => {
+  const [line] = checkupLines({ search: { photosWithoutDescription: 2 } });
+  assert.deepEqual([line.id, line.state, line.fix.hash], ["search", "fix", "search-check"]);
+  assert.match(line.words, /^2 photos have no description/);
+  assert.deepEqual(checkupLines({ search: { photosWithoutDescription: 0 } }), []);
+});
+
 test("one email a month, with a button for each fix and a link to turn it off", async () => {
   const w = world({ facts: MESSY });
   const first = await w.checkups.run();
@@ -92,4 +99,13 @@ test("the platform's own reader counts books without a description, ignoring dra
   const facts = await makeInspector({ shopData })("moth-press");
   assert.deepEqual(facts.products, { total: 3, withoutDescription: 2 });
   assert.equal(facts.brokenLinks, null);
+  assert.deepEqual(facts.search, { photosWithoutDescription: 0 });
+});
+
+test("the platform's own reader counts photos with no description on live products only", async () => {
+  const shopData = { list: async () => [
+    { id: "a", data: { photos: [{ url: "u1", altText: "Cover" }, { url: "u2", altText: " " }, { url: "u3" }] } },
+    { id: "d", data: { status: "draft", photos: [{ url: "u4" }] } },
+  ] };
+  assert.deepEqual((await makeInspector({ shopData })("moth-press")).search, { photosWithoutDescription: 2 });
 });

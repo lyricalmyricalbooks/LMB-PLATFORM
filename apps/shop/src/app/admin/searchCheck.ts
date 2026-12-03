@@ -1,0 +1,199 @@
+// Marketing › Search › Search check (search helpers plan, 3 December 2026, https://claude.ai/artifact/EmHKpqiQ7PQEGa4PBdY1BP):
+// every page Google may list (live products, published pages and blog posts) checked for what Google shows: a title
+// that fits, a description, described photos, a photo at all, and pages the owner hid from search. "Fill in the missing
+// text" writes what can be written from the shop's own words, with the same rules the editors already use (autoBookSeo,
+// missingSeo, startingAlt). No AI, so it costs the shop nothing. Pure, so the page and its test agree.
+import { isLiveBook } from "../features/site/liveBook";
+import { isGiftCardProduct } from "../features/site/promotions";
+import { describedAlt } from "../features/site/photoAlt";
+import { descriptionPlainText } from "../features/site/descriptionLinks";
+import { pageBodyText } from "../features/site/pageBody";
+import { autoBookSeo, bookMetadata, searchText } from "../lib/bookSeo";
+import { photoChoice } from "../../shared/productOptions";
+import { missingSearchWords } from "./needsAttention";
+import { missingSeo } from "./pageInsights";
+import { startingAlt } from "./photoStartAlt";
+
+export type CheckKind = "product" | "page" | "post";
+export type ProblemId = "noDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden";
+/** `fix` counts against "ready for Google"; `note` is shown but may be on purpose (a page hidden from search). */
+export type Problem = { id: ProblemId; level: "fix" | "note"; text: string };
+/** What "Fill in the missing text" writes for one item, and its plain summary ("Google description, 2 photo descriptions"). */
+export type Fill = { patch: Record<string, any>; words: string[] };
+export type CheckItem = { kind: CheckKind; id: string; title: string; slug: string; problems: Problem[]; fill: Fill | null };
+export type SearchCheck = {
+  /** Every page checked. */
+  checked: number;
+  /** Pages with nothing to fix (a note alone doesn't count against it). */
+  ready: number;
+  /** Only the pages with something to show, things to fix first. */
+  items: CheckItem[];
+  /** How many pages have each problem (photo descriptions: how many photos). */
+  counts: Record<ProblemId, number>;
+  /** Pages "Fill in the missing text" can help. */
+  fillable: number;
+};
+
+/** Google shows about 60 characters of a title and 160 of a description. */
+export const TITLE_MAX = 60;
+export const DESCRIPTION_MAX = 160;
+/** Shorter than this, a description written for the owner says too little to pin (a product with only its name). */
+const FILL_MIN = 50;
+
+const PROBLEM_ORDER: ProblemId[] = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "hidden"];
+
+/** The words the Search check shows for each problem, one shop's page at a time. */
+export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) => string }> = {
+  noDescription: { one: "No Google description", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no Google description` },
+  noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "product has" : "products have"} no photo` },
+  photoAlt: { one: "Photos with no description", many: (n) => `${n} ${n === 1 ? "photo has" : "photos have"} no description` },
+  sameTitle: { one: "Same title as another page", many: (n) => `${n} pages share a title with another` },
+  longTitle: { one: "Title may be cut off in Google", many: (n) => `${n} ${n === 1 ? "title is" : "titles are"} longer than Google shows` },
+  longDescription: { one: "Description may be cut off in Google", many: (n) => `${n} ${n === 1 ? "description is" : "descriptions are"} longer than Google shows` },
+  hidden: { one: "Hidden from search engines", many: (n) => `${n} ${n === 1 ? "page is" : "pages are"} hidden from search engines` },
+};
+
+const titleKey = (title: string) => searchText(title).toLocaleLowerCase();
+
+/** A live product's photos with no real description, and what each would be described as. */
+function photoFills(book: any): { photos: any[]; described: number } | null {
+  const photos = Array.isArray(book?.photos) ? book.photos : [];
+  let described = 0;
+  const next = photos.map((photo: any) => {
+    if (!photo?.url || describedAlt(photo.altText)) return photo;
+    const alt = startingAlt(book.title, photoChoice(photo));
+    if (!alt) return photo;
+    described++;
+    return { ...photo, altText: alt };
+  });
+  return described ? { photos: next, described } : null;
+}
+
+function checkProduct(book: any, siteName: string): CheckItem {
+  const meta = bookMetadata(book);
+  const problems: Problem[] = [];
+  const photos = (Array.isArray(book.photos) ? book.photos : []).filter((p: any) => p?.url);
+  const patch: Record<string, any> = {};
+  const words: string[] = [];
+  if (missingSearchWords(book)) {
+    problems.push({ id: "noDescription", level: "fix", text: PROBLEM_WORDS.noDescription.one });
+    const auto = autoBookSeo(book, siteName).metaDescription;
+    if (auto.length >= FILL_MIN) { patch.metaDescription = auto; words.push("Google description"); }
+  } else if (searchText(book.metaDescription).length > DESCRIPTION_MAX) {
+    problems.push({ id: "longDescription", level: "fix", text: PROBLEM_WORDS.longDescription.one });
+  }
+  if (!photos.length && !book.photoUrl) problems.push({ id: "noPhoto", level: "fix", text: PROBLEM_WORDS.noPhoto.one });
+  const undescribed = photos.filter((p: any) => !describedAlt(p.altText)).length;
+  if (undescribed) {
+    problems.push({ id: "photoAlt", level: "fix", text: undescribed === 1 ? "1 photo with no description" : `${undescribed} photos with no description` });
+    const filled = photoFills(book);
+    if (filled) { patch.photos = filled.photos; words.push(filled.described === 1 ? "1 photo description" : `${filled.described} photo descriptions`); }
+  }
+  if (meta.title.length > TITLE_MAX) problems.push({ id: "longTitle", level: "fix", text: PROBLEM_WORDS.longTitle.one });
+  if (book.seoNoindex === true) problems.push({ id: "hidden", level: "note", text: PROBLEM_WORDS.hidden.one });
+  return { kind: "product", id: String(book.id), title: searchText(book.title) || "Untitled", slug: String(book.slug || ""), problems, fill: words.length ? { patch, words } : null };
+}
+
+function checkPage(page: any): CheckItem {
+  const problems: Problem[] = [];
+  const own = searchText(page.seoTitle) || searchText(page.title);
+  const description = searchText(page.metaDescription);
+  const patch = missingSeo(page) as Record<string, any>;
+  const words: string[] = [];
+  if (!description) {
+    const bodyWords = searchText(pageBodyText(String(page.body || "")));
+    problems.push({ id: "noDescription", level: "fix", text: PROBLEM_WORDS.noDescription.one });
+    if (patch.metaDescription && bodyWords.length >= FILL_MIN) words.push("Google description");
+    else delete patch.metaDescription;
+  } else {
+    delete patch.metaDescription;
+    if (description.length > DESCRIPTION_MAX) problems.push({ id: "longDescription", level: "fix", text: PROBLEM_WORDS.longDescription.one });
+  }
+  // A blank search title already shows the page's own title, so it's only written when the page's title fits.
+  if (patch.seoTitle && searchText(page.title).length <= TITLE_MAX && words.length) words.unshift("Google title");
+  else delete patch.seoTitle;
+  if (own.length > TITLE_MAX) problems.push({ id: "longTitle", level: "fix", text: PROBLEM_WORDS.longTitle.one });
+  return { kind: page.kind === "post" ? "post" : "page", id: String(page.id), title: searchText(page.title) || "Untitled", slug: String(page.slug || ""), problems, fill: words.length ? { patch, words } : null };
+}
+
+/**
+ * The Search check for a shop. `servicesOnly`: a Services shop lists no products on Google (the sitemap leaves them
+ * out), so only its pages are checked.
+ */
+export function searchCheck(books: any[], pages: any[], options: { siteName?: string; now?: string; servicesOnly?: boolean } = {}): SearchCheck {
+  const now = options.now || new Date().toISOString();
+  const products = options.servicesOnly ? [] : (books || []).filter((b) => b && !isGiftCardProduct(b) && isLiveBook(b, now));
+  const livePages = (pages || []).filter((p) => p && p.status === "published" && p.slug && (!p.publishedOn || String(p.publishedOn) <= now.slice(0, 10)));
+  const items = [...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map(checkPage)];
+  // Two pages Google can list with the same title: each gets a note (a hidden product doesn't compete).
+  const byTitle = new Map<string, CheckItem[]>();
+  for (const item of items) {
+    if (item.problems.some((p) => p.id === "hidden")) continue;
+    const book = item.kind === "product" ? products.find((b) => String(b.id) === item.id) : null;
+    const page = item.kind !== "product" ? livePages.find((p) => String(p.id) === item.id) : null;
+    const key = titleKey(book ? bookMetadata(book).title : searchText(page?.seoTitle) || item.title);
+    if (!key) continue;
+    byTitle.set(key, [...(byTitle.get(key) || []), item]);
+  }
+  for (const group of byTitle.values()) {
+    if (group.length > 1) for (const item of group) item.problems.push({ id: "sameTitle", level: "fix", text: PROBLEM_WORDS.sameTitle.one });
+  }
+  for (const item of items) item.problems.sort((a, b) => PROBLEM_ORDER.indexOf(a.id) - PROBLEM_ORDER.indexOf(b.id));
+  const counts = Object.fromEntries(PROBLEM_ORDER.map((id) => [id, 0])) as Record<ProblemId, number>;
+  for (const item of items) {
+    for (const problem of item.problems) {
+      if (problem.id !== "photoAlt") counts[problem.id]++;
+    }
+  }
+  counts.photoAlt = products.reduce((n, b) => n + (Array.isArray(b.photos) ? b.photos : []).filter((p: any) => p?.url && !describedAlt(p.altText)).length, 0);
+  const needsFix = (item: CheckItem) => item.problems.some((p) => p.level === "fix");
+  const shown = items.filter((item) => item.problems.length)
+    .sort((a, b) => Number(needsFix(b)) - Number(needsFix(a)) || Number(!!b.fill) - Number(!!a.fill) || a.title.localeCompare(b.title));
+  return {
+    checked: items.length,
+    ready: items.filter((item) => !needsFix(item)).length,
+    items: shown,
+    counts,
+    fillable: items.filter((item) => item.fill).length,
+  };
+}
+
+/** Each fill as the write it makes and the values it replaces, so it can be undone. */
+export type FillWrite = { kind: CheckKind; id: string; title: string; patch: Record<string, any>; before: Record<string, any> };
+export function fillWrites(check: SearchCheck, books: any[], pages: any[]): FillWrite[] {
+  return check.items.filter((item) => item.fill).map((item) => {
+    const source = item.kind === "product" ? books.find((b) => String(b.id) === item.id) : pages.find((p) => String(p.id) === item.id);
+    const patch = item.fill!.patch;
+    const before = Object.fromEntries(Object.keys(patch).map((key) => [key, source?.[key] ?? (key === "photos" ? [] : "")]));
+    return { kind: item.kind, id: item.id, title: item.title, patch, before };
+  });
+}
+
+/** "4 Google descriptions and 11 photo descriptions" for the confirm and done messages. */
+export function fillSummary(writes: FillWrite[]): string {
+  let descriptions = 0, titles = 0, photos = 0;
+  for (const write of writes) {
+    if ("metaDescription" in write.patch) descriptions++;
+    if ("seoTitle" in write.patch) titles++;
+    if (Array.isArray(write.patch.photos)) {
+      const before = Array.isArray(write.before.photos) ? write.before.photos : [];
+      photos += write.patch.photos.filter((p: any, i: number) => p?.altText && p.altText !== before[i]?.altText).length;
+    }
+  }
+  const parts = [
+    descriptions ? `${descriptions} Google ${descriptions === 1 ? "description" : "descriptions"}` : "",
+    titles ? `${titles} Google ${titles === 1 ? "title" : "titles"}` : "",
+    photos ? `${photos} photo ${photos === 1 ? "description" : "descriptions"}` : "",
+  ].filter(Boolean);
+  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** Plain words for the description of a product with nothing to fill it from. */
+export function needsWords(item: CheckItem): boolean {
+  return item.problems.some((p) => p.id === "noDescription") && !(item.fill?.patch && "metaDescription" in item.fill.patch);
+}
+
+/** The text a product's description could start from, for the tip beside it ("" when there's none). */
+export function descriptionStart(book: any): string {
+  return searchText(descriptionPlainText(book?.description));
+}

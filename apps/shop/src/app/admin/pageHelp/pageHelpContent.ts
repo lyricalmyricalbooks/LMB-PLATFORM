@@ -226,6 +226,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "New post", text: "Pick a book, write a line and choose where it goes.", at: ["New post"] },
     ],
   },
+  searchCheck: {
+    intro: "What Google and AI tools see of your website, and what's missing from each page.",
+    parts: [
+      { title: "Ready for Google", text: "How many of your published pages have everything Google shows.", at: ["Ready for Google"] },
+      { title: "What to fix", text: "Each page with something missing. Click one to open it.", at: ["What to fix"] },
+      { title: "Fill in the missing text", text: "Writes descriptions from words already in your shop. You can undo it.", at: ["Fill in the missing text"] },
+      { title: "AI tools", text: "Choose whether ChatGPT and other AI tools may read your shop.", at: ["Let AI tools read my shop"] },
+    ],
+  },
   design: {
     intro: "Your website: choose it, pick its colours, change to another one, and edit its pages.",
     parts: [
