@@ -83,9 +83,26 @@ function goToPermission(appId) {
   location.assign(`/account/install.html?${ask}`);
 }
 
+async function loadShopBackLink() {
+  if (!shopId || !auth.currentUser) return;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch(`${API_BASE}/accounts/shops`, { headers: { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } });
+    const shop = (await response.json()).shops?.find((one) => one.shopId === shopId);
+    const back = $("#back-to-admin");
+    if (back && typeof shop?.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {
+      back.href = shop.adminUrl;
+      back.hidden = false;
+    }
+  } catch {
+    // Non-blocking nicety; the account link stays available.
+  }
+}
+
 async function load() {
   if (!shopId) return fail("Open Chit Chats from Settings › Apps in your shop.");
   show("loading");
+  void loadShopBackLink();
   try {
     current = await api("/chitchats/status", { shopId });
     if (!current.available) return show("soon");

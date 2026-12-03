@@ -121,3 +121,20 @@ export function searchEverything(query, { appBooks = [], shopBooks = [], orders 
     websiteSearch: website ? { text, href: websiteSearchUrl(text, admin) } : null,
   };
 }
+
+/**
+ * Matches Stockroom pages/tools by title and keywords without altering `searchEverything`'s return shape.
+ */
+export function searchStockroomPages(query, pages = []) {
+  const q = foldText(cleanQuery(query));
+  if (!q || !Array.isArray(pages)) return [];
+  return pages
+    .map((p) => {
+      const scores = [rank(p.title, q), ...(p.keywords || []).map((k) => rank(k, q))].filter((s) => s >= 0);
+      return scores.length ? { id: p.id, title: p.title, sub: p.sub || '', rank: Math.min(...scores) } : null;
+    })
+    .filter(Boolean)
+    .sort(byRank)
+    .slice(0, 6)
+    .map(({ id, title, sub: s }) => ({ id, title, sub: s }));
+}

@@ -120,6 +120,11 @@ export function PrivacyRequestsCard() {
         <SecondaryButton disabled={!email.trim() || !!busy} onClick={() => exportData(email.trim())}>Download data</SecondaryButton>
         <DestructiveButton disabled={!email.trim() || !!busy} onClick={() => eraseData(email.trim())}>Delete data</DestructiveButton>
       </div>
+      {!email.trim() && (
+        <p className="rp-hint" style={{ margin: "6px 0 0" }}>
+          Enter an email address above to download or delete their data.
+        </p>
+      )}
       <div style={{ marginTop: 12, maxWidth: 360 }}>
         <SelectField label="When deleting, their reviews" hint="Their name is always replaced with “Anonymous”." value={reviewAction} onChange={(e) => setReviewAction(e.target.value as any)}>
           <option value="anonymize">Keep the review text</option>

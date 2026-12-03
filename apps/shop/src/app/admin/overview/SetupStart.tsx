@@ -287,6 +287,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   };
 
   const doneCount = wizardStates.filter((s) => s.state === "done").length;
+  const shopAddress = publicAddress(settings);
+  const previewUrl = shopAddress || undefined;
 
   return (
     <>
@@ -301,7 +303,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
           onPause={() => setCelebrate(false)}
         >
           <WizardCelebration
-            address={publicAddress(settings)}
+            address={shopAddress}
             shopName={shopName}
             services={servicesOnly(doc)}
             onDone={() => setCelebrate(false)}
@@ -312,7 +314,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       ) : inRun ? (
         paused ? (
           <>
-            <ResumeSetupCard shopName={shopName} done={doneCount} total={wizardStates.length} onResume={resumeWizard} />
+            <ResumeSetupCard shopName={shopName} done={doneCount} total={wizardStates.length} previewUrl={previewUrl} onResume={resumeWizard} />
             <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} />
           </>
         ) : (
@@ -320,6 +322,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
             shopName={shopName}
             steps={wizardStates}
             activeStep={step}
+            previewUrl={previewUrl}
             onSelectStep={(s) => setSelectedStep(s)}
             onBack={stepIndex > 0 ? () => setSelectedStep(steps[stepIndex - 1]) : undefined}
             onPause={pauseWizard}

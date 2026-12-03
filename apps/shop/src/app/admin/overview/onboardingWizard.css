@@ -24,6 +24,7 @@
 }
 
 .rp-wizard-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -31,6 +32,18 @@
   padding: 16px 24px;
   background: var(--rp-primary-tint);
   border-bottom: 1px solid var(--rp-border);
+}
+
+.rp-wizard-head::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: linear-gradient(to bottom, var(--rp-canvas), transparent);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .rp-wizard-head-left {
@@ -52,6 +65,7 @@
   font-size: var(--rp-text-lg);
   font-weight: 700;
   line-height: 1.25;
+  text-wrap: balance;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -62,6 +76,19 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+}
+
+.rp-wizard-preview {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+}
+
+.rp-wizard-preview:active {
+  transform: scale(0.975);
 }
 
 .rp-wizard-progress-pill {
@@ -115,11 +142,17 @@
   font: inherit;
   font-size: var(--rp-text-sm);
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 120ms ease;
 }
 
 .rp-wizard-rail-btn:hover {
   background: var(--rp-surface-2);
+}
+
+.rp-wizard-rail-btn:active {
+  transform: scale(0.975);
 }
 
 .rp-wizard-rail-btn[aria-current="step"] {
@@ -167,10 +200,12 @@
 .rp-wizard-stage {
   padding: 24px 28px;
   overflow-y: auto;
+  scroll-padding-block: 24px;
   min-width: 0;
 }
 
 .rp-wizard-foot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -178,6 +213,18 @@
   padding: 14px 24px;
   background: var(--rp-surface);
   border-top: 1px solid var(--rp-border);
+}
+
+.rp-wizard-foot::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: linear-gradient(to top, var(--rp-canvas), transparent);
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* Mobile top stepper */
@@ -268,6 +315,8 @@
 
 /* ResumeSetupCard */
 .rp-resume-card {
+  container-type: inline-size;
+  container-name: resume-card;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -287,16 +336,40 @@
   min-width: 0;
 }
 
+.rp-resume-copy {
+  min-width: 0;
+}
+
 .rp-resume-title {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: var(--rp-text-md);
   font-weight: 700;
+  text-wrap: balance;
 }
 
 .rp-resume-sub {
   margin: 2px 0 0;
   font-size: var(--rp-text-sm);
   color: var(--rp-text-muted);
+  text-wrap: pretty;
+}
+
+.rp-resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@container resume-card (max-width: 520px) {
+  .rp-resume-actions {
+    width: 100%;
+  }
+
+  .rp-resume-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
 
 /* WizardCelebration */
@@ -414,5 +487,17 @@
 
   .rp-quick-product-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-wizard-preview,
+  .rp-wizard-rail-btn {
+    transition: none;
+  }
+
+  .rp-wizard-preview:active,
+  .rp-wizard-rail-btn:active {
+    transform: none;
   }
 }

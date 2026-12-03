@@ -1,6 +1,6 @@
 // One search box (docs/website-link.md › "One search box").
 import { describe, it, expect } from 'vitest';
-import { bareIsbn, cleanQuery, foldText, searchEverything } from '../src/lib/app-search.js';
+import { bareIsbn, cleanQuery, foldText, searchEverything, searchStockroomPages } from '../src/lib/app-search.js';
 import { parseBookHash, parseSearchHash, websiteBookUrl, websiteSearchUrl } from '../src/lib/app-switch.js';
 
 const ADMIN = 'https://lmb-test-shop.web.app/admin';
@@ -76,5 +76,17 @@ describe('deep links', () => {
     expect(websiteBookUrl('bk 1', ADMIN)).toBe(`${ADMIN}#catalog/book/bk%201`);
     expect(websiteSearchUrl('The Hound', ADMIN)).toBe(`${ADMIN}#search=The%20Hound`);
     expect(websiteSearchUrl('', ADMIN)).toBe(ADMIN);
+  });
+});
+
+describe('searchStockroomPages', () => {
+  it('matches pages by title and keywords', () => {
+    const pages = [
+      { id: 'pos', title: 'Register (Till)', sub: 'In-person', keywords: ['fair', 'market'] },
+      { id: 'taxcenter', title: 'Tax centre', sub: 'Taxes', keywords: ['gst', 'expenses'] },
+    ];
+    expect(searchStockroomPages('fair', pages).map((p) => p.id)).toEqual(['pos']);
+    expect(searchStockroomPages('expenses', pages).map((p) => p.id)).toEqual(['taxcenter']);
+    expect(searchStockroomPages('', pages)).toEqual([]);
   });
 });

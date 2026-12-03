@@ -149,7 +149,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
         </SectionCard>
       )}
       <DataTable caption="Every sale" rowKey={(r) => r.key} rows={visible.slice(0, shown)} columns={columns} stackOnPhone onRowClick={open}
-        empty={<EmptyState title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here. Pick a longer period to see older ones." />} />
+        empty={<EmptyState title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here." action={(active || period !== "all") ? <SecondaryButton size="sm" onClick={() => { setChannel(""); setPeriod("all"); }}>Show all sales</SecondaryButton> : undefined} />} />
       {visible.length > shown && (
         <div><SecondaryButton onClick={() => setShown((n) => n + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, visible.length - shown)} more</SecondaryButton></div>
       )}

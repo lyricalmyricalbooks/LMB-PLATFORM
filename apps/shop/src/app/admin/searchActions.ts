@@ -8,6 +8,12 @@ export const NEW_DISCOUNT_KEY = "lm:new-discount";
 export type SearchJob =
   | { kind: "newProduct" }
   | { kind: "newDiscount" }
+  | { kind: "newCollection" }
+  | { kind: "fairMode" }
+  | { kind: "recordSale" }
+  | { kind: "logExpense" }
+  | { kind: "countStock" }
+  | { kind: "openHelp"; query?: string }
   | { kind: "order"; verb: "refund" | "ship" | "open"; number: string }
   | { kind: "waysToSell"; way?: string };
 
@@ -30,7 +36,14 @@ export function searchJobs(text: string, productWords: readonly string[] = ["pro
     const what = t.replace(NEW, "");
     if (productWords.some((w) => what.startsWith(w) || w.startsWith(what))) jobs.push({ kind: "newProduct" });
     if ("discount".startsWith(what) || what.startsWith("discount") || what.startsWith("code") || what.startsWith("sale")) jobs.push({ kind: "newDiscount" });
+    if ("collection".startsWith(what) || what.startsWith("collection")) jobs.push({ kind: "newCollection" });
+    if (what.startsWith("expense")) jobs.push({ kind: "logExpense" });
   }
+  if (/^(fair mode|open till|till|sell in person|in-person sale)$/.test(t)) jobs.push({ kind: "fairMode" });
+  if (/^(record|log)\s+(a\s+)?sale$/.test(t)) jobs.push({ kind: "recordSale" });
+  if (/^(log|add|record)\s+(an?\s+)?expense$/.test(t) && !jobs.some((j) => j.kind === "logExpense")) jobs.push({ kind: "logExpense" });
+  if (/^(count stock|stock count|count inventory)$/.test(t)) jobs.push({ kind: "countStock" });
+  if (/^(help|guide)$/.test(t) || t.startsWith("how do i ") || t.startsWith("how to ")) jobs.push({ kind: "openHelp", query: t });
   const turn = t.match(/^(turn on|switch on|start|sell|offer)\s+(.+)$/);
   if (turn) jobs.push({ kind: "waysToSell", way: WAYS[turn[2].trim()] });
   return jobs;
@@ -41,6 +54,12 @@ export function jobLabel(job: SearchJob, productWord = "product"): string {
   switch (job.kind) {
     case "newProduct": return `Add a ${productWord}`;
     case "newDiscount": return "Make a discount";
+    case "newCollection": return "Make a collection";
+    case "fairMode": return "Open Fair mode (Till)";
+    case "recordSale": return "Record an in-person sale";
+    case "logExpense": return "Log an expense";
+    case "countStock": return "Count your stock";
+    case "openHelp": return "Open Help";
     case "order": return job.verb === "refund" ? `Open order #${job.number} to refund it` : job.verb === "ship" ? `Open order #${job.number} to ship it` : `Open order #${job.number}`;
     case "waysToSell": return job.way ? `Turn on ${job.way}` : "Choose your ways to sell";
   }

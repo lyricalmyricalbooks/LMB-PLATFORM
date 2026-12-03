@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import "./foldSection.css";
 
 /*
  * The v4 form kit (Julian's mockups, 12 Nov 2026): every form page reads the same way. Sections are named on the
@@ -193,6 +195,61 @@ export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBl
           {busy ? "Saving…" : primaryLabel}
         </button>
       </span>
+    </div>
+  );
+}
+
+/**
+ * Progressive-disclosure wrapper for optional/advanced sections on dense screens.
+ * Keeps `children` mounted while collapsed (`hidden`) so typed/unsaved edits are never lost.
+ */
+export function FoldSection({
+  title,
+  summary,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  summary: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+  return (
+    <div className="rp-fold" data-open={open ? "true" : "false"}>
+      {!open ? (
+        <div className="rp-fold-row">
+          <div className="rp-fold-text">
+            <h3 className="rp-fold-title">{title}</h3>
+            <p className="rp-fold-summary">{summary}</p>
+          </div>
+          <button
+            type="button"
+            className="rp-btn rp-btn-secondary rp-btn-sm rp-fold-toggle"
+            aria-expanded={false}
+            aria-controls={bodyId}
+            onClick={() => setOpen(true)}
+          >
+            Open <ChevronDown size={14} aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <div className="rp-fold-bar">
+          <button
+            type="button"
+            className="rp-btn rp-btn-ghost rp-btn-sm rp-fold-toggle"
+            aria-expanded={true}
+            aria-controls={bodyId}
+            onClick={() => setOpen(false)}
+          >
+            Hide {title.toLowerCase()} <ChevronUp size={14} aria-hidden />
+          </button>
+        </div>
+      )}
+      <div id={bodyId} className="rp-fold-body" hidden={!open}>
+        {children}
+      </div>
     </div>
   );
 }
