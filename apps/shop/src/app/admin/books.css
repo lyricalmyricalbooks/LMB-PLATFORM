@@ -302,3 +302,15 @@
 .book-editor-riso .be-oval-input:focus, .book-editor-riso .be-oval-input:focus-visible { outline: none; box-shadow: none; }
 .book-editor-riso .be-oval-input { flex: 1 1 160px; min-width: 120px; min-height: 32px; border: 0; outline: 0; background: transparent; color: var(--rp-text); font: 16px var(--rp-font-body); }
 @media (max-width: 640px) { .book-editor-riso .be-opt-name { flex: 1 1 100%; } .book-editor-riso .be-opt-remove { margin-left: 0; } }
+
+/* "Not made" switch in Every combination (sizes and colours plan step 2, 3 December 2026). */
+.book-editor-riso .be-vg-made { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--rp-text); font: 600 var(--rp-text-sm) var(--rp-font-body); cursor: pointer; white-space: nowrap; }
+.book-editor-riso .be-vg-made-track { position: relative; width: 36px; height: 22px; border-radius: 999px; background: var(--rp-primary); transition: background .15s; flex: none; }
+.book-editor-riso .be-vg-made-track::after { content: ""; position: absolute; top: 3px; left: 17px; width: 16px; height: 16px; border-radius: 999px; background: var(--rp-on-primary); transition: left .15s; }
+.book-editor-riso .be-vg-made[aria-checked="false"] { color: var(--rp-text-muted); }
+.book-editor-riso .be-vg-made[aria-checked="false"] .be-vg-made-track { background: var(--rp-surface-2); box-shadow: inset 0 0 0 1px var(--rp-border); }
+.book-editor-riso .be-vg-made[aria-checked="false"] .be-vg-made-track::after { left: 3px; background: var(--rp-text-muted); }
+.book-editor-riso .be-vg-made:focus-visible { outline: 2px solid var(--rp-border-strong); outline-offset: 2px; border-radius: 8px; }
+.book-editor-riso .be-vg-off { color: var(--rp-text-muted); }
+.book-editor-riso .be-vg-num:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .book-editor-riso .be-vg-made-track, .book-editor-riso .be-vg-made-track::after { transition: none; } }

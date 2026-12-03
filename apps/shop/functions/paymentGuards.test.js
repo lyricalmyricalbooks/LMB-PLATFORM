@@ -40,6 +40,8 @@ test('only live, published books (as an edition when they have editions) can be 
   expect(purchaseProblem({ status: 'published', scheduleDate: '2026-10-06' }, null, now)).toBeNull();
   expect(purchaseProblem({ status: 'published', variants: [{ id: 'pb' }] }, null, now)).toBe('choose_edition');
   expect(purchaseProblem({ status: 'published', variants: [{ id: 'pb' }] }, 'pb', now)).toBeNull();
+  // A combination the shop marked "Not made" is refused even if the browser sends it.
+  expect(purchaseProblem({ status: 'published', variants: [{ id: 'pb' }, { id: 'xl', notMade: true }] }, 'xl', now)).toBe('unavailable');
   // Coming soon books are shown but never sold, whatever the browser sends.
   expect(purchaseProblem({ status: 'published', comingSoon: true }, null, now)).toBe('unavailable');
   expect(purchaseProblem({ status: 'published', comingSoon: true, variants: [{ id: 'pb' }] }, 'pb', now)).toBe('unavailable');

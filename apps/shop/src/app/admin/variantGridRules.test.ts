@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bumpBySize, fillEvery, gridStock, gridSummary, parseFill, sizeOptionOf } from "./variantGridRules";
+import { bumpBySize, fillEvery, gridStock, gridSummary, parseFill, setMade, sizeOptionOf } from "./variantGridRules";
 import { variantsForOptions, type ProductOption } from "../../shared/productOptions";
 import { buildInventory } from "./inventoryInsights";
 import { goodsWords } from "./sells";
@@ -14,8 +14,8 @@ const shirt = () => ({
 describe("Every combination grid", () => {
   it("counts combinations, units, sold-out and low ones, and the price range", () => {
     const vs = [{ id: "a", price: 30, stockLevel: 4 }, { id: "b", price: 35, stock: 0 }, { id: "c", price: "", stockLevel: 12 }];
-    expect(gridSummary(vs, 5)).toEqual({ count: 3, units: 16, soldOut: 1, low: 1, minPrice: 30, maxPrice: 35 });
-    expect(gridSummary([], 5)).toEqual({ count: 0, units: 0, soldOut: 0, low: 0, minPrice: null, maxPrice: null });
+    expect(gridSummary(vs, 5)).toEqual({ count: 3, units: 16, soldOut: 1, low: 1, minPrice: 30, maxPrice: 35, notMade: 0 });
+    expect(gridSummary([], 5)).toEqual({ count: 0, units: 0, soldOut: 0, low: 0, minPrice: null, maxPrice: null, notMade: 0 });
   });
 
   it("reads stock the way the server does: stockLevel first, never below zero", () => {
@@ -76,5 +76,21 @@ describe("a price bump for bigger sizes", () => {
   it("leaves rows alone when the size or amounts are wrong", () => {
     expect(bumpBySize(rows, size, "XXL", 30, 5)).toBe(rows);
     expect(bumpBySize(rows, size, "L", -1, 5)).toBe(rows);
+  });
+});
+
+describe("Not made switch (sizes and colours plan step 2)", () => {
+  it("turns a combination off with no stock, leaves it out of the counts and fills, and turns it back on", () => {
+    const tee = shirt();
+    const id = tee.variants[3].id;
+    const off = setMade(tee.variants.map((v) => ({ ...v, stock: 4, stockLevel: 4 })), id, false);
+    expect(off[3]).toMatchObject({ notMade: true, stock: 0, stockLevel: 0 });
+    const sum = gridSummary(off, 2);
+    expect(sum.count).toBe(3);
+    expect(sum.notMade).toBe(1);
+    expect(sum.units).toBe(12);
+    expect(fillEvery(off, "price", "40")[3].price).toBe(30);
+    const on = setMade(off, id, true);
+    expect(on[3].notMade).toBeUndefined();
   });
 });
