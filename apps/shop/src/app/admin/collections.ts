@@ -44,7 +44,7 @@ export function newCollection(name: string, list: ShopCollection[], categories: 
   const clean = name.trim().slice(0, 80);
   return {
     id, name: clean, slug: freeSlug(clean, takenSlugs(list, categories)), description: "", photoUrl: "",
-    seoTitle: "", seoDescription: "", productIds: [], hidden: false,
+    seoTitle: "", seoDescription: "", productIds: [], hidden: false, rules: null,
   };
 }
 

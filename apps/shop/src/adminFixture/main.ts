@@ -1556,6 +1556,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   let cols: any[] = empty ? [] : [
     { id: "col-staff", name: "Staff picks", description: "The ones we keep pressing into people's hands.", productIds: ["b2", "b1", "b3"], seoTitle: "Staff picks: books we love" },
     { id: "col-gifts", name: "Gifts under $40", productIds: ["b1"] },
+    { id: "col-sale", name: "On sale now", productIds: [], rules: { match: "any", conditions: [{ field: "onSale" }, { field: "priceUnder", value: "20" }], sort: "price_asc" } },
   ];
   (adminApi as any).getCollections = async () => shopCollections(cols);
   (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };

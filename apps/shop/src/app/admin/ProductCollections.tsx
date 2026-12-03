@@ -10,7 +10,8 @@ export function ProductCollections({ productId }: { productId: string | null | u
   const w = useShopWords();
   const [list, setList] = useState<ShopCollection[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => { adminApi.getCollections().then(setList).catch(() => setList([])); }, []);
+  // Self-filling collections (step 10) choose their own products, so only hand-picked ones are offered here.
+  useEffect(() => { adminApi.getCollections().then((l) => setList(l.filter((c) => !c.rules))).catch(() => setList([])); }, []);
   if (!list) return null;
 
   const mine = new Set(productId ? collectionsOfProduct(list, productId).map((c) => c.id) : []);
@@ -19,7 +20,7 @@ export function ProductCollections({ productId }: { productId: string | null | u
     const want = mine.has(col.id) ? [...mine].filter((id) => id !== col.id) : [...mine, col.id];
     setBusy(col.id);
     try {
-      setList(await adminApi.changeCollections((live) => setProductCollections(live, productId, want), `${mine.has(col.id) ? "Took a product out of" : "Added a product to"} "${col.name}"`));
+      setList((await adminApi.changeCollections((live) => setProductCollections(live, productId, want), `${mine.has(col.id) ? "Took a product out of" : "Added a product to"} "${col.name}"`)).filter((c) => !c.rules));
     } catch { toast.error("Couldn't change the collection. Check your connection and try again."); }
     finally { setBusy(null); }
   };
