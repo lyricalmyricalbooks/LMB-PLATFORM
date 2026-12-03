@@ -5,6 +5,7 @@
 // What it looks at (`facts`, read by an injected `inspect(shopId, profile)`; `makeInspector` below reads what the platform
 // can see today):
 //   products   { total, withoutDescription }   books or products the shop lists and how many have no description
+//   search     { photosWithoutDescription }    photos on those products with no description (Marketing › Search fills them in)
 //   brokenLinks  number | null                  links on the shop's pages that lead nowhere (null: not looked at yet)
 //   pagesInGoogle number | null                 pages Google has (null until Connect Google is on: shown as "not yet")
 //   speed      "good" | "slow" | null           how the shop's pages load on a phone (null: not measured yet)
@@ -36,6 +37,10 @@ export function checkupLines(facts) {
     if (p.total === 0) lines.push({ id: "products", state: "fix", words: "Your shop has no books or products listed yet, so there is nothing for a customer to buy.", fix: { label: "Add your first one", hash: "catalog" } });
     else if (p.withoutDescription > 0) lines.push({ id: "products", state: "fix", words: `${plural(p.withoutDescription, "item has", "items have")} no description. A few lines about each helps people choose, and helps your shop show up in searches.`, fix: { label: "Write the descriptions", hash: "catalog" } });
     else lines.push({ id: "products", state: "ok", words: `All ${plural(p.total, "item", "items")} in your shop have a description.` });
+  }
+  const bare = facts?.search?.photosWithoutDescription;
+  if (Number.isInteger(bare) && bare > 0) {
+    lines.push({ id: "search", state: "fix", words: `${plural(bare, "photo has", "photos have")} no description. Google reads them to show your products in image searches, and we can fill most in for you from words already in your shop.`, fix: { label: "Fill them in", hash: "search-check" } });
   }
   if (Number.isInteger(facts?.brokenLinks)) {
     lines.push(facts.brokenLinks > 0
@@ -134,6 +139,7 @@ export function makeInspector({ shopData }) {
     const books = (await shopData.list(shopId, "books")).filter(({ data }) => data?.status !== "draft");
     return {
       products: { total: books.length, withoutDescription: books.filter(({ data }) => !String(data?.description ?? "").trim()).length },
+      search: { photosWithoutDescription: books.reduce((n, { data }) => n + (Array.isArray(data?.photos) ? data.photos.filter((ph) => ph?.url && !String(ph?.altText ?? "").trim()).length : 0), 0) },
       brokenLinks: null,
       pagesInGoogle: null,
       speed: null,

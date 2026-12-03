@@ -48,7 +48,7 @@ async function world() {
   const desk = createShopFeatures({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, shopData, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: shopFeaturesRoutes(desk), log: () => {} });
   const ask = (claims, body) => api({ method: "POST", path: "/api/control/shop-features", body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
-  return { desk, ask };
+  return { desk, ask, shopData };
 }
 
 test("only platform admins see a shop's newsletters and morning emails", async () => {
@@ -171,8 +171,17 @@ test("ready for Google: a photo, every photo described and search words (sizes a
   const { totals, unread } = await w.desk.productsForGoogle(ADMIN);
   // Only the live shop with a website counts; its two sample products have no photos or words.
   assert.deepEqual([totals.shops, totals.live, totals.ready, totals.noPhoto, totals.missingWords, unread.length], [1, 2, 0, 2, 2, 0]);
+  assert.equal(totals.aiAway, 0);
   await assert.rejects(w.desk.productsForGoogle(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/products-for-google"/);
 });
 
+
+test("the AI tools switch (Marketing › Search): welcome unless the shop asked them away, counted across shops", async () => {
+  const w = await world();
+  assert.equal((await w.desk.forShop(ADMIN, { shopId: SHOP })).features.aiCrawlers, true);
+  await w.shopData.set(SHOP, "settings/website", { aiCrawlers: false });
+  assert.equal((await w.desk.forShop(ADMIN, { shopId: SHOP })).features.aiCrawlers, false);
+  assert.equal((await w.desk.productsForGoogle(ADMIN)).totals.aiAway, 1);
+});

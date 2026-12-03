@@ -864,13 +864,22 @@ export const adminApi = {
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers.
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
+  },
+
+  // Marketing › Search › Let AI tools read my shop (search helpers plan, 3 December 2026; src/shared/aiCrawlers.ts): only
+  // this writes `aiCrawlers`, so a settings form holding an older copy never turns it back. The front door reads it within
+  // five minutes; the next publish run writes the same robots.txt.
+  setAiCrawlers: async (allowed: boolean) => {
+    await setDoc(doc(db, "settings", "website"), { aiCrawlers: allowed }, { mergeFields: ["aiCrawlers"] });
+    await adminApi.recordAuditLog("settings", allowed ? "Let AI tools read the shop" : "Asked AI tools not to read the shop")
+      .catch(error => console.warn("AI tools choice saved; audit log unavailable", error));
   },
 
   // Collections (products round two, step 9): extra groups beside the categories, in settings/website.collections so the

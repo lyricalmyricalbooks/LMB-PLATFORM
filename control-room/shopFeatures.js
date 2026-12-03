@@ -266,6 +266,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             productFields: productFieldsSummary(fieldDefs, products),
             choices: choicesSummary(products, website),
             google: googleReadySummary(products),
+            // Marketing › Search (search helpers plan, 3 December 2026): false when the shop asked AI tools not to read it.
+            aiCrawlers: website?.aiCrawlers !== false,
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
@@ -285,13 +287,15 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, now().getTime());
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0 };
+      const totals = { shops: 0, live: 0, ready: 0, noPhoto: 0, photosNotDescribed: 0, missingWords: 0, keptOff: 0, aiAway: 0 };
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
           const summary = googleReadySummary((await shopData.find(row.shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data));
           totals.shops += 1;
           if (summary) for (const key of Object.keys(summary)) totals[key] += summary[key];
+          // Marketing › Search's switch: shops that asked AI tools not to read them.
+          if ((await shopData.get(row.shopId, "settings/website"))?.aiCrawlers === false) totals.aiAway += 1;
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }

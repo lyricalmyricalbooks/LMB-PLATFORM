@@ -1,7 +1,7 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
-  Share2, Send, ChartLine, CalendarDays, HandCoins, Ticket,
+  Share2, Send, ChartLine, SearchCheck, CalendarDays, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
   Shapes, Layers,
   Database,
@@ -41,6 +41,9 @@ export const NAV: NavEntry[] = [
   { id: "channels", label: "Sales channels", icon: Share2 },
   // Posting a product to the connected accounts, now or later (plan 27.6), next to Discounts like Shopify's Marketing.
   { id: "socialPosts", label: "Social posts", icon: Send },
+  // Search (search helpers plan, 3 December 2026; SearchPage.tsx): how ready the pages are for Google, filling in the
+  // missing text, and whether AI tools may read the shop.
+  { id: "searchCheck", label: "Search", icon: SearchCheck },
   // Design (redesign, 11 November 2026): where the look stands and the pages, with Open Studio (DesignHome.tsx).
   { id: "design", label: "Design", icon: Palette },
   { id: "settings", label: "Settings", icon: Settings, children: [
@@ -89,7 +92,7 @@ const SETTINGS_PAGES = (NAV.find((n) => n.id === "settings")?.children || []).ma
 export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "messages"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
@@ -114,7 +117,7 @@ export const WEBSITE_SIDE: Menu = [
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   // QuickBooks moved to the stockroom's Bookkeeping (v3).
@@ -192,7 +195,7 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Sales", icon: Receipt, pages: ["orders", SALES_TAB], labels: { orders: "Website sales" } },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: [...SERVICES_SETTINGS, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
@@ -214,7 +217,7 @@ export const SERVICES_MENU: Menu = [
   // Simpler admin, change 6: every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["events", "classes", "giving", "memberships", "rentals"] },
   { label: "Clients", icon: Users, pages: ["customers", "messages"] },
-  { label: "Sales", icon: Receipt, pages: ["orders", "discounts", "giftCards", "socialPosts"], labels: { orders: "Website sales" } },
+  { label: "Sales", icon: Receipt, pages: ["orders", "discounts", "giftCards", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SERVICES_SETTINGS },
 ];
@@ -233,7 +236,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
@@ -245,13 +248,13 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
@@ -366,6 +369,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },
   design: { title: "Online store", description: "How your website looks, and its pages." },
   socialPosts: { title: "Social posts", description: "Post your products to your connected accounts, now or at a time you pick." },
+  searchCheck: { title: "Search", description: "What Google and AI tools see of your shop, and what's missing." },
   messages: { title: "Messages", description: "Messages people send you from the contact form on your website." },
   settings: { title: "Settings", description: "Your shop's details, shipping, payments and emails." },
   shipping: { title: "Shipping", description: "Where you ship to and what it costs." },

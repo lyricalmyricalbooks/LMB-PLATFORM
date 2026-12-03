@@ -1761,3 +1761,19 @@ in `websiteChoice.ts` (tests in `websiteChoice.test.ts`).
   "Online store" to the `design` page; `help/help.test.js` accepts menu item labels). Studio's ⋯ menu is named
   "Studio actions" (was "Theme actions"; "More actions" clashed with Version history's "More actions for …").
   Studio labels say "website" for "theme". The older looks stay in the code for shops on them, but no owner list shows them.
+
+## Marketing › Search (3 December 2026, search helpers plan, approved without the AI visibility report)
+
+- `SearchPage.tsx` (tab `searchCheck`, `#search-check`) shows how many live products and published pages are ready for
+  Google, what's missing with a way to fix each, and the AI tools switch. Rules are pure in `searchCheck.ts` (tested).
+- "Fill in the missing text" uses only the shop's own words (`autoBookSeo`, `missingSeo`, `startingAlt`): no AI, no
+  running cost. A description is filled only from 50+ characters of the shop's text; otherwise the row says "Needs a few
+  words from you". Never replaces words the owner wrote. Asks first, writes changed fields only, one audit entry, Undo
+  puts the earlier values back.
+- AI tools switch: `settings/website.aiCrawlers` (missing = on), written only by `adminApi.setAiCrawlers` (mergeFields;
+  `updateSettings` drops it so old forms never overwrite it). The list of AI readers and the robots.txt block live in
+  `src/shared/aiCrawlers.ts`. The publish run (`generate-sitemap.mjs`) and the front door (`functions/frontDoor.js`, via
+  the 5-minute cached `routeCheck.aiCrawlersAllowed`) both follow it: off adds the block to robots.txt and answers
+  llms.txt with 404. Google Search and Shopping are never blocked.
+- The monthly check-up email counts photos with no description (`services/checkup`), and the control room shows the
+  switch per shop and across shops (`control-room/shopFeatures.js`).
