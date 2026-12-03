@@ -1413,6 +1413,7 @@ const known: Record<string, (...a: any[]) => any> = {
         sources: { instagram: Math.round(visits * 0.4), direct: Math.round(visits * 0.3), "google com": Math.round(visits * 0.2), newsletter: Math.round(visits * 0.1) },
         devices: { phone: Math.round(visits * 0.7), computer: Math.round(visits * 0.25), tablet: Math.round(visits * 0.05) },
         bookViews: { b1: Math.round(visits * 0.3), b2: Math.round(visits * 0.2), b3: Math.round(visits * 0.1) },
+        bookAdds: { b1: Math.round(visits * 0.04), b2: Math.round(visits * 0.03) },
         funnel: { view: Math.round(visits * 0.6), add_to_cart: Math.round(visits * 0.12), checkout_start: Math.round(visits * 0.06), purchase: i % 5 === 0 ? 1 : 0 },
         searches: { poetry: 2, riso: 1, ...(i % 3 === 0 ? { "night songs": 1 } : {}) }, noResults: i % 4 === 0 ? { "cook book": 1 } : {} });
     }

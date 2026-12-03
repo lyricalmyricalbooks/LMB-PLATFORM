@@ -198,3 +198,16 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
 - Product page: extra `pdp-order-limit` ("Limit 2 per order", "… · the most is in your bag"; on by default, Studio switch
   `showPdpOrderLimit`, region `productOrderLimit`); the quantity stepper stops at the room left.
 - Editor: Stock › Limit per order, and each size's card › Limit per order.
+
+## Step 15: A report for each product (3 December 2026)
+
+- `admin/productReport.ts` (pure): `isCountedSale` (paid or partly refunded; never `isTest`, `sandboxPayment`, `practice`,
+  `practiceOrder`), `productReport(book, orders, traffic, { days, now })` (views and adds from the daily
+  `analytics/<date>` `bookViews` / `bookAdds` maps keyed by `analyticsKey(id)`, null when no day was recorded; sold,
+  money and orders from the lines; sizes by `variantId`; days since the last sale) and `notSoldIn(books, orders)` (live,
+  not Coming soon, not a sample, older than the window, no counted sale in it; longest wait first).
+- `ProductReportCard.tsx`: "How it's doing" part at the end of a saved product's page (four figures plus a sizes table,
+  with loading and error states). `reportData()` reads all orders and the window's traffic once per five minutes for
+  the session, shared with the Products page.
+- Products page: a "Not sold in 90 days" view beside All / Needs attention; each row says "Last sale N days ago" or
+  "Never sold".
