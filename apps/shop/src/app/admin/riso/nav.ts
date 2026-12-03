@@ -110,10 +110,11 @@ const S = (id: string) => STOCKROOM_ITEM_PREFIX + id;
 export type AdminSide = "website" | "stockroom";
 export const WEBSITE_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
-  // The v3 mockups (Julian, 11 November 2026): Messages is its own item; Customers and All sales sit under Orders.
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB, "customers"] },
+  // The v3 mockups (Julian, 11 November 2026): Messages is its own item; All sales sits under Orders; Customers is top-level.
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
+  { label: "Customers", icon: Users, pages: ["customers"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
@@ -243,10 +244,11 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
 ];
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB, "customers"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
+  { label: "Customers", icon: Users, pages: ["customers"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },

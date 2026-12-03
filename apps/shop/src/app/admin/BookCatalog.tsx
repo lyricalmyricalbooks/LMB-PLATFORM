@@ -26,7 +26,7 @@ import { QuickEditDialog } from "./QuickEditDialog";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { tableProducts } from "./tableEdit";
 import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
-import { hasTag, shopTags } from "./productTags";
+import { shopTags } from "./productTags";
 import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
 import { isStockLinked } from "./inventoryLink";
 import { CATEGORIES } from "../features/site/constants";
@@ -34,7 +34,8 @@ import { normalizeCategories } from "../features/site/navItems";
 import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
-import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { catalogFilterCounts, filterCatalogBooks, type CatalogViewFilter } from "./catalogFilter";
 import { LOW_STOCK, bookAuthor, bookReferences, bookTiles, listStatus, priceInfo, publicationState, stockInfo, stockroomCount } from "./catalogList";
 import { attentionReasons } from "./needsAttention";
 import { combinedAdmin } from "./combined";
@@ -134,20 +135,26 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const tiles = useMemo(() => bookTiles(books, stockOf), [books, stockOf]);
   // Round 3, "Needs attention": live products shoppers can see with no photo, weight or stock, or a blank legal fact.
   const reasons = useMemo(() => new Map(books.map((b) => [b.id, attentionReasons(b, stockOf(b), publicationState(b) === "published")])), [books, stockOf]);
-  const attentionCount = books.filter((b) => (reasons.get(b.id) || []).length).length;
   // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
-  const noPhotoCount = books.filter((b) => !isExampleProduct(b) && (reasons.get(b.id) || []).includes("No photo")).length;
-  const [attentionOnly, setAttentionOnly] = useState(false);
+  const [viewFilter, setViewFilter] = useState<CatalogViewFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   // Products round two, step 15: live products with no real sale in 90 days (null while the orders load).
   const [orders, setOrders] = useState<any[] | null>(null);
   useEffect(() => { reportData().then((d) => setOrders(d.orders)).catch(() => setOrders(null)); }, []);
   const unsold = useMemo(() => (orders ? new Map(notSoldIn(books, orders).map((r) => [r.id, r.lastSaleDays])) : null), [books, orders]);
-  const [unsoldOnly, setUnsoldOnly] = useState(false);
   const unsoldWhy = (id: string) => { const d = unsold?.get(id); return d === null || d === undefined ? "Never sold" : `Last sale ${d} days ago`; };
   // Products round two, step 11: show only the products with one tag.
   const tagList = useMemo(() => shopTags(books), [books]);
   const [tagFilter, setTagFilter] = useState("");
-  const shownRows = (attentionOnly ? rows.filter((b) => (reasons.get(b.id) || []).length) : unsoldOnly && unsold ? [...unsold.keys()].map((id) => byId.get(id)).filter(Boolean) : rows).filter((b) => !tagFilter || hasTag(b, tagFilter));
+  const filterCounts = useMemo(() => catalogFilterCounts(books, { reasons, stockOf, unsold }), [books, reasons, stockOf, unsold]);
+  const attentionCount = filterCounts.attention;
+  const noPhotoCount = filterCounts.noPhoto;
+  const shownRows = useMemo(
+    () => filterCatalogBooks(rows, { view: viewFilter, query: searchQuery, tag: tagFilter, reasons, stockOf, unsold }),
+    [rows, viewFilter, searchQuery, tagFilter, reasons, stockOf, unsold],
+  );
+  const attentionOnly = viewFilter === "attention";
+  const unsoldOnly = viewFilter === "unsold";
 
   const linkedStock = useMemo(() => (COMBINED ? (bookId: string, variantId: string | null) => isStockLinked(links, bookId, variantId) : undefined), [links]);
 
@@ -255,9 +262,16 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     );
   }
 
-  const tile = (label: string, value: number, tone?: "low" | "out") => (
-    <div className="bk-tile" data-tone={value > 0 ? tone : undefined}><span>{label}</span><strong>{value}</strong></div>
-  );
+  const tile = (label: string, value: number, target?: CatalogViewFilter, tone?: "low" | "out") =>
+    target ? (
+      <button type="button" className="bk-tile" data-tone={value > 0 ? tone : undefined}
+        aria-pressed={viewFilter === target}
+        onClick={() => { setView( "list"); setViewFilter((cur) => (cur === target ? "all" : target)); setPicked(new Set()); }}>
+        <span>{label}</span><strong>{value}</strong>
+      </button>
+    ) : (
+      <div className="bk-tile" data-tone={value > 0 ? tone : undefined}><span>{label}</span><strong>{value}</strong></div>
+    );
 
   const kindCheck = kindsToCheck(books);
   const tickedHere = shownRows.filter((b) => picked.has(b.id)).length;
@@ -267,46 +281,51 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   return (
     <div className="bk-list-page">
       <PageActions>
+        {COMBINED && <SecondaryButton onClick={() => { window.location.hash = "#inventory"; }}>Count stock</SecondaryButton>}
         <SecondaryButton onClick={() => setImportOpen(true)}>Import</SecondaryButton>
         <SecondaryButton onClick={() => setSeveralOpen(true)}>Add several</SecondaryButton>
         <PrimaryButton onClick={onAdd}>{w("Add book")}</PrimaryButton>
       </PageActions>
       <div className="bk-tiles">
-        {tile(w("Books"), tiles.books)}
-        {tile("On sale online", tiles.online)}
-        {tile("Running low", tiles.low, "low")}
-        {tile("Sold out", tiles.soldOut, "out")}
+        {tile(w("Books"), tiles.books, "all")}
+        {tile("On sale online", tiles.online, "published")}
+        {tile("Running low", tiles.low, "low", "low")}
+        {tile("Sold out", tiles.soldOut, "soldOut", "out")}
       </div>
       {books.some(isExampleProduct) && <p className="rp-hint" role="status" style={{ margin: 0 }}>Some of these are examples so your shop isn't empty. They disappear when you add your first real product.</p>}
       <div className="bk-views" role="group" aria-label="How to show your products">
         <button type="button" className="bk-view" aria-pressed={view === "list"} onClick={() => { if (tableDirty) setLeaving(true); else setView("list"); }}>List</button>
-        <button type="button" className="bk-view" aria-pressed={view === "table"} onClick={() => { setAttentionOnly(false); setPicked(new Set()); setView("table"); }}>Edit in a table</button>
+        <button type="button" className="bk-view" aria-pressed={view === "table"} onClick={() => { setViewFilter("all"); setPicked(new Set()); setView("table"); }}>Edit in a table</button>
       </div>
       {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
       {view === "list" && <>
-      {(attentionCount > 0 || attentionOnly || tagList.length > 0 || (unsold?.size || 0) > 0 || unsoldOnly) && (
-        <div className="bk-views" role="group" aria-label={w("Which books to show")}>
-          {(attentionCount > 0 || attentionOnly || (unsold?.size || 0) > 0 || unsoldOnly) && <>
-            <button type="button" className="bk-view" aria-pressed={!attentionOnly && !unsoldOnly} onClick={() => { setAttentionOnly(false); setUnsoldOnly(false); }}>All <span>{books.length}</span></button>
-            {(attentionCount > 0 || attentionOnly) && <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => { setAttentionOnly(true); setUnsoldOnly(false); }}>Needs attention <span>{attentionCount}</span></button>}
-            {((unsold?.size || 0) > 0 || unsoldOnly) && <button type="button" className="bk-view" aria-pressed={unsoldOnly} onClick={() => { setUnsoldOnly(true); setAttentionOnly(false); setPicked(new Set()); }}>Not sold in {REPORT_DAYS} days <span>{unsold?.size || 0}</span></button>}
-          </>}
-          {tagList.length > 0 && (
-            <label className="bk-tag-filter">
-              <span>Tag</span>
-              <select className="rp-input" value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPicked(new Set()); }}>
-                <option value="">Any tag</option>
-                {tagList.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
-              </select>
-            </label>
-          )}
-          {unsoldOnly && <p className="bk-views-note">{w(`Live books with no paid order in the last ${REPORT_DAYS} days, longest wait first. Try a sale, a collection or a new photo.`)}</p>}
-          {attentionOnly && <p className="bk-views-note">{w("Live books shoppers can see that are missing a photo, a weight, stock, a fact the law asks for, or what Google needs to show them well.")}</p>}
+      <div className="bk-views" role="group" aria-label={w("Which books to show")}>
+        <div className="bk-search-wrap">
+          <SearchField label={w("Filter books")} placeholder={w("Filter by title, author, SKU…")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
         </div>
-      )}
+        <button type="button" className="bk-view" aria-pressed={viewFilter === "all"} onClick={() => { setViewFilter("all"); setPicked(new Set()); }}>All <span>{filterCounts.all}</span></button>
+        <button type="button" className="bk-view" aria-pressed={viewFilter === "published"} onClick={() => { setViewFilter("published"); setPicked(new Set()); }}>Published <span>{filterCounts.published}</span></button>
+        {filterCounts.draft > 0 && <button type="button" className="bk-view" aria-pressed={viewFilter === "draft"} onClick={() => { setViewFilter("draft"); setPicked(new Set()); }}>Drafts <span>{filterCounts.draft}</span></button>}
+        {filterCounts.low > 0 && <button type="button" className="bk-view" aria-pressed={viewFilter === "low"} onClick={() => { setViewFilter("low"); setPicked(new Set()); }}>Running low <span>{filterCounts.low}</span></button>}
+        {filterCounts.soldOut > 0 && <button type="button" className="bk-view" aria-pressed={viewFilter === "soldOut"} onClick={() => { setViewFilter("soldOut"); setPicked(new Set()); }}>Sold out <span>{filterCounts.soldOut}</span></button>}
+        {(attentionCount > 0 || attentionOnly) && <button type="button" className="bk-view" data-tone="attention" aria-pressed={attentionOnly} onClick={() => { setViewFilter("attention"); setPicked(new Set()); }}>Needs attention <span>{attentionCount}</span></button>}
+        {(noPhotoCount > 0 || viewFilter === "noPhoto") && <button type="button" className="bk-view" aria-pressed={viewFilter === "noPhoto"} onClick={() => { setViewFilter("noPhoto"); setPicked(new Set()); }}>No photos <span>{noPhotoCount}</span></button>}
+        {((unsold?.size || 0) > 0 || unsoldOnly) && <button type="button" className="bk-view" aria-pressed={unsoldOnly} onClick={() => { setViewFilter("unsold"); setPicked(new Set()); }}>Not sold in {REPORT_DAYS} days <span>{unsold?.size || 0}</span></button>}
+        {tagList.length > 0 && (
+          <label className="bk-tag-filter">
+            <span>Tag</span>
+            <select className="rp-input" value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPicked(new Set()); }}>
+              <option value="">Any tag</option>
+              {tagList.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
+            </select>
+          </label>
+        )}
+        {unsoldOnly && <p className="bk-views-note">{w(`Live books with no paid order in the last ${REPORT_DAYS} days, longest wait first. Try a sale, a collection or a new photo.`)}</p>}
+        {attentionOnly && <p className="bk-views-note">{w("Live books shoppers can see that are missing a photo, a weight, stock, a fact the law asks for, or what Google needs to show them well.")}</p>}
+      </div>
       {attentionOnly && attentionCount === 0 && <p className="rp-hint" role="status" style={{ margin: 0 }}>Nothing needs attention now.</p>}
-      {tagFilter && shownRows.length === 0 && !(attentionOnly && attentionCount === 0) && (
-        <p className="rp-hint" role="status" style={{ margin: 0 }}>{w("No books here have that tag.")} <button type="button" className="rp-link" onClick={() => setTagFilter("")}>Show every tag</button></p>
+      {(tagFilter || searchQuery || (viewFilter !== "all" && !attentionOnly)) && shownRows.length === 0 && (
+        <p className="rp-hint" role="status" style={{ margin: 0 }}>{w("No books match these filters.")} <button type="button" className="rp-link" onClick={() => { setTagFilter(""); setSearchQuery(""); setViewFilter("all"); }}>Clear filters</button></p>
       )}
       {kindCheck.length > 0 && !attentionOnly && (
         <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
@@ -319,7 +338,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         <p className="rp-hint bk-photo-nudge" role="status" style={{ margin: 0 }}>
           {noPhotoCount === 1 ? w("1 book has no photo yet.") : w(`${noPhotoCount} books have no photo yet.`)}{" "}
           {w("Shoppers see a plain tile in your website's colours until you add one.")}{" "}
-          <button type="button" className="rp-link" onClick={() => setAttentionOnly(true)}>Show them</button>
+          <button type="button" className="rp-link" onClick={() => setViewFilter("noPhoto")}>Show them</button>
         </p>
       )}
       <div className="bk-table-card">

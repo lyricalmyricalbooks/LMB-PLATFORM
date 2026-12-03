@@ -1,9 +1,9 @@
 .studio-editor { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: var(--rp-canvas); color: var(--rp-text); font-family: var(--rp-font-body, sans-serif); }
 .studio-topbar { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--rp-border); background: var(--rp-surface); flex-wrap: wrap; }
 /* Save state: what happened on top, what it means for the shop below (keeps Publish on the first row). */
-.studio-status { display: inline-grid; line-height: 1.2; text-align: left; border-radius: 10px; }
+.studio-status { display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; text-align: left; white-space: nowrap; border-radius: 999px; }
 .studio-status > span:last-child { font-weight: 600; color: var(--rp-text-subtle); }
-.studio-status-sep { display: none; }
+.studio-status-sep { display: inline; color: var(--rp-text-subtle); }
 /* Medium-wide screens: the ⋯ button drops its words, keeping Publish on the first row. */
 @media (max-width: 1599px) { .studio-topbar .studio-tools-menu > span { display: none; } }
 .studio-editor select { max-width: 220px; min-height: 36px; border: 1px solid var(--rp-border); border-radius: 6px; background: var(--rp-input-bg); color: var(--rp-text); padding: 4px 8px; font-size: 12px; }
@@ -182,11 +182,11 @@
 .studio-preview-viewport .studio-preview-frame { flex: none; margin-inline: auto; }
 
 /* Friendlier settings homes (settingsMap.ts / StudioSettingsHome.tsx) */
-.studio-settings-home { padding: 12px; display: grid; gap: 18px; }
-.studio-settings-heading { display: grid; gap: 6px; }
+.studio-settings-home { padding: 16px; display: grid; gap: 18px; min-width: 0; }
+.studio-settings-heading { display: grid; gap: 6px; min-width: 0; }
 .studio-settings-heading-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .studio-settings-heading h3 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-text-subtle); }
-.studio-settings-heading .studio-hint { margin: 0; }
+.studio-settings-heading .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-category-cards { display: grid; gap: 6px; }
 .studio-category-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 12px; text-align: left; border: 1px solid var(--rp-divider); background: var(--rp-surface); color: var(--rp-text); }
 .studio-category-card:hover, .studio-category-card:focus-visible { background: var(--rp-primary-tint); }
@@ -202,7 +202,7 @@
 .studio-advanced-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 12px; font-weight: 700; justify-self: start; }
 .studio-category-header { display: grid; gap: 4px; padding: 8px 16px 12px; border-bottom: 1px solid var(--rp-divider); }
 .studio-category-header h3 { margin: 0; font-size: 16px; font-weight: 800; }
-.studio-category-header .studio-hint { margin: 0; }
+.studio-category-header .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-scope-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--rp-text-subtle); }
 .studio-subsection { border-bottom: 1px solid var(--rp-divider); }
 .studio-subsection-toggle { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 10px 16px; text-align: left; font-size: 13px; font-weight: 700; }
@@ -211,9 +211,9 @@
 .studio-subsection-toggle small { font-size: 10px; font-weight: 600; color: var(--rp-text-subtle); }
 .studio-subsection-body { display: grid; gap: 16px; padding: 4px 16px 18px; }
 .studio-changed-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; font-size: 13px; }
-.studio-section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px; }
+.studio-section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px; }
 .studio-editor .studio-upload-error, .rp .studio-upload-error { color: var(--rp-danger); font-weight: 600; }
-.studio-overrides { margin: 12px; border: 2px solid var(--rp-border-strong); background: var(--rp-surface); padding: 10px 12px; }
+.studio-overrides { margin: 12px 16px; border: 2px solid var(--rp-border-strong); background: var(--rp-surface); padding: 10px 12px; }
 .studio-overrides summary { cursor: pointer; display: grid; gap: 2px; }
 .studio-overrides summary small { color: var(--rp-text-muted); font-size: 12px; }
 .studio-overrides-title { display: flex; align-items: center; gap: 6px; }
@@ -731,7 +731,7 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-ai-page-list span { font-weight: 700; }
 
 /* Finding things without knowing their names: shop map (Theme settings), Style / Words on Page layout rows, click hint */
-.studio-shop-map { margin: 12px 12px 6px; padding: 10px; display: grid; gap: 6px; border: 2px solid var(--rp-border-strong, var(--rp-border)); background: var(--rp-surface); }
+.studio-shop-map { margin: 0 0 6px; padding: 10px; display: grid; gap: 6px; border: 2px solid var(--rp-border-strong, var(--rp-border)); background: var(--rp-surface); }
 .studio-shop-map > strong { font-size: 13px; }
 .studio-shop-map > small { font-size: 11px; line-height: 1.4; color: var(--rp-text-subtle); }
 .studio-shop-map-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 2px; }
