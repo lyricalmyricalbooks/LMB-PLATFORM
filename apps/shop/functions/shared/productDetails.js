@@ -22,6 +22,9 @@ exports.followedOption = followedOption;
 exports.detailFromChoices = detailFromChoices;
 exports.productDetails = productDetails;
 exports.spelled = spelled;
+exports.kindFacets = kindFacets;
+exports.cleanKindFacets = cleanKindFacets;
+exports.relabelFacets = relabelFacets;
 const productKinds_1 = require("./productKinds");
 exports.OWN_VALUE = "~";
 exports.MAX_DETAILS = 60;
@@ -180,4 +183,59 @@ function spelled(text, us) {
     if (us)
         return text;
     return text.replace(/\b([Cc])olor/g, "$1olour").replace(/\b([Gg])ray\b/g, "$1rey");
+}
+function kindFacets(file, kindId, own, names = {}, us = false) {
+    const out = {};
+    if (!file)
+        return out;
+    const allowed = new Set(detailsForKind(file, kindId));
+    for (const [handle, values] of Object.entries(own)) {
+        if (!allowed.has(handle) || !values.length)
+            continue;
+        out[handle] = {
+            name: spelled(file.details[handle][0], us),
+            values: values.map((v) => [v.startsWith(exports.OWN_VALUE) ? exports.OWN_VALUE : v, spelled(valueLabel(file, handle, v, names), us)]),
+        };
+    }
+    return out;
+}
+/** Saved facets, tidied (the shop reads them, so nothing else gets through). */
+function cleanKindFacets(v) {
+    const out = {};
+    if (!v || typeof v !== "object" || Array.isArray(v))
+        return out;
+    for (const [handle, raw] of Object.entries(v)) {
+        if (Object.keys(out).length >= exports.MAX_DETAILS)
+            break;
+        if (!/^[a-z0-9-]{1,60}$/.test(handle) || !raw || typeof raw !== "object")
+            continue;
+        const name = typeof raw.name === "string" ? clip(raw.name) : "";
+        const values = (Array.isArray(raw.values) ? raw.values : [])
+            .filter((x) => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string"
+            && (x[0] === exports.OWN_VALUE || /^[a-z0-9-]{1,80}$/.test(x[0])) && !!clip(x[1]))
+            .slice(0, exports.MAX_DETAIL_VALUES)
+            .map(([h, label]) => [h, clip(label)]);
+        if (name && values.length)
+            out[handle] = { name, values };
+    }
+    return out;
+}
+/** New labels after the shop renames values: null when nothing changes. `labelFor` returns null to keep a label. */
+function relabelFacets(facets, labelFor) {
+    let changed = false;
+    const out = {};
+    for (const [handle, f] of Object.entries(facets)) {
+        out[handle] = {
+            name: f.name,
+            values: f.values.map(([v, label]) => {
+                const next = v === exports.OWN_VALUE ? null : labelFor(handle, v);
+                if (next && next !== label) {
+                    changed = true;
+                    return [v, next];
+                }
+                return [v, label];
+            }),
+        };
+    }
+    return changed ? out : null;
 }

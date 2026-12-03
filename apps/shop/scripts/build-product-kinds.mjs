@@ -9,6 +9,9 @@
 // The file is committed, so builds and tests never reach the network. Run it again only to move to a newer release
 // (change VERSION, run, check the diff: an id that disappears needs its products moved to the new id).
 //
+// Step 3 (3 December 2026) adds public/product-kinds/google.json from the release's integrations.all_mappings.en.json (Shopify's map to
+// Google's product categories): { version, google, map: { kind id: Google category id } }.
+//
 // Step 2 (3 December 2026) adds public/product-kinds/details/<top kind>.en.json: { version, kinds: { id: [detail
 // handles] } (only where a kind differs from its parent), details: { handle: [name, [[value, name], ...]] } }.
 //
@@ -51,6 +54,26 @@ export function compactKinds(release) {
     }
   }
   return { version: release.version, kinds };
+}
+
+/** Shopify's own map to Google's product categories, as { kind id: Google category id }, written only where a kind's
+ *  Google category differs from its parent's (the feed walks up). Exported for the test. */
+export function compactGoogle(mappings, version) {
+  const rule = (mappings.mappings || []).find((m) => m.input_taxonomy === `shopify/${version}` && String(m.output_taxonomy).startsWith("google/"));
+  if (!rule) throw new Error(`No Google mapping for shopify/${version}`);
+  const full = {};
+  for (const r of rule.rules || []) {
+    const id = String(r.input?.category?.id || "").split("/").pop();
+    const out = r.output?.category?.[0]?.id;
+    if (id && out) full[id] = String(out);
+  }
+  const map = {};
+  for (const id of Object.keys(full).sort()) {
+    let parent = id.includes("-") ? id.slice(0, id.lastIndexOf("-")) : null;
+    while (parent && !full[parent]) parent = parent.includes("-") ? parent.slice(0, parent.lastIndexOf("-")) : null;
+    if (!parent || full[parent] !== full[id]) map[id] = full[id];
+  }
+  return { version, google: rule.output_taxonomy, map };
 }
 
 /** One details file per top kind: the details its kinds can have, and which ones each kind has. Exported for the test. */
@@ -99,4 +122,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(join(dir, `${prefix}.en.json`), `{"version":${JSON.stringify(file.version)},"kinds":{\n${kinds}\n},"details":{\n${details}\n}}\n`);
   }
   console.log(`Details for ${Object.keys(files).length} top kinds written to ${dir}`);
+  // Step 3: Google's category for each kind, for the shop's Google feed (scripts/generate-sitemap.mjs).
+  const google = compactGoogle(JSON.parse(await source("integrations.all_mappings.en.json")), VERSION);
+  writeFileSync(join(dirname(out), "google.json"), `${JSON.stringify(google)}\n`);
+  console.log(`${Object.keys(google.map).length} Google categories written`);
 }

@@ -100,7 +100,7 @@ import { missingLawFacts, safetyForType } from "./typeFacts";
 import { TypeApprovalCard } from "./TypeApprovalCard";
 import { useTypeApproval } from "./typeApprovalApi";
 import { TypeFactsCard } from "./TypeFactsCard";
-import { KindDetailsCard } from "./KindDetailsCard";
+import { KindDetailsCard, withKindFacets } from "./KindDetailsCard";
 import { adoptEditions, carryRenamedPicks, isBookKind, photoChoice, photoOption, productKind, productOptions, usesOptionPicker, variantsForOptions, type ProductKind, type ProductOption } from "../../shared/productOptions";
 import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
@@ -733,7 +733,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     // Review when the book goes live, or when a live book gains a problem it didn't have when opened.
     if (!reviewed && needsPublishReview(form, book ? initialData : null)) { setPublishReview(true); return; }
     // Gift cards are digital and untracked; box sets take stock from the books inside (productExtras).
-    const toSave = withMetricWeights(productForSave(withStandardKind(form)));
+    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind(form), giftCard)));
     // Edits typed while the save is in flight are kept (and stay unsaved), never replaced by the saved copy.
     const snapshot = formData;
     setLoading(true);
@@ -791,7 +791,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     autoBusy.current = true;
     setAutoState("saving");
     const snapshot = formData;
-    const toSave = withMetricWeights(productForSave(withStandardKind({ ...formData, status: "draft" })));
+    const toSave = withMetricWeights(productForSave(withKindFacets(withStandardKind({ ...formData, status: "draft" }), giftCard)));
     // The first save creates the product: hold the buttons so Publish can't create a second copy meanwhile.
     const creating = !book;
     if (creating) setLoading(true);

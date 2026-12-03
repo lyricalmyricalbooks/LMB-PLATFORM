@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -8,7 +8,7 @@ import { readPublicStorefront, publishedFingerprint, effectivePublishedSettings,
 import { BLOG_FEED_FILE, blogFeedXml } from './blogFeed.mjs';
 import { llmsTxt } from './llmsTxt.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopSiteUrl } from './shopProfile.mjs';
-import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
+import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const siteUrl = await shopSiteUrl();
 const { books, pages: allPages, settings, reviews } = await readPublicStorefront();
@@ -35,7 +35,11 @@ writeFileSync(resolve(dist, 'seo-published-fingerprint.txt'), publishedFingerpri
 const shopName = feedShopName(effectivePublishedSettings(settings));
 // Products typed before types carried a Google category get their type's (the server's copy of src/shared/productTypes.ts).
 const { typeById } = createRequire(import.meta.url)('../functions/shared/productTypes.js');
-const feed = merchantFeedItems(siteUrl, listed, { shopName, productBase, currency: readShopProfileSync().currency, typeCategory: (id) => typeById(id)?.google || '' });
+// Google's category for each product kind (products round two, step 3; scripts/build-product-kinds.mjs).
+function googleKinds() {
+  try { return JSON.parse(readFileSync(resolve(root, 'public', 'product-kinds', 'google.json'), 'utf8')); } catch { return null; }
+}
+const feed = merchantFeedItems(siteUrl, listed, { shopName, productBase, currency: readShopProfileSync().currency, typeCategory: (id) => typeById(id)?.google || '', kindCategory: kindCategoryFrom(googleKinds()) });
 writeFileSync(resolve(dist, FEED_FILE), merchantFeedXml(siteUrl, feed.items, { shopName }));
 // Meta (Facebook and Instagram) and Pinterest fetch the same items as CSV (Books › Instagram, Facebook and Pinterest).
 writeFileSync(resolve(dist, SOCIAL_FEED_FILE), socialFeedCsv(feed.items));

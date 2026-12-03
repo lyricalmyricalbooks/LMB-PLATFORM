@@ -1525,6 +1525,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   let detailNames: Record<string, string> = {};
   (adminApi as any).getDetailNames = async () => ({ ...detailNames });
   (adminApi as any).saveDetailNames = async (names: Record<string, string>) => { detailNames = { ...names }; };
+  (adminApi as any).relabelProductDetails = async () => 0;
   (adminApi as any).getOwnTypes = async () => ownTypes.map((t) => ({ ...t }));
   (adminApi as any).saveOwnTypes = async (own: any[]) => { ownTypes = own.map((t) => ({ ...t })); };
   // A new product saves into memory too (Saved · Add another), unless a mode below keeps its own shelf.
