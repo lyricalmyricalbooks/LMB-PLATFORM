@@ -304,6 +304,8 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-tagrow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}`;
   css += `${S} .fm-pdp-stock::before{content:"";width:10px;height:10px;flex:none;background:${stockDot};}`;
   css += `${S} .fm-pdp-stock[data-state="out"]::before{background:var(--danger);}`;
+  // Not on sale yet (coming soon, a launch countdown): the accent, never the in-stock green.
+  css += `${S} .fm-pdp-stock[data-state="soon"]::before{background:var(--accent);}`;
 
   // Format chips, quantity and the square wishlist/share buttons.
   css += choiceCss(d, S, cardTint);

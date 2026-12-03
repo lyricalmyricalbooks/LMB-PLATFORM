@@ -12,6 +12,8 @@
 //   "category"         the first category button on the shop page
 //   "product-colour-photos"  the first sample product with photos for each colour (sizes and colours plan step 10)
 //   "product-not-made"       the first sample product with a combination not made, opened on a colour that lacks it
+//   "product-launch"         the sample product launching soon (products round two, step 17)
+//   "product-limit"          the sample product with a limit per order (same step)
 // A screen that the preview shop can't reach yet carries `pending` with the plan part that makes it reachable; the
 // check lists those instead of failing, and the test makes sure each one names its part.
 import type { StarterKind } from "./starterDesign";
@@ -50,7 +52,7 @@ export type StarterScreen = {
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
   whenPage?: string;
   /** Only when one of the starter's sample products has this (photos per colour, a combination not made). */
-  whenSample?: "choicePhotos" | "notMade" | "options";
+  whenSample?: "choicePhotos" | "notMade" | "options" | "details";
   steps: ScreenStep[];
   /** What must be on screen for the screen to count as shown. */
   shows: ScreenTarget;
@@ -76,6 +78,12 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "colour-photos", group: "Shop pages", name: "Choosing a colour (the photos change)", kinds: ["products", "both"], whenSample: "choicePhotos", steps: [{ go: "product-colour-photos" }, { click: { css: 'main .fm-pdp-swatch[aria-pressed="false"]' } }], shows: { css: 'main .fm-pdp-swatch[aria-pressed="true"]' } },
   { id: "not-made", group: "Shop pages", name: "A combination that isn't made", kinds: ["products", "both"], whenSample: "notMade", steps: [{ go: "product-not-made" }], shows: { css: 'main .fm-pdp-chip[data-soldout="true"]' } },
   { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [{ go: "product-sold-out" }], shows: { css: "main" } },
+  // Products round two (step 17): what each starter's sample shop shows of the new product features.
+  { id: "collection", group: "Shop pages", name: "A collection (New in)", kinds: ["products", "both"], steps: [{ go: "/collections/new-in" }], shows: { css: '[data-collection-page="sample-new-in"]' } },
+  { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"]' } },
+  { id: "goes-well-with", group: "Shop pages", name: "Goes well with (the row under a product)", kinds: ["products", "both"], whenOn: "showRelatedProducts", steps: [{ go: "product" }], shows: { region: "relatedBooks" } },
+  { id: "launch", group: "Shop pages", name: "Launching soon (the countdown)", kinds: ["products", "both"], whenOn: "showPdpLaunchCountdown", steps: [{ go: "product-launch" }], shows: { css: "main .fm-pdp-launch-countdown" } },
+  { id: "order-limit", group: "Shop pages", name: "Limit per order (the note)", kinds: ["products", "both"], whenOn: "showPdpOrderLimit", steps: [{ go: "product-limit" }], shows: { css: "main .fm-pdp-order-limit" } },
   { id: "search", group: "Shop pages", name: "Search pop-up and results", steps: [...SEARCH, { fill: { region: "searchField" }, text: "a" }], shows: { region: "searchPanel" } },
   { id: "search-empty", group: "Shop pages", name: "Search, nothing found", steps: [...SEARCH, { fill: { region: "searchField" }, text: "zzqxv" }], shows: { region: "searchEmpty" } },
   { id: "missing", group: "Shop pages", name: "Missing page (404)", steps: [{ go: "/no-such-page" }], shows: { region: "notFoundPanel" } },
@@ -133,7 +141,7 @@ export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gall
  * Screens every starter walks on each pull request, fully checked or not (sizes and colours plan step 10: choosing a
  * colour, a combination not made, quick view with choices, the bag with a size picked).
  */
-export const EVERY_STARTER_SCREENS: string[] = ["colour-photos", "not-made", "quick-view-choices", "bag-sized"];
+export const EVERY_STARTER_SCREENS: string[] = ["colour-photos", "not-made", "quick-view-choices", "bag-sized", "collection", "detail-filter", "goes-well-with", "launch", "order-limit"];
 
 /** The screens a starter has for one shop kind and width (pending ones included, so the check can list them). */
 export function screensFor(kind: StarterKind, size: "phone" | "desktop", global: Record<string, any> = {}, sections: Record<string, any> = {}, samples: any[] = []): StarterScreen[] {

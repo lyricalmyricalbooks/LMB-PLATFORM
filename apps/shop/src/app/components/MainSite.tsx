@@ -870,6 +870,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 exit={{ opacity: 0, y: -10 }}
                 {...regionProps("categoryBanner")}
                 data-studio-target={regionProps("categoryBanner")["data-studio-target"] + "|menus:categories"}
+                data-collection-page={activeCategory.collection?.id || undefined}
                 className="mb-16 space-y-8"
               >
                 {activeCategory.imageUrl && (
