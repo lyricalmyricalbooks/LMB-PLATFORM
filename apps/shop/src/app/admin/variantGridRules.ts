@@ -12,11 +12,15 @@ export const gridStock = (v: GridVariant): number => {
 
 const okPrice = (p: number) => Number.isFinite(p) && p >= 0;
 
-export type GridSummary = { count: number; units: number; soldOut: number; low: number; minPrice: number | null; maxPrice: number | null };
+export type GridSummary = { count: number; units: number; soldOut: number; low: number; minPrice: number | null; maxPrice: number | null; notMade: number };
+
+/** A combination the shop doesn't make (sizes and colours plan step 2): left out of the figures and of "every row". */
+export const notMadeRow = (v: GridVariant): boolean => v?.notMade === true;
 
 /** The figures over the grid: combinations, units on hand, how many are sold out or low, and the price range. */
 export function gridSummary(variants: GridVariant[], lowLine: number): GridSummary {
-  const list = Array.isArray(variants) ? variants.filter((v) => v && v.id) : [];
+  const all = Array.isArray(variants) ? variants.filter((v) => v && v.id) : [];
+  const list = all.filter((v) => !notMadeRow(v));
   const prices = list.filter((v) => v.price !== "" && v.price != null).map((v) => Number(v.price)).filter((p) => okPrice(p));
   const stocks = list.map(gridStock);
   return {
@@ -26,6 +30,7 @@ export function gridSummary(variants: GridVariant[], lowLine: number): GridSumma
     low: stocks.filter((n) => n > 0 && n <= lowLine).length,
     minPrice: prices.length ? Math.min(...prices) : null,
     maxPrice: prices.length ? Math.max(...prices) : null,
+    notMade: all.length - list.length,
   };
 }
 
@@ -38,7 +43,7 @@ export function fillEvery(variants: GridVariant[], field: "price" | "stock", raw
   const value = parseFill(field, raw);
   if (value === null) return variants;
   return (variants || []).map((v) => {
-    if (!v?.id) return v;
+    if (!v?.id || notMadeRow(v)) return v;
     if (field === "price") return { ...v, price: value };
     if (locked(v.id)) return v;
     return { ...v, stock: value, stockLevel: value };
@@ -74,5 +79,17 @@ export function bumpBySize(variants: GridVariant[], size: { name: string; values
     const at = size.values.findIndex((s) => norm(s) === norm(v.options?.[size.name]));
     if (at < 0) return v;
     return { ...v, price: Math.round((base + (at >= start ? extra : 0)) * 100) / 100 };
+  });
+}
+
+/**
+ * Turns a combination on ("Sold") or off ("Not made"). Off empties its stock, as a combination the shop doesn't make
+ * holds none; its price and item code stay, so turning it back on is one tap.
+ */
+export function setMade(variants: GridVariant[], id: string, made: boolean): GridVariant[] {
+  return (variants || []).map((v) => {
+    if (!v || v.id !== id) return v;
+    if (made) { const { notMade: _off, ...rest } = v; return rest as GridVariant; }
+    return { ...v, notMade: true, stock: 0, stockLevel: 0 };
   });
 }

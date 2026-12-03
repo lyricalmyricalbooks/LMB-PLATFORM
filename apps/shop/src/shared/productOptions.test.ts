@@ -4,6 +4,9 @@ import {
   carryRenamedPicks,
   adoptEditions,
   findVariant,
+  isMade,
+  valueMade,
+  withoutNotMade,
   isBookKind,
   optionCombinations,
   optionProblems,
@@ -97,7 +100,7 @@ describe("options", () => {
   });
   it("names problems in plain words", () => {
     expect(optionProblems(productOptions(shirt))).toEqual([]);
-    const many = Array.from({ length: 11 }, (_, i) => `v${i}`);
+    const many = Array.from({ length: 16 }, (_, i) => `v${i}`);
     expect(optionProblems([{ name: "A", values: many }, { name: "B", values: many }])[0]).toMatch(`at most ${MAX_VARIANTS}`);
     expect(optionProblems([{ name: "Size", values: [] }])).toEqual(["Add at least one choice to Size."]);
   });
@@ -172,5 +175,37 @@ describe("renamed options keep their combinations (sizes and colours plan step 1
   it("carries nothing when an option was removed or swapped", () => {
     expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }], variants)).toBe(variants);
     expect(carryRenamedPicks(before, [{ name: "Colour", values: ["Red"] }, { name: "Size", values: ["S"] }], variants)).toBe(variants);
+  });
+});
+
+describe("combinations the shop doesn't make (sizes and colours plan step 2)", () => {
+  const tee = {
+    options: [{ name: "Size", values: ["S", "XL"] }, { name: "Colour", values: ["Red", "Blue"] }],
+    variants: [
+      { id: "s-r", options: { Size: "S", Colour: "Red" } },
+      { id: "s-b", options: { Size: "S", Colour: "Blue" } },
+      { id: "xl-r", options: { Size: "XL", Colour: "Red" } },
+      { id: "xl-b", options: { Size: "XL", Colour: "Blue" }, notMade: true },
+    ],
+  };
+  it("lets 250 combinations be made", () => {
+    expect(MAX_VARIANTS).toBe(250);
+  });
+  it("never finds a combination that isn't made", () => {
+    expect(isMade(tee.variants[0])).toBe(true);
+    expect(isMade(tee.variants[3])).toBe(false);
+    expect(findVariant(tee, { Size: "XL", Colour: "Blue" })).toBeNull();
+    expect(picksPossible(tee, { Size: "XL", Colour: "Blue" })).toBe(false);
+    expect(valueAvailable(tee, { Size: "XL" }, "Colour", "Blue", () => true)).toBe(false);
+  });
+  it("drops a value only when none of its combinations is made", () => {
+    expect(valueMade(tee, "Colour", "Blue")).toBe(true);
+    const allBlueOff = { ...tee, variants: tee.variants.map((v) => (v.options.Colour === "Blue" ? { ...v, notMade: true } : v)) };
+    expect(valueMade(allBlueOff, "Colour", "Blue")).toBe(false);
+  });
+  it("strips them before shoppers see the product, keeping the same object when there are none", () => {
+    expect(withoutNotMade(tee).variants?.map((v: { id: string }) => v.id)).toEqual(["s-r", "s-b", "xl-r"]);
+    const plain = { variants: [{ id: "a" }] };
+    expect(withoutNotMade(plain)).toBe(plain);
   });
 });

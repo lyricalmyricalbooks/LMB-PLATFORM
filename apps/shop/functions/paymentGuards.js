@@ -85,6 +85,8 @@ function purchaseProblem(book, variantId, nowISO = new Date().toISOString()) {
   // Example products (admin/exampleProducts.ts) fill a new shop and are never sold (features/site/comingSoon.ts).
   if (book.isExample === true) return "unavailable";
   if (!variantId && Array.isArray(book.variants) && book.variants.length) return "choose_edition";
+  // "Not made" (sizes and colours plan step 2): a combination the shop doesn't make is never sold (shared productOptions `isMade`).
+  if (variantId && Array.isArray(book.variants) && book.variants.some(v => v && v.id === variantId && v.notMade === true)) return "unavailable";
   return null;
 }
 

@@ -14,3 +14,16 @@ recommended pick: 250 combinations, keep 3 choices, photos per colour, a "Not ma
   only when the change would drop stock or a plain edition (`gridStock` of the removed rows).
 - `carryRenamedPicks` (shared/productOptions.ts): an option renamed where it stands moves each variant's pick to the new
   name, so its price, stock and SKU survive. A removed or swapped option carries nothing.
+
+## Step 2: "Not made" combinations, 250 per product
+- `variants[].notMade === true` marks a combination the shop doesn't make. `isMade`, `withoutNotMade`, `valueMade`
+  (shared/productOptions.ts); `findVariant`, `picksPossible` and `valueAvailable` skip them, so Studio and admin previews
+  agree with the shop. `MAX_VARIANTS` is 250.
+- Both catalog paths strip them before shoppers see a product: `publicApi` (`getStorefrontBooks`, `getBook`) and
+  `scripts/storefrontDataFile.mjs` (its own `withoutNotMade`, tested equal to the shared one). Cards, filters
+  (`optionFiltersIn` also drops a value with no made combination), feeds and SEO therefore never see them.
+- Server: `purchaseProblem` (functions/paymentGuards.js) answers "unavailable" for a notMade variant; `linkableEditions`
+  (functions/inventoryLink.js) leaves them out of the stockroom link.
+- Admin: the grid's "Sold" switch (`VariantGrid.tsx`, `setMade` in variantGridRules.ts) sets stock to 0 when turned off,
+  refuses while the stockroom holds stock for it, and asks first when it has stock. `gridSummary` counts them apart
+  (`notMade`), and `fillEvery` skips them.

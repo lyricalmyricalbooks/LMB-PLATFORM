@@ -14,8 +14,9 @@ export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 /** At most three options per product (size, colour, material), as most shop systems allow. */
 export const MAX_OPTIONS = 3;
-/** At most this many combinations per product, so the editor and the product page stay usable. */
-export const MAX_VARIANTS = 100;
+/** At most this many combinations per product, so the editor and the product page stay usable (250 since 3 December
+ * 2026, as Squarespace; Julian's pick in the sizes and colours plan). */
+export const MAX_VARIANTS = 250;
 /** Longest option name or value kept. */
 const MAX_WORD = 40;
 
@@ -69,6 +70,22 @@ export function variantPicks(variant: OptionVariant | null | undefined, options:
     picks[option.name] = value;
   }
   return picks;
+}
+
+/**
+ * "Not made" (sizes and colours plan step 2): a combination the shop doesn't make (no red in XL). It keeps its row, price
+ * and item code in the editor so it can be turned back on, but shoppers never see or buy it and it holds no stock. The
+ * server refuses it too (functions/paymentGuards.js `purchaseProblem`).
+ */
+export function isMade(variant: OptionVariant | null | undefined): boolean {
+  return !!variant && variant.notMade !== true;
+}
+
+/** The book as shoppers get it: without the combinations it doesn't make. Unchanged (same object) when there are none. */
+export function withoutNotMade<T extends object>(book: T): T {
+  const variants = (book as any)?.variants;
+  if (!Array.isArray(variants) || !variants.some((v: any) => v && v.notMade === true)) return book;
+  return { ...book, variants: variants.filter((v: any) => !(v && v.notMade === true)) };
 }
 
 /**
@@ -176,14 +193,14 @@ const sameCombo = (a: OptionPicks | null, b: OptionPicks) => !!a && Object.keys(
 export function findVariant<V extends OptionVariant>(product: { variants?: V[] } & Record<string, any>, picks: OptionPicks): V | null {
   const options = productOptions(product);
   if (!options.length || options.some((o) => !picks[o.name])) return null;
-  return (product.variants || []).find((v) => sameCombo(variantPicks(v, options), picks)) || null;
+  return (product.variants || []).find((v) => isMade(v) && sameCombo(variantPicks(v, options), picks)) || null;
 }
 
 /** True when some variant agrees with every pick made so far (picks for options it doesn't have are ignored). */
 export function picksPossible(product: { variants?: OptionVariant[] } & Record<string, any>, picks: OptionPicks): boolean {
   const options = productOptions(product);
   return (product.variants || []).some((v) => {
-    const own = variantPicks(v, options);
+    const own = isMade(v) ? variantPicks(v, options) : null;
     return !!own && options.every((o) => !picks[o.name] || own[o.name] === picks[o.name]);
   });
 }
@@ -201,8 +218,14 @@ export function valueAvailable<V extends OptionVariant>(
 ): boolean {
   const options = productOptions(product);
   return (product.variants || []).some((v) => {
-    const own = variantPicks(v, options);
+    const own = isMade(v) ? variantPicks(v, options) : null;
     if (!own || own[optionName] !== value) return false;
     return options.every((o) => o.name === optionName || !picks[o.name] || own[o.name] === picks[o.name]) && canBuy(v);
   });
+}
+
+/** Whether any combination the shop makes has this value: the product page leaves out a colour no size is made in. */
+export function valueMade(product: { variants?: OptionVariant[] } & Record<string, any>, optionName: string, value: string): boolean {
+  const options = productOptions(product);
+  return (product.variants || []).some((v) => isMade(v) && variantPicks(v, options)?.[optionName] === value);
 }

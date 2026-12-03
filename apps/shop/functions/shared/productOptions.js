@@ -15,6 +15,8 @@ exports.productKind = productKind;
 exports.isBookKind = isBookKind;
 exports.productOptions = productOptions;
 exports.variantPicks = variantPicks;
+exports.isMade = isMade;
+exports.withoutNotMade = withoutNotMade;
 exports.usesOptionPicker = usesOptionPicker;
 exports.variantLabel = variantLabel;
 exports.optionCombinations = optionCombinations;
@@ -25,12 +27,14 @@ exports.carryRenamedPicks = carryRenamedPicks;
 exports.findVariant = findVariant;
 exports.picksPossible = picksPossible;
 exports.valueAvailable = valueAvailable;
+exports.valueMade = valueMade;
 /** What a product is. A product saved before kinds existed is a printed book. */
 exports.PRODUCT_KINDS = ["book", "ebook", "clothing", "shoes", "jewelry", "art", "music", "other"];
 /** At most three options per product (size, colour, material), as most shop systems allow. */
 exports.MAX_OPTIONS = 3;
-/** At most this many combinations per product, so the editor and the product page stay usable. */
-exports.MAX_VARIANTS = 100;
+/** At most this many combinations per product, so the editor and the product page stay usable (250 since 3 December
+ * 2026, as Squarespace; Julian's pick in the sizes and colours plan). */
+exports.MAX_VARIANTS = 250;
 /** Longest option name or value kept. */
 const MAX_WORD = 40;
 /** The product's kind: its own when it is one of PRODUCT_KINDS, else a printed book. */
@@ -81,6 +85,21 @@ function variantPicks(variant, options) {
         picks[option.name] = value;
     }
     return picks;
+}
+/**
+ * "Not made" (sizes and colours plan step 2): a combination the shop doesn't make (no red in XL). It keeps its row, price
+ * and item code in the editor so it can be turned back on, but shoppers never see or buy it and it holds no stock. The
+ * server refuses it too (functions/paymentGuards.js `purchaseProblem`).
+ */
+function isMade(variant) {
+    return !!variant && variant.notMade !== true;
+}
+/** The book as shoppers get it: without the combinations it doesn't make. Unchanged (same object) when there are none. */
+function withoutNotMade(book) {
+    const variants = book?.variants;
+    if (!Array.isArray(variants) || !variants.some((v) => v && v.notMade === true))
+        return book;
+    return { ...book, variants: variants.filter((v) => !(v && v.notMade === true)) };
 }
 /**
  * True when the product page shows option buttons: the product has options and every variant carries a pick for
@@ -189,13 +208,13 @@ function findVariant(product, picks) {
     const options = productOptions(product);
     if (!options.length || options.some((o) => !picks[o.name]))
         return null;
-    return (product.variants || []).find((v) => sameCombo(variantPicks(v, options), picks)) || null;
+    return (product.variants || []).find((v) => isMade(v) && sameCombo(variantPicks(v, options), picks)) || null;
 }
 /** True when some variant agrees with every pick made so far (picks for options it doesn't have are ignored). */
 function picksPossible(product, picks) {
     const options = productOptions(product);
     return (product.variants || []).some((v) => {
-        const own = variantPicks(v, options);
+        const own = isMade(v) ? variantPicks(v, options) : null;
         return !!own && options.every((o) => !picks[o.name] || own[o.name] === picks[o.name]);
     });
 }
@@ -206,9 +225,14 @@ function picksPossible(product, picks) {
 function valueAvailable(product, picks, optionName, value, canBuy) {
     const options = productOptions(product);
     return (product.variants || []).some((v) => {
-        const own = variantPicks(v, options);
+        const own = isMade(v) ? variantPicks(v, options) : null;
         if (!own || own[optionName] !== value)
             return false;
         return options.every((o) => o.name === optionName || !picks[o.name] || own[o.name] === picks[o.name]) && canBuy(v);
     });
+}
+/** Whether any combination the shop makes has this value: the product page leaves out a colour no size is made in. */
+function valueMade(product, optionName, value) {
+    const options = productOptions(product);
+    return (product.variants || []).some((v) => isMade(v) && variantPicks(v, options)?.[optionName] === value);
 }

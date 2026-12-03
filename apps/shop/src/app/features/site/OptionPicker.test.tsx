@@ -41,3 +41,12 @@ describe("option buttons (plan 10.2)", () => {
     expect(out).toContain("fm-pdp-swatch");
   });
 });
+
+describe("combinations the shop doesn't make (sizes and colours plan step 2)", () => {
+  it("leaves out a colour none of whose combinations is made", () => {
+    const product = { ...shirt, variants: shirt.variants.map((v) => (v.options.Colour === "White" ? { ...v, notMade: true } : v)) };
+    const out = renderToStaticMarkup(<OptionPicker design={{}} product={product} picks={{}} onPick={() => {}} align="start" />);
+    expect(out).toContain(">Black<");
+    expect(out).not.toContain(">White<");
+  });
+});

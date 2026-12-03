@@ -11,7 +11,7 @@ import { quickAddChoice } from "./buyable";
 import { matchesSearch } from "./bookSearch";
 import { compareShopOrder } from "./shopOrder";
 import { comingSoonActive } from "./comingSoon";
-import { productOptions } from "../../../shared/productOptions";
+import { productOptions, usesOptionPicker, valueMade } from "../../../shared/productOptions";
 
 export type SortKey = "featured" | "newest" | "oldest" | "price_asc" | "price_desc" | "title_az" | "title_za";
 
@@ -101,11 +101,16 @@ const valueKey = (value: unknown) => String(value ?? "").trim().toLowerCase();
 export function optionFiltersIn(items: any[]): OptionFilter[] {
   const found = new Map<string, { name: string; values: Map<string, string> }>();
   for (const item of items) {
+    const picker = usesOptionPicker(item);
     for (const option of productOptions(item)) {
       const key = optionFilterKey(option.name);
       if (!key) continue;
       const entry = found.get(key) ?? { name: option.name.trim(), values: new Map() };
-      for (const value of option.values) { const v = valueKey(value); if (v && !entry.values.has(v)) entry.values.set(v, String(value).trim()); }
+      for (const value of option.values) {
+        // A value no combination is made in (sizes and colours plan step 2) isn't offered as a filter.
+        if (picker && !valueMade(item, option.name, value)) continue;
+        const v = valueKey(value); if (v && !entry.values.has(v)) entry.values.set(v, String(value).trim());
+      }
       found.set(key, entry);
     }
   }

@@ -3,7 +3,7 @@
 // › Colour & finish option style is "swatches", swatchable options render visual colour circles.
 import { getCopy } from "./storeCopy";
 import { isSwatchOptionName, swatchColorFor } from "./colorSwatches";
-import { productOptions, valueAvailable, type OptionPicks } from "../../../shared/productOptions";
+import { productOptions, valueAvailable, valueMade, type OptionPicks } from "../../../shared/productOptions";
 
 /** A variant can be bought when it has copies, or takes orders while out (back-order). */
 export const variantBuyable = (v: any): boolean => Number(v?.stockLevel ?? v?.stock ?? 0) > 0 || !!v?.onBackorder;
@@ -16,7 +16,8 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
   error?: string;
   align: "start" | "center";
 }) {
-  const options = productOptions(product);
+  // A value no made combination has (a colour the shop doesn't make in any size) is left out, not shown as sold out.
+  const options = productOptions(product).map((o) => ({ ...o, values: o.values.filter((v) => valueMade(product, o.name, v)) })).filter((o) => o.values.length);
   const useSwatches = design?.pdpSwatchStyle === "swatches";
   return (
     <div className={`flex flex-col gap-4 w-full ${align === "center" ? "items-center" : "items-start"}`}>

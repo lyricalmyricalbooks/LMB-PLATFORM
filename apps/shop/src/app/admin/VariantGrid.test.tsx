@@ -37,7 +37,7 @@ const type = async (input: HTMLInputElement, value: string) => {
 describe("Every combination", () => {
   it("shows one row per combination with its own price, SKU and stock, in a product shop's words", async () => {
     const { el } = await mount();
-    expect(el.textContent).toContain("Shoppers pick them on the product page.");
+    expect(el.textContent).toContain("Switch off the ones you don't make: shoppers won't see them.");
     expect(el.textContent).toContain("items across all of them");
     expect(el.querySelectorAll("tbody tr")).toHaveLength(2);
     expect((el.querySelector('[aria-label="Item code of M / Black"]') as HTMLInputElement).value).toBe("TEE-M");
