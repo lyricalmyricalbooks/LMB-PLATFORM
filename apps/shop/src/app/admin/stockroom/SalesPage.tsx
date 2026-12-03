@@ -140,7 +140,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
           )}
         </>
       ) : !all.length ? (
-        <EmptyState inline icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} />
+        <EmptyState inline icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
       ) : (
         <EmptyState icon="🔍" title="No sales match" description={`${inScope ? `${inScope} in this view` : "Nothing in this view"}. ${described.active ? described.detail : ""}`}
           action={filtered ? <SecondaryButton onClick={clear}>Show every sale</SecondaryButton> : undefined} />

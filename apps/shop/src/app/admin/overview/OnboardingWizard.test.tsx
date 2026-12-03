@@ -44,6 +44,7 @@ describe("OnboardingWizard, ResumeSetupCard, and WizardCelebration", () => {
             shopName: "Moth Press",
             steps: STEPS,
             activeStep: "payments",
+            previewUrl: "https://mothpress.example",
             onSelectStep,
             onBack,
             onPause,
@@ -58,6 +59,9 @@ describe("OnboardingWizard, ResumeSetupCard, and WizardCelebration", () => {
     expect(text).toContain("2 of 5 done");
     expect(text).toContain("Later");
     expect(text).toContain("Payments stage body");
+    const previewLink = document.querySelector<HTMLAnchorElement>(".rp-wizard-head a.rp-wizard-preview");
+    expect(previewLink?.getAttribute("href")).toBe("https://mothpress.example");
+    expect(previewLink?.getAttribute("target")).toBe("_blank");
 
     // Clicking a step in the desktop rail jumps to it
     const lookBtn = document.querySelector<HTMLButtonElement>(".rp-wizard-rail [data-step='look']")!;
@@ -83,16 +87,26 @@ describe("OnboardingWizard, ResumeSetupCard, and WizardCelebration", () => {
     expect(isWizardPaused()).toBe(false);
   });
 
-  it("renders ResumeSetupCard with remaining step count and resume button", () => {
+  it("renders ResumeSetupCard with remaining step count, preview link, and resume button", () => {
     const host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
     const onResume = vi.fn();
     act(() => {
-      root!.render(h(ResumeSetupCard, { shopName: "Moth Press", done: 2, total: 5, onResume }));
+      root!.render(
+        h(ResumeSetupCard, {
+          shopName: "Moth Press",
+          done: 2,
+          total: 5,
+          previewUrl: "https://mothpress.example",
+          onResume,
+        }),
+      );
     });
     expect(document.body.textContent).toContain("Continue opening Moth Press");
     expect(document.body.textContent).toContain("3 steps left");
+    const previewLink = document.querySelector<HTMLAnchorElement>(".rp-resume-actions a.rp-wizard-preview");
+    expect(previewLink?.getAttribute("href")).toBe("https://mothpress.example");
     const btn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Resume setup")!;
     act(() => btn.click());
     expect(onResume).toHaveBeenCalledTimes(1);

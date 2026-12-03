@@ -344,10 +344,12 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   // Simpler admin, change 8: a new product opens on the essentials (name, price, photos, stock); every other part
   // waits behind "More details". Parts stay mounted (CSS hides them), so nothing typed is lost.
   const [allParts, setAllParts] = useState(false);
+  const [focusEssentials, setFocusEssentials] = useState(false);
   // v4: one Details page, so going to a part scrolls to its field or section instead of switching tabs.
   const goTo = (next: BookTab, field?: string) => {
     setTab(next === "stock" ? "stock" : "details");
     setAllParts(true);
+    setFocusEssentials(false);
     requestAnimationFrame(() => {
       const root = document.querySelector(".book-editor-riso");
       const section = next === "addons" ? "boxset" : next;
@@ -1426,10 +1428,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
   const [openedParts, setOpenedParts] = useState<Set<string>>(() => new Set());
   const partsFold = useMemo(() => ({
-    folded: !book && !allParts,
+    folded: (!book && !allParts) || (!!book && focusEssentials),
     opened: openedParts,
     open: (id: string) => { setOpenedParts((prev) => new Set(prev).add(id)); revealPart(id); },
-  }), [book, allParts, openedParts]);
+  }), [book, allParts, focusEssentials, openedParts]);
 
   const money = (label: string, name: string, _symbol: string, opts: { disabled?: boolean; hint?: string } = {}) => (
     <div className="be-money">
@@ -1448,6 +1450,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         description={[STATUS_WORDS[formData.status] || formData.status, formData.sku || formData.isbn].filter(Boolean).join(" · ")}
         back={{ label: w("Books"), onClick: handleClose }} />
       <PageActions>
+          {book && onDetails && (
+            <SecondaryButton size="sm" onClick={() => setFocusEssentials((v) => !v)}>
+              {focusEssentials ? "Show all details" : "Essentials only"}
+            </SecondaryButton>
+          )}
           {book && (
             <ActionMenu label={w("More for this book")} actions={[
               ...((book.slug || formData.slug) ? [{ label: "Preview page (new tab)", icon: <ExternalLink size={14} aria-hidden />, onSelect: () => { window.open(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${productHref(encodeURIComponent(book.id))}?preview=true`, "_blank", "noreferrer"); } }] : []),

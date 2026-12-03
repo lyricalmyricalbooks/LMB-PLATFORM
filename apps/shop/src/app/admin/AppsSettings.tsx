@@ -14,6 +14,7 @@ import {
 import { addAddress, appsApi, type ActivityRow, type AppPermission, type AppsApi, type InstalledApp, type StoreAnswer, type StoreApp } from "./appActivity";
 import { shopProfile } from "../../lib/shopProfile";
 import { BrandLogo, isBrandId } from "../components/brand/BrandLogo";
+import { ConnectionsCard } from "./ConnectionsCard";
 import "./apps.css";
 
 type Tab = "installed" | "store" | "activity";
@@ -106,10 +107,13 @@ function Loaded<T>({ load, retry, children }: { load: Load<T>; retry: () => void
   return <>{children(load.value)}</>;
 }
 
-export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, openQuickBooks = false, onQuickBooks }: {
+export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, openQuickBooks = false, onQuickBooks, settings, servicesOnly = false, onOpenSettingsTab }: {
   api?: Pick<AppsApi, "installed" | "store" | "remove" | "activity">; shopId?: string; quickbooks?: BuiltInQuickBooks;
   /** QuickBooks open (the address says #settings/apps/quickbooks), and the page telling the address when it opens or closes. */
   openQuickBooks?: boolean; onQuickBooks?: (open: boolean) => void;
+  settings?: Record<string, any> | null;
+  servicesOnly?: boolean;
+  onOpenSettingsTab?: (tab: string, anchor?: string) => void;
 }) {
   const [tab, setTab] = useState<Tab>("installed");
   const [qbOpen, setQbOpenHere] = useState(openQuickBooks);
@@ -186,6 +190,21 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
 
   return (
     <div className="ap">
+      {onOpenSettingsTab && (
+        <ConnectionsCard
+          facts={{
+            settings,
+            installedAppIds: installedIds,
+            quickBooks: quickbooks ? (qbState ?? { enabled: false }) : null,
+            servicesOnly,
+          }}
+          onOpen={(item) => {
+            if (item.targetTab === "apps-quickbooks") setQbOpen(true);
+            else onOpenSettingsTab(item.targetTab, item.targetAnchor);
+          }}
+          onOpenStore={() => setTab("store")}
+        />
+      )}
       <Tabs variant="page" label="Apps" value={tab} onChange={(t) => { setTab(t); if (t === "activity") reloadActivity(); }}
         tabs={[{ id: "installed", label: "Installed", count }, { id: "store", label: "App store" }, { id: "activity", label: "Activity" }]} />
       {notice && <p className="ap-notice" role="status">{notice}</p>}

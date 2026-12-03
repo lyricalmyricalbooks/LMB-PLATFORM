@@ -4,6 +4,7 @@
 // and the saved ticks, and gets the steps and their HTML. The ticks and "hidden" live in this browser (localStorage)
 // because every step but one is worked out from the books themselves.
 import { escapeHtml as esc } from './html.js';
+import { words } from './shop-words.js';
 
 export const GUIDE_KEY = 'stockroom-setup-guide';
 
@@ -22,9 +23,9 @@ export function guideApplies(profile, builtIn) {
 
 /**
  * facts: { books: [{ maxPrint }], states: { [id]: { hist, stores } } }; saved: { done: { [id]: when }, hiddenAt }.
- * Returns the five steps with `done`.
+ * Returns the five steps with `done`, adapted to the shop's words (`wordFn`).
  */
-export function guideSteps({ books = [], states = {} } = {}, saved = {}) {
+export function guideSteps({ books = [], states = {} } = {}, saved = {}, wordFn = words) {
   const list = books.filter(Boolean);
   const stateOf = (b) => states[b.id] || {};
   const auto = {
@@ -33,7 +34,13 @@ export function guideSteps({ books = [], states = {} } = {}, saved = {}) {
     sale: list.some((b) => (stateOf(b).hist || []).length > 0),
     store: list.some((b) => (stateOf(b).stores || []).length > 0),
   };
-  return STEPS.map((s) => ({ ...s, done: s.manual ? !!saved?.done?.[s.id] : !!auto[s.id] }));
+  return STEPS.map((s) => ({
+    ...s,
+    title: wordFn(s.title),
+    why: wordFn(s.why),
+    action: s.action ? wordFn(s.action) : s.action,
+    done: s.manual ? !!saved?.done?.[s.id] : !!auto[s.id],
+  }));
 }
 
 export function showGuide(steps, saved = {}) {
@@ -55,7 +62,7 @@ export function writeGuide(saved, storage = globalThis.localStorage) {
 }
 
 /** The card. Its buttons name actions (lib/actions.js), registered in main.js: guide.open, guide.tick, guide.hide. */
-export function guideHtml(steps) {
+export function guideHtml(steps, wordFn = words) {
   const done = steps.filter((s) => s.done).length;
   const rows = steps.map((s, i) => `
     <li class="setup-guide-step${s.done ? ' is-done' : ''}">
@@ -71,7 +78,7 @@ export function guideHtml(steps) {
       <div class="sec-head-titles">
         <div class="sec-kicker"><span class="sec-kicker-dot"></span>${done} of ${steps.length} done</div>
         <h2 class="section-hed sec-head-title" id="setup-guide-title">Set up your stockroom</h2>
-        <p class="section-subcopy">Five steps from your first book to selling at your next fair. Most tick themselves.</p>
+        <p class="section-subcopy">${esc(wordFn('Five steps from your first book to selling at your next fair. Most tick themselves.'))}</p>
       </div>
       <button type="button" class="btn sm" data-action="guide.hide">Hide this guide</button>
     </div>

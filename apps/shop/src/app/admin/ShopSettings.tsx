@@ -25,7 +25,7 @@ import { stripeSecretKeyProblem } from "./privateKeys";
 import { StripeWebhookHealth } from "./StripeWebhookHealth";
 import { PlatformPaymentsCard } from "./PlatformPaymentsCard";
 import { CustomDomainCard } from "./CustomDomainCard";
-import { FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, formStatus } from "./riso/FormKit";
+import { FoldSection, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, formStatus } from "./riso/FormKit";
 import { paysOnSquare, platformCardsProvider, providerName, runsOnColophon, shopProfile, homeCountryName } from "../../lib/shopProfile";
 import { PrivacyRequestsCard } from "./PrivacyRequestsCard";
 import { AddressFinderCard } from "./AddressFinderCard";
@@ -60,7 +60,7 @@ import { DownloadShopCard } from "./DownloadShopCard";
 import { LocalBackupCard } from "./LocalBackupCard";
 import { ShopErrorsCard } from "./ShopErrorsCard";
 import { useSettingsDirty } from "./settingsDirty";
-import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, useSubTab, type SettingsTab } from "./settingsLayout";
+import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, jumpWhenShown, useSubTab, type SettingsTab } from "./settingsLayout";
 import { testSaleSteps } from "./testSaleWalkthrough";
 import { practiceCheckout, type PracticeState } from "../lib/practiceCheckout";
 import { studioHash } from "../lib/studioLocation";
@@ -89,6 +89,7 @@ export function ShopSettings({
   const [profilesError, setProfilesError] = useState(false);
   // Payments › Shippo opens Shipping straight on Carrier & labels.
   const [shippingStart, setShippingStart] = useState<"overview" | "carrier">("overview");
+  const shopSells = useShopSells();
 
   useEffect(() => {
     loadShippingProfiles();
@@ -156,8 +157,17 @@ export function ShopSettings({
           {/* QuickBooks is an app now: #settings/apps/quickbooks (and the old #settings/bookkeeping) opens it here. */}
           {activeTab === "apps" && <OwnerOnlyNote what="which apps are connected" />}
           {activeTab === "apps" && (
-            <AppsSettings openQuickBooks={subTab === "quickbooks"} onQuickBooks={(open) => onSubTabChange?.(open ? "quickbooks" : "apps")}
-              quickbooks={{ status: quickBooksStatus, panel: <BookkeepingSettings taxRates={settings.taxes?.rates || []} /> }} />
+            <AppsSettings
+              openQuickBooks={subTab === "quickbooks"}
+              onQuickBooks={(open) => onSubTabChange?.(open ? "quickbooks" : "apps")}
+              quickbooks={{ status: quickBooksStatus, panel: <BookkeepingSettings taxRates={settings.taxes?.rates || []} /> }}
+              settings={settings}
+              servicesOnly={shopSells === "services" && !settings.sellsProducts}
+              onOpenSettingsTab={(tab, anchor) => {
+                setActiveTab(tab);
+                if (anchor) jumpWhenShown(anchor);
+              }}
+            />
           )}
           {activeTab === "apps" && <OwnAccountOnly><SettingsAnchor id="gs-ai"><AiWriterCard /></SettingsAnchor></OwnAccountOnly>}
           {activeTab === "data" && <YourDataSettings />}
@@ -1470,7 +1480,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
   const tabs: SettingsTab[] = [
     { id: "pay-status", title: "Ready to take payments?", count: blockingCount },
     { id: "pay-methods", title: "Ways to pay" },
-    { id: "pay-more", title: "On the shop & related settings" },
+    { id: "pay-more", title: "More settings" },
   ];
 
   const removeMethod = async (m: any) => {
@@ -1757,8 +1767,16 @@ function VisitorsSettings() {
         {/* Plan 6.17: a shop run by Colophon connects Google with one sign-in at the top of this page; other shops keep
             the older card. */}
         <OwnKeysOnly><SettingsAnchor id="gs-analytics"><OwnAccountOnly><GoogleAnalyticsCard /></OwnAccountOnly></SettingsAnchor></OwnKeysOnly>
-        <SettingsAnchor id="gs-clarity"><ClarityCard /></SettingsAnchor>
-        <SettingsAnchor id="gs-ad-tracking"><AdPixelsCard /></SettingsAnchor>
+        <SettingsAnchor id="gs-clarity">
+          <FoldSection title="Heatmaps & recordings (Microsoft Clarity)" summary="Optional visitor recordings and click maps.">
+            <ClarityCard />
+          </FoldSection>
+        </SettingsAnchor>
+        <SettingsAnchor id="gs-ad-tracking">
+          <FoldSection title="Ad tracking pixels" summary="Optional Meta, Pinterest and TikTok ad tags.">
+            <AdPixelsCard />
+          </FoldSection>
+        </SettingsAnchor>
         <SettingsAnchor id="gs-search-console"><OwnAccountOnly><OwnKeysOnly><SearchConsoleCard /></OwnKeysOnly></OwnAccountOnly></SettingsAnchor>
           </div>
   );
@@ -1778,10 +1796,18 @@ function YourDataSettings() {
           </SettingsAnchor>
         ) : <>
           <SettingsAnchor id="gs-download-shop"><DownloadShopCard /></SettingsAnchor>
-          <SettingsAnchor id="gs-local-backup"><LocalBackupCard /></SettingsAnchor>
+          <SettingsAnchor id="gs-local-backup">
+            <FoldSection title="Save a copy to this computer" summary="Keep an automatic backup folder on your own device.">
+              <LocalBackupCard />
+            </FoldSection>
+          </SettingsAnchor>
           <SettingsAnchor id="gs-backups"><BackupsExportCard /></SettingsAnchor>
         </>}
-        <SettingsAnchor id="gs-shop-errors"><ShopErrorsCard /></SettingsAnchor>
+        <SettingsAnchor id="gs-shop-errors">
+          <FoldSection title="Recent shopper errors" summary="Checkout or page issues shoppers ran into recently.">
+            <ShopErrorsCard />
+          </FoldSection>
+        </SettingsAnchor>
           </div>
   );
 }

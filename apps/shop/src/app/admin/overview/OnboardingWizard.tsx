@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, ChevronDown, ChevronUp, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import type { WizardStepItem } from "../openList";
 import type { RunStep } from "../startRun";
 import { GhostButton, IconButton, SecondaryButton, useFocusTrap } from "../riso/components";
@@ -15,6 +15,7 @@ export function OnboardingWizard({
   steps,
   activeStep,
   celebrating = false,
+  previewUrl,
   onSelectStep,
   onBack,
   onPause,
@@ -24,6 +25,8 @@ export function OnboardingWizard({
   steps: WizardStepItem[];
   activeStep: RunStep | null;
   celebrating?: boolean;
+  /** Live or private preview link for the shop while setting up. */
+  previewUrl?: string;
   onSelectStep: (step: RunStep) => void;
   onBack?: () => void;
   onPause: () => void;
@@ -89,6 +92,18 @@ export function OnboardingWizard({
             </div>
           </div>
           <div className="rp-wizard-head-right">
+            {!celebrating && previewUrl && (
+              <a
+                className="rp-btn rp-btn-secondary rp-btn-sm rp-wizard-preview"
+                href={previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Preview your shop in a new tab"
+              >
+                <ExternalLink size={14} aria-hidden />
+                <span>Preview shop</span>
+              </a>
+            )}
             {!celebrating && (
               <span className="rp-wizard-progress-pill">
                 {doneCount} of {steps.length} done

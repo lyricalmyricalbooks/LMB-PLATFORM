@@ -2,6 +2,8 @@ import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
+import { SEARCH_TOPICS, filterSearchTopics } from "./searchTopics";
+import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
@@ -854,12 +856,33 @@ export function Dashboard() {
     { books: hasPublisherTools(sellsAnswer), w });
   const childLabel = NAV.find((n) => n.id === "settings")?.children?.find((c) => c.id === navChild)?.label;
   const helpTitle = isSettingsPage && childLabel ? w(childLabel) : copy.title;
-  const trail: Array<{ label: string; onClick?: () => void }> = [{ label: "Admin", onClick: () => goTo("overview") }];
-  if (selectedOrder && activeTab !== "orders") {
-    trail.push({ label: "Orders", onClick: () => setSelectedOrder(null) }, { label: "Order detail" });
-  } else {
-    trail.push({ label: copy.title });
-  }
+  const stockroomGroup = onStockroomPage
+    ? ADMIN_MENU.find((m) => m.pages.includes(STOCKROOM_ITEM_PREFIX + stockroomPageId))
+    : undefined;
+  const stockroomFirstPage = stockroomGroup?.pages[0]?.startsWith(STOCKROOM_ITEM_PREFIX)
+    ? stockroomGroup.pages[0].slice(STOCKROOM_ITEM_PREFIX.length)
+    : undefined;
+  const websiteGroup = !isSettingsPage && !onStockroomPage
+    ? ADMIN_MENU.find((m) => m.pages.includes(activeTab) && m.pages.length > 1)
+    : undefined;
+  const trail = buildAdminTrail({
+    activeTab,
+    pageTitle: copy.title,
+    selectedOrder: Boolean(selectedOrder),
+    isSettingsPage,
+    settingsChildLabel: childLabel ? w(childLabel) : undefined,
+    onStockroomPage,
+    stockroomGroupLabel: stockroomGroup ? w(stockroomGroup.label) : undefined,
+    stockroomGroupFirstPage: stockroomFirstPage,
+    websiteGroupLabel: websiteGroup ? w(websiteGroup.label) : undefined,
+    websiteGroupFirstPage: websiteGroup?.pages[0],
+    goToOverview: () => void goTo("overview"),
+    clearSelectedOrder: () => setSelectedOrder(null),
+    openSettingsHome: () => void openSettingsPage("general"),
+    openStockroomHome: () => void openStockroomPage("dashboard"),
+    openStockroomPage: (p) => void openStockroomPage(p),
+    openWebsitePage: (p) => void goTo(p),
+  });
   // General › Store status writes maintenance.enabled; maintenanceMode is an older key kept as a fallback.
   const maintenanceOn = !!(originalSettings?.maintenance?.enabled || settings?.maintenanceMode);
   const initial = (user.displayName?.[0] || user.email?.[0] || "A").toUpperCase();
@@ -892,9 +915,41 @@ export function Dashboard() {
   const runSearchJob = (job: SearchJob, order?: any) => {
     if (job.kind === "newProduct") handleAddBook();
     else if (job.kind === "newDiscount") { try { sessionStorage.setItem(NEW_DISCOUNT_KEY, "1"); } catch { /* opens the list instead */ } void goTo("discounts"); }
+    else if (job.kind === "newCollection") { void goTo("collections"); }
+    else if (job.kind === "fairMode" && COMBINED) { setFairMode(true); rememberFair(true); void openStockroomPage("pos"); }
+    else if (job.kind === "recordSale" && COMBINED) { void openStockroomPage("manual"); }
+    else if (job.kind === "logExpense" && COMBINED) { void openStockroomPage("expenses"); }
+    else if (job.kind === "countStock") { void goTo("inventory"); }
+    else if (job.kind === "openHelp") { void goTo("help"); }
     else if (job.kind === "order" && order) { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id: order.id }); }
     else if (job.kind === "waysToSell") { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }
   };
+
+  const accountHref = storesPage(platformPlan);
+  const topicDestinations = filterSearchTopics(SEARCH_TOPICS, {
+    combined: COMBINED,
+    servicesOnly: menuKind === "services",
+    hasAccountLink: Boolean(accountHref),
+  }).map((t) => ({
+    id: t.id,
+    label: w(t.label),
+    kind: t.group,
+    keywords: t.keywords,
+    run: () => {
+      if (t.target.kind === "settings") {
+        void openSettingsPage(t.target.tab).then(() => {
+          if (t.target.kind === "settings" && t.target.subTab) openSubTab(t.target.subTab, t.target.tab);
+          if (t.target.kind === "settings" && t.target.anchor) jumpWhenShown(t.target.anchor);
+        });
+      } else if (t.target.kind === "stockroom") {
+        void openStockroomPage(t.target.page);
+      } else if (t.target.kind === "page") {
+        void goTo(t.target.page);
+      } else if (t.target.kind === "account" && accountHref) {
+        window.location.href = accountHref;
+      }
+    },
+  }));
 
   const destinations = [
     ...nav.filter((n) => !n.children).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
@@ -904,6 +959,7 @@ export function Dashboard() {
       id: `settings-${c.id}`, label: `Settings · ${c.label}`,
       run: () => { setActiveTab("settings"); setSettingsTab(c.id); setShowEditor(false); setSelectedOrder(null); },
     })),
+    ...topicDestinations,
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.

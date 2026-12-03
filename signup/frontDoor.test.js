@@ -682,7 +682,7 @@ test("missing details, unticked terms or a plan that won't start leave the press
   const empty = await pressFor(w);
   const missing = await w.ask("POST", "/api/press/open", { pressId: empty, ...OPEN }, ADA);
   assert.equal(missing.status, 400);
-  assert.match(missing.body.message, /press's name/);
+  assert.match(missing.body.message, /shop's name/);
   const pressId = await readyPress(w);
   const unticked = await w.ask("POST", "/api/press/open", { pressId, termsVersion: TERMS_VERSION }, ADA);
   assert.equal(unticked.status, 400);

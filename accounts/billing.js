@@ -103,6 +103,11 @@ async function loadPressName() {
     if (shop) {
       $("#press").textContent = shop.pressName;
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
+      const back = $("#back-to-admin");
+      if (back && typeof shop.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {
+        back.href = shop.adminUrl;
+        back.hidden = false;
+      }
     }
   } catch {
     // The name is a nicety; the page works without it.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUIDE_KEY, guideApplies, guideHtml, guideSteps, readGuide, showGuide, writeGuide } from '../src/lib/setup-guide.js';
 import { DEFAULT_SHOP_PROFILE } from '../src/lib/shop-profile.js';
+import { wordsFor } from '../src/lib/shop-words.js';
 
 const memory = () => {
   const map = new Map();
@@ -54,5 +55,17 @@ describe('Set up your stockroom (plan 6.9)', () => {
     expect(html).toContain('data-action="guide.hide"');
     expect(html).not.toContain('onclick');
     expect(html.toLowerCase()).not.toMatch(/firebase|api|webhook|deploy/);
+  });
+
+  it('adapts wording for general shops while keeping bookshop wording for books', () => {
+    const generalWords = wordsFor('clothing');
+    const steps = guideSteps({}, {}, generalWords);
+    expect(steps[0].title).toBe('Add your first product');
+    expect(steps[0].action).toBe('Add a product');
+    expect(steps[3].title).toBe('Add a store that stocks you');
+    const html = guideHtml(steps, generalWords);
+    expect(html).toContain('first product');
+    expect(html).toContain('batch');
+    expect(html).not.toMatch(/\bbook\b|\bbookshop\b/i);
   });
 });

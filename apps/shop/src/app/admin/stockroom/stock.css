@@ -18,3 +18,41 @@
 .rp-stock-add { display: flex; justify-content: flex-end; }
 .rp-stock-bar { height: 10px; margin: 12px 0; border-radius: var(--rp-radius-pill); background: var(--rp-surface-sunken); overflow: hidden; }
 .rp-stock-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-primary); }
+
+/* First-run StockroomWelcomeCard (StockroomWelcomeCard.tsx) */
+.rp-sr-welcome {
+  container-type: inline-size;
+  container-name: sr-welcome;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rp-space-3);
+}
+.rp-sr-welcome-tile {
+  display: grid;
+  align-content: start;
+  gap: var(--rp-space-2);
+  padding: var(--rp-space-4);
+  border-radius: var(--rp-radius-md);
+  background: var(--rp-surface-2);
+  border: 1px solid var(--rp-border);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease;
+}
+.rp-sr-welcome-tile:hover { border-color: var(--rp-border-strong); }
+.rp-sr-welcome-tile > button { justify-self: start; min-height: 44px; margin-top: auto; }
+.rp-sr-welcome-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--rp-radius-md);
+  display: inline-grid;
+  place-items: center;
+  background: var(--rp-primary-tint);
+  color: var(--rp-text);
+}
+.rp-sr-welcome-title { margin: 0; font-size: var(--rp-text-sm); font-weight: 700; text-wrap: balance; }
+.rp-sr-welcome-copy { margin: 0; font-size: var(--rp-text-xs); line-height: 1.45; color: var(--rp-text-muted); text-wrap: pretty; }
+@container sr-welcome (max-width: 640px) {
+  .rp-sr-welcome { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-sr-welcome-tile { transition: none; }
+}

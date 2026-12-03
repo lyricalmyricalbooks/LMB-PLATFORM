@@ -82,8 +82,8 @@ const OPENING_WORDS = "Your shop is already being opened. Give it a moment.";
 /** Is Open my shop running for this record right now? Its answers stay as they are until it finishes. */
 const holding = (record, at) => !!record?.openingSince && at - Date.parse(record.openingSince) < OPENING_HOLD_MS;
 const OPEN_NEEDS = Object.freeze({
-  pressName: "Add your press's name in Settings › General first.",
-  country: "Choose where your press is in Settings › General first.",
+  pressName: "Add your shop's name in Settings › Your shop first.",
+  country: "Choose where your shop is in Settings › Your shop first.",
 });
 
 const TOO_BIG = "That file is larger than 5 MB. Split it into smaller files: bring one now and the rest once your shop is open.";
