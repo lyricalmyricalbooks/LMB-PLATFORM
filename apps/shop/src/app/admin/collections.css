@@ -68,3 +68,29 @@
   .col-icon { width: 44px; height: 44px; }
   .col-photo-now { flex-direction: column; align-items: flex-start; }
 }
+
+/* Self-filling collections (step 10): the way products get in, the rules and the live list of matches. */
+.cr-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cr-mode-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: var(--rp-hair) solid var(--rp-border); border-radius: var(--rp-radius, 10px); cursor: pointer; background: var(--rp-surface); }
+.cr-mode-opt[data-on] { border-color: var(--rp-border-strong); background: var(--rp-surface-2); }
+.cr-mode-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--rp-primary); flex-shrink: 0; }
+.cr-mode-opt > span { display: flex; flex-direction: column; gap: 3px; }
+.cr-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+.cr-rules { list-style: none; margin: 0; padding: 0; }
+.cr-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 12px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.cr-val:empty { min-height: 0; }
+.cr-value { display: flex; flex-direction: column; gap: 8px; }
+.cr-remove { margin-bottom: 4px; }
+.cr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 8px; }
+.cr-add .rp-hint { margin: 0; }
+.cr-preview { margin-top: 16px; padding: 14px 16px; border-radius: var(--rp-radius, 10px); background: var(--rp-surface-sunken); display: flex; flex-direction: column; gap: 10px; color: var(--rp-text); }
+.cr-preview-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
+.cr-preview-list li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cr-preview-list .col-item-photo { width: 28px; height: 36px; }
+@media (max-width: 640px) {
+  .cr-mode, .cr-top { grid-template-columns: 1fr; }
+  .cr-rule { grid-template-columns: minmax(0, 1fr) auto; }
+  .cr-rule > .cr-val { grid-column: 1 / 2; grid-row: 2; }
+  .cr-rule > .cr-val:empty { display: none; }
+  .cr-remove { width: 44px; height: 44px; }
+}

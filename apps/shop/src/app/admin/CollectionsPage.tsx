@@ -14,6 +14,10 @@ import {
   SearchField, SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
+import { CollectionRulesCard } from "./CollectionRulesCard";
+import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type CollectionRule } from "../features/site/collectionRules";
+import { normalizeCategories } from "../features/site/categoryMembership.mjs";
+import { MONEY_SIGN } from "./moneySign";
 import { collectionProblem, moveItem, newCollection, productCount, withoutMissing, type ShopCollection } from "./collections";
 import { priceInfo } from "./catalogList";
 import { useShopWords } from "./shopWords";
@@ -22,6 +26,7 @@ import { isExampleProduct } from "./exampleProducts";
 const IDEAS = ["Staff picks", "Gifts under $40", "New this month"];
 const siteLink = (slug: string) => `${import.meta.env.BASE_URL || "/"}collections/${slug}`;
 const photoOf = (b: any) => b?.photoUrl || b?.photos?.[0]?.url || "";
+const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 
 export default function Collections() {
   const w = useShopWords();
@@ -60,17 +65,21 @@ export default function Collections() {
     return <CollectionEditor key={open.id} collection={open} list={list} books={books} categories={categories}
       onBack={() => setOpenId(null)} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />;
   }
-  return <CollectionList list={list} books={books} onOpen={setOpenId} onCreate={create} w={w} />;
+  return <CollectionList list={list} books={books} categories={categories} onOpen={setOpenId} onCreate={create} w={w} />;
 }
 
-function CollectionList({ list, books, onOpen, onCreate, w }: {
-  list: ShopCollection[]; books: any[]; onOpen: (id: string) => void; onCreate: (name: string) => Promise<void>; w: (t: string) => string;
+function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
+  list: ShopCollection[]; books: any[]; categories: unknown[]; onOpen: (id: string) => void; onCreate: (name: string) => Promise<void>; w: (t: string) => string;
 }) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const add = async (n: string) => { setBusy(true); try { await onCreate(n.trim()); setNaming(false); setName(""); } finally { setBusy(false); } };
-  const thumbs = (c: ShopCollection) => withoutMissing(c, books).slice(0, 3).map((id) => books.find((b) => b.id === id)).filter(Boolean);
+  const thumbs = (c: ShopCollection) => {
+    const auto = cleanRules(c.rules);
+    if (auto) return sortByRules(books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)), auto.sort).slice(0, 3);
+    return withoutMissing(c, books).slice(0, 3).map((id) => books.find((b) => b.id === id)).filter(Boolean);
+  };
 
   return (
     <div className="col-page">
@@ -89,7 +98,8 @@ function CollectionList({ list, books, onOpen, onCreate, w }: {
         <SectionCard flush title="Your collections" description={`${list.length} collection${list.length === 1 ? "" : "s"}. Each one has its own page on your website.`}>
           <ul className="col-list">
             {list.map((c) => {
-              const count = withoutMissing(c, books).length;
+              const auto = cleanRules(c.rules);
+              const count = auto ? books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)).length : withoutMissing(c, books).length;
               return (
                 <li key={c.id}>
                   <button type="button" className="col-row" onClick={() => onOpen(c.id)}>
@@ -100,7 +110,7 @@ function CollectionList({ list, books, onOpen, onCreate, w }: {
                     </span>
                     <span className="col-who">
                       <span className="col-name">{c.name}</span>
-                      <span className="col-sub">/collections/{c.slug}</span>
+                      <span className="col-sub">{auto ? `Automatic: ${describeRules(auto, money)}` : `/collections/${c.slug}`}</span>
                     </span>
                     <span className="col-count">{productCount(count, w("book"))}</span>
                     <span className="col-state">{c.hidden ? <StatusBadge tone="neutral">Hidden</StatusBadge> : count ? <StatusBadge tone="success">On your website</StatusBadge> : <StatusBadge tone="warning">Empty</StatusBadge>}</span>
@@ -136,17 +146,24 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
   const [deleting, setDeleting] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
-  const problem = collectionProblem(draft, list, categories);
+  const rules = cleanRules(draft.rules);
+  const ruleTrouble = draft.rules ? (draft.rules.conditions || []).map((c: CollectionRule) => ruleProblem(c)).find(Boolean) || "" : "";
+  const problem = collectionProblem(draft, list, categories) || ruleTrouble;
   const set = (patch: Partial<ShopCollection>) => setDraft((d) => ({ ...d, ...patch }));
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
-  const items = draft.productIds.map((id) => byId.get(id)).filter(Boolean);
+  const picked = draft.productIds.map((id) => byId.get(id)).filter(Boolean);
+  // A self-filling collection (step 10) holds what matches its rules now: published products only, like the shop page.
+  const matches = useMemo(() => (rules ? sortByRules(books.filter((b) => b.status === "published" && matchesRules(b, rules, categories)), rules.sort) : []), [books, rules && JSON.stringify(rules), categories]);
+  const items = draft.rules ? matches : picked;
+  const categoryNames = useMemo(() => normalizeCategories(categories as any[]).map((c) => c.name || "").filter((n) => n && n !== "PUBLICATIONS"), [categories]);
+  const tags = useMemo(() => [...new Set(books.flatMap((b) => (Array.isArray(b.tags) ? b.tags : [])).map((t: unknown) => String(t).trim()).filter(Boolean))].sort(), [books]);
   const slugTouched = useRef(collection.slug !== slugOfName(collection.name));
 
   const save = async () => {
     if (problem) { toast.error(problem); return; }
     setSaving(true);
     try {
-      const clean = { ...draft, slug: slugOfName(draft.slug || draft.name) };
+      const clean = { ...draft, slug: slugOfName(draft.slug || draft.name), rules: draft.rules ? cleanRules(draft.rules) : null };
       const saved = await adminApi.changeCollections((live) => live.some((c) => c.id === clean.id) ? live.map((c) => (c.id === clean.id ? clean : c)) : [...live, clean], `Saved collection "${clean.name}"`);
       onSaved(saved);
       toast.success(`${clean.name} saved.`);
@@ -193,6 +210,22 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
             </div>
           </SectionCard>
 
+          <SectionCard title={w("How books get in")}>
+            <div className="cr-mode" role="radiogroup" aria-label={w("How books get in")}>
+              <label className="cr-mode-opt" data-on={!draft.rules || undefined}>
+                <input type="radio" name="col-mode" checked={!draft.rules} onChange={() => set({ rules: null })} />
+                <span><strong>I pick them</strong><span className="col-sub">{w("Add books by hand and drag them into order.")}</span></span>
+              </label>
+              <label className="cr-mode-opt" data-on={!!draft.rules || undefined}>
+                <input type="radio" name="col-mode" checked={!!draft.rules} onChange={() => set({ rules: draft.rules || { match: "all", conditions: [{ field: "onSale" }], sort: "newest" } })} />
+                <span><strong>Automatically</strong><span className="col-sub">{w("Books that match your rules, like on sale or under $40.")}</span></span>
+              </label>
+            </div>
+          </SectionCard>
+
+          {draft.rules ? (
+            <CollectionRulesCard rules={draft.rules} onChange={(r) => set({ rules: r })} matches={matches} categoryNames={categoryNames} tags={tags} />
+          ) : (
           <SectionCard flush title={w("Books in this collection")}
             description={items.length > 1 ? "Drag to change the order shoppers see them in." : w("Add the books you want on this page.")}
             actions={<SecondaryButton onClick={() => setPicking(true)}><Plus size={16} aria-hidden /> {w("Add books")}</SecondaryButton>}>
@@ -223,6 +256,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
               </ol>
             )}
           </SectionCard>
+          )}
         </div>
 
         <div className="col-side">

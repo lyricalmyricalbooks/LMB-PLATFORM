@@ -123,3 +123,19 @@ Plan: https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d (18 steps, all recommend
   collection" makes one). Menu: `collections` after `catalog` in every menu with it.
 - Fixture: `admin-fixture.html?page=collections` (two samples), `&collections=empty`. Storefront check:
   `a11y-fixture.html?path=/collections/staff-picks&settings={"collections":[…]}`.
+
+## Step 10: Self-filling collections (3 December 2026)
+
+- A collection with `rules` (`{ match: "all" | "any", conditions: [{ field, value? }], sort }`) fills itself; its
+  `productIds` are kept but ignored while rules are on. Rules live in `features/site/collectionRules.ts` (TypeScript: they
+  need the shop's price, sale and stock helpers). Fields: onSale (any size on sale counts), newWithin (days, from
+  `createdAt`), priceUnder/priceOver (the card price, `displayPrice`), inStock (`quickAddChoice`, backorders count),
+  category (by name, a parent holds its sub-categories), tag (case-blind, `book.tags`). Sorts: newest, price both ways,
+  name. `cleanRules` drops unusable conditions; broken rules match nothing (never everything).
+- `categoryMembership.mjs` keeps `rules` raw and answers a rules collection only through `collection.has`, which the shop
+  page attaches (`collectionCategoryFor`); `orderCollection` picks the owner's order or the rule's sort. The sitemap
+  (plain JS, no price helpers) lists a shown self-filling collection without checking it has products.
+- Admin: "How books get in" (I pick them / Automatically) on the collection page; `CollectionRulesCard.tsx` with every
+  rule or any one, order, rules (category picker has "Other: type its name", tags suggest the shop's own), and a live
+  "N match now" list (published products only, as on the shop). The list shows "Automatic: on sale or under $20".
+  Product editor chips and Add to collection offer hand-picked collections only.

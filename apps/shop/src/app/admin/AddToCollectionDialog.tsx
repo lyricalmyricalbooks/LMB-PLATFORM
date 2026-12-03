@@ -16,7 +16,7 @@ export function AddToCollectionDialog({ books, onClose }: { books: any[]; onClos
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    adminApi.getCollections().then((l) => { setList(l); setPick(l[0]?.id || NEW); }).catch(() => { setList([]); setPick(NEW); });
+    adminApi.getCollections().then((all) => { const l = all.filter((c) => !c.rules); setList(l); setPick(l[0]?.id || NEW); }).catch(() => { setList([]); setPick(NEW); });
     adminApi.getPublicSettings().then((s: any) => { if (Array.isArray(s?.design?.categories)) setCategories(s.design.categories); }).catch(() => {});
   }, []);
 

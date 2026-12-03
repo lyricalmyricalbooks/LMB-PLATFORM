@@ -39,7 +39,11 @@ export function childCategories(cat, cats) {
  */
 export function bookInCategory(book, cat, allCats = []) {
   // A collection (products round two, step 9) holds the products the owner put in it, nothing else.
-  if (cat && typeof cat === "object" && cat.collection) return !!book?.id && (cat.collection.productIds || []).includes(book.id);
+  // A self-filling one (step 10) answers through `has`, which the shop page attaches from collectionRules.ts.
+  if (cat && typeof cat === "object" && cat.collection) {
+    if (cat.collection.rules) return typeof cat.collection.has === "function" && cat.collection.has(book);
+    return !!book?.id && (cat.collection.productIds || []).includes(book.id);
+  }
   const names = categoryNames(cat);
   if (names.includes("PUBLICATIONS")) return true;
   const tags = [...(book?.categories || []), ...(book?.genres || [])];
@@ -78,6 +82,8 @@ export function shopCollections(list) {
       seoDescription: text(raw.seoDescription, 320),
       productIds: [...new Set(ids)],
       hidden: raw.hidden === true,
+      // Self-filling rules (step 10), checked by collectionRules.ts cleanRules; null for a hand-picked collection.
+      rules: raw.rules && typeof raw.rules === "object" && Array.isArray(raw.rules.conditions) && raw.rules.conditions.length ? raw.rules : null,
     });
   }
   return out;
@@ -88,7 +94,7 @@ export function collectionAsCategory(col) {
   return {
     id: `collection-${col.id}`, name: col.name, description: col.description || "", imageUrl: col.photoUrl || "",
     showInNav: false, seoTitle: col.seoTitle || "", seoDescription: col.seoDescription || "",
-    collection: { id: col.id, productIds: col.productIds || [] },
+    collection: { id: col.id, productIds: col.productIds || [], rules: col.rules || null },
   };
 }
 

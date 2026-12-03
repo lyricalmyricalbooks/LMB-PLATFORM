@@ -27,7 +27,8 @@ import { preorderActive } from "../features/site/preorder";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { practiceHint } from "../lib/practiceHint";
 import { buildNavItems, categoryNames, parentOf } from "../features/site/navItems";
-import { collectionAsCategory, collectionForSlug, inCollectionOrder } from "../features/site/categoryMembership.mjs";
+import { collectionForSlug } from "../features/site/categoryMembership.mjs";
+import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES } from "../features/site/designTokens";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
@@ -324,7 +325,7 @@ function routeCollection(collectionSlug: string | undefined, categories: any[], 
   const category = categories.find((c: any) => categoryNames(c).some((n: string) => slugOf(n) === collectionSlug));
   if (category) return category;
   const col = collectionForSlug(collectionSlug, collections);
-  return col ? collectionAsCategory(col) : undefined;
+  return col ? collectionCategoryFor(col, categories) : undefined;
 }
 function collectionCategory(collectionSlug: string, categories: any[], collections?: unknown): any {
   if (collectionSlug === "all") return "ALL";
@@ -452,8 +453,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       activeCategory === "ALL"
         ? getPublishedBooks(books)
         : activeCategory?.collection
-          // A collection keeps the owner's order: "Featured" reads it as the shop order.
-          ? inCollectionOrder(getFilteredItems(books, activeCategory, new Date().toISOString(), categories), activeCategory.collection).map((b: any, i: number) => ({ ...b, sortOrder: i }))
+          // A collection keeps its own order (the owner's, or its rule's sort): "Featured" reads it as the shop order.
+          ? orderCollection(getFilteredItems(books, activeCategory, new Date().toISOString(), categories), activeCategory.collection).map((b: any, i: number) => ({ ...b, sortOrder: i }))
           : getFilteredItems(books, activeCategory, new Date().toISOString(), categories),
     [books, activeCategory, categories],
   );

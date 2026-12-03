@@ -62,7 +62,8 @@ export function sitemapArtifacts(siteUrl, books, pages, collections, settings = 
   for (const col of shopCollections(settings?.collections)) {
     if (col.hidden || !col.slug) continue;
     const asCategory = collectionAsCategory(col);
-    if (!includeEmptyCollections && !live.some(book => book.status === 'published' && bookInCategory(book, asCategory))) continue;
+    // A self-filling collection's rules need the shop's price and stock helpers, so it is listed whenever it is shown.
+    if (!includeEmptyCollections && !col.rules && !live.some(book => book.status === 'published' && bookInCategory(book, asCategory))) continue;
     urls.push({ loc: `${base}/collections/${encodeURIComponent(col.slug)}` });
   }
   const unique = [...new Map(urls.map(url => [url.loc, url])).values()];
