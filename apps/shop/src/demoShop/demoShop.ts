@@ -80,7 +80,8 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): {
   const shelves = starterShelves(books);
   // The footer's line is the sample brand's own (its shop-page sentence), as a finished shop's would be; a real shop keeps
   // the words of its kind until the owner writes them.
-  const brandLine = typeof theme?.global?.catalogIntro === "string" ? { footerAbout: theme.global.catalogIntro } : {};
+  // The footer's line is the shop page's intro, unless the starter brings its own footer words.
+  const brandLine = typeof theme?.global?.catalogIntro === "string" && !theme?.content?.shopWords?.footerAbout ? { footerAbout: theme.global.catalogIntro } : {};
   const worded = withStarterWords({ ...applied, copy: { ...(applied.copy || {}), ...brandLine, siteName: shopName } }, sells);
   // The starting menu (Publications, Zines…) is a bookshop's: a demo always shows its own sample shelves instead, and a
   // shop with nothing to sell shows none.

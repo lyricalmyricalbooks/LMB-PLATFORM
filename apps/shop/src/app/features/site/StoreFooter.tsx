@@ -192,8 +192,9 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
         <p className="fm-footer-copy text-[9px] tracking-widest text-white/55 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
-          {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer. */}
-          {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-text text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
+          {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
+              It is set in the copyright line's own small type, so the bottom bar reads as one line. */}
+          {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-cookie text-[1em] font-[inherit] leading-[inherit] text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
             <span data-studio-copy="footerCookieSettings">{getCopy(d, "footerCookieSettings")}</span>
           </button></>}
         </p>
@@ -217,13 +218,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
           <div className="flex items-center gap-2.5">
             {!socialInBrand && socialIcons}
-            <a
+            {/* A shop without an email keeps no envelope that opens an empty message. */}
+            {email && <a
               href={`mailto:${email}`}
               aria-label={getCopy(d, "footerEmailAria")}
               className="fm-footer-icon fm-footer-icon-box text-white/55 hover:text-white transition-colors"
             >
               <Mail size={14} aria-hidden="true" />
-            </a>
+            </a>}
           </div>
 
           {/* Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer. */}

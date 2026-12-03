@@ -49,6 +49,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "How we work", title: "Small runs, made near the shop", body: "Every candle, throw and mug comes from a maker we know by name. When a run is gone, it's gone until the next one.", photo: "/starters/slow-season/still-life.jpg", alt: "A mug, a candle and a folded throw on a wooden table", ctaText: "See the collection", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "Questions about an order, a piece or a gift: we reply within a day.", buttonLabel: "Send message" },
+    // Figma's footer (2 December 2026): a "Visit" column and the shop's line in the bottom bar.
+    shopWords: { footerExploreHeading: "Visit", footerConnectHeading: "Help", footerAbout: "Made for taking it slow.", footerCopyright: "\u00a9 {year} {name}" },
   },
   "juniper-catalogue": {
     words: {
@@ -58,6 +60,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Catalogue No. 14", title: "Chosen slowly, sent quickly", body: "Every piece in this catalogue is in stock and ships within two days, wrapped by hand.", photo: "/starters/catalogue/clay-vase.jpg", alt: "A clay vase on a pale table", ctaText: "Browse the catalogue", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply within a day, Monday to Friday.", buttonLabel: "Send message" },
+    // Figma's footer (2 December 2026): when the shop is open, then the links, then one line in the serif.
+    shopWords: { footerLocation: "Toronto \u00b7 Open Saturdays, 11 to 5", footerAbout: "Things worth keeping, chosen one at a time." },
   },
   "aurel-editorial": {
     words: {

@@ -153,7 +153,8 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     const books = !sellsProducts ? [] : own.length ? own : sampleShopBooks("other");
     const brand = theme.content?.sampleBrand || settings?.info?.name || "";
     const shelves = starterShelves(books);
-    const brandLine = typeof theme.global?.catalogIntro === "string" ? { footerAbout: theme.global.catalogIntro } : {};
+    // The footer's line is the shop page's intro, unless the starter brings its own footer words.
+    const brandLine = typeof theme.global?.catalogIntro === "string" && !theme.content?.shopWords?.footerAbout ? { footerAbout: theme.global.catalogIntro } : {};
     const applied = applyStarter(settings?.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), { sample: true });
     // A shop that isn't open yet has its "under construction" wall on: the preview shows the website behind it.
     const design = {
