@@ -42,3 +42,7 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - Phone: the tabs and the metric cards became one swipe row of `FilterTiles` (Ship, Open, Completed, All) counted by
   `gridCounts`.
 - `Dashboard.tsx`: the open page's own tab in a page-tab row never shows a badge (the page's tiles already show it).
+- Order page (`OrderDetail.tsx`): Print packing slip is no longer a title-row button (it was also on the Books to pack
+  step); the title row keeps the pager and one ⋯ menu, which always has Print packing slip. The Customer card comes first
+  in the side column with Email customer and one Copy menu (email, address, tracking link); Store credit moved to the
+  bottom. `ActionMenu` takes `size="sm"` for a small named pill. On a phone the pager sits left and ⋯ right.

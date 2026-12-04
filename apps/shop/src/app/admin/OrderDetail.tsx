@@ -79,6 +79,11 @@ const placedAt = (value: any) => {
   return Number.isNaN(d.getTime()) ? "" : `Placed ${d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}`;
 };
 
+/** Copies a customer detail and says so (or says it couldn't). */
+async function copyText(text: string, ok: string, failed: string) {
+  try { await navigator.clipboard.writeText(text); toast.success(ok); } catch { toast.error(failed); }
+}
+
 export function OrderDetail({
   orderId,
   onClose,
@@ -704,21 +709,12 @@ export function OrderDetail({
         )}
         <div className="fw-toolbar-actions">
           {showInInventory && !phone && <InventoryOrderLink orderId={order.id} />}
-          {!phone && (
-            <SecondaryButton size="sm" onClick={handlePrintPackingSlip}>
-              Print packing slip
-            </SecondaryButton>
-          )}
-          {(phone || (!isVoiding &&
-            (paid ||
-              (order.paymentStatus !== "refunded" &&
-                order.paymentStatus !== "refund_pending" &&
-                order.status !== "cancelled")))) && (
               <ActionMenu
                 label="More order actions"
                 actions={[
-                  // Phones keep the toolbar to one row: the packing slip moves into this menu.
-                  ...(phone ? [{ label: "Print packing slip", onSelect: handlePrintPackingSlip }] : []),
+                  // Calmer admin (4 December 2026): the title row keeps one menu; the packing slip lives here (and on the
+                  // Books to pack step while packing), never as a second button beside it.
+                  { label: "Print packing slip", onSelect: handlePrintPackingSlip },
                   ...(phone && showInInventory ? [{ label: "See it in the inventory app", onSelect: () => { window.open(inventoryOrderUrl(order.id), "_blank", "noopener"); } }] : []),
                   ...(isVoiding ||
                   !(paid ||
@@ -804,7 +800,6 @@ export function OrderDetail({
                   ]),
                 ]}
               />
-            )}
         </div>
       </div>
       </PageActions>
@@ -1034,7 +1029,6 @@ export function OrderDetail({
         <aside className="rp-stack fw-aside" aria-label="Order summary">
           <PaymentLinkCard order={order} />
           <AddedItemsCard order={order} onOpen={onNavigate} />
-          <StoreCreditCard order={order} />
           <PaymentLinkDialog
             open={addingItems}
             addTo={order}
@@ -1074,59 +1068,28 @@ export function OrderDetail({
                 </div>
               </div>
             )}
+            {/* Calmer admin: one way to write to them, and the three copy jobs in one Copy menu (no wrapping row). */}
             <div className="fw-actions">
               {customerMailto(order) && (
                 <a className="rp-btn rp-btn-secondary rp-btn-sm" href={customerMailto(order)}>Email customer</a>
               )}
-              <SecondaryButton
+              <ActionMenu
+                label="Copy the customer's details"
                 size="sm"
-                icon={<Copy size={14} aria-hidden />}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      order.customer?.email || "",
-                    );
-                    toast.success("Email copied");
-                  } catch {
-                    toast.error("Could not copy email");
-                  }
-                }}
-              >
-                Copy email
-              </SecondaryButton>
-              <SecondaryButton
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
+                text={<><Copy size={14} aria-hidden /> Copy</>}
+                actions={[
+                  ...(order.customer?.email ? [{ label: "Copy email", onSelect: () => copyText(order.customer?.email || "", "Email copied", "Could not copy email") }] : []),
+                  {
+                    label: "Copy address",
+                    onSelect: () => copyText(
                       `${order.customer?.name || ""}\n${[addr.street, addr.unit].filter(Boolean).join(", ")}\n${addr.city || ""}, ${addr.state || ""} ${addr.zip || ""}\n${addr.country || ""}`,
-                    );
-                    toast.success("Address copied");
-                  } catch {
-                    toast.error("Could not copy address");
-                  }
-                }}
-              >
-                Copy address
-              </SecondaryButton>
-              {customerTrackUrl(order, window.location.origin, import.meta.env.BASE_URL || "/") && (
-                <SecondaryButton
-                  size="sm"
-                  icon={<Copy size={14} aria-hidden />}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(
-                        customerTrackUrl(order, window.location.origin, import.meta.env.BASE_URL || "/"),
-                      );
-                      toast.success("Tracking link copied");
-                    } catch {
-                      toast.error("Could not copy the link");
-                    }
-                  }}
-                >
-                  Copy tracking link
-                </SecondaryButton>
-              )}
+                      "Address copied", "Could not copy address"),
+                  },
+                  ...(customerTrackUrl(order, window.location.origin, import.meta.env.BASE_URL || "/")
+                    ? [{ label: "Copy tracking link", onSelect: () => copyText(customerTrackUrl(order, window.location.origin, import.meta.env.BASE_URL || "/"), "Tracking link copied", "Could not copy the link") }]
+                    : []),
+                ]}
+              />
             </div>
             {order.ipCountryMatchesShipping === false && (
               <p className="fw-problems">
@@ -1254,6 +1217,7 @@ export function OrderDetail({
             </SectionCard>
           )}
           </div>
+          <StoreCreditCard order={order} />
         </aside>
       </div>
       {next && (

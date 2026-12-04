@@ -873,7 +873,7 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
 
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
-export function ActionMenu({ label, actions, text, pressed }: { label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean }) {
+export function ActionMenu({ label, actions, text, pressed, size }: { label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean; size?: "sm" }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -895,7 +895,7 @@ export function ActionMenu({ label, actions, text, pressed }: { label: string; a
   return (
     <div className="rp-menu-wrap" ref={wrap} onKeyDown={open ? onKey : undefined}>
       {text ? (
-        <button ref={btn} type="button" className="rp-btn rp-btn-secondary rp-menu-pill" aria-label={label} aria-haspopup="menu" aria-expanded={open}
+        <button ref={btn} type="button" className={`rp-btn rp-btn-secondary rp-menu-pill${size === "sm" ? " rp-btn-sm" : ""}`} aria-label={label} aria-haspopup="menu" aria-expanded={open}
           data-pressed={pressed || undefined} onClick={() => setOpen(o => !o)}>
           {text}<ChevronDown size={16} aria-hidden />
         </button>
