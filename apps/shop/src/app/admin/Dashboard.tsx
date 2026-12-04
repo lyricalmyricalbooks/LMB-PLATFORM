@@ -33,7 +33,7 @@ import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, BackLink, type PageHeadOverride,
+  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
@@ -160,6 +160,7 @@ export function Dashboard() {
   const [activeTab, setActiveTab] = useState(boot.tab);
   // A sub-page (v4 New discount, Add an expense) swaps in its own title and Back link while it is open (PageHead).
   const [headOverride, setHeadOverride] = useState<PageHeadOverride | null>(null);
+  const [pageBadge, setPageBadge] = useState<TitleBadge | null>(null);
   // "Open in the stockroom" from another page shows that stockroom page (set below, after the page helpers).
   const openStockroomRef = useRef<(page: string, bookId?: string) => void>(() => {});
   useEffect(() => (COMBINED ? stockroomBridge.onOpen((page, extra) => openStockroomRef.current(page, extra?.book)) : undefined), []);
@@ -1232,7 +1233,7 @@ export function Dashboard() {
         {!ownMasthead && <PageHeader
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
-          badge={headOverride?.badge}
+          badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}
           actions={<div ref={setPageActionsEl} className="rp-page-actions-slot" />}
           onHelp={activeTab !== "help" && !headOverride && !selectedOrder ? () => { if (helpForPage) setPageHelp({ mode: "panel" }); else void goTo("help"); } : undefined}
@@ -1251,7 +1252,7 @@ export function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
+                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
               <BookEditor
                 key={editingBook ? `book-${editingBook.id}` : `new-${newBookRound}`}
                 book={editingBook}
@@ -1268,7 +1269,7 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>

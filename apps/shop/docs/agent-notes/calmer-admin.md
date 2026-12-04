@@ -102,3 +102,13 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - `.rp-notes-line button` is link-styled in calm.css for every page.
 - Phone: `.bkg-bento` and `.rp-ftiles` are one swipe row bleeding to the screen edges; `.rp-page-tabs` (not the
   settings column) is one swipe row too (calm.css).
+
+## Part 3: Take a payment, Events, Classes, Donations, Members, Rentals (4 December 2026)
+
+- `<PageBadge beta />` (components.tsx, `PageBadgeSlot` in the shell) puts a Beta tag beside the shell's title and keeps
+  the path line; it replaced every "X is new. Tell us…" line (and Bookings' notes-line tag). `TitleBadge.kind: "beta"`.
+- Donations: View Support page and Blocked tries (a `Dialog` with the card-safety words) in `MoreMenu`; three tiles
+  (`.gvg-bento`). Members: the payment paragraph moved to page help. Rentals/Members: View … page in More.
+- Rows: event = Edit + ⋯ (At the door, Who's coming); fundraiser = Edit + ⋯ (Write an update, End now); rental item =
+  Edit + ⋯ (Units, Delete). `CheckInButton primary` on Take a payment.
+- Page help: at most 5 parts, 110 characters each (`pageHelp.test.ts`).

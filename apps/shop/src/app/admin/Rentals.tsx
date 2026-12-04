@@ -5,9 +5,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ExternalLink, Pencil, Plus, Trash2, Undo2, Check, PackageOpen, CreditCard, Link2, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
-import {
-  Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm,
-} from "./riso/components";
+import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
 import { blankItem, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
 import { moneyText, priceMinorOf } from "./eventsView";
@@ -75,14 +74,11 @@ export function Rentals() {
   return (
     <div className="bkg-page rnt-page">
       <PageActions>
-        <SecondaryButton icon={<ExternalLink size={16} aria-hidden />} onClick={() => window.open("/rentals", "_blank", "noopener")}>View Rentals page</SecondaryButton>
+        <MoreMenu actions={[{ label: "View Rentals page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/rentals", "_blank", "noopener"); } }]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")} disabled={data.items.length >= MAX_ITEMS}>New item</PrimaryButton>
       </PageActions>
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Rentals is new. Tell us what would make it better from Help.</span>
-      </div>
+      <PageBadge beta />
 
       <section className="bkg-bento rnt-bento" aria-label="At a glance">
         <div className="bkg-tile bkg-tile-mint">
@@ -128,8 +124,10 @@ export function Rentals() {
                 </div>
                 <div className="rnt-actions">
                   <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(item)}>Edit</GhostButton>
-                  <GhostButton icon={<Wrench size={16} aria-hidden />} onClick={() => setUnitsOf(item)}>Units</GhostButton>
-                  <GhostButton icon={<Trash2 size={16} aria-hidden />} onClick={() => { void remove(item); }}>Delete</GhostButton>
+                  <ActionMenu label={`More for ${item.name}`} actions={[
+                    { label: "Units", icon: <Wrench size={16} aria-hidden />, onSelect: () => setUnitsOf(item) },
+                    { label: "Delete", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => { void remove(item); } },
+                  ]} />
                 </div>
               </div>
               <p className="rnt-meta">

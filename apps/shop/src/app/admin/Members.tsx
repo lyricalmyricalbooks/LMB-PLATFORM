@@ -5,9 +5,8 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, ExternalLink, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import {
-  Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm,
-} from "./riso/components";
+import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
 import { membersAdmin, type AdminMember, type AdminPlan, type MembersList } from "./membersApi";
 import { addressText, blankBoxRow, blankPlanForm, boxText, everyText, ordinal, nextText, planFormOf, planFromForm, stateBadge, type BoxRow, type PlanForm } from "./membersView";
 import { adminApi } from "./api";
@@ -50,14 +49,11 @@ export function Members() {
   return (
     <div className="bkg-page mbr-page">
       <PageActions>
-        <SecondaryButton icon={<ExternalLink size={16} aria-hidden />} onClick={() => window.open("/membership", "_blank", "noopener")}>View Membership page</SecondaryButton>
+        <MoreMenu actions={[{ label: "View Membership page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/membership", "_blank", "noopener"); } }]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")} disabled={data.plans.length >= MAX_PLANS}>New plan</PrimaryButton>
       </PageActions>
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Memberships is new. Tell us what would make it better from Help.</span>
-      </div>
+      <PageBadge beta />
 
       {!data.ready && (
         <div role="status" className="rp-alert" data-tone="warning">
@@ -108,11 +104,6 @@ export function Members() {
           <p className={totals.pastDue ? "bkg-sub mbr-soft" : "bkg-sub"}>{totals.pastDue ? "the card is tried again, and they're asked for a new one" : "every payment went through"}</p>
         </div>
       </section>
-
-      <p className="mbr-note">
-        Members pay every month or every year on your card account, and keep what their plan gives them until the end of
-        what they paid for. The card provider keeps a small extra share of each membership payment (0.7%) on top of its usual card fee.
-      </p>
 
       <div className="mbr-head">
         <h2 className="mbr-title">Plans</h2>

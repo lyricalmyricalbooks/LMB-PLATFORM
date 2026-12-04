@@ -71,7 +71,7 @@ export function TakePayment() {
 
   return (
     <div className="bkg-page tp-page">
-      <PageActions><CheckInButton onTakePayment={(id) => void payFor(id)} /></PageActions>
+      <PageActions><CheckInButton primary onTakePayment={(id) => void payFor(id)} /></PageActions>
       <div className="tp-grid">
         <WalkIn services={services} onReady={showQr} />
         <section className="bkg-tile">

@@ -190,7 +190,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Fundraiser", text: "A goal people can see filling up, if you're running one.", at: ["Fundraiser"] },
       { title: "Gifts", text: "Every gift. Send the receipt again, or give a refund.", at: ["Gifts"] },
       { title: "Amounts & choices", text: "The amounts you suggest, tips at checkout and your thank-you words.", at: ["Amounts & choices"] },
-      { title: "View Support page", text: "See the page givers see.", at: ["View Support page"] },
+      { title: "View Support page", text: "See the page givers see. It's in More.", at: ["More"] },
+      { title: "Keeping your page safe", text: "A lowest gift and an hourly limit stop stolen-card tests. More › Blocked tries shows how many.", at: ["More"] },
     ],
   },
   memberships: {
@@ -200,6 +201,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Posts for members", text: "News only members can read.", at: ["Posts for members"] },
       { title: "People", text: "Every member, their plan and their next payment.", at: ["People"] },
       { title: "New plan", text: "Add a level of membership.", at: ["New plan"] },
+      { title: "How members pay", text: "Monthly or yearly on your card account. The card provider keeps an extra 0.7% of each payment.", at: ["Plans"] },
     ],
   },
   rentals: {

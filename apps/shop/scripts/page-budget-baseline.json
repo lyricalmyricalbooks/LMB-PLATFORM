@@ -26,37 +26,37 @@
  "classes laptop": {
   "buttons": 0,
   "rows": 2,
-  "notes": 1,
+  "notes": 0,
   "repeats": 0
  },
  "classes phone": {
   "buttons": 0,
   "rows": 1,
-  "notes": 1,
+  "notes": 0,
   "repeats": 0
  },
  "events laptop": {
   "buttons": 0,
   "rows": 0,
-  "notes": 2,
+  "notes": 1,
   "repeats": 0
  },
  "events phone": {
   "buttons": 0,
   "rows": 0,
-  "notes": 2,
+  "notes": 1,
   "repeats": 0
  },
  "giving laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 2,
   "repeats": 0
  },
  "giving phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 2,
   "repeats": 0
  },
  "inventory laptop": {
@@ -72,15 +72,15 @@
   "repeats": 0
  },
  "memberships laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 3,
   "repeats": 0
  },
  "memberships phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 3,
   "repeats": 0
  },
  "orders/o1 laptop": {
@@ -96,15 +96,15 @@
   "repeats": 0
  },
  "rentals laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 3,
+  "notes": 2,
   "repeats": 0
  },
  "rentals phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 3,
+  "notes": 2,
   "repeats": 0
  },
  "reorder laptop": {
