@@ -278,3 +278,29 @@ store, Stockroom › Invoices, Quotes and Repeating, Tax centre, Bookkeeping ›
 - Tax centre at 1280: "Before you file" wraps every line, making the four tiles very tall with empty white space.
 - Settings › Google: a 48px gap between the connection card and Your own visits (24px elsewhere).
 - Payments: the third tab reads "On the shop & related settings"; a shorter name would scan better.
+
+## 4 December 2026 (desktop only, control room)
+
+**Screens reviewed** (walkthrough control room, desktop 1440 and 1280, phone glanced at): Activity log, App store,
+Bookings (beta), Breach register, Launch, Messages to brands, Emergency payments, Account recovery, Repairs, Setting up,
+Prices and sign-up, Shop types, Sign-ups, Jobs. First pass on most of these since 25 November.
+
+**Fixed** (one PR)
+- Prices and sign-up: tick boxes and number boxes shared one four-column grid, so the form zigzagged (noted 25
+  November); the three switches stack first, then the number boxes in their grid. The CAD and USD fee labels no longer
+  add a second bracket "($)" after "(CAD; running cost comes on top)".
+- Activity log: the shop box ran the full width with "Show" as bare words at the far edge; the box stops at a readable
+  width and Show is the outlined button, beside it. Sign-ups › Invite someone and Emergency payments get the same.
+- Breach register: entries read "Found 2026-12-04" and "kept until at least 2028-12-04"; they read "Found Dec 4, 2026".
+- Shop types › Changes of type: dates read "2026-12-01"; they read "Dec 1, 2026" like every other date in the room.
+- App store: "Send again" on a notice was underlined words on a cream pill; it is the plain pill.
+- Setting up › Starter websites: starter names broke inside a word on a laptop ("Wareho / use", "Commissio / n"); they
+  wrap only between words.
+
+**Noticed, left for later**
+- Sign-ups and Messages: empty states are still dashed boxes with a large full-stopped title, unlike the shop admin's
+  plain white cards.
+- The waitlist: a person with no brand name shows their email twice (Brand and Email columns).
+- Starter websites: "Mark New" and "(its own)" wrap to two lines on a laptop; the table has nine columns.
+- Launch › Try it as a brand: a tall gap between each step's hint and its Open / Done row.
+- Tick boxes: an unticked box is smaller than a ticked one (Prices and sign-up, Starter websites).

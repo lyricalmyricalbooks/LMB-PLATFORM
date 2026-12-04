@@ -531,6 +531,8 @@ $("#shop-filters").addEventListener("submit", (event) => event.preventDefault())
 const BILLING_WORDS = { trialing: "free trial", active: "paying", past_due: "payment failing, being retried", paused: "paused", unpaid: "paused, unpaid", incomplete: "waiting for a first payment", canceled: "ended", incomplete_expired: "ended" };
 const percent = (basisPoints) => `${basisPoints / 100}%`;
 const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
+// A calendar day kept as "2026-12-04" reads "Dec 4, 2026", on that day wherever the reader is (not UTC midnight).
+const dayOnly = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? dateOnly(`${day}T12:00:00`) : day ?? "");
 
 function feeForm(record) {
   const form = el("form", { className: "cr-form" },
@@ -1604,7 +1606,7 @@ function paymentsMenu(current, target, name) {
     }
     move.disabled = false;
   });
-  return el("div", { className: "cr-toolbar", style: "margin: 0" }, el("label", { className: "rp-field cr-grow" }, el("span", { className: "rp-label", textContent: "Card payments go" }), choice), move);
+  return el("div", { className: "cr-toolbar cr-short", style: "margin: 0" }, el("label", { className: "rp-field cr-grow" }, el("span", { className: "rp-label", textContent: "Card payments go" }), choice), move);
 }
 
 $("#all-payments").append(paymentsMenu("platform", { all: true }, "every live shop"));
@@ -2204,12 +2206,12 @@ function breachCard(entry) {
   };
   const settled = entry.reportedToCommissioner && entry.peopleTold;
   return sheet({
-    title: `Found ${entry.foundOn}`,
+    title: `Found ${dayOnly(entry.foundOn)}`,
     tone: settled ? "success" : "warning",
     pillWords: settled ? "Reported and told" : entry.peopleTold ? "People told" : "Open",
     metaParts: [`people: ${entry.people}`, `shops: ${entry.shops.join(", ") || "none"}`,
       entry.reportedToCommissioner ? `reported ${when(entry.reportedAt)}` : "not reported to the Commissioner",
-      entry.peopleTold ? `people told ${when(entry.toldAt)}` : "people not told", `kept until at least ${entry.keepUntil}`, entry.id],
+      entry.peopleTold ? `people told ${when(entry.toldAt)}` : "people not told", `kept until at least ${dayOnly(entry.keepUntil)}`, entry.id],
     body: [el("p", { className: "cr-body", textContent: entry.what }), history(entry.history.map((h) => `${when(h.at)} · ${h.what} · ${h.by}${h.note ? ` · ${h.note}` : ""}`))].filter(Boolean),
     actions: el("div", { className: "cr-actions" },
       entry.reportedToCommissioner ? null : mark("Mark reported to the Commissioner", "reportedToCommissioner"),
@@ -2358,7 +2360,8 @@ async function loadSettings() {
   try {
     const { fields, values, defaults, updatedAt, updatedBy } = await api("GET", "/control/settings");
     settingsFields = fields;
-    $("#settings-fields").replaceChildren(...fields.map((field) => {
+    // The switches stack first, then the number boxes in a grid, so a short tick box never sits in a column beside a tall field.
+    const rendered = fields.map((field) => {
       const changed = values[field.path] !== defaults[field.path];
       const normally = changed ? `Normally ${field.kind === "yesNo" ? (defaults[field.path] ? "on" : "off") : toShown(field, defaults[field.path])}.` : "";
       // Who a change reaches (services/settings.js `reach`), so a fee or trial length that leaves today's shops alone doesn't look failed.
@@ -2367,13 +2370,17 @@ async function loadSettings() {
       if (field.kind === "yesNo") {
         return el("div", { className: "rp-field" }, el("label", { className: "rp-check" }, el("input", { type: "checkbox", name: field.path, checked: values[field.path] }), field.label), note);
       }
-      const unit = field.kind === "cents" ? " ($)" : field.kind === "basisPoints" ? " (%)" : "";
+      // A fee's label already names its currency (CAD, USD); a share's says "percent". Only a bare amount gets a unit.
+      const unit = field.kind === "cents" && !/\b(CAD|USD)\b/.test(field.label) ? " ($)" : field.kind === "basisPoints" && !/percent/i.test(field.label) ? " (%)" : "";
       const step = field.kind === "whole" ? "1" : "0.01";
       const id = `setting-${field.path.replace(/[^\w]+/g, "-")}`;
       return el("div", { className: "rp-field" }, el("label", { className: "rp-label", htmlFor: id, textContent: `${field.label}${unit}` }),
         el("input", { id, className: "rp-input", type: "number", name: field.path, value: toShown(field, values[field.path]), step, min: toShown(field, field.min), max: toShown(field, field.max), required: true, inputMode: "decimal" }),
         note);
-    }));
+    });
+    const switches = rendered.filter((_, i) => fields[i].kind === "yesNo");
+    const numbers = rendered.filter((_, i) => fields[i].kind !== "yesNo");
+    $("#settings-fields").replaceChildren(el("div", { className: "cr-switch-list" }, ...switches), el("div", { className: "cr-form-grid" }, ...numbers));
     $("#settings-updated").textContent = updatedAt ? `Last changed ${when(updatedAt)} by ${updatedBy}` : "Nothing changed yet: these are the platform's defaults.";
   } catch (failure) {
     status.textContent = failure.message;
@@ -3749,7 +3756,7 @@ async function loadStarters() {
           caption: "Starter websites",
           rows: rows.map((r, i) => ({ ...r, i })),
           columns: [
-            { header: "Starter", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title", textContent: `${r.i + 1}. ${r.name}` }), meta(r.state === "waiting" ? (saved ? "added since you last saved" : "new: tick Show and save to offer it") : null)) },
+            { header: "Starter", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: `${r.i + 1}. ${r.name}` }), meta(r.state === "waiting" ? (saved ? "added since you last saved" : "new: tick Show and save to offer it") : null)) },
             // What shops will see once saved; a row changed since the last save says so.
             { header: "Shops see", render: (r) => el("div", {}, pill(...STARTER_STATE[r.shown ? "shown" : r.state === "waiting" ? "waiting" : "hidden"]),
               (r.shown !== (r.state === "shown") || r.fresh !== starters.find((s) => s.id === r.id).fresh) ? meta("not saved yet") : null) },
@@ -4009,7 +4016,7 @@ async function loadShopTypes() {
       columns: [
         { header: "Shop", lead: true, render: (c) => el("div", {}, el("p", { className: "cr-title", textContent: c.pressName }), meta(c.testShop ? "test shop" : null)) },
         { header: "Change", render: (c) => c.line },
-        { header: "When", render: (c) => el("span", { className: "rp-mono", textContent: c.at.slice(0, 10) }) },
+        { header: "When", render: (c) => el("span", { className: "rp-mono", textContent: dateOnly(c.at) }) },
         { header: "Now", render: (c) => (c.undoneAt ? pill("neutral", "Switched back") : pill("success", "Kept")) },
       ],
     }) : emptyState("No shop has changed its type yet."));

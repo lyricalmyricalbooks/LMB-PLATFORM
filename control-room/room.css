@@ -542,3 +542,5 @@
 .rp.cl .cr-counts dd { text-align: right; font-variant-numeric: tabular-nums; }
 /* Ways to sell: six tiles in two rows of three, not five and one left alone. */
 @media (min-width: 1024px) { .rp.cl .cr-six.rp-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* A button on a notice (Send again) is the cream pill like every other button, not underlined words on a pill. */
+.rp.cl .rp-alert-actions .rp-btn:not(.rp-btn-primary) { padding: 0 14px; text-decoration: none; }
