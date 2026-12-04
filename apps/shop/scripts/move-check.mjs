@@ -188,7 +188,9 @@ try {
   for (const [width, name] of [[1280, "desktop"], [390, "phone"]]) {
     await page.setViewportSize({ width, height: 900 });
     await open("catalog");
-    await page.getByRole("button", { name: /^Import( spreadsheet)?$/ }).first().click();
+    // Import lives in the More menu since the Products page redesign (#1205).
+    await page.getByRole("button", { name: /More ways to add/ }).first().click();
+    await page.getByRole("menuitem", { name: /^Import a spreadsheet$/ }).click();
     const made = await booksCalls("createBook");
     const gone = await booksCalls("deleteBook");
     await page.setInputFiles('input[aria-label="Spreadsheet file"]', join(MOVES, "shopify-products.csv"));
