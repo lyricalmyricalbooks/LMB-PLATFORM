@@ -581,7 +581,7 @@ ul.fw-problems {
 
 /* Colophon look (redesign, 11 November 2026): the order's steps sit inside one white rounded card; the step strip is
    rounded tiles, the current one ringed, and the step you're on is no longer a grey band that looks like the page. */
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-workbench { overflow: hidden; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-workbench { overflow: clip; } /* clip, not hidden: hidden made the card the scroller, so the step's main button never stayed pinned on a phone */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-step[data-active="true"] { background: transparent; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-step-icon { border: 0; border-radius: var(--rp-radius-pill); background: var(--rp-surface-2); color: var(--rp-text); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-address { border-radius: var(--rp-radius); }
