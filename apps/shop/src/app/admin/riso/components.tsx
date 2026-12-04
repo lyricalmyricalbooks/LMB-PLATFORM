@@ -139,8 +139,18 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
         .map((g) => ({ ...g, pages: g.pages.filter((p) => searchable.match(p, query)) }))
         .filter((g) => g.pages.length > 0)
     : groups;
+  // On a phone Settings' pills are one row that slides sideways: bring the open page's pill into view (only the row
+  // scrolls, never the page).
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = row.current;
+    const pill = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
+    const left = pill.offsetLeft - (nav.clientWidth - pill.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, left);
+  }, [current]);
   return (
-    <nav className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
+    <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
       {column && searchable && (
         <div className="rp-page-tabs-search" style={{ marginBottom: 8 }}>
           <SearchField

@@ -1801,3 +1801,9 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
 ## Fields you can always see (4 December 2026, UX polish plan step 1)
 - A field or chip that uses `--rp-surface` must sit on `--rp-canvas` or carry a hairline border: the dialog body is surface too. New profile's zone cards (`.spw-wizcard`) are canvas, `.spw-field input` has a `--rp-border-strong` hairline, and unchosen `.spw-step` / `.spw-filter` take canvas inside `.spw-wiz`.
 - The fixture serves one General shipping profile (`getShippingProfiles`), so `?page=settings/shipping` › Profiles › + New profile opens.
+
+## Polish pass (4 December 2026)
+- Settings' page pills (`PageTabs column`) are one sideways-scrolling row below 1024px, headings hidden, groups split by a hairline; the open page's pill is scrolled into view by the row only.
+- The path line (breadcrumbs) shows whenever the trail has two or more steps, so an item's first page (Books, Orders) matches its other pages.
+- `--rp-radius-md`, `--rp-ink`, `--rp-on-ink`, `--rp-bg`, `--rp-surface-muted` were used but never defined; they are aliases in `adminThemes.css` (`:is(.rp, .admin-reso)`). Use the real tokens in new code.
+- Connections tiles (`connections.css`): auto-fill grid (a grid can't container-query itself), white buttons via the nested-button rule in `riso.css`.
