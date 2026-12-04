@@ -2007,10 +2007,15 @@ function BookingDrawer({ booking: b, services, settings, onClose, onRebook }: { 
         : b.status !== "cancelled" ? <DestructiveButton onClick={() => void cancel()} busy={busy === "cancel"} disabled={!!busy}>Cancel booking</DestructiveButton> : undefined}
       footer={asking ? <PrimaryButton onClick={() => void accept()} busy={busy === "accept"} disabled={!!busy}>Accept</PrimaryButton>
         : b.status === "confirmed" ? (
+          // Calmer admin (pop-up review): the visit's next step as the main button (Check out until paid, then Move).
           <div className="bkg-drawer-actions">
-            {!b.paid && <SecondaryButton icon={<CreditCard size={15} aria-hidden />} onClick={() => setCheckingOut(true)} disabled={!!busy}>Check out</SecondaryButton>}
-            {canEdit && <SecondaryButton icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing(true)} disabled={!!busy}>Edit</SecondaryButton>}
-            <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton>
+            {(canEdit || (!b.paid && !!service)) && <ActionMenu label="More" text="More" actions={[
+              ...(canEdit ? [{ label: "Edit", icon: <Pencil size={15} aria-hidden />, onSelect: () => { if (!busy) setEditing(true); } }] : []),
+              ...(!b.paid && service ? [{ label: "Move", onSelect: () => { if (!busy) setMoving(true); } }] : []),
+            ]} />}
+            {!b.paid
+              ? <PrimaryButton icon={<CreditCard size={15} aria-hidden />} onClick={() => setCheckingOut(true)} disabled={!!busy}>Check out</PrimaryButton>
+              : <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton>}
           </div>
         ) : undefined}>
       <div className="bkg-detail">

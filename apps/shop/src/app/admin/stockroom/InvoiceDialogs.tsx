@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { FilterTiles, MoreMenu } from "../riso/calm";
-import { DataTable, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm, type Column } from "../riso/components";
+import { ActionMenu, DataTable, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm, type Column } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import "./sales.css";
 import { useShopWords } from "../shopWords";
@@ -413,18 +413,22 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
   };
   return (
     <Dialog open size="lg" onClose={busy ? () => undefined : onClose} title={row.num || "Invoice"} description={`${row.billedTo} · ${fmt(row.total, row.code)}`}
+      // Calmer admin (pop-up review): one main step for where the invoice stands, everything else in More.
       footer={<>
-        <SecondaryButton onClick={onEdit} disabled={busy}>Edit</SecondaryButton>
-        {onCopy && <SecondaryButton onClick={onCopy} disabled={busy}>Duplicate</SecondaryButton>}
-        {onRepeat && !row.inv.repeat && <SecondaryButton onClick={onRepeat} disabled={busy}>Repeat it</SecondaryButton>}
-        <SecondaryButton onClick={() => { window.location.href = mailto; }} disabled={busy}>{mail.to ? "Email" : "Email (no address on file)"}</SecondaryButton>
-        {row.status === "sent" && <SecondaryButton onClick={remind} disabled={busy}>{chase.count ? "Remind again" : "Remind"}</SecondaryButton>}
-        {row.status === "draft" && <SecondaryButton onClick={send} busy={busy}>{busy ? "Saving…" : "Mark sent"}</SecondaryButton>}
-        {(row.status === "sent" || row.status === "draft") && (cardLink
-          ? <SecondaryButton onClick={() => { navigator.clipboard?.writeText(cardLink.url).then(() => setNote({ tone: "ok", lines: ["Card pay link copied."] }), () => setNote({ tone: "ok", lines: [cardLink.url] })); }} disabled={busy}>Copy card link</SecondaryButton>
-          : <SecondaryButton onClick={makeCardLink} disabled={busy}>Card pay link</SecondaryButton>)}
-        {row.status === "sent" && row.inv.dueDate && String(row.inv.dueDate) < today && <SecondaryButton onClick={() => printInvoice(row.inv, settings, today, { reminder: true })} disabled={busy}>Reminder PDF</SecondaryButton>}
-        <PrimaryButton onClick={() => printInvoice(row.inv, settings, today)} disabled={busy}>Print or save PDF</PrimaryButton>
+        <ActionMenu label="More" text="More" actions={[
+          { label: "Edit", onSelect: onEdit },
+          ...(onCopy ? [{ label: "Duplicate", onSelect: onCopy }] : []),
+          ...(onRepeat && !row.inv.repeat ? [{ label: "Repeat it", onSelect: onRepeat }] : []),
+          { label: mail.to ? "Email" : "Email (no address on file)", onSelect: () => { window.location.href = mailto; } },
+          ...((row.status === "sent" || row.status === "draft") ? [cardLink
+            ? { label: "Copy card link", onSelect: () => { navigator.clipboard?.writeText(cardLink.url).then(() => setNote({ tone: "ok", lines: ["Card pay link copied."] }), () => setNote({ tone: "ok", lines: [cardLink.url] })); } }
+            : { label: "Card pay link", onSelect: makeCardLink }] : []),
+          ...(row.status === "sent" && row.inv.dueDate && String(row.inv.dueDate) < today ? [{ label: "Reminder PDF", onSelect: () => printInvoice(row.inv, settings, today, { reminder: true }) }] : []),
+          ...(row.status === "draft" || row.status === "sent" ? [{ label: "Print or save PDF", onSelect: () => printInvoice(row.inv, settings, today) }] : []),
+        ]} />
+        {row.status === "draft" ? <PrimaryButton onClick={send} busy={busy}>{busy ? "Saving…" : "Mark sent"}</PrimaryButton>
+          : row.status === "sent" ? <PrimaryButton onClick={remind} disabled={busy}>{chase.count ? "Remind again" : "Remind"}</PrimaryButton>
+          : <PrimaryButton onClick={() => printInvoice(row.inv, settings, today)} disabled={busy}>Print or save PDF</PrimaryButton>}
       </>}>
       {note && <Note notice={note} />}
       {row.status === "sent" && (

@@ -172,3 +172,12 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 
 - calm.css, ≤767px: a header whose actions hold a menu and no primary button becomes a two-column grid (More beside the
   title, offset below the path line); header actions never wrap (buttons slimmer), so a menu and a main button share a line.
+
+## Pop-up review, round 1 (4 December 2026)
+
+- Scan of every `Dialog`/`Drawer` footer (189 dialogs, 26 drawers): the ones with 4+ buttons now have a More
+  `ActionMenu` + one status-dependent main button: invoice (draft Mark sent, sent Remind, else Print), quote (Accepted:
+  make invoice / Open it again / Go to invoices), gift card (Adjust balance; Disable stays in footerStart), booking
+  (Check out until paid, then Move; Cancel booking stays in footerStart).
+- calm.css: a menu in `.rp-dialog-foot` opens upwards; as the footer's first item it sits left and opens rightwards.
+- Footers with Cancel + two saves (Reply publicly, Start fundraiser) or wizard Back/Next were left as they are.

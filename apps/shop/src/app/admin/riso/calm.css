@@ -128,3 +128,8 @@
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions-slot { flex-wrap: nowrap; min-width: 0; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions .rp-btn { padding-inline: 16px; min-width: 0; white-space: nowrap; }
 }
+
+/* A menu in a pop-up's footer (an invoice's More) opens upwards, inside the window. */
+.rp-dialog-foot .rp-menu { top: auto; bottom: calc(100% + 8px); }
+.rp-dialog-foot > .rp-menu-wrap:first-child { margin-right: auto; }
+.rp-dialog-foot > .rp-menu-wrap:first-child .rp-menu { right: auto; left: 0; }
