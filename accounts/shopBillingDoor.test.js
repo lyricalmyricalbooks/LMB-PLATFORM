@@ -22,7 +22,7 @@ const NOW = Date.parse("2026-11-03T12:00:00Z");
 const pass = (claims, signature = "signed") => [Buffer.from('{"alg":"RS256"}').toString("base64url"), Buffer.from(JSON.stringify(claims)).toString("base64url"), signature].join(".");
 const OWNER = { aud: SHOP, uid: "shop-uid-1", email: "Owner@example.com", email_verified: true };
 
-async function world({ exports = null, bankFeedEnv = null } = {}) {
+async function world({ exports = null, bankFeedEnv = null, shopData = null } = {}) {
   const settings = platformSettings({});
   const registry = fakeRegistry();
   await registry.createShop(SHOP, { shopId: SHOP, projectId: SHOP, pressName: "Moth Press", plan: "both", status: "live", ownerEmail: "owner@example.com" });
@@ -47,7 +47,7 @@ async function world({ exports = null, bankFeedEnv = null } = {}) {
   };
   const plaid = fakePlaid();
   const bankFeed = bankFeedEnv ? createBankFeed({ env: bankFeedEnv, fetch: plaid.fetch, registry, auditLog, now: () => new Date(NOW) }) : null;
-  const door = createShopBillingDoor({ billing, exports, bankFeed, accounts, registry, auditLog, settings, verifierFor, now: () => new Date(NOW), log: () => {} });
+  const door = createShopBillingDoor({ billing, exports, bankFeed, shopData, accounts, registry, auditLog, settings, verifierFor, now: () => new Date(NOW), log: () => {} });
   const ask = (claims, call, body = {}, { method = "POST", token } = {}) => door({ method, path: `/api/shop-billing/${call}`, body: { shopId: SHOP, ...body }, headers: claims || token ? { authorization: `Bearer ${token ?? pass(claims)}` } : {} });
   const logged = () => [...registry.events.get(SHOP).values()].filter((e) => e.source === "shop-billing-door");
   return { ask, door, registry, stores, checked, logged, settings, bankFeed, plaid };
@@ -174,25 +174,33 @@ test("the bank feed add-on: shown once the platform has opened it, added by the 
   assert.ok(logged().some((e) => e.what === "billing-add-on" && e.outcome === "done"));
 });
 
-test("a test shop with no real plan shows sample billing in its own currency, and refuses every change", async () => {
-  const { door, registry } = await world();
+test("a test shop with no real plan behaves like a new shop in its own currency, persists changes, and passes open-bookings through", async () => {
+  const docs = new Map();
+  const shopData = { set: async (id, path, data) => void docs.set(`${id}:${path}`, data) };
+  const { door, registry } = await world({ shopData });
   await registry.createShop("test-press-us", { shopId: "test-press-us", projectId: "lmb-test-shop", pressName: "Test Press US", plan: "both", status: "live", ownerEmail: "owner@example.com", testShop: true, currency: "USD" });
   const owner = { ...OWNER, aud: "lmb-test-shop" };
   const ask = (call, body = {}) => door({ method: "POST", path: `/api/shop-billing/${call}`, body: { shopId: "test-press-us", ...body }, headers: { authorization: `Bearer ${pass(owner)}` } });
   const status = await ask("status");
   assert.equal(status.status, 200);
-  assert.equal(status.body.billing.status, "active");
+  assert.equal(status.body.billing.status, "trialing");
+  assert.equal(status.body.billing.hasCard, false);
   assert.equal(status.body.billing.currency, "USD");
   assert.equal(status.body.changesNeedTwoStep, false);
-  const bills = await ask("invoices");
-  assert.equal(bills.body.invoices.length, 4);
-  assert.ok(bills.body.invoices.every((b) => b.amount.startsWith("US$") && b.paper && b.status === "paid"));
-  assert.equal((await ask("payment-methods")).body.cards[0].primary, true);
   assert.ok((await ask("costs")).body.costs.measured);
   assert.match((await ask("upcoming")).body.bill.total, /^US\$/);
   const card = await ask("card");
-  assert.equal(card.status, 409);
-  assert.match(card.body.message, /test shop/);
+  assert.equal(card.status, 200);
+  assert.equal(card.body.added, true);
+  assert.equal((await ask("status")).body.billing.hasCard, true);
+  const closed = await ask("close");
+  assert.equal(closed.status, 200);
+  assert.equal(closed.body.closed, true);
+  assert.equal(docs.get("test-press-us:platform/status").access, "closed");
+  const reopened = await ask("reopen");
+  assert.equal(reopened.status, 200);
+  assert.equal(reopened.body.opened, true);
+  assert.equal(docs.get("test-press-us:platform/status").access, "open");
 });
 
 test("a press's own shop never gets the sample, even with no plan", async () => {
