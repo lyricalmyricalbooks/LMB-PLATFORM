@@ -63,6 +63,7 @@ them, a newer push cancels the older run, and a push to main runs only the quick
 - Follow the Colophon look (one admin look: bento layout, cream, mint tile, black pills; shared styles in
   `shared/admin-look/`, `docs/admin-look-plan.md`) and Julian's mockups exactly (the newest is
   `admin-redesign/v4` in the project files).
+- **Adding to a page re-checks the whole page** (Julian, 4 December 2026): screenshot the full page with realistic data and keep it inside the page budget in `apps/shop/src/app/admin/CLAUDE.md` › Look and components, so no page ever needs a clean-up redesign.
 - **Prove UI work with screenshots** at desktop and phone width, review them yourself before calling it done, and show
   the real Studio and the real admin, never a drawn mock.
 - Every shop-facing feature lives in the one admin, every website template and starter is fully editable in Studio,
