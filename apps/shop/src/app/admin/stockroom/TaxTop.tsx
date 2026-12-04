@@ -1,10 +1,10 @@
 // The Tax centre's sales tax parts (11 November 2026; v4 split them over three pages, `part`): period pills, four tiles
 // (tax to remit, sales, fees, before you file), tax by rate and place, tax by channel and past filings. Figures from taxPeriods.ts.
 import { fmt } from "@stockroom/money.js";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
-import { DataTable, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, Tabs } from "../riso/components";
+import { ActionMenu, DataTable, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, Tabs } from "../riso/components";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { dueOf, filingsOf, pastQuarters, taxPeriodModel, taxPeriods, taxReportRows, type TaxPeriod, type TaxPeriodModel } from "./taxPeriods";
 import "./taxTop.css";
@@ -18,9 +18,10 @@ const csvText = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.tes
  * channels, filings. The older parts stay for the tests and anything that draws one piece; "all" draws every part. */
 export type TaxTopPart = "all" | "page" | "salestax" | "rates" | "filings";
 
-export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all", lead }: {
+export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all", yearChoice }: {
   periods: TaxPeriod[]; period: TaxPeriod; onPeriod: (id: string) => void; part?: TaxTopPart;
-  /** On the one-page Tax centre: what leads the header's buttons (the year switcher). */ lead?: ReactNode;
+  /** On the one-page Tax centre: the years to pick from, folded into the one Period menu beside Download. */
+  yearChoice?: { years: string[]; year: string; onYear: (year: string) => void };
   /** The shop's orders; "loading" or "failed" while they can't be counted. */
   orders: Row[] | "loading" | "failed";
   ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; currency: string; now: number;
@@ -38,7 +39,7 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
   const filedAlready = !!filingsOf(taxCenter)[period.id];
   const canFile = period.quarter && !period.open && ready && !filedAlready;
   const ratesCard = (
-    <SectionCard title="Tax by rate and place" flush>
+    <SectionCard title="Tax by rate and place" flush collapsible={false}>
       <DataTable stackOnPhone caption="Tax by rate and place" rowKey={(r) => r.id} rows={ready ? model.rates : []}
         empty={<EmptyState inline title={pending ?? "No sales in this period"} />}
         columns={[
@@ -51,7 +52,7 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
     </SectionCard>
   );
   const channelCard = (
-    <SectionCard title="Tax by channel">
+    <SectionCard title="Tax by channel" collapsible={false}>
       {ready ? <ChannelBars model={model} money={money} /> : <p className="rp-tax-sub">{pending}</p>}
     </SectionCard>
   );
@@ -60,17 +61,17 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
   return (
     <>
       {page && <PageActions>
-        {lead}
-        {onTaxCenter && <SecondaryButton disabled={!canFile || !!filing.busy} onClick={() => filing.mark(period.id, model.taxCents, true)}
-          title={filedAlready ? "This period is marked filed" : period.open || !period.quarter ? "Pick a quarter that has ended" : undefined}>
-          {filedAlready ? "Period filed" : "Mark period filed"}</SecondaryButton>}
+        <ActionMenu label="Period" text={periodLabel(period)} actions={[
+          ...periods.map((p) => ({ label: periodLabel(p), checked: p.id === period.id, onSelect: () => onPeriod(p.id) })),
+          ...(yearChoice ? [...yearChoice.years].reverse().filter((y) => y !== yearChoice.year).map((y) => ({ label: `Go to ${y}`, onSelect: () => yearChoice.onYear(y) })) : []),
+        ]} />
         <PrimaryButton onClick={download} disabled={!ready}>Download tax summary</PrimaryButton>
       </PageActions>}
       {!page && on("salestax") && <PageActions><PrimaryButton onClick={download} disabled={!ready}>Download report</PrimaryButton></PageActions>}
-      {(on("salestax") || on("rates")) && <div className="rp-tax-period">
+      {!page && (on("salestax") || on("rates")) && <div className="rp-tax-period">
         <span className="rp-tax-period-label" id="rp-tax-period">Period</span>
         <Tabs label="Period" idPrefix="tax-" value={period.id} onChange={onPeriod}
-          tabs={periods.map((p) => ({ id: p.id, label: p.quarter && p.open ? `${p.label} · open` : p.label }))} />
+          tabs={periods.map((p) => ({ id: p.id, label: periodLabel(p) }))} />
       </div>}
       {on("salestax") && <div className="rp-tax-tiles">
         <RemitTile period={period} model={model} money={money} pending={pending} now={now} />
@@ -87,7 +88,14 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
         <div className="rp-tax-tile" data-tone="apricot">
           <p className="rp-tax-tile-title">Before you file</p>
           {ready
-            ? <ul className="rp-tax-checks">{model.checks.map((c) => <li key={c.id}><span>{c.text}</span><strong>{c.done ? "Done" : "Check"}</strong></li>)}</ul>
+            ? <ul className="rp-tax-checks">
+                {model.checks.map((c) => <li key={c.id}><span>{c.text}</span><strong>{c.done ? "Done" : "Check"}</strong></li>)}
+                {page && onTaxCenter && period.quarter && !period.open && (
+                  <li key="filed"><span>Filed with the tax office</span>
+                    {filedAlready ? <strong>Done</strong>
+                      : <button type="button" className="rp-tax-file" disabled={!canFile || !!filing.busy} onClick={() => filing.mark(period.id, model.taxCents, true)}>Mark filed</button>}</li>
+                )}
+              </ul>
             : <p className="rp-tax-tile-foot">{pending}</p>}
         </div>
       </div>}
@@ -102,6 +110,9 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
     </>
   );
 }
+
+/** A period's name in the Period menu and pills: "Q4 2026 · open" while the quarter is still running. */
+const periodLabel = (p: TaxPeriod) => (p.quarter && p.open ? `${p.label} · open` : p.label);
 
 function RemitTile({ period, model, money, pending, now }: { period: TaxPeriod; model: TaxPeriodModel; money: (c: number) => string; pending: string | null; now: number }) {
   const due = period.quarter ? dueOf(period, now) : null;

@@ -9,13 +9,14 @@ import { fmt } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
-import { DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "../riso/components";
+import { ActionMenu, DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "../riso/components";
 import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
 import { taxPeriods, yearPeriods } from "./taxPeriods";
-import { moneyYears, useMoneyYear, YearSwitch } from "./YearSwitch";
+import { moneyYears, useMoneyYear } from "./YearSwitch";
+import { MoreMenu } from "../riso/calm";
 import { ReceiptsGrid } from "./ReceiptsGrid";
 import { EmailReceipts } from "./EmailReceipts";
 import type { WaitingReceipt } from "./receiptInboxApi";
@@ -175,7 +176,9 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
             ]} />
         </Dialog>
   ) : null;
-  const switcher = <YearSwitch years={years} year={moneyYear} onYear={(y) => { setMoneyYear(y); setPage(1); }} />;
+  // Calmer admin: the year is one small menu beside the page's buttons, as on the Tax centre's Period menu.
+  const yearMenu = years.length > 1 ? <ActionMenu label="Year" text={moneyYear}
+    actions={[...years].reverse().map((y) => ({ label: y, checked: y === moneyYear, onSelect: () => { setMoneyYear(y); setPage(1); } }))} /> : null;
   const taxInput = { books: records.books as Record<string, any>[], states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, fxRateCache: sources.fxRateCache, serviceSales: records.serviceSales };
   const rateNote = model.notes.missing > 0
     ? <p className="rp-money-note" role="status">{model.notes.missing} {model.notes.missing === 1 ? "line has" : "lines have"} no exchange rate yet and {model.notes.missing === 1 ? "is" : "are"} counted at 1 to 1, so these totals may be off. Rates fill in by themselves while you're online.</p>
@@ -184,7 +187,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   if (part === "tax") {
     return (
       <div className="rp-money">
-        <TaxTop part="page" lead={switcher} periods={taxPeriodsShown} period={period} onPeriod={(id) => setPeriodId(id)} orders={loaded}
+        <TaxTop part="page" yearChoice={{ years, year: moneyYear, onYear: (y) => { setMoneyYear(y); setPage(1); } }} periods={taxPeriodsShown} period={period} onPeriod={(id) => setPeriodId(id)} orders={loaded}
           ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
           currency={cur} now={nowMs} onTaxCenter={onTaxCenter} />
         <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} />
@@ -202,9 +205,11 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
     return (
       <div className="rp-money">
         <PageActions>
-          {switcher}
-          {onTaxCenter && <SecondaryButton onClick={() => setAdding(true)}>Log expense</SecondaryButton>}
-          <PrimaryButton onClick={exportAll} disabled={!model.rows.length}>{onTaxCenter ? "Export for accountant" : "Download the ledger"}</PrimaryButton>
+          {yearMenu}
+          {onTaxCenter ? <>
+            <MoreMenu actions={[model.rows.length > 0 && { label: "Export for accountant", onSelect: exportAll }]} />
+            <PrimaryButton onClick={() => setAdding(true)}>Log expense</PrimaryButton>
+          </> : <PrimaryButton onClick={exportAll} disabled={!model.rows.length}>Download the ledger</PrimaryButton>}
         </PageActions>
         {part === "overview" && <>
           {rateNote}
@@ -246,7 +251,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </>}
         {part === "expenses" && <>
           <GapsCard gaps={model.gaps.gaps} hidden={model.gaps.hidden} books={sources.books} states={sources.states}
-            taxCenter={records.taxCenter as Record<string, any> | null} today={new Date(nowMs).toLocaleDateString("en-CA")} money={money} onSaved={onTaxCenter} />
+            taxCenter={records.taxCenter as Record<string, any> | null} today={new Date(nowMs).toLocaleDateString("en-CA")} money={money} onSaved={onTaxCenter}
+            onAdd={onTaxCenter ? () => setAdding(true) : undefined} />
           {onTaxCenter && <LogExpenseCard taxCenter={records.taxCenter} onSaved={onTaxCenter} prefill={confirming} onPrefillDone={() => setConfirming(null)} />}
           {onTaxCenter && <LogSeveralCard taxCenter={records.taxCenter} onSaved={onTaxCenter} />}
           {onTaxCenter && <PendingExpensesCard taxCenter={records.taxCenter} onSaved={onTaxCenter} onConfirm={setConfirming} />}

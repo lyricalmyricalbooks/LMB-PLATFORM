@@ -9,8 +9,8 @@ import { useShopWords } from "./shopWords";
 import { groupNameProblem, matchingGroup, removeGroup, saveGroup, type CustomerGroup, type GroupFilters } from "./customerGroups";
 import { customerGroupsStore } from "./customerGroupsStore";
 import {
-  agoWords, buildCustomers, withMovedCustomers, withBookings, bookingsLine, clientCard, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS,
-  type Consent, type CustomerRow, type CustomerSegment,
+  agoWords, buildCustomers, withMovedCustomers, withBookings, withInPerson, bookingsLine, clientCard, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS,
+  type Consent, type CustomerRow, type CustomerSegment, type InPersonBuying, type StockroomBuyer,
 } from "./customerInsights";
 import {
   ActionMenu, DataTable, PageActions, Dialog, EmptyState, ErrorState, LoadingState, Pagination, PrimaryButton, SearchField,
@@ -18,6 +18,7 @@ import {
 } from "./riso/components";
 import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
 import { MONEY_SIGN } from "./moneySign";
+import { combinedAdmin } from "./combined";
 import { bookingsAdmin, readBookingsBetween, useBookingsOn, type Booking, type PackRow } from "./bookingsApi";
 import { cardText, moneyText, paymentText, timeText } from "./bookingsView";
 import type { BookAgain } from "./Bookings";
@@ -34,7 +35,7 @@ import { dayOf } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
-const TONE: Record<CustomerSegment, BadgeTone> = { vip: "primary", "vip-lapsed": "danger", returning: "success", new: "info", "at-risk": "warning", moved: "neutral", booked: "info" };
+const TONE: Record<CustomerSegment, BadgeTone> = { vip: "primary", "vip-lapsed": "danger", returning: "success", new: "info", "at-risk": "warning", moved: "neutral", booked: "info", "in-person": "neutral" };
 const CONSENT_TONE: Record<Consent, BadgeTone> = { subscribed: "success", "opted-out": "danger", none: "neutral" };
 // Opened rarely, so it loads only when asked for (plan 3.1).
 const CustomerMoveDialog = lazy(() => import("./ShopMoveDialogs").then(m => ({ default: m.CustomerMoveDialog })));
@@ -62,6 +63,13 @@ export { emailHash };
 const hashQuery = () => {
   try { return new URLSearchParams(window.location.hash.split("?")[1] || "").get("q") || ""; } catch { return ""; }
 };
+
+/** "3 sales · CA$120.00 · last 2 Nov 2026 · Book Fair, Direct": one buyer's in-person sales in a line. */
+function inPersonLine(p: InPersonBuying): string {
+  const spend = Object.entries(p.spend).map(([cur, n]) => new Intl.NumberFormat("en-CA", { style: "currency", currency: cur }).format(n)).join(" + ");
+  const last = p.last ? new Date(`${p.last}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, p.channels.join(", ")].filter(Boolean).join(" · ") + ".";
+}
 
 export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const [orders, setOrders] = useState<any[]>([]);
@@ -134,7 +142,18 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       .catch((e) => { console.error(e); setNotesState("failed"); });
   };
 
-  const all = useMemo(() => withBookings(withMovedCustomers(buildCustomers(orders), noteRows), bookings), [orders, noteRows, bookings]);
+  // Calmer admin, choice C: with the stockroom in this admin, its buyers in person join this list (owner only; a refusal
+  // or a failed read just leaves them out).
+  const [buyers, setBuyers] = useState<StockroomBuyer[]>([]);
+  useEffect(() => {
+    if (!combinedAdmin()) return;
+    let alive = true;
+    Promise.all([import("./stockroom/stockroomData"), import("./stockroom/customers")])
+      .then(async ([data, list]) => list.buildCustomers(await data.stockroomApi.load()).customers)
+      .then((rows) => { if (alive) setBuyers(rows); }, () => { if (alive) setBuyers([]); });
+    return () => { alive = false; };
+  }, []);
+  const all = useMemo(() => withInPerson(withBookings(withMovedCustomers(buildCustomers(orders), noteRows), bookings), buyers), [orders, noteRows, bookings, buyers]);
   useEffect(() => {
     let alive = true;
     Promise.all(all.map(async (c) => [c.key, await emailHash(c.key)] as const))
@@ -148,8 +167,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   const stats = useMemo(() => customerStats(all), [all]);
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: all.length, vip: 0, "vip-lapsed": 0, returning: 0, new: 0, "at-risk": 0, moved: 0, booked: 0 };
-    all.forEach((x) => c[x.segment]++);
+    const c: Record<string, number> = { all: all.length, vip: 0, "vip-lapsed": 0, returning: 0, new: 0, "at-risk": 0, moved: 0, booked: 0, "in-person": 0 };
+    all.forEach((x) => { c[x.segment]++; if (x.inPerson && x.segment !== "in-person") c["in-person"]++; });
     return c;
   }, [all]);
 
@@ -159,7 +178,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     const s = q.trim().toLowerCase();
     return all
       // The At risk tile counts lapsed VIPs too (they haven't ordered in 180+ days either).
-      .filter((c) => (seg === "all" || c.segment === seg || (seg === "at-risk" && c.segment === "vip-lapsed"))
+      .filter((c) => (seg === "all" || c.segment === seg || (seg === "at-risk" && c.segment === "vip-lapsed") || (seg === "in-person" && !!c.inPerson))
         && (!country || c.country === country)
         && (!s || `${c.email} ${c.name} ${c.city}`.toLowerCase().includes(s))
         && (consentFilter === "all" || consentFor(c) === consentFilter)
@@ -176,7 +195,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const pageRows = rows.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
 
   // How many filters the Filter menu holds right now (segments the tiles don't show, consent, tag, country).
-  const extraFilters = (["vip-lapsed", "moved", "booked"].includes(seg) ? 1 : 0) + (consentFilter !== "all" ? 1 : 0) + (tagFilter ? 1 : 0) + (country ? 1 : 0);
+  const extraFilters = (["vip-lapsed", "moved", "booked", "in-person"].includes(seg) ? 1 : 0) + (consentFilter !== "all" ? 1 : 0) + (tagFilter ? 1 : 0) + (country ? 1 : 0);
   const filtered = seg !== "all" || !!q.trim() || consentFilter !== "all" || !!tagFilter || !!country;
   const current: GroupFilters = { seg, q, consent: consentFilter, tag: tagFilter, country, sort };
   const currentGroup = filtered ? matchingGroup(groups, current) : null;
@@ -296,6 +315,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           ...(counts["vip-lapsed"] ? [{ label: `Lapsed VIPs only (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
           ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
           ...(counts.booked ? [{ label: `${segLabel("booked")} (${counts.booked})`, checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
+          ...(counts["in-person"] ? [{ label: `${segLabel("in-person")} (${counts["in-person"]})`, checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
           ...(["subscribed", "none", "opted-out"] as const).map((v) => ({
             label: v === "subscribed" ? "Newsletter: subscribed" : v === "none" ? "Newsletter: not subscribed" : "Newsletter: opted out",
             checked: consentFilter === v, onSelect: () => setConsentFilter(consentFilter === v ? "all" : v),
@@ -397,6 +417,12 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
           {hasCard && services && <ClientFiles email={c.key} />}
           {(!services || c.orderCount > 0 || !hasCard) && (
             <>
+              {c.inPerson && (
+                <p className="rp-hint" style={{ margin: 0 }} data-in-person="">
+                  {c.segment === "in-person" ? "Bought in person, with no website order yet: " : "Also bought in person: "}
+                  {inPersonLine(c.inPerson)}
+                </p>
+              )}
               {(c.segment === "moved" || c.segment === "booked") && (
                 <p className="rp-hint" style={{ margin: 0 }}>
                   {c.segment === "moved"

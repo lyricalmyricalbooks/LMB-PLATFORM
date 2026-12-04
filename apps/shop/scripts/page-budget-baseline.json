@@ -26,61 +26,55 @@
  "classes laptop": {
   "buttons": 0,
   "rows": 2,
-  "notes": 1,
+  "notes": 0,
   "repeats": 0
  },
  "classes phone": {
   "buttons": 0,
   "rows": 1,
-  "notes": 1,
+  "notes": 0,
   "repeats": 0
  },
  "events laptop": {
   "buttons": 0,
   "rows": 0,
-  "notes": 2,
+  "notes": 1,
   "repeats": 0
  },
  "events phone": {
   "buttons": 0,
   "rows": 0,
-  "notes": 2,
+  "notes": 1,
   "repeats": 0
  },
  "giving laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 2,
   "repeats": 0
  },
  "giving phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
-  "repeats": 0
- },
- "inventory laptop": {
-  "buttons": 2,
-  "rows": 0,
-  "notes": 0,
+  "notes": 2,
   "repeats": 0
  },
  "inventory phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 2,
   "notes": 0,
   "repeats": 0
  },
  "memberships laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 3,
   "repeats": 0
  },
  "memberships phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 5,
+  "notes": 3,
   "repeats": 0
  },
  "orders/o1 laptop": {
@@ -96,32 +90,20 @@
   "repeats": 0
  },
  "rentals laptop": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 3,
+  "notes": 2,
   "repeats": 0
  },
  "rentals phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 0,
-  "notes": 3,
-  "repeats": 0
- },
- "reorder laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "reorder phone": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
+  "notes": 2,
   "repeats": 0
  },
  "sales phone": {
   "buttons": 0,
-  "rows": 3,
+  "rows": 1,
   "notes": 0,
   "repeats": 0
  },
@@ -161,66 +143,6 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/books laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/books phone": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/expenses laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/expenses phone": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/history laptop": {
-  "buttons": 1,
-  "rows": 4,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/history phone": {
-  "buttons": 1,
-  "rows": 3,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/invoices laptop": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/invoices phone": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/pos laptop": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/pos phone": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/qrcodes laptop": {
   "buttons": 2,
   "rows": 0,
@@ -233,27 +155,9 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/receipts laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/receipts phone": {
-  "buttons": 5,
-  "rows": 1,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/reconcile laptop": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 1,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/reconcile phone": {
-  "buttons": 5,
-  "rows": 0,
   "notes": 0,
   "repeats": 0
  },
@@ -264,13 +168,13 @@
   "repeats": 0
  },
  "stockroom/taxcenter laptop": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 1,
   "repeats": 0
  },
  "stockroom/taxcenter phone": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 3,
   "repeats": 0

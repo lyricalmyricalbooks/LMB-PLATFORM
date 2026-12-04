@@ -7,7 +7,7 @@ import type { Booking, PackRow } from "./bookingsApi";
 import { moneyKept } from "../../shared/bookingTimes";
 
 /** "moved": brought over from the old shop, with no order here yet (plan 23.10). "booked": booked a time, no order yet. */
-export type CustomerSegment = "vip" | "vip-lapsed" | "returning" | "new" | "at-risk" | "moved" | "booked";
+export type CustomerSegment = "vip" | "vip-lapsed" | "returning" | "new" | "at-risk" | "moved" | "booked" | "in-person";
 
 export interface CustomerRow {
   key: string; // lowercased email
@@ -27,13 +27,19 @@ export interface CustomerRow {
   orders: any[];
   /** Their bookings (Bookings beta), newest first; only filled when the shop has Bookings. */
   bookings?: Booking[];
+  /** What they bought in person (fairs, invoices, sales typed in), from the stockroom's records; combined admin only. */
+  inPerson?: InPersonBuying;
 }
+
+/** One buyer's in-person sales, by the stockroom's count: never added to the website's money figures. */
+export type InPersonBuying = { sales: number; spend: Record<string, number>; last: string; channels: string[] };
 
 export const VIP_SPEND = 250;
 export const AT_RISK_DAYS = 180;
 
 export const SEGMENT_LABELS: Record<CustomerSegment, string> = {
   vip: "VIP", "vip-lapsed": "VIP · lapsed", returning: "Returning", new: "New", "at-risk": "At risk", moved: "Not ordered here yet", booked: "Booked, no order yet",
+  "in-person": "Bought in person",
 };
 
 /** Lapsed big spenders are flagged ("VIP · lapsed") rather than hidden under VIP. */
@@ -137,6 +143,40 @@ export function withBookings(rows: CustomerRow[], bookings: readonly Booking[]):
     out.push({
       key, email: String(sorted[0].customer.email).trim(), name: sorted[0].customer.name || "", orderCount: 0, totalSpent: 0, avgOrder: 0,
       firstOrderAt: 0, lastOrderAt: 0, daysSinceLast: 0, segment: "booked", city: "", country: "", orders: [], bookings: sorted,
+    });
+  }
+  return out;
+}
+
+/** The stockroom's buyers, as far as this file needs them (stockroom/customers.ts `buildCustomers`). */
+export type StockroomBuyer = { email: string; name: string; lines: { date: string; amount: number; currency: string; channel: string }[] };
+
+/**
+ * Calmer admin, choice C (4 December 2026): the stockroom's buyers in person join Customers. Each person's fair,
+ * invoice and typed-in sales go on their customer row (matched by email, any case); people who only bought in person
+ * are added as "in-person" customers. Website sales the stockroom recorded are left out (the orders already count them),
+ * and like moved and booked customers, in-person spend counts in no website money figure.
+ */
+export function withInPerson(rows: CustomerRow[], buyers: readonly StockroomBuyer[]): CustomerRow[] {
+  const byEmail = new Map<string, { name: string; email: string; buying: InPersonBuying }>();
+  for (const b of buyers) {
+    const key = String(b.email || "").trim().toLowerCase();
+    const lines = (b.lines || []).filter((l) => !/website/i.test(String(l.channel || "")));
+    if (!key || !lines.length) continue;
+    const spend: Record<string, number> = {};
+    for (const l of lines) if (l.currency && l.amount) spend[l.currency] = (spend[l.currency] || 0) + l.amount;
+    const last = lines.map((l) => l.date || "").sort().at(-1) || "";
+    const channels = [...new Set(lines.map((l) => String(l.channel || "").trim()).filter(Boolean))];
+    byEmail.set(key, { name: b.name, email: String(b.email).trim(), buying: { sales: lines.length, spend, last, channels } });
+  }
+  if (!byEmail.size) return rows;
+  const out = rows.map((c) => (byEmail.has(c.key) ? { ...c, inPerson: byEmail.get(c.key)!.buying } : c));
+  const known = new Set(rows.map((c) => c.key));
+  for (const [key, b] of byEmail) {
+    if (known.has(key)) continue;
+    out.push({
+      key, email: b.email, name: b.name || "", orderCount: 0, totalSpent: 0, avgOrder: 0, firstOrderAt: 0, lastOrderAt: 0,
+      daysSinceLast: 0, segment: "in-person", city: "", country: "", orders: [], inPerson: b.buying,
     });
   }
   return out;

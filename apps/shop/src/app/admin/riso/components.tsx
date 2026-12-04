@@ -222,7 +222,9 @@ export function PageHeader({ title, description, breadcrumbs, actions, onHelp, b
         {breadcrumbs}
         <div className="rp-page-titlerow">
           <h1 className="rp-page-title">{title}</h1>
-          {badge && <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>}
+          {badge && (badge.kind === "beta"
+            ? <span className="rp-beta-tag" title="New, and still being finished. Tell us what you think from Help.">{badge.label}</span>
+            : <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>)}
           {onHelp && <button type="button" className="rp-page-help" onClick={onHelp} aria-label={`Help with ${title}`} title="Help with this page">?</button>}
         </div>
         {description && <p className="rp-page-desc">{description}</p>}
@@ -243,7 +245,18 @@ export const PageActionsSlot = createContext<HTMLElement | null>(null);
  * A sub-page's own header (v4 form pages: New discount, Add an expense): a "← Back" link above its title and line.
  * The shell swaps its PageHeader for this while the sub-page is open; with no shell (a fixture) it draws one itself.
  */
-export type TitleBadge = { label: string; tone: BadgeTone };
+export type TitleBadge = { label: string; tone: BadgeTone; kind?: "beta" };
+/** A page sets the small tag beside the shell's title (a Beta page) with `<PageBadge>`, keeping its path line. */
+export const PageBadgeSlot = createContext<((badge: TitleBadge | null) => void) | null>(null);
+export function PageBadge({ beta }: { beta: true }) {
+  const set = useContext(PageBadgeSlot);
+  useEffect(() => {
+    if (!set || !beta) return;
+    set({ label: "Beta", tone: "info", kind: "beta" });
+    return () => set(null);
+  }, [set, beta]);
+  return null;
+}
 export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void }; badge?: TitleBadge };
 export const PageHeadSlot = createContext<((head: PageHeadOverride | null) => void) | null>(null);
 

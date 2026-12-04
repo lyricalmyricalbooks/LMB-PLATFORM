@@ -1,10 +1,11 @@
-// Bookkeeping › Receipts (mockup, 12 November 2026): two tiles (receipts filed, expenses that need one), filter pills
-// and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
+// Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): tiles that are the filters (need a
+// receipt, filed, over $50, all), the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
 import { useMemo, useRef, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 
 import { EmptyState, GhostButton } from "../riso/components";
+import { FilterTiles } from "../riso/calm";
 import { useShopWords } from "../shopWords";
 import { expensesModel, type ExpenseLine } from "./moneyReports";
 import { setNoReceiptNeeded } from "./taxLedger";
@@ -15,7 +16,6 @@ import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
 type Filter = "all" | "needs" | "filed" | "over";
-const FILTERS: Array<[Filter, string]> = [["all", "All"], ["needs", "Needs receipt"], ["filed", "Filed"], ["over", "Over $50"]];
 
 /** What a card counts in the base currency (its own amount when no rate is saved yet). */
 const baseOf = (l: ExpenseLine) => (l.baseAmount != null ? l.baseAmount : l.amount);
@@ -71,27 +71,17 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
   const cards = model.pick(filter);
   return (
     <div className="rp-rc">
-      <div className="rp-rc-tiles" data-drop={onPhoto ? "" : undefined}>
-        {onPhoto && <DropZone onPhoto={onPhoto} />}
-        <div className="rp-tax-tile" data-tone="sky">
-          <p className="rp-tax-tile-label">Receipts filed</p>
-          <p className="rp-tax-tile-value">{model.filedCount}</p>
-          <p className="rp-tax-tile-foot">of {model.countedCount} {model.countedCount === 1 ? "expense" : "expenses"} in {year}</p>
-        </div>
-        <div className="rp-tax-tile" data-tone="apricot">
-          <p className="rp-tax-tile-label">Need a receipt</p>
-          <p className="rp-tax-tile-value">{model.needsCount}</p>
-          <p className="rp-tax-tile-foot">{model.needsCount ? `Worth about ${fmt(model.needsWorth, base)}` : "Nothing missing"}</p>
-        </div>
-      </div>
-      <div className="rp-rc-filters" role="group" aria-label="Show">
-        {FILTERS.map(([id, label]) => (
-          <button key={id} type="button" className="rp-page-tab" aria-current={filter === id ? "page" : undefined} onClick={() => setFilter(id)}>{label}</button>
-        ))}
-      </div>
+      <FilterTiles<Filter> label="Show receipts" value={filter} onChange={setFilter} tiles={[
+        { id: "needs", label: "Need a receipt", count: model.needsCount, tone: model.needsCount ? "apricot" : undefined,
+          note: model.needsCount ? `Worth about ${fmt(model.needsWorth, base)}` : "Nothing missing" },
+        { id: "filed", label: "Filed", count: model.filedCount, note: `of ${model.countedCount} ${model.countedCount === 1 ? "expense" : "expenses"} in ${year}` },
+        { id: "over", label: "Over $50", count: model.pick("over").length },
+        { id: "all", label: "All", count: model.inYear.length, note: `Expenses in ${year}` },
+      ]} />
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {cards.length ? (
         <ul className="rp-rc-grid">
+          {onPhoto && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={onPhoto} /></li>}
           {cards.map((l) => {
             const [word, tone] = TAG[l.receipt];
             return (
@@ -109,7 +99,8 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
             );
           })}
         </ul>
-      ) : <EmptyState inline title={model.inYear.length ? "Nothing matches" : `No expenses in ${year}`} />}
+      ) : onPhoto && !model.inYear.length ? <DropZone onPhoto={onPhoto} />
+        : <EmptyState inline title={model.inYear.length ? "Nothing matches" : `No expenses in ${year}`} />}
     </div>
   );
 }

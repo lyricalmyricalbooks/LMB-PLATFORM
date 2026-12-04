@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserRound, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Trash2, Video, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  ActionMenu, BackLink, Checkbox, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
+  ActionMenu, BackLink, Checkbox, PageBadge, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
   SaveBar, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { ClientFormFacts } from "./clientForm";
@@ -37,7 +37,7 @@ import { qrPicture } from "./stockroom/qrCodesStore";
 import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
-import { BetaTag, MoreMenu, NotesLine } from "./riso/calm";
+import { MoreMenu, NotesLine } from "./riso/calm";
 import "./bookings.css";
 
 type Tab = "calendar" | "services" | "packs" | "team" | "hours" | "figures" | "pay" | "rota";
@@ -160,6 +160,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           actions={SETUP_TABS.map((t) => ({ label: t.label, checked: tab === t.id, onSelect: () => setTab(t.id) }))} />
         <PrimaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={() => setCreating(true)} disabled={noServices}>New booking</PrimaryButton>
       </PageActions>
+      <PageBadge beta />
       {sharing && <ShareDialog services={setup.services} settings={setup.settings} live={live} shopName={shopName} onClose={() => setSharing(false)} />}
 
       {tab !== "calendar" ? (
@@ -204,7 +205,6 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
       </section>
 
       <div className="bkg-live-line">
-        <BetaTag />
         <NotesLine notes={[
           <span key="state" className="bkg-live-state" data-live={live || undefined}>{live ? "Taking bookings" : noServices ? "Add a service to start taking bookings" : "Not taking bookings"}</span>,
           live && <button key="copy" type="button" onClick={() => void copyText(bookPageUrl(), "Link")}>Copy link</button>,

@@ -33,7 +33,7 @@ import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, BackLink, type PageHeadOverride,
+  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
@@ -67,7 +67,7 @@ import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSection
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
-import { COMBINED_PAGES, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
+import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
@@ -160,6 +160,7 @@ export function Dashboard() {
   const [activeTab, setActiveTab] = useState(boot.tab);
   // A sub-page (v4 New discount, Add an expense) swaps in its own title and Back link while it is open (PageHead).
   const [headOverride, setHeadOverride] = useState<PageHeadOverride | null>(null);
+  const [pageBadge, setPageBadge] = useState<TitleBadge | null>(null);
   // "Open in the stockroom" from another page shows that stockroom page (set below, after the page helpers).
   const openStockroomRef = useRef<(page: string, bookId?: string) => void>(() => {});
   useEffect(() => (COMBINED ? stockroomBridge.onOpen((page, extra) => openStockroomRef.current(page, extra?.book)) : undefined), []);
@@ -672,6 +673,7 @@ export function Dashboard() {
     : activeTab === STOCKROOM_TAB ? stockroomPage(subTab)?.label ?? "Stockroom"
     : activeTab === SALES_TAB ? "All sales"
     : activeTab === REORDER_TAB ? "Reorder"
+    : COMBINED && activeTab === "inventory" ? "Count"
     : w((PAGE_COPY[activeTab] || PAGE_COPY.overview).title);
   useEffect(() => {
     const previous = document.title;
@@ -846,7 +848,7 @@ export function Dashboard() {
   };
 
   const stockroomCopy = onStockroomPage ? stockroomPage(stockroomPageId) : undefined;
-  const ownCopy = stockroomCopy || (COMBINED ? COMBINED_PAGES.find((p) => p.id === activeTab) : undefined);
+  const ownCopy = stockroomCopy || (COMBINED ? [...COMBINED_PAGES, ...COMBINED_RENAMED].find((p) => p.id === activeTab) : undefined);
   const pageCopy = ownCopy ? { title: ownCopy.label, description: ownCopy.description } : PAGE_COPY[activeTab] || PAGE_COPY.overview;
   const copy = { ...pageCopy, title: w(pageCopy.title), description: w(pageCopy.description) };
   const helpForPage = pageHelpFor(pageHelpKey({ activeTab, settingsPage: settingsPageOf(settingsTab), stockroomPage: stockroomPageId }),
@@ -1059,7 +1061,7 @@ export function Dashboard() {
   const pageAlerts = null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
-  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive);
+  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);
   // The rail's items (top level only) and the pills for the pages of the item you are on (redesign, 11 Nov 2026).
   const setFair = (on: boolean) => {
     rememberFair(on); setFairMode(on);
@@ -1232,7 +1234,7 @@ export function Dashboard() {
         {!ownMasthead && <PageHeader
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
-          badge={headOverride?.badge}
+          badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}
           actions={<div ref={setPageActionsEl} className="rp-page-actions-slot" />}
           onHelp={activeTab !== "help" && !headOverride && !selectedOrder ? () => { if (helpForPage) setPageHelp({ mode: "panel" }); else void goTo("help"); } : undefined}
@@ -1251,7 +1253,7 @@ export function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
+                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
               <BookEditor
                 key={editingBook ? `book-${editingBook.id}` : `new-${newBookRound}`}
                 book={editingBook}
@@ -1268,7 +1270,7 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>

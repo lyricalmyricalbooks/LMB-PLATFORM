@@ -102,3 +102,55 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - `.rp-notes-line button` is link-styled in calm.css for every page.
 - Phone: `.bkg-bento` and `.rp-ftiles` are one swipe row bleeding to the screen edges; `.rp-page-tabs` (not the
   settings column) is one swipe row too (calm.css).
+
+## Part 3: Take a payment, Events, Classes, Donations, Members, Rentals (4 December 2026)
+
+- `<PageBadge beta />` (components.tsx, `PageBadgeSlot` in the shell) puts a Beta tag beside the shell's title and keeps
+  the path line; it replaced every "X is new. Tell us…" line (and Bookings' notes-line tag). `TitleBadge.kind: "beta"`.
+- Donations: View Support page and Blocked tries (a `Dialog` with the card-safety words) in `MoreMenu`; three tiles
+  (`.gvg-bento`). Members: the payment paragraph moved to page help. Rentals/Members: View … page in More.
+- Rows: event = Edit + ⋯ (At the door, Who's coming); fundraiser = Edit + ⋯ (Write an update, End now); rental item =
+  Edit + ⋯ (Units, Delete). `CheckInButton primary` on Take a payment.
+- Page help: at most 5 parts, 110 characters each (`pageHelp.test.ts`).
+
+## Part 3: Stockroom, Till and Invoices (4 December 2026)
+
+- Till (`TillPage.tsx`): `MoreMenu` (Check in a booking when bookings are on, Till-only items, Event settings) + End of day.
+  Check in opens `CheckInDialog` (also opened by an arrival code in the link).
+- Invoices (`InvoiceDialogs.tsx` `InvoicesCard`): `FilterTiles<InvoiceFilter>` replaced the three count tiles and the
+  filter pills; Invoice details, Reminders, Letterhead in `MoreMenu`.
+- Inventory: tabs Stock and sales · Count · Reorder (`nav.ts` labels); the shop's Inventory page is titled Count in the
+  combined admin (`COMBINED_RENAMED` in combined.ts). Count: Count stock + More (Receive stock, Export CSV); the
+  "couldn't load" card is a notes line. Reorder: one Download `ActionMenu`. Stock and sales: `WebsiteOrdersCard` is a
+  notes line while nothing needs the owner (the full card returns for review, errors, blocked, pre-orders); Revenue
+  folded into the Sold tile; tiles swipe on a phone (stock.css).
+- Stockroom Sales: the `sections` side menu is gone from `nav.ts` (plain tabs). All sales (`SalesPage.tsx`): `Toolbar`
+  with search, a Channel `ActionMenu` and a When menu (`PERIODS`/`periodRange`: All time, 7, 30 days, this year, writes
+  `filter.from`); Download CSV in More. `.rp-sr > .rp-tiles` swipe on a phone (sales.css).
+- Stockists: Recent movements removed; each shop's drawer already has its whole ledger.
+- Still to do from the plan for Sales: Buyers in person into Customers (choice C) and one All sales page (choice B).
+- Tax centre (`TaxTop.tsx`, part "page"): one Period `ActionMenu` (the year's periods, then "Go to <year>" from
+  `yearChoice`) + Download; no period pills; Mark filed is a row of Before you file (`.rp-tax-file`); the rate and
+  channel cards don't fold. Bookkeeping (`TaxCenterPage.tsx`): Year `ActionMenu` (`yearMenu`), More (Export for
+  accountant), Log expense primary. `GapsCard`: short rows (Add opens Log expense, Not missing, ⋯ Remind me in 30 days).
+  Receipts: `FilterTiles` (need, filed, over $50, all), `DropZone` is the grid's first card; EmailReceipts' address
+  moved into its ⋯ menu (Copy my receipts address). Reports still uses `YearSwitch`.
+
+## Choice C: Buyers in person folded into Customers (4 December 2026)
+
+- `customerInsights.ts` `withInPerson(rows, buyers)`: stockroom buyers (`stockroom/customers` `buildCustomers`) join the
+  Customers list by email; website-channel lines are dropped (they are already website orders). A known customer gets
+  `inPerson`; an unknown one becomes a row with segment `in-person` and no website money. Customers loads the stockroom
+  only in the combined admin (dynamic import, a failure leaves the list as it was).
+- Filter menu: Bought in person (n). The detail summary says "Also bought in person: …".
+- Stockroom › Sales no longer lists Buyers in person (`nav.ts`); `#stockroom/customers` opens `customers` (`adminRoute.ts`).
+
+## Choice B: one All sales page (4 December 2026)
+
+- `SALES_TAB` (AllSales.tsx) moved from Website › Orders to the first tab of Stockroom › Sales (`nav.ts`; the both-kinds
+  menus too). Services shops keep it under their website-side Sales, so `sideOf(page, kind, lead)` now takes the menu kind.
+- The stockroom's own list (`stockroom/history`, now titled Sales history) left the menu; All sales opens it for a
+  stockroom sale (change, void), and Fair mode's Today's sales still uses it.
+- AllSales: `Toolbar` (search, Where `ActionMenu` with counts, When `ActionMenu`), Download spreadsheet in More, notes in
+  `NotesLine`, and the stockroom Sales tiles' look (`rp-sr` in sales.css: currencies on their own lines, phone swipe row,
+  Best channel at heading size).

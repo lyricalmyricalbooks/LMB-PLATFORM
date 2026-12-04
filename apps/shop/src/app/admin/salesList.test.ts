@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookTakings, channelCounts, fairDays, inChannel, mergeSales, saleTotals, salesCsv, salesCsvName, sinceFor, stockroomSaleRows, websiteSaleRows, type SaleRow } from "./salesList";
 import { routeFromHash, hashForRoute } from "./adminRoute";
-import { COMBINED_MENU, MENU, NAV, sidebarItems } from "./riso/nav";
+import { COMBINED_MENU, MENU, NAV, sideOf, sidebarItems } from "./riso/nav";
 
 const orders: any[] = [
   { id: "o1", paymentStatus: "paid", createdAt: "2026-10-20T15:00:00Z", total: 30, items: [{ title: "Salt Hours", quantity: 2 }], customer: { name: "Ana" } },
@@ -56,12 +56,15 @@ describe("one list of every sale", () => {
     expect(sinceFor("all")).toBe("");
   });
 
-  it("is a page of the combined admin only, under Orders", () => {
+  it("is a page of the combined admin only, first under Stockroom › Sales (calmer admin, choice B)", () => {
     expect(routeFromHash("#sales", true)).toEqual({ tab: "sales" });
     expect(routeFromHash("#sales", false)).toBeNull();
     expect(hashForRoute({ tab: "sales" })).toBe("#sales");
-    const orders = sidebarItems(NAV, COMBINED_MENU).find((i) => i.label === "Orders")!;
-    expect(orders.children!.slice(0, 2).map((c) => c.label)).toEqual(["Orders", "All sales"]);
+    const sales = sidebarItems(NAV, COMBINED_MENU).find((i) => i.label === "Sales")!;
+    expect(sales.children!.map((c) => c.id)).toEqual(["sales", "stockroom/manual", "stockroom/shipping"]);
+    expect(COMBINED_MENU.flatMap((g) => g.pages)).not.toContain("stockroom/history");
+    expect(sideOf("sales")).toBe("stockroom");
+    expect(sideOf("sales", "services")).toBe("website");
     expect(MENU.flatMap((g) => g.pages)).not.toContain("sales");
   });
 });

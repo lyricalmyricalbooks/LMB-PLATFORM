@@ -63,7 +63,7 @@ describe("the admin in setup mode (code plan 18.6)", () => {
     const stockroom = [...el.querySelectorAll('[aria-label="Admin side"] button')].find((b) => b.textContent === "Stockroom") as HTMLButtonElement;
     act(() => stockroom.click());
     await flush();
-    expect(el.querySelector("h1")?.textContent).toBe("Overview");
+    expect(el.querySelector("h1")?.textContent).toBe("Stock and sales");
     expect(el.textContent).toContain("Nothing here yet");
     expect([...el.querySelectorAll(".rp-nav-item")].map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining(["Inventory", "Tax centre", "Backups"]));
   });

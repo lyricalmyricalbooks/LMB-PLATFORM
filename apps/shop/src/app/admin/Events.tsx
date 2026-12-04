@@ -8,10 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, Pencil, Plus, ScanLine, Ticket, Trash2, Undo2, Users } from "lucide-react";
 import toast from "react-hot-toast";
-import {
-  Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField,
-  StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm,
-} from "./riso/components";
+import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { PhotoField } from "./PhotoField";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
@@ -69,10 +66,7 @@ export function Events() {
         <PrimaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={startNew}>New event</PrimaryButton>
       </PageActions>
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Events is new. Tell us what would make it better from Help.</span>
-      </div>
+      <PageBadge beta />
 
       <section className="bkg-bento evt-bento" aria-label="At a glance">
         <div className="bkg-tile bkg-tile-mint">
@@ -153,9 +147,11 @@ function EventRow({ event, zone, currency, nowMs, onEdit, onGuests }: { event: A
         </div>
       </div>
       <div className="evt-actions">
-        {event.status === "live" && event.soldTotal > 0 && <SecondaryButton icon={<ScanLine size={16} aria-hidden />} onClick={() => onGuests(true)}>At the door</SecondaryButton>}
-        <SecondaryButton icon={<Users size={16} aria-hidden />} onClick={() => onGuests(false)}>Who's coming</SecondaryButton>
         <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={onEdit}>Edit</GhostButton>
+        <ActionMenu label={`More for ${event.title}`} actions={[
+          ...(event.status === "live" && event.soldTotal > 0 ? [{ label: "At the door", icon: <ScanLine size={16} aria-hidden />, onSelect: () => onGuests(true) }] : []),
+          { label: "Who's coming", icon: <Users size={16} aria-hidden />, onSelect: () => onGuests(false) },
+        ]} />
       </div>
     </li>
   );

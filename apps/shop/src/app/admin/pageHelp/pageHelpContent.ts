@@ -64,10 +64,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   sales: {
     intro: "Every sale in one list: website orders beside fairs, stockists and sales you typed in, counted once.",
     parts: [
-      { title: "Channels", text: "Pick a channel to see only those sales. The number is how many there are.", at: ["All channels"] },
+      { title: "Where and When", text: "Pick where it sold and the dates. Where shows how many sales each place had.", at: ['$button[aria-label="Where"]', '$button[aria-label="When"]'] },
       { title: "Figures", text: "Copies sold and your best channel for the dates shown.", at: ["Copies sold", "Best channel"] },
-      { title: "The list", text: "Each sale with what sold, where and what you took.", at: [TABLE] },
-      { title: "Download", text: "Save the list as a spreadsheet for your records.", at: ["Download spreadsheet"] },
+      { title: "The list", text: "Click a sale: a website order opens its order, any other opens its record to change.", at: [TABLE] },
+      { title: "Download", text: "Save the list as a spreadsheet, in More.", at: ["More"] },
     ],
   },
   reorder: {
@@ -77,7 +77,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["Reprint suggestions"] },
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
-      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download Excel", "Download CSV"] },
+      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
     ],
   },
   customers: {
@@ -95,7 +95,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "On hand", text: "The count right now. Use − and + to fix it, and say why.", at: ["On hand"] },
       { title: "Days of cover", text: "How long stock lasts at the pace it sells.", at: ["Days of cover"] },
-      { title: "Receive stock", text: "A delivery arrived? Add it here so the counts go up.", at: ["Receive stock"] },
+      { title: "Receive stock", text: "A delivery arrived? More › Receive stock adds it so the counts go up.", at: ["More"] },
       { title: "Count stock", text: "Walk the shelves and type what's there; we show what changed.", at: ["Count stock"] },
     ],
   },
@@ -190,7 +190,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Fundraiser", text: "A goal people can see filling up, if you're running one.", at: ["Fundraiser"] },
       { title: "Gifts", text: "Every gift. Send the receipt again, or give a refund.", at: ["Gifts"] },
       { title: "Amounts & choices", text: "The amounts you suggest, tips at checkout and your thank-you words.", at: ["Amounts & choices"] },
-      { title: "View Support page", text: "See the page givers see.", at: ["View Support page"] },
+      { title: "View Support page", text: "See the page givers see. It's in More.", at: ["More"] },
+      { title: "Keeping your page safe", text: "A lowest gift and an hourly limit stop stolen-card tests. More › Blocked tries shows how many.", at: ["More"] },
     ],
   },
   memberships: {
@@ -200,6 +201,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Posts for members", text: "News only members can read.", at: ["Posts for members"] },
       { title: "People", text: "Every member, their plan and their next payment.", at: ["People"] },
       { title: "New plan", text: "Add a level of membership.", at: ["New plan"] },
+      { title: "How members pay", text: "Monthly or yearly on your card account. The card provider keeps an extra 0.7% of each payment.", at: ["Plans"] },
     ],
   },
   rentals: {
@@ -410,7 +412,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Totals", text: "Copies out, sold but not paid, and settled this year.", at: ["$.rp-sk-tiles"] },
       { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["Stockists"] },
       { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Action"] },
-      { title: "Recent movements", text: "Copies sent out and sales reported, newest first.", at: ["Recent movements"] },
+      { title: "Each stockist", text: "Tap a shop to see its invoices and every copy sent out, sold or returned.", at: ["Stockists"] },
     ],
   },
   "stockroom/invoices": {
@@ -460,17 +462,17 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Tax by rate and place", text: "What you collected under each rate.", at: ["Tax by rate and place"] },
       { title: "Tax by channel", text: "The same tax, split by where you sold.", at: ["Tax by channel"] },
       { title: "Past filings", text: "Periods you've filed and what you paid.", at: ["Past filings"] },
-      { title: "Mark period filed", text: "Filed with the government? Mark it here so we stop reminding you.", at: ["Mark period filed"] },
+      { title: "Mark filed", text: "Filed with the government? Tap Mark filed under Before you file so we stop reminding you.", at: ["Before you file"] },
     ],
   },
   "stockroom/books": {
     intro: BOOKKEEPING_INTRO + " Overview is your year at a glance.",
     parts: [
       { title: "The pills", text: "Overview, transactions, expenses, receipts, bills and reports.", at: ["$.rp-page-tabs"] },
-      { title: "Year", text: "Switch years. Every figure follows.", at: [YEAR] },
+      { title: "Year", text: "Switch years. Every figure follows.", at: ['$button[aria-label="Year"]', YEAR] },
       { title: "Profit and loss", text: "Money in, money out and what's left.", at: ["Profit and loss"] },
       { title: "Where the money goes", text: "Your costs, biggest first.", at: ["Where the money goes"] },
-      { title: "Export for accountant", text: "The year's records as one spreadsheet.", at: ["Export for accountant"] },
+      { title: "Export for accountant", text: "The year's records as one spreadsheet, in More.", at: ["More"] },
     ],
   },
   "stockroom/reconcile": {

@@ -101,6 +101,7 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
           <span className="rp-er-checked">{checkedAgo(view.checkedAt)}</span>
           <SecondaryButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</SecondaryButton>
           <ActionMenu label="More for receipts by email" actions={[
+            { label: "Copy my receipts address", hint: view.address, onSelect: () => void copy(view.address, "Address copied. Forward a receipt to it.") },
             { label: "How it works", onSelect: () => setHelp(true) },
             { label: "Get a new address", onSelect: async () => {
               if (await ask({ title: "Get a new receipts address?", message: "The old address stops working. Anything you set to forward to it needs the new one.", confirmLabel: "Get a new address" })) void run("new", api.newAddress, "Your new address is ready. The old one no longer works.");
@@ -135,10 +136,6 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
   return (
     <section className="rp-er" data-state="on">
       {head}
-      <div className="rp-er-row">
-        <span className="rp-er-address"><code>{view.address}</code><GhostButton size="sm" onClick={() => void copy(view.address, "Address copied. Forward a receipt to it.")}>Copy</GhostButton></span>
-        <button type="button" className="rp-er-link" onClick={() => setHelp(true)}>How it works</button>
-      </div>
       {view.gmailCode && (
         <div className="rp-er-code" role="status">
           <span>Gmail’s confirmation code{view.gmailCode.from ? ` for ${view.gmailCode.from}` : ""}: <strong>{view.gmailCode.code}</strong>. Type it into Gmail to finish.</span>
@@ -174,7 +171,7 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
             })}
           </ul>
         </>
-      ) : <p className="rp-er-line">Nothing waiting. Forwarded receipts show up here within 15 minutes.</p>}
+      ) : <p className="rp-er-line">Nothing waiting. Forward a receipt to your address (in ⋯) and it shows up here within 15 minutes.</p>}
       <HowItWorks open={help} onClose={() => setHelp(false)} address={view.address} onCopy={() => void copy(view.address, "Address copied. Forward a receipt to it.")} />
       {confirmNode}
     </section>

@@ -20,6 +20,7 @@ import {
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
+import { MoreMenu, NotesLine } from "./riso/calm";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -418,12 +419,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
 
   return (
     <div className="rp-stack">
-      {partial.length > 0 && (
-        <div className="rp-card" role="status" style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", borderColor: "var(--rp-warning)" }}>
-          <span style={{ flex: 1, minWidth: 220 }}>Couldn't load {partial.join(", ")}. The page is using defaults for {partial.length === 1 ? "it" : "them"} until it loads.</span>
-          <SecondaryButton size="sm" onClick={load}>Retry</SecondaryButton>
-        </div>
-      )}
+      <NotesLine notes={[partial.length > 0 && <span key="partial" role="status">Couldn't load {partial.join(", ")}, so the page uses the usual setting until it loads. <button type="button" onClick={load}>Try again</button></span>]} />
       <div className="rp-stack">
       <PageActions>
           {receiving ? (
@@ -434,8 +430,10 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             </>
           ) : (
             <>
-              <SecondaryButton className="inv-export" icon={<Download size={16} aria-hidden />} onClick={exportCsv}>Export CSV</SecondaryButton>
-              <SecondaryButton icon={<PackagePlus size={16} aria-hidden />} onClick={() => { setReceiving(true); setResults({}); }}>Receive stock</SecondaryButton>
+              <MoreMenu actions={[
+                { label: "Receive stock", icon: <PackagePlus size={16} aria-hidden />, onSelect: () => { setReceiving(true); setResults({}); } },
+                { label: "Export CSV", icon: <Download size={16} aria-hidden />, onSelect: exportCsv },
+              ]} />
               <PrimaryButton onClick={() => setCounting(true)}>Count stock</PrimaryButton>
             </>
           )}
