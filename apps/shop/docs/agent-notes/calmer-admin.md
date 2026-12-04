@@ -112,3 +112,10 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - Rows: event = Edit + ⋯ (At the door, Who's coming); fundraiser = Edit + ⋯ (Write an update, End now); rental item =
   Edit + ⋯ (Units, Delete). `CheckInButton primary` on Take a payment.
 - Page help: at most 5 parts, 110 characters each (`pageHelp.test.ts`).
+
+## Part 3: Stockroom, Till and Invoices (4 December 2026)
+
+- Till (`TillPage.tsx`): `MoreMenu` (Check in a booking when bookings are on, Till-only items, Event settings) + End of day.
+  Check in opens `CheckInDialog` (also opened by an arrival code in the link).
+- Invoices (`InvoiceDialogs.tsx` `InvoicesCard`): `FilterTiles<InvoiceFilter>` replaced the three count tiles and the
+  filter pills; Invoice details, Reminders, Letterhead in `MoreMenu`.

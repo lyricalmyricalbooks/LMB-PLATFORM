@@ -24,7 +24,8 @@ import "./stockroom.css";
 import "./till.css";
 import { SHOP_CURRENCY } from "../moneySign";
 import { useBookingsOn } from "../bookingsApi";
-import { CheckInButton } from "../CheckInDialog";
+import { CheckInDialog } from "../CheckInDialog";
+import { MoreMenu } from "../riso/calm";
 import { cleanCheckInCode } from "../../../shared/bookingTimes";
 
 const RETRYABLE = new Set(["offline", "read-failed", "write-failed"]);
@@ -66,6 +67,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   // Bookings on: the till also checks people in (a code typed or scanned into the search box opens it).
   const bookingsOn = useBookingsOn(true);
   const [arrivalCode, setArrivalCode] = useState("");
+  const [checkingIn, setCheckingIn] = useState(false);
   const [extras, setExtras] = useState(records.extras || []);
   const [extrasOpen, setExtrasOpen] = useState(false);
   const items = useMemo(() => tillItems({ ...records, states, extras }), [records, states, extras]);
@@ -159,12 +161,18 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
   return (
     <div className="rp-till">
+      {/* Calmer admin plan, part 3: End of day is the page's one button; the rest wait in More. */}
       <PageActions>
-        {bookingsOn && <CheckInButton code={arrivalCode} onCodeUsed={() => setArrivalCode("")} />}
-        <SecondaryButton onClick={() => setExtrasOpen(true)}>Till-only items</SecondaryButton>
-        <SecondaryButton onClick={() => setEventOpen(true)}>Event settings</SecondaryButton>
+        <MoreMenu actions={[
+          bookingsOn && { label: "Check in a booking", onSelect: () => setCheckingIn(true) },
+          { label: "Till-only items", onSelect: () => setExtrasOpen(true) },
+          { label: "Event settings", onSelect: () => setEventOpen(true) },
+        ]} />
         <PrimaryButton onClick={() => setDayOpen(true)}>End of day</PrimaryButton>
       </PageActions>
+      {bookingsOn && (checkingIn || !!arrivalCode) && (
+        <CheckInDialog first={arrivalCode} onClose={() => { setCheckingIn(false); setArrivalCode(""); }} />
+      )}
 
       {marketDay && (
         <div className="rp-card rp-till-morning" role="status">

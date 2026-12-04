@@ -197,30 +197,6 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/invoices laptop": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/invoices phone": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/pos laptop": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/pos phone": {
-  "buttons": 3,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/qrcodes laptop": {
   "buttons": 2,
   "rows": 0,
