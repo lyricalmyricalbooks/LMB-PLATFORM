@@ -41,18 +41,6 @@
   "notes": 1,
   "repeats": 0
  },
- "customers laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "customers phone": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "design laptop": {
   "buttons": 1,
   "rows": 0,
@@ -138,7 +126,7 @@
   "repeats": 0
  },
  "orders/o1 laptop": {
-  "buttons": 2,
+  "buttons": 1,
   "rows": 0,
   "notes": 0,
   "repeats": 0

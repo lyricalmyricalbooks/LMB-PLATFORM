@@ -23,6 +23,9 @@ import { createServer } from "vite";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(here, "page-budget-baseline.json");
 export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
+// A row of pills that only just fits can wrap on one computer and not another (the preview's dates and fonts differ a
+// little), so a page fails on rows only when it has two more than allowed. The other three are exact.
+export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
   "overview", "orders", "orders/o1", "sales", "messages", "catalog", "collections", "reviews", "customers", "bookings",
   "takePayment", "discounts", "giftCards", "channels", "socialPosts", "searchCheck", "analytics", "design",
@@ -129,7 +132,7 @@ async function main() {
         let m = await measure(hash);
         // A page that reads busier than allowed is opened once more and keeps its calmer reading, so a slow load never fails a pull request.
         const allowedNow = baseline[`${hash} ${size}`] || {};
-        if (m && Object.keys(BUDGET).some((k) => Math.max(0, m[k] - BUDGET[k]) > (allowedNow[k] || 0))) {
+        if (m && Object.keys(BUDGET).some((k) => Math.max(0, m[k] - BUDGET[k]) > (allowedNow[k] || 0) + SLACK[k])) {
           const again = await measure(hash);
           if (again) m = Object.fromEntries(Object.keys(BUDGET).map((k) => [k, Math.min(m[k], again[k])]));
         }
@@ -138,7 +141,7 @@ async function main() {
         const now = over(m);
         found[key] = now;
         const allowed = baseline[key] || { buttons: 0, rows: 0, notes: 0, repeats: 0 };
-        const worse = Object.keys(BUDGET).filter((k) => now[k] > (allowed[k] || 0));
+        const worse = Object.keys(BUDGET).filter((k) => now[k] > (allowed[k] || 0) + SLACK[k]);
         const better = Object.keys(BUDGET).filter((k) => now[k] < (allowed[k] || 0));
         const sum = Object.values(now).reduce((a, b) => a + b, 0);
         if (worse.length) {

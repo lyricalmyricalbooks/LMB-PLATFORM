@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import "./adminThemes.css";
 import "./riso.css";
+import "./calm.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
 export { useFocusTrap };
@@ -875,10 +876,14 @@ export type MenuAction = { label: string; onSelect: () => void; tone?: "danger";
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
 export function ActionMenu({ label, actions, text, pressed, size }: { label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean; size?: "sm" }) {
   const [open, setOpen] = useState(false);
+  // A menu opens leftwards from its button; one whose button sits near the left edge opens rightwards instead.
+  const [alignStart, setAlignStart] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    const box = wrap.current?.getBoundingClientRect();
+    setAlignStart(!!box && box.right < 260);
     wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
@@ -905,7 +910,7 @@ export function ActionMenu({ label, actions, text, pressed, size }: { label: str
         </IconButton>
       )}
       {open && (
-        <div className="rp-menu" role="menu" aria-label={label}>
+        <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
           {actions.map(a => (
             <button key={a.label} type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
               className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>

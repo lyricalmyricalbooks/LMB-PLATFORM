@@ -41,6 +41,9 @@
 @media (max-width: 767px) {
   .rp-toolbar { flex-wrap: nowrap; }
   .rp-toolbar > .rp-grow, .rp-toolbar > .rp-field:first-child { flex: 1 1 auto; min-width: 0; }
+  /* With a filter and a sort beside it the search gets its own line, so it stays wide enough to read. */
+  .rp-toolbar:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .rp-toolbar:has(> :nth-child(3)) > .rp-grow, .rp-toolbar:has(> :nth-child(3)) > .rp-field:first-child { flex-basis: 100%; }
 }
 
 .rp-notes-line { margin: 0; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
@@ -51,3 +54,15 @@
   background: var(--rp-tile-lilac, var(--rp-surface-sunken)); color: var(--rp-on-tile, var(--rp-text));
   font: 700 var(--rp-text-xs)/1 var(--rp-font-body); letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle;
 }
+
+/* Every ActionMenu (it imports this file), moved from books.css when Orders and Customers took the pill menus: the named
+   pill, a quiet hint at a row's end, a picked row bold with a dot. Not in riso.css: that file is a copy of
+   shared/admin-look/pressroom.css. A menu whose button sits near the left edge opens rightwards (data-align). */
+.rp-menu-item-text { flex: 1; }
+.rp-menu-hint { font: 400 var(--rp-text-xs)/1 var(--rp-font-mono, monospace); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }
+.rp-menu-item[aria-checked="true"] { font-weight: 700; }
+.rp-menu-item[aria-checked="true"]::after { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.rp-menu-pill { gap: 6px; }
+.rp-menu-pill[data-pressed] { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp-menu { max-width: calc(100vw - 32px); }
+.rp-menu[data-align="start"] { right: auto; left: 0; }

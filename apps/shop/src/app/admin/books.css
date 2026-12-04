@@ -119,14 +119,6 @@
 .bk-tile strong { font: 700 30px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .bk-tile[data-tone="low"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .bk-tile[data-tone="out"] { background: var(--rp-danger-tint); color: var(--rp-on-tile, var(--rp-text)); }
-/* ActionMenu's pill trigger, row hints and picked row. Here, not in riso.css: that file is a copy of
-   shared/admin-look/pressroom.css. Move these there when a second page uses them. */
-.rp-menu-item-text { flex: 1; }
-.rp-menu-hint { font: 400 var(--rp-text-xs)/1 var(--rp-font-mono, monospace); color: var(--rp-text-subtle); font-variant-numeric: tabular-nums; }
-.rp-menu-item[aria-checked="true"] { font-weight: 700; }
-.rp-menu-item[aria-checked="true"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.rp-menu-pill { gap: 6px; }
-.rp-menu-pill[data-pressed] { background: var(--rp-primary); color: var(--rp-on-primary); }
 /* Products page, option B (4 December 2026): five short tiles that are the filters, then one toolbar. */
 .bk-filter-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .bk-filter-tiles .bk-tile { gap: 6px; padding: 16px 18px; }
