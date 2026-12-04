@@ -18,7 +18,7 @@ import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
 import { stockistReceiptApi } from "./stockistReceipt";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
-import { buildStockists, markInvoicePaid, moneyText, recentMovements, stockistsSummary, type Stockist, type StockistInvoice, type StockistLedgerRow, type StockistsView } from "./stockists";
+import { buildStockists, markInvoicePaid, moneyText, stockistsSummary, type Stockist, type StockistInvoice, type StockistLedgerRow, type StockistsView } from "./stockists";
 import "./money.css";
 import "./stockroom.css";
 import "./stockists.css";
@@ -219,7 +219,6 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
   // Only states that ask for something get a chip; settled and holding shops read plainly, as in the mockup.
   const flagged = (s: Stockist) => s.state === "overdue" || s.state === "mismatch" || s.state === "owes";
   const summary = useMemo(() => stockistsSummary(view), [view]);
-  const movements = useMemo(() => recentMovements(view), [view]);
   // v4: one action per row. Settle marks their one open invoice paid (or opens them when there are several); money
   // owed with no invoice yet asks for one; anything else is up to date.
   const settle = (s: Stockist) => {
@@ -267,20 +266,6 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
           <h2 className="rp-card-title" id="rp-sk-title">Stockists</h2>
           <DataTable caption="Stockists" columns={columns} rows={view.stockists} rowKey={(s) => s.key} stackOnPhone onRowClick={(s) => setOpen(s.key)} />
         </section>
-        {movements.length > 0 && (
-          <section className="rp-card rp-reorder-card" aria-labelledby="rp-sk-moves">
-            <h2 className="rp-card-title" id="rp-sk-moves">Recent movements</h2>
-            <ul className="rp-sk-list">
-              {movements.map((r) => (
-                <li key={`${r.shop}:${r.key}`} className="rp-sk-row">
-                  <div className="rp-sk-row-main"><strong>{r.shop} · {r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty}</strong>
-                    <span className="rp-sk-meta">{[fmtD(r.date), r.bookTitle].filter(Boolean).join(" · ")}</span></div>
-                  <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "—"}</span>{ledgerBadge(r)}</div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </>) : <EmptyState sketch="rows" icon="🏪" title="No stockists yet" description={w("Shops that hold your books on consignment appear here, with what they owe you.")} action={canWrite ? <InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton> : undefined} />}
       {view.overdueCount > 0 && (
         <p className="rp-sr-status" role="status">{view.overdueCount === 1 ? "1 invoice is" : `${view.overdueCount} invoices are`} overdue: {moneyText(view.overdueTotals)}.</p>

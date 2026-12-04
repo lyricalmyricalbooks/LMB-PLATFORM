@@ -412,7 +412,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Totals", text: "Copies out, sold but not paid, and settled this year.", at: ["$.rp-sk-tiles"] },
       { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["Stockists"] },
       { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Action"] },
-      { title: "Recent movements", text: "Copies sent out and sales reported, newest first.", at: ["Recent movements"] },
+      { title: "Each stockist", text: "Tap a shop to see its invoices and every copy sent out, sold or returned.", at: ["Stockists"] },
     ],
   },
   "stockroom/invoices": {

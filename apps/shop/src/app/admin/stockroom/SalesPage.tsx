@@ -4,7 +4,8 @@
 import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Drawer, DataTable, EmptyState, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Tabs, type BadgeTone, type Column } from "../riso/components";
+import { ActionMenu, Drawer, DataTable, EmptyState, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
+import { MoreMenu, Toolbar } from "../riso/calm";
 import { saveTable } from "../xlsxWriter";
 import { useShopWords } from "../shopWords";
 import { RecordsGate } from "./RecordsGate";
@@ -61,6 +62,23 @@ function SaleDetail({ row }: { row: SaleRow }) {
   );
 }
 
+// The toolbar's When menu (calmer admin plan: channel and dates in the toolbar). Days are the shop's own calendar days.
+const PERIODS = [
+  { id: "all", label: "All time" },
+  { id: "7", label: "Last 7 days" },
+  { id: "30", label: "Last 30 days" },
+  { id: "year", label: "This year" },
+] as const;
+type PeriodId = (typeof PERIODS)[number]["id"];
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function periodRange(id: PeriodId): { from: string; to: string } {
+  if (id === "all") return { from: "", to: "" };
+  const today = new Date();
+  if (id === "year") return { from: `${today.getFullYear()}-01-01`, to: "" };
+  const start = new Date(today); start.setDate(start.getDate() - (Number(id) - 1));
+  return { from: isoDay(start), to: "" };
+}
+
 export function SalesRecords({ records: loaded }: { records: StockroomRecords }) {
   const w = useShopWords();
   // What the page shows: the records as read, then each saved item's records as the save returned them.
@@ -72,6 +90,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<SaleRow | null>(null);
   const set = (patch: Partial<SalesFilter>) => { setFilter((f) => ({ ...f, ...patch })); setLimit(PAGE); };
+  const period = PERIODS.find((p) => { const r = periodRange(p.id); return r.from === filter.from && r.to === filter.to; })?.id ?? "all";
   const { rows, inScope, described } = useMemo(() => filterSales(all, filter), [all, filter]);
   const totals = useMemo(() => salesTotals(rows), [rows]);
   const channels = useMemo(() => [...new Set(all.map((r) => r.channel))].sort(), [all]);
@@ -102,15 +121,11 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
   return (
     <div className="rp-sr">
       <PageActions>
-        <SecondaryButton onClick={download} disabled={!rows.length}>Download CSV</SecondaryButton>
+        <MoreMenu actions={[rows.length > 0 && { label: "Download CSV", onSelect: download }]} />
         {recordButton}
       </PageActions>
       <SaveNoteLine note={recording ? null : save.note} />
       {dialog}
-      {channels.length > 1 && (
-        <Tabs label="Channel" value={filter.channel || "all"} onChange={(id) => set({ channel: id === "all" ? "" : id })}
-          tabs={[{ id: "all", label: "All channels" }, ...channels.map((c) => ({ id: c, label: c }))]} />
-      )}
       <div className="rp-tiles">
         <div className="rp-tile" data-tone="mint">
           <span className="rp-tile-label">Money taken</span>
@@ -127,10 +142,17 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
           <span className="rp-tile-value">{best}</span>
         </div>
       </div>
-      {all.length > PAGE && (
-        <SearchField label="Search sales" placeholder={w("Order number, book, note or who entered it")} value={filter.search} onChange={(e) => set({ search: e.target.value })} />
+      {(all.length > PAGE || channels.length > 1) && (
+        <Toolbar>
+          {all.length > PAGE && <div className="rp-grow"><SearchField label="Search sales" placeholder={w("Order number, book, note or who entered it")} value={filter.search} onChange={(e) => set({ search: e.target.value })} /></div>}
+          {channels.length > 1 && (
+            <ActionMenu label="Channel" text={filter.channel || "All channels"} pressed={!!filter.channel}
+              actions={[{ id: "", label: "All channels" }, ...channels.map((c) => ({ id: c, label: c }))].map((c) => ({ label: c.label, checked: filter.channel === c.id, onSelect: () => set({ channel: c.id }) }))} />
+          )}
+          <ActionMenu label="When" text={PERIODS.find((p) => p.id === period)?.label ?? "All time"} pressed={period !== "all"}
+            actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => set(periodRange(p.id)) }))} />
+        </Toolbar>
       )}
-
       {rows.length ? (
         <>
           <DataTable caption="Sales records" columns={columns} rows={rows.slice(0, limit)} rowKey={(r) => r.key} stackOnPhone onRowClick={setOpen}

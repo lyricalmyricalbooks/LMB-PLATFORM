@@ -167,15 +167,9 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/history laptop": {
-  "buttons": 1,
-  "rows": 4,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/history phone": {
-  "buttons": 1,
-  "rows": 3,
+  "buttons": 0,
+  "rows": 1,
   "notes": 0,
   "repeats": 0
  },

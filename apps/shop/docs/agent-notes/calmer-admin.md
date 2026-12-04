@@ -124,3 +124,8 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   "couldn't load" card is a notes line. Reorder: one Download `ActionMenu`. Stock and sales: `WebsiteOrdersCard` is a
   notes line while nothing needs the owner (the full card returns for review, errors, blocked, pre-orders); Revenue
   folded into the Sold tile; tiles swipe on a phone (stock.css).
+- Stockroom Sales: the `sections` side menu is gone from `nav.ts` (plain tabs). All sales (`SalesPage.tsx`): `Toolbar`
+  with search, a Channel `ActionMenu` and a When menu (`PERIODS`/`periodRange`: All time, 7, 30 days, this year, writes
+  `filter.from`); Download CSV in More. `.rp-sr > .rp-tiles` swipe on a phone (sales.css).
+- Stockists: Recent movements removed; each shop's drawer already has its whole ledger.
+- Still to do from the plan for Sales: Buyers in person into Customers (choice C) and one All sales page (choice B).
