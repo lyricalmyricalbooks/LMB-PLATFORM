@@ -1777,3 +1777,9 @@ in `websiteChoice.ts` (tests in `websiteChoice.test.ts`).
   llms.txt with 404. Google Search and Shopping are never blocked.
 - The monthly check-up email counts photos with no description (`services/checkup`), and the control room shows the
   switch per shop and across shops (`control-room/shopFeatures.js`).
+
+## Polish pass (4 December 2026)
+- Settings' page pills (`PageTabs column`) are one sideways-scrolling row below 1024px, headings hidden, groups split by a hairline; the open page's pill is scrolled into view by the row only.
+- The path line (breadcrumbs) shows whenever the trail has two or more steps, so an item's first page (Books, Orders) matches its other pages.
+- `--rp-radius-md`, `--rp-ink`, `--rp-on-ink`, `--rp-bg`, `--rp-surface-muted` were used but never defined; they are aliases in `adminThemes.css` (`:is(.rp, .admin-reso)`). Use the real tokens in new code.
+- Connections tiles (`connections.css`): auto-fill grid (a grid can't container-query itself), white buttons via the nested-button rule in `riso.css`.

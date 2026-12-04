@@ -1,34 +1,30 @@
-/* Unified Connections hub (ConnectionsCard.tsx), using Colophon --rp-* tokens only. */
+/* Unified Connections hub (ConnectionsCard.tsx), using Colophon --rp-* tokens only.
+   Polish pass (4 December 2026): the tiles were square-cornered (an undefined radius), their buttons and grey tags
+   vanished into the tile's own colour, and on a phone three squeezed columns clipped every name. Now: rounded cream
+   tiles, the name and its tag on one line, the button a white pill at the foot, one tile per row on a phone. */
 
 .rp-conn-grid {
-  container-type: inline-size;
-  container-name: conn-grid;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--rp-space-3);
+  /* Three across on a wide card, fewer as it narrows, one per row on a phone. The grid can't query its own width,
+     so the tile size decides the count. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
 }
 
 .rp-conn-tile {
-  display: grid;
-  align-content: start;
-  gap: var(--rp-space-2);
-  padding: var(--rp-space-4);
-  border-radius: var(--rp-radius-md);
-  border: 1px solid var(--rp-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: var(--rp-radius);
   background: var(--rp-surface-2);
-  transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.15s ease;
-}
-
-.rp-conn-tile:hover {
-  border-color: var(--rp-border-strong);
 }
 
 .rp-conn-head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--rp-space-3);
+  align-items: center;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -36,31 +32,37 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: var(--rp-radius-md);
+  border-radius: 999px;
   display: inline-grid;
   place-items: center;
-  background: var(--rp-primary-tint);
+  background: var(--rp-surface);
   color: var(--rp-text);
 }
 
 .rp-conn-titles {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 0;
 }
 
 .rp-conn-name {
   margin: 0;
-  font-size: var(--rp-text-sm);
-  font-weight: 700;
-  text-wrap: balance;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* A grey tag on a cream tile needs the white behind it to show as a tag. */
+.rp-conn-titles .rp-badge[data-tone="neutral"] {
+  background: var(--rp-surface);
 }
 
 .rp-conn-detail {
   margin: 0;
-  font-size: var(--rp-text-xs);
+  font-size: 13px;
   line-height: 1.45;
   color: var(--rp-text-muted);
   text-wrap: pretty;
@@ -68,27 +70,16 @@
 
 .rp-conn-foot {
   margin-top: auto;
-  padding-top: var(--rp-space-1);
+  padding-top: 4px;
 }
 
-.rp-conn-foot button {
-  min-height: 44px;
+.rp .rp-conn-foot .rp-btn {
+  min-height: 40px;
+  padding-inline: 18px;
 }
 
-@container conn-grid (max-width: 820px) {
-  .rp-conn-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container conn-grid (max-width: 520px) {
-  .rp-conn-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rp-conn-tile {
-    transition: none;
+@media (max-width: 767px) {
+  .rp .rp-conn-foot .rp-btn {
+    min-height: 44px;
   }
 }

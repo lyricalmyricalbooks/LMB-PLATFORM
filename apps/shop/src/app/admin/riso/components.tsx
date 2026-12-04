@@ -132,8 +132,18 @@ export function PageTabs({ label, groups, current, onPick, column }: {
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
   groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number }> }>;
 }) {
+  // On a phone Settings' pills are one row that slides sideways: bring the open page's pill into view (only the row
+  // scrolls, never the page).
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = row.current;
+    const pill = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
+    const left = pill.offsetLeft - (nav.clientWidth - pill.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, left);
+  }, [current]);
   return (
-    <nav className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
+    <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
       {groups.map((g, i) => (
         <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
           {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}

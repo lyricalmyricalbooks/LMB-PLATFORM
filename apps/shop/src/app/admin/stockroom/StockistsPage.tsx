@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Checkbox, DataTable, Dialog, Drawer, EmptyState, InkButton, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
+import { Checkbox, DataTable, Dialog, Drawer, EmptyState, InkButton, PageActions, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { StockistMoveDialog, type MoveKind } from "./StockistMoveDialog";
@@ -254,7 +254,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
   );
   return (
     <div className="rp-sk">
-      {canWrite && <div className="rp-stock-add"><SecondaryButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</SecondaryButton></div>}
+      {canWrite && view.stockists.length > 0 && <PageActions><InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton></PageActions>}
       {view.stockists.length ? (<>
         <ul className="rp-sk-tiles" aria-label="Stockists at a glance">
           <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong></li>

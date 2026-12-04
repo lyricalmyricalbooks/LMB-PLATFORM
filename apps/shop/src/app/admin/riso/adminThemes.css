@@ -347,3 +347,13 @@
   --rp-page-light: #efede8;
   --rp-page-dark: #171614;
 }
+
+/* Names some pages used that were never defined (polish pass, 4 December 2026): their corners came out square and their
+   ink buttons see-through. Each now points at the token it meant, so day and night both follow. */
+:is(.rp, .admin-reso) {
+  --rp-radius-md: var(--rp-radius);
+  --rp-ink: var(--rp-inverse);
+  --rp-on-ink: var(--rp-on-inverse);
+  --rp-bg: var(--rp-canvas);
+  --rp-surface-muted: var(--rp-surface-2);
+}
