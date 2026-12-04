@@ -251,3 +251,15 @@ Tags are private words on a product (`book.tags`); shoppers never see them (sear
   shops (`GET /api/control/product-features`, Shops › Shop types › Product features).
 - Help (root `help/articles.js`): product-kinds, edit-in-a-table, collections, product-tags, goes-well-with, launch-day,
   order-limit, product-report, running-low. Every step of the round has its own What's new note (23 to 28 today).
+
+## Products page layout, option B (4 December 2026)
+
+Julian found the Products page messy (thread "Redesign the Products page", options canvas
+https://claude.ai/artifact/T4UJMA1HtkBvBk924ZiVJo) and picked option B. `BookCatalog.tsx`: five tiles
+(`.bk-filter-tiles`: All, On sale online, Running low, Sold out, To tidy up) ARE the filters and their counts come from
+`catalogFilterCounts`, so a tile's number always equals the rows it shows. The rarer filters (Published, Drafts, No photos,
+Not sold in 90 days) are one `ActionMenu` with `text="Filter"`; Tag stays a select beside it. Add several, Import and Count
+stock are an `ActionMenu text="More"` beside Add. The kinds and no-photo notes left the page: their counts sit in the To
+tidy up tile and Check kinds shows when that tile is picked. `ActionMenu` gained `text` (a pill trigger), `pressed`, and
+per-row `hint` / `checked` (menuitemradio). Phone: the tiles become one row that scrolls sideways. `.bk-tiles` is shared
+with the stockroom money pages, so the new rules are scoped to `.bk-filter-tiles`.
