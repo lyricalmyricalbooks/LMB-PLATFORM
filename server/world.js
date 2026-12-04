@@ -515,7 +515,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...frontDoorRoutes(frontDoor),
     ...accountRoutes(accounts),
     ...deletionRoutes(deletion),
-    ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, accounts, registry, auditLog, settings, now }),
+    ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now }),
     ...controlRoutes(room),
     ...platformRoutes(controls),
     ...emergencyRoutes(backup),
@@ -570,7 +570,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The billing hub inside each shop's admin (22.3): signed in to the shop's own project, one sign-in check per project.
   const shopVerifiers = new Map();
   const shopBilling = createShopBillingDoor({
-    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, accounts, registry, auditLog, settings, now, log,
+    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
     openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
     limits: createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log }),

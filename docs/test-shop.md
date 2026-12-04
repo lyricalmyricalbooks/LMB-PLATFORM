@@ -53,12 +53,17 @@ Each test shop also gets sample records (`setup/test-sample-data.js`), so every 
   5): sales at a fair, a review copy, two copies sent to the stockist "Test Corner Shop" with one sold, and that sale on
   an invoice due in 20 days. The stockist has no email address, so no reminder can be sent. Also the invoice details.
 - In the book shop only, a 50% author royalty on those two items (royalties are a book-shop feature).
-- Sample billing (`services/billing/sampleBilling.js`, 17 November 2026): a test shop is never billed, so a `platform/plan`
-  copy marked `sample: true` opens Settings › Plan and Billing, and the billing door (`accounts/shopBillingDoor.js`)
-  answers a test shop with no real plan from the sample: out of its trial on the founding offer, a Visa on file (and a
-  spare Mastercard), the next bill, this month's running costs, four paid monthly bills with a printable copy, and made-up
-  billing details. In the shop's own currency (the US shop in US dollars, no tax; the Canadian ones with Ontario HST).
-  Every change there is refused in plain words. A real plan on a test shop wins, and a reset never writes over its copy.
+- Sample billing (`services/billing/sampleBilling.js`, updated 3 December 2026): a test shop is never billed in Stripe, so
+  its `platform/plan` (marked `sample: true`) and `platform/status` start like a regular new shop: on a 14-day free
+  trial with no card yet, the founding offer, running-cost tracker, payment-way view, and made-up billing details in
+  the shop's own currency (the US shop in US dollars, no tax; the Canadian ones with Ontario HST). Every billing and
+  website-closing action works and persists per test shop on `sampleBilling` through both `/api/shop-billing/*`
+  (`accounts/shopBillingDoor.js`) and `/api/billing/*` (`accounts/billingRoutes.js`): adding/switching/removing test
+  cards, switching between monthly and pay-as-you-sell, saving billing details/cost alert/email language/bank-feed
+  add-on, and closing or reopening the shop (closing during the trial writes `platform/status: { access: "closed" }`
+  so the storefront shows the closed page and the admin locks to `PlanDesk`, and reopening sets `access: "open"`).
+  A real plan on a test shop wins, and **Reset sample data** clears `sampleBilling` back to a fresh open trial
+  without overwriting a real plan.
 
 Setup step 12 adds whatever is missing, and "Make the test shop" looks at it on every run, so a test shop made before a sample existed gets it next run. The control room's **Reset sample data** writes the products and every sample
 record again with today's dates; the stockroom part only when the control room can reach the stockroom.
