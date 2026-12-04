@@ -363,7 +363,7 @@ function missingProcessingFees(ctx, scan) {
     kind: 'missing-processing-fees',
     category: 'Sales Processing Fees',
     title: 'Online sales, but no processing fees recorded',
-    detail: `You have ${roundCents(onlineRevenue).toFixed(2)} of website sales and no card or platform fees against them. `
+    detail: `You have $${roundCents(onlineRevenue).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of website sales and no card or platform fees against them. `
       + 'Those fees come straight off the payout, so they are easy to never see — which also means the sale figure above is '
       + 'higher than what actually reached the bank.',
     // No invented percentage. What they were charged is on the payout

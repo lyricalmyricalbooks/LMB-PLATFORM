@@ -108,3 +108,99 @@
 .rp-home-fund-title { font: 600 20px/1.25 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rp-home-fund-raised { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.02em; margin-right: 4px; }
 .rp-home-fund .rp-home-empty { margin: 0; }
+
+/* HomeQuickActions & StoreHealthCard (Wave 2) — tokens only */
+.rp-home-qa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.rp-qa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font: 600 var(--rp-text-sm)/1 var(--rp-font-body);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease, background-color 0.15s ease;
+}
+.rp-qa-pill:hover {
+  border-color: var(--rp-border-strong);
+  background: var(--rp-surface-2);
+}
+.rp-qa-pill:active {
+  transform: scale(0.975);
+}
+.rp-qa-pill.rp-qa-primary {
+  background: var(--rp-inverse);
+  color: var(--rp-on-inverse);
+  border-color: var(--rp-inverse);
+}
+.rp-qa-pill.rp-qa-primary:hover {
+  opacity: 0.92;
+}
+
+.rp-health-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  color: var(--rp-text-muted);
+  font-size: var(--rp-text-xs);
+  font-weight: 600;
+}
+.rp-health-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-health-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.rp-health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--rp-radius-md);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface-2);
+}
+.rp-health-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.rp-health-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--rp-text-sm);
+  text-wrap: balance;
+}
+.rp-health-detail {
+  font-size: var(--rp-text-xs);
+  color: var(--rp-text-muted);
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-qa-pill { transition: none; }
+  .rp-qa-pill:active { transform: none; }
+}

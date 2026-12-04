@@ -13,10 +13,20 @@ export const MAKING_ROWS = Object.freeze([
 export const ROW_WORDS = Object.freeze({ done: "Done", working: "Working…", waiting: "Waiting" });
 
 /**
- * What the overlay shows for a press: `rows` [{ id, label, state }], `percent` (0–100), `phase` ("ready", "making",
- * "queued": waiting for its turn, "stuck": stopped with a message) and `message` (plain words, or "").
+ * A store still in line this long after Open my shop has stalled (3 December 2026: a sign-up sat on "Waiting" for good
+ * because nothing was making shops). The maker starts a queued store within seconds, so after this the overlay says so
+ * plainly and offers Try again instead of a bar that never moves.
  */
-export function makingView(press) {
+export const SLOW_QUEUE_MS = 90_000;
+export const SLOW_WORDS = "This is taking longer than it should. Press Try again, or close this page: your store is saved and we'll email you the way in.";
+
+/**
+ * What the overlay shows for a press: `rows` [{ id, label, state }], `percent` (0–100), `phase` ("ready", "making",
+ * "queued": waiting for its turn, "stuck": stopped with a message, "soon": stores aren't being made yet, so it is saved
+ * and starts by itself later) and `message` (plain words, or ""). A store queued longer than SLOW_QUEUE_MS since it was
+ * opened (`openedAt`) reads as stuck, with Try again.
+ */
+export function makingView(press, nowMs = Date.now()) {
   const making = press?.making ?? null;
   const ready = press?.status === "open" || making?.status === "ready";
   const done = ready ? Infinity : Math.max(0, Number(making?.done) || 0);
@@ -31,8 +41,10 @@ export function makingView(press) {
     else if (moving && !working) { state = "working"; working = true; }
     return { id: row.id, label: row.label, state };
   });
-  const phase = ready ? "ready" : status === "waiting" || status === "needs-help" ? "stuck" : moving ? "making" : "queued";
-  const message = ready ? "" : making?.message || press?.shopMessage || "";
-  const percent = ready ? 100 : Math.min(96, Math.max(4, Math.round((Math.min(done, total) / total) * 100)));
-  return { rows, percent, phase, message, canRetry: !ready && !!making?.canRetry, openUrl: ready ? press?.openUrl ?? "" : "" };
+  const opened = Date.parse(press?.openedAt ?? "");
+  const slow = status === "queued" && Number.isFinite(opened) && nowMs - opened > SLOW_QUEUE_MS;
+  const phase = ready ? "ready" : status === "soon" ? "soon" : status === "waiting" || status === "needs-help" || slow ? "stuck" : moving ? "making" : "queued";
+  const message = ready ? "" : making?.message || press?.shopMessage || (slow ? SLOW_WORDS : "");
+  const percent = ready ? 100 : phase === "soon" ? 0 : Math.min(96, Math.max(4, Math.round((Math.min(done, total) / total) * 100)));
+  return { rows, percent, phase, message, slow, canRetry: !ready && (slow || !!making?.canRetry), openUrl: ready ? press?.openUrl ?? "" : "" };
 }

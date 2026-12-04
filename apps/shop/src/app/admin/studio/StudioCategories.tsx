@@ -139,7 +139,7 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
     <p>{w("Menu changes wait for Publish. Books you add to a category show on your shop straight away.")}</p>
     {!editor && !deleting && feedback}
     {loading ? <p role="status">Loading full catalog…</p> : error && !editor && !deleting && <SecondaryButton onClick={load}>Retry catalog</SecondaryButton>}
-    <TextField label="Find categories" value={search} onChange={e => setSearch(e.target.value)} />
+    <input className="studio-search" type="search" aria-label="Find categories" placeholder="Find categories…" value={search} onChange={e => setSearch(e.target.value)} />
     <SecondaryButton onClick={() => open({ id: `cat-${crypto.randomUUID()}`, name: "", description: "", imageUrl: "", showInNav: true, parentId: null })}>Add category</SecondaryButton>
     {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Style › Shop page masthead & covers › Max categories in the nav.</p>}
     {cats.length === 0 && <p>No categories yet. Add one to organize the shop.</p>}

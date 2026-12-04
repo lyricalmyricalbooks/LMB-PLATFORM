@@ -2326,7 +2326,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="studio-panel-context">
             <strong>{workspaceLabel(railHome(leftTab))}</strong>
             <WorkspaceSwitch active={leftTab} onSelect={selectRail} />
-            <span>{leftTab === "sections" ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
+            {leftTab === "sections" && <span>{(showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`}</span>}
             <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "sections" ? "Select content here or click it in the preview." : leftTab === "style" ? "Choose a category or search every setting." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : "Create pages and edit their content or layout."}</small>
           </div>
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[leftTab] = e.currentTarget.scrollTop; }}>
@@ -2366,7 +2366,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <p className="studio-hint">{step.hint}</p>
                   {(step.copy || []).map(key => {
                     const hit = essentialCopyField(key);
-                    return hit ? <StudioCopyField key={key} field={hit.field} design={design} settings={settings} aiWhere={hit.group} onChange={value => setCopy(key, value)} /> : null;
+                    return hit ? <StudioCopyField key={key} field={hit.field} design={design} settings={settings} aiWhere={hit.group} hideHint onChange={value => setCopy(key, value)} /> : null;
                   })}
                   {(step.style || []).map(key => {
                     const hit = essentialStyleField(key);
@@ -2410,7 +2410,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
             )}
             {leftTab === "sections" && adding === null && !blockPicker && template.id === "heroPage" && (
-              <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2">
+              <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2">
                 <label className="flex items-center justify-between gap-3 font-bold text-sm">
                   Show a Home page
                   <input type="checkbox" role="switch" checked={design.showHero !== false}
@@ -2424,7 +2424,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
             )}
             {leftTab === "sections" && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
-              <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
+              <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
                 <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
                 <button className={btn} onClick={() => {

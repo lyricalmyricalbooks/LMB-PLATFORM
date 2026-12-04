@@ -33,7 +33,8 @@
 .rp-tax-filings li { display: flex; justify-content: space-between; align-items: center; gap: var(--rp-space-3); padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-border, currentColor); }
 .rp-tax-filings li:first-child { border-top: 0; }
 .rp-tax-filed { display: inline-flex; align-items: center; gap: var(--rp-space-2); }
-@media (max-width: 1100px) { .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-tax-split { grid-template-columns: 1fr; } }
+@media (max-width: 1360px) { .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .rp-tax-split { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .rp-tax-tiles { grid-template-columns: 1fr; } .rp-tax-bars { grid-template-columns: 1fr auto; } .rp-tax-bars .rp-tax-bar { grid-column: 1 / -1; grid-row: 2; } }
 /* The money year (Tax centre + Bookkeeping, 12 November 2026): ‹ 2023 2024 2025 2026 › in the page header. */
 .rp-yearswitch { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--rp-surface); white-space: nowrap; }

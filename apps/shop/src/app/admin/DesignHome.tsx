@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "./api";
-import { openWorkspace } from "./themeStore";
+import { openWorkspace, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
 import { normalizeDesign } from "./studio/studioModel";
 import { liveLookName, pageRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
-import { PageActions, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
 import { RedirectsCard } from "./RedirectsCard";
 import { WebsitePicker } from "./WebsitePicker";
 import { currentWebsite } from "./websiteChoice";
@@ -30,17 +30,23 @@ const PLACES = [
  * pages, with Open Studio and View site by the title. Editing happens in Studio.
  */
 export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
+  const [ws, setWs] = useState<Workspace | null>(null);
   const [waiting, setWaiting] = useState<DiffItem[] | null>(null);
+  const [showDiffs, setShowDiffs] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [pages, setPages] = useState<PageRow[]>(() => pageRows([]));
+  const [askConfirm, confirmNode] = useConfirm();
+  const toast = useRisoToast();
 
   useEffect(() => {
     let live = true;
     // Both reads are best effort: the page still opens Studio when either fails.
-    openWorkspace(settings).then((ws) => {
+    openWorkspace(settings).then((loaded) => {
       if (!live) return;
-      if (!ws.draft) { setWaiting([]); return; }
+      setWs(loaded);
+      if (!loaded.draft) { setWaiting([]); return; }
       const defaults = adminApi.getDefaultSettings().design;
-      setWaiting(diffDesigns(normalizeDesign(settings?.design || {}, defaults), normalizeDesign(ws.draft, defaults), { templates: PLACES }));
+      setWaiting(diffDesigns(normalizeDesign(settings?.design || {}, defaults), normalizeDesign(loaded.draft, defaults), { templates: PLACES }));
     }).catch(() => { if (live) setWaiting(null); });
     adminApi.getPages().then((list) => { if (live) setPages(pageRows(list as any[])); }).catch(() => {});
     return () => { live = false; };
@@ -49,9 +55,35 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const published = publishedLine(settings?.designPublishedAt);
   // A starter is named as the picker names it; an older look keeps the name it was saved with.
   const liveSite = currentWebsite(settings?.design);
+  const lookName = liveSite.id ? liveSite.name : liveLookName(settings?.design);
   const count = waiting?.length ?? 0;
+
+  const handlePublish = async () => {
+    if (!ws?.draft || publishing || !count) return;
+    const ok = await askConfirm({
+      title: "Publish your changes?",
+      message: `This updates your live shop with ${count} ${count === 1 ? "change" : "changes"}.`,
+      confirmLabel: "Publish now",
+    });
+    if (!ok) return;
+    setPublishing(true);
+    try {
+      const defaults = adminApi.getDefaultSettings().design;
+      const nextRev = await publishDesign(ws, normalizeDesign(ws.draft, defaults), ws.rev);
+      setWs((prev) => (prev ? { ...prev, rev: nextRev } : prev));
+      setWaiting([]);
+      setShowDiffs(false);
+      toast?.("Your changes are live!", { tone: "ok" });
+    } catch {
+      toast?.("Couldn't publish just now. Try opening Studio to publish.", { tone: "err" });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   return (
     <div className="rp-stack" data-testid="design-home">
+      {confirmNode}
       <PageActions>
         <SecondaryButton onClick={onViewSite}>View site</SecondaryButton>
         <PrimaryButton onClick={() => onOpenStudio()}>Open Studio</PrimaryButton>
@@ -60,8 +92,8 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       <div className="rp-tiles">
         <div className="rp-tile" data-tone="mint">
           <span className="rp-tile-label">Live now</span>
-          <span className="rp-tile-value">{liveSite.id ? liveSite.name : liveLookName(settings?.design)}</span>
-          {published && <span className="rp-tile-sub">{published}</span>}
+          <span className="rp-tile-value">{published || "Live"}</span>
+          <span className="rp-tile-sub">Using {lookName}</span>
         </div>
         <div className="rp-tile" data-tone={count ? "apricot" : undefined} aria-busy={waiting === null || undefined}>
           <span className="rp-tile-label">Unpublished changes</span>
@@ -69,6 +101,49 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
           <span className="rp-tile-sub">{waiting === null ? "Open Studio to see them" : count ? waitingWhere(waiting) : "Everything is live"}</span>
         </div>
       </div>
+
+      {waiting && count > 0 && (
+        <section className="rp-cardbox" aria-labelledby="design-whats-changing" data-testid="whats-changing">
+          <div className="rp-cardbox-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <div>
+              <h2 id="design-whats-changing" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>What's changing</h2>
+              <p className="rp-hint" style={{ margin: "2px 0 0" }}>
+                {count} {count === 1 ? "change" : "changes"} in your draft ({waitingWhere(waiting)})
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <SecondaryButton size="sm" onClick={() => setShowDiffs((v) => !v)} aria-expanded={showDiffs}>
+                {showDiffs ? "Hide details" : "Show details"}
+              </SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => onOpenStudio()}>Review in Studio</SecondaryButton>
+              {ws?.draft && (
+                <PrimaryButton size="sm" onClick={handlePublish} disabled={publishing}>
+                  {publishing ? "Publishing…" : "Publish now"}
+                </PrimaryButton>
+              )}
+            </div>
+          </div>
+          {showDiffs && (
+            <ul className="rp-list" style={{ marginTop: 12 }}>
+              {waiting.slice(0, 12).map((item) => (
+                <li key={item.id} className="rp-list-row" style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "6px 0" }}>
+                  <span>
+                    <strong>{item.area}</strong>
+                    {" · "}
+                    {item.label}
+                  </span>
+                  <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>
+                    {item.before && item.after ? `${item.before} → ${item.after}` : item.change}
+                  </span>
+                </li>
+              ))}
+              {waiting.length > 12 && (
+                <li className="rp-hint" style={{ paddingTop: 6 }}>…and {waiting.length - 12} more in Studio</li>
+              )}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* One website picker (26 November 2026): the shop's website, its colours and the other starters live here. */}
       <WebsitePicker settings={settings} onOpenStudio={onOpenStudio} />

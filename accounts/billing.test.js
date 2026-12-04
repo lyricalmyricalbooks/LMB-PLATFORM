@@ -290,3 +290,19 @@ test("the email language choice in words, with what Automatic comes to", () => {
   assert.match(emailLanguageWords({ choice: "auto", sends: "en" }), /^Automatic: our emails come in English/);
   assert.match(emailLanguageWords(undefined), /^Automatic/);
 });
+
+test("the platform billing door (/api/billing/*) also handles test shops like a regular new shop", async () => {
+  const w = await world();
+  await w.registry.createShop("test-press", { shopId: "test-press", projectId: "lmb-test-shop", pressName: "Test Press", plan: "both", status: "live", ownerEmail: "owner@example.com", testShop: true });
+  const call = (route, body = {}) => w.ask(OWNER, route, { shopId: "test-press", ...body });
+  const status = await call("status");
+  assert.equal(status.status, 200);
+  assert.equal(status.body.billing.status, "trialing");
+  assert.equal(status.body.billing.hasCard, false);
+  assert.equal((await call("card")).status, 200);
+  assert.equal((await call("status")).body.billing.hasCard, true);
+  assert.equal((await call("close")).body.closed, true);
+  assert.equal((await call("status")).body.billing.access, "closed");
+  assert.equal((await call("reopen")).body.opened, true);
+  assert.equal((await call("status")).body.billing.access, "open");
+});

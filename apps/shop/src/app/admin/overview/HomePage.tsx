@@ -22,6 +22,9 @@ import { ClosingTile } from "./ClosingTile";
 import { HomeToday } from "./HomeToday";
 import { HomeServices, useHomeBookings } from "./HomeServices";
 import { HomeFundraiser } from "./HomeFundraiser";
+import { HomeQuickActions } from "./HomeQuickActions";
+import { StoreHealthCard } from "./StoreHealthCard";
+import { publicAddress } from "./ShopOpenedCard";
 import { servicesDay } from "./servicesHome";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { RunRow, RunTiles } from "./OverviewParts";
@@ -168,7 +171,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         <RunRow kind="Messages" label="unread messages" one="unread message" count={counts ? counts.unreadMessages : null} loading={!counts}
           detail="From the contact form on your website" onOpen={() => go("messages")} openLabel="Read messages" />
         <RunRow kind="Privacy" label="privacy requests" one="privacy request" count={counts ? counts.openPrivacyRequests : null} loading={!counts}
-          detail="Customers asked for a copy or deletion of their data" onOpen={() => go("general")} openLabel="Open privacy requests" />
+          detail="Customers asked for a copy or deletion of their data" onOpen={() => go("data")} openLabel="Open privacy requests" />
         {stockroomRun?.rows}
       </RunTiles>
       {failed.length > 0 && <p className="rp-hint">{failed.join(", ")} could not be loaded, so some counts are missing.</p>}
@@ -186,7 +189,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         <RunRow kind="Messages" label="unread messages" one="unread message" count={counts ? counts.unreadMessages : null} loading={!counts}
           detail="From the contact form on your website" onOpen={() => go("messages")} openLabel="Read messages" />
         <RunRow kind="Privacy" label="privacy requests" one="privacy request" count={counts ? counts.openPrivacyRequests : null} loading={!counts}
-          detail="Clients asked for a copy or deletion of their data" onOpen={() => go("general")} openLabel="Open privacy requests" />
+          detail="Clients asked for a copy or deletion of their data" onOpen={() => go("data")} openLabel="Open privacy requests" />
         {/* The Money side's own to-dos: payments to chase. Its product, stock and parcel ones aren't a services shop's. */}
         {stockroomRun?.rows.filter((row) => row.key === "stockroom-money")}
       </RunTiles>
@@ -222,9 +225,21 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
       {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard />}
+      {!setupShowing && (
+        <HomeQuickActions
+          services={services}
+          combined={COMBINED}
+          shopAddress={publicAddress(launch.parts?.settings) || undefined}
+          onOpen={go}
+          onOpenSale={() => stockroomBridge.openPage("manual")}
+        />
+      )}
       {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} onOpen={go} /> :
       <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={fundraiser} glance={glance}
         onOpen={go} onOpenTill={() => stockroomBridge.openPage("pos")} onRetry={refresh} />}
+      {!setupShowing && stock.books !== null && (
+        <StoreHealthCard books={stock.books} readiness={readiness} services={services} onOpen={go} />
+      )}
     </>
   );
 }

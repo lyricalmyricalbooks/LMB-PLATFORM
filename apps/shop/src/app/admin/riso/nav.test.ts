@@ -76,7 +76,7 @@ describe("Settings in groups (redesign)", () => {
     const listed = SETTINGS_SECTIONS.flatMap((g) => g.pages).filter((id) => !id.startsWith("stockroom/"));
     const settings = sidebarItems(NAV).find((i) => i.label === "Settings")!;
     expect([...listed].sort()).toEqual(settings.children!.map((c) => c.id).sort());
-    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Messages", "Connections", "Safety"]);
+    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Connections", "Safety"]);
   });
 
   it("keeps a page that has no heading yet, and drops empty groups", async () => {
