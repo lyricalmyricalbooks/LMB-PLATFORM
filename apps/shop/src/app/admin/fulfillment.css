@@ -619,3 +619,5 @@ ul.fw-problems {
 
 /* An item's price and line total read in the page's own type; the mono "× 1" stays as the count. */
 .fw-quantity .rp-money { font-family: var(--rp-font-body); font-weight: 400; font-variant-numeric: tabular-nums; }
+.od-urgent-stack { display: grid; gap: 12px; }
+.od-urgent-stack:empty { display: none; }

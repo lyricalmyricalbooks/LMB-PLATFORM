@@ -68,6 +68,7 @@ try {
 
   console.log("\n▸ A whole move, on screen");
   await open("overview");
+  await card.first().waitFor({ timeout: 8000 }).catch(() => {});
   check(await card.count() > 0, "Overview shows Your move so far");
   check(/1 of 5 done/.test(await card.innerText().catch(() => "")), "books already ticked from Get started (1 of 5)");
   await shot("1-overview-start");

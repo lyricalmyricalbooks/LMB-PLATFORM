@@ -339,7 +339,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       )}
       {bookAgain && <Suspense fallback={null}><BookAgainDialog initial={bookAgain} onClose={() => setBookAgain(null)} onBooked={() => setBookingsRead((n) => n + 1)} /></Suspense>}
       {moveOpen && <Suspense fallback={null}><CustomerMoveDialog services={servicesShop} onClose={() => setMoveOpen(false)} onDone={() => { loadNotes(); adminApi.getMarketingConsent().then(setConsent).catch(() => {}); }} /></Suspense>}
-      <SectionCard flush collapsible={false} title="Customers" description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off${counts.moved ? ", plus the customers you brought over who haven't ordered here yet" : ""}${counts.booked ? `${counts.moved ? " and" : ", plus"} people who booked a time` : ""}.`}>
+      <SectionCard flush collapsible={false} description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off${counts.moved ? ", plus the customers you brought over who haven't ordered here yet" : ""}${counts.booked ? `${counts.moved ? " and" : ", plus"} people who booked a time` : ""}.`}>
         <DataTable caption="Customers" columns={columns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
           empty={all.length === 0
             ? <EmptyState sketch="rows" title="No customers yet" description="Customers appear here after their first paid order."
@@ -393,9 +393,6 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
   const hasCard = booked.length > 0 || (services && showBookings);
   const bookedLine = bookingsLine(booked, Date.now(), bookingDay);
   const w = useShopWords();
-  const row = (label: string, value: React.ReactNode) => (
-    <div style={{ display: "contents" }}><dt className="rp-hint">{label}</dt><dd style={{ margin: 0 }}>{value}</dd></div>
-  );
   return (
     <div className="rp-stack">
       <Tabs variant="page" label="Customer details" value={tab} onChange={onTab}
@@ -412,19 +409,67 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
           {hasCard && services && <ClientPoints email={c.key} />}
           {hasCard && services && <ClientVisits email={c.key} />}
           {hasCard && services && <ClientFiles email={c.key} />}
-          {(!services || c.orderCount > 0 || !hasCard || c.segment === "moved") && <p className="rp-hint" style={{ margin: 0 }}>
-            {c.segment === "moved"
-              ? services ? "Brought over from your old booking tool. Their visits there are in Private notes." : "Brought over from your old shop, with no order here yet. What they bought there is in Notes & tags."
-              : c.segment === "booked" ? "Booked a time with you, with no order here yet."
-              : <>{c.orderCount} paid order{c.orderCount === 1 ? "" : "s"} · {money(c.totalSpent)} lifetime after refunds{c.firstOrderAt ? ` · first order ${new Date(c.firstOrderAt).toLocaleDateString()}` : ""}</>}
-          </p>}
-          {/* A services client who never ordered has no order facts to show: the card above says it all. */}
-          {(!services || c.orderCount > 0 || !hasCard) && <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "6px 16px", margin: 0 }}>
-            {row("Location", [c.city, c.country].filter(Boolean).join(", ") || "—")}
-            {row("Avg order", c.orderCount ? money(c.avgOrder) : "—")}
-            {row("Last order", c.lastOrderAt ? `${shortDate(c.lastOrderAt)} (${agoWords(c.daysSinceLast)})` : "—")}
-            {(showBookings || booked.length > 0) && !hasCard && row("Bookings", bookedLine || "None yet")}
-          </dl>}
+          {(!services || c.orderCount > 0 || !hasCard) && (
+            <>
+              {(c.segment === "moved" || c.segment === "booked") && (
+                <p className="rp-hint" style={{ margin: 0 }}>
+                  {c.segment === "moved"
+                    ? services ? "Brought over from your old booking tool. Their visits there are in Private notes." : "Brought over from your old shop, with no order here yet. What they bought there is in Notes & tags."
+                    : "Booked a time with you, with no order here yet."}
+                </p>
+              )}
+              <div className="cc-tiles" aria-label="Customer summary">
+                <div className="cc-tile">
+                  <p className="cc-kicker">Orders</p>
+                  <p className="cc-value">{c.orderCount}</p>
+                  <p className="cc-foot">{c.firstOrderAt ? `First ${shortDate(c.firstOrderAt)}` : "None yet"}</p>
+                </div>
+                <div className="cc-tile">
+                  <p className="cc-kicker">Lifetime spent</p>
+                  <p className="cc-value">{money(c.totalSpent)}</p>
+                  <p className="cc-foot">After refunds</p>
+                </div>
+                <div className="cc-tile">
+                  <p className="cc-kicker">Avg order</p>
+                  <p className="cc-value">{c.orderCount ? money(c.avgOrder) : "—"}</p>
+                  <p className="cc-foot">{[c.city, c.country].filter(Boolean).join(", ") || "No location yet"}</p>
+                </div>
+                <div className="cc-tile">
+                  <p className="cc-kicker">Last order</p>
+                  <p className="cc-value">{c.lastOrderAt ? shortDate(c.lastOrderAt) : "—"}</p>
+                  <p className="cc-foot">{c.lastOrderAt ? agoWords(c.daysSinceLast) : (showBookings || booked.length > 0) && !hasCard ? (bookedLine || "No bookings yet") : "No orders yet"}</p>
+                </div>
+              </div>
+              {draft?.tags && parseTags(draft.tags).length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} aria-label="Customer tags">
+                  <span className="rp-hint">Tags:</span>
+                  {parseTags(draft.tags).map((t) => (
+                    <StatusBadge key={t} tone="neutral" glyph={false}>{t}</StatusBadge>
+                  ))}
+                </div>
+              )}
+              {c.orders.length > 0 && (
+                <div className="rp-stack" style={{ gap: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span className="rp-label">Recent orders</span>
+                    {c.orders.length > 3 && (
+                      <button type="button" className="rp-link" onClick={() => onTab("cust-orders")}>
+                        See all {c.orders.length} orders
+                      </button>
+                    )}
+                  </div>
+                  <ul className="rp-list" style={{ margin: 0 }}>
+                    {c.orders.slice(0, 3).map((o: any) => (
+                      <li key={o.id} className="rp-list-row" style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0" }}>
+                        <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a>
+                        <span className="rp-hint">{new Date(o.createdAt).toLocaleDateString()} · <strong>{money(Number(o.total) || 0)}</strong></span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <a className="rp-btn rp-btn-secondary" href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`}>{w("Email customer")}</a>
             {phone && <a className="rp-btn rp-btn-secondary" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>Call</a>}

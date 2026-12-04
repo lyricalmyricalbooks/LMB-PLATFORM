@@ -127,25 +127,49 @@ export function Sidebar({ brand, top, items, activeId, activeChildId, onSelect, 
  * The pages inside one menu item, as a row of pills above the page (redesign, 11 November 2026). They move between
  * pages, so they are links in a nav marked with aria-current, not tabs. Settings passes `groups` for its headings.
  */
-export function PageTabs({ label, groups, current, onPick, column }: {
+export function PageTabs({ label, groups, current, onPick, column, searchable }: {
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
   groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number }> }>;
+  searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
+  const [query, setQuery] = useState("");
+  const shownGroups = column && searchable && query.trim()
+    ? groups
+        .map((g) => ({ ...g, pages: g.pages.filter((p) => searchable.match(p, query)) }))
+        .filter((g) => g.pages.length > 0)
+    : groups;
   return (
     <nav className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
-      {groups.map((g, i) => (
-        <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
-          {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}
-          {g.pages.map((p) => (
-            <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
-              onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
-              {p.label}
-              {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
-            </a>
-          ))}
+      {column && searchable && (
+        <div className="rp-page-tabs-search" style={{ marginBottom: 8 }}>
+          <SearchField
+            label={searchable.placeholder}
+            placeholder={searchable.placeholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-      ))}
+      )}
+      {shownGroups.length === 0 ? (
+        <div className="rp-hint" style={{ padding: "8px 4px", display: "grid", gap: 6 }}>
+          <span>No settings match “{query.trim()}”.</span>
+          <button type="button" className="rp-link" style={{ justifySelf: "start" }} onClick={() => setQuery("")}>Clear search</button>
+        </div>
+      ) : (
+        shownGroups.map((g, i) => (
+          <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
+            {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}
+            {g.pages.map((p) => (
+              <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
+                onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
+                {p.label}
+                {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
+              </a>
+            ))}
+          </div>
+        ))
+      )}
     </nav>
   );
 }
@@ -695,7 +719,7 @@ function SketchOf({ kind }: { kind: EmptySketch }) {
 export function EmptyState({ title, description, action, icon, inline, sketch }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean; sketch?: EmptySketch }) {
   if (inline) {
     return (
-      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "16px 20px", minHeight: 0 }}>
+      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "8px 0 4px", minHeight: 0 }}>
         <p className="rp-state-title" style={{ fontSize: "var(--rp-text-base)", fontStyle: "normal", fontFamily: "var(--rp-font-body)", fontWeight: 700 }}>{title}</p>
         {description && <p className="rp-state-desc">{description}</p>}
         {action}

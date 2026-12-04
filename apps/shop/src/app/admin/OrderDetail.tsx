@@ -846,6 +846,116 @@ export function OrderDetail({
           onRetry={loadOrder}
         />
       )}
+      <div className="od-urgent-stack" data-testid="order-urgent-banner">
+        {order.paymentMismatch && !order.paymentMismatch.resolvedAt && order.paymentStatus !== "paid" && (
+          <SectionCard title={order.paymentMismatch.paidAfterHold ? "Paid after checkout closed" : order.paymentMismatch.paidAfterCancel ? "Paid after cancelling" : "Payment doesn't match"}>
+            <p className="fw-summary">
+              {order.paymentMismatch.paidAfterHold
+                ? (order.lateRefundPending
+                  ? "The customer paid after the books stopped being set aside, so this order wasn't placed. The shop is refunding the full payment by itself; it tries again every few minutes. Mark it here only if you refund it yourself."
+                  : "The customer paid after the books stopped being set aside, so this order wasn't placed and no stock was taken. The full payment was refunded automatically. This note clears when the refund goes through.")
+                : order.paymentMismatch.paidAfterCancel
+                ? `The customer paid after this order was cancelled. Refund the payment in ${providerName()} or PayPal, then mark it here.`
+                : `The amount taken doesn't match this order. Refund or correct it in ${providerName()} or PayPal, then mark it here.`}
+            </p>
+            <SecondaryButton disabled={working} onClick={() => setConfirmAction("mismatch")}>Mark refunded</SecondaryButton>
+          </SectionCard>
+        )}
+        {booksLeftOutAfterRefund(order) && (
+          <SectionCard title={w("Books not back in stock")}>
+            <p className="fw-summary">
+              {w("This order was refunded without putting its books back in stock, so they still count as gone (the inventory app shows them as a gratuity). If the books are still with you, put them back.")}
+            </p>
+            <SecondaryButton disabled={working} onClick={() => setConfirmAction("restockRefunded")}>{w("Put the books back in stock")}</SecondaryButton>
+          </SectionCard>
+        )}
+        {reviewOpen(order) && (
+          <SectionCard title="Check this payment">
+            <p className="fw-summary">This payment looks risky, so the order waits for you. Packing, labels and shipping are paused until you decide.</p>
+            <ul className="fw-summary">
+              {(order.review.reasons || []).map((reason: string) => <li key={reason}>{reason}</li>)}
+            </ul>
+            <p className="fw-summary">Look at the customer, the address and what they ordered. If it looks fine, continue. If not, refund the order.</p>
+            <div className="fw-actions">
+              <PrimaryButton disabled={working} onClick={() => perform("clear_review")}>It looks fine</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+        {disputeOpen(order) && (
+          <SectionCard title="Payment disputed">
+            <p className="fw-summary">
+              The customer's bank opened a chargeback ({String(order.disputeStatus).replace(/_/g, " ")}). The money is held until the bank decides.
+              Packing, labels and shipping are paused until it is settled. Answer it in {providerName()} with your evidence (order details, tracking, messages) before its deadline.
+            </p>
+            {order.stripePaymentIntentId && (
+              <div className="fw-actions">
+                <a className="rp-btn rp-btn-secondary rp-btn-sm" href={providerDashboardUrl(order, order.disputeId ? `disputes/${order.disputeId}` : `payments/${order.stripePaymentIntentId}`)} target="_blank" rel="noopener noreferrer">
+                  Open in {providerName()} <ExternalLink size={12} aria-hidden />
+                </a>
+              </div>
+            )}
+          </SectionCard>
+        )}
+        {Array.isArray(order.duplicatePayments) && order.duplicatePayments.length > 0 && (
+          <SectionCard title="Paid twice">
+            <p className="fw-summary">{providerName()} took more than one payment for this order. Keep the first and refund the extra in the {providerName()} Dashboard:</p>
+            <ul className="fw-summary">
+              {order.duplicatePayments.map((d: any, i: number) => {
+                const id = String(d?.paymentIntentId || d?.id || d || "");
+                return (
+                  <li key={i}>
+                    <a href={providerDashboardUrl(order, `payments/${encodeURIComponent(id)}`)} target="_blank" rel="noopener noreferrer" className="rp-mono">{id}</a>
+                    {d?.amountMinor != null ? ` · ${formatMinor(Number(d.amountMinor), d.currency || SHOP_CURRENCY)}` : ""}
+                  </li>
+                );
+              })}
+            </ul>
+          </SectionCard>
+        )}
+        {refundedMinor(order) > 0 && order.paymentStatus === "paid" && (
+          <SectionCard title="Partly refunded">
+            <p className="fw-summary">
+              {formatMinor(refundedMinor(order), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
+              {" "}{formatMinor(refundableMinor(order), chargedOf(order).currency)} remains. The order stays paid — check what still needs to ship.
+            </p>
+          </SectionCard>
+        )}
+        {giftCardConflictOpen(order) && (
+          <SectionCard title="Gift card couldn't cover its part">
+            <p className="fw-summary">
+              The customer's payment arrived, but a gift card on this order no longer had enough balance (it may have been spent in another checkout, disabled or expired), so the order was not marked paid.
+              Check the card in Gift cards, then refund the payment in {providerName()} or PayPal, or contact the customer to settle the difference. Don't ship until this is sorted.
+            </p>
+            {(order.giftCardRedemptions || []).length > 0 && (
+              <div className="fw-actions">
+                {(order.giftCardRedemptions || []).map((r: any) => (
+                  <a key={r.id} className="rp-btn rp-btn-secondary rp-btn-sm" href={`#gift-cards/${encodeURIComponent(r.id)}`}>Open gift card ••••{r.last4}</a>
+                ))}
+              </div>
+            )}
+            <p className="fw-summary">A full refund in {providerName()} clears this by itself. If you settled it another way, mark it here.</p>
+            <SecondaryButton disabled={working} onClick={() => setConfirmAction("giftConflict")}>Mark resolved</SecondaryButton>
+          </SectionCard>
+        )}
+        {order.customerRequest?.type === "return" && (order.customerRequest.status === "open" || order.returnProgress) && <ReturnWorkbench key={`${order.id}-${order.returnProgress?.state || "requested"}`} order={order} onUpdated={loadOrder} />}
+        {order.customerRequest?.status === "open" && order.customerRequest.type !== "return" && (
+          <SectionCard title={order.customerRequest.type === "cancel" ? "Customer asks to cancel" : "Customer asks to return"}>
+            <p className="fw-summary">
+              Asked {new Date(order.customerRequest.createdAt).toLocaleString()}.
+              {order.customerRequest.type === "cancel"
+                ? " Cancel or refund it from More order actions, or reply to explain why it has already gone out."
+                : " Agree the return with the customer, then refund from More order actions when the books are back."}
+            </p>
+            {order.customerRequest.message && <blockquote className="fw-summary">“{order.customerRequest.message}”</blockquote>}
+            <SecondaryButton
+              disabled={working}
+              onClick={() => setConfirmAction("requestHandled")}
+            >
+              Mark request handled
+            </SecondaryButton>
+          </SectionCard>
+        )}
+      </div>
       <div className="fw-layout">
         <FulfillmentWorkbench
           order={order}
@@ -922,28 +1032,6 @@ export function OrderDetail({
           onClearLabelLock={() => setConfirmClearLabelLock(true)}
         />
         <aside className="rp-stack fw-aside" aria-label="Order summary">
-          {order.paymentMismatch && !order.paymentMismatch.resolvedAt && order.paymentStatus !== "paid" && (
-            <SectionCard title={order.paymentMismatch.paidAfterHold ? "Paid after checkout closed" : order.paymentMismatch.paidAfterCancel ? "Paid after cancelling" : "Payment doesn't match"}>
-              <p className="fw-summary">
-                {order.paymentMismatch.paidAfterHold
-                  ? (order.lateRefundPending
-                    ? "The customer paid after the books stopped being set aside, so this order wasn't placed. The shop is refunding the full payment by itself; it tries again every few minutes. Mark it here only if you refund it yourself."
-                    : "The customer paid after the books stopped being set aside, so this order wasn't placed and no stock was taken. The full payment was refunded automatically. This note clears when the refund goes through.")
-                  : order.paymentMismatch.paidAfterCancel
-                  ? `The customer paid after this order was cancelled. Refund the payment in ${providerName()} or PayPal, then mark it here.`
-                  : `The amount taken doesn't match this order. Refund or correct it in ${providerName()} or PayPal, then mark it here.`}
-              </p>
-              <SecondaryButton disabled={working} onClick={() => setConfirmAction("mismatch")}>Mark refunded</SecondaryButton>
-            </SectionCard>
-          )}
-          {booksLeftOutAfterRefund(order) && (
-            <SectionCard title={w("Books not back in stock")}>
-              <p className="fw-summary">
-                {w("This order was refunded without putting its books back in stock, so they still count as gone (the inventory app shows them as a gratuity). If the books are still with you, put them back.")}
-              </p>
-              <SecondaryButton disabled={working} onClick={() => setConfirmAction("restockRefunded")}>{w("Put the books back in stock")}</SecondaryButton>
-            </SectionCard>
-          )}
           <PaymentLinkCard order={order} />
           <AddedItemsCard order={order} onOpen={onNavigate} />
           <StoreCreditCard order={order} />
@@ -963,92 +1051,6 @@ export function OrderDetail({
             <SectionCard title="Invoice">
               <p className="fw-summary">{invoiceLine(order)} {money(order.total)} on net {order.invoice.days} terms{order.invoice.paidAt ? "" : "; the books are already counted as sold."}</p>
               {invoiceOpen(order) && <SecondaryButton disabled={working} onClick={() => setConfirmAction("invoicePaid")}>Record payment received</SecondaryButton>}
-            </SectionCard>
-          )}
-          {reviewOpen(order) && (
-            <SectionCard title="Check this payment">
-              <p className="fw-summary">This payment looks risky, so the order waits for you. Packing, labels and shipping are paused until you decide.</p>
-              <ul className="fw-summary">
-                {(order.review.reasons || []).map((reason: string) => <li key={reason}>{reason}</li>)}
-              </ul>
-              <p className="fw-summary">Look at the customer, the address and what they ordered. If it looks fine, continue. If not, refund the order.</p>
-              <div className="fw-actions">
-                <PrimaryButton disabled={working} onClick={() => perform("clear_review")}>It looks fine</PrimaryButton>
-              </div>
-            </SectionCard>
-          )}
-          {disputeOpen(order) && (
-            <SectionCard title="Payment disputed">
-              <p className="fw-summary">
-                The customer's bank opened a chargeback ({String(order.disputeStatus).replace(/_/g, " ")}). The money is held until the bank decides.
-                Packing, labels and shipping are paused until it is settled. Answer it in {providerName()} with your evidence (order details, tracking, messages) before its deadline.
-              </p>
-              {order.stripePaymentIntentId && (
-                <div className="fw-actions">
-                  <a className="rp-btn rp-btn-secondary rp-btn-sm" href={providerDashboardUrl(order, order.disputeId ? `disputes/${order.disputeId}` : `payments/${order.stripePaymentIntentId}`)} target="_blank" rel="noopener noreferrer">
-                    Open in {providerName()} <ExternalLink size={12} aria-hidden />
-                  </a>
-                </div>
-              )}
-            </SectionCard>
-          )}
-          {Array.isArray(order.duplicatePayments) && order.duplicatePayments.length > 0 && (
-            <SectionCard title="Paid twice">
-              <p className="fw-summary">{providerName()} took more than one payment for this order. Keep the first and refund the extra in the {providerName()} Dashboard:</p>
-              <ul className="fw-summary">
-                {order.duplicatePayments.map((d: any, i: number) => {
-                  const id = String(d?.paymentIntentId || d?.id || d || "");
-                  return (
-                    <li key={i}>
-                      <a href={providerDashboardUrl(order, `payments/${encodeURIComponent(id)}`)} target="_blank" rel="noopener noreferrer" className="rp-mono">{id}</a>
-                      {d?.amountMinor != null ? ` · ${formatMinor(Number(d.amountMinor), d.currency || SHOP_CURRENCY)}` : ""}
-                    </li>
-                  );
-                })}
-              </ul>
-            </SectionCard>
-          )}
-          {refundedMinor(order) > 0 && order.paymentStatus === "paid" && (
-            <SectionCard title="Partly refunded">
-              <p className="fw-summary">
-                {formatMinor(refundedMinor(order), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
-                {" "}{formatMinor(refundableMinor(order), chargedOf(order).currency)} remains. The order stays paid — check what still needs to ship.
-              </p>
-            </SectionCard>
-          )}
-          {giftCardConflictOpen(order) && (
-            <SectionCard title="Gift card couldn't cover its part">
-              <p className="fw-summary">
-                The customer's payment arrived, but a gift card on this order no longer had enough balance (it may have been spent in another checkout, disabled or expired), so the order was not marked paid.
-                Check the card in Gift cards, then refund the payment in {providerName()} or PayPal, or contact the customer to settle the difference. Don't ship until this is sorted.
-              </p>
-              {(order.giftCardRedemptions || []).length > 0 && (
-                <div className="fw-actions">
-                  {(order.giftCardRedemptions || []).map((r: any) => (
-                    <a key={r.id} className="rp-btn rp-btn-secondary rp-btn-sm" href={`#gift-cards/${encodeURIComponent(r.id)}`}>Open gift card ••••{r.last4}</a>
-                  ))}
-                </div>
-              )}
-              <p className="fw-summary">A full refund in {providerName()} clears this by itself. If you settled it another way, mark it here.</p>
-              <SecondaryButton disabled={working} onClick={() => setConfirmAction("giftConflict")}>Mark resolved</SecondaryButton>
-            </SectionCard>
-          )}
-          {order.customerRequest?.type === "return" && (order.customerRequest.status === "open" || order.returnProgress) && <ReturnWorkbench key={`${order.id}-${order.returnProgress?.state || "requested"}`} order={order} onUpdated={loadOrder} />}
-          {order.customerRequest?.status === "open" && order.customerRequest.type !== "return" && (
-            <SectionCard title={order.customerRequest.type === "cancel" ? "Customer asks to cancel" : "Customer asks to return"}>
-              <p className="fw-summary">
-                Asked {new Date(order.customerRequest.createdAt).toLocaleString()}.
-                {order.customerRequest.type === "cancel"
-                  ? " Cancel or refund it from More order actions, or reply to explain why it has already gone out."
-                  : " Agree the return with the customer, then refund from More order actions when the books are back."}
-              </p>
-              {order.customerRequest.message && <blockquote className="fw-summary">“{order.customerRequest.message}”</blockquote>}
-              <SecondaryButton
-                disabled={working}
-                onClick={() => setConfirmAction("requestHandled")}
-              >
-                Mark request handled
-              </SecondaryButton>
             </SectionCard>
           )}
           {/* Who and what was paid: side by side under the workbench when the order page is narrow. */}
