@@ -36,6 +36,7 @@ import {
   IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, BackLink, type PageHeadOverride,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
+import { publicAddress } from "./overview/publicAddress";
 import { blockedMessage, blockersBeforeOpening, openButtonLabel } from "./launchCheck";
 import { WhatsNew } from "./WhatsNew";
 import { applyAdminLook } from "./riso/adminLook";
@@ -1186,6 +1187,10 @@ export function Dashboard() {
                 disabled={!settings}
                 onSetWall={(on) => { void toggleUnderConstruction(on); }}
                 onOpenSettings={() => { void openSettingsPage("general").then(() => openSubTab("gs-store", "general")); }}
+                onCopyLink={() => {
+                  const address = publicAddress(settings);
+                  void navigator.clipboard?.writeText(address).then(() => toast.success("Shop link copied"), () => toast.error("Could not copy the link"));
+                }}
               />
               <div className="rp-menu-wrap rp-avatar-menu" ref={userMenuRef}
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setUserMenuOpen(false); }}

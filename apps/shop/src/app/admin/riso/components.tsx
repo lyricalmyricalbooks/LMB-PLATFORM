@@ -874,7 +874,11 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
 
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
-export function ActionMenu({ label, actions, text, pressed, size }: { label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean; size?: "sm" }) {
+export function ActionMenu({ label, actions, text, pressed, size, primary }: {
+  label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean; size?: "sm";
+  /** The page's one main button is a menu (Home's "+ New"): black, like a PrimaryButton. */
+  primary?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   // A menu opens leftwards from its button; one whose button sits near the left edge opens rightwards instead.
   const [alignStart, setAlignStart] = useState(false);
@@ -900,7 +904,7 @@ export function ActionMenu({ label, actions, text, pressed, size }: { label: str
   return (
     <div className="rp-menu-wrap" ref={wrap} onKeyDown={open ? onKey : undefined}>
       {text ? (
-        <button ref={btn} type="button" className={`rp-btn rp-btn-secondary rp-menu-pill${size === "sm" ? " rp-btn-sm" : ""}`} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+        <button ref={btn} type="button" className={`rp-btn ${primary ? "rp-btn-primary" : "rp-btn-secondary"} rp-menu-pill${size === "sm" ? " rp-btn-sm" : ""}`} aria-label={label} aria-haspopup="menu" aria-expanded={open}
           data-pressed={pressed || undefined} onClick={() => setOpen(o => !o)}>
           {text}<ChevronDown size={16} aria-hidden />
         </button>

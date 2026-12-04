@@ -49,7 +49,7 @@ export function measureTop() {
   const top = (el) => el.getBoundingClientRect().top + main.scrollTop + scrollY;
   const header = main.querySelector(".rp-page-header");
   const headerBottom = header ? top(header) + header.getBoundingClientRect().height : top(main);
-  const lists = [...main.querySelectorAll("table, [role=table], [role=grid], [role=list], ul, ol, form, .rp-empty, .rp-card, .rp-section-card, .rp-fk-section, .rp-fk-card, .rp-settings-body")]
+  const lists = [...main.querySelectorAll("table, [role=table], [role=grid], [role=list], ul, ol, form, .rp-empty, .rp-card, .rp-section-card, .rp-fk-section, .rp-fk-card, .rp-settings-body, .rp-todo-row")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, [role=tablist], [role=group], nav") && e.getBoundingClientRect().height > 100);
   const listTop = lists.length ? Math.min(...lists.map(top)) : Infinity;
   const above = (el) => { const t = top(el); return t >= headerBottom - 1 && t < listTop; };

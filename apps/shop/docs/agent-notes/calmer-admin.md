@@ -58,3 +58,15 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - On a phone a toolbar with three parts puts the search on its own line.
 - The page budget check allows one extra row before failing (`SLACK`): a pill row that only just fits wrapped on the CI
   computers (Sales, Bookings) and not locally.
+
+## Part 2: Home (4 December 2026)
+
+- Choice G: `HomeQuickActions` is one primary `ActionMenu` ("+ New": Add book, Create order, New discount, Record a sale;
+  a services shop: New booking, Take a payment, New discount) passed to `HomeToday`/`HomeServices` as `actions` beside the
+  greeting. `ActionMenu` takes `primary`. Copy shop link is in `ShopStatusMenu` (`onCopyLink`; `overview/publicAddress.ts`
+  holds `publicAddress` so the shell doesn't load Home's card styles).
+- One to-do per job: `buildAdminAlerts` merges failed and queued emails into one `email-problems` alert when both exist.
+  Store health is the "Tidy up" `RunRow` (both product and services Home); its Review opens `StoreHealthDialog`.
+- The Both sides at a glance tiles and `stockroomGlance` are gone (their numbers are in the to-dos and Today).
+- `.rp-todo-row` is one grid shared by the alert tiles and the to-do tiles (`display: contents` on the inner lists).
+  The budget check counts `.rp-todo-row` as Home's list.

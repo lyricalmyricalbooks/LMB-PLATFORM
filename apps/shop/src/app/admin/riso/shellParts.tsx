@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
-import { ChevronDown, Construction, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Construction, Copy, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { matchCustomers, matchOrders } from "../globalSearch";
@@ -278,9 +278,11 @@ export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean
  * that closes or opens the shop (the under-construction wall; the caller asks to confirm) and
  * links to Settings › General › Store status.
  */
-export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWall, onOpenSettings }: {
+export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWall, onOpenSettings, onCopyLink }: {
   wallOn: boolean; checkoutPaused: boolean; busy?: boolean; disabled?: boolean;
   onSetWall: (on: boolean) => void; onOpenSettings: () => void;
+  /** Copies the shop's web address (it moved here from Home's quick buttons, calmer admin plan choice G). */
+  onCopyLink?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -331,6 +333,11 @@ export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWa
             : <button type="button" role="menuitem" className="rp-menu-item" data-tone="danger" disabled={busy} onClick={() => pick(() => onSetWall(true))}>
               <Construction size={16} aria-hidden /> Close the shop (under construction)
             </button>}
+          {onCopyLink && (
+            <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onCopyLink)}>
+              <Copy size={16} aria-hidden /> Copy shop link
+            </button>
+          )}
           <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onOpenSettings)}>
             <SlidersHorizontal size={16} aria-hidden /> Store status settings
           </button>
