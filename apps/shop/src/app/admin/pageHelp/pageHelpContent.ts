@@ -462,17 +462,17 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Tax by rate and place", text: "What you collected under each rate.", at: ["Tax by rate and place"] },
       { title: "Tax by channel", text: "The same tax, split by where you sold.", at: ["Tax by channel"] },
       { title: "Past filings", text: "Periods you've filed and what you paid.", at: ["Past filings"] },
-      { title: "Mark period filed", text: "Filed with the government? Mark it here so we stop reminding you.", at: ["Mark period filed"] },
+      { title: "Mark filed", text: "Filed with the government? Tap Mark filed under Before you file so we stop reminding you.", at: ["Before you file"] },
     ],
   },
   "stockroom/books": {
     intro: BOOKKEEPING_INTRO + " Overview is your year at a glance.",
     parts: [
       { title: "The pills", text: "Overview, transactions, expenses, receipts, bills and reports.", at: ["$.rp-page-tabs"] },
-      { title: "Year", text: "Switch years. Every figure follows.", at: [YEAR] },
+      { title: "Year", text: "Switch years. Every figure follows.", at: ['$button[aria-label="Year"]', YEAR] },
       { title: "Profit and loss", text: "Money in, money out and what's left.", at: ["Profit and loss"] },
       { title: "Where the money goes", text: "Your costs, biggest first.", at: ["Where the money goes"] },
-      { title: "Export for accountant", text: "The year's records as one spreadsheet.", at: ["Export for accountant"] },
+      { title: "Export for accountant", text: "The year's records as one spreadsheet, in More.", at: ["More"] },
     ],
   },
   "stockroom/reconcile": {

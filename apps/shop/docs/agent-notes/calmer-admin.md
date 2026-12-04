@@ -129,3 +129,9 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   `filter.from`); Download CSV in More. `.rp-sr > .rp-tiles` swipe on a phone (sales.css).
 - Stockists: Recent movements removed; each shop's drawer already has its whole ledger.
 - Still to do from the plan for Sales: Buyers in person into Customers (choice C) and one All sales page (choice B).
+- Tax centre (`TaxTop.tsx`, part "page"): one Period `ActionMenu` (the year's periods, then "Go to <year>" from
+  `yearChoice`) + Download; no period pills; Mark filed is a row of Before you file (`.rp-tax-file`); the rate and
+  channel cards don't fold. Bookkeeping (`TaxCenterPage.tsx`): Year `ActionMenu` (`yearMenu`), More (Export for
+  accountant), Log expense primary. `GapsCard`: short rows (Add opens Log expense, Not missing, ⋯ Remind me in 30 days).
+  Receipts: `FilterTiles` (need, filed, over $50, all), `DropZone` is the grid's first card; EmailReceipts' address
+  moved into its ⋯ menu (Copy my receipts address). Reports still uses `YearSwitch`.

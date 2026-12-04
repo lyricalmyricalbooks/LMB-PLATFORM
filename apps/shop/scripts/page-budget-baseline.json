@@ -143,30 +143,6 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/books laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/books phone": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/expenses laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/expenses phone": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/history phone": {
   "buttons": 0,
   "rows": 1,
@@ -185,27 +161,9 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/receipts laptop": {
-  "buttons": 5,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/receipts phone": {
-  "buttons": 5,
-  "rows": 1,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/reconcile laptop": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 1,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/reconcile phone": {
-  "buttons": 5,
-  "rows": 0,
   "notes": 0,
   "repeats": 0
  },
@@ -216,13 +174,13 @@
   "repeats": 0
  },
  "stockroom/taxcenter laptop": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 1,
   "repeats": 0
  },
  "stockroom/taxcenter phone": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 3,
   "repeats": 0

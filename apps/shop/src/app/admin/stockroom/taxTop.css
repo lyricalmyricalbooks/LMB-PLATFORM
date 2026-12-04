@@ -46,3 +46,7 @@
 .rp-yearswitch-arrow:disabled { opacity: .35; cursor: default; }
 .rp-yearswitch button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 1px; }
 .rp-tax-filing-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+/* Mark filed inside Before you file (calmer admin plan): a step in the list, read as a link. */
+.rp-tax-file { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.rp-tax-file:disabled { opacity: 0.5; cursor: default; }
+.rp-tax-file:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 2px; }
