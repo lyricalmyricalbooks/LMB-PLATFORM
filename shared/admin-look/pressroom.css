@@ -2878,3 +2878,8 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-news-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--rp-success); box-shadow: 0 0 0 2px var(--rp-surface); }
 .rp:not(.studio-editor) .rp-topbar-actions:has(.rp-topbar-tool) { gap: 8px; }
 @media (max-width: 767px) { .rp .rp-topbar-fair, .rp .rp-topbar-tool { display: none; } }
+
+/* Polish pass (4 December 2026): a short empty line ("No bills yet") straight inside a card lines up with the card's
+   title instead of sitting 20px in; elsewhere it keeps its own padding. */
+.rp-state[data-inline] { padding: 16px 20px; }
+.rp-card-body > .rp-state[data-inline] { padding: 4px 0; }
