@@ -103,7 +103,7 @@
  },
  "sales phone": {
   "buttons": 0,
-  "rows": 3,
+  "rows": 1,
   "notes": 0,
   "repeats": 0
  },
@@ -140,12 +140,6 @@
  "stockroom/bkreports phone": {
   "buttons": 4,
   "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/history phone": {
-  "buttons": 0,
-  "rows": 1,
   "notes": 0,
   "repeats": 0
  },

@@ -1061,7 +1061,7 @@ export function Dashboard() {
   const pageAlerts = null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
-  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive);
+  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);
   // The rail's items (top level only) and the pills for the pages of the item you are on (redesign, 11 Nov 2026).
   const setFair = (on: boolean) => {
     rememberFair(on); setFairMode(on);

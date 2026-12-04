@@ -64,10 +64,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   sales: {
     intro: "Every sale in one list: website orders beside fairs, stockists and sales you typed in, counted once.",
     parts: [
-      { title: "Channels", text: "Pick a channel to see only those sales. The number is how many there are.", at: ["All channels"] },
+      { title: "Where and When", text: "Pick where it sold and the dates. Where shows how many sales each place had.", at: ['$button[aria-label="Where"]', '$button[aria-label="When"]'] },
       { title: "Figures", text: "Copies sold and your best channel for the dates shown.", at: ["Copies sold", "Best channel"] },
-      { title: "The list", text: "Each sale with what sold, where and what you took.", at: [TABLE] },
-      { title: "Download", text: "Save the list as a spreadsheet for your records.", at: ["Download spreadsheet"] },
+      { title: "The list", text: "Click a sale: a website order opens its order, any other opens its record to change.", at: [TABLE] },
+      { title: "Download", text: "Save the list as a spreadsheet, in More.", at: ["More"] },
     ],
   },
   reorder: {

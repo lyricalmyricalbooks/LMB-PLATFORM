@@ -29,7 +29,7 @@ describe("the combined admin (shop + stockroom plan)", () => {
     const pages = COMBINED_MENU.flatMap((g) => g.pages);
     expect(new Set(pages).size).toBe(pages.length);
     // To-do lives on Home (redesign, 11 November 2026) and still opens from links; the Till and QR codes are in Fair mode (v3).
-    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel", "customers"];
+    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel", "customers", "history"];
     for (const p of STOCKROOM_PAGES) expect(pages.filter((id) => id === STOCKROOM_ITEM_PREFIX + p.id), p.id).toHaveLength(offMenu.includes(p.id) ? 0 : 1);
     const fair = FAIR_MENU.flatMap((g) => g.pages);
     for (const id of ["pos", "qrcodes"]) expect(fair, id).toContain(STOCKROOM_ITEM_PREFIX + id);

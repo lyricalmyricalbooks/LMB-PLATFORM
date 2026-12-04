@@ -110,8 +110,9 @@ const S = (id: string) => STOCKROOM_ITEM_PREFIX + id;
 export type AdminSide = "website" | "stockroom";
 export const WEBSITE_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
-  // The v3 mockups (Julian, 11 November 2026): Messages is its own item; All sales sits under Orders; Customers is top-level.
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
+  // The v3 mockups (Julian, 11 November 2026): Messages is its own item; Customers is top-level. All sales moved to
+  // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
+  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
@@ -134,7 +135,9 @@ export const STOCKROOM_SIDE: Menu = [
   { label: "Inventory", icon: Boxes, pages: [S("dashboard"), "inventory", REORDER_TAB], labels: { [S("dashboard")]: "Stock and sales", inventory: "Count" } },
   // Calmer admin (4 December 2026): plain tabs, like every other page (the Record / After the sale side menu is gone).
   // Buyers in person live in Customers now (calmer admin, choice C); #stockroom/customers opens Customers.
-  { label: "Sales", icon: Receipt, pages: [S("history"), S("manual"), S("shipping")] },
+  // One All sales page (choice B): every sale, website and in person, with a Where menu. A stockroom sale opens the
+  // stockroom's own record (S("history"), off the menu) to be changed or voided.
+  { label: "Sales", icon: Receipt, pages: [SALES_TAB, S("manual"), S("shipping")] },
   // v4: Consignment is called Stockists.
   { label: "Stockists", icon: Store, pages: [S("consignment")], labels: { [S("consignment")]: "Stockists" } },
   { label: "Invoices", icon: FileText, pages: [S("invoices"), S("quotes"), S("recurring")],
@@ -232,7 +235,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
@@ -242,7 +245,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
 ];
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", SALES_TAB] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
@@ -288,11 +291,12 @@ export const adminMenu = (combined: boolean, kind: MenuKind = "shop", lead: Menu
       : combined ? COMBINED_MENU : MENU;
 
 /** The side a page belongs to. */
-export function sideOf(page: string): AdminSide {
+export function sideOf(page: string, kind: MenuKind = "shop", lead: MenuLead = "services"): AdminSide {
   // A stockroom page off the menu (To-do) still opens on the Stockroom side.
   // A stockroom page on a website menu item (the Sales spreadsheet in Settings, v4) opens on the website side.
-  if (WEBSITE_SIDE.some((g) => g.pages.includes(page))) return "website";
-  return page.startsWith(STOCKROOM_ITEM_PREFIX) || STOCKROOM_SIDE.some((g) => g.pages.includes(page)) ? "stockroom" : "website";
+  // The kind matters for All sales: a services shop keeps it on the website side (Sales), the others in the stockroom.
+  if (WEBSITE_SIDE.some((g) => g.pages.includes(page)) || sideMenu("website", kind, lead).some((g) => g.pages.includes(page))) return "website";
+  return page.startsWith(STOCKROOM_ITEM_PREFIX) || sideMenu("stockroom", kind, lead).some((g) => g.pages.includes(page)) ? "stockroom" : "website";
 }
 export const sideMenu = (side: AdminSide, kind: MenuKind = "shop", lead: MenuLead = "services"): Menu =>
   kind === "services" ? (side === "stockroom" ? SERVICES_MONEY_SIDE : SERVICES_WEBSITE_SIDE)

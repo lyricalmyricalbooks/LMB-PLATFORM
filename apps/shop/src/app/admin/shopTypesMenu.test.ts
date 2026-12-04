@@ -1,3 +1,4 @@
+import { isCombinedTab } from "./combined";
 import { describe, expect, it } from "vitest";
 import {
   BOTH_BY_BOOKINGS_COMBINED, BOTH_BY_BOOKINGS_MENU, BOTH_BY_BOOKINGS_SIDE, BOTH_BY_PRODUCTS_COMBINED, BOTH_BY_PRODUCTS_MENU,
@@ -15,7 +16,7 @@ describe("the menu of a shop that does both", () => {
       expect([...list].sort()).toEqual([...pages(shop)].sort());
     }
     const titled = new Set(navPages(NAV).map((p) => p.id));
-    for (const item of sidebarItems(NAV, BOTH_BY_BOOKINGS_COMBINED)) expect(titled.has(item.id) || item.id.startsWith("stockroom/"), item.id).toBe(true);
+    for (const item of sidebarItems(NAV, BOTH_BY_BOOKINGS_COMBINED)) expect(titled.has(item.id) || item.id.startsWith("stockroom/") || isCombinedTab(item.id), item.id).toBe(true);
   });
 
   it("puts Calendar first for a shop people book with, and Orders and products first for one they buy from", () => {

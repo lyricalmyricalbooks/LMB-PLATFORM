@@ -144,3 +144,13 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   only in the combined admin (dynamic import, a failure leaves the list as it was).
 - Filter menu: Bought in person (n). The detail summary says "Also bought in person: …".
 - Stockroom › Sales no longer lists Buyers in person (`nav.ts`); `#stockroom/customers` opens `customers` (`adminRoute.ts`).
+
+## Choice B: one All sales page (4 December 2026)
+
+- `SALES_TAB` (AllSales.tsx) moved from Website › Orders to the first tab of Stockroom › Sales (`nav.ts`; the both-kinds
+  menus too). Services shops keep it under their website-side Sales, so `sideOf(page, kind, lead)` now takes the menu kind.
+- The stockroom's own list (`stockroom/history`, now titled Sales history) left the menu; All sales opens it for a
+  stockroom sale (change, void), and Fair mode's Today's sales still uses it.
+- AllSales: `Toolbar` (search, Where `ActionMenu` with counts, When `ActionMenu`), Download spreadsheet in More, notes in
+  `NotesLine`, and the stockroom Sales tiles' look (`rp-sr` in sales.css: currencies on their own lines, phone swipe row,
+  Best channel at heading size).

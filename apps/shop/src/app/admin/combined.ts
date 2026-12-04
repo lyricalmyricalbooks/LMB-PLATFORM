@@ -16,7 +16,7 @@ export const STOCKROOM_TAB = "stockroom";
 export const STOCKROOM_ITEM_PREFIX = "stockroom/";
 /** Where a fair helper opens their till: this admin, which shows them the Fair till only (FairHelperDesk.tsx). */
 export const FAIR_TILL_PATH = "/admin";
-/** The combined admin's own page with every sale in one list (Orders › All sales, AllSales.tsx): `#sales`. */
+/** The combined admin's own page with every sale in one list (Stockroom › Sales › All sales, AllSales.tsx): `#sales`. */
 export const SALES_TAB = "sales";
 /** Stock › Reorder list (ReorderList.tsx): products about to run out, `#reorder`. */
 export const REORDER_TAB = "reorder";
@@ -25,7 +25,7 @@ export const isCombinedTab = (tab: string) => tab === SALES_TAB || tab === REORD
 /** Pages only the combined admin has, besides the stockroom's: menu id, label and the line under the title. */
 export const COMBINED_PAGES: StockroomPage[] = [
   { id: REORDER_TAB, label: "Reorder", description: "Products about to run out, most urgent first, with how many to order." },
-  { id: SALES_TAB, label: "All sales", description: "Website orders beside the stockroom's own sales, counted once." },
+  { id: SALES_TAB, label: "All sales", description: "Every sale in one list: the website, fairs, the till, stockists and invoices." },
 ];
 
 export type StockroomPage = { id: string; label: string; description: string };
@@ -43,8 +43,9 @@ export const COMBINED_RENAMED: StockroomPage[] = [
 export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "todo", label: "To-do", description: "Everything waiting for you in the stockroom: sales to check, stock to count, payments due." },
   { id: "dashboard", label: "Stock and sales", description: "Each book's copies on hand, sales everywhere and where its copies are." },
-  // All sales (SALES_TAB) lists every sale; this is where a sale the stockroom recorded is looked up, changed or voided.
-  { id: "history", label: "All sales", description: "Look up, change or void a sale the stockroom recorded." },
+  // All sales (SALES_TAB) lists every sale; this page (off the menu since choice B) is where a sale the stockroom
+  // recorded is looked up, changed or voided. A sale on All sales opens it here.
+  { id: "history", label: "Sales history", description: "Look up, change or void a sale the till, a fair or you recorded." },
   { id: "manual", label: "Record a sale", description: "Add a sale made somewhere else, so stock and totals stay right." },
   { id: "pos", label: "Till", description: "Sell at a fair, a market or your counter. Keeps selling when the signal drops." },
   { id: "shipping", label: "Parcels", description: "Shipping costs and labels for parcels that aren't website orders, such as copies for stockists." },
