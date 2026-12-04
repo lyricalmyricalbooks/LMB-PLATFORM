@@ -980,6 +980,8 @@ export function Dashboard() {
         }}
         onRetry={() => refreshAlertsRef.current()} />);
   const content = (() => {
+    // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
+    const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
@@ -996,11 +998,11 @@ export function Dashboard() {
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
-      case "events": return eventsOn ? <Events /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "giving": return givingOn ? <Giving /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
+      case "events": return eventsOn ? <Events /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "giving": return givingOn ? <Giving /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "searchCheck": return settings ? <SearchPage settings={settings} onOpenBook={(id) => openBookById.current(id)}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
@@ -1154,6 +1156,7 @@ export function Dashboard() {
                 </button>
               )}
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
+                alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
                 onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
               <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help"
                 aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { void goTo("help"); }}>

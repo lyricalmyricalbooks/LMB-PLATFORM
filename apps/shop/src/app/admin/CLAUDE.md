@@ -20,6 +20,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
   (a tile and a pill, a pill and a note); a tile that counts something is the filter for it. New filters go into the
   Filter menu, new rarely-used actions into More, new nudges into an existing tile or the one notes line, never a new row.
   If the feature can't fit the budget, design the page again before building it and show Julian the options first.
+  Build page tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
 - Never show raw `err.message` (`plainError.ts`, `friendlyError`, `loginError.ts`). Settings card descriptions stay one line of 70 characters at most (`settingsWording.test.ts`). Keep words lean: one short line per card.
 - Partner logos come only from `shared/brand-logos`; never redraw or recolour one, never show a rival shop builder's. Words a press sees never name another shop system (`shopMove.test.ts`, `SHAPE_WORDS`); only files inside a download may.
 - Every list of choices about the owner's business (what they sell, what people book, reasons) ends in Something else
@@ -130,3 +131,4 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Marketing › Search (3 December 2026, search helpers plan)
 - Admin loading screen (3 December 2026)
 - Top bar tools (3 December 2026, sidebar options artifact, Julian picked B)
+- Calmer admin (4 December 2026, plan https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk): notes in [`docs/agent-notes/calmer-admin.md`](../../../docs/agent-notes/calmer-admin.md)

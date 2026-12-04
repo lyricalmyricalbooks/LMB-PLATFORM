@@ -1,0 +1,33 @@
+# Calmer admin (plan approved 4 December 2026)
+
+Plan: https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk (Julian picked every recommended choice, A to G). It folds in the
+Easier Admin plan and the calmer Customers/Bookings/Stock mockups. Julian also asked (4 December) that every pop-up,
+dialog, side panel and menu gets the same review as the pages.
+
+## Part 1: shared pieces
+
+- `riso/calm.tsx` (+ `calm.css`): `FilterTiles` (counting tiles that are the filters; one swipe row on a phone),
+  `Toolbar` (search, one Filter menu, a sort or view switch), `NotesLine` (every short notice folded into one line),
+  `MoreMenu` (rarer page actions beside the one main button) and `BetaTag` (replaces "This is in beta, tell us…").
+  Products (#1205) was built this way first; its `bk-filter-tiles` stay until that page moves to `FilterTiles`.
+- Reviews is the first page on them: the tiles Waiting, Published, Hidden and All are the filters (the tab row that
+  repeated their counts is gone), the bulk Approve/Reject buttons appear only once something is ticked, and the list's
+  line says how many match only while a search or star filter is on.
+- The admin preview (`admin-fixture.html`) has six sample reviews (`reviewQueueData`, `reviewsApi` swapped in
+  `src/adminFixture/main.ts`), so the Reviews page shows its busiest top.
+
+- One bell: `WhatsNew` takes `alerts` and `onOpenAlerts`. On a laptop the bell shows the alert count (red when one is
+  urgent) and its window starts with up to three alerts and a "Sort them out" button to Home; `alerts.css` hides the
+  separate `AlertsPill` from 768 pixels up. Phones, where the bell is hidden, keep the short pill.
+
+## The page budget check
+
+`scripts/page-budget-check.mjs` (`pnpm run test:page-budget`, CI job `shop-admin-phone`) opens every admin page in the
+preview with every way to sell on and alerts showing, at 1440 and 390 wide, and measures what sits above the first list
+or form: main buttons in the title row (a More menu is free; budget 1), lines of tabs, tiles, pills and fields (budget 3),
+notes (budget 1) and a count shown twice in a tile and a pill of the same name (budget 0). It reads each page until three
+readings agree, so slow pages don't flake.
+
+Pages over budget today are in `scripts/page-budget-baseline.json` with how far over they are. A page may only get calmer;
+a new page must fit. After calming pages run `node scripts/page-budget-check.mjs --update` (it only lowers numbers) and
+commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves whole-page shots of each.

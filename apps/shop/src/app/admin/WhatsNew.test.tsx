@@ -32,3 +32,24 @@ it('opens from outside too (the phone More page) and reports closing', async () 
   expect(container.querySelector('.rp-news-dot')).toBeNull();
   await act(async () => root.unmount());
 });
+
+it('carries the alert count and opens with the alerts first (one bell, calmer admin)', async () => {
+  const onOpenAlerts = vi.fn();
+  const alerts = [
+    { id: 'd1', tone: 'danger', title: 'A payment check failed', detail: 'Open payment checks.', orderIds: [], action: 'webhook' },
+    { id: 'w1', tone: 'warning', title: '1 email is waiting', detail: 'Check Emails.', orderIds: [], action: 'notifications' },
+  ] as any;
+  const root = createRoot(container);
+  await act(async () => root.render(<WhatsNew appearance="light" onNavigate={() => {}} onHistoryOpen={() => {}} alerts={alerts} onOpenAlerts={onOpenAlerts} />));
+  const button = container.querySelector<HTMLButtonElement>('button.rp-news-bell')!;
+  expect(container.querySelector('.rp-bell-count')?.textContent).toBe('2');
+  expect(container.querySelector('.rp-bell-count')?.hasAttribute('data-urgent')).toBe(true);
+  expect(button.getAttribute('aria-label')).toBe("2 alerts, one or more urgent, and what's new");
+  await act(async () => button.click());
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.querySelector('.rp-bell-alerts')?.textContent).toContain('A payment check failed');
+  const sort = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Sort them out')!;
+  await act(async () => sort.click());
+  expect(onOpenAlerts).toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
