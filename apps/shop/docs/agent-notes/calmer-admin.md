@@ -154,3 +154,16 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - AllSales: `Toolbar` (search, Where `ActionMenu` with counts, When `ActionMenu`), Download spreadsheet in More, notes in
   `NotesLine`, and the stockroom Sales tiles' look (`rp-sr` in sales.css: currencies on their own lines, phone swipe row,
   Best channel at heading size).
+
+## Settings (4 December 2026)
+
+- Shipping's sections (`SHIPPING_SECTIONS` in nav.ts) are sub-links under Shipping in the settings column on a laptop
+  (`PageTabs` page `sub`, `.rp-page-subtabs` in calm.css); the page's own tab row (`.rp-settings-own-tabs`) shows only
+  below 1024px. Shipping figures swipe on a phone (`.rp-kpi-grid[data-swipe]`); Checkout readiness doesn't fold.
+- A settings page hidden from the menu that still opens (Google, Apps) keeps the column: Dashboard looks its item up in
+  the full menu (`hiddenPages.has(activePageId)`).
+- Team: Invite person opens a `Dialog` with the form (Cancel, Send invite); Invite your accountant is in More while the
+  team has none. People doesn't fold.
+- Settings that can't load: "Your settings couldn't be loaded" with Try again (`onRetrySettings`). Emails' load failure
+  shows only its card (the duplicate toast is gone).
+- `page-budget-check.mjs` skips the Settings column while it stands as a column (laptop); on a phone it is a tab row.

@@ -323,7 +323,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "People who help run your shop, and what each one can do.",
     parts: [
       { title: "People", text: "Everyone with access and their role. Change a role from its list.", at: ["People"] },
-      { title: "Invite someone", text: "Add a person by their Google email. They sign in with it.", at: ["Invite someone", "Invite person"] },
+      { title: "Invite someone", text: "Add a person by their Google email. They sign in with it.", at: ["Invite person"] },
     ],
   },
   "settings/security": {

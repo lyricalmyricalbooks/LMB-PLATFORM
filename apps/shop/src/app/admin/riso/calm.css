@@ -88,3 +88,23 @@
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group { flex-wrap: nowrap; flex: none; }
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { flex: none; white-space: nowrap; scroll-snap-align: start; }
 }
+
+/* Settings › Shipping's sections (Overview, Profiles, Carrier & labels, Pickup, Returns) sit under Shipping in the
+   settings column on a laptop, instead of a second row of tabs; narrower screens keep the page's own tab row. */
+.rp-page-subtabs { display: none; }
+@media (min-width: 1024px) {
+  .rp-page-subtabs { display: grid; gap: 1px; margin: 2px 0 6px 12px; padding-left: 10px; border-left: 1px solid var(--rp-border); }
+  .rp-page-subtab { padding: 7px 10px; border-radius: var(--rp-radius); color: var(--rp-text-muted); font-size: var(--rp-text-sm); text-decoration: none; }
+  .rp-page-subtab:hover { background: var(--rp-tab-hover); color: var(--rp-text); }
+  .rp-page-subtab:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+  .rp-page-subtab[aria-current="true"] { color: var(--rp-text); font-weight: 600; }
+  .rp-page-body[data-layout="column"] .rp-settings-own-tabs { display: none; }
+}
+
+/* Choice E for figure grids (Settings › Shipping): on a phone, one row you swipe sideways. */
+@media (max-width: 767px) {
+  .rp-kpi-grid[data-swipe] { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
+  .rp-kpi-grid[data-swipe]::-webkit-scrollbar { display: none; }
+  .rp-kpi-grid[data-swipe] > * { flex: 0 0 auto; min-width: 140px; max-width: 70%; scroll-snap-align: start; }
+}

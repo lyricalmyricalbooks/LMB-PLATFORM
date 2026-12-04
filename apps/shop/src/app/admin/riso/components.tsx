@@ -128,10 +128,13 @@ export function Sidebar({ brand, top, items, activeId, activeChildId, onSelect, 
  * The pages inside one menu item, as a row of pills above the page (redesign, 11 November 2026). They move between
  * pages, so they are links in a nav marked with aria-current, not tabs. Settings passes `groups` for its headings.
  */
+/** A page's own sections, listed under it in the settings column on a laptop (the page shows its own tabs on a phone). */
+export type PageSubLinks = { links: Array<{ id: string; label: string }>; current: string; onPick: (id: string) => void };
+
 export function PageTabs({ label, groups, current, onPick, column, searchable }: {
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
-  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number }> }>;
+  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks }> }>;
   searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
   const [query, setQuery] = useState("");
@@ -177,7 +180,18 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
                 {p.label}
                 {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
               </a>
-            ))}
+            )).flatMap((link, k) => {
+              const sub = g.pages[k].sub;
+              // The open page's own sections, indented under it in the column (Shipping's five, calmer admin plan).
+              return sub && column && current === g.pages[k].id ? [link, (
+                <div key={`${g.pages[k].id}-sub`} className="rp-page-subtabs" role="group" aria-label={`${g.pages[k].label} sections`}>
+                  {sub.links.map((l) => (
+                    <a key={l.id} href={`#${g.pages[k].id}/${l.id}`} className="rp-page-subtab" aria-current={sub.current === l.id ? "true" : undefined}
+                      onClick={(e) => { e.preventDefault(); sub.onPick(l.id); }}>{l.label}</a>
+                  ))}
+                </div>
+              )] : [link];
+            })}
           </div>
         ))
       )}

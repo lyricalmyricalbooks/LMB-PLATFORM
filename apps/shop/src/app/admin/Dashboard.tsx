@@ -63,7 +63,7 @@ import { adminWordsFor, currentSells } from "./sells";
 import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
-import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
+import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, SHIPPING_SECTIONS, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -1048,6 +1048,7 @@ export function Dashboard() {
             originalSettings={originalSettings}
             setOriginalSettings={setOriginalSettings}
             settingsLoading={settingsLoading}
+            onRetrySettings={() => { setSettingsLoading(true); void loadSettings(); }}
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
@@ -1079,14 +1080,21 @@ export function Dashboard() {
     return { ...n, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
   const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
-  const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU : menuWithout(ADMIN_MENU, hiddenPages));
+  // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
+  // Colophon) belongs to its item all the same, so the settings column stays beside it (calmer admin plan).
+  const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU
+    : hiddenPages.has(activePageId) ? ADMIN_MENU : menuWithout(ADMIN_MENU, hiddenPages));
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
   const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
-      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id === activePageId ? { ...p, badge: 0 } : p)) }))}
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id === activePageId ? {
+        ...p, badge: 0,
+        // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
+        ...(p.id === SETTINGS_ITEM_PREFIX + "shipping" ? { sub: { links: [...SHIPPING_SECTIONS], current: subTab || SHIPPING_SECTIONS[0].id, onPick: (id: string) => openSubTab(id, "shipping") } } : {}),
+      } : p)) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (
