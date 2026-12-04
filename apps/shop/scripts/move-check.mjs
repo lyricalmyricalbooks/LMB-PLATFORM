@@ -88,7 +88,10 @@ try {
 
   // Gift cards.
   await go("giftCards");
-  await page.getByRole("button", { name: "Bring gift cards over" }).first().click();
+  // With cards already there it sits in More; an empty page offers it as a button.
+  const giftMore = page.getByRole("button", { name: "More actions" });
+  if (await giftMore.count()) { await giftMore.first().click(); await page.getByRole("menuitem", { name: "Bring gift cards over" }).click(); }
+  else await page.getByRole("button", { name: "Bring gift cards over" }).first().click();
   await page.setInputFiles('input[aria-label="Gift card file"]', join(SHEETS, "old-shop-gift-cards.xls"));
   await page.getByRole("button", { name: /^Bring 2 gift cards over$/ }).click();
   await page.waitForTimeout(800);

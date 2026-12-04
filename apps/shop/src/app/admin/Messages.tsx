@@ -11,7 +11,7 @@ import { useBookingsOn } from "./bookingsApi";
 import type { BookAgain } from "./Bookings";
 import { canBookFrom, noteFromMessage } from "./bookFromMessage";
 import {
-  Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PrimaryButton,
+  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, LoadingState, PrimaryButton,
   PageActions, SearchField, SecondaryButton, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast,
 } from "./riso/components";
 
@@ -296,18 +296,18 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                             </p>
                           </div>
                         </div>
-                        {/* Fixed slots, so every row's buttons line up down the list (a row with no "mark unread" keeps its gap). */}
-                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) repeat(3, 40px)", gap: 4, alignItems: "center", justifyItems: "end" }}>
+                        {/* Calmer admin plan, part 2: Read & reply is the row's one button; the rest sit behind its ⋯. */}
+                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) 40px", gap: 4, alignItems: "center", justifyItems: "end" }}>
                           <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)} style={{ width: "100%" }}>
                             {expanded ? "Close" : hasReplied(m) ? "Open" : "Read & reply"}
                           </SecondaryButton>
-                          {!isUnread(m) && m.status !== "archived"
-                            ? <IconButton label={`Mark message from ${m.name} unread`} onClick={() => setStatuses([m], "new")}><MailOpen size={18} aria-hidden /></IconButton>
-                            : <span aria-hidden />}
-                          {m.status === "archived"
-                            ? <IconButton label={`Move message from ${m.name} back to inbox`} onClick={() => setStatuses([m], restoredStatus(m))}><ArchiveRestore size={18} aria-hidden /></IconButton>
-                            : <IconButton label={`Archive message from ${m.name}`} onClick={() => archive([m])}><Archive size={18} aria-hidden /></IconButton>}
-                          <IconButton tone="danger" label={`Delete message from ${m.name}`} onClick={() => setDeleting([m])}><Trash2 size={18} aria-hidden /></IconButton>
+                          <ActionMenu label={`More for the message from ${m.name}`} actions={[
+                            ...(!isUnread(m) && m.status !== "archived" ? [{ label: "Mark unread", icon: <MailOpen size={16} aria-hidden />, onSelect: () => void setStatuses([m], "new") }] : []),
+                            m.status === "archived"
+                              ? { label: "Move back to inbox", icon: <ArchiveRestore size={16} aria-hidden />, onSelect: () => void setStatuses([m], restoredStatus(m)) }
+                              : { label: "Archive", icon: <Archive size={16} aria-hidden />, onSelect: () => void archive([m]) },
+                            { label: "Delete", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting([m]) },
+                          ]} />
                         </div>
                       </div>
                       {expanded && (

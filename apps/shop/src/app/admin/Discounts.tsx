@@ -3,6 +3,7 @@ import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
 import { Link2, Plus, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
+import { MoreMenu } from "./riso/calm";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { discountCategoryChoices } from "../features/site/discountCategories";
@@ -506,7 +507,7 @@ export function Discounts() {
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><SecondaryButton onClick={() => setMoving(true)}>Bring codes over</SecondaryButton><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
 
       {discounts.length === 0 ? (
         <SectionCard>

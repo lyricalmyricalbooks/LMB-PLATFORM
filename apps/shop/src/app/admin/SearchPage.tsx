@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "./api";
+import { NotesLine } from "./riso/calm";
 import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { useShopWords } from "./shopWords";
 import { plainError } from "./plainError";
@@ -171,11 +172,6 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
           <span className="rp-tile-value">{check.fillable}</span>
           <span className="rp-tile-sub">{check.fillable ? `${check.fillable === 1 ? "page" : "pages"}, from words already in your shop` : "Nothing left to fill in for you"}</span>
         </div>
-        <div className="rp-tile" data-tone={aiOn ? "sky" : undefined}>
-          <span className="rp-tile-label">AI tools</span>
-          <span className="rp-tile-value rp-search-word">{aiOn ? "Welcome" : "Asked to stay away"}</span>
-          <span className="rp-tile-sub">{aiOn ? "ChatGPT, Claude and others can suggest your shop" : "Google Search and Shopping still list you"}</span>
-        </div>
       </div>
 
       <section className="rp-cardbox" aria-labelledby="search-fix">
@@ -186,9 +182,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
           <EmptyState inline title="All set" description="Every page has a Google title and description, and every photo is described." />
         ) : (
           <>
-            <ul className="rp-search-summary">
-              {summary.map((id) => <li key={id}><span className="rp-search-count">{check.counts[id]}</span>{PROBLEM_WORDS[id].many(check.counts[id]).replace(/^\d+\s/, "")}</li>)}
-            </ul>
+            <NotesLine notes={summary.map((id) => PROBLEM_WORDS[id].many(check.counts[id]))} />
             <ul className="rp-listcard">
               {check.items.map((item) => (
                 <li key={`${item.kind}-${item.id}`} className="rp-search-item">
@@ -209,11 +203,15 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
         )}
       </section>
 
-      <section className="rp-cardbox rp-search-ai" aria-labelledby="search-ai">
-        <h2 id="search-ai" className="rp-cardbox-title">AI tools</h2>
-        <p className="rp-search-lead">AI assistants like ChatGPT, Claude and Perplexity read shops to answer questions such as "where can I buy a handmade notebook?". Leave this on to be part of those answers.</p>
+      {/* The AI tools choice: one quiet row at the end, the switch beside its own words (no tile repeating it). */}
+      <section className="rp-cardbox rp-search-ai" aria-label="AI tools">
+        <div className="rp-search-ai-text">
+          <strong>AI tools like ChatGPT, Claude and Perplexity</strong>
+          <p className="rp-search-fine">{aiOn
+            ? "They can read your shop and suggest it when someone asks where to buy what you sell. Google Search and Shopping are never affected."
+            : "Your shop asks them to stay away; well-behaved ones follow it. Google Search and Shopping still list you."}</p>
+        </div>
         <Toggle label="Let AI tools read my shop" checked={aiOn} onChange={(on) => void setAi(on)} disabled={busy === "ai"} />
-        <p className="rp-search-fine">Turned off, your shop asks them to stay away. Well-behaved AI tools follow it. It can't take back what they already read, and Google Search and Google Shopping are never affected.</p>
       </section>
     </div>
   );

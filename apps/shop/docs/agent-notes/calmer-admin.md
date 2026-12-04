@@ -78,3 +78,27 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   `WebsitePicker.tsx` draws the Your website card only for a starter shop (colours, Preview) or a switch-back/update
   notice; its Edit in Studio button went (Open Studio is by the title).
 - `CollectionsPage.tsx`: the list's card no longer folds away (`collapsible={false}`).
+
+## Part 2: Marketing, Analytics, Messages, the order's Paid (4 December 2026)
+
+- Discounts and Gift cards: Bring codes over / Bring gift cards over moved into `MoreMenu` when the list has rows (the
+  empty state still offers the button). `move-check.mjs` opens More first when it's there.
+- Search (`SearchPage.tsx`): two tiles (Ready for Google, We can fill in); the problem pills became one `NotesLine`; the
+  AI tools tile and section became one row at the end (`.rp-search-ai`: words left, `Toggle` right).
+- Analytics: the period is an `ActionMenu` (checked item = current) in `.rp-an-bar`; source, live count, Google
+  fallback/error/off notes are one `NotesLine`; Refresh is in `MoreMenu`.
+- Messages: a row has Read & reply plus an `ActionMenu` (Mark unread, Archive or Move back to inbox, Delete).
+- `PageHead`/`PageHeader` take `badge: { label, tone }` (data, not a node, so the shell's effect doesn't loop); the order
+  page passes its payment status, drawn beside the number.
+- Named menu pills (`.rp-menu-pill`, Filter/Period/More) are white pills everywhere (calm.css), not only in the page top.
+
+## Part 3: Bookings (4 December 2026)
+
+- Page top: `MoreMenu` (Block time, Waitlist, Figures, Share, View booking page) + "Set up" `ActionMenu` (Services, Packs,
+  Team & rooms, Hours & rules, Shifts, Team pay) + New booking. The tab row is gone: a setup tab shows a "← Calendar"
+  `BackLink` and its name (`.bkg-setup-head`) in place of the tiles.
+- Tiles: Next up, This week, Taken by card, Requests to answer (a button; apricot while any wait, opens `RequestsPanel`).
+  The ink on/off tile became one line: `BetaTag` + `NotesLine` (Taking bookings · Copy link · Turn off/on).
+- `.rp-notes-line button` is link-styled in calm.css for every page.
+- Phone: `.bkg-bento` and `.rp-ftiles` are one swipe row bleeding to the screen edges; `.rp-page-tabs` (not the
+  settings column) is one swipe row too (calm.css).
