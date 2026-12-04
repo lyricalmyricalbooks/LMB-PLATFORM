@@ -1082,7 +1082,8 @@ export function Dashboard() {
   const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
-      groups={sections ?? [{ pages: activeItem.children }]}
+      // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id === activePageId ? { ...p, badge: 0 } : p)) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (

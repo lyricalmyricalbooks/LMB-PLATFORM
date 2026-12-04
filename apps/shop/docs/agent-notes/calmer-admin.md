@@ -31,3 +31,14 @@ readings agree, so slow pages don't flake.
 Pages over budget today are in `scripts/page-budget-baseline.json` with how far over they are. A page may only get calmer;
 a new page must fit. After calming pages run `node scripts/page-budget-check.mjs --update` (it only lowers numbers) and
 commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves whole-page shots of each.
+
+## Part 2: Orders (4 December 2026)
+
+- `OrdersDesk.tsx` list: `FilterTiles` (To ship, Unpaid, On the way, Shipped, All, each with a short note) replace the
+  metric cards and the "only" pills; one `Toolbar` holds the search and a Filter menu (Refunded, Pre-orders waiting,
+  test orders, Show every order). Export CSV, Print pick list and Bring past orders over live in `MoreMenu`; the footer
+  links went. `listed` now applies the search and the picked filter (the old desktop pills were ignored). A search with
+  no matches shows "No orders match" with Clear search.
+- Phone: the tabs and the metric cards became one swipe row of `FilterTiles` (Ship, Open, Completed, All) counted by
+  `gridCounts`.
+- `Dashboard.tsx`: the open page's own tab in a page-tab row never shows a badge (the page's tiles already show it).

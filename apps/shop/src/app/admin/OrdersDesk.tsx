@@ -8,14 +8,15 @@ import { orderApi } from "../lib/commerce";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./ordersStore";
-import { EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Tabs, Toggle, useConfirm } from "./riso/components";
+import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
-import { LIST_FILTERS, badgeText, batchOf, printableOf, type BatchKind, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
+import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printOrders, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
 import { packingKey, queueOf } from "./fulfillment";
-import type { CatalogSearchIndex } from "./orderSearch";
+import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
+import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
 import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
@@ -141,7 +142,13 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const rows = gridOrders(orders || [], only ? "open" : phone && phoneTab !== "ship" ? phoneTab : tab, gridQuery, sort, showTest, catalog);
     return only ? rows.filter((o) => (only === "Unpaid" ? deskQueue(o) === "Unpaid" : queueOf(o) === only)) : rows;
   }, [orders, tab, phone, phoneTab, only, gridQuery, sort, showTest, catalog]);
-  const listed = useMemo(() => listOrders(orders || [], filter, showTest), [orders, filter, showTest]);
+  // The laptop list: the picked tile, the search box and the Filter menu's choice together (calmer admin, 4 Dec 2026).
+  const listed = useMemo(() => {
+    const rows = listOrders(orders || [], filter, showTest).filter((o) => orderMatches(o, gridQuery, catalog));
+    return only ? rows.filter((o) => (only === "Unpaid" ? deskQueue(o) === "Unpaid" : queueOf(o) === only)) : rows;
+  }, [orders, filter, showTest, only, gridQuery, catalog]);
+  const listCounts = useMemo(() => Object.fromEntries(LIST_FILTERS.map((f) => [f.id, listOrders(orders || [], f.id, showTest).length])) as Record<ListFilter, number>,
+    [orders, showTest]);
   useEffect(() => setShown(PAGE), [tab, phoneTab, only, gridQuery, sort, showTest, filter]);
   // Export CSV: the paid and refunded orders under the pill, test orders never.
   const exportCsv = () => {
@@ -201,6 +208,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     <div style={{ padding: 20 }}><EmptyState title="Orders didn't load" description="Check the connection and try again." action={<SecondaryButton size="sm" onClick={refresh}>Try again</SecondaryButton>} /></div>
   ) : !orders ? <LoadingState label="Loading orders…" /> : null;
 
+
   const header = (
     <header className="rp-stack" style={{ gap: 12 }}>
       <div className="rp-kpi-grid od-figures" aria-label="Ship station today">
@@ -220,24 +228,18 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const search = shipping ? query : gridQuery;
     // The station draws an open order full screen on phones (and its Back returns to this list).
     const openOnPhone = (id: string) => { pickLayout("desk"); open(id); };
+    const phoneCounts = gridCounts(orders || [], showTest);
     const pickPhoneTab = (t: PhoneTab) => { setPhoneTab(t); setOnly(""); if (t !== "ship") setTab(t); };
     return (
       <div className="rp-stack od-phone" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
-        <Tabs
-          variant="page"
-          label="Order lists"
-          idPrefix="od-"
-          value={only ? "open" : phoneTab}
-          onChange={pickPhoneTab}
-          tabs={[
-            { id: "ship", label: "To ship", count: orders ? stats.toShip : undefined },
-            { id: "open", label: "Open" },
-            { id: "completed", label: "Done" },
-            { id: "all", label: "All" },
-          ]}
-        />
-        {header}
+        {/* Calmer admin: one swipe row of tiles that are the lists (the tabs and the three figure cards it replaces repeated the To ship count). */}
+        <FilterTiles<PhoneTab> label="Order lists" value={only ? "open" : phoneTab} onChange={pickPhoneTab} tiles={[
+          { id: "ship", label: "To ship", count: orders ? stats.toShip : "–", tone: orders && stats.toShip ? "apricot" : undefined },
+          { id: "open", label: "Open", count: orders ? phoneCounts.open : "–" },
+          { id: "completed", label: "Done", count: orders ? phoneCounts.completed : "–" },
+          { id: "all", label: "All", count: orders ? phoneCounts.all : "–" },
+        ]} />
         <SearchField label="Find an order" placeholder={w("Name, order or book")} value={search}
           onChange={(e) => (shipping ? setQuery(e.target.value) : setGridQuery(e.target.value))} />
         {only ? (
@@ -347,31 +349,44 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
       } catch { /* print without the shop block */ }
       printOrders(list, false, { ...shop, goods });
     };
+    type ListTile = "unfulfilled" | "unpaid" | "transit" | "shipped" | "all";
+    const listTile: ListTile = only === "In transit" ? "transit" : only || filter === "refunded" ? ("" as ListTile) : (filter as ListTile);
+    const pickListTile = (t: ListTile) => {
+      setPicked(new Set());
+      if (t === "transit") { setOnly("In transit"); setFilter("all"); } else { setOnly(""); setFilter(t); }
+    };
+    const menuPick = only === "Awaiting release" ? "Pre-orders" : filter === "refunded" && !only ? "Refunded" : "";
     return (
       <div className="rp-stack od-list-page" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
         {confirmNode}
+        {/* Calmer admin (4 Dec 2026): one main button with More beside it, tiles that are the filters, then one toolbar. */}
         <PageActions>
-          <SecondaryButton onClick={exportCsv}>Export CSV</SecondaryButton>
+          <MoreMenu actions={[
+            { label: "Export CSV", onSelect: exportCsv },
+            toPack.length > 0 && { label: "Print pick list", hint: String(toPack.length), onSelect: printPickList },
+            { label: "Bring past orders over", onSelect: () => setBringingPast(true) },
+          ]} />
           <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>
         </PageActions>
-        <div className="od-pills" role="group" aria-label="Show">
-          {LIST_FILTERS.map((f) => (
-            <button key={f.id} type="button" className="od-pill" aria-pressed={filter === f.id && !only} onClick={() => { setOnly(""); setFilter(f.id); setPicked(new Set()); }}>{f.label}</button>
-          ))}
-          {([
-            ["Unpaid", outside.waitingPayment, "Waiting on payment"],
-            ["Awaiting release", outside.preorders, "Pre-orders"],
-            ["In transit", outside.inTransit, "On the way"],
-          ] as const).filter(([key, n]) => n > 0 || only === key).map(([key, n, label]) => (
-            <button key={key} type="button" className="od-pill" aria-pressed={only === key} onClick={() => { setOnly((cur) => (cur === key ? "" : key)); setFilter("all"); setPicked(new Set()); }}>
-              {label} ({n})
-            </button>
-          ))}
-          {only && (
-            <button type="button" className="od-link" onClick={() => setOnly("")}>Clear</button>
-          )}
-        </div>
+        <FilterTiles<ListTile> label="Which orders to show" value={listTile} onChange={pickListTile} tiles={[
+          { id: "unfulfilled", label: "To ship", count: orders ? listCounts.unfulfilled : "–", tone: listCounts.unfulfilled ? "apricot" : undefined,
+            note: orders && stats.toShip ? (stats.oldestDays ? `Oldest waiting ${stats.oldestDays} day${stats.oldestDays === 1 ? "" : "s"}` : "All from today") : "Paid, not sent yet" },
+          { id: "unpaid", label: "Unpaid", count: orders ? listCounts.unpaid : "–", note: "Waiting on payment" },
+          { id: "transit", label: "On the way", count: orders ? outside.inTransit : "–", note: "Sent, not delivered" },
+          { id: "shipped", label: "Shipped", count: orders ? listCounts.shipped : "–", note: "Sent or delivered" },
+          { id: "all", label: "All", count: orders ? listCounts.all : "–", note: "Every order" },
+        ]} />
+        <Toolbar>
+          <div className="rp-grow"><SearchField label="Find an order" placeholder={goods ? w("Order, name, email or product") : "Order, name, email, book or ISBN"} value={gridQuery}
+            onChange={(e) => { setGridQuery(e.target.value); setPicked(new Set()); }} /></div>
+          <ActionMenu label={menuPick ? `Filter: ${menuPick}` : "More filters"} text={menuPick || "Filter"} pressed={!!menuPick} actions={[
+            { label: "Refunded", hint: orders ? String(listCounts.refunded) : "…", checked: filter === "refunded" && !only, onSelect: () => { setOnly(""); setFilter("refunded"); setPicked(new Set()); } },
+            { label: "Pre-orders waiting", hint: orders ? String(outside.preorders) : "…", checked: only === "Awaiting release", onSelect: () => { setOnly("Awaiting release"); setFilter("all"); setPicked(new Set()); } },
+            { label: showTest ? "Hide test orders" : "Show test orders", onSelect: () => setShowTest(!showTest) },
+            ...(menuPick ? [{ label: "Show every order", onSelect: () => pickListTile("all") }] : []),
+          ]} />
+        </Toolbar>
         {bringingPast && <PastOrdersDialog onClose={() => setBringingPast(false)} onDone={() => void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true))} />}
         <PaymentLinkDialog open={makingLink} onClose={() => setMakingLink(false)} loadBooks={loadOrderBooks} makeLink={adminApi.makePaymentLink}
           onMade={async (orderId) => {
@@ -385,9 +400,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
           <EmptyState
-            title={filter === "all" ? "No orders yet" : "Nothing here"}
-            description={filter === "all" ? "Orders show up here as soon as customers check out." : "No orders under this filter right now."}
-            action={filter === "all" ? <SecondaryButton size="sm" onClick={() => setBringingPast(true)}>Bring past orders over</SecondaryButton> : undefined}
+            title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? "No orders yet" : "Nothing here"}
+            description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? "Orders show up here as soon as customers check out." : "No orders under this filter right now."}
+            action={gridQuery.trim() ? <SecondaryButton size="sm" onClick={() => setGridQuery("")}>Clear search</SecondaryButton>
+              : filter === "all" && !only ? <SecondaryButton size="sm" onClick={() => setBringingPast(true)}>Bring past orders over</SecondaryButton> : undefined}
           />
         ) : (
           <div className="od-table-card">
@@ -434,8 +450,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           <div className="od-grid-foot">
             {listed.length > 0 && <span className="rp-hint">{page.length} of {listed.length}</span>}
             {shown < listed.length && <SecondaryButton onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, listed.length - shown)} more</SecondaryButton>}
-            {listed.length > 0 && <button type="button" className="od-link" onClick={() => setBringingPast(true)}>Bring past orders over</button>}
-            {testToggle}
           </div>
         )}
       </div>
