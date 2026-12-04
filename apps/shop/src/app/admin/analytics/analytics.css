@@ -1,9 +1,7 @@
 /* Analytics page (11 November 2026): period row, visitor bars, table cards, path to a purchase. Tokens only. */
-.rp-an-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.rp-an-bar .rp-tabs { margin: 0; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
-.rp-an-source { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-an-source strong { color: var(--rp-text); }
-.rp-an-note { margin: 0; }
+.rp-an-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.rp-an-bar .rp-notes-line { flex: 1 1 280px; min-width: 0; }
+.rp-an-bar .rp-notes-line strong { color: var(--rp-text); }
 .rp-an-link { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp-an-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-an-h2 { margin: 14px 0 6px; font-size: var(--rp-text-base); font-weight: 600; }

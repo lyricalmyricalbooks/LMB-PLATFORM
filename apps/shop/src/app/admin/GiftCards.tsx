@@ -20,6 +20,7 @@ import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead 
 import { GoogleSheetLink } from "./GoogleSheetLink";
 import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
+import { MoreMenu } from "./riso/calm";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
@@ -472,7 +473,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // A card that can't be spent says why before its amount; opening one shows its code, history and changes.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && <PageActions><SecondaryButton onClick={() => setImporting(true)}>Bring gift cards over</SecondaryButton><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
+      {cards.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"

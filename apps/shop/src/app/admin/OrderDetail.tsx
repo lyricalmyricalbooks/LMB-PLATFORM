@@ -691,7 +691,8 @@ export function OrderDetail({
     <div className="rp-stack fw-detail">
       {/* v4 (mockup 1b): the order is its own page; the shell's header carries its number, the way back and the buttons. */}
       <PageHead title={order.orderId} description={[order.customer?.name, placedAt(order.createdAt)].filter(Boolean).join(" · ")}
-        back={{ label: "Orders", onClick: onClose }} />
+        back={{ label: "Orders", onClick: onClose }}
+        badge={{ label: paid ? "Paid" : String(order.paymentStatus || "unpaid").replace(/_/g, " "), tone: payTone }} />
       <PageActions>
       <div className="fw-toolbar" data-print="hide">
         {onNavigate && queueIndex >= 0 && queueIds.length > 1 && (
@@ -804,11 +805,6 @@ export function OrderDetail({
       </div>
       </PageActions>
       <div className="fw-badges">
-            <StatusBadge tone={payTone}>
-              {paid
-                ? "Paid"
-                : String(order.paymentStatus || "unpaid").replace(/_/g, " ")}
-            </StatusBadge>
             {order.isTest && (
               <StatusBadge tone="danger">Test order</StatusBadge>
             )}

@@ -1,17 +1,13 @@
 /* Marketing › Search (SearchPage.tsx, search helpers plan 3 December 2026). Tokens only (adminThemes.css). */
 .rp-search-of { font-size: var(--rp-text-lg); font-weight: 500; letter-spacing: 0; }
-.rp-search-word { font-size: 30px; }
 .rp-search-meter { display: block; height: 8px; border-radius: 999px; background: var(--rp-divider); overflow: hidden; margin: 4px 0 2px; }
 .rp-search-meter > i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
-.rp-search-summary { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.rp-search-summary > li { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 4px; border-radius: 999px; background: var(--rp-surface-2); border: 1px solid var(--rp-divider); font-size: var(--rp-text-sm); color: var(--rp-text); }
-.rp-search-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--rp-text); color: var(--rp-surface); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { flex-shrink: 0; }
-.rp-search-ai { display: grid; gap: 12px; padding-bottom: 20px; }
-.rp-search-lead { margin: 0; max-width: 62ch; color: var(--rp-text); font-size: var(--rp-text-md); line-height: 1.5; }
+.rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
+.rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
 .rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }
 @media (max-width: 640px) {
   .rp-search-item { flex-wrap: wrap; }
   .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { margin-left: 0; }
-  .rp-search-word { font-size: 26px; }
 }
+.rp-search .rp-notes-line { margin: -4px 0 8px; }

@@ -1,14 +1,8 @@
 {
- "analytics laptop": {
-  "buttons": 0,
-  "rows": 1,
-  "notes": 1,
-  "repeats": 0
- },
  "analytics phone": {
   "buttons": 0,
   "rows": 3,
-  "notes": 1,
+  "notes": 0,
   "repeats": 0
  },
  "bookings laptop": {
@@ -41,18 +35,6 @@
   "notes": 1,
   "repeats": 0
  },
- "discounts laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "discounts phone": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "events laptop": {
   "buttons": 0,
   "rows": 0,
@@ -63,18 +45,6 @@
   "buttons": 0,
   "rows": 2,
   "notes": 2,
-  "repeats": 0
- },
- "giftCards laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "giftCards phone": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
   "repeats": 0
  },
  "giving laptop": {
@@ -157,7 +127,7 @@
  },
  "searchCheck phone": {
   "buttons": 0,
-  "rows": 2,
+  "rows": 1,
   "notes": 0,
   "repeats": 0
  },

@@ -209,8 +209,10 @@ export function Breadcrumbs({ trail }: { trail: Array<{ label: string; onClick?:
   );
 }
 
-export function PageHeader({ title, description, breadcrumbs, actions, onHelp }: {
+export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge }: {
   title: string; description?: string; breadcrumbs?: ReactNode; actions?: ReactNode;
+  /** One status word beside the title (an order's "Paid"), so it reads with the number it belongs to. */
+  badge?: TitleBadge;
   /** Simpler admin, change 9: a small "?" by the title opens Help with this page's answers first. */
   onHelp?: () => void;
 }) {
@@ -220,6 +222,7 @@ export function PageHeader({ title, description, breadcrumbs, actions, onHelp }:
         {breadcrumbs}
         <div className="rp-page-titlerow">
           <h1 className="rp-page-title">{title}</h1>
+          {badge && <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>}
           {onHelp && <button type="button" className="rp-page-help" onClick={onHelp} aria-label={`Help with ${title}`} title="Help with this page">?</button>}
         </div>
         {description && <p className="rp-page-desc">{description}</p>}
@@ -240,26 +243,29 @@ export const PageActionsSlot = createContext<HTMLElement | null>(null);
  * A sub-page's own header (v4 form pages: New discount, Add an expense): a "← Back" link above its title and line.
  * The shell swaps its PageHeader for this while the sub-page is open; with no shell (a fixture) it draws one itself.
  */
-export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void } };
+export type TitleBadge = { label: string; tone: BadgeTone };
+export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void }; badge?: TitleBadge };
 export const PageHeadSlot = createContext<((head: PageHeadOverride | null) => void) | null>(null);
 
 export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return <button type="button" className="rp-back-link" onClick={onClick}>← {label}</button>;
 }
 
-export function PageHead({ title, description, back }: PageHeadOverride) {
+export function PageHead({ title, description, back, badge }: PageHeadOverride) {
   const set = useContext(PageHeadSlot);
   // The latest Back handler, so the shell's copy never calls a stale one (and re-renders don't loop through the shell).
   const onBack = useRef(back?.onClick);
   onBack.current = back?.onClick;
   const backLabel = back?.label;
+  const badgeLabel = badge?.label;
+  const badgeTone = badge?.tone;
   useEffect(() => {
     if (!set) return;
-    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined });
+    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined, badge: badgeLabel && badgeTone ? { label: badgeLabel, tone: badgeTone } : undefined });
     return () => set(null);
-  }, [set, title, description, backLabel]);
+  }, [set, title, description, backLabel, badgeLabel, badgeTone]);
   if (set) return null;
-  return <PageHeader title={title} description={description} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
+  return <PageHeader title={title} description={description} badge={badge} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
 }
 export function PageActions({ children }: { children: ReactNode }) {
   const target = useContext(PageActionsSlot);

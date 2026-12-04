@@ -8,7 +8,8 @@ import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { forgetReports, googleAnalyticsApi, type Ga4Answer } from "../googleAnalytics";
 import { resolveRange, trafficShift, trafficWindow, type Preset } from "../overview/overviewRange";
-import { ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton, Tabs } from "../riso/components";
+import { ActionMenu, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
+import { MoreMenu, NotesLine } from "../riso/calm";
 import { analyticsModel, change, type Bar, type Pair, type Row } from "./analyticsModel";
 import { useShopWords } from "../shopWords";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
@@ -102,19 +103,22 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
 
   return (
     <div className="rp-stack rp-an" data-testid="analytics-page">
-      <PageActions><SecondaryButton size="sm" onClick={refresh}>Refresh</SecondaryButton></PageActions>
+      <PageActions><MoreMenu actions={[{ label: "Refresh the figures", onSelect: refresh }]} /></PageActions>
       <PageTabs label="Analytics pages" current={page} onPick={(id) => setPage(id as AnPage)}
         groups={[{ pages: AN_PAGES.map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
+      {/* Calmer admin plan, part 2: the period is one menu, and every note about where the figures come from is one line. */}
       <div className="rp-an-bar">
-        <Tabs tabs={PERIODS} value={preset} onChange={setPreset} label="Period" idPrefix="an-" />
-        {model && (
-          <p className="rp-an-source">
-            {google ? "From Google Analytics" : model.source === "shop" ? "From your shop's own visit counter" : null}
-            {google && typeof report?.activeNow === "number"
-              ? <> · <strong>{fmt(report.activeNow)}</strong> on the shop now</>
-              : ownLive !== null && <> · <strong data-testid="analytics-live">{fmt(ownLive)}</strong> on the shop now</>}
-          </p>
-        )}
+        <ActionMenu label="Period" text={PERIODS.find((p) => p.id === preset)?.label}
+          actions={PERIODS.map((p) => ({ label: p.label, checked: p.id === preset, onSelect: () => setPreset(p.id) }))} />
+        {model && <NotesLine notes={[
+          google ? "From Google Analytics" : model.source === "shop" ? "Your shop's own counts" : null,
+          google && typeof report?.activeNow === "number"
+            ? <span key="live"><strong>{fmt(report.activeNow)}</strong> on the shop now</span>
+            : ownLive !== null && <span key="live"><strong data-testid="analytics-live">{fmt(ownLive)}</strong> on the shop now</span>,
+          model.gap?.kind === "fallback" && "Google recorded nobody on these days",
+          ga.status === "error" && <span key="ga">Google Analytics couldn't be read just now <button type="button" className="rp-an-link" onClick={refresh}>Try again</button></span>,
+          ga.status === "off" && <button key="connect" type="button" className="rp-an-link" onClick={openGoogle}>Connect Google for every page, country and session</button>,
+        ]} />}
       </div>
 
       {!model && (daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
@@ -128,9 +132,6 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
               <div className="rp-alert-actions"><SecondaryButton size="sm" onClick={openGoogle}>Check Google</SecondaryButton></div>
             </div>
           )}
-          {model.gap?.kind === "fallback" && <p className="rp-hint rp-an-note">Google recorded nobody on these days, so these are your shop's own counts.</p>}
-          {ga.status === "error" && <p className="rp-hint rp-an-note">Google Analytics couldn't be read just now, so these are your shop's own counts. <button type="button" className="rp-an-link" onClick={refresh}>Try again</button></p>}
-          {ga.status === "off" && <p className="rp-hint rp-an-note">Connect Google to see every page, country and session. <button type="button" className="rp-an-link" onClick={openGoogle}>Connect Google</button></p>}
 
           {on("an-overview") && <>
           <div className="rp-tiles">
