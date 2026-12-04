@@ -52,6 +52,8 @@ import { cleanFundraiser, dayAfter } from "../shared/fundraiserRules";
 import { refundMinorFor } from "../shared/eventTickets";
 import { waysIn } from "../shared/waysToSell";
 import { emailSenderData } from "../app/admin/emailSenderApi";
+import { reviewQueueData } from "../app/admin/reviewQueue";
+import { reviewsApi } from "../app/lib/reviews";
 
 // Stockroom › To-do: two titles, one nearly sold out and one with nothing waiting (`?stock=empty`: nothing at all).
 // Read at load: the fixture puts the address back to the page it opens, so later reads would miss it.
@@ -2196,6 +2198,34 @@ if (new URLSearchParams(location.search).has("desk")) {
   helperShown = true;
 }
 
+// Reviews: a few waiting, published and hidden, so the page carries its busiest top (calmer admin plan, part 1).
+{
+  const ids = A11Y_BOOKS.map((b: any) => b.id);
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  let kept: any[] = [
+    { id: "r1", bookId: ids[0], authorName: "Ada Example", rating: 5, title: "Beautifully made", body: "The paper and the binding are lovely. Read it in one sitting.", status: "pending", createdAt: day(0) },
+    { id: "r2", bookId: ids[1 % ids.length], authorName: "Ben Example", rating: 4, body: "Arrived quickly and well packed.", status: "pending", createdAt: day(1) },
+    { id: "r3", bookId: ids[0], authorName: "Cleo Example", rating: 5, title: "A gift that landed", body: "Bought two, one for a friend.", status: "approved", createdAt: day(3), verified: true },
+    { id: "r4", bookId: ids[2 % ids.length], authorName: "Dev Example", rating: 4, body: "Good value.", status: "approved", createdAt: day(6) },
+    { id: "r5", bookId: ids[1 % ids.length], authorName: "Eve Example", rating: 5, body: "My new favourite.", status: "approved", createdAt: day(9), featured: true },
+    { id: "r6", bookId: ids[0], authorName: "Spam Example", rating: 1, body: "Buy cheap watches here.", status: "rejected", createdAt: day(12) },
+  ];
+  const asDoc = (r: any) => ({ id: r.id, data: () => { const { id: _id, ...rest } = r; return rest; } });
+  reviewQueueData.load = async () => {
+    const pending = kept.filter((r) => r.status === "pending");
+    return { recent: kept.map(asDoc), pending: pending.map(asDoc), pendingTotal: pending.length, cursor: null } as any;
+  };
+  reviewQueueData.loadMore = async () => ({ docs: [], cursor: null });
+  const change = (id: string, patch: any) => { kept = kept.map((r) => (r.id === id ? { ...r, ...patch } : r)); };
+  Object.assign(reviewsApi, {
+    setStatus: async (id: string, status: string) => change(id, { status }),
+    remove: async (id: string) => { kept = kept.filter((r) => r.id !== id); },
+    setReply: async (id: string, body: string) => change(id, { reply: body ? { body, at: new Date().toISOString() } : undefined }),
+    setFeatured: async (id: string, featured: boolean) => change(id, { featured }),
+    contactsFor: async () => ({}),
+  });
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the
@@ -2214,3 +2244,4 @@ if (!helperShown) {
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
 }
+

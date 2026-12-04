@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { Copy, ExternalLink, Link2, Mail, Megaphone } from "lucide-react";
 import { GhostButton, PrimaryButton, SecondaryButton } from "../riso/components";
-import { shopProfile } from "../../../lib/shopProfile";
 import "./setupBoard.css";
 
-/** The shop's public address: the press's own web address once it's connected, else the free one the shop came with. */
-export function publicAddress(settings: any, siteUrl: string = shopProfile.siteUrl): string {
-  const custom = String(settings?.domain?.custom || "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  return custom ? `https://${custom}` : siteUrl;
-}
+import { publicAddress } from "./publicAddress";
+export { publicAddress };
 
 /** A short note to the press's own people, ready in their mail app: they only add the names. */
 export function tellEmailHref(address: string, name?: string): string {

@@ -621,3 +621,8 @@ ul.fw-problems {
 .fw-quantity .rp-money { font-family: var(--rp-font-body); font-weight: 400; font-variant-numeric: tabular-nums; }
 .od-urgent-stack { display: grid; gap: 12px; }
 .od-urgent-stack:empty { display: none; }
+
+/* Calmer admin (4 December 2026): on a phone the order's pager sits left and its one ⋯ menu right, across the width. */
+@media (max-width: 767px) {
+  .rp-page-actions:has(.fw-toolbar), .rp-page-actions-slot:has(> .fw-toolbar), .rp-page-actions-slot > .fw-toolbar { width: 100%; }
+}

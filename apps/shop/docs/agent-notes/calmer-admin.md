@@ -1,0 +1,80 @@
+# Calmer admin (plan approved 4 December 2026)
+
+Plan: https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk (Julian picked every recommended choice, A to G). It folds in the
+Easier Admin plan and the calmer Customers/Bookings/Stock mockups. Julian also asked (4 December) that every pop-up,
+dialog, side panel and menu gets the same review as the pages.
+
+## Part 1: shared pieces
+
+- `riso/calm.tsx` (+ `calm.css`): `FilterTiles` (counting tiles that are the filters; one swipe row on a phone),
+  `Toolbar` (search, one Filter menu, a sort or view switch), `NotesLine` (every short notice folded into one line),
+  `MoreMenu` (rarer page actions beside the one main button) and `BetaTag` (replaces "This is in beta, tell us…").
+  Products (#1205) was built this way first; its `bk-filter-tiles` stay until that page moves to `FilterTiles`.
+- Reviews is the first page on them: the tiles Waiting, Published, Hidden and All are the filters (the tab row that
+  repeated their counts is gone), the bulk Approve/Reject buttons appear only once something is ticked, and the list's
+  line says how many match only while a search or star filter is on.
+- The admin preview (`admin-fixture.html`) has six sample reviews (`reviewQueueData`, `reviewsApi` swapped in
+  `src/adminFixture/main.ts`), so the Reviews page shows its busiest top.
+
+- One bell: `WhatsNew` takes `alerts` and `onOpenAlerts`. On a laptop the bell shows the alert count (red when one is
+  urgent) and its window starts with up to three alerts and a "Sort them out" button to Home; `alerts.css` hides the
+  separate `AlertsPill` from 768 pixels up. Phones, where the bell is hidden, keep the short pill.
+
+## The page budget check
+
+`scripts/page-budget-check.mjs` (`pnpm run test:page-budget`, CI job `shop-admin-phone`) opens every admin page in the
+preview with every way to sell on and alerts showing, at 1440 and 390 wide, and measures what sits above the first list
+or form: main buttons in the title row (a More menu is free; budget 1), lines of tabs, tiles, pills and fields (budget 3),
+notes (budget 1) and a count shown twice in a tile and a pill of the same name (budget 0). It reads each page until three
+readings agree, so slow pages don't flake.
+
+Pages over budget today are in `scripts/page-budget-baseline.json` with how far over they are. A page may only get calmer;
+a new page must fit. After calming pages run `node scripts/page-budget-check.mjs --update` (it only lowers numbers) and
+commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves whole-page shots of each.
+
+## Part 2: Orders (4 December 2026)
+
+- `OrdersDesk.tsx` list: `FilterTiles` (To ship, Unpaid, On the way, Shipped, All, each with a short note) replace the
+  metric cards and the "only" pills; one `Toolbar` holds the search and a Filter menu (Refunded, Pre-orders waiting,
+  test orders, Show every order). Export CSV, Print pick list and Bring past orders over live in `MoreMenu`; the footer
+  links went. `listed` now applies the search and the picked filter (the old desktop pills were ignored). A search with
+  no matches shows "No orders match" with Clear search.
+- Phone: the tabs and the metric cards became one swipe row of `FilterTiles` (Ship, Open, Completed, All) counted by
+  `gridCounts`.
+- `Dashboard.tsx`: the open page's own tab in a page-tab row never shows a badge (the page's tiles already show it).
+- Order page (`OrderDetail.tsx`): Print packing slip is no longer a title-row button (it was also on the Books to pack
+  step); the title row keeps the pager and one ⋯ menu, which always has Print packing slip. The Customer card comes first
+  in the side column with Email customer and one Copy menu (email, address, tracking link); Store credit moved to the
+  bottom. `ActionMenu` takes `size="sm"` for a small named pill. On a phone the pager sits left and ⋯ right.
+
+## Part 2: Customers (4 December 2026)
+
+- `Customers.tsx`: `FilterTiles` (All, New, Returning, VIP, At risk; At risk also counts and shows lapsed VIPs) replace
+  the four metric cards and the eight segment tabs (choice D). One `Toolbar`: search, one Filter menu (lapsed VIPs,
+  brought over, booked, newsletter consent, tags, countries, saved groups, save/delete group, clear) and the sort.
+  Export CSV and Bring customers over sit in `MoreMenu`.
+- `ActionMenu` now imports `calm.css`, which took the menu styles that lived in `books.css` (pill, hint, picked dot), and
+  a menu whose button is near the left edge opens rightwards (`data-align="start"`), so it never leaves a phone screen.
+- On a phone a toolbar with three parts puts the search on its own line.
+- The page budget check allows one extra row before failing (`SLACK`): a pill row that only just fits wrapped on the CI
+  computers (Sales, Bookings) and not locally.
+
+## Part 2: Home (4 December 2026)
+
+- Choice G: `HomeQuickActions` is one primary `ActionMenu` ("+ New": Add book, Create order, New discount, Record a sale;
+  a services shop: New booking, Take a payment, New discount) passed to `HomeToday`/`HomeServices` as `actions` beside the
+  greeting. `ActionMenu` takes `primary`. Copy shop link is in `ShopStatusMenu` (`onCopyLink`; `overview/publicAddress.ts`
+  holds `publicAddress` so the shell doesn't load Home's card styles).
+- One to-do per job: `buildAdminAlerts` merges failed and queued emails into one `email-problems` alert when both exist.
+  Store health is the "Tidy up" `RunRow` (both product and services Home); its Review opens `StoreHealthDialog`.
+- The Both sides at a glance tiles and `stockroomGlance` are gone (their numbers are in the to-dos and Today).
+- `.rp-todo-row` is one grid shared by the alert tiles and the to-do tiles (`display: contents` on the inner lists).
+  The budget check counts `.rp-todo-row` as Home's list.
+
+## Part 2: Online store and Collections (4 December 2026)
+
+- `DesignHome.tsx`: `MoreMenu` (View site) + Open Studio; the Unpublished changes tile holds Publish now and a See what
+  changed toggle (`.rp-tile-acts`, `data-testid="whats-changing"`) that opens the change list below the tiles.
+  `WebsitePicker.tsx` draws the Your website card only for a starter shop (colours, Preview) or a switch-back/update
+  notice; its Edit in Studio button went (Open Studio is by the title).
+- `CollectionsPage.tsx`: the list's card no longer folds away (`collapsible={false}`).

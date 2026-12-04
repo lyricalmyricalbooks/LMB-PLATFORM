@@ -255,7 +255,7 @@ jobs:
   shop-admin-phone:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/shop
@@ -280,6 +280,9 @@ jobs:
             timeout 600 pnpm exec playwright install-deps chromium
           fi
       - run: pnpm run test:admin-phone
+      # Calmer admin plan (4 December 2026): every admin page at laptop and phone width stays inside the page budget
+      # (scripts/page-budget-check.mjs); pages listed in scripts/page-budget-baseline.json may only get calmer.
+      - run: pnpm run test:page-budget
       # Plan 23.29: a whole move from an old shop, clicked through in the real admin (scripts/move-check.mjs).
       - run: pnpm run test:move
       # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.

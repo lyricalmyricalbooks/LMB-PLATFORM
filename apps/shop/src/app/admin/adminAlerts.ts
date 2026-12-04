@@ -169,7 +169,14 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
   const queuedEmails = current.filter(e => e.status === "queued");
   if (queuedEmails.length) out.push({ id: "email-queued", tone: "warning", title: `${plural(queuedEmails.length, "email is", "emails are")} waiting to be sent again`, detail: "The shop keeps trying by itself. Check Emails, then press Retry now.", orderIds: queuedEmails.map(e => String(e.outboxId)), action: "notifications" });
   const failedEmails = current.filter(e => ["failed", "bounced", "complained"].includes(e.status) && now - Date.parse(e.at || "") <= 7 * DAY);
-  if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email to a customer", "emails to customers")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
+  // One job, one alert (calmer admin plan): emails that failed and ones waiting to go again both open Email deliveries.
+  if (queuedEmails.length && failedEmails.length) {
+    const queued = out.pop()!;
+    const total = queuedEmails.length + failedEmails.length;
+    out.push({ id: "email-problems", tone: "warning", title: `${total} emails need a look`,
+      detail: `${failedEmails.length} didn't reach ${failedEmails.length === 1 ? "a customer" : "customers"} and ${queuedEmails.length} ${queuedEmails.length === 1 ? "is" : "are"} waiting to go again. Check Emails.`,
+      orderIds: [...failedEmails.map(e => String(e.id || e.at)), ...queued.orderIds], action: "notifications" });
+  } else if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email to a customer", "emails to customers")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
   return out;
 }
 

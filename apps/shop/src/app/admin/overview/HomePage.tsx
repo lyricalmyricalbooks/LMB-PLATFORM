@@ -23,14 +23,12 @@ import { HomeToday } from "./HomeToday";
 import { HomeServices, useHomeBookings } from "./HomeServices";
 import { HomeFundraiser } from "./HomeFundraiser";
 import { HomeQuickActions } from "./HomeQuickActions";
-import { StoreHealthCard } from "./StoreHealthCard";
-import { publicAddress } from "./ShopOpenedCard";
+import { StoreHealthDialog } from "./StoreHealthCard";
+import { buildStoreHealth } from "./storeHealth";
 import { servicesDay } from "./servicesHome";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { RunRow, RunTiles } from "./OverviewParts";
 import { stockroomRunRows, useStockroomTodos } from "./StockroomTodos";
-import { moneyText } from "../stockroom/stockists";
-import { REORDER_TAB } from "../combined";
 import { REORDER_COVER_DAYS, isRealPaidOrder, orderTodos, reprintWatch, stockValue, titleStock, toFulfil } from "./overviewInsights";
 
 /** A press with both apps: Home also lists the stockroom's to-dos and the till buttons. */
@@ -146,6 +144,14 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
   const stockLoading = stock.books === null && !stock.error;
   const go = (tab: string) => setActiveTab?.(tab);
   const stockroomRun = COMBINED ? stockroomRunRows(stockroomTodos, w) : null;
+  // Store health is the "Tidy up" to-do: the small things worth fixing, listed in a window from its Review button.
+  const [tidyOpen, setTidyOpen] = useState(false);
+  const tidy = !setupShowing && stock.books !== null ? buildStoreHealth({ books: stock.books, readiness, services, w }) : null;
+  const tidyRow = (
+    <RunRow kind="Tidy up" label="small things worth fixing" one="small thing worth fixing" count={tidy ? tidy.length : setupShowing ? 0 : null}
+      loading={!tidy && !setupShowing && !stock.error} detail={tidy ? tidyDetail(tidy.map((t) => t.label)) : ""}
+      onOpen={() => setTidyOpen(true)} openLabel="Review" />
+  );
   const failed = [allOrders.error && "orders", counts && counts.pendingReviews === null && "reviews", stock.error && w("books"),
     stockroomTodos.failed && "the stockroom's to-dos"].filter(Boolean);
 
@@ -173,6 +179,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         <RunRow kind="Privacy" label="privacy requests" one="privacy request" count={counts ? counts.openPrivacyRequests : null} loading={!counts}
           detail="Customers asked for a copy or deletion of their data" onOpen={() => go("data")} openLabel="Open privacy requests" />
         {stockroomRun?.rows}
+        {tidyRow}
       </RunTiles>
       {failed.length > 0 && <p className="rp-hint">{failed.join(", ")} could not be loaded, so some counts are missing.</p>}
     </section>
@@ -192,27 +199,16 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
           detail="Clients asked for a copy or deletion of their data" onOpen={() => go("data")} openLabel="Open privacy requests" />
         {/* The Money side's own to-dos: payments to chase. Its product, stock and parcel ones aren't a services shop's. */}
         {stockroomRun?.rows.filter((row) => row.key === "stockroom-money")}
+        {tidyRow}
       </RunTiles>
       {homeBookings === "error" && <p className="rp-hint">Your calendar could not be loaded, so some counts are missing.</p>}
     </section>
   );
 
-  // Shop + stockroom (v4 mockup): one figure from each side, each opening its page.
-  const sr = stockroomTodos.glance;
-  const srWait = stockroomTodos.loading ? "…" : "—";
-  const glance = COMBINED ? (
-    <ul className="rp-glance" aria-label="Both sides at a glance">
-      <GlanceTile side="Website" tone="mint" value={todo ? String(todo.fulfil.length) : allOrders.error ? "—" : "…"}
-        label={todo && todo.fulfil.length === 1 ? "order to pack" : "orders to pack"} onOpen={() => go("orders")} />
-      <GlanceTile side="Stockroom" tone="apricot" value={sr ? String(sr.restock) : srWait}
-        label={w(sr && sr.restock === 1 ? "book low or out of stock" : "books low or out of stock")} onOpen={() => go(REORDER_TAB)} />
-      <GlanceTile side="Stockroom" tone="sky" value={sr ? moneyText(sr.owed) || "Nothing" : srWait}
-        label="owed to you by stockists" onOpen={() => stockroomBridge.openPage("consignment")} />
-    </ul>
-  ) : null;
-
   // Donations & tips (beta): the fundraiser running now, if any, after To do.
   const fundraiser = <HomeFundraiser onOpen={() => go("giving")} />;
+  // Choice G (calmer admin plan): one "+ New" beside the greeting, once setup is out of the way.
+  const newMenu = setupShowing ? null : <HomeQuickActions services={services} combined={COMBINED} onOpen={go} onOpenSale={() => stockroomBridge.openPage("manual")} />;
 
   return (
     <>
@@ -225,34 +221,17 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
       {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard />}
-      {!setupShowing && (
-        <HomeQuickActions
-          services={services}
-          combined={COMBINED}
-          shopAddress={publicAddress(launch.parts?.settings) || undefined}
-          onOpen={go}
-          onOpenSale={() => stockroomBridge.openPage("manual")}
-        />
-      )}
-      {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} onOpen={go} /> :
-      <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={fundraiser} glance={glance}
+      {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} actions={newMenu} onOpen={go} /> :
+      <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={fundraiser} actions={newMenu}
         onOpen={go} onOpenTill={() => stockroomBridge.openPage("pos")} onRetry={refresh} />}
-      {!setupShowing && stock.books !== null && (
-        <StoreHealthCard books={stock.books} readiness={readiness} services={services} onOpen={go} />
-      )}
+      {tidy && <StoreHealthDialog open={tidyOpen} items={tidy} onClose={() => setTidyOpen(false)} onOpen={go} />}
     </>
   );
 }
 
-/** One of Home's "Both sides at a glance" tiles: which side, one figure, what it counts; the whole tile opens its page. */
-export function GlanceTile({ side, tone, value, label, onOpen }: { side: string; tone: "mint" | "apricot" | "sky"; value: string; label: string; onOpen: () => void }) {
-  return (
-    <li>
-      <button type="button" className="rp-glance-tile" data-tone={tone} onClick={onOpen}>
-        <span className="rp-glance-side">{side}</span>
-        <strong className="rp-glance-value">{value}</strong>
-        <span>{label}</span>
-      </button>
-    </li>
-  );
+/** The Tidy up tile's line: the first two things by name, then how many more (pure). */
+export function tidyDetail(labels: string[]): string {
+  if (!labels.length) return "";
+  const shown = labels.slice(0, 2).join(", ");
+  return labels.length > 2 ? `${shown} and ${labels.length - 2} more` : shown;
 }

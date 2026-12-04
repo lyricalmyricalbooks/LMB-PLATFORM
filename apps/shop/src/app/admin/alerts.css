@@ -9,3 +9,20 @@
 @media (max-width: 640px) { .rp-alerts-pill-word { display: none; } .rp-alerts-pill { padding: 0 10px; } }
 .rp-todo-tile[data-tone="alert"] { background: var(--rp-tile-alert, var(--rp-danger-tint)); }
 .rp-todo-tile[data-tone="alert"] :is(.rp-todo-title, .rp-todo-body, .rp-todo-kind) { color: var(--rp-on-tile, var(--rp-text)); }
+
+/* Calmer admin (4 December 2026): on a laptop the bell carries the alert count and opens them, so the separate pill
+   shows only on phones, where the bell is hidden. */
+@media (min-width: 768px) { .rp-topbar .rp-alerts-pill { display: none; } }
+.rp .rp-bell-count {
+  position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: inline-grid; place-items: center; background: var(--rp-warning); color: var(--rp-on-primary);
+  font: 700 11px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--rp-surface);
+}
+.rp .rp-bell-count[data-urgent] { background: var(--rp-danger); }
+.rp-bell-alerts { display: grid; gap: 12px; padding: 16px; margin-bottom: 20px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-bell-alerts ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rp-bell-alerts li { display: grid; gap: 2px; }
+.rp-bell-alerts li strong { font-weight: 700; }
+.rp-bell-alerts li span { font-size: var(--rp-text-sm); }
+.rp-bell-alerts li[data-tone="danger"] strong::before { content: "● "; color: var(--rp-danger); }
+.rp-bell-alerts .rp-btn { justify-self: start; }

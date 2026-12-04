@@ -75,16 +75,6 @@
 /* A button on a tile matches the To do tiles' buttons, so night look gives it the light pill too. */
 .rp-home-tile .rp-todo-go { background: var(--rp-text); color: var(--rp-canvas); }
 
-/* Both sides at a glance (v4 mockup, shop + stockroom): three tiles, each a button to its page. */
-.rp-glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.rp-glance-tile { display: grid; gap: 2px; width: 100%; padding: 20px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-on-tile, var(--rp-text)); font: inherit; font-size: var(--rp-text-sm); text-align: left; cursor: pointer; }
-.rp-glance-tile[data-tone="mint"] { background: var(--rp-tile-mint, var(--rp-surface)); }
-.rp-glance-tile[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-surface)); }
-.rp-glance-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-surface)); }
-.rp-glance-tile:hover { opacity: .85; }
-.rp-glance-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-glance-side { font: 500 var(--rp-text-xs)/1.4 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
-.rp-glance-value { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 
 /* A services shop's Home, phase 6 (HomeServices.tsx): Next client, Needs you (ink) and the small chips on tiles. */
 .rp-home-tile[data-tone="ink"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
@@ -109,61 +99,7 @@
 .rp-home-fund-raised { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.02em; margin-right: 4px; }
 .rp-home-fund .rp-home-empty { margin: 0; }
 
-/* HomeQuickActions & StoreHealthCard (Wave 2) — tokens only */
-.rp-home-qa {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.rp-qa-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-  color: var(--rp-text);
-  font: 600 var(--rp-text-sm)/1 var(--rp-font-body);
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease, background-color 0.15s ease;
-}
-.rp-qa-pill:hover {
-  border-color: var(--rp-border-strong);
-  background: var(--rp-surface-2);
-}
-.rp-qa-pill:active {
-  transform: scale(0.975);
-}
-.rp-qa-pill.rp-qa-primary {
-  background: var(--rp-inverse);
-  color: var(--rp-on-inverse);
-  border-color: var(--rp-inverse);
-}
-.rp-qa-pill.rp-qa-primary:hover {
-  opacity: 0.92;
-}
-
-.rp-health-ok {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--rp-surface);
-  border: 1px solid var(--rp-border);
-  color: var(--rp-text-muted);
-  font-size: var(--rp-text-xs);
-  font-weight: 600;
-}
-.rp-health-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+/* Home's Tidy up window (StoreHealthDialog, calmer admin plan) — tokens only */
 .rp-health-list {
   list-style: none;
   margin: 0;
@@ -199,8 +135,4 @@
   font-size: var(--rp-text-xs);
   color: var(--rp-text-muted);
   text-wrap: pretty;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rp-qa-pill { transition: none; }
-  .rp-qa-pill:active { transform: none; }
 }

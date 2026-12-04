@@ -33,8 +33,9 @@ describe("OrdersDesk", () => {
     const html = renderToStaticMarkup(<OrdersDesk selectedId={null} onSelect={() => {}} />);
     // The page title (Orders) comes from the admin shell; the list adds no second heading.
     expect(html).not.toContain("All orders</h2>");
-    for (const label of ["Export CSV", "Create order", "To ship", "Unpaid", "Shipped", "Refunded"]) expect(html).toContain(label);
-    expect(html).toContain('aria-pressed="true">All<');
+    // The tiles are the filters; rarer jobs (export, refunded orders) sit in the More and Filter menus.
+    for (const label of ["More", "Create order", "To ship", "Unpaid", "On the way", "Shipped", "Filter"]) expect(html).toContain(label);
+    expect(html).toMatch(/aria-pressed="true"[^>]*><span class="rp-ftile-label">All</);
     expect(html).not.toContain("data-order-detail");
   });
 });

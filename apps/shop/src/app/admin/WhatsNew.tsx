@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell } from "lucide-react";
-import { Dialog } from "./riso/components";
+import { Dialog, PrimaryButton } from "./riso/components";
+import "./alerts.css";
 import { APP_UPDATES, type AppUpdate } from "./appUpdates";
 import { lastUpdated, lastUpdatedLine } from "./lastUpdated";
+import type { AdminAlert } from "./adminAlerts";
 
 type UpdateLink = AppUpdate["links"][number];
 const SEEN_KEY = "lm:whats-new-seen";
@@ -19,10 +21,14 @@ function seenId(): string {
 }
 
 /** A bell in the top bar (a dot while unread); the notes open in a pop-up window. `open`/`onOpenChange` let the phone's More
- *  page open the same window, since the bell is hidden on phones (sidebar redesign, option B, 3 Dec 2026). */
-export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp, onOpenChange }: {
+ *  page open the same window, since the bell is hidden on phones (sidebar redesign, option B, 3 Dec 2026).
+ *  Calmer admin (4 Dec 2026): the bell is the one place for alerts too. It carries their count, and the window starts
+ *  with them, so the top bar no longer has a bell and a separate "2 alerts" pill (phones keep the short pill). */
+export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp, onOpenChange, alerts = [], onOpenAlerts }: {
   onNavigate: (link: UpdateLink) => void; onHistoryOpen: () => void; appearance: "light" | "dark";
   open?: boolean; onOpenChange?: (open: boolean) => void;
+  /** The alerts still showing (urgent first); their count sits on the bell. */
+  alerts?: AdminAlert[]; onOpenAlerts?: () => void;
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
@@ -31,6 +37,8 @@ export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp
   const stamp = lastUpdated();
   const [unread, setUnread] = useState(() => !!latest && seenId() !== latest.id);
   const navigate = (link: UpdateLink) => { setOpen(false); onNavigate(link); };
+  const urgent = alerts.some((a) => a.tone === "danger");
+  const alertWords = `${alerts.length} ${alerts.length === 1 ? "alert" : "alerts"}`;
   useEffect(() => {
     if (!open) return;
     onHistoryOpen();
@@ -50,12 +58,30 @@ export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp
   );
   return <>
     <button type="button" className="rp-topbar-tool rp-news-bell" onClick={() => setOpen(true)} aria-haspopup="dialog"
-      title={latest ? `What's new: ${latest.title}` : stamp ? lastUpdatedLine(stamp) : "What's new"}
-      aria-label={`What's new${unread ? " (new update)" : ""}${latest ? `: ${latest.title}` : ""}`}>
+      title={alerts.length ? alertWords : latest ? `What's new: ${latest.title}` : stamp ? lastUpdatedLine(stamp) : "What's new"}
+      aria-label={alerts.length ? `${alertWords}${urgent ? ", one or more urgent" : ""}, and what's new` : `What's new${unread ? " (new update)" : ""}${latest ? `: ${latest.title}` : ""}`}>
       <Bell size={18} aria-hidden />
-      {unread && <span className="rp-news-dot" aria-hidden />}
+      {alerts.length > 0
+        ? <span className="rp-bell-count" data-urgent={urgent || undefined} aria-hidden>{alerts.length}</span>
+        : unread && <span className="rp-news-dot" aria-hidden />}
     </button>
-    {createPortal(<Dialog appearance={appearance} open={open} onClose={() => setOpen(false)} title="What's new" description="What changed in your admin, newest first. Each note has a shortcut to try it.">
+    {createPortal(<Dialog appearance={appearance} open={open} onClose={() => setOpen(false)}
+      title={alerts.length ? "Alerts and what's new" : "What's new"}
+      description={alerts.length ? "What needs a look first, then what changed in your admin." : "What changed in your admin, newest first. Each note has a shortcut to try it."}>
+      {alerts.length > 0 && (
+        <section className="rp-bell-alerts" aria-label="Alerts">
+          <ul>
+            {alerts.slice(0, 3).map((a) => (
+              <li key={a.id} data-tone={a.tone}><strong>{a.title}</strong><span>{a.detail}</span></li>
+            ))}
+          </ul>
+          {onOpenAlerts && (
+            <PrimaryButton size="sm" onClick={() => { setOpen(false); onOpenAlerts(); }}>
+              {alerts.length > 3 ? `See all ${alerts.length} alerts` : alerts.length === 1 ? "Sort it out" : "Sort them out"}
+            </PrimaryButton>
+          )}
+        </section>
+      )}
       {stamp && <p className="rp-update-stamp" title={`Version ${stamp.version}`}>{lastUpdatedLine(stamp)}</p>}
       {APP_UPDATES.map(entry)}
     </Dialog>, document.body)}

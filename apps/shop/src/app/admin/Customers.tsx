@@ -13,9 +13,10 @@ import {
   type Consent, type CustomerRow, type CustomerSegment,
 } from "./customerInsights";
 import {
-  DataTable, PageActions, Dialog, EmptyState, ErrorState, FilterBar, GhostButton, LoadingState, MetricCard, Pagination, PrimaryButton, SearchField,
+  ActionMenu, DataTable, PageActions, Dialog, EmptyState, ErrorState, LoadingState, Pagination, PrimaryButton, SearchField,
   SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, useConfirm, type BadgeTone, type Column,
 } from "./riso/components";
+import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
 import { MONEY_SIGN } from "./moneySign";
 import { bookingsAdmin, readBookingsBetween, useBookingsOn, type Booking, type PackRow } from "./bookingsApi";
 import { cardText, moneyText, paymentText, timeText } from "./bookingsView";
@@ -157,7 +158,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return all
-      .filter((c) => (seg === "all" || c.segment === seg)
+      // The At risk tile counts lapsed VIPs too (they haven't ordered in 180+ days either).
+      .filter((c) => (seg === "all" || c.segment === seg || (seg === "at-risk" && c.segment === "vip-lapsed"))
         && (!country || c.country === country)
         && (!s || `${c.email} ${c.name} ${c.city}`.toLowerCase().includes(s))
         && (consentFilter === "all" || consentFor(c) === consentFilter)
@@ -173,6 +175,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = rows.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
 
+  // How many filters the Filter menu holds right now (segments the tiles don't show, consent, tag, country).
+  const extraFilters = (["vip-lapsed", "moved", "booked"].includes(seg) ? 1 : 0) + (consentFilter !== "all" ? 1 : 0) + (tagFilter ? 1 : 0) + (country ? 1 : 0);
   const filtered = seg !== "all" || !!q.trim() || consentFilter !== "all" || !!tagFilter || !!country;
   const current: GroupFilters = { seg, q, consent: consentFilter, tag: tagFilter, country, sort };
   const currentGroup = filtered ? matchingGroup(groups, current) : null;
@@ -269,65 +273,47 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   return (
     <div className="rp-stack">
-      {/* Bringing customers over and exporting them are page actions, so they sit by the title, not among the filters. */}
+      {/* Calmer admin (4 December 2026): one More menu by the title; the tiles are the segment filters (no tab row repeating
+          their counts); one toolbar with search, one Filter menu and the sort. */}
       <PageActions>
-        <SecondaryButton onClick={() => setExportOpen(true)}>Export CSV</SecondaryButton>
-        <SecondaryButton onClick={() => setMoveOpen(true)}>{w("Bring customers over")}</SecondaryButton>
-      </PageActions>
-      <div className="rp-kpi-grid">
-        <MetricCard label="Customers" value={stats.total} footer="With at least one paid order" />
-        <MetricCard label="Repeat rate" value={`${Math.round(stats.repeatRate * 100)}%`} footer={`${stats.repeat} bought more than once`} />
-        <MetricCard label="Avg lifetime value" value={money(stats.avgLtv)} footer="Per customer, after refunds" />
-        <MetricCard label="At risk" value={counts["at-risk"] + counts["vip-lapsed"]} tone={counts["at-risk"] + counts["vip-lapsed"] ? "warn" : undefined}
-          footer={`No order in 180+ days · ${counts["vip-lapsed"]} lapsed VIP${counts["vip-lapsed"] === 1 ? "" : "s"}`} />
-      </div>
-      <Tabs label="Customer segments" value={seg} onChange={(v) => setSeg(v as any)}
-        tabs={[
-          { id: "all", label: "All", count: counts.all },
-          { id: "vip", label: "VIP", count: counts.vip },
-          { id: "vip-lapsed", label: "VIP · lapsed", count: counts["vip-lapsed"] },
-          { id: "returning", label: "Returning", count: counts.returning },
-          { id: "new", label: "New", count: counts.new },
-          { id: "at-risk", label: "At risk", count: counts["at-risk"] },
-          ...(counts.moved ? [{ id: "moved", label: segLabel("moved"), count: counts.moved }] : []),
-          ...(counts.booked ? [{ id: "booked", label: segLabel("booked"), count: counts.booked }] : []),
+        <MoreMenu actions={[
+          { label: "Export CSV", onSelect: () => setExportOpen(true) },
+          { label: w("Bring customers over"), onSelect: () => setMoveOpen(true) },
         ]} />
-      <FilterBar>
-        {groups.length > 0 && (
-          <SelectField label="Saved groups" hideLabel value={currentGroup?.id || ""} onChange={(e) => applyGroup(e.target.value)}>
-            <option value="">Saved groups</option>
-            {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </SelectField>
-        )}
+      </PageActions>
+      <FilterTiles<"all" | CustomerSegment> label="Customer segments" value={seg === "vip-lapsed" ? "at-risk" : seg} onChange={(v) => setSeg(v)}
+        tiles={[
+          { id: "all", label: "All", count: counts.all, note: `${stats.total} have bought · ${money(stats.avgLtv)} each` },
+          { id: "new", label: "New", count: counts.new, note: "One order so far" },
+          { id: "returning", label: "Returning", count: counts.returning, note: `Repeat rate ${Math.round(stats.repeatRate * 100)}%` },
+          { id: "vip", label: "VIP", count: counts.vip, note: "Your best customers" },
+          { id: "at-risk", label: "At risk", count: counts["at-risk"] + counts["vip-lapsed"], note: "No order in 180+ days",
+            tone: counts["at-risk"] + counts["vip-lapsed"] ? "apricot" : undefined },
+        ]} />
+      <Toolbar label="Search and filter customers">
         <div className="rp-grow"><SearchField label="Search customers" placeholder="Search name, email or city…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Marketing consent" hideLabel value={consentFilter} onChange={(e) => setConsentFilter(e.target.value as any)}>
-          <option value="all">Any marketing consent</option>
-          <option value="subscribed">Subscribed to the newsletter</option>
-          <option value="none">Not subscribed</option>
-          <option value="opted-out">Opted out</option>
-        </SelectField>
-        {allTags.length > 0 && (
-          <SelectField label="Tag" hideLabel value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-            <option value="">Any tag</option>
-            {allTags.map((t) => <option key={t} value={t}>{t}</option>)}
-          </SelectField>
-        )}
+        <ActionMenu label="Filter customers" text={extraFilters ? `Filter · ${extraFilters}` : "Filter"} pressed={extraFilters > 0} actions={[
+          ...(counts["vip-lapsed"] ? [{ label: `Lapsed VIPs only (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
+          ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
+          ...(counts.booked ? [{ label: `${segLabel("booked")} (${counts.booked})`, checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
+          ...(["subscribed", "none", "opted-out"] as const).map((v) => ({
+            label: v === "subscribed" ? "Newsletter: subscribed" : v === "none" ? "Newsletter: not subscribed" : "Newsletter: opted out",
+            checked: consentFilter === v, onSelect: () => setConsentFilter(consentFilter === v ? "all" : v),
+          })),
+          ...allTags.map((t) => ({ label: `Tag: ${t}`, checked: tagFilter === t, onSelect: () => setTagFilter(tagFilter === t ? "" : t) })),
+          ...(countries.length > 1 ? countries.map((c) => ({ label: `Country: ${c.country} (${c.count})`, checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
+          ...groups.map((g) => ({ label: `Group: ${g.name}`, checked: currentGroup?.id === g.id, onSelect: () => (currentGroup?.id === g.id ? clearFilters() : applyGroup(g.id)) })),
+          ...(filtered && !currentGroup ? [{ label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
+          ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
+          ...(filtered ? [{ label: "Clear filters", onSelect: clearFilters }] : []),
+        ]} />
         <SelectField label="Sort customers" hideLabel value={sort} onChange={(e) => setSort(e.target.value as any)}>
           <option value="spent">Net spent</option>
           <option value="orders">Order count</option>
           <option value="recent">Most recent</option>
           <option value="name">Name A–Z</option>
         </SelectField>
-        {countries.length > 1 && (
-          <SelectField label="Filter by country" hideLabel value={country} onChange={(e) => setCountry(e.target.value)}>
-            <option value="">All countries</option>
-            {countries.map((c) => <option key={c.country} value={c.country}>{c.country} ({c.count})</option>)}
-          </SelectField>
-        )}
-        {filtered && !currentGroup && <GhostButton onClick={() => setNaming("")}>Save as group</GhostButton>}
-        {currentGroup && <GhostButton disabled={groupBusy} onClick={() => void deleteGroup(currentGroup)}>Delete group</GhostButton>}
-        {filtered && <GhostButton onClick={clearFilters}>Clear filters</GhostButton>}
-      </FilterBar>
+      </Toolbar>
       {naming !== null && (
         <Dialog open onClose={() => setNaming(null)} title="Save as group" description="Keeps these filters under a name, so you can pick them again from Saved groups."
           footer={<><SecondaryButton onClick={() => setNaming(null)}>Cancel</SecondaryButton><PrimaryButton disabled={groupBusy || !!nameProblem} onClick={() => void saveNamed()}>{groupBusy ? "Saving…" : "Save group"}</PrimaryButton></>}>
