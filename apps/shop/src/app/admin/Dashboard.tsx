@@ -77,6 +77,7 @@ import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStor
 import { stockroomBridge } from "./stockroomBridge";
 import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
+import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
@@ -1079,7 +1080,8 @@ export function Dashboard() {
   const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
-      groups={sections ?? [{ pages: activeItem.children }]} />
+      groups={sections ?? [{ pages: activeItem.children }]}
+      searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (
     <ShopWordsContext.Provider value={w}>

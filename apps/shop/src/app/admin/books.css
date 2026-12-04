@@ -161,11 +161,15 @@
 
 /* v4 (mockup 1a): the editor is its own page inside the shell, sections on the left, the You keep rail on the right. */
 .book-editor-riso.be-page { background: transparent; flex: none; }
-.book-editor-riso.be-page .be-tabbar { padding: 0 0 16px; background: transparent; overflow: visible; }
-.book-editor-riso.be-page .be-body { grid-template-columns: minmax(0, 1fr) 300px; padding: 0; overflow: visible; gap: 24px; }
+.book-editor-riso.be-page .be-tabbar { padding: 0 0 12px; background: transparent; overflow: visible; }
+.book-editor-riso.be-page .be-subtabs { padding: 0 0 16px; }
+.book-editor-riso.be-page .be-body { grid-template-columns: minmax(0, 1fr) 320px; padding: 0; overflow: visible; gap: 24px; }
 .book-editor-riso.be-page .be-rail { top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .book-editor-riso.be-page .be-rail-card { border: 0; border-radius: 22px; padding: 18px 20px; }
+.book-editor-riso.be-page .be-rail .be-category-create { grid-template-columns: minmax(0, 1fr); }
+.book-editor-riso.be-page .be-rail .be-rail-section .rp-card { border-radius: 22px; }
 .book-editor-riso.be-page .be-sec { display: contents; }
+.book-editor-riso.be-page .be-sec[hidden], .book-editor-riso.be-page .be-subpanel[hidden] { display: none; }
 .book-editor-riso.be-page .be-alert { margin: 0 0 16px; border-radius: 16px; }
 @media (max-width: 1100px) {
   .book-editor-riso.be-page .be-body { grid-template-columns: minmax(0, 1fr); }

@@ -92,6 +92,7 @@ import { VariantGrid } from "./VariantGrid";
 import { ShopWordsContext } from "./shopWords";
 import { currentSells, goodsWords, startingKind } from "./sells";
 import { Part, PartsFold, revealPart } from "./BookEditorParts";
+import { DETAILS_SUBTABS, readFocusPref, subTabForBookTab, subTabForSection, writeFocusPref, type DetailsSubTab } from "./bookEditorTabs";
 import { EditorJumpList } from "./EditorJumpList";
 import { editorJumpList } from "./bookEditorJump";
 import { descriptionHint, otherPricesLine, photosHint, saveBarWords } from "./productPageWords";
@@ -344,12 +345,19 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   // Simpler admin, change 8: a new product opens on the essentials (name, price, photos, stock); every other part
   // waits behind "More details". Parts stay mounted (CSS hides them), so nothing typed is lost.
   const [allParts, setAllParts] = useState(false);
-  const [focusEssentials, setFocusEssentials] = useState(false);
+  const [focusEssentials, setFocusEssentials] = useState(() => readFocusPref());
+  const [detailsSubTab, setDetailsSubTab] = useState<DetailsSubTab>("basics");
+  const showSubTab = (group: Exclude<DetailsSubTab, "all">) => detailsSubTab === "all" || detailsSubTab === group;
   // v4: one Details page, so going to a part scrolls to its field or section instead of switching tabs.
   const goTo = (next: BookTab, field?: string) => {
     setTab(next === "stock" ? "stock" : "details");
+    if (next !== "organize") {
+      const targetSub = subTabForBookTab(next, field);
+      setDetailsSubTab((cur) => (cur === "all" ? "all" : targetSub));
+    }
     setAllParts(true);
     setFocusEssentials(false);
+    writeFocusPref(false);
     requestAnimationFrame(() => {
       const root = document.querySelector(".book-editor-riso");
       const section = next === "addons" ? "boxset" : next;
@@ -1451,7 +1459,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         back={{ label: w("Books"), onClick: handleClose }} />
       <PageActions>
           {book && onDetails && (
-            <SecondaryButton size="sm" onClick={() => setFocusEssentials((v) => !v)}>
+            <SecondaryButton size="sm" onClick={() => setFocusEssentials((v) => { const next = !v; writeFocusPref(next); return next; })}>
               {focusEssentials ? "Show all details" : "Essentials only"}
             </SecondaryButton>
           )}
@@ -1545,6 +1553,29 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           <Tabs variant="page" label={w("Book editor sections")} tabs={pageTabs} value={shownTab} onChange={setTab} />
         </div>
       )}
+      {onDetails && (() => {
+        const subTabCounts: Partial<Record<DetailsSubTab, number>> = {};
+        for (const c of checklist) {
+          if (!c.ok) {
+            const st = subTabForBookTab(c.tab, "field" in c ? c.field : undefined);
+            subTabCounts[st] = (subTabCounts[st] || 0) + 1;
+          }
+        }
+        return (
+          <div className="be-subtabs">
+            <Tabs
+              label={w("Book details sections")}
+              value={detailsSubTab}
+              onChange={setDetailsSubTab}
+              tabs={DETAILS_SUBTABS.map((t) => ({
+                id: t.id,
+                label: t.label,
+                count: t.id === "all" ? undefined : subTabCounts[t.id] || undefined,
+              }))}
+            />
+          </div>
+        );
+      })()}
 
       <div className="be-body custom-scrollbar flex-1">
         <form className="be-main rp-fk-sections" noValidate onSubmit={(e) => { e.preventDefault(); handleSave(undefined, false, false); }}>
@@ -1554,10 +1585,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <>
               <div role="tabpanel" id="bd-panel-basics" aria-labelledby="rp-tab-bd-basics" className="be-subpanel">
               {/* A new product chooses its type first; an existing one rarely changes it, so it moves to the end. */}
-              {!book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
+              {!book && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
               {/* Round 3, change 2: photos, then name and story, then price — what a shopper sees first, together. */}
           {onDetails && (
-          <div className="be-sec" data-be-section="media">
+          <div className="be-sec" data-be-section="media" hidden={!showSubTab("basics")}>
             <SectionCard title={w("Book images")} description={photosHint(bookKind)}
               actions={<>
                 <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => fileInputRef.current?.click()} disabled={uploading || formData.photos.length >= MAX_BOOK_PHOTOS}><Upload size={14} aria-hidden /> Upload images</button>
@@ -1638,6 +1669,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             </SectionCard>
           </div>
           )}
+              <div className="be-sec" data-be-section="details" hidden={!showSubTab("basics")}>
               <SectionCard title={bookKind ? "Book details" : "Product details"} description="The essentials shoppers see first.">
                 <div className="be-grid">
                   <div className="be-span-2"><TextField label={bookKind ? "Book title" : "Product title"} name="title" value={formData.title} onChange={handleChange} placeholder={bookKind ? "e.g. Find Still Catches Me Shifted" : typeOfProduct(formData) ? "What shoppers will call it" : "e.g. Logo tee"} required /></div>
@@ -1650,15 +1682,16 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   </> : <div className="be-span-2"><TextField label="Brand or maker" name="subtitle" value={formData.subtitle} onChange={handleChange} placeholder="e.g. your label's name" hint="Shown under the title, and as the Brand row in the product's details." /></div>}
                 </div>
               </SectionCard>
+              </div>
           {onDetails && giftCard && (
-          <div className="be-sec" data-be-section="pricing">
+          <div className="be-sec" data-be-section="pricing" hidden={!showSubTab("pricing")}>
             <SectionCard title="Price" description="A gift card's prices are its amounts. Set them on the Amounts tab — each one is both what the shopper pays and what the card is worth. Gift cards are never taxed, discounted or put on sale.">
               <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => goTo("editions")}>Go to Amounts</button>
             </SectionCard>
           </div>
           )}
           {onDetails && !giftCard && (
-          <div className="be-sec" data-be-section="pricing">
+          <div className="be-sec" data-be-section="pricing" hidden={!showSubTab("pricing")}>
             <>
               <SectionCard title="Price" description="What shoppers pay, in CAD. Shoppers who pick USD or EUR are charged it converted at today's rate.">
                 {/* Round 3, change 3: one price box; cost, wholesale and the reference USD/EUR prices fold under Other prices. */}
@@ -1727,7 +1760,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           )}
           {/* Product types plan, change 5: sizes and choices sit on a new product's short page when its type has them; sizes and colours plan step 11: right after the price. */}
           {onDetails && !giftCard && (
-          <div className="be-sec" data-be-section="options" data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
+          <div className="be-sec" data-be-section="options" hidden={!showSubTab("pricing")} data-essential={typeOfProduct(formData)?.sizes.length || typeOfProduct(formData)?.choices.length ? "" : undefined}><Part id="options" title={"Options"} summary={parts.options} essential={parts.optionsEssential}>
           <ShopWordsContext.Provider value={w}>
             <ProductOptionsEditor form={formData} onApply={applyOptions} onClear={clearOptions}>
               <ChoiceDots form={formData} onChange={(swatches) => setFormData((prev: any) => ({ ...prev, swatches }))} />
@@ -1736,7 +1769,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </Part></div>
           )}
           {onDetails && (
-          <div className="be-sec" data-be-section="editions"><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
+          <div className="be-sec" data-be-section="editions" hidden={!showSubTab("pricing")}><Part id="editions" title={giftCard ? "Gift card amounts" : w("Editions")} summary={parts.editions} essential={giftCard || optionsOn} needed={bookKind}>
           <ShopWordsContext.Provider value={w}>
           {!giftCard && optionsOn && (
             <VariantGrid form={formData} lowLine={lowAt} onChange={updateVariant} onReplace={replaceVariants}
@@ -1818,7 +1851,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           )}
           {/* Round 3, change 2: stock sits right under the price, the fourth essential. */}
           {onDetails && (
-          <div className="be-sec" data-be-section="stock-level">
+          <div className="be-sec" data-be-section="stock-level" hidden={!showSubTab("pricing")}>
             {giftCard ? (
                 <SectionCard title="Inventory" description="Gift cards have no stock limit. Each one bought creates a new code that is emailed straight away, so there is nothing to ship or count." >
                   <p className="be-note">Inventory tracking is off for gift cards.</p>
@@ -1854,7 +1887,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           </div>
           )}
               {/* Round 3, change 2: the description comes after the price, so the four essentials sit on the first screen. */}
-              <div className="be-sec" data-be-section="description"><SectionCard title="Description" description={w("What shoppers read on the book page. A few short paragraphs work best.")}>
+              <div className="be-sec" data-be-section="description" hidden={!showSubTab("basics")}><SectionCard title="Description" description={w("What shoppers read on the book page. A few short paragraphs work best.")}>
                   <div>
                     {/* Round 3, change 6: the card's title, then its tools, then the box, so the tools read as this box's. */}
                     <div className="be-desc-toolbar" role="toolbar" aria-label="Description formatting">
@@ -1890,7 +1923,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   </div>
               </SectionCard></div>
               {/* Round 3, change 5: About the maker is its own folded row, no longer open under every description. */}
-              <div className="be-sec" data-be-section="about"><Part id="about" title="About the maker" summary={parts.about}>
+              <div className="be-sec" data-be-section="about" hidden={!showSubTab("basics")}><Part id="about" title="About the maker" summary={parts.about}>
               <SectionCard title="About the maker" description={w("A few lines about who made it, shown on its own tab of the book page.")}>
                     <p className="be-field-label" aria-hidden>About the maker</p>
                     <div className="be-desc-toolbar" role="toolbar" aria-label="About the maker formatting">
@@ -1915,14 +1948,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     )}
               </SectionCard></Part></div>
               {!bookKind && !giftCard && typeOfProduct(formData) && (
-                <TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} />
+                <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
               )}
               {!bookKind && !giftCard && (
-                <KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} />
+                <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} /></div>
               )}
-              {book && <ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} />}
+              {book && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
               </div>
-              <div role="tabpanel" id="bd-panel-publishing" aria-labelledby="rp-tab-bd-publishing" className="be-subpanel">
+              <div role="tabpanel" id="bd-panel-publishing" aria-labelledby="rp-tab-bd-publishing" className="be-subpanel" hidden={!showSubTab("shipping")}>
               <Part id="publishing" title={bookKind ? "Publishing details" : "Codes and measurements"} summary={parts.publishing}><SectionCard title={bookKind ? "Publishing details" : "Codes and measurements"} description={bookKind ? "Bibliographic data used on the product page and in search." : "Codes and facts used on the product page, for shipping and in search. Empty boxes don't show to shoppers."}>
                 <div className="be-grid be-grid-3">
                   {bookKind && <div>
@@ -2020,7 +2053,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 </SectionCard></Part>
                 </div>
               )}
-              <div role="tabpanel" id="bd-panel-rows" aria-labelledby="rp-tab-bd-rows" className="be-subpanel">
+              <div role="tabpanel" id="bd-panel-rows" aria-labelledby="rp-tab-bd-rows" className="be-subpanel" hidden={!showSubTab("more")}>
               <Part id="rows" title={w("Rows on the book page's Details tab")} summary={parts.rows}><SectionCard title="Rows on the book page's Details tab" foldKey="book-editor-detail-rows"
                 description="Every row of the book page's Details tab, in the order shown there. Change any label or value, hide a row, move rows with ↑ / ↓, or add your own (Paper, Printing, Design…). A blank value on a standard row uses the matching field in Publishing details.">
                 <div>
@@ -2074,7 +2107,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           )}
 
           {onDetails && (
-          <div className="be-sec" data-be-section="inventory">
+          <div className="be-sec" data-be-section="inventory" hidden={!showSubTab("shipping")}>
             <>
               {!giftCard && <Part id="coming" title={"Coming soon"} summary={parts.coming}><SectionCard title="Coming soon" description={w("Show this book in the shop before it can be bought. Shoppers get a Coming soon button that signs them up for an email when it's out.")}>
                 <div className="be-toggles">
@@ -2180,7 +2213,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
 
           {onDetails && (
-          <div className="be-sec" data-be-section="boxset"><Part id="boxset" title={"Add-ons & box set"} summary={parts.boxset}>
+          <div className="be-sec" data-be-section="boxset" hidden={!showSubTab("pricing")}><Part id="boxset" title={"Add-ons & box set"} summary={parts.boxset}>
             <>
               <BoxSetEditor form={formData} set={set} bookId={book?.id} catalog={recommendationCatalog} catalogError={recommendationError} on={boxSetOn} onToggle={toggleBoxSet} />
               {/* Box sets don't offer add-ons. */}
@@ -2190,49 +2223,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           )}
 
           {onDetails && (
-          <div className="be-sec" data-be-section="organize"><Part id="organize" title={"Categories & tags"} summary={parts.organize}>
+          <div className="be-sec" data-be-section="recommendations" hidden={!showSubTab("more")}>
             <>
-            <SectionCard title="Categories & tags" description={w("Categories build the shop menus — pick every one this book belongs in. New categories created here are published to the shop and added to Design › Menus automatically.")}>
-              <div className="be-chips" role="group" aria-label="Categories">
-                {categories.map((cat) => {
-                  const on = (formData.categories || []).includes(cat);
-                  const parent = categoryParents[cat];
-                  return <button key={cat} type="button" aria-pressed={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => toggleCategory(cat)}>{on ? "✓ " : ""}{parent ? `${parent} › ` : ""}{cat}</button>;
-                })}
-              </div>
-              {categories.length === 0 && <p className="be-category-empty">No assignable categories yet. Create the first one below.</p>}
-              <div className="be-category-create" aria-label="Create a shop category">
-                <TextField label="New category" placeholder="e.g. Zines" value={newCategory} onChange={(event) => setNewCategory(event.target.value)}
-                  onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void createCategory(); } }} />
-                <SelectField label="Sits under (optional)" value={newCategoryParent} onChange={(event) => setNewCategoryParent(event.target.value)}>
-                  <option value="">Top-level category</option>
-                  {categoryDefinitions.filter((category) => !parentOf(category, categoryDefinitions)).map((category) => (
-                    <option key={category.id} value={category.id}>{category.name}</option>
-                  ))}
-                </SelectField>
-                <button type="button" className="rp-btn rp-btn-secondary" disabled={!newCategory.trim() || savingCategory} onClick={() => void createCategory()}>
-                  {savingCategory ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
-                  Create & assign
-                </button>
-              </div>
-              <p className="be-category-help">Category changes show on your website straight away and match Studio.</p>
-              <div className="be-tags">
-                <span className="be-label-xs">Tags</span>
-                <p className="be-category-help">{w("Private words only you see, like “summer” or “staff pick”. Use them to find books, fill a collection or aim a discount.")}</p>
-                <div className="be-chips">
-                  {(formData.tags || []).map((tag: string) => (
-                    <span key={tag} className="be-tag">{tag}
-                      <button type="button" aria-label={`Remove tag ${tag}`} onClick={() => setFormData((prev: any) => ({ ...prev, tags: (prev.tags || []).filter((t: string) => t !== tag) }))}><X size={12} aria-hidden /></button>
-                    </span>
-                  ))}
-                </div>
-                <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} list="be-tag-list" onChange={(e) => setTagInput(e.target.value)}
-                  onBlur={commitTags}
-                  onKeyDown={(e) => { if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) { e.preventDefault(); commitTags(); } }} />
-                <datalist id="be-tag-list">{tagSuggestions.map((t) => <option key={t} value={t} />)}</datalist>
-              </div>
-              <ProductCollections productId={book?.id} />
-            </SectionCard>
             <BookTemplatePicker value={formData.templateId} onChange={id => set("templateId", id ?? null)} />
             <SectionCard title="Goes well with" description={w("Up to four books shown under this one and suggested in the bag. Only published books show.")}>
               <SelectField label="Which ones" value={Array.isArray(formData.relatedBookIds) ? "curated" : "automatic"} onChange={(event) => setFormData((prev: any) => {
@@ -2272,21 +2264,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               </>}
             </SectionCard>
             </>
-          </Part></div>
-          )}
-
-          {/* Round 3, change 7: Save draft and Publish set the status, so these choices fold into a Visibility row. */}
-          {onDetails && (
-            <div className="be-sec" data-be-section="visibility"><Part id="visibility" title="Visibility" summary={[{ published: "Live in the shop", archived: "Archived" }[String(formData.status)] || "Draft, not in the shop yet", formData.scheduleDate ? `goes live ${formData.scheduleDate}` : "", formData.isFeatured ? "on the homepage" : ""].filter(Boolean).join(" · ")}>
-            <SectionCard title="Visibility" description="Where it can be bought.">
-              {approval && <TypeApprovalCard status={approval} typeName={typeOfProduct(formData)?.name || "This kind of product"} />}
-              <FormChoice label="Status" value={String(formData.status || "draft")}
-                options={[{ value: "published", label: "Published", disabled: !!approval && approval.state !== "approved" }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
-                onChange={(v) => set("status", v)} />
-              <p className="rp-fk-hint" style={{ margin: "-8px 0 0" }}>{w("Only Published books appear in the shop.")}</p>
-              <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Optional. Blank = live when published." />
-              <Toggle label="Featured on the homepage" checked={!!formData.isFeatured} onChange={(v) => set("isFeatured", v)} />
-            </SectionCard></Part></div>
+          </div>
           )}
 
           {onDetails && partsFold.folded && (
@@ -2295,9 +2273,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             </div>
           )}
 
-          {onDetails && <div className="be-sec" data-be-section="more"><Part id="more" title="More details" summary={parts.more}><BookCustomFields form={formData} set={set} onDefinitionsDirty={setFieldsDirty} /></Part></div>}
+          {onDetails && <div className="be-sec" data-be-section="more" hidden={!showSubTab("more")}><Part id="more" title="More details" summary={parts.more}><BookCustomFields form={formData} set={set} onDefinitionsDirty={setFieldsDirty} /></Part></div>}
 
-          {onDetails && <div className="be-sec" data-be-section="seo"><Part id="seo" title="Search and sharing" summary={parts.seo}>
+          {onDetails && <div className="be-sec" data-be-section="seo" hidden={!showSubTab("more")}><Part id="seo" title="Search and sharing" summary={parts.seo}>
             {/* Round 3, change 4: the web address fills itself from the name, so it waits here with the search words. */}
             <SectionCard title="Web address" description={w("Made from the name. Change it only if you need to.")}>
               <div className="be-grid">
@@ -2321,7 +2299,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <BookSeoPane book={{ ...formData, id: book?.id }} onChange={set} /></Part></div>}
 
           {/* Products round two, step 15: a saved product's own report (views, adds, sold, money in, sizes). */}
-          {onDetails && book?.id && <div className="be-sec" data-be-section="report"><Part id="report" title="How it's doing" summary="Views, sales and sizes, last 90 days">
+          {onDetails && book?.id && <div className="be-sec" data-be-section="report" hidden={!showSubTab("more")}><Part id="report" title="How it's doing" summary="Views, sales and sizes, last 90 days">
             <ProductReportCard book={book} /></Part></div>}
 
           {/* Round 3, change 7: a draft gets Save draft (needs a name) and Publish (needs the Ready to publish list, and
@@ -2345,6 +2323,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         <aside className="be-rail" aria-label={w("Book summary")}>
           {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
             if (item.field) { goTo("details", item.field); return; }
+            if (item.section !== "visibility" && item.section !== "organize") {
+              const targetSub = subTabForSection(item.section || item.part || "");
+              if (detailsSubTab !== "all" && targetSub !== detailsSubTab) setDetailsSubTab(targetSub);
+            }
             if (item.part && partsFold.folded && !partsFold.opened.has(item.part)) { partsFold.open(item.part); return; }
             requestAnimationFrame(() => {
               const root = document.querySelector(".book-editor-riso");
@@ -2360,6 +2342,62 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               { label: "Price", value: giftCard ? "Its amounts" : `$${fmt(activePrice)} CAD` },
               { label: giftCard ? "Type" : "Stock", value: giftCard ? "Gift card" : boxSetOn ? "From the books inside" : formData.trackInventory ? String(num(formData.stockLevel)) : "Not tracked" },
             ]} />
+          {onDetails && (
+            <div className="be-rail-section" data-be-section="visibility">
+              <SectionCard title="Visibility" description="Where it can be bought.">
+                {approval && <TypeApprovalCard status={approval} typeName={typeOfProduct(formData)?.name || "This kind of product"} />}
+                <FormChoice label="Status" value={String(formData.status || "draft")}
+                  options={[{ value: "published", label: "Published", disabled: !!approval && approval.state !== "approved" }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
+                  onChange={(v) => set("status", v)} />
+                <p className="rp-fk-hint" style={{ margin: "-8px 0 0" }}>{w("Only Published books appear in the shop.")}</p>
+                <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Optional. Blank = live when published." />
+                <Toggle label="Featured on the homepage" checked={!!formData.isFeatured} onChange={(v) => set("isFeatured", v)} />
+              </SectionCard>
+            </div>
+          )}
+          {onDetails && (
+            <div className="be-rail-section" data-be-section="organize">
+              <SectionCard title="Categories & tags" description={w("Pick every category this book belongs in.")}>
+                <div className="be-chips" role="group" aria-label="Categories">
+                  {categories.map((cat) => {
+                    const on = (formData.categories || []).includes(cat);
+                    const parent = categoryParents[cat];
+                    return <button key={cat} type="button" aria-pressed={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => toggleCategory(cat)}>{on ? "✓ " : ""}{parent ? `${parent} › ` : ""}{cat}</button>;
+                  })}
+                </div>
+                {categories.length === 0 && <p className="be-category-empty">No assignable categories yet. Create one below.</p>}
+                <div className="be-category-create" aria-label="Create a shop category">
+                  <TextField label="New category" placeholder="e.g. Zines" value={newCategory} onChange={(event) => setNewCategory(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void createCategory(); } }} />
+                  <SelectField label="Sits under (optional)" value={newCategoryParent} onChange={(event) => setNewCategoryParent(event.target.value)}>
+                    <option value="">Top-level category</option>
+                    {categoryDefinitions.filter((category) => !parentOf(category, categoryDefinitions)).map((category) => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
+                  </SelectField>
+                  <button type="button" className="rp-btn rp-btn-secondary" disabled={!newCategory.trim() || savingCategory} onClick={() => void createCategory()}>
+                    {savingCategory ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
+                    Create & assign
+                  </button>
+                </div>
+                <div className="be-tags">
+                  <span className="be-label-xs">Tags</span>
+                  <div className="be-chips">
+                    {(formData.tags || []).map((tag: string) => (
+                      <span key={tag} className="be-tag">{tag}
+                        <button type="button" aria-label={`Remove tag ${tag}`} onClick={() => setFormData((prev: any) => ({ ...prev, tags: (prev.tags || []).filter((t: string) => t !== tag) }))}><X size={12} aria-hidden /></button>
+                      </span>
+                    ))}
+                  </div>
+                  <TextField label="Add tags" hideLabel placeholder="Type a tag, press Enter or comma" value={tagInput} list="be-tag-list" onChange={(e) => setTagInput(e.target.value)}
+                    onBlur={commitTags}
+                    onKeyDown={(e) => { if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) { e.preventDefault(); commitTags(); } }} />
+                  <datalist id="be-tag-list">{tagSuggestions.map((t) => <option key={t} value={t} />)}</datalist>
+                </div>
+                <ProductCollections productId={book?.id} />
+              </SectionCard>
+            </div>
+          )}
           <div className="be-rail-card">
             <p className="be-rail-head">Ready to publish · {doneCount}/{checklist.length}</p>
             <div className="be-progress" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={doneCount}><span style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
