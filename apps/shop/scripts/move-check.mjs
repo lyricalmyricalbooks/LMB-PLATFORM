@@ -75,7 +75,9 @@ try {
 
   // Customers.
   await go("customers");
-  await page.getByRole("button", { name: "Bring customers over" }).first().click();
+  // Calmer admin (4 December 2026): Customers and Orders keep their rarer jobs in the More menu by the title.
+  await page.getByRole("button", { name: "More actions" }).first().click();
+  await page.getByRole("menuitem", { name: "Bring customers over" }).click();
   await page.setInputFiles('input[aria-label="Customer list file"]', join(SHEETS, "old-shop-customers.xlsx"));
   await page.getByRole("button", { name: /^Bring over 4 customers$/ }).click();
   await page.getByRole("button", { name: "Done", exact: true }).waitFor({ timeout: 10000 });
@@ -97,7 +99,8 @@ try {
 
   // Past orders: the suggested rate, bring, take back, bring again.
   await go("orders");
-  await page.getByRole("button", { name: "Bring past orders over" }).first().click();
+  await page.getByRole("button", { name: "More actions" }).first().click();
+  await page.getByRole("menuitem", { name: "Bring past orders over" }).click();
   await page.setInputFiles('input[aria-label="Order file"]', sample("old-shop-orders.csv"));
   const rate = page.locator('input[inputmode="decimal"]');
   await rate.waitFor({ timeout: 10000 });
