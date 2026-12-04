@@ -29,7 +29,7 @@ describe("the combined admin (shop + stockroom plan)", () => {
     const pages = COMBINED_MENU.flatMap((g) => g.pages);
     expect(new Set(pages).size).toBe(pages.length);
     // To-do lives on Home (redesign, 11 November 2026) and still opens from links; the Till and QR codes are in Fair mode (v3).
-    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel"];
+    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel", "customers"];
     for (const p of STOCKROOM_PAGES) expect(pages.filter((id) => id === STOCKROOM_ITEM_PREFIX + p.id), p.id).toHaveLength(offMenu.includes(p.id) ? 0 : 1);
     const fair = FAIR_MENU.flatMap((g) => g.pages);
     for (const id of ["pos", "qrcodes"]) expect(fair, id).toContain(STOCKROOM_ITEM_PREFIX + id);
@@ -84,7 +84,9 @@ describe("the combined admin (shop + stockroom plan)", () => {
     expect(routeFromHash("#stockroom/pos")).toEqual({ tab: STOCKROOM_TAB, subTab: "pos" });
     expect(routeFromHash("#stockroom/nope")).toEqual({ tab: STOCKROOM_TAB, subTab: DEFAULT_STOCKROOM_PAGE });
     expect(routeFromHash("#stockroom")).toEqual({ tab: STOCKROOM_TAB, subTab: DEFAULT_STOCKROOM_PAGE });
-    for (const p of STOCKROOM_PAGES) expect(routeFromHash(hashForRoute({ tab: STOCKROOM_TAB, subTab: p.id }))).toEqual({ tab: STOCKROOM_TAB, subTab: p.id });
+    for (const p of STOCKROOM_PAGES.filter((x) => x.id !== "customers")) expect(routeFromHash(hashForRoute({ tab: STOCKROOM_TAB, subTab: p.id }))).toEqual({ tab: STOCKROOM_TAB, subTab: p.id });
+    // Buyers in person joined Customers (calmer admin, choice C): the old address opens Customers.
+    expect(routeFromHash("#stockroom/customers")).toEqual({ tab: "customers" });
     expect(sameSection("#stockroom/pos", "#stockroom/expenses")).toBe(false);
     expect(sameSection("#stockroom/pos", "#stockroom/pos")).toBe(true);
     // A shop with only the website: a stockroom address is unknown, as before.

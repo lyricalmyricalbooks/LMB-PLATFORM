@@ -135,3 +135,12 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   accountant), Log expense primary. `GapsCard`: short rows (Add opens Log expense, Not missing, ⋯ Remind me in 30 days).
   Receipts: `FilterTiles` (need, filed, over $50, all), `DropZone` is the grid's first card; EmailReceipts' address
   moved into its ⋯ menu (Copy my receipts address). Reports still uses `YearSwitch`.
+
+## Choice C: Buyers in person folded into Customers (4 December 2026)
+
+- `customerInsights.ts` `withInPerson(rows, buyers)`: stockroom buyers (`stockroom/customers` `buildCustomers`) join the
+  Customers list by email; website-channel lines are dropped (they are already website orders). A known customer gets
+  `inPerson`; an unknown one becomes a row with segment `in-person` and no website money. Customers loads the stockroom
+  only in the combined admin (dynamic import, a failure leaves the list as it was).
+- Filter menu: Bought in person (n). The detail summary says "Also bought in person: …".
+- Stockroom › Sales no longer lists Buyers in person (`nav.ts`); `#stockroom/customers` opens `customers` (`adminRoute.ts`).

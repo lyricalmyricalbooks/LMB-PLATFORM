@@ -69,6 +69,8 @@ export function routeFromHash(hash: string, combined: boolean = combinedAdmin())
     return { tab: "socialPosts", ...(BOOK_ID.test(bookId) ? { bookId } : {}) };
   }
   // A stockroom page in the combined admin (combined.ts): `#stockroom/<page>`; an unknown page opens the first.
+  // Buyers in person joined Customers (calmer admin, choice C, 4 December 2026): their old address opens Customers.
+  if (head === STOCKROOM_TAB && combined && rest.split("/")[0] === "customers") return { tab: "customers" };
   if (head === STOCKROOM_TAB) return !combined ? null : { tab: STOCKROOM_TAB, subTab: stockroomPage(rest.split("/")[0])?.id ?? DEFAULT_STOCKROOM_PAGE };
   // Every sale in one list, a combined-admin page (`#sales`).
   if (head === SALES_TAB) return combined ? { tab: SALES_TAB } : null;

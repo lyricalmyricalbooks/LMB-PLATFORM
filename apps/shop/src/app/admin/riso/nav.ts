@@ -133,8 +133,8 @@ export const WEBSITE_SIDE: Menu = [
 export const STOCKROOM_SIDE: Menu = [
   { label: "Inventory", icon: Boxes, pages: [S("dashboard"), "inventory", REORDER_TAB], labels: { [S("dashboard")]: "Stock and sales", inventory: "Count" } },
   // Calmer admin (4 December 2026): plain tabs, like every other page (the Record / After the sale side menu is gone).
-  { label: "Sales", icon: Receipt, pages: [S("history"), S("manual"), S("shipping"), S("customers")],
-    labels: { [S("customers")]: "Customers" } },
+  // Buyers in person live in Customers now (calmer admin, choice C); #stockroom/customers opens Customers.
+  { label: "Sales", icon: Receipt, pages: [S("history"), S("manual"), S("shipping")] },
   // v4: Consignment is called Stockists.
   { label: "Stockists", icon: Store, pages: [S("consignment")], labels: { [S("consignment")]: "Stockists" } },
   { label: "Invoices", icon: FileText, pages: [S("invoices"), S("quotes"), S("recurring")],
