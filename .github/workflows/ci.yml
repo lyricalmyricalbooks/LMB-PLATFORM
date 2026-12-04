@@ -483,7 +483,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rules-test"
           cd "$RUNNER_TEMP/rules-test"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/shop/scripts/firestore-rules-emulator.mjs" .
       - name: Firestore rules behave as expected
         working-directory: ${{ runner.temp }}/rules-test
@@ -514,7 +514,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stockroom-rules"
           cd "$RUNNER_TEMP/stockroom-rules"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/stockroom/scripts/rules-emulator.mjs" .
           R="$GITHUB_WORKSPACE/apps/stockroom"
           echo "{\"firestore\":{\"rules\":\"$R/firestore.rules\"},\"database\":{\"rules\":\"$R/database.rules.json\"},\"storage\":{\"rules\":\"$R/storage.rules\"}}" > firebase.json

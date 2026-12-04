@@ -8,7 +8,7 @@ export const PLATFORM_FIREBASE = Object.freeze({
 });
 
 // Firebase's browser library, one fixed version from Google's own address.
-export const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/11.10.0";
+export const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
 
 // The platform's web door (signup/api.js), on the same site as this page.
 export const API_BASE = "/api";
