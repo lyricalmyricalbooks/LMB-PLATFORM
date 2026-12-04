@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
+  ActionMenu, PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
@@ -376,8 +376,11 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
           ? <SecondaryButton disabled={busy} onClick={() => setEnabled(true)}>Enable</SecondaryButton>
           : <DestructiveButton disabled={busy} onClick={() => setEnabled(false)}>Disable</DestructiveButton>}
         footer={<>
-          <SecondaryButton disabled={busy} onClick={() => setSub("expiry")}>Change expiry</SecondaryButton>
-          <SecondaryButton disabled={busy} onClick={() => setSub("resend")}>Resend email</SecondaryButton>
+          {/* Calmer admin (pop-up review): one main button, the rarer steps in More. */}
+          <ActionMenu label="More" text="More" actions={[
+            { label: "Change expiry", onSelect: () => { if (!busy) setSub("expiry"); } },
+            { label: "Resend email", onSelect: () => { if (!busy) setSub("resend"); } },
+          ]} />
           <PrimaryButton disabled={busy} onClick={() => setSub("adjust")}>Adjust balance</PrimaryButton>
         </>}>
         <div className="rp-stack" style={{ gap: 20 }}>

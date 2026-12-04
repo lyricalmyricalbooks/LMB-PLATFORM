@@ -170,6 +170,15 @@ export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
 ].map((g) => ({ ...g, pages: g.pages.flatMap((id) => id === "google" ? [SETTINGS_ITEM_PREFIX + id, S("sheets")] : [SETTINGS_ITEM_PREFIX + id]) }));
 
 /** Settings pages grouped by SETTINGS_SECTIONS, keeping only the given pages (and adding any unlisted ones at the end). */
+/** Settings › Shipping's sections: tabs on the page on a phone, links under Shipping in the settings column on a laptop. */
+export const SHIPPING_SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "profiles", label: "Profiles" },
+  { id: "carrier", label: "Carrier & labels" },
+  { id: "local", label: "Pickup & local delivery" },
+  { id: "returns", label: "Returns" },
+] as const;
+
 export function settingsSections(pages: { id: string; label: string; badge?: number }[]) {
   const byId = new Map(pages.map((p) => [p.id, p]));
   const listed = new Set(SETTINGS_SECTIONS.flatMap((g) => g.pages));

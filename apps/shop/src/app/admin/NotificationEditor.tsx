@@ -529,8 +529,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       }
     } catch (err) {
       console.error("Failed to load notifications settings:", err);
+      // The page shows a designed "couldn't be loaded · Try again" card; no toast saying the same (calmer admin plan).
       setLoadFailed(true);
-      toast.error("Your email templates couldn't be loaded.");
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
 import toast from "react-hot-toast";
@@ -77,6 +78,7 @@ export function ShopSettings({
   originalSettings, 
   setOriginalSettings,
   settingsLoading,
+  onRetrySettings,
   saveSection,
   onUnderConstruction,
   onOpenOrders,
@@ -124,7 +126,8 @@ export function ShopSettings({
 
   if (settingsLoading) return <LoadingState label="Loading your shop settings…" />;
 
-  if (!settings) return <ErrorState title="Settings unavailable" description="Store settings could not be loaded. Check your connection, then reload this page." />;
+  // A designed "couldn't load · Try again" card on every settings page (calmer admin plan), not a dead end.
+  if (!settings) return <ErrorState title="Your settings couldn't be loaded" description="Nothing has been changed. Check your connection, then try again." onRetry={onRetrySettings} />;
 
   // Designer tab — handled by Dashboard for full-screen takeover
   if (activeTab === "designer") {
@@ -918,14 +921,14 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
   if (selectedProfileId === null || !editingProfile) {
     return (
       <div className="rp-stack">
-        <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={[
-          { id: "overview", label: "Overview" },
-          // Tab counts are open problems (none = no count); the profile count is on Overview.
-          { id: "profiles", label: "Profiles", count: profileProblems.length || undefined },
-          { id: "carrier", label: "Carrier & labels", count: carrierProblems.length || undefined },
-          { id: "local", label: "Pickup & local delivery" },
-          { id: "returns", label: "Returns" },
-        ]} />
+        {/* On a laptop these sections are links under Shipping in the settings column (calmer admin plan); this row is the phone's. */}
+        <div className="rp-settings-own-tabs">
+          <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={SHIPPING_SECTIONS.map((t) => ({
+            ...t,
+            // Tab counts are open problems (none = no count); the profile count is on Overview.
+            count: (t.id === "profiles" ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
+          }))} />
+        </div>
         {shippingView === "local" && <LocalFulfillmentSettings draft={localFulfillmentDraft} />}
         {shippingView === "returns" && <ReturnSettings />}
         {(shippingView === "overview" || shippingView === "profiles") && (profilesError || booksError) && (
@@ -936,12 +939,12 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
 
         {shippingView === "overview" && (
           <>
-            <section className="rp-kpi-grid" aria-label="Shipping in numbers">
+            <section className="rp-kpi-grid" data-swipe aria-label="Shipping in numbers">
               <MetricCard label="Profiles" value={shippingSummary.profileCount} footer={`${shippingSummary.assignedProductCount} books moved to a profile`} />
               <MetricCard label="Countries" value={shippingSummary.coveredCountryCount} footer={`${shippingSummary.zoneCount} zones · ${shippingSummary.rateCount} rates`} />
               <MetricCard label="Checkout" value={shippingProblems.length === 0 ? "Ready" : `${shippingProblems.length} issue${shippingProblems.length === 1 ? "" : "s"}`} footer={shippoConnected ? "Shippo connected" : "Flat rates only"} tone={shippingProblems.length > 0 ? "warn" : undefined} />
             </section>
-            <SectionCard title="Checkout readiness">
+            <SectionCard title="Checkout readiness" collapsible={false}>
               {shippingProblems.length === 0 ? (
                 <div role="status" style={{ padding: 16, background: "var(--rp-success-tint)", border: "1px solid var(--rp-success)", color: "var(--rp-success)" }}>
                   <strong>✓ Shipping configuration is ready.</strong>

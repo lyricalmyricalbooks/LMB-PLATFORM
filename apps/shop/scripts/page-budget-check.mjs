@@ -60,7 +60,10 @@ export function measureTop() {
   const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, table, [role=table], [role=grid]"))
     // A side column of section links (Settings) sits beside the form, not above it.
-    .filter((e) => !e.closest("nav:not(.rp-page-tabs), aside")).filter(above);
+    // On a laptop the Settings column is a .rp-page-tabs nav standing as a column: beside the page too, not a row above it.
+    .filter((e) => !e.closest("nav:not(.rp-page-tabs), aside"))
+    .filter((e) => { const col = e.closest('.rp-page-tabs[data-layout="column"]'); return !col || getComputedStyle(col).flexDirection !== "column"; })
+    .filter(above);
   const lines = [];
   for (const t of controls.map(top).sort((a, b) => a - b)) if (!lines.length || t - lines[lines.length - 1] > 14) lines.push(t);
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.

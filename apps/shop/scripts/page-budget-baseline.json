@@ -107,26 +107,14 @@
   "notes": 0,
   "repeats": 0
  },
- "settings/notifications laptop": {
-  "buttons": 0,
-  "rows": 9,
-  "notes": 0,
-  "repeats": 0
- },
- "settings/security laptop": {
-  "buttons": 0,
-  "rows": 9,
-  "notes": 0,
-  "repeats": 0
- },
  "stockroom/artists laptop": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 2,
   "repeats": 0
  },
  "stockroom/artists phone": {
-  "buttons": 5,
+  "buttons": 0,
   "rows": 0,
   "notes": 2,
   "repeats": 0
@@ -158,12 +146,6 @@
  "stockroom/reconcile laptop": {
   "buttons": 0,
   "rows": 1,
-  "notes": 0,
-  "repeats": 0
- },
- "stockroom/sheets laptop": {
-  "buttons": 0,
-  "rows": 10,
   "notes": 0,
   "repeats": 0
  },
