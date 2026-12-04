@@ -91,3 +91,14 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - `PageHead`/`PageHeader` take `badge: { label, tone }` (data, not a node, so the shell's effect doesn't loop); the order
   page passes its payment status, drawn beside the number.
 - Named menu pills (`.rp-menu-pill`, Filter/Period/More) are white pills everywhere (calm.css), not only in the page top.
+
+## Part 3: Bookings (4 December 2026)
+
+- Page top: `MoreMenu` (Block time, Waitlist, Figures, Share, View booking page) + "Set up" `ActionMenu` (Services, Packs,
+  Team & rooms, Hours & rules, Shifts, Team pay) + New booking. The tab row is gone: a setup tab shows a "← Calendar"
+  `BackLink` and its name (`.bkg-setup-head`) in place of the tiles.
+- Tiles: Next up, This week, Taken by card, Requests to answer (a button; apricot while any wait, opens `RequestsPanel`).
+  The ink on/off tile became one line: `BetaTag` + `NotesLine` (Taking bookings · Copy link · Turn off/on).
+- `.rp-notes-line button` is link-styled in calm.css for every page.
+- Phone: `.bkg-bento` and `.rp-ftiles` are one swipe row bleeding to the screen edges; `.rp-page-tabs` (not the
+  settings column) is one swipe row too (calm.css).

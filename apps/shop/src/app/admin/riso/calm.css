@@ -25,7 +25,8 @@
 /* On a phone the tiles are one short row you swipe sideways, so the list starts on the first screen. */
 @media (max-width: 767px) {
   .rp-ftiles {
-    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2px;
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px);
   }
   .rp-ftiles::-webkit-scrollbar { display: none; }
   .rp-ftile { flex: 1 0 auto; min-width: 72px; padding: 10px 14px; gap: 4px; scroll-snap-align: start; }
@@ -48,6 +49,10 @@
 
 .rp-notes-line { margin: 0; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
 .rp-notes-dot { color: var(--rp-text-subtle); }
+/* A step inside the notes line (Try again, Copy link, Turn off) reads as a link in the sentence. */
+.rp-notes-line button { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp-notes-line button:disabled { opacity: 0.5; cursor: default; }
+.rp-notes-line button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 2px; }
 
 .rp-beta-tag {
   display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
@@ -73,3 +78,13 @@
 /* A tile that carries its own next step (Online store's Unpublished changes: Publish now, See what changed). */
 .rp-tile-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .rp-tile-acts .rp-btn-ghost { color: inherit; }
+
+/* Page tabs on a phone (Ways to sell, Marketing, Analytics): one row you swipe sideways instead of wrapping onto three
+   lines, as the settings column already does. */
+@media (max-width: 767px) {
+  .rp-page-tabs:not([data-layout="column"]) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
+  .rp-page-tabs:not([data-layout="column"])::-webkit-scrollbar { display: none; }
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group { flex-wrap: nowrap; flex: none; }
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { flex: none; white-space: nowrap; scroll-snap-align: start; }
+}

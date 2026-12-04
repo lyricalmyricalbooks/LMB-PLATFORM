@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserRound, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Trash2, Video, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  Checkbox, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
+  ActionMenu, BackLink, Checkbox, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
   SaveBar, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { ClientFormFacts } from "./clientForm";
@@ -37,6 +37,7 @@ import { qrPicture } from "./stockroom/qrCodesStore";
 import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
+import { BetaTag, MoreMenu, NotesLine } from "./riso/calm";
 import "./bookings.css";
 
 type Tab = "calendar" | "services" | "packs" | "team" | "hours" | "figures" | "pay" | "rota";
@@ -68,6 +69,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   const [blocking, setBlocking] = useState<{ start?: string; staffId?: string } | null>(null);
   const [blockShown, setBlockShown] = useState<BlockedBand | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [showRequests, setShowRequests] = useState(false);
   // Week, team day, month or list, remembered on this computer.
   const [view, setView] = useState<CalendarView>(() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "list" || v === "day" || v === "month" ? v : "week"; } catch { return "week"; } });
   const [month, setMonth] = useState(() => monthStartOf(today()));
@@ -132,18 +134,40 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
     } finally { setSwitching(false); }
   };
 
+  const waiting = requestsWaiting(requested, Date.now());
+  const SETUP_TABS: Array<{ id: Tab; label: string }> = [
+    { id: "services", label: "Services" },
+    ...(sellsPacks ? [{ id: "packs" as const, label: "Packs" }] : []),
+    { id: "team", label: "Team & rooms" },
+    { id: "hours", label: "Hours & rules" },
+    ...(setup.settings.staff.length ? [{ id: "rota" as const, label: "Shifts & time off" }, { id: "pay" as const, label: "Team pay" }] : []),
+  ];
+  const tabName = [...SETUP_TABS, { id: "figures" as const, label: "Figures" }].find((t) => t.id === tab)?.label;
+
+  // Calmer admin plan, part 3 (4 December 2026): New booking is the one main button; a Set up menu opens the services,
+  // team and hours; Block time, Figures and sharing wait in More. Four tiles, one notes line, then the calendar.
   return (
     <div className="bkg-page">
       <PageActions>
-        <SecondaryButton icon={<CalendarOff size={16} aria-hidden />} onClick={() => setBlocking({})}>Block time</SecondaryButton>
+        <MoreMenu actions={[
+          { label: "Block time", icon: <CalendarOff size={16} aria-hidden />, onSelect: () => setBlocking({}) },
+          { label: `Waitlist${waitlistRows.length ? ` (${waitlistRows.length})` : ""}`, icon: <Hourglass size={16} aria-hidden />, onSelect: () => { void reloadWaitlist(); setTab("calendar"); setWaitlistOpen(true); } },
+          { label: "Figures", onSelect: () => setTab("figures") },
+          !noServices && { label: "Share your booking page", icon: <QrCode size={16} aria-hidden />, onSelect: () => setSharing(true) },
+          { label: "View your booking page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open(bookPageUrl(), "_blank", "noopener"); } },
+        ]} />
+        <ActionMenu label="Set up bookings" text="Set up"
+          actions={SETUP_TABS.map((t) => ({ label: t.label, checked: tab === t.id, onSelect: () => setTab(t.id) }))} />
         <PrimaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={() => setCreating(true)} disabled={noServices}>New booking</PrimaryButton>
       </PageActions>
+      {sharing && <ShareDialog services={setup.services} settings={setup.settings} live={live} shopName={shopName} onClose={() => setSharing(false)} />}
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Bookings is new. Tell us what would make it better from Help.</span>
-      </div>
-
+      {tab !== "calendar" ? (
+        <div className="bkg-setup-head">
+          <BackLink label="Calendar" onClick={() => setTab("calendar")} />
+          <h2 className="bkg-setup-title">{tabName}</h2>
+        </div>
+      ) : (<>
       <section className="bkg-bento" aria-label="At a glance">
         <div className="bkg-tile bkg-tile-mint bkg-next">
           <p className="bkg-kicker">Next up</p>
@@ -156,7 +180,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           ) : (
             <div className="bkg-next-body">
               <span className="bkg-next-who">Nothing booked yet</span>
-              <span className="bkg-next-what">{!setup.services.length ? "Add what customers can book under Services." : setup.settings.live ? "New bookings show here the moment they're made." : "Turn Bookings on to start taking them."}</span>
+              <span className="bkg-next-what">{!setup.services.length ? "Add what customers can book under Set up › Services." : setup.settings.live ? "New bookings show here the moment they're made." : "Turn Bookings on to start taking them."}</span>
             </div>
           )}
         </div>
@@ -170,29 +194,26 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           <p className="bkg-big bkg-big-money">{moneyText(figures.takenMinor, SHOP_CURRENCY)}</p>
           <p className="bkg-sub">{thisWeek ? "this week" : weekLabel.toLowerCase()}</p>
         </div>
-        <div className="bkg-tile bkg-tile-ink bkg-pagecard" data-live={live || undefined}>
-          <div className="bkg-switch-row">
-            <p className="bkg-kicker">Bookings</p>
-            <Toggle label={live ? "On" : "Off"} checked={live} disabled={switching || (noServices && !live)} onChange={(v) => void setLive(v)} />
-          </div>
-          <p className="bkg-page-state">{live ? "Taking bookings" : "Not taking bookings"}</p>
-          <p className="bkg-page-note">{noServices && !live ? "Add a service to turn this on." : live ? "Your website shows Book a time." : "Hidden from your website. Bookings already made stay."}</p>
-          <div className="bkg-pill-row">
-            <button type="button" className="bkg-pill" onClick={() => void copyText(bookPageUrl(), "Link")}><Copy size={14} aria-hidden /> Copy link</button>
-            <button type="button" className="bkg-pill" onClick={() => setSharing(true)} disabled={noServices}><QrCode size={14} aria-hidden /> Share</button>
-            <a className="bkg-pill" href={bookPageUrl()} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /> View</a>
-          </div>
-          {sharing && <ShareDialog services={setup.services} settings={setup.settings} live={live} shopName={shopName} onClose={() => setSharing(false)} />}
-        </div>
+        <button type="button" className="bkg-tile bkg-figure bkg-requests-tile" data-tone={waiting.length ? "apricot" : undefined}
+          aria-expanded={waiting.length ? showRequests : undefined} aria-controls="bkg-requests" disabled={!waiting.length}
+          onClick={() => setShowRequests((v) => !v)}>
+          <span className="bkg-kicker">Requests to answer</span>
+          <span className="bkg-big">{waiting.length}</span>
+          <span className="bkg-sub">{waiting.length ? (showRequests ? "Tap to hide them" : "Tap to see them") : "None waiting"}</span>
+        </button>
       </section>
 
-      <RequestsPanel rows={requestsWaiting(requested, Date.now())} onOpen={setOpen} />
+      <div className="bkg-live-line">
+        <BetaTag />
+        <NotesLine notes={[
+          <span key="state" className="bkg-live-state" data-live={live || undefined}>{live ? "Taking bookings" : noServices ? "Add a service to start taking bookings" : "Not taking bookings"}</span>,
+          live && <button key="copy" type="button" onClick={() => void copyText(bookPageUrl(), "Link")}>Copy link</button>,
+          !(noServices && !live) && <button key="switch" type="button" disabled={switching} onClick={() => void setLive(!live)}>{live ? "Turn off" : "Turn on"}</button>,
+        ]} />
+      </div>
 
-      <Tabs<Tab> label="Bookings" variant="page" value={tab} onChange={setTab}
-        tabs={[{ id: "calendar", label: "Calendar" }, { id: "services", label: "Services", count: setup.services.length },
-          ...(sellsPacks ? [{ id: "packs" as const, label: "Packs" }] : []),
-          { id: "team", label: "Team & rooms", ...(setup.settings.staff.length ? { count: setup.settings.staff.filter((p) => p.active).length } : {}) }, { id: "hours", label: "Hours & rules" }, { id: "figures", label: "Figures" },
-          ...(setup.settings.staff.length ? [{ id: "rota" as const, label: "Shifts & time off" }, { id: "pay" as const, label: "Team pay" }] : [])]} />
+      {showRequests && waiting.length > 0 && <div id="bkg-requests"><RequestsPanel rows={waiting} onOpen={setOpen} /></div>}
+      </>)}
 
       <TabPanel tabId="calendar" active={tab === "calendar"}>
         {noServices ? (
@@ -240,9 +261,6 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
                 {shownView !== "list" && hasFilter && (
                   <GhostButton onClick={() => setFilter(EMPTY_BOOKING_FILTER)}>Clear</GhostButton>
                 )}
-                <SecondaryButton icon={<Hourglass size={15} aria-hidden />} onClick={() => { void reloadWaitlist(); setWaitlistOpen(true); }}>
-                  Waitlist{waitlistRows.length ? ` (${waitlistRows.length})` : ""}
-                </SecondaryButton>
               </div>
             </div>
             {shownView === "week"
