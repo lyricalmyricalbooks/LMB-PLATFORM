@@ -39,7 +39,7 @@ function makeStores(initialRow = CA) {
     settings,
     now,
     email: "owner@example.com",
-    returnUrl: "https://test-press.web.app/admin#settings/billing",
+    returnUrl: "https://lmb-test-shop.web.app/admin#settings/billing",
     registry,
     shopData,
     stockroomData,
@@ -106,7 +106,7 @@ test("interactive billing mutations persist on sampleBilling and sync platform/p
 
   const card1 = await w.call("card");
   assert.equal(card1.added, true);
-  assert.equal(card1.url, "https://test-press.web.app/admin#settings/billing?card=added");
+  assert.equal(card1.url, "https://lmb-test-shop.web.app/admin#settings/billing?card=added");
   assert.equal((await w.call("status")).billing.hasCard, true);
   assert.equal((await w.call("payment-methods")).cards.length, 1);
   assert.equal(w.docs.get("test-press:platform/plan").hasCard, true);
