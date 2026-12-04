@@ -77,7 +77,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["Reprint suggestions"] },
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
-      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download Excel", "Download CSV"] },
+      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
     ],
   },
   customers: {
@@ -95,7 +95,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "On hand", text: "The count right now. Use − and + to fix it, and say why.", at: ["On hand"] },
       { title: "Days of cover", text: "How long stock lasts at the pace it sells.", at: ["Days of cover"] },
-      { title: "Receive stock", text: "A delivery arrived? Add it here so the counts go up.", at: ["Receive stock"] },
+      { title: "Receive stock", text: "A delivery arrived? More › Receive stock adds it so the counts go up.", at: ["More"] },
       { title: "Count stock", text: "Walk the shelves and type what's there; we show what changed.", at: ["Count stock"] },
     ],
   },

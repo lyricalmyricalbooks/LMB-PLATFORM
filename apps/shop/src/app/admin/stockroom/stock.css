@@ -1,7 +1,6 @@
 /* Stock and sales (StockPage.tsx), on the shared admin look (riso.css tokens). */
 .rp-stock { display: grid; gap: var(--rp-space-4); min-width: 0; }
 .rp-stock-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--rp-space-3); }
-.rp-stock-rev { display: grid; gap: var(--rp-space-1); font-size: 0.7em; overflow-wrap: anywhere; }
 .rp-stock-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rp-space-2) var(--rp-space-3); }
 .rp-stock-name { margin: 0; font-size: var(--rp-text-xl, 1.5rem); overflow-wrap: anywhere; }
 .rp-stock-by { color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
@@ -55,4 +54,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rp-sr-welcome-tile { transition: none; }
+}
+/* Calmer admin: on a phone the four tiles are one row you swipe sideways, like every other page's tiles. */
+@media (max-width: 767px) {
+  .rp-stock-metrics { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
+  .rp-stock-metrics::-webkit-scrollbar { display: none; }
+  .rp-stock-metrics > * { flex: 0 0 auto; min-width: 140px; scroll-snap-align: start; }
 }

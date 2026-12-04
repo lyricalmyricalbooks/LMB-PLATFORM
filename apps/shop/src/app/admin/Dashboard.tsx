@@ -67,7 +67,7 @@ import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSection
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
-import { COMBINED_PAGES, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
+import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
@@ -673,6 +673,7 @@ export function Dashboard() {
     : activeTab === STOCKROOM_TAB ? stockroomPage(subTab)?.label ?? "Stockroom"
     : activeTab === SALES_TAB ? "All sales"
     : activeTab === REORDER_TAB ? "Reorder"
+    : COMBINED && activeTab === "inventory" ? "Count"
     : w((PAGE_COPY[activeTab] || PAGE_COPY.overview).title);
   useEffect(() => {
     const previous = document.title;
@@ -847,7 +848,7 @@ export function Dashboard() {
   };
 
   const stockroomCopy = onStockroomPage ? stockroomPage(stockroomPageId) : undefined;
-  const ownCopy = stockroomCopy || (COMBINED ? COMBINED_PAGES.find((p) => p.id === activeTab) : undefined);
+  const ownCopy = stockroomCopy || (COMBINED ? [...COMBINED_PAGES, ...COMBINED_RENAMED].find((p) => p.id === activeTab) : undefined);
   const pageCopy = ownCopy ? { title: ownCopy.label, description: ownCopy.description } : PAGE_COPY[activeTab] || PAGE_COPY.overview;
   const copy = { ...pageCopy, title: w(pageCopy.title), description: w(pageCopy.description) };
   const helpForPage = pageHelpFor(pageHelpKey({ activeTab, settingsPage: settingsPageOf(settingsTab), stockroomPage: stockroomPageId }),

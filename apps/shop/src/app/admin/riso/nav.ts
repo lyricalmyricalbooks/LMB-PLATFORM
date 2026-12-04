@@ -131,7 +131,7 @@ export const WEBSITE_SIDE: Menu = [
  * The stockroom's To-do lives on Home and still opens from its links, so it is kept in STOCKROOM_PAGES.
  */
 export const STOCKROOM_SIDE: Menu = [
-  { label: "Inventory", icon: Boxes, pages: [S("dashboard"), "inventory", REORDER_TAB], labels: { [S("dashboard")]: "Overview", inventory: "Count" } },
+  { label: "Inventory", icon: Boxes, pages: [S("dashboard"), "inventory", REORDER_TAB], labels: { [S("dashboard")]: "Stock and sales", inventory: "Count" } },
   // v4: two groups, Record and After the sale.
   { label: "Sales", icon: Receipt, pages: [S("history"), S("manual"), S("shipping"), S("customers")],
     labels: { [S("customers")]: "Customers" },

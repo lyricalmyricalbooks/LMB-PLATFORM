@@ -59,14 +59,8 @@
   "notes": 2,
   "repeats": 0
  },
- "inventory laptop": {
-  "buttons": 2,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
  "inventory phone": {
-  "buttons": 1,
+  "buttons": 0,
   "rows": 2,
   "notes": 0,
   "repeats": 0
@@ -105,18 +99,6 @@
   "buttons": 0,
   "rows": 0,
   "notes": 2,
-  "repeats": 0
- },
- "reorder laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
-  "repeats": 0
- },
- "reorder phone": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 0,
   "repeats": 0
  },
  "sales phone": {

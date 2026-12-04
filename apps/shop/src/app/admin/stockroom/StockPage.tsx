@@ -26,12 +26,6 @@ const LEVEL: Record<StockLevel, { tone: BadgeTone; word: string }> = {
 const LevelBadge = ({ level }: { level: StockLevel }) => <StatusBadge tone={LEVEL[level].tone}>{LEVEL[level].word}</StatusBadge>;
 const count = (n: number) => n.toLocaleString("en-US");
 
-function RevenueLine({ totals }: { totals: ReturnType<typeof totalsOf> }) {
-  if (!totals.revenue.length) return <>—</>;
-  // One line per currency, never added across currencies.
-  return <span className="rp-stock-rev">{totals.revenue.map((r) => <span key={r.code}>{money(r.amount, r.currency)}</span>)}</span>;
-}
-
 /** One item: its shelf, where every copy is, sales by channel and each store. */
 export function StockDetail({ item, onBack, places, edit }: { item: ItemStock; onBack?: () => void; places?: React.ReactNode; edit?: React.ReactNode }) {
   const w = useShopWords();
@@ -110,10 +104,9 @@ export function StockList({ records, onPick, initialQuery = "", onCountStock }: 
     <div className="rp-stock">
       <div className="rp-stock-metrics">
         <MetricCard label="On hand" value={count(totals.onHand)} footer={`${count(totals.items)} ${totals.items === 1 ? w("book") : w("books")}`} />
-        <MetricCard label="Sold" value={count(totals.sold)} footer="All time" />
+        <MetricCard label="Sold" value={count(totals.sold)} footer={totals.revenue.length ? `${totals.revenue.map((r) => money(r.amount, r.currency)).join(" + ")} all time` : "All time"} />
         <MetricCard label="Out at stores" value={count(totals.atStores)} footer="Left with stores to sell" />
         <MetricCard label="Need restocking" value={count(totals.needAttention)} tone={totals.needAttention ? "warn" : undefined} footer="Sold out or running low" />
-        <MetricCard label="Revenue" value={<RevenueLine totals={totals} />} />
       </div>
       <FilterBar>
         <SearchField label={w("Search books by title or author")} placeholder={w("Search by title or author")} value={query} onChange={(e) => setQuery(e.target.value)} />

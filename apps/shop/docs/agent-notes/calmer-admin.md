@@ -119,3 +119,8 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   Check in opens `CheckInDialog` (also opened by an arrival code in the link).
 - Invoices (`InvoiceDialogs.tsx` `InvoicesCard`): `FilterTiles<InvoiceFilter>` replaced the three count tiles and the
   filter pills; Invoice details, Reminders, Letterhead in `MoreMenu`.
+- Inventory: tabs Stock and sales · Count · Reorder (`nav.ts` labels); the shop's Inventory page is titled Count in the
+  combined admin (`COMBINED_RENAMED` in combined.ts). Count: Count stock + More (Receive stock, Export CSV); the
+  "couldn't load" card is a notes line. Reorder: one Download `ActionMenu`. Stock and sales: `WebsiteOrdersCard` is a
+  notes line while nothing needs the owner (the full card returns for review, errors, blocked, pre-orders); Revenue
+  folded into the Sold tile; tiles swipe on a phone (stock.css).

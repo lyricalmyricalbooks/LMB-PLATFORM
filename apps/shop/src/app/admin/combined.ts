@@ -30,6 +30,11 @@ export const COMBINED_PAGES: StockroomPage[] = [
 
 export type StockroomPage = { id: string; label: string; description: string };
 
+/** A shop page that the combined admin names after its tab under Inventory (calmer admin plan: page names match tabs). */
+export const COMBINED_RENAMED: StockroomPage[] = [
+  { id: "inventory", label: "Count", description: "What you have on the shelf, what is running low, and quick count fixes." },
+];
+
 /**
  * The stockroom pages the combined menu holds, by the stockroom's own tab name (its switchTab). Its Website orders,
  * Web Analytics and Help pages are left out: the admin's Orders, Overview and Help already do those jobs, so the press
