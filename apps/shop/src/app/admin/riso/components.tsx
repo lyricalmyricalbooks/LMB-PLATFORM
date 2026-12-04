@@ -869,21 +869,23 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 
 /* ── ActionMenu: keyboard-accessible overflow menu ───────────────────── */
 
-export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode };
+/** `hint`: a short count or word at the right of the row. `checked`: the row is one of a set of choices (a filter). */
+export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
 
-export function ActionMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
+/** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
+export function ActionMenu({ label, actions, text, pressed }: { label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [open]);
   const onKey = (e: React.KeyboardEvent) => {
-    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
+    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') || []);
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") { setOpen(false); btn.current?.focus(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
@@ -892,15 +894,22 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
   };
   return (
     <div className="rp-menu-wrap" ref={wrap} onKeyDown={open ? onKey : undefined}>
-      <IconButton ref={btn} label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span aria-hidden="true" style={{ fontWeight: 800, letterSpacing: 1 }}>⋯</span>
-      </IconButton>
+      {text ? (
+        <button ref={btn} type="button" className="rp-btn rp-btn-secondary rp-menu-pill" aria-label={label} aria-haspopup="menu" aria-expanded={open}
+          data-pressed={pressed || undefined} onClick={() => setOpen(o => !o)}>
+          {text}<ChevronDown size={16} aria-hidden />
+        </button>
+      ) : (
+        <IconButton ref={btn} label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          <span aria-hidden="true" style={{ fontWeight: 800, letterSpacing: 1 }}>⋯</span>
+        </IconButton>
+      )}
       {open && (
         <div className="rp-menu" role="menu" aria-label={label}>
           {actions.map(a => (
-            <button key={a.label} type="button" role="menuitem" className="rp-menu-item" data-tone={a.tone}
-              onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
-              {a.icon}{a.label}
+            <button key={a.label} type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
+              className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
+              {a.icon}<span className="rp-menu-item-text">{a.label}</span>{a.hint !== undefined && <span className="rp-menu-hint">{a.hint}</span>}
             </button>
           ))}
         </div>
