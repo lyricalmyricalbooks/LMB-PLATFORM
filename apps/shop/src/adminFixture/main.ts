@@ -1377,6 +1377,11 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "d3", method: "automatic", title: "Two zines for $12", type: "fixed", value: 4, minQuantity: 2, isActive: true },
     { id: "d4", code: "FRIENDS", method: "code", type: "fixed", value: 5, isActive: false },
   ],
+  // Settings › Shipping › Profiles (`?page=settings/shipping`): the General profile with two zones, so "New profile" opens.
+  getShippingProfiles: async () => [{ id: "general-profile", name: "General", zones: [
+    { id: "z-ca", name: "Canada", countries: ["CA"], rates: [{ id: "r1", name: "Standard", firstItem: 8, additionalItem: 3, deliveryDays: "3–5" }] },
+    { id: "z-us", name: "United States", countries: ["US"], rates: [{ id: "r2", name: "Standard", firstItem: 12, additionalItem: 4, deliveryDays: "" }] },
+  ] }],
   // Marketing › Gift cards as in the mockup: an unspent card, a part-spent one and one you turned off.
   getGiftCards: async () => [
     { id: "g1", last4: "4F2A", balanceMinor: 2500, initialMinor: 2500, source: "order", orderId: "o1", recipientName: "Cleo Example", createdAt: "2026-11-09T10:00:00.000Z" },

@@ -1798,3 +1798,6 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
 - Phones (≤767px) hide all three; `PhoneNav`'s More page lists fair mode, What's new (`onNews`), Help and Night look.
   `WhatsNew` takes optional `open`/`onOpenChange` so More can open the same window; opening marks the latest note seen.
 - The walkthrough's fair and help stops point at the top bar (`AdminTour.tsx` `TARGETS`).
+## Fields you can always see (4 December 2026, UX polish plan step 1)
+- A field or chip that uses `--rp-surface` must sit on `--rp-canvas` or carry a hairline border: the dialog body is surface too. New profile's zone cards (`.spw-wizcard`) are canvas, `.spw-field input` has a `--rp-border-strong` hairline, and unchosen `.spw-step` / `.spw-filter` take canvas inside `.spw-wiz`.
+- The fixture serves one General shipping profile (`getShippingProfiles`), so `?page=settings/shipping` › Profiles › + New profile opens.

@@ -30,7 +30,7 @@
 .spw-chip.dashed { border: 1.5px dashed var(--rp-border-strong); background: transparent; padding: 6px 14px; cursor: pointer; }
 .spw-empty { border: 1.5px dashed var(--rp-border-strong); border-radius: 16px; padding: 18px; color: var(--rp-text-muted); font-size: 14px; }
 .spw-panel { background: var(--rp-canvas); border-radius: 18px; padding: 16px 18px; display: grid; gap: 12px; }
-.spw-panel input[type="search"], .spw-field input { width: 100%; min-height: 40px; border: 0; border-radius: 12px; padding: 0 12px; background: var(--rp-surface); color: var(--rp-text); font: 500 15px var(--rp-font-body); }
+.spw-panel input[type="search"], .spw-field input { width: 100%; min-height: 40px; border: var(--rp-hair) solid var(--rp-border-strong); border-radius: 12px; padding: 0 12px; background: var(--rp-surface); color: var(--rp-text); font: 500 15px var(--rp-font-body); }
 .spw-filter { flex: none; white-space: nowrap; border: 0; border-radius: 999px; padding: 6px 14px; background: var(--rp-surface); color: var(--rp-text); font: 500 13px var(--rp-font-body); cursor: pointer; }
 .spw-filter[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
 .spw-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; max-height: 360px; overflow: auto; }
@@ -47,8 +47,8 @@
 .spw-zonehead { display: flex; gap: 10px; align-items: center; }
 .spw-zonename { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--rp-text); font: 600 17px var(--rp-font-body); padding: 4px 6px; border-radius: 10px; }
 .spw-del { border: 0; background: transparent; color: var(--rp-danger); font: 600 13px var(--rp-font-body); cursor: pointer; white-space: nowrap; }
-.spw-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.spw-field { display: grid; gap: 4px; font-size: 13px; color: var(--rp-text-muted); }
+.spw-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.spw-field { display: grid; gap: 4px; align-content: end; font-size: 13px; color: var(--rp-text-muted); }
 .spw-field input:focus-visible, .spw-name:focus-visible, .spw-zonename:focus-visible, .spw-panel input:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
 .spw-bad { background: var(--rp-tile-alert); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--rp-text); margin: 0; }
 .spw-picker { background: var(--rp-surface); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
@@ -85,7 +85,9 @@
 .spw-step { flex: none; white-space: nowrap; border-radius: 999px; padding: 6px 14px; background: var(--rp-surface); font: 600 13px var(--rp-font-body); }
 .spw-step.now { background: var(--rp-inverse); color: var(--rp-on-inverse); }
 .spw-step.done { background: var(--rp-tile-mint); }
-.spw-wizcard { background: var(--rp-surface); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
+.spw-wizcard { background: var(--rp-canvas); border-radius: 16px; padding: 12px 16px 14px; display: grid; gap: 8px; }
+/* White on the dialog's white: the unchosen steps and starters get the page grey so they read as buttons. */
+.spw-wiz .spw-step:not(.now):not(.done), .spw-wiz .spw-filter[aria-pressed="false"] { background: var(--rp-canvas); }
 .spw-wizcard h3 { margin: 0; font-size: 16px; }
 @media (max-width: 900px) {
   .spw { grid-template-columns: minmax(0, 1fr); }

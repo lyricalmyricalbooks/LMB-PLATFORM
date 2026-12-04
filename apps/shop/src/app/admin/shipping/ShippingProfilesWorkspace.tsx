@@ -461,7 +461,7 @@ function NewProfileWizard({ open, onClose, profiles, books, assign, onCreate }: 
               <h3>{p.zone}</h3>
               <div className="spw-prices">
                 {([["first", w("First book ($)")], ["extra", w("Each extra book ($)")], ["days", "Delivery days"]] as const).map(([k, label]) => (
-                  <label key={k} className="spw-field">{label}<input inputMode={k === "days" ? undefined : "decimal"} value={p[k]} onChange={(e) => setPrices((all) => all.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></label>
+                  <label key={k} className="spw-field">{label}<input inputMode={k === "days" ? undefined : "decimal"} placeholder={k === "days" ? "e.g. 3–5" : undefined} value={p[k]} onChange={(e) => setPrices((all) => all.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></label>
                 ))}
               </div>
             </div>
