@@ -4,6 +4,7 @@
 /* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
+/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /*
  * Riso Press — the admin application design system
  * -----------------------------------------------------
@@ -2142,7 +2143,18 @@ div.rp-listcard-main { cursor: default; }
 .rp-page-tab[aria-current="page"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
 
 /* Settings: its pages in a column on the left under headings, the page on the right (redesign, 11 November 2026).
-   Narrow screens keep the row of pills above the page. */
+   Narrow screens show them as one row of pills that slides sideways (polish pass, 4 December 2026): eleven wrapped pills
+   under five headings filled a phone's first screen before the first setting. A hairline stands in for each heading. */
+@media (max-width: 1023.98px) {
+  .rp-page-tabs[data-layout="column"] { position: relative; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px);
+    scroll-padding-inline: var(--rp-gutter, 20px); scroll-snap-type: x proximity; }
+  .rp-page-tabs[data-layout="column"]::-webkit-scrollbar { display: none; }
+  .rp-page-tabs[data-layout="column"] .rp-page-tabs-group { flex-wrap: nowrap; flex: none; }
+  .rp-page-tabs[data-layout="column"] .rp-page-tabs-group + .rp-page-tabs-group { padding-left: 8px; border-left: 1px solid var(--rp-border); }
+  .rp-page-tabs[data-layout="column"] .rp-page-tabs-heading { display: none; }
+  .rp-page-tabs[data-layout="column"] .rp-page-tab { flex: none; white-space: nowrap; scroll-snap-align: start; }
+}
 .rp-page-body, .rp-page-main { display: contents; }
 @media (min-width: 1024px) {
   .rp-page-body[data-layout="column"] { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -2659,14 +2671,14 @@ div.rp-listcard-main { cursor: default; }
    or "Fill in missing rates" read as buttons rather than loose words. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) :is(.rp-card, .rp-fk-card) .rp-btn-secondary { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) :is(.rp-card, .rp-fk-card) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) :is(.rp-card, .rp-fk-card) .rp-card .rp-btn-secondary { background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings:not([data-settings-page="shipping"]) :is(.rp-card, .rp-fk-card) :is(.rp-card, .rp-conn-tile) .rp-btn-secondary { background: var(--rp-surface); }
 /* The same filled pill on every other page's cards: on a white card the plain secondary button had no fill and no edge,
    so "Try again", "Log expense" and the like read as stray text (daily polish, 18 November 2026). */
 /* The list cards (Backups, QR codes, Online store) and the receipts-by-email card are white cards too: their "Open",
    "Choose" and "Check and add" were loose words (daily polish, 24 November 2026). On a cream receipt card the pill is white. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) .rp-btn-secondary { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) :is(.rp-card, .rp-er-item) .rp-btn-secondary { background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) :is(.rp-card, .rp-er-item, .rp-conn-tile) .rp-btn-secondary { background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings .rp-fk-control:has(> span > .rp-select + .rp-btn) { background: transparent; box-shadow: none; }
 /* A short word beside a menu label ("Beta"): small mono capitals in a thin outline, on the rail's own colours. */
 .rp-nav-tag { margin-left: 8px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 999px; font: 500 9px/1.2 var(--rp-font-mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.72; }
