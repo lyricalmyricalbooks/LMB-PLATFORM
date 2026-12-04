@@ -136,6 +136,8 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
 
   return (
     <>
+      {/* A shop on its own design: no card that only repeats its name (Open Studio sits by the page title). */}
+      {(mine.id || switchBack || update) && (
       <section className="rp-cardbox rp-website-mine" aria-labelledby="website-mine" data-testid="your-website">
         {switchBack && (
           <div className="rp-website-back" role="status">
@@ -162,13 +164,15 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
                 <Colours id={mine.id} value={mineStyle} onPick={recolour} choice={choice} label={`Colours of ${mine.name}`} />
               </div>
             )}
-            <div className="rp-website-actions">
-              <PrimaryButton onClick={() => onOpenStudio()}>Edit in Studio</PrimaryButton>
-              {mine.id && <SecondaryButton onClick={() => setPreview({ id: mine.id!, style: mineStyle })}>Preview</SecondaryButton>}
-            </div>
+            {mine.id && (
+              <div className="rp-website-actions">
+                <SecondaryButton onClick={() => setPreview({ id: mine.id!, style: mineStyle })}>Preview</SecondaryButton>
+              </div>
+            )}
           </div>
         </div>
       </section>
+      )}
 
       <section className="rp-cardbox" aria-labelledby="website-change" data-testid="change-website">
         <div className="rp-website-change-head">

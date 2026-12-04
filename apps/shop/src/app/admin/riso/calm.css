@@ -66,3 +66,7 @@
 .rp-menu-pill[data-pressed] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .rp-menu { max-width: calc(100vw - 32px); }
 .rp-menu[data-align="start"] { right: auto; left: 0; }
+
+/* A tile that carries its own next step (Online store's Unpublished changes: Publish now, See what changed). */
+.rp-tile-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.rp-tile-acts .rp-btn-ghost { color: inherit; }

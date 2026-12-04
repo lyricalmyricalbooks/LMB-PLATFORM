@@ -41,18 +41,6 @@
   "notes": 1,
   "repeats": 0
  },
- "design laptop": {
-  "buttons": 1,
-  "rows": 0,
-  "notes": 2,
-  "repeats": 0
- },
- "design phone": {
-  "buttons": 1,
-  "rows": 1,
-  "notes": 2,
-  "repeats": 0
- },
  "discounts laptop": {
   "buttons": 1,
   "rows": 0,

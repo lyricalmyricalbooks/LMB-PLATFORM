@@ -83,16 +83,18 @@ describe("DesignHome", () => {
 
     const card = document.querySelector("[data-testid='whats-changing']");
     expect(card).not.toBeNull();
-    expect(card?.textContent).toContain("What's changing");
+    // The changes tile carries the next step: Publish now and See what changed (calmer admin plan).
+    expect(card?.textContent).toContain("See what changed");
 
     const showBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Show details"),
+      b.textContent?.includes("See what changed"),
     );
     expect(showBtn).toBeDefined();
     act(() => {
       showBtn!.click();
     });
-    expect(card?.textContent).toContain("Hide details");
+    expect(card?.textContent).toContain("Hide what changed");
+    expect(document.querySelector("#design-changes")).not.toBeNull();
 
     const publishBtn = Array.from(document.querySelectorAll("button")).find((b) =>
       b.textContent === "Publish now",

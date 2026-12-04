@@ -70,3 +70,11 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - The Both sides at a glance tiles and `stockroomGlance` are gone (their numbers are in the to-dos and Today).
 - `.rp-todo-row` is one grid shared by the alert tiles and the to-do tiles (`display: contents` on the inner lists).
   The budget check counts `.rp-todo-row` as Home's list.
+
+## Part 2: Online store and Collections (4 December 2026)
+
+- `DesignHome.tsx`: `MoreMenu` (View site) + Open Studio; the Unpublished changes tile holds Publish now and a See what
+  changed toggle (`.rp-tile-acts`, `data-testid="whats-changing"`) that opens the change list below the tiles.
+  `WebsitePicker.tsx` draws the Your website card only for a starter shop (colours, Preview) or a switch-back/update
+  notice; its Edit in Studio button went (Open Studio is by the title).
+- `CollectionsPage.tsx`: the list's card no longer folds away (`collapsible={false}`).
