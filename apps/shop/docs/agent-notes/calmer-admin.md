@@ -167,3 +167,8 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - Settings that can't load: "Your settings couldn't be loaded" with Try again (`onRetrySettings`). Emails' load failure
   shows only its card (the duplicate toast is gone).
 - `page-budget-check.mjs` skips the Settings column while it stands as a column (laptop); on a phone it is a tab row.
+
+## Part 4: page tops on a phone (4 December 2026)
+
+- calm.css, ≤767px: a header whose actions hold a menu and no primary button becomes a two-column grid (More beside the
+  title, offset below the path line); header actions never wrap (buttons slimmer), so a menu and a main button share a line.
