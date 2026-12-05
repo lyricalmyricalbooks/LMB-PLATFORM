@@ -23,7 +23,7 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
 - One menu item, Tax & Bookkeeping (`riso/nav.ts` `TAX_AND_BOOKS`), six tabs: Overview (`books`), Money in and out
   (`reconcile`), Expenses and receipts (`expenses`), Tax centre (`taxcenter`), Shares and royalties (`artists`, bookshops
   only) and Reports (`bkreports`). Old `bills` and `receipts` addresses open Expenses and receipts (`MOVED`).
-- Overview opens with Needs you (`NeedsYou.tsx`, rows from pure `needsYou.ts`): bills, bank lines, missing receipts,
+- Overview opens with Needs you (`NeedsYou.tsx`, rows from pure `needsYouList.ts`): bills, bank lines, missing receipts,
   noted and possibly missing costs, category checks; one button per row, the rest in ⋯ (set aside, remind me, Ask my
   bookkeeper). Tags filter, See all opens a Drawer. The tabs carry no counts any more (never show a number twice).
 - Every download lives in Reports (tax pack first, then Your records, stock value, card fees). The Tax centre's own

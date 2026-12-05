@@ -1,4 +1,4 @@
-// Tax & Bookkeeping › Overview › Needs you (plan v3, 5 December 2026): one list of everything that waits for the owner,
+// Tax & Bookkeeping › Overview › Needs you (plan v3, 5 December 2026; its own name, not needsYou.ts, because Windows reads NeedsYou.tsx and needsYou.ts as one file): one list of everything that waits for the owner,
 // gathered from the cards that already find it (bank lines, costs that may be missing, receipts, noted costs, bills,
 // category checks). Pure: the card in NeedsYou.tsx draws it and does each row's one action.
 import type { BankLine } from "./bankFeedApi";

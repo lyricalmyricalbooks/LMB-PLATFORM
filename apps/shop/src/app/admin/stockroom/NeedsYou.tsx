@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 
 import { ActionMenu, Drawer, EmptyState, PrimaryButton, StatusBadge } from "../riso/components";
-import { askedIds, needsYouItems, needTags, withBookkeeperQuestion, type Need, type NeedKind } from "./needsYou";
+import { askedIds, needsYouItems, needTags, withBookkeeperQuestion, type Need, type NeedKind } from "./needsYouList";
 import { bankFeedApi, type BankFeedApi, type BankLine } from "./bankFeedApi";
 import { defaultUpload, useLineSave, type Upload } from "./lineSave";
 import { setNoReceiptNeeded } from "./taxLedger";
