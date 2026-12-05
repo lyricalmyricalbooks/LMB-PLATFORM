@@ -72,6 +72,8 @@ import {
 import { StatusBar } from "./riso/FormKit";
 import { orderNextStep, type OrderNextAct } from "./orderNextStep";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { HowTo } from "./settingsLayout";
+import { taxWhyWords, type TaxWhy } from "../../shared/taxShipping";
 
 // "Placed Oct 16, 2026, 9:24 a.m." instead of the browser's numeric date (10/16/2026 could be read either way).
 const placedAt = (value: any) => {
@@ -1163,6 +1165,18 @@ export function OrderDetail({
                 </div>
               )}
             </dl>
+            {/* Why this tax? (Sales tax plan step 2): each tax's rate, place and what it covered, saved with the order. */}
+            {Array.isArray(order.taxWhy) && order.taxWhy.length > 0 && (
+              <HowTo summary="Why this tax?">
+                <ul className="rp-list" style={{ margin: 0, display: "grid", gap: 6 }}>
+                  {(order.taxWhy as TaxWhy[]).filter((l) => l.cents > 0).map((l) => (
+                    <li key={`${l.name}-${l.covers}-${l.place}`} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                      <span>{taxWhyWords(l)}</span><span className="rp-money">{formatMinor(l.cents, SHOP_CURRENCY)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </HowTo>
+            )}
             {hasStripePayment(order) && (
               <div className="fw-actions">
                 <SecondaryButton size="sm" disabled={checkingPayment} onClick={() => checkStripePayment(true)}>

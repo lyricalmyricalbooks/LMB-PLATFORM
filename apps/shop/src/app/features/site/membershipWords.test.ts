@@ -11,7 +11,7 @@ describe("membership words", () => {
       ...["member", "off", "plan", "not_available", "too_many", "state", "address", "x"].map((c) => membershipErrorKey(c)),
       ...(["pending", "trial", "active", "pastDue", "ending", "ended"] as const).map(memberStateKey),
       "accountMemberTrialEnds", "accountMemberNextPayment", "accountMemberEnds", "accountMemberEnded", "accountMemberPastDue",
-      "accountMemberAddAddress", "accountMemberChangeAddress", "accountMemberAddressSaved", "membershipBoxLine",
+      "accountMemberAddAddress", "accountMemberChangeAddress", "accountMemberAddressSaved", "membershipBoxLine", "membershipPlusTax",
     ];
     for (const k of picked) expect(keys.has(k), k).toBe(true);
   });

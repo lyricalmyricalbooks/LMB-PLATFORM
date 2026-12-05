@@ -971,6 +971,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "membershipMemberPrice", label: "Member price line", default: "Members pay {percent}% less for everything in the shop", hint: "Shown on a plan with a member price. Use {percent} for the percent off." },
       { key: "membershipTrial", label: "Free trial line", default: "{days} days free, then pay as you go", hint: "Use {days} for the number of free days." },
       { key: "membershipPerksLabel", label: "What members get (read aloud)", default: "What members of {name} get", hint: "Use {name} for the plan." },
+      { key: "membershipPlusTax", label: "After the price when tax is added", default: "plus sales tax", hint: "Shown when your shop collects sales tax." },
       { key: "membershipBoxLine", label: "Box line", default: "A box posted to you every month", hint: "Shown on a plan that sends members a box." },
       { key: "membershipJoin", label: "Join button", default: "Join" },
       { key: "membershipStartTrial", label: "Join button (plan with a free trial)", default: "Start free trial" },

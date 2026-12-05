@@ -2,7 +2,9 @@
 // "Tax on in-person sales" (a rate, its name in the books and whether prices include it), saved in the Tax centre's
 // settings (`settings.inPersonTax`) the way the old app saved it.
 import { US_SHOP } from "../moneySign";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { adminApi } from "../api";
+import { inPersonTaxFrom } from "./invoiceTax";
 import { downloadCsv } from "@stockroom/download.js";
 import { inPersonTaxOf, suggestedTaxBookName, TAX_BOOK_NAMES } from "@stockroom/bookkeeping-days.js";
 
@@ -49,7 +51,16 @@ export function TaxSeasonCard({ input, year, onSaved, receipts, onFixReceipts }:
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<typeof form>) => { setForm((f) => ({ ...f, ...patch })); setNote(null); };
   const bad = form.rate.trim() !== "" && !inPersonTaxOf(form);
-  const tax = inPersonTaxOf(savedForm);
+  // With no rate of its own saved, the Sales tax answers give one: the shop's own place, inside the prices (plan step 3).
+  const [shopSettings, setShopSettings] = useState<any>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(adminApi.getPublicSettings?.()).then((s) => { if (live) setShopSettings(s || {}); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const effective = inPersonTaxFrom(shopSettings, saved);
+  const tax = effective ? inPersonTaxOf(effective) : null;
+  const exportInput: TaxSeasonInput = effective?.fromAnswers ? { ...input, taxCenter: withInPersonTax(input.taxCenter, effective) } : effective ? input : { ...input, taxCenter: withInPersonTax(input.taxCenter, { rate: "", bookName: "", included: true }) };
 
   async function save() {
     if (busy || bad || !onSaved) return;
@@ -61,7 +72,7 @@ export function TaxSeasonCard({ input, year, onSaved, receipts, onFixReceipts }:
   }
 
   function download() {
-    const file = taxSeasonExport(input, year, { pressName: shopProfile.name || DEFAULT_SHOP_NAME, today: todayText() });
+    const file = taxSeasonExport(exportInput, year, { pressName: shopProfile.name || DEFAULT_SHOP_NAME, today: todayText() });
     downloadCsv(file.text, file.name);
     const warn = [
       file.waiting ? `${file.waiting} ${file.waiting === 1 ? "expense is" : "expenses are"} still waiting for an exchange rate, so the totals are not final.` : "",
@@ -86,7 +97,7 @@ export function TaxSeasonCard({ input, year, onSaved, receipts, onFixReceipts }:
         {onSaved && (
           <p className="rp-tax-season-setting">
             <span>Tax on in-person sales:</span>
-            <strong>{tax ? `${tax.name} ${tax.rate}%, ${tax.included ? "in the prices" : "added to the prices"}` : "none"}</strong>
+            <strong>{tax ? `${tax.name} ${tax.rate}%, ${tax.included ? "in the prices" : "added to the prices"}${effective?.fromAnswers ? " (from your Sales tax answers)" : ""}` : "none"}</strong>
             <button type="button" className="rp-er-link" onClick={() => { setForm(savedForm); setNote(null); setEditing(true); }}>Change</button>
           </p>
         )}

@@ -67,7 +67,8 @@ import { discountAmountFor, discountableItems, emailDomainAllowed, pickAutomatic
 import { expandDiscountCategories } from "./features/site/discountCategories";
 import { discountCovers } from "../shared/discountCovers";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
-import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, untaxedValue } from "../shared/taxByKind";
+import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, untaxedValue, type TaxPart } from "../shared/taxByKind";
+import { shippingTaxParts } from "../shared/taxShipping";
 import { choicePhoto, productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
@@ -184,6 +185,8 @@ export function Checkout() {
   });
 
   const [taxCost, setTaxCost] = useState(0);
+  // The item tax parts for a shipped order: shipping is taxed like them where the place says so (shared/taxShipping.ts).
+  const [itemTaxParts, setItemTaxParts] = useState<TaxPart<any>[]>([]);
   const [shippingProfiles, setShippingProfiles] = useState<any[]>([]);
   const [taxRates, setTaxRates] = useState<any[]>([]);
   // Reuse the storefront's same-session snapshot immediately. Checkout still
@@ -942,9 +945,12 @@ export function Checkout() {
       // Area-limited pickup already has the shopper's address, so no separate billing box is shown.
       const digitalAddress = pickupNeedsAddress && !customer.billingAddress.state ? customer.address : customer.billingAddress;
       setTaxCost(taxOf((taxLines || []).filter(item => item.physical), physicalTaxable, pickup?.address) + taxOf((taxLines || []).filter(item => !item.physical), digitalTaxable, digitalAddress));
+      setItemTaxParts([]);
       return;
     }
-    setTaxCost(taxOf(taxLines || [], taxable, customer.address));
+    const parts = taxPartsByKind(kindLines(taxLines || []), Math.max(0, taxable - untaxedOf(taxLines || [])), taxRates, (set: any[]) => rateFor(set, customer.address));
+    setItemTaxParts(parts);
+    setTaxCost(parts.reduce((sum, part) => sum + part.amount, 0));
   }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, taxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
 
   const applyDiscount = async () => {
@@ -1033,6 +1039,10 @@ export function Checkout() {
   const selectedLocalQuote = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === fulfillmentSelection.method);
   const shippingCost = !physicalItems.length ? 0 : fulfillmentSelection.method === "shipping" ? Number(selectedShippingQuote?.price || 0) : Number(selectedLocalQuote?.price || 0);
   const finalShipping   = isFreeShipping ? 0 : shippingCost;
+  // Tax on shipping, as the server charges it (Sales tax plan step 2): only for a shop that answered the Sales tax questions.
+  const shippingTax = useMemo(() => shippingTaxParts(itemTaxParts, finalShipping, settings?.taxes?.setup, customer.address.country, customer.address.state)
+    .reduce((sum, part) => sum + part.amount, 0), [itemTaxParts, finalShipping, settings, customer.address.country, customer.address.state]);
+  const taxShown = taxCost + shippingTax;
   const itemsSubtotal   = cartTotal + freeGiftPrice;
   // A tip (Donations & tips, beta): offered only when the shop asks for one, never on a trade invoice, and worked out on
   // the items after any discount. Never taxed or discounted; the server checks it again (checkoutTipFor).
@@ -1047,7 +1057,7 @@ export function Checkout() {
       : c("coTipNumber")
     : null;
   const tip = tipMinor / 100;
-  const beforeGiftCards = itemsSubtotal - discountAmount + finalShipping + taxCost + tip;
+  const beforeGiftCards = itemsSubtotal - discountAmount + finalShipping + taxShown + tip;
   // Gift cards pay what is left, never other gift cards in the bag (same split as the server).
   const giftCardUse = useMemo(() => {
     let left = Math.max(0, Math.round((beforeGiftCards - giftCardLinesTotal) * 100));
@@ -1376,7 +1386,7 @@ export function Checkout() {
         shipping: finalShipping,
         shippingMethod: fulfillmentSelection.method === "shipping" ? (selectedShippingQuote?.name || null) : null,
         ...(physicalItems.length ? { fulfillmentSelection: sentSelection } : {}),
-        tax: taxCost,
+        tax: taxShown,
         ...(tipMinor > 0 ? { tipMinor } : {}),
         total: finalTotal,
         status: "pending_payment",
@@ -2232,7 +2242,7 @@ export function Checkout() {
           itemCount={itemCount} slipDate={slipDate} slipNumbers={slipNumbers} formatPrice={formatPrice} freeGift={freeGift} preorderShip={preorderShip}
           hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} itemsSubtotal={itemsSubtotal} discountAmount={discountAmount} appliedDiscount={appliedDiscount} autoPick={autoPick}
           getActiveShippingDetails={getActiveShippingDetails} needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
-          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} dutiesNote={dutiesText} tip={tip} />
+          finalShipping={finalShipping} taxCost={taxShown} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} dutiesNote={dutiesText} tip={tip} />
       </div>
 
       {payBar && (

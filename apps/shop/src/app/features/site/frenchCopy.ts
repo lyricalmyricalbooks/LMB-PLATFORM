@@ -1700,6 +1700,7 @@ export const FRENCH_COPY: Record<string, string> = {
   membershipMemberPrice: "Les membres paient {percent} % de moins sur tout ce que vend la boutique",
   membershipTrial: "{days} jours gratuits, puis paiement régulier",
   membershipPerksLabel: "Ce que reçoivent les membres de {name}",
+  membershipPlusTax: "plus les taxes de vente",
   membershipBoxLine: "Une boîte envoyée chaque mois",
   membershipJoin: "Adhérer",
   membershipStartTrial: "Commencer l'essai gratuit",

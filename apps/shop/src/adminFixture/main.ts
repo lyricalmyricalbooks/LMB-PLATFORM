@@ -1685,6 +1685,33 @@ if (new URLSearchParams(location.search).get("move")) {
 
 // ?guide=1 (Set up your shop screenshots): a private shop that finished Get started, with books and a logo, so Home
 // shows the setup guide part way through.
+// Tax centre › Returns (`?tax=ca`, `quick`, `us` or `none`): the Sales tax answers and a few months of taxed orders,
+// so each return has figures (Sales tax plan, 5 December 2026). `notyet`: answered "not yet" (only the $30,000 watch).
+{
+  const tax = new URLSearchParams(location.search).get("tax");
+  if (tax) {
+    const us = tax === "us";
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const line = (name: string, cents: number) => [{ name, cents }];
+    const sale = (n: number, days: number, sub: number, taxLines: { name: string; cents: number }[], state = "ON", country = "Canada") => ({
+      ...order(n, "shipped", "Dee Example"), id: `t${n}`, orderId: `TAX-${n}`, createdAt: ago(days), paidAt: ago(days), subtotal: sub, total: sub,
+      tax: taxLines.reduce((t, l) => t + l.cents, 0) / 100, taxLines, customer: { name: "Dee Example", email: `t${n}@example.com`, address: { state, country } },
+    });
+    const extra = us ? [
+      sale(11, 70, 120, line("Sales tax Texas", 750), "TX", "United States"), sale(12, 100, 80, line("Sales tax California", 580), "CA", "United States"),
+      sale(13, 40, 60, line("Sales tax Texas", 375), "TX", "United States"), sale(14, 90, 82_000, [], "WA", "United States"),
+    ] : [
+      sale(11, 70, 120, line("HST ON", 1560)), sale(12, 100, 80, line("GST", 400), "AB"), sale(13, 40, 60, line("HST ON", 780)),
+      sale(14, 160, 200, line("HST NS", 2800), "NS"), sale(15, 20, 45, line("GST + QST", 674), "QC"),
+    ];
+    ORDERS.push(...(extra as any[]));
+    const setup = tax === "none" ? null : tax === "notyet" ? { country: "CA", registered: false } : us
+      ? { country: "US", registered: true, homeState: "TX", permits: [{ code: "TX", frequency: "monthly" }, { code: "CA", frequency: "quarterly" }], ratesChecked: "2026-12-05", doneAt: ago(120) }
+      : { country: "CA", registered: true, method: tax === "quick" ? "quick" : "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: ago(170) };
+    const publicSettings = { location: us ? { country: "United States", state: "TX" } : { country: "Canada", state: "ON" }, taxes: { collect: !!setup, ...(setup ? { setup } : {}), rates: [] } };
+    (adminApi as any).getPublicSettings = async () => structuredClone(publicSettings);
+  }
+}
 if (new URLSearchParams(location.search).get("guide")) {
   const at = "2026-11-01T10:00:00.000Z";
   const week: any = { plan: "both", sellingToday: "starting", publishes: "books", details: { at }, bring: { at, skipped: true },

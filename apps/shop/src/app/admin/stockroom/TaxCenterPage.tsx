@@ -14,6 +14,8 @@ import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
+import { SalesTaxReturnsCard } from "./TaxReturnsCard";
+import { usePublicSettings } from "./shopSettingsHook";
 import { pickedTaxPeriod, taxPeriods, yearPeriods } from "./taxPeriods";
 import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
 import { narrowModel, periodKey } from "./moneyPeriod";
@@ -114,6 +116,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 }) {
   const w = useShopWords();
   const sells = useShopSells();
+  const shopSettings = usePublicSettings();
   const sources = useMemo(() => sourcesOf(records), [records]);
   const nowMs = (now || new Date()).getTime();
   const periods = useMemo(() => taxPeriods(nowMs), [nowMs]);
@@ -214,13 +217,21 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 
   if (part === "tax") {
     const picked = pickedTaxPeriod(moneyYear, quarter, nowMs);
+    const returnsCard = <SalesTaxReturnsCard settings={shopSettings} orders={shopSettings ? loaded : "loading"} ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>}
+      taxCenter={records.taxCenter as Record<string, any> | null} currency={cur} now={nowMs} services={["hair", "wellness", "lessons", "fitness", "studio", "services"].includes(String(sells))} onTaxCenter={onTaxCenter} />;
+    const seasonCard = <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }}
+      onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />;
+    // Choice F of the Sales tax plan: a shop that answered "not yet" sees only the watch, the button and its tax-season file.
+    if (shopSettings?.taxes?.setup && shopSettings.taxes.setup.registered === false) {
+      return <div className="rp-money"><PageActions>{yearMenu}</PageActions>{returnsCard}{seasonCard}</div>;
+    }
     return (
       <div className="rp-money">
         <TaxTop part="page" periodMenu={yearMenu} periods={[picked]} period={picked} onPeriod={() => {}} orders={loaded}
           ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
           currency={cur} now={nowMs} onTaxCenter={onTaxCenter}
-          seasonCard={<TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }}
-            onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />} />
+          returnsCard={returnsCard}
+          seasonCard={seasonCard} />
       </div>
     );
   }

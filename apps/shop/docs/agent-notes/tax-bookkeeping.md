@@ -52,3 +52,45 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   1 July 2026, with mandatory local parts in CA/UT/VA); local rates are plan step 7.
 - The old presets (`taxPresets.ts`) and registration question (`taxRegistration.ts`) were removed; their sources moved to
   the comment at the top of `salesTaxSetup.ts`.
+
+## Shipping tax, "Why this tax?" and changed rates (5 December 2026, Sales tax plan step 2)
+
+- `shared/taxShipping.ts`: `shippingTaxParts` taxes the shipping charge only for a shop with `settings.taxes.setup`
+  registered: Canada always (shared over the item parts by their taxed `base`, so it follows the items' rates), the US
+  only in `US_SHIPPING_TAXED`. `taxPartsByKind` parts now carry `base`. Server `authoritativeTax(…, shipping)` and the
+  checkout (`shippingTax`, `taxShown`) use the same rule; pickup orders have no shipping tax.
+- Orders keep `taxWhy` ([{ name, rate, place, covers, cents }]); Order detail › Payment summary shows "Why this tax?".
+- Settings › Sales tax › rate ⋯ › Change rate: new rate plus a reason; the row loses `auto`, gets `reason`, and shows
+  "Set by you" with the reason. `applySalesTaxSetup` never touches it.
+
+## One switch everywhere (5 December 2026, Sales tax plan step 3)
+
+- Invoices: `admin/stockroom/invoiceTax.ts` `invoiceTaxFor(settings, country, region)` gives the general rate for the
+  person's place (shop's country when blank); `InvoiceEditor` fills the Tax box from it until the owner types, without
+  marking the form changed. No setup, or not registered: the box hint says "You don't collect sales tax."
+- Till and fairs: `inPersonTaxFrom(settings, own)` — the owner's own saved in-person tax wins; otherwise the home rate
+  (`settings.location`) with tax included in the price (choice D). `TaxSeasonCard` shows "(from your Sales tax answers)".
+- Memberships: `membershipActions({ shopTax })` (index.js passes `serviceTax`). Join and gift pages charge
+  price + tax in ONE line (Square's subscription page reads only the first line), name ending "(includes sales tax)";
+  the record keeps `plan.taxMinor` / `taxLines` (gifts: `taxMinor` / `taxLines`, and the gift's payment row counts it).
+  `membershipInfo` answers `plusTax: true`, and the page shows Text & labels `membershipPlusTax` after "a month".
+  Existing subscriptions are never repriced. Bookings, events and rentals already used `serviceTax` (and `chargeTax`).
+
+## Returns, tax on costs, Quick Method, US states and the watches (5 December 2026, Sales tax plan steps 4 to 9)
+
+- `admin/stockroom/salesTaxReturns.ts` (pure, tested): `returnPeriods` (monthly/quarterly/yearly from the setup's
+  `periodStart` month; CRA due a month after, three for yearly; US states the 20th), `salesTaxReturns(input)` one return per
+  office (`taxOffices`) and period since `periodStart || doneAt`. Tax is split by book name: `splitRateLine` ("GST + QST"
+  → CRA 5/14.975, the rest Revenu Québec; "PST BC" all BC), `stateOfLine` ("Sales tax Texas" → TX).
+- CRA Regular: 101 sales (all, before tax), 103 GST/HST charged, 106 tax paid on costs (`businessExpenses[].taxPaid` ×
+  fxRate; Quebec keeps the GST part), 109. Quick Method (RC4058 tables `QUICK_RATES`, column by `homeProvince(settings)`,
+  goods unless the shop sells services): 101 sales with tax in, 103 the remittance, 106 the 0% credit, 107 the 1% credit
+  on the first $30,000 of the fiscal year.
+- Saved in the Tax centre at `salesTaxReturns["<office>:<start>~<end>"]` (`withFiled` with confirmation and `carried`,
+  `withPayment`, `withCorrected`, `withUnfiled`). A filed CRA return whose figures change later is carried into the next
+  unfiled one (line 104 or 107) once; a province or state return asks for a correction instead.
+- Watches: `smallSupplierWatch` (four quarters vs $30,000) for a CA shop not registered; `permitWatch` (US, states without
+  a permit at 75% of `US_NEXUS_CENTS` or $100,000, this or last calendar year, from `customer.address`).
+- UI: `TaxReturnsCard.tsx` card under the tiles on the Tax centre (replaces Past filings and Mark filed when shown);
+  a shop that answered "not yet" sees only that card (watch + Set up sales tax) and its tax-season file (choice F).
+  Log an expense shows "Sales tax on it" for registered Canadian shops. Fixture: `?page=stockroom/taxcenter&tax=ca|quick|us|notyet|none`.
