@@ -446,7 +446,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
 
   return (
     <div className="rp-stack">
-      {/* On a laptop these sections are links under Shipping in the settings column (calmer admin plan); this row is the phone's. */}
+      {/* The shipping sections, one tab row on laptop and phone (Julian, 5 December 2026). */}
       <div className="rp-settings-own-tabs">
         <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={SHIPPING_SECTIONS.map((t) => ({
           ...t,

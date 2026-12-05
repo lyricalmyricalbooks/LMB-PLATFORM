@@ -103,7 +103,6 @@
   .rp-page-subtab:hover { background: var(--rp-tab-hover); color: var(--rp-text); }
   .rp-page-subtab:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
   .rp-page-subtab[aria-current="true"] { color: var(--rp-text); font-weight: 600; }
-  .rp-page-body[data-layout="column"] .rp-settings-own-tabs { display: none; }
 }
 
 /* Choice E for figure grids (Settings › Shipping): on a phone, one row you swipe sideways. */
