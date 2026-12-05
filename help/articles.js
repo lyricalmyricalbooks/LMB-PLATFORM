@@ -493,10 +493,10 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I set up sales tax?",
     answer: [
-      "Open Settings › Taxes and add the rates you're registered to collect, such as GST or HST in Canada, or your state's sales tax in the United States. Checkout works out the tax from where each shopper is.",
-      "Not registered yet? Switch tax off there, and turn it on when you are. In Canada you register once your sales pass $30,000 over four quarters. In the United States you register with your own state, and with another state once your sales there pass its line.",
+      "Open Settings › Sales tax and press Set up sales tax. Answer a few questions and we fill in every rate for you. That includes the lower rates for printed books and groceries. Checkout works out the tax from where each shopper is.",
+      "Not registered yet? Answer Not yet, and change your answers when you are. In Canada you register once your sales pass $30,000 over four quarters. In the United States you register with your own state, and with another state once your sales there pass its line. A rate you set yourself always stays as it is.",
     ],
-    where: ["Settings › Taxes"],
+    where: ["Settings › Sales tax"],
     plans: ["shop"],
   },
   {

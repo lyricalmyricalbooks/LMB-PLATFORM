@@ -154,7 +154,7 @@ export function BookkeepingSettings({ taxRates, openSignIn = (url) => window.loc
       {step === 3 && options && (
         <SectionCard title="Match taxes" description="Step 3 of 3. Each tax once; we chose likely accounts.">
           <div className="rp-stack" style={{ gap: 12 }}>
-            {names.length === 0 && <p className="rp-hint" style={{ margin: 0 }}>Your shop charges no tax yet. Add rates in Settings › Taxes, then match them here.</p>}
+            {names.length === 0 && <p className="rp-hint" style={{ margin: 0 }}>Your shop charges no tax yet. Set up sales tax in Settings › Sales tax, then match them here.</p>}
             {names.map((name) => (
               <SelectField key={name} label={`${name} is`} value={taxCodes[name] ?? ""} onChange={(e) => setTaxCodes((c) => ({ ...c, [name]: e.target.value }))}>
                 <option value="">Choose a QuickBooks tax code</option>

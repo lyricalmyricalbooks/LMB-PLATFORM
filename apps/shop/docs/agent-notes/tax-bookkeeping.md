@@ -35,3 +35,20 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   `artistEarningsInYear` and `receiptsModel` take either. Picking another year opens it whole.
 - Accountant desk = the same tabs read only. Overview shows "Questions for you" (the owner's Ask my bookkeeper rows),
   carried in the key-free copy as `questions` (`bookkeeper-copy.js`) and read back as `bookkeeperQuestions`.
+
+## Sales tax setup in one place (5 December 2026, Sales tax + Tax centre plan step 1, https://claude.ai/artifact/DC5kwG4FpUaUnHiTg9yTPw)
+
+- Settings › Sales tax (`taxes`, label renamed from Taxes) opens with `SalesTaxSummary.tsx`: the owner's answers, Set up
+  sales tax / Change answers, and "Use the new rates" when `RATES_CHECKED` moved on. The questions are `SalesTaxSetup.tsx`
+  (a Drawer; `SalesTaxInline` puts the same questions in the Get started tax step, `overview/SetupStepDrawer.tsx`).
+- Answers live in `settings.taxes.setup` (`shared/salesTaxSetup.ts`): Canada asks registered, business number, filing
+  frequency + period start, Regular/Quick Method, provincial registrations (BC/SK/MB/QC); the US asks collect, home state,
+  permit states, each state's frequency + permit number. `applySalesTaxSetup` writes `rates` (`auto: true`) in the old
+  shape, so checkout and `authoritativeTax` are unchanged; hand-made rates (no `auto`) stay and win, except that one
+  saying the same as a made rate is replaced, and "Use the correct rates" (`replace`) replaces differing ones too.
+  `gstRegistered` and `collect` follow `registered`. Running it twice changes nothing (tested).
+- Canada makes a general rate per province plus group rates only where they differ (books 5, digital 5 in BC/SK/MB,
+  kids clothing 5 in ON/NS/PE and BC/SK/MB, groceries 0). US: statewide rate per permit state only (Tax Foundation,
+  1 July 2026, with mandatory local parts in CA/UT/VA); local rates are plan step 7.
+- The old presets (`taxPresets.ts`) and registration question (`taxRegistration.ts`) were removed; their sources moved to
+  the comment at the top of `salesTaxSetup.ts`.

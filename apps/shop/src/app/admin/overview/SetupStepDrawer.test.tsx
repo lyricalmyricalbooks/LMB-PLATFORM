@@ -58,16 +58,27 @@ describe("Setup steps inside the guide (calmer admin plan, choice F)", () => {
     expect(document.querySelectorAll("textarea")).toHaveLength(2);
   });
 
-  it("tax adds the ready-made rates and marks the shop registered; not registered ticks the step", async () => {
+  it("tax asks the sales tax questions and saves the rates they call for; not yet ticks the step", async () => {
     const props = await mount("taxes", "Set up sales tax", { taxes: { rates: [] } });
-    await act(async () => { button("Add these rates")!.click(); });
-    await flush();
+    const click = async (label: string) => { await act(async () => { button(label)!.click(); }); await flush(); };
+    expect(text()).toContain("Are you registered for GST/HST?");
+    await click("Yes");
+    for (let i = 0; i < 5; i++) await click("Next");
+    expect(text()).toContain("Here's what your checkout will charge");
+    await click("Save and start collecting");
     const taxes = (api.updateSettings.mock.calls[0] as any[])[0].taxes;
-    expect(taxes.rates.length).toBeGreaterThan(5);
-    expect(taxes.rates.every((r: any) => r.country === "Canada")).toBe(true);
-    expect(text()).toMatch(/rates added/);
-    act(() => button("I don't collect tax yet")!.click());
-    expect(props.onTick).toHaveBeenCalledWith("taxes");
+    expect(taxes.collect).toBe(true);
+    expect(taxes.setup).toMatchObject({ country: "CA", registered: true });
+    expect(taxes.rates.find((r: any) => r.region === "Ontario" && !r.kinds)?.rate).toBe("13");
+    expect(props.onChanged).toHaveBeenCalled();
+    expect(props.onClose).toHaveBeenCalled();
+    act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks();
+
+    const later = await mount("taxes", "Set up sales tax", { taxes: { rates: [] } });
+    await click("Next");
+    await click("Save");
+    expect((api.updateSettings.mock.calls[0] as any[])[0].taxes.collect).toBe(false);
+    expect(later.onTick).toHaveBeenCalledWith("taxes");
   });
 
   it("web address keeps the free one with one press, and closing without a save reads nothing again", async () => {

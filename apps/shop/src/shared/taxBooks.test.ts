@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { suggestedTaxBookName, taxBookName, taxLinesFor } from "./taxBooks";
-import { applyTaxPreset, TAX_PRESETS } from "../app/admin/taxPresets";
+import { ratesFromSetup } from "./salesTaxSetup";
 import { cleanTaxRate } from "../app/admin/taxRatesEdit";
 
 describe("names in your books (plan 7.11)", () => {
@@ -30,15 +30,13 @@ describe("names in your books (plan 7.11)", () => {
     expect(cleanTaxRate({ country: "Canada", region: "Ontario", rate: "13", bookName: "  HST   ON " })).toEqual({ country: "Canada", region: "Ontario", rate: "13", bookName: "HST ON" });
   });
 
-  test("each preset fills a name for every rate it adds", () => {
-    for (const preset of TAX_PRESETS) {
-      const { rates } = applyTaxPreset([], preset);
-      for (const r of rates) expect(r.bookName, `${preset.id} ${r.region}`).toBe(suggestedTaxBookName(r));
-    }
-    const goods = applyTaxPreset([], TAX_PRESETS.find((p) => p.id === "ca-goods")!).rates;
-    expect(goods.find((r) => r.region === "Ontario")?.bookName).toBe("HST ON");
-    expect(goods.find((r) => r.region === "Alberta")?.bookName).toBe("GST");
-    expect(new Set(applyTaxPreset([], TAX_PRESETS.find((p) => p.id === "ca-books")!).rates.map((r) => r.bookName))).toEqual(new Set(["GST"]));
+  test("the sales tax setup names every rate it makes", () => {
+    const rates = ratesFromSetup({ country: "CA", registered: true, provinces: ["BC", "QC"] });
+    for (const r of rates) expect(r.bookName, `${r.region} ${r.kinds?.[0] || ""}`).toBe(suggestedTaxBookName(r));
+    expect(rates.find((r) => r.region === "Ontario" && !r.kinds)?.bookName).toBe("HST ON");
+    expect(rates.find((r) => r.region === "Alberta" && !r.kinds)?.bookName).toBe("GST");
+    expect(rates.find((r) => r.region === "British Columbia" && !r.kinds)?.bookName).toBe("GST + PST BC");
+    expect(rates.find((r) => r.region === "Ontario" && r.kinds?.[0] === "group:books")?.bookName).toBe("GST");
   });
 
   test("an order's tax lines add up to its tax total, to the cent", () => {

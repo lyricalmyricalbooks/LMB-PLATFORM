@@ -277,11 +277,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "settings/taxes": {
-    intro: "The sales tax your checkout charges. Start from a preset for your province or add your own.",
+    intro: "Answer a few questions and your checkout charges the right sales tax everywhere.",
     parts: [
-      { title: "Registered?", text: "Tell us whether you're registered, so we know whether to charge tax.", at: ["Are you registered"] },
-      { title: "Tax rates", text: "The rates checkout charges, by place.", at: ["Tax rates"] },
-      { title: "Start from a preset", text: "Fill in the usual rates for your province in one click.", at: ["Start from a preset"] },
+      { title: "Sales tax", text: "Your answers: registered or not, how often you file, and where. Change them any time.", at: ["Sales tax"] },
+      { title: "Tax rates", text: "The rates checkout charges, by place, worked out from your answers.", at: ["Tax rates"] },
+      { title: "Add your own rate", text: "For a place or product the answers don't cover.", at: ["Add your own rate"] },
       { title: "Duties on parcels abroad", text: "Who pays import duties when you ship overseas.", at: ["Duties on parcels abroad"] },
     ],
   },
