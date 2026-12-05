@@ -2189,8 +2189,12 @@ div.rp-listcard-main { cursor: default; }
 @media (min-width: 768px) { :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-status-pill { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--rp-surface); } }
 /* Tables (redesign "Table card"): every table not already inside a card is a white rounded card; stacked on phones,
    each row is its own rounded card. */
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-table-wrap { border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); padding: 6px 4px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-table-wrap { border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); padding: 8px 22px; /* as the Orders and Products tables */ }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-table-wrap { border-radius: 0; padding: 0; background: transparent; }
+/* A card that is only its table (Customers) pads it like the Orders and Products tables, so its corners stay round. */
+@media (min-width: 768px) {
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card:not(:has(h2, h3, .rp-card-header)):has(> .rp-table-wrap, > div > .rp-table-wrap:first-child) { padding: 8px 22px; }
+}
 @media (max-width: 767px) {
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-table-wrap[data-stack="phone"] { background: transparent; padding: 0; border-radius: 0; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-table-wrap[data-stack="phone"] tr { border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
