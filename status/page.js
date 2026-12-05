@@ -34,7 +34,7 @@ const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;"
 /** The page's main block as HTML, from a summary (or null) or a load error. */
 export function renderStatus(summary, { now = () => new Date(), error = null, locale } = {}) {
   if (error) {
-    return `<p class="headline tone-quiet">We couldn't load the status just now. It tries again every minute.</p>`;
+    return `<p class="headline tone-quiet">We couldn't load the status just now. It tries again every five minutes.</p>`;
   }
   const words = statusWords(summary, { now });
   const when = words.checkedAt

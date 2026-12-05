@@ -251,7 +251,8 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
    */
   async function connectAddresses(shopId) {
     if (!domains) return null;
-    const free = typeof domains.connectFreeAddress === "function"
+    // No shop domain set yet: nothing to give, so no reads for it on every sweep (cloud cost plan, 5 December 2026).
+    const free = typeof domains.connectFreeAddress === "function" && domains.freeAddressesOn?.() !== false
       ? await addressStep(shopId, "freeAddress", "free-address", async (row) => {
         // The name the press picked in setup (`freeName`), if any; else its press name.
         const press = presses && row.pressId ? await presses.get(row.pressId) : null;
