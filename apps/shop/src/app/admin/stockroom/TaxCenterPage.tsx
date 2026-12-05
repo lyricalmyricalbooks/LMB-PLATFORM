@@ -15,6 +15,7 @@ import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
 import { SalesTaxReturnsCard } from "./TaxReturnsCard";
+import { homeProvince, returnsCsv, salesTaxReturns } from "./salesTaxReturns";
 import { usePublicSettings } from "./shopSettingsHook";
 import { pickedTaxPeriod, taxPeriods, yearPeriods } from "./taxPeriods";
 import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
@@ -116,6 +117,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 }) {
   const w = useShopWords();
   const sells = useShopSells();
+  // Services shops file on the Quick Method's services rates.
+  const servicesShop = ["hair", "wellness", "lessons", "fitness", "studio", "services"].includes(String(sells));
   const shopSettings = usePublicSettings();
   const sources = useMemo(() => sourcesOf(records), [records]);
   const nowMs = (now || new Date()).getTime();
@@ -218,7 +221,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   if (part === "tax") {
     const picked = pickedTaxPeriod(moneyYear, quarter, nowMs);
     const returnsCard = <SalesTaxReturnsCard settings={shopSettings} orders={shopSettings ? loaded : "loading"} ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>}
-      taxCenter={records.taxCenter as Record<string, any> | null} currency={cur} now={nowMs} services={["hair", "wellness", "lessons", "fitness", "studio", "services"].includes(String(sells))} onTaxCenter={onTaxCenter} />;
+      taxCenter={records.taxCenter as Record<string, any> | null} currency={cur} now={nowMs} services={servicesShop} onTaxCenter={onTaxCenter} />;
     const seasonCard = <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }}
       onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />;
     // Choice F of the Sales tax plan: a shop that answered "not yet" sees only the watch, the button and its tax-season file.
@@ -238,6 +241,14 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 
   if (BOOK_PARTS.includes(part)) {
     const exportAll = () => { const file = ledgerCsvFile(model.rows, cur, now); downloadCsv(file.text, file.name); };
+    // Reports › Sales tax returns (plan step 10): the last two years of returns, for a registered shop once orders load.
+    const taxSetup = shopSettings?.taxes?.setup;
+    const exportReturns = taxSetup?.registered && Array.isArray(loaded) ? () => {
+      const all = salesTaxReturns({ setup: taxSetup, home: homeProvince(shopSettings), services: servicesShop,
+        orders: loaded as Record<string, any>[], ledgerRows: allRows, states: records.states as Record<string, Record<string, any>>,
+        taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }, 24).filter((r) => r.state !== "upcoming");
+      downloadCsv(returnsCsv(all), `Sales_tax_returns_${new Date(nowMs).toISOString().slice(0, 10)}.csv`);
+    } : null;
     const ledgerCard = (
       <LedgerCard rows={slice} shown={shown} filter={filter} onFilter={(f) => { setFilter(f); setPage(1); }} onDownload={download}
         note={ledgerNote} onNote={setLedgerNote} taxCenter={records.taxCenter} onTaxCenter={onTaxCenter} cur={cur} money={money}
@@ -321,6 +332,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
                 <SecondaryButton size="sm" onClick={() => { const f = yearReportCsv(taxInput, year); downloadCsv(f.text, f.name); }}>Spreadsheet</SecondaryButton></li>
               <li><div><strong>General ledger</strong><span>Every sale and cost in {year}.</span></div>
                 <SecondaryButton size="sm" onClick={exportAll} disabled={!model.rows.length}>Spreadsheet</SecondaryButton></li>
+              {exportReturns && <li><div><strong>Sales tax returns</strong><span>Every return with its lines, due dates, filings and payments.</span></div>
+                <SecondaryButton size="sm" onClick={exportReturns}>Spreadsheet</SecondaryButton></li>}
               <li><div><strong>Expense by category</strong><span>Spent and deductible, by category.</span></div>
                 <SecondaryButton size="sm" disabled={!model.categories.list.length} onClick={() => downloadCsv(categoriesCsv(model.categories.list), `Expenses_by_category_${year}.csv`)}>Spreadsheet</SecondaryButton></li>
               <li><div><strong>Drive log</strong><span>Every business drive in {year}, with the mileage deduction ({money(drivesYear.deduction)}).</span></div>

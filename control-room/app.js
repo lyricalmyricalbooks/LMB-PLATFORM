@@ -4216,6 +4216,8 @@ function sellReadySection(shop) {
     const tax = { rates: [pill("success", "tax rates set"), meta(plural(ready.rates, "rate"))], off: [pill("neutral", "doesn't collect tax yet")], none: [pill("warning", "no tax rates"), meta("checkout charges no tax")] }[ready.tax];
     fill(slot,
       el("div", {}, ...tax),
+      // Settings › Sales tax (tax plan, 5 December 2026): the shop's answers in one line.
+      el("p", { className: "rp-hint", textContent: ready.setup ? `Sales tax: ${ready.setup}` : "Sales tax: hasn't answered Settings › Sales tax yet." }),
       el("div", {}, ready.missingPolicies.length ? pill("danger", `missing: ${ready.missingPolicies.join(", ").toLowerCase()}`) : pill("success", "all four policies written")));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;

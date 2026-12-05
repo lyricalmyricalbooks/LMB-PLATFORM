@@ -94,3 +94,15 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
 - UI: `TaxReturnsCard.tsx` card under the tiles on the Tax centre (replaces Past filings and Mark filed when shown);
   a shop that answered "not yet" sees only that card (watch + Set up sales tax) and its tax-season file (choice F).
   Log an expense shows "Sales tax on it" for registered Canadian shops. Fixture: `?page=stockroom/taxcenter&tax=ca|quick|us|notyet|none`.
+
+## Tax pack, help and the control room (5 December 2026, Sales tax plan step 10)
+- Reports › Your records › Sales tax returns (`TaxCenterPage.tsx` `exportReturns`, `salesTaxReturns.ts` `returnsCsv`): the
+  last 24 periods of every office's returns that are due or past (upcoming ones left out), one row per return line with
+  the return's due date, state, filing and payments on each row. Shown only for a registered shop once orders load.
+- Help: article `file-sales-tax` (help/articles.js) with `where: "Tax & Bookkeeping › Tax centre"`. `helpAnswers.ts`
+  `wherePage` maps `Tax & Bookkeeping › <tab>` to the stockroom page of that tab in the combined admin; the help tests read
+  the `TAX_AND_BOOKS` menu item (a `const … = { label:` line) as a real menu name.
+- Accountant: `BookkeeperDesk` draws `TaxCenterView` without `onTaxCenter`, so the Returns card is read only there (no
+  I filed it / I paid it).
+- Control room: a shop's Ready to sell part says the Sales tax answers in one line (`control-room/sellReady.js`
+  `salesTaxWords`). Saved returns live in the stockroom's `taxCenter` and are not read by the control room.

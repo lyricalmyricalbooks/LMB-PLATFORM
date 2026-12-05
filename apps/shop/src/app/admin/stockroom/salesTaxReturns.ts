@@ -380,3 +380,21 @@ export function permitWatch(orders: Row[], setup: SalesTaxSetup | null | undefin
 export function quickMethodOver(yearSalesWithTaxCents: number) {
   return yearSalesWithTaxCents > QUICK_LIMIT_CENTS;
 }
+
+const STATE_WORD: Record<ReturnState, string> = { upcoming: "Not due yet", nothing: "Nothing to file", due: "Due", overdue: "Late", filed: "Filed", paid: "Paid", refund: "Refund owed" };
+
+/**
+ * Reports › Sales tax returns (plan step 10): every return as a spreadsheet for the shop or its accountant. One row per
+ * line of each return, with the return's due date, state, filing and payments on every row so any row reads alone.
+ */
+export function returnsCsv(returns: OfficeReturn[]): string {
+  const cell = (c: string) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
+  const amount = (cents: number) => (cents / 100).toFixed(2);
+  const head = ["Tax office", "Tax", "Period", "From", "To", "Due", "State", "Line number", "Line", "Amount", "Filed on", "Confirmation", "Paid", "Changed since filed"];
+  const rows = returns.flatMap((r) => r.lines.map((l) => [
+    r.office.name, r.office.tax, r.period.label, r.period.start, r.period.end, r.period.due, STATE_WORD[r.state],
+    l.line || "", l.label, amount(l.cents), (r.saved.filedAt || "").slice(0, 10), r.saved.confirmation || "",
+    amount(r.paidCents), r.changedCents ? amount(r.changedCents) : "",
+  ]));
+  return [head, ...rows].map((row) => row.map(cell).join(",")).join("\n");
+}

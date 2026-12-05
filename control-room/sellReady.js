@@ -12,13 +12,42 @@ import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 export const REQUIRED_POLICIES = Object.freeze([["shipping", "Shipping"], ["returns", "Returns"], ["privacy", "Privacy"], ["terms", "Terms"]]);
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 
-/** { tax: "rates" | "off" | "none", rates, missingPolicies: ["Returns", …] } from the shop's settings. */
+const FREQUENCY = { monthly: "monthly", quarterly: "quarterly", yearly: "once a year" };
+
+/**
+ * The shop's answers in Settings › Sales tax (tax plan, 5 December 2026; apps/shop shared/salesTaxSetup.ts) in one
+ * sentence, or null when it hasn't answered yet. Rates set by hand are those the answers didn't make (`auto` unset).
+ */
+export function salesTaxWords(taxes) {
+  const setup = taxes?.setup;
+  if (!setup || typeof setup !== "object") return null;
+  const own = (taxes.rates ?? []).filter((r) => r && !r.auto && Number(r.rate) > 0).length;
+  // No answer files quarterly, as the Tax centre counts it (salesTaxReturns.ts returnPeriods).
+  const often = (f) => FREQUENCY[f ?? "quarterly"] ?? "on its own schedule";
+  const parts = [];
+  if (setup.country === "US") {
+    if (!setup.registered) return "United States, not collecting yet (the Tax centre watches each state's line).";
+    parts.push("United States, collects sales tax");
+    if (setup.homeState) parts.push(`ships from ${setup.homeState}`);
+    const permits = (setup.permits ?? []).filter((p) => p?.code).map((p) => `${p.code} (${often(p.frequency)})`);
+    if (permits.length) parts.push(`permits in ${permits.join(", ")}`);
+  } else {
+    if (!setup.registered) return "Canada, not registered yet (the Tax centre watches the $30,000 line).";
+    parts.push(`Canada, registered for GST/HST, files ${often(setup.frequency)} on the ${setup.method === "quick" ? "Quick Method" : "regular method"}`);
+    if (setup.provinces?.length) parts.push(`also registered in ${setup.provinces.join(", ")}`);
+  }
+  if (own) parts.push(`${own} ${own === 1 ? "rate" : "rates"} set by hand`);
+  return `${parts.join(", ")}.`;
+}
+
+/** { tax: "rates" | "off" | "none", rates, setup, missingPolicies: ["Returns", …] } from the shop's settings. */
 export function sellReadyOf(settings) {
   const collecting = settings?.taxes?.collect !== false;
   const rates = collecting ? (settings?.taxes?.rates ?? []).filter((r) => Number(r?.rate) > 0).length : 0;
   return {
     tax: !collecting ? "off" : rates ? "rates" : "none",
     rates,
+    setup: salesTaxWords(settings?.taxes),
     missingPolicies: REQUIRED_POLICIES.filter(([key]) => !hasText(settings?.policies?.[key])).map(([, label]) => label),
   };
 }
