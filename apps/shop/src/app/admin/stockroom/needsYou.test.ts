@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { askedIds, needsYouItems, needTags, withBookkeeperQuestion } from "./needsYou";
+
+const empty = { bank: [], receipts: [], gaps: [], checks: [], noted: [], bills: [], currency: "CAD" };
+
+describe("Needs you", () => {
+  it("is empty when nothing waits", () => expect(needsYouItems(empty)).toEqual([]));
+  it("gathers every kind, bills first, and leaves unsettled bank lines out", () => {
+    const items = needsYouItems({ ...empty,
+      bank: [{ id: "b1", bankId: "x", date: "2026-11-26", cents: 4236, currency: "CAD", name: "Stripe payout", account: "Chequing ••1234" },
+        { id: "b2", bankId: "x", date: "2026-11-27", cents: -100, currency: "CAD", name: "Pending", account: "", pending: true }],
+      receipts: [{ key: "k1", desc: "Print run", date: "2026-10-01", cat: "Printing", amount: 412.5, baseAmount: 412.5, currency: "CAD" } as any],
+      gaps: [{ id: "g1", title: "No printing cost for Ink Maps", category: "Printing", detail: "", estimate: null }],
+      bills: [{ kind: "bill", direction: "out", id: "bl1", who: "Paper Co", amount: 90, code: "CAD", dueDate: "2026-12-01", late: true, ref: "7" }],
+    });
+    expect(items.map((i) => i.kind)).toEqual(["bill", "bank", "receipt", "cost"]);
+    expect(items[1].amount).toBe(42.36);
+    expect(items[2].amount).toBe(-412.5);
+    expect(items[0].detail).toContain("Was due");
+    expect(needTags(items).map((t) => `${t.label} ${t.count}`)).toEqual(["Bank lines 1", "Receipts 1", "Costs 1", "Bills 1"]);
+  });
+  it("asks the bookkeeper once per row", () => {
+    const once = withBookkeeperQuestion(null, { id: "gap:g1", title: "T", detail: "D" }, "2026-12-05");
+    const twice = withBookkeeperQuestion(once, { id: "gap:g1", title: "T", detail: "D" }, "2026-12-06");
+    expect(twice.bookkeeperQuestions).toHaveLength(1);
+    expect([...askedIds(twice)]).toEqual(["gap:g1"]);
+  });
+});

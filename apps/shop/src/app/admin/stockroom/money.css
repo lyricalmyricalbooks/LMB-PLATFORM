@@ -253,3 +253,34 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp-pay-row .rp-wait-main span { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
 .rp-pay-row .rp-rc-tag { min-width: 96px; text-align: center; }
 .rp-bills-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-2); margin-bottom: var(--rp-space-3); }
+
+/* Tax & Bookkeeping › Overview › Needs you (plan v3, 5 December 2026): the apricot card on top, one row per thing. */
+.rp-needs { background: var(--rp-tile-apricot); color: var(--rp-on-tile); padding: 20px 22px; }
+.rp-needs-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.rp-needs-head h2 { font-size: 19px; margin: 0; }
+.rp-needs-head h2 span { font-weight: 500; opacity: .7; }
+.rp-needs-tags { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; }
+.rp-needs-tag { flex: none; border: 0; border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb, var(--rp-surface) 60%, transparent); color: var(--rp-on-tile); cursor: pointer; }
+.rp-needs-tag[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-surface); }
+.rp-needs-tag span { opacity: .7; }
+.rp-needs-list { list-style: none; margin: 0; padding: 0; }
+.rp-needs-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 32px; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--rp-on-tile) 12%, transparent); }
+.rp-needs-kind { width: 78px; text-align: center; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 3px 9px; background: color-mix(in srgb, var(--rp-surface) 70%, transparent); white-space: nowrap; }
+.rp-needs-main { min-width: 0; }
+.rp-needs-main strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-needs-main small { font-size: 12px; opacity: .8; }
+.rp-needs-amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.rp-needs-more { padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--rp-on-tile) 12%, transparent); }
+.rp-needs-more button { border: 0; background: none; font: inherit; font-weight: 600; color: var(--rp-on-tile); cursor: pointer; padding: 0; }
+.rp-needs[data-done] { background: var(--rp-surface); color: var(--rp-text); }
+.rp-dialog-root[data-variant="drawer"] .rp-needs-row { grid-template-columns: minmax(0, 1fr) auto auto 32px; }
+.rp-dialog-root[data-variant="drawer"] .rp-needs-main small { color: var(--rp-text-subtle); }
+.rp-dialog-root[data-variant="drawer"] .rp-needs-kind { display: none; }
+@media (max-width: 700px) {
+  .rp-needs { padding: 16px; }
+  .rp-needs-row { grid-template-columns: minmax(0, 1fr) auto 32px; }
+  .rp-needs-kind, .rp-needs-amt { display: none; }
+  /* The year's tiles swipe sideways on a phone (mockup), so Needs you and the profit and loss stay near the top. */
+  .rp-money .rp-bk-tiles { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .rp-money .rp-bk-tiles > * { scroll-snap-align: start; }
+}

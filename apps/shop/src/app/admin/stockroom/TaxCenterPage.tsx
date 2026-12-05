@@ -49,6 +49,9 @@ import { buildStockists } from "./stockists";
 import { isEditableLine } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
 import { GapsCard } from "./GapsCard";
+import { NeedsYou } from "./NeedsYou";
+import { openBills } from "./moneyDue";
+import { confirmPrefill } from "./taxPending";
 import { YearReportCard } from "./YearReportCard";
 import { CardFeesCard } from "./CardFeesCard";
 import { expensesModel, filterLedger, ledgerCsvFile, ledgerTotals, LEDGER_PAGE_SIZE, sourcesOf, taxCenterModel, type LedgerFilter } from "./moneyReports";
@@ -162,15 +165,15 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const [several, setSeveral] = useState(false);
   const [noteAsk, setNoteAsk] = useState(0);
   const pendingCount = sortedPending(tcRec, new Date(nowMs).toLocaleDateString("en-CA")).length;
-  const gapCount = model.gaps.gaps.length + openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, new Date(nowMs).toLocaleDateString("en-CA")).open.length;
   const owing = useMemo(() => artistRows(records).filter((r) => r.direction === "to-artist"), [records]);
   const owedWords = owing.length ? `${[...new Set(owing.map((r) => r.currency))].map((c) => fmt(owing.filter((r) => r.currency === c).reduce((t, r) => t + r.owed, 0), c)).join(" + ")} still owed` : "Everyone is paid";
   // The tabs' counts (mockup, 5 December 2026): costs to check and notes waiting, receipts missing. Not on the desk.
   useEffect(() => {
     if (!onTaxCenter) return;
-    setPageCount("stockroom/expenses", "gaps", gapCount); setPageCount("stockroom/expenses", "pending", pendingCount);
-    setPageCount("stockroom/receipts", "missing", receiptCounts.needsCount);
-  }, [onTaxCenter, gapCount, pendingCount, receiptCounts.needsCount]);
+    // Needs you on the Overview counts these now, so the tabs carry no second count of the same things.
+    setPageCount("stockroom/expenses", "gaps", 0); setPageCount("stockroom/expenses", "pending", 0);
+    setPageCount("stockroom/receipts", "missing", 0);
+  }, [onTaxCenter]);
 
   if (ownPage && (adding || confirming)) {
     const done = () => { setAdding(false); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); };
@@ -223,6 +226,12 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         totals={totals} page={at} pageCount={pageCount} onPage={setPage} />
     );
     const publisher = hasPublisherTools(sells) || s.artistPayouts !== 0;
+    const today = new Date(nowMs).toLocaleDateString("en-CA");
+    const needsInput = {
+      receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps,
+      checks: openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, today).open,
+      noted: sortedPending(tcRec, today), bills: openBills(records, today), currency: cur,
+    };
     const salesCount = model.rows.filter((r) => r.isIncome && !r.voided).length;
     return (
       <div className="rp-money">
@@ -238,6 +247,10 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           </> : <PrimaryButton onClick={exportAll} disabled={!model.rows.length}>Download the ledger</PrimaryButton>}
         </PageActions>
         {part === "overview" && <>
+          {/* Tax & Bookkeeping (plan v3): everything that waits for the owner, then how the year is going. */}
+          <NeedsYou input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
+            onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={onTaxCenter ? () => setAdding(true) : undefined}
+            onConfirmNoted={onTaxCenter ? (item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) }) : undefined} />
           {rateNote}
           <BookOverview model={model} year={year} money={money} figures={yearFigures(taxInput, year)} publisher={publisher}
             owed={owedWords} onCategory={setCategory} w={w} />
