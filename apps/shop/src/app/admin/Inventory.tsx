@@ -15,12 +15,12 @@ import {
   type AdjustReason, type InventoryRow, type StockChange, type StockStatus,
 } from "./inventoryInsights";
 import {
-  Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState,
+  Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
   PageActions, Pagination, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TextField,
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
-import { MoreMenu, NotesLine } from "./riso/calm";
+import { MoreMenu, NotesLine, Toolbar } from "./riso/calm";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -438,19 +438,19 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             </>
           )}
       </PageActions>
-      <FilterBar>
+      <Toolbar label={w("Search and filter titles")}>
         <div className="rp-grow"><SearchField label={w("Search titles")} placeholder={w("Search titles, item codes or shelf…")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Show" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
+        <SelectField label="Show" hideLabel value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
           {TAB_LABELS.map(([id, label]) => <option key={id} value={id}>{label} ({counts[id]})</option>)}
         </SelectField>
-        <SelectField label="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
+        <SelectField label="Reason for changes" hideLabel title="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
           {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </SelectField>
         {reason === "Other" && (
-          <TextField label="What happened?" placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
+          <TextField label="What happened?" hideLabel placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
             data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
         )}
-      </FilterBar>
+      </Toolbar>
       <div className="rp-card inv-list">
         {receiving && <p className="rp-hint inv-receive-help">+12 adds, -3 removes, =40 sets. Then Save all.</p>}
         {phone && !receiving ? phoneSheet : <DataTable caption="Inventory" columns={columns} rows={pageRows} rowKey={(r) => r.id} empty={emptyList} />}
