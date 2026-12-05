@@ -65,7 +65,7 @@ describe("the admin in setup mode (code plan 18.6)", () => {
     await flush();
     expect(el.querySelector("h1")?.textContent).toBe("Stock and sales");
     expect(el.textContent).toContain("Nothing here yet");
-    expect([...el.querySelectorAll(".rp-nav-item")].map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining(["Inventory", "Tax centre", "Backups"]));
+    expect([...el.querySelectorAll(".rp-nav-item")].map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining(["Inventory", "Tax & Bookkeeping", "Backups"]));
   });
 
   it("opens on the setup guide with the press's progress", async () => {
