@@ -73,7 +73,8 @@ describe("Bookkeeping › Receipts", () => {
     expect(m).toMatchObject({ filedCount: 1, countedCount: 3, needsCount: 2, needsWorth: 84.5 });
     expect(m.pick("needs").map((l) => l.key)).toEqual(["b", "e"]);
     expect(m.pick("filed").map((l) => l.key)).toEqual(["a"]);
-    expect(m.pick("over").map((l) => l.key)).toEqual(["a", "b", "c"]);
+    expect(m.pick("exempt").map((l) => l.key)).toEqual(["c"]);
+    expect(m.exemptCount).toBe(1);
     expect(m.pick("all")).toHaveLength(4);
   });
 });

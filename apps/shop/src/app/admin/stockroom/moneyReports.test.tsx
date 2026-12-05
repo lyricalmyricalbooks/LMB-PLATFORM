@@ -177,8 +177,8 @@ describe("the pages", () => {
     await act(async () => tax.root.unmount());
     // Bookkeeping › Receipts: Freight has no receipt, the print run's is filed.
     const exp = await draw(<ReceiptsGrid records={records} year="2026" />);
-    expect(exp.container.textContent).toContain("Needs receipt");
-    expect(exp.container.textContent).toContain("Filed");
+    expect(exp.container.textContent).toContain("Missing");
+    expect(exp.container.textContent).toContain("Kept");
     await act(async () => exp.root.unmount());
     const ask = await draw(<AskView records={records} now={NOW} />);
     expect(ask.container.textContent).toContain("What did we sell?");
