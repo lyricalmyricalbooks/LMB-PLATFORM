@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { adminApi } from './api';
+import './shipping/carrierSettings.css';
 import { SectionCard, TextField, Toggle, SaveBar } from './riso/components';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
@@ -46,8 +47,8 @@ export function ReturnSettings() {
           disabled={!saved || busy || !enabled} onChange={event => setDays(event.target.value)}
           hint="Counted from the day the order was delivered (or shipped, if there's no delivery date)."
           error={enabled && problem ? problem : undefined} />
-        <p className="rp-hint">{enabled
-          ? 'After an order ships, its page shows Ask for a return until the time is up. Each request lands in Orders under Needs me, where you approve or decline it, give return instructions, check what came back, and refund or swap for another size. Nothing is refunded until you do.'
+        <p className="car-note info">{enabled
+          ? 'Requests land in Orders under Needs me. You approve, check what came back, then refund or swap. Nothing is refunded until you do.'
           : 'Shoppers can only ask to cancel, before an order ships.'}</p>
         {notice && <p role="status" className="rp-hint">{notice}</p>}
       </SectionCard>

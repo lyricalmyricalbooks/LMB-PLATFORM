@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
@@ -8,17 +8,15 @@ import { STARTER_POLICY_NOTE, starterFacts, withStarter } from "./starterPolicie
 import { useShopSells } from "./shopWords";
 import { sellsBooks } from "./sells";
 import { AmountField } from "./AmountField";
-import { ActionMenu, Checkbox, PageHead, ConfirmDialog, LoadingState, MetricCard, DestructiveButton, Dialog, EmptyState, ErrorState, PrimaryButton, SaveBar, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
+import { Checkbox, ConfirmDialog, LoadingState, DestructiveButton, Dialog, EmptyState, ErrorState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
 import { digitalCountries, EVERY_OTHER_COUNTRY } from "../../shared/digitalFiles";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import { NotificationEditor } from "./NotificationEditor";
-import { COUNTRIES, findCountry, regionList } from "../features/site/shippingZones";
-import { ZonePage, type FirstRate } from "./shipping/ZonePage";
-import { lacksEverywhereElse, uncoveredLine, uncoveredRegions, zoneSummary } from "./shipping/zonePlaces";
-import { ShippoConnectCard } from "./shipping/ShippoConnectCard";
-import { summarizeShipping, describeRatePrice, describeRateConditions, RATE_TYPES, starterZones, carrierIssues, issuesForTab, shippingIssueTab, SHIPPING_ISSUE_TAB_LABELS, type ShippingIssue, type ShippingIssueTab } from "./shippingHealth";
-import { quoteShipping } from "../features/site/shippingEngine";
+import { COUNTRIES } from "../features/site/shippingZones";
+import { ShippingOverview } from "./shipping/ShippingOverview";
+import { CarrierSettings } from "./shipping/CarrierSettings";
+import { summarizeShipping, carrierIssues, issuesForTab, shippingIssueTab, type ShippingIssue } from "./shippingHealth";
 import { ReturnSettings } from "./ReturnSettings";
 import { LocalFulfillmentSettings, useLocalFulfillmentDraft } from "./LocalFulfillmentSettings";
 import { paymentHealth } from "./paymentHealth";
@@ -26,10 +24,9 @@ import { stripeSecretKeyProblem } from "./privateKeys";
 import { StripeWebhookHealth } from "./StripeWebhookHealth";
 import { PlatformPaymentsCard } from "./PlatformPaymentsCard";
 import { CustomDomainCard } from "./CustomDomainCard";
-import { FoldSection, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, formStatus } from "./riso/FormKit";
+import { FoldSection, FormField, FormPage, FormRow, FormSection, StatusBar, formStatus } from "./riso/FormKit";
 import { paysOnSquare, platformCardsProvider, providerName, runsOnColophon, shopProfile, homeCountryName } from "../../lib/shopProfile";
 import { PrivacyRequestsCard } from "./PrivacyRequestsCard";
-import { AddressFinderCard } from "./AddressFinderCard";
 import { AiWriterCard } from "./AiWriterCard";
 import { OwnAccountOnly } from "./OwnAccountOnly";
 import { GoogleAnalyticsCard } from "./GoogleAnalyticsCard";
@@ -42,8 +39,6 @@ import { saveSectionsInOrder } from "./settingsSave";
 import { SocialAccountsFields } from "./SocialAccountsFields";
 import { ProfilesWorkspace } from "./shipping/ShippingProfilesWorkspace";
 
-/** Same cap as functions/liveRateExtra.js MAX_LIVE_RATE_EXTRA. */
-const MAX_LIVE_RATE_EXTRA = 50;
 import { TeamSettings } from "./TeamSettings";
 import { OwnerOnlyNote } from "./OwnerOnlyNote";
 import { SecuritySettings } from "./SecuritySettings";
@@ -65,7 +60,6 @@ import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, jumpWhenSho
 import { testSaleSteps } from "./testSaleWalkthrough";
 import { practiceCheckout, type PracticeState } from "../lib/practiceCheckout";
 import { studioHash } from "../lib/studioLocation";
-import { useShopWords } from "./shopWords";
 import { WhatYouSellCard } from "./WhatYouSellCard";
 import { WaysToSellCard } from "./WaysToSellCard";
 import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL } from "./moneySign";
@@ -395,165 +389,18 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
   );
 }
 
-/** A card unless the form kit section around it is the card already. */
-function MaybeCard({ bare, children }: { bare?: boolean; children: ReactNode }) {
-  return bare ? <div>{children}</div> : <SectionCard>{children}</SectionCard>;
-}
-
-function RateTester({ profile, bare }: { profile: any; bare?: boolean }) {
-  const w = useShopWords();
-  const [country, setCountry] = useState(homeCountryName());
-  const [region, setRegion] = useState("");
-  const regionChoices = regionList(country);
-  const [total, setTotal] = useState("40");
-  const [count, setCount] = useState("2");
-  const [grams, setGrams] = useState("");
-  const qty = Math.max(1, Number(count) || 1);
-  const each = (Number(total) || 0) / qty;
-  const quotes = useMemo(() => quoteShipping(
-    [{ price: each, quantity: qty, shippingProfileId: profile.id, weightGrams: grams === "" ? null : (Number(grams) || 0) / qty }],
-    { country, state: region }, [profile]).filter((q) => q.type !== "pickup"), [profile, country, region, each, qty, grams]);
-  return (
-    <MaybeCard bare={bare}>
-      <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", marginBottom: 12 }}>
-        <SelectField label="Destination" value={country} onChange={(e) => { setCountry(e.target.value); setRegion(""); }}>
-          {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
-        </SelectField>
-        {regionChoices.length > 0 && (
-          <SelectField label={findCountry(country)?.code === "CA" ? "Province" : "State"} value={region} onChange={(e) => setRegion(e.target.value)}>
-            <option value="">Any</option>
-            {regionChoices.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </SelectField>
-        )}
-        <TextField label="Order total ($)" type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} />
-        <TextField label={w("Books in cart")} type="number" min={1} value={count} onChange={(e) => setCount(e.target.value)} />
-        <TextField label="Total weight (g)" type="number" min={0} placeholder="auto" value={grams} onChange={(e) => setGrams(e.target.value)} />
-      </div>
-      {quotes.length === 0 ? (
-        <p role="status" className="rp-hint" style={{ margin: 0, padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)" }}>
-          ⚠ Nothing would be offered — this customer could not check out.
-        </p>
-      ) : (
-        <ul className="rp-list" aria-label="Quotes a customer would see" style={{ margin: 0 }}>
-          {quotes.map((q) => (
-            <li key={q.id + q.name} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", gap: 12 }}>
-              <span><strong>{q.name}</strong>{q.deliveryDays ? <span className="rp-hint"> · {q.type === "pickup" ? "ready in" : ""} {q.deliveryDays} days</span> : null}</span>
-              <span className="rp-mono">{q.price === 0 ? "Free" : `$${q.price.toFixed(2)}`}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </MaybeCard>
-  );
-}
-
-const numOrNull = (v: any) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.max(0, Number(v)));
-function normalizeRate(r: any) {
-  const type = r.type || "flat";
-  return {
-    ...r,
-    name: String(r.name || "").trim(),
-    type,
-    enabled: r.enabled !== false,
-    base: type === "free" || type === "pickup" ? 0 : Math.max(0, Number(r.base) || 0),
-    additional: type === "flat" ? Math.max(0, Number(r.additional) || 0) : 0,
-    perKg: type === "weight" ? Math.max(0, Number(r.perKg) || 0) : 0,
-    percent: type === "percent" ? Math.max(0, Number(r.percent) || 0) : 0,
-    handlingFee: numOrNull(r.handlingFee) ?? 0,
-    freeOver: numOrNull(r.freeOver),
-    minPrice: numOrNull(r.minPrice),
-    maxPrice: numOrNull(r.maxPrice),
-    minWeight: numOrNull(r.minWeight),
-    maxWeight: numOrNull(r.maxWeight),
-    minItems: numOrNull(r.minItems),
-    maxItems: numOrNull(r.maxItems),
-    note: String(r.note || "").trim(),
-  };
-}
-
-/** Carrier & labels › live rates: one amount added to every live carrier price the shopper sees and pays. */
-function LiveRateExtraField({ config, onSave }: { config: any; onSave: (extra: { enabled: boolean; amount: number }) => Promise<void> }) {
-  const saved = config?.liveRateExtra || { enabled: false, amount: 0 };
-  const [enabled, setEnabled] = useState<boolean>(saved.enabled === true);
-  const [amount, setAmount] = useState<string>(saved.amount ? Number(saved.amount).toFixed(2) : "1.00");
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    setEnabled(saved.enabled === true);
-    setAmount(saved.amount ? Number(saved.amount).toFixed(2) : "1.00");
-  }, [saved.enabled, saved.amount]);
-  const value = Number(amount);
-  const invalid = amount.trim() === "" || !Number.isFinite(value) || value < 0 || value > MAX_LIVE_RATE_EXTRA;
-  const dirty = enabled !== (saved.enabled === true) || (!invalid && Math.round(value * 100) !== Math.round((Number(saved.amount) || 0) * 100));
-  const save = async () => {
-    if (invalid || saving) return;
-    setSaving(true);
-    try {
-      await onSave({ enabled, amount: Math.round(value * 100) / 100 });
-      toast.success(enabled ? `Live rates now include an extra $${value.toFixed(2)}` : "Live rates now show the carrier's price");
-    } catch (err: any) {
-      toast.error(friendlyError(err, "save the extra amount on live rates"));
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <div className="rp-stack" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--rp-divider)" }}>
-      <Toggle label="Add an extra amount to every live rate" checked={enabled} onChange={setEnabled} />
-      <p className="rp-hint" style={{ margin: 0 }}>Shoppers pay it on top. Your labels don't.</p>
-      {enabled && (
-        <TextField label="Extra per order ($)" type="number" min={0} max={MAX_LIVE_RATE_EXTRA} step="0.01" inputMode="decimal" value={amount}
-          error={invalid ? `Enter an amount from 0 to ${MAX_LIVE_RATE_EXTRA}.` : undefined}
-          onChange={(e) => setAmount(e.target.value)} style={{ maxWidth: 160 }} />
-      )}
-      {dirty && <div><PrimaryButton size="sm" onClick={save} busy={saving} disabled={invalid}>Save extra amount</PrimaryButton></div>}
-    </div>
-  );
-}
-
 export function ShippingSettings({ profiles, profilesError = false, refreshProfiles, initialView = "overview", subTab, onSubTabChange }: any) {
-  const w = useShopWords();
   const localFulfillmentDraft = useLocalFulfillmentDraft();
-  const [askConfirm, confirmNode] = useConfirm();
   // A shop run by Colophon never meets a carrier account's key (code plan 6.16).
   const colophon = runsOnColophon();
   const [books, setBooks] = useState<any[]>([]);
   const [booksError, setBooksError] = useState(false);
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [editingProfile, setEditingProfile] = useState<any | null>(null);
   const [shippingView, setShippingView] = useSubTab<"overview" | "profiles" | "carrier" | "local" | "returns">(onSubTabChange ? "overview" : initialView, subTab, onSubTabChange);
-  
-  // Modals visibility
-  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const [isZoneModalOpen, setIsZoneModalOpen] = useState(false);
-  const [isRateModalOpen, setIsRateModalOpen] = useState(false);
-  // The rate as it was when opened (null for a new rate), so "Unsaved changes" shows only after an edit.
-  const [rateBaseline, setRateBaseline] = useState<string | null>(null);
-  
-  // Create profile dialog
-  const [shippoApiKey, setShippoApiKey] = useState("");
-  const [showShippoApiKey, setShowShippoApiKey] = useState(false);
   const [shippoConfig, setShippoConfig] = useState<any | null>(null);
   const [shippoLoading, setShippoLoading] = useState(true);
-  const [shippoSaving, setShippoSaving] = useState(false);
-  const [carrierCountrySearch, setCarrierCountrySearch] = useState("");
-  // Latest live-rate country list, updated synchronously on each click.
-  const liveCountriesRef = useRef<string[] | null>(null);
-  // Saves run one after another so the server always ends on the latest list.
-  const liveSaveChain = useRef<Promise<unknown>>(Promise.resolve());
-  const [shippoMessage, setShippoMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  // Search/Filters
-  const [productSearch, setProductSearch] = useState("");
-
-  // Sub-items active editing states
-  const [activeZone, setActiveZone] = useState<any | null>(null);
-  // The zone page opens for a new zone, or from "Add Everywhere else" with that already picked.
-  const [zoneOpening, setZoneOpening] = useState<{ isNew: boolean; everywhereElse: boolean }>({ isNew: false, everywhereElse: false });
-  const [activeRate, setActiveRate] = useState<any | null>(null);
-  const [parentZoneIdForRate, setParentZoneIdForRate] = useState<string | null>(null);
-
-  // Checked products local state
-  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  // Every "open this profile" (Overview's Fix and profile cards) opens it in the Profiles workspace; New profile opens its wizard.
+  const [focusProfileId, setFocusProfileId] = useState<string | null>(null);
+  const [wizardAsk, setWizardAsk] = useState(0);
 
   useEffect(() => {
     const initialize = async () => {
@@ -570,39 +417,14 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     try {
       setShippoConfig(await adminApi.getShippoConfig());
     } catch (err: any) {
-      setShippoMessage({ type: "error", text: friendlyError(err, "load the Shippo settings") });
+      toast.error(friendlyError(err, "load the Shippo settings"));
     } finally {
       setShippoLoading(false);
     }
   };
-
-  const handleSaveShippoApiKey = async () => {
-    if (shippoSaving) return;
-    const apiKey = shippoApiKey.trim();
-    if (!apiKey) {
-      setShippoMessage({ type: "error", text: "Enter your Shippo API key before saving." }); // Own-account shops only: Shippo is hidden on Colophon shops
-      return;
-    }
-
-    setShippoSaving(true);
-    setShippoMessage(null);
-    try {
-      const config = await adminApi.saveShippoConfig(apiKey);
-      setShippoConfig(config);
-      setShippoApiKey("");
-      setShowShippoApiKey(false);
-      setShippoMessage({ type: "success", text: `Shippo accepted the key. Saved as a ${config?.mode === "test" ? "TEST" : "LIVE"} key.` }); // Own-account shops only: Shippo is hidden on Colophon shops
-    } catch (err: any) {
-      setShippoMessage({ type: "error", text: friendlyError(err, "save the Shippo API key") }); // Own-account shops only: Shippo is hidden on Colophon shops
-    } finally {
-      setShippoSaving(false);
-    }
-  };
-
   const loadBooks = async () => {
     try {
-      const b = await adminApi.getAllBooks();
-      setBooks(b);
+      setBooks(await adminApi.getAllBooks());
       setBooksError(false);
     } catch (err) {
       console.error(err);
@@ -610,615 +432,52 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     }
   };
 
-  const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
-  // Every "open this profile" (Overview fixes, a new or copied profile) opens it in the Profiles workspace.
-  const [focusProfileId, setFocusProfileId] = useState<string | null>(null);
-  const handleSelectProfile = (profile: any) => {
-    setFocusProfileId(profile.id);
-    setShippingView("profiles");
-  };
-
-  const [savingProfile, setSavingProfile] = useState(false);
-  const handleSaveProfile = async () => {
-    if (!editingProfile || savingProfile) return;
-    // Check the edited profile the way the Overview does; blocking issues need an explicit yes.
-    const blocking = summarizeShipping(profiles.map((p: any) => (p.id === editingProfile.id ? editingProfile : p)), books)
-      .issues.filter((issue) => issue.profileId === editingProfile.id && issue.severity === "blocking");
-    if (blocking.length && !(await askConfirm({
-      title: `${blocking.length} blocking issue${blocking.length === 1 ? "" : "s"} — save anyway?`,
-      message: `${blocking.map((i) => i.label).join(" · ")}. Some customers may not be able to check out until this is fixed.`,
-      confirmLabel: "Save anyway",
-    }))) return;
-    setSavingProfile(true);
-    try {
-      await adminApi.updateShippingProfile(editingProfile.id, editingProfile);
-      await refreshProfiles();
-      toast.success(`“${editingProfile.name || "Profile"}” saved`);
-      setSelectedProfileId(null);
-      setEditingProfile(null);
-    } catch {
-      toast.error("Couldn't save the shipping profile — nothing was changed. Please try again.");
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
-  // Product assignment helper
-  const openProductModal = (profileId: string = editingProfile.id) => {
-    const assigned = books
-      .filter((b: any) => b.shippingProfileId === profileId)
-      .map((b: any) => b.id);
-    setSelectedProductIds(assigned);
-    setProductSearch("");
-    setIsProductModalOpen(true);
-  };
-
-  const [savingProducts, setSavingProducts] = useState(false);
-  const handleSaveProducts = async () => {
-    if (savingProducts) return;
-    setSavingProducts(true);
-    try {
-      const wasAssigned = books.filter((b: any) => b.shippingProfileId === editingProfile.id).map((b: any) => b.id);
-      const removed = wasAssigned.filter((id: string) => !selectedProductIds.includes(id));
-      await adminApi.assignProductsToShippingProfile(editingProfile.id, selectedProductIds, removed);
-      await loadBooks();
-      refreshProfiles();
-      setIsProductModalOpen(false);
-    } catch {
-      toast.error("Couldn't save which books use this profile. Nothing was changed; try again.");
-    } finally {
-      setSavingProducts(false);
-    }
-  };
-
-  // Zones helper: a zone is its own form page (shipping/ZonePage.tsx); saving returns to the profile.
-  const openZoneModal = (zone: any = null, everywhereElse = false) => {
-    setActiveZone(zone ? JSON.parse(JSON.stringify(zone)) : { id: newId(), name: "", countries: [], regions: [], rates: [] });
-    setZoneOpening({ isNew: !zone, everywhereElse });
-    setIsZoneModalOpen(true);
-  };
-
-  const handleSaveZone = (saved: any, firstRate: FirstRate | null) => {
-    const withRate = firstRate ? { ...saved, rates: [...(saved.rates || []), normalizeRate({ id: newId(), deliveryDays: "", minPrice: null, maxPrice: null, ...firstRate })] } : saved;
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const idx = zones.findIndex(z => z.id === withRate.id);
-      if (idx > -1) zones[idx] = withRate; else zones.push(withRate);
-      return { ...prev, zones };
-    });
-    setIsZoneModalOpen(false);
-  };
-
-  const handleDeleteZone = async (zoneId: string) => {
-    if (!(await askConfirm({ title: "Delete this zone?", message: "Its rates will be removed with it. Save the profile to apply.", confirmLabel: "Delete zone" }))) return;
-    setEditingProfile((prev: any) => {
-      const zones = (prev.zones || []).filter((z: any) => z.id !== zoneId);
-      return { ...prev, zones };
-    });
-  };
-
-  // Rates helper
-  const openRateModal = (zoneId: string, rate: any = null) => {
-    setParentZoneIdForRate(zoneId);
-    if (rate) {
-      setActiveRate(JSON.parse(JSON.stringify(rate)));
-      setRateBaseline(JSON.stringify(rate));
-    } else {
-      setRateBaseline(null);
-      setActiveRate({
-        id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-        name: "Standard Shipping",
-        base: 15,
-        additional: 5,
-        deliveryDays: "",
-        type: "flat",
-        enabled: true,
-        minPrice: null,
-        maxPrice: null
-      });
-    }
-    setIsRateModalOpen(true);
-  };
-
-  const handleSaveRate = () => {
-    if (!activeRate.name.trim()) {
-      toast.error("Please enter a shipping rate name.");
-      return;
-    }
-
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const zoneIdx = zones.findIndex(z => z.id === parentZoneIdForRate);
-      if (zoneIdx === -1) return prev;
-
-      const zone = { ...zones[zoneIdx] };
-      const rates = [...(zone.rates || [])];
-      const rateIdx = rates.findIndex(r => r.id === activeRate.id);
-
-      const cleaned = normalizeRate(activeRate);
-      if (rateIdx > -1) rates[rateIdx] = cleaned; else rates.push(cleaned);
-
-      zone.rates = rates;
-      zones[zoneIdx] = zone;
-      return { ...prev, zones };
-    });
-    setIsRateModalOpen(false);
-  };
-
-  const handleDeleteRate = async (zoneId: string, rateId: string) => {
-    if (!(await askConfirm({ title: "Delete this shipping rate?", message: "Save the profile to apply the change.", confirmLabel: "Delete rate" }))) return;
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const zoneIdx = zones.findIndex(z => z.id === zoneId);
-      if (zoneIdx === -1) return prev;
-
-      const zone = { ...zones[zoneIdx] };
-      zone.rates = (zone.rates || []).filter((r: any) => r.id !== rateId);
-      zones[zoneIdx] = zone;
-      return { ...prev, zones };
-    });
-  };
-
-  const handleDuplicateRate = (zoneId: string, rate: any) => {
-    setEditingProfile((prev: any) => {
-      const zones = (prev.zones || []).map((z: any) => z.id !== zoneId ? z
-        : { ...z, rates: [...(z.rates || []), { ...JSON.parse(JSON.stringify(rate)), id: newId(), name: `${rate.name} (copy)` }] });
-      return { ...prev, zones };
-    });
-    toast.success("Rate copied — edit the copy, then save the profile.");
-  };
-  const handleDuplicateZone = (zone: any) => {
-    setEditingProfile((prev: any) => ({
-      ...prev,
-      zones: [...(prev.zones || []), {
-        ...JSON.parse(JSON.stringify(zone)), id: newId(), name: `${zone.name} (copy)`, countries: [], continents: [], regions: [], restOfWorld: false,
-        rates: (zone.rates || []).map((r: any) => ({ ...JSON.parse(JSON.stringify(r)), id: newId() })),
-      }],
-    }));
-    toast.success("Zone copied with its rates — pick its countries, then save the profile.");
-  };
-  const handleAddStarterZones = () => {
-    setEditingProfile((prev: any) => ({ ...prev, zones: [...(prev.zones || []), ...starterZones(newId)] }));
-    toast.success("Starter zones added — adjust the prices, then save the profile.");
-  };
-
-  const getAssignedProducts = (profileId: string) => {
-    return books.filter((b: any) => b.shippingProfileId === profileId);
-  };
-
+  const openProfile = (profile: any) => { setFocusProfileId(profile.id); setShippingView("profiles"); };
   const shippoConnected = !!shippoConfig?.configured;
-  // The live-rate switch, its countries and the extra amount: the same on an own-account shop's Shippo card and a Colophon
-  // shop's Live rates and labels card.
-  const renderLiveRateControls = () => (
-            <div className="rp-stack" style={{ gap: 12 }}>
-              <Toggle label="Live carrier rates at checkout" checked={shippoConfig?.dynamicRatesEnabled ?? false}
-                onChange={async (enabled) => {
-                  try {
-                    await adminApi.setShippoDynamicRates(enabled, shippoConfig?.dynamicRateCountries || []);
-                    setShippoConfig((prev: any) => ({ ...prev, dynamicRatesEnabled: enabled }));
-                    toast.success(enabled ? "Dynamic shipping rates enabled" : "Dynamic shipping rates disabled");
-                  } catch (err: any) {
-                    toast.error(friendlyError(err, "change live carrier rates"));
-                  }
-                }} />
-              {shippoConfig?.dynamicRatesEnabled && (
-                <div className="rp-stack" style={{ gap: 10, padding: 16, border: "1px solid var(--rp-border)", background: "var(--rp-canvas)" }}>
-                  <div>
-                    <strong>Countries using live rates</strong>
-                    <p className="rp-hint" style={{ margin: "4px 0 0" }}>Ticked countries get live rates. The rest use your profiles.</p>
-                  </div>
-                  <SearchField label="Search live-rate countries" value={carrierCountrySearch} onChange={(e) => setCarrierCountrySearch(e.target.value)} placeholder="Search countries…" />
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 8, maxHeight: 260, overflowY: "auto", padding: 4 }}>
-                    {COUNTRIES.filter((country) => country.name.toLowerCase().includes(carrierCountrySearch.trim().toLowerCase())).map((country) => {
-                      const selected = (shippoConfig?.dynamicRateCountries || []).includes(country.code);
-                      return (
-                        <Checkbox key={country.code} label={country.name} checked={selected} onChange={async () => {
-                          // Build from the latest list (not this render's), so quick clicks don't drop a country.
-                          const current = liveCountriesRef.current ?? (shippoConfig?.dynamicRateCountries || []);
-                          const countries = current.includes(country.code)
-                            ? current.filter((code: string) => code !== country.code)
-                            : [...current, country.code];
-                          liveCountriesRef.current = countries;
-                          setShippoConfig((prev: any) => ({ ...prev, dynamicRateCountries: countries }));
-                          try {
-                            const save = liveSaveChain.current.catch(() => {}).then(() => adminApi.setShippoDynamicRates(true, countries));
-                            liveSaveChain.current = save;
-                            await save;
-                            toast.success(`${country.name} ${selected ? "removed from" : "added to"} live rates`);
-                          } catch (err: any) {
-                            liveCountriesRef.current = current;
-                            setShippoConfig((prev: any) => ({ ...prev, dynamicRateCountries: current }));
-                            toast.error(friendlyError(err, `update live rates for ${country.name}`));
-                          }
-                        }} />
-                      );
-                    })}
-                  </div>
-                  {(shippoConfig?.dynamicRateCountries || []).length === 0 && <p role="status" className="rp-hint" style={{ margin: 0 }}>None ticked. Everyone gets profile rates.</p>}
-                  <LiveRateExtraField config={shippoConfig}
-                    onSave={async (extra) => {
-                      const countries = liveCountriesRef.current ?? (shippoConfig?.dynamicRateCountries || []);
-                      const result = await adminApi.setShippoDynamicRates(true, countries, extra);
-                      setShippoConfig((prev: any) => ({ ...prev, liveRateExtra: result?.liveRateExtra || extra }));
-                    }} />
-                </div>
-              )}
-            </div>
-  );
   const shippingSummary = useMemo(() => summarizeShipping(profiles, books), [profiles, books]);
   // Every open problem, each fixed on one sub tab (shippingIssueTab).
   const shippingProblems = useMemo(() => [...shippingSummary.issues, ...carrierIssues(shippoConfig)], [shippingSummary, shippoConfig]);
   const profileProblems = useMemo(() => issuesForTab(shippingProblems, "profiles"), [shippingProblems]);
   const carrierProblems = useMemo(() => issuesForTab(shippingProblems, "carrier"), [shippingProblems]);
-  const fixProfileIssue = (issue: ShippingIssue) => {
-    const profile = profiles.find((item: any) => item.id === issue.profileId);
-    if (!profile) return;
-    // Back to profiles then lands on the Profiles tab.
-    setShippingView("profiles");
-    handleSelectProfile(profile);
+  const fixIssue = (issue: ShippingIssue) => {
+    const profile = issue.profileId && profiles.find((item: any) => item.id === issue.profileId);
+    if (profile) openProfile(profile); else setShippingView(shippingIssueTab(issue));
   };
-  const renderShippingProblems = (issues: ShippingIssue[], { showTab }: { showTab: boolean }) => (
-    <ul className="rp-list" style={{ margin: -20 }} aria-label="Shipping configuration issues">
-      {issues.map((issue) => {
-        const tab: ShippingIssueTab = shippingIssueTab(issue);
-        return (
-          <li key={issue.id} style={{ padding: "14px 20px", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
-            <span>
-              <strong>{issue.label}</strong>{issue.severity === "warning" && <>{" "}<StatusBadge tone="warning">Warning</StatusBadge></>}
-              <span className="rp-hint" style={{ display: "block", marginTop: 3 }}>{issue.detail}</span>
-            </span>
-            <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {issue.profileId && <SecondaryButton size="sm" onClick={() => fixProfileIssue(issue)}>Fix profile</SecondaryButton>}
-              {showTab && <SecondaryButton size="sm" onClick={() => setShippingView(tab)}>Go to {SHIPPING_ISSUE_TAB_LABELS[tab]}</SecondaryButton>}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-  const renderTabProblems = (issues: ShippingIssue[]) => issues.length === 0 ? null : (
-    <SectionCard title={`${issues.length} problem${issues.length === 1 ? "" : "s"} to fix here`}>
-      {renderShippingProblems(issues, { showTab: false })}
-    </SectionCard>
-  );
-
-  // Dialogs shared by the list and editor views
-  const dialogs = editingProfile ? (
-    <>
-      <Dialog open={isProductModalOpen} onClose={() => setIsProductModalOpen(false)} size="lg" title="Assign products"
-        description={`Books that use the “${editingProfile.name}” shipping rates.`}
-        footer={<>
-          <SecondaryButton onClick={() => setIsProductModalOpen(false)}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={handleSaveProducts} disabled={savingProducts}>{savingProducts ? "Saving…" : `Save assignments (${selectedProductIds.length})`}</PrimaryButton>
-        </>}>
-        <SearchField label="Search catalog" placeholder="Search catalog by title…" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} data-autofocus />
-        <ul className="rp-list" style={{ marginTop: 12, maxHeight: 360, overflowY: "auto", border: "1px solid var(--rp-border)" }} aria-label={w("Books")}>
-          {books.filter((b) => String(b.title || "").toLowerCase().includes(productSearch.toLowerCase())).map((b) => {
-            const isChecked = selectedProductIds.includes(b.id);
-            const other = b.shippingProfileId && b.shippingProfileId !== editingProfile.id
-              ? (profiles.find((pr: any) => pr.id === b.shippingProfileId)?.name || "another profile") : "";
-            return (
-              <li key={b.id} style={{ padding: "6px 12px" }}>
-                <Checkbox label={b.title} checked={isChecked}
-                  onChange={() => setSelectedProductIds((prev) => (isChecked ? prev.filter((id) => id !== b.id) : [...prev, b.id]))} />
-                {other && <p className="rp-hint" style={{ margin: "0 0 4px 28px", color: "var(--rp-warning)" }}>⚠ Currently assigned to {other}; saving moves it here.</p>}
-              </li>
-            );
-          })}
-        </ul>
-      </Dialog>
-
-
-    </>
-  ) : null;
-
-  // An open profile with unsaved zone/rate edits blocks leaving Settings (settingsDirty.ts).
-  const savedProfile = editingProfile ? profiles.find((p: any) => p.id === editingProfile.id) : null;
-  const profileDirty = !!(savedProfile && editingProfile && JSON.stringify(savedProfile) !== JSON.stringify(editingProfile));
-  useSettingsDirty("shipping-profile", profileDirty);
-
-  // ─── Profiles list ──────────────────────────────────────────────────────────
-  if (selectedProfileId === null || !editingProfile) {
-    return (
-      <div className="rp-stack">
-        {/* On a laptop these sections are links under Shipping in the settings column (calmer admin plan); this row is the phone's. */}
-        <div className="rp-settings-own-tabs">
-          <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={SHIPPING_SECTIONS.map((t) => ({
-            ...t,
-            // Tab counts are open problems (none = no count); the profile count is on Overview.
-            count: (t.id === "profiles" ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
-          }))} />
-        </div>
-        {shippingView === "local" && <LocalFulfillmentSettings draft={localFulfillmentDraft} />}
-        {shippingView === "returns" && <ReturnSettings />}
-        {(shippingView === "overview" || shippingView === "profiles") && (profilesError || booksError) && (
-          <ErrorState title="Couldn't load shipping details"
-            description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so assigned-book counts and checks may be wrong. Check your connection and try again."}
-            onRetry={() => { if (profilesError) refreshProfiles(); if (booksError) loadBooks(); }} />
-        )}
-
-        {shippingView === "overview" && (
-          <>
-            <section className="rp-kpi-grid" data-swipe aria-label="Shipping in numbers">
-              <MetricCard label="Profiles" value={shippingSummary.profileCount} footer={`${shippingSummary.assignedProductCount} books moved to a profile`} />
-              <MetricCard label="Countries" value={shippingSummary.coveredCountryCount} footer={`${shippingSummary.zoneCount} zones · ${shippingSummary.rateCount} rates`} />
-              <MetricCard label="Checkout" value={shippingProblems.length === 0 ? "Ready" : `${shippingProblems.length} issue${shippingProblems.length === 1 ? "" : "s"}`} footer={shippoConnected ? "Shippo connected" : "Flat rates only"} tone={shippingProblems.length > 0 ? "warn" : undefined} />
-            </section>
-            <SectionCard title="Checkout readiness" collapsible={false}>
-              {shippingProblems.length === 0 ? (
-                <div role="status" style={{ padding: 16, background: "var(--rp-success-tint)", border: "1px solid var(--rp-success)", color: "var(--rp-success)" }}>
-                  <strong>✓ Shipping configuration is ready.</strong>
-                  <p className="rp-hint" style={{ margin: "4px 0 0", color: "inherit" }}>Every profile has a zone and every zone has at least one rate.</p>
-                </div>
-              ) : renderShippingProblems(shippingProblems, { showTab: true })}
-              <div className="rp-card-actions">
-                <SecondaryButton onClick={() => setShippingView("carrier")}>{shippoConnected ? "Manage Shippo" : "Connect Shippo"}</SecondaryButton>
-                <PrimaryButton onClick={() => setShippingView("profiles")}>Manage profiles</PrimaryButton>
-              </div>
-            </SectionCard>
-          </>
-        )}
-
-        {shippingView === "carrier" && renderTabProblems(carrierProblems)}
-        {shippingView === "carrier" && colophon && (
-          <ShippoConnectCard connected={shippoConnected} onChanged={loadShippoConfig}>{renderLiveRateControls()}</ShippoConnectCard>
-        )}
-        {shippingView === "carrier" && !colophon && (
-        <SectionCard title="Shippo connection" description="Address checks, live rates, labels."
-          actions={!shippoLoading && <StatusBadge tone={!shippoConnected ? "warning" : shippoConfig?.mode === "test" ? "warning" : "success"}>{!shippoConnected ? "Not connected" : shippoConfig?.mode === "test" ? "Connected · TEST key" : shippoConfig?.mode === "live" ? "Connected · LIVE" : "Connected"}</StatusBadge>}>
-          {!shippoLoading && !shippoConnected && (
-            <p role="alert" style={{ margin: "0 0 16px", padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)", color: "var(--rp-warning)" }}>
-              ⚠ Shippo isn't connected, so customer addresses aren't verified and live carrier rates are unavailable. Flat profile rates still apply.
-            </p>
-          )}
-          {shippoConnected && shippoConfig?.mode === "test" && (
-            <p role="alert" style={{ margin: "0 0 16px", padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)", color: "var(--rp-warning)" }}>
-              ⚠ This is a Shippo TEST key. Sandbox labels have no real postage and their tracking numbers never track, so labels bought now are marked TEST and can't be used on a real parcel. Save your live key (it starts with shippo_live_) before shipping real orders.
-            </p>
-          )}
-          {shippoConnected && (
-            <div className="rp-stack" style={{ gap: 12, marginBottom: 16 }}>
-              <p className="rp-hint" style={{ margin: 0 }}>Active {shippoConfig.mode ? `${shippoConfig.mode} ` : ""}key ending in <span className="rp-mono">••••{shippoConfig.lastFour}</span>{shippoConfig.source === "environment" && " (Firebase secret)"}{shippoConfig.verifiedAt ? ` · checked with Shippo ${new Date(shippoConfig.verifiedAt).toLocaleDateString()}` : ""}</p>
-
-              {renderLiveRateControls()}
-            </div>
-          )}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
-            <div style={{ flex: "1 1 280px" }}>
-              <TextField label="Shippo API key" type={showShippoApiKey ? "text" : "password"} value={shippoApiKey} autoComplete="new-password" spellCheck={false}
-                placeholder={shippoConnected ? "Paste a new key to replace the current one" : "Paste your Shippo API key"}
-                hint="Stored privately. Never shown again."
-                onChange={(e) => { setShippoApiKey(e.target.value); if (shippoMessage) setShippoMessage(null); }}
-                onKeyDown={(e) => { if (e.key === "Enter" && !shippoSaving) handleSaveShippoApiKey(); }} />
-            </div>
-            <SecondaryButton onClick={() => setShowShippoApiKey((v) => !v)} aria-pressed={showShippoApiKey}>{showShippoApiKey ? "Hide key" : "Show key"}</SecondaryButton>
-            <PrimaryButton onClick={handleSaveShippoApiKey} disabled={shippoSaving || !shippoApiKey.trim()}>{shippoSaving ? "Saving…" : "Save & sync"}</PrimaryButton>
-          </div>
-          {shippoMessage && (
-            <p role="status" style={{ margin: "12px 0 0", color: shippoMessage.type === "success" ? "var(--rp-success)" : "var(--rp-danger)", fontWeight: 600 }}>
-              {shippoMessage.type === "success" ? "✓ " : "✕ "}{shippoMessage.text}
-            </p>
-          )}
-        </SectionCard>
-        )}
-        {shippingView === "carrier" && <OwnAccountOnly><AddressFinderCard /></OwnAccountOnly>}
-
-        {shippingView === "profiles" && (
-          <ProfilesWorkspace profiles={profiles} books={books} refreshProfiles={refreshProfiles} reloadBooks={loadBooks} focusProfileId={focusProfileId} />
-        )}
-        {confirmNode}
-      </div>
-    );
-  }
-
-  // ─── Profile editor (v4 form kit, mockup 1f): how you charge, zones and rates, packing, then its products ──────
-  const assignedBooks = getAssignedProducts(editingProfile.id);
-  const zones = editingProfile.zones || [];
-  const isGeneral = editingProfile.id === "general-profile";
-  const nameMissing = !isGeneral && !String(editingProfile.name || "").trim();
-  const numberOrNull = (v: string) => (v === "" ? null : Number(v));
-  const leaveEditor = async () => {
-    const saved = profiles.find((p: any) => p.id === editingProfile?.id);
-    const dirty = saved && JSON.stringify(saved) !== JSON.stringify(editingProfile);
-    if (dirty && !(await askConfirm({ title: "Leave without saving?", message: "Your zone and rate changes to this profile haven't been saved.", confirmLabel: "Discard changes" }))) return;
-    setSelectedProfileId(null); setEditingProfile(null);
-  };
-
-  if (isZoneModalOpen && activeZone) {
-    const home = findCountry(homeCountryName())?.code === "US" ? "US" : "CA";
-    return (
-      <>
-        <ZonePage key={activeZone.id} zone={activeZone} otherZones={zones.filter((z: any) => z.id !== activeZone.id)} home={home}
-          isNew={zoneOpening.isNew} presetEverywhereElse={zoneOpening.everywhereElse} profileName={editingProfile.name || "Profile"}
-          onSave={handleSaveZone} onCancel={() => setIsZoneModalOpen(false)} />
-        {confirmNode}
-      </>
-    );
-  }
-
-  // A shipping rate is its own form page (v4 form kit), opened from a zone; Save rate returns to the profile.
-  if (isRateModalOpen && activeRate) {
-    const t = activeRate.type || "flat";
-    const set = (k: string, v: any) => setActiveRate({ ...activeRate, [k]: v });
-    const priced = t !== "free" && t !== "pickup";
-    const zoneName = zones.find((z: any) => z.id === parentZoneIdForRate)?.name;
-    const rateNameMissing = !String(activeRate.name || "").trim();
-    const rateDirty = rateBaseline === null || rateBaseline !== JSON.stringify(activeRate);
-    // A delivery estimate only means something from a connected carrier; an old value stays editable.
-    const showTransit = t === "pickup" || (!colophon && shippoConnected) || !!String(activeRate.deliveryDays || "").trim();
-    const leaveRate = async () => {
-      if (rateDirty && rateBaseline !== null && !(await askConfirm({ title: "Leave without saving?", message: "Your changes to this rate haven't been saved.", confirmLabel: "Discard changes" }))) return;
-      setIsRateModalOpen(false);
-    };
-    const num = (k: string, label: string, opts: { prefix?: string; suffix?: string; hint?: string; placeholder?: string; step?: string } = {}) => (
-      <FormField label={label} prefix={opts.prefix} suffix={opts.suffix} hint={opts.hint}>
-        {(a) => <input {...a} type="number" min={0} step={opts.step ?? "0.01"} placeholder={opts.placeholder} value={activeRate[k] ?? ""} onChange={(e) => set(k, e.target.value)} />}
-      </FormField>
-    );
-    return (
-      <div className="rp-stack">
-        <PageHead title={activeRate.name?.trim() || "New rate"} description={zoneName ? `Shipping rate · ${zoneName}` : "Shipping rate"}
-          back={{ label: editingProfile.name || "Profile", onClick: () => { void leaveRate(); } }} />
-        <FormPage>
-          <FormSection title="The rate" description="What shoppers see and pay.">
-            <FormField label="Name" required empty={rateNameMissing} hint="Shown at checkout.">
-              {(a) => <input {...a} autoFocus value={activeRate.name} placeholder="Standard shipping" onChange={(e) => set("name", e.target.value)} />}
-            </FormField>
-            <FormField label="How it's priced" hint={w(RATE_TYPES.find((x) => x.id === t)?.help ?? "")}>
-              {(a) => <select {...a} value={t} onChange={(e) => set("type", e.target.value)}>{RATE_TYPES.map((x) => <option key={x.id} value={x.id}>{w(x.label)}</option>)}</select>}
-            </FormField>
-            {priced && (
-              <FormRow>
-                {num("base", "Base rate", { prefix: "$", placeholder: "15.00" })}
-                {t === "flat" && num("additional", "Each extra item", { prefix: "$", placeholder: "5.00" })}
-                {t === "weight" && num("perKg", "Per kg", { prefix: "$", placeholder: "8.00" })}
-                {t === "percent" && num("percent", "Share of subtotal", { suffix: "%", placeholder: "10", step: "0.1" })}
-                {num("handlingFee", "Handling fee", { prefix: "$", placeholder: "0.00", hint: "Once per order." })}
-              </FormRow>
-            )}
-            {(showTransit || priced) && <FormRow>
-              {showTransit && <FormField label={t === "pickup" ? "Ready in" : "Days in transit"} suffix="days" hint={t === "pickup" ? undefined : "Only a carrier's own estimate."}>
-                {(a) => <input {...a} value={activeRate.deliveryDays || ""} placeholder="e.g. 2-5" onChange={(e) => set("deliveryDays", e.target.value)} />}
-              </FormField>}
-              {priced && num("freeOver", "Free over", { prefix: "$", placeholder: "None" })}
-            </FormRow>}
-          </FormSection>
-          <FormSection title="When to offer it" description="Leave empty to always offer it.">
-            <FormRow>{num("minPrice", "Order total at least", { prefix: "$" })}{num("maxPrice", "Order total at most", { prefix: "$" })}</FormRow>
-            <FormRow>{num("minWeight", "Weight at least", { suffix: "g", step: "1" })}{num("maxWeight", "Weight at most", { suffix: "g", step: "1" })}</FormRow>
-            <FormRow>{num("minItems", "Items at least", { step: "1" })}{num("maxItems", "Items at most", { step: "1" })}</FormRow>
-          </FormSection>
-          <FormSection title="Status">
-            <FormToggle label="Offer this rate" hint="Off hides it at checkout." checked={activeRate.enabled !== false} onChange={(v) => set("enabled", v)} />
-          </FormSection>
-        </FormPage>
-        <StatusBar status={formStatus({ missing: rateNameMissing ? 1 : 0, create: rateBaseline === null, verb: "add", dirty: rateDirty })} primaryLabel="Save rate"
-          blocked={rateNameMissing} onBlocked={() => toast.error("Give the rate a name first.")}
-          onPrimary={handleSaveRate} onCancel={() => { void leaveRate(); }} />
-        {confirmNode}
-      </div>
-    );
-  }
 
   return (
     <div className="rp-stack">
-      <PageHead title={editingProfile.name || "Untitled profile"} description={isGeneral ? w("Default profile · every book not moved to another") : `Shipping profile · ${assignedBooks.length} ${w(assignedBooks.length === 1 ? "book" : "books")}`}
-        back={{ label: "Shipping", onClick: () => { void leaveEditor(); } }} />
-      <FormPage>
-        <FormSection title="How you charge" description="Applies to every zone below.">
-          {!isGeneral && (
-            <FormField label="Profile name" required empty={nameMissing} hint="Only you see it.">
-              {(a) => <input {...a} value={editingProfile.name} onChange={(e) => setEditingProfile({ ...editingProfile, name: e.target.value })} />}
-            </FormField>
-          )}
-          <FormRow>
-            <FormField label="Free shipping over" prefix="$" hint="Leave empty for none.">
-              {(a) => <input {...a} type="number" min={0} step="0.01" placeholder="None" value={editingProfile.freeShippingOver ?? ""} onChange={(e) => setEditingProfile({ ...editingProfile, freeShippingOver: numberOrNull(e.target.value) })} />}
-            </FormField>
-            <FormField label="Packing fee per order" prefix="$">
-              {(a) => <input {...a} type="number" min={0} step="0.01" placeholder="0.00" value={editingProfile.handlingFee ?? ""} onChange={(e) => setEditingProfile({ ...editingProfile, handlingFee: numberOrNull(e.target.value) })} />}
-            </FormField>
-          </FormRow>
-        </FormSection>
-
-        <FormSection title="Zones and rates" description="Each zone needs at least one rate, or shoppers there can't check out.">
-          {zones.length === 0 ? (
-            <p className="rp-fk-hint" style={{ margin: 0 }}>No zones yet. Shoppers can't check out without a zone for their country.</p>
-          ) : (
-            <ul className="rp-fk-zones" aria-label="Zones">
-              {zones.map((z: any) => (
-                <li key={z.id} className="rp-fk-zone">
-                  <div className="rp-fk-zone-head">
-                    <span style={{ minWidth: 0 }}>
-                      <button type="button" className="rp-fk-zone-name" onClick={() => openZoneModal(z)} aria-label={`Edit zone ${z.name}`}>{z.name}</button>
-                      <span className="rp-fk-hint" style={{ display: "block", overflowWrap: "anywhere" }}>
-                        {zoneSummary(z)}
-                      </span>
-                    </span>
-                    <ActionMenu label={`More for zone ${z.name}`} actions={[
-                      { label: "Edit zone", onSelect: () => openZoneModal(z) },
-                      { label: "Copy zone", onSelect: () => handleDuplicateZone(z) },
-                      { label: "Delete zone", tone: "danger", onSelect: () => handleDeleteZone(z.id) },
-                    ]} />
-                  </div>
-                  {(!z.rates || z.rates.length === 0) ? (
-                    <p role="alert" className="rp-fk-hint" data-error="" style={{ margin: 0 }}>No rates, so shoppers here can't check out.</p>
-                  ) : (
-                    <ul className="rp-fk-rates" aria-label={`Rates for ${z.name}`}>
-                      {z.rates.map((r: any) => (
-                        <li key={r.id} data-off={r.enabled === false ? "" : undefined}>
-                          <span className="rp-fk-rate-name">{r.name}{r.enabled === false && <span className="rp-fk-off">Off</span>}</span>
-                          <span className="rp-fk-hint">{describeRateConditions(r) || "Always"}{r.type === "pickup" ? " · Pickup" : r.deliveryDays ? ` · ${r.deliveryDays} days` : ""}</span>
-                          <span className="rp-fk-rate-price">{describeRatePrice(r)}</span>
-                          <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                            <button type="button" className="rp-fk-link" onClick={() => openRateModal(z.id, r)} aria-label={`Edit rate ${r.name}`}>Edit</button>
-                            <ActionMenu label={`More for rate ${r.name}`} actions={[
-                              { label: "Copy rate", onSelect: () => handleDuplicateRate(z.id, r) },
-                              { label: "Delete rate", tone: "danger", onSelect: () => handleDeleteRate(z.id, r.id) },
-                            ]} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <button type="button" className="rp-fk-pill" onClick={() => openRateModal(z.id)}>Add a rate</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {uncoveredRegions(zones).map((u) => (
-            <div key={u.country} className="zp-nudge" role="note">
-              <p>{uncoveredLine(u)} {u.names.length === 1 ? "isn't" : "aren't"} in any zone, so shoppers there can't check out.</p>
-              <button type="button" className="rp-fk-pill" onClick={() => openZoneModal()}>Add a zone</button>
-            </div>
-          ))}
-          {lacksEverywhereElse(zones) && (
-            <div className="zp-nudge" role="note">
-              <p>Shoppers outside these zones can't check out.</p>
-              <button type="button" className="rp-fk-pill" onClick={() => openZoneModal(null, true)}>Add Everywhere else</button>
-            </div>
-          )}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button type="button" className="rp-fk-pill" onClick={() => openZoneModal()}>Add a zone</button>
-            {zones.length === 0 && <button type="button" className="rp-fk-pill" onClick={handleAddStarterZones}>Add starter zones</button>}
-          </div>
-        </FormSection>
-
-        <FormSection title="Packing" description="Used to work out parcel weight.">
-          <FormField label={w("Weight of a book with none set")} suffix="g">
-            {(a) => <input {...a} type="number" min={0} placeholder="e.g. 350" value={editingProfile.defaultItemWeightG ?? ""} onChange={(e) => setEditingProfile({ ...editingProfile, defaultItemWeightG: numberOrNull(e.target.value) })} />}
-          </FormField>
-        </FormSection>
-
-        <FormSection title={w("Books")} description={w("Which books ship with these prices.")}>
-          {isGeneral ? (
-            <FormReadOnly label="Uses this profile" value={w("Every book not moved to another profile")} />
-          ) : (
-            <>
-              {assignedBooks.length === 0 ? (
-                <p className="rp-fk-hint" style={{ margin: 0 }}>{w("No books yet. Books you choose here use this profile's prices.")}</p>
-              ) : (
-                <ul className="rp-fk-picklist" aria-label={w("Books that use this profile")}>
-                  {assignedBooks.map((b: any) => <li key={b.id} style={{ overflowWrap: "anywhere" }}>{b.title}</li>)}
-                </ul>
-              )}
-              <div><button type="button" className="rp-fk-pill" onClick={() => openProductModal()}>{w("Choose books")} ({assignedBooks.length})</button></div>
-            </>
-          )}
-        </FormSection>
-
-        <FormSection title="Try a checkout" description="What a shopper would be offered.">
-          <RateTester profile={editingProfile} bare />
-        </FormSection>
-      </FormPage>
-
-      <StatusBar status={formStatus({ missing: nameMissing ? 1 : 0, dirty: profileDirty })} primaryLabel="Save" busy={savingProfile}
-        blocked={nameMissing || !profileDirty} onBlocked={() => { if (nameMissing) toast.error("Give the profile a name first."); }}
-        onPrimary={() => void handleSaveProfile()} cancelLabel="Discard"
-        onCancel={profileDirty ? () => { if (savedProfile) setEditingProfile(JSON.parse(JSON.stringify(savedProfile))); } : undefined} />
-
-      {dialogs}
-      {confirmNode}
+      {/* On a laptop these sections are links under Shipping in the settings column (calmer admin plan); this row is the phone's. */}
+      <div className="rp-settings-own-tabs">
+        <Tabs variant="page" label="Shipping settings" value={shippingView} onChange={setShippingView} tabs={SHIPPING_SECTIONS.map((t) => ({
+          ...t,
+          // Tab counts are open problems (none = no count); the profile count is on Overview.
+          count: (t.id === "profiles" ? profileProblems.length : t.id === "carrier" ? carrierProblems.length : 0) || undefined,
+        }))} />
+      </div>
+      {shippingView === "local" && <LocalFulfillmentSettings draft={localFulfillmentDraft} />}
+      {shippingView === "returns" && <ReturnSettings />}
+      {(shippingView === "overview" || shippingView === "profiles") && (profilesError || booksError) && (
+        <ErrorState title="Couldn't load shipping details"
+          description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so assigned-book counts and checks may be wrong. Check your connection and try again."}
+          onRetry={() => { if (profilesError) refreshProfiles(); if (booksError) loadBooks(); }} />
+      )}
+      {shippingView === "overview" && (
+        <ShippingOverview profiles={profiles} books={books} issues={shippingProblems} liveRates={shippoConnected && !!shippoConfig?.dynamicRatesEnabled}
+          onFix={fixIssue} onOpenProfile={openProfile} onOpenProfiles={() => setShippingView("profiles")} onOpenCarrier={() => setShippingView("carrier")}
+          onNewProfile={() => { setWizardAsk((n) => n + 1); setShippingView("profiles"); }} />
+      )}
+      {shippingView === "carrier" && (
+        <CarrierSettings config={shippoConfig} setConfig={setShippoConfig} loading={shippoLoading} reload={loadShippoConfig} colophon={colophon}
+          problems={carrierProblems.length > 0 && (
+            <section className="shp-issues" data-tone="look" aria-label="Shipping configuration issues">
+              <h2>{carrierProblems.length} thing{carrierProblems.length === 1 ? "" : "s"} worth a look</h2>
+              <ul>{carrierProblems.map((issue) => <li key={issue.id}><span>{issue.label}. <small>{issue.detail}</small></span></li>)}</ul>
+            </section>
+          )} />
+      )}
+      {shippingView === "profiles" && (
+        <ProfilesWorkspace profiles={profiles} books={books} refreshProfiles={refreshProfiles} reloadBooks={loadBooks} focusProfileId={focusProfileId} wizardAsk={wizardAsk} />
+      )}
     </div>
   );
 }

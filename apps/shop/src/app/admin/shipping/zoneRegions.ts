@@ -1,8 +1,10 @@
 // State and province picks for shipping zones (pure). Zones store ISO 3166-2 codes ("US-AK", "CA-ON"); checkout's
 // matchShippingZone puts a state or province ahead of its country, so "United States $10" plus "Alaska & Hawaii $25" works.
-import { REGION_COUNTRIES, findCountry, regionCode, regionList } from "../../features/site/shippingZones";
+import { findCountry, regionCode, regionList } from "../../features/site/shippingZones";
+import { regionNoun as nounFor } from "../../features/site/postalRegion";
 
-export type RegionCountry = (typeof REGION_COUNTRIES)[number];
+/** A shop's home country, which gets ready-made groups and quick picks (every listed country can still pick states). */
+export type RegionCountry = "US" | "CA";
 export type ZoneWithRegions = { id?: string; regions?: string[] };
 
 /** Ready-made groups shown as one-tap picks. Codes are the part after "US-" / "CA-". */
@@ -64,11 +66,10 @@ export function regionsSummary(regions: unknown): string {
   }
   return [...byCountry].map(([cc, names]) => {
     const country = findCountry(cc)?.name || cc;
-    if (names.length === regionList(cc).length) return `All of ${country} (by ${cc === "CA" ? "province" : "state"})`;
+    if (names.length === regionList(cc).length) return `All of ${country} (by ${nounFor(cc)})`;
     if (names.length <= 3) return names.join(", ");
-    return `${names.length} ${cc === "CA" ? "provinces" : "states"} in ${country}`;
+    return `${names.length} ${nounFor(cc, true)} in ${country}`;
   }).join(" · ");
 }
 
-export const regionNoun = (country: RegionCountry, many = false) =>
-  country === "CA" ? (many ? "provinces and territories" : "province") : (many ? "states" : "state");
+export const regionNoun = (country: string, many = false) => nounFor(country, many);

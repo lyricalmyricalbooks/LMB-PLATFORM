@@ -150,6 +150,7 @@ const OWN_ACCOUNT_COMPONENTS: Record<string, string> = {
   "src/app/admin/SearchConsoleCard.tsx": "SearchConsoleCard",
   "src/app/admin/StripeWebhookHealth.tsx": "StripeWebhookHealth",
   "src/app/admin/GmailSendingCard.tsx": "GmailSendingCard",
+  "src/app/admin/shipping/OwnKeyCard.tsx": "OwnKeyCard",
   // Only Stripe's own-keys card (StripeWebhookHealth) reads these.
   "src/app/admin/stripeChecks.ts": "",
   // The names of the files inside the Download your shop zip (README.txt, .csv, .json): a file needs its extension.

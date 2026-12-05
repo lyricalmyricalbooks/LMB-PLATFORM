@@ -1,0 +1,21 @@
+/* Settings › Shipping › Carrier & labels (handoff frame 1e). Admin tokens only. */
+.car-live { display: grid; gap: 14px; }
+.car-panel { display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--rp-canvas); }
+.car-panel b, .car-extra b { font-size: 15px; font-weight: 600; }
+.car-panel p, .car-extra p { margin: 2px 0 0; font-size: 13px; color: var(--rp-text-muted); }
+.car-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.car-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 14px var(--rp-font-body); cursor: pointer; white-space: nowrap; }
+.car-chip[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); font-weight: 600; }
+.car-chip.dashed { background: transparent; border: 1.5px dashed var(--rp-border-strong); color: var(--rp-text-muted); }
+.car-chip:focus-visible, .car-search:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.car-search { min-height: 36px; min-width: 200px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--rp-border-strong); background: var(--rp-surface); color: var(--rp-text); font: 500 14px var(--rp-font-body); }
+.car-hint { margin: 0; font-size: 13px; color: var(--rp-text-muted); }
+.car-extra { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rp-divider); }
+.car-extra-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.car-extra-row .rp-toggle-track { flex: none; }
+.car-note { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: var(--rp-canvas); font-size: 14px; }
+.car-note.warn { background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
+@media (pointer: coarse) { .car-chip, .car-search { min-height: 44px; } }
+.car-foot { padding-top: 14px; border-top: 1px solid var(--rp-divider); }
+@media (max-width: 700px) { .car-foot { flex-direction: column; align-items: stretch; } }
+.car-note.info { background: var(--rp-tile-sky); color: var(--rp-on-tile, var(--rp-text)); margin: 0; }
