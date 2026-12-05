@@ -90,7 +90,7 @@ export function ReportsView({ records, orders, now }: { records: StockroomRecord
   const input: StatementInput = useMemo(() => ({ records, sources, orders: ready ? (orders as Row[]) : null, today }), [records, sources, orders, ready, today]);
   const allRows = useMemo(() => taxCenterModel(sources, "all", now).rows, [sources, now]);
   const years = useMemo(() => moneyYears(allRows.map((r: Row) => r.date), now), [allRows, now]);
-  const [year, setYear] = useMoneyYear(years);
+  const [year, setYear] = useMoneyYear(years, now);
   const [asOf, setAsOf] = useState(today);
   const sheet = useMemo(() => balanceSheet(input, asOf || today), [input, asOf, today]);
   const forecast = useMemo(() => cashForecast(input), [input]);

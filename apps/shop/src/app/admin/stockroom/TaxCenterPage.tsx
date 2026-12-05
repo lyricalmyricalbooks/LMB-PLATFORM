@@ -115,7 +115,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   // The Tax centre and Bookkeeping share one year, picked in the header (YearSwitch.tsx).
   const allRows = useMemo(() => taxCenterModel(sources, "all", now).rows, [sources, now]);
   const years = useMemo(() => moneyYears(allRows.map((r) => r.date), now), [allRows, now]);
-  const [moneyYear, setMoneyYear] = useMoneyYear(years);
+  const [moneyYear, setMoneyYear] = useMoneyYear(years, now);
   const onePage = part === "tax" || BOOK_PARTS.includes(part);
   const taxPeriodsShown = useMemo(() => (part === "tax" ? yearPeriods(moneyYear, nowMs) : periods), [part, moneyYear, nowMs, periods]);
   const period = taxPeriodsShown.find((p) => p.id === periodId) || taxPeriodsShown[0];

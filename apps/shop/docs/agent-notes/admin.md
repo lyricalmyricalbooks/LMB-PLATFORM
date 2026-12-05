@@ -1807,3 +1807,7 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
 - The path line (breadcrumbs) shows whenever the trail has two or more steps, so an item's first page (Books, Orders) matches its other pages.
 - `--rp-radius-md`, `--rp-ink`, `--rp-on-ink`, `--rp-bg`, `--rp-surface-muted` were used but never defined; they are aliases in `adminThemes.css` (`:is(.rp, .admin-reso)`). Use the real tokens in new code.
 - Connections tiles (`connections.css`): auto-fill grid (a grid can't container-query itself), white buttons via the nested-button rule in `riso.css`.
+
+## Money years run from today (5 December 2026)
+- `moneyYears` (`stockroom/YearSwitch.tsx`) offers the earliest record year (at least last year) through **next year**, plus any later year a record falls in; never a fixed list. `useMoneyYear(years, now)` still opens on this year (`defaultMoneyYear`).
+- `yearPeriods` gives a future year its own quarters (Q1 first) and the whole year; only this year gets the open quarter and year to date. Tests: `bookkeeping.test.ts` › "the money year across New Year".
