@@ -7,6 +7,7 @@ import { shopDayLabel } from "../discountDescribe";
 import { PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import { categoryFromRules } from "./taxRules";
+import { usePublicSettings } from "./shopSettingsHook";
 import { addBusinessExpense, baseCurrencyOf, blankExpense, checkExpense, EXPENSE_CATEGORIES, EXPENSE_CURRENCIES, isDuplicate, tripChoices, type ExpenseErrors, type ExpenseForm } from "./taxExpense";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import { taxRatesApi } from "./taxRates";
@@ -34,6 +35,10 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
    *  email's file as the receipt and clears the email. */
   emailReceipt?: WaitingReceipt | null; inbox?: Pick<ReceiptInboxApi, "file" | "done">; upload?: (file: File) => Promise<string> }) {
   const base = baseCurrencyOf(taxCenter);
+  // A Canadian shop that collects GST/HST gets most of the tax on its costs back (Sales tax plan step 4).
+  const shopSettings = usePublicSettings();
+  const claims = shopSettings?.taxes?.setup?.country === "CA" && shopSettings?.taxes?.setup?.registered === true;
+  const taxHint = "Optional. The GST/HST on the receipt, so you get it back.";
   const [form, setForm] = useState<ExpenseForm>(() => blankExpense(base, todayText()));
   const [errors, setErrors] = useState<ExpenseErrors>({});
   const [note, setNote] = useState<Note | null>(null);
@@ -147,7 +152,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
       <form ref={cardRef as any} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <FormPage rail={
           <SummaryRail tone="white" title="This entry" value={fmt(amount, form.currency)} sub="goes out"
-            rows={[{ label: "Category", value: form.cat }, { label: "Date", value: shopDayLabel(form.date) || "—" }, ...(form.trip ? [{ label: "Trip", value: form.trip }] : []), { label: "Lands in", value: landsIn(form.date) }]}
+            rows={[{ label: "Category", value: form.cat }, { label: "Date", value: shopDayLabel(form.date) || "—" }, ...(form.trip ? [{ label: "Trip", value: form.trip }] : []), ...(Number(form.taxPaid) > 0 ? [{ label: "Tax back", value: fmt(Number(form.taxPaid), form.currency) }] : []), { label: "Lands in", value: landsIn(form.date) }]}
             note={form.currency !== base ? `Counted in ${base} at the rate for its date.` : undefined} />
         }>
           <FormSection title="What for" description="A few words you’ll recognise later.">
@@ -176,9 +181,20 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
                 {(a) => <select {...a} value={form.currency} onChange={(e) => set({ currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
               </FormField>
             </FormRow>
-            <FormField label="Reference" hint="Optional. The invoice or receipt number.">
-              {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
-            </FormField>
+            {claims ? (
+              <FormRow>
+                <FormField label="Sales tax on it" hint={errors.taxPaid || taxHint}>
+                  {(a) => <input {...a} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} onChange={(e) => set({ taxPaid: e.target.value })} />}
+                </FormField>
+                <FormField label="Reference" hint="Optional. The invoice or receipt number.">
+                  {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
+                </FormField>
+              </FormRow>
+            ) : (
+              <FormField label="Reference" hint="Optional. The invoice or receipt number.">
+                {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
+              </FormField>
+            )}
           </FormSection>
           {emailReceipt ? (
             <FormSection title="Receipt" description="From your email.">
@@ -220,6 +236,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           </SelectField>
           <TextField label="Amount" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} error={errors.amount} onChange={(e) => set({ amount: e.target.value })} />
         </div>
+        {claims && <TextField label="Sales tax on it (optional)" hint="The GST/HST on the receipt, so you get it back." type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} error={errors.taxPaid} onChange={(e) => set({ taxPaid: e.target.value })} />}
         <TextField label="Trip or project (optional)" hint="Groups the expenses of one trip or fair." list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />
         <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
         {trips.length > 0 && (

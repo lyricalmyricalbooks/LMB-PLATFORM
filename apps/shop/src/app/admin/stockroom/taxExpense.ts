@@ -12,7 +12,8 @@ export const EXPENSE_CATEGORIES = [
 
 export const EXPENSE_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CHF", "JPY", "SEK", "NOK", "DKK", "MXN"];
 
-export type ExpenseForm = { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string };
+/** `taxPaid`: the GST/HST (or GST and QST) on the receipt, in the expense's currency; optional (Sales tax plan step 4). */
+export type ExpenseForm = { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string; taxPaid?: string };
 export type ExpenseErrors = Partial<Record<keyof ExpenseForm, string>>;
 type Row = Record<string, any>;
 
@@ -25,6 +26,9 @@ export function checkExpense(form: ExpenseForm): { ok: true; amount: number } | 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) errors.date = "Pick the date it was paid.";
   const amount = Number(form.amount);
   if (!form.amount.trim() || !Number.isFinite(amount) || amount <= 0) errors.amount = "Enter the amount, more than zero.";
+  const tax = form.taxPaid?.trim() ? Number(form.taxPaid) : 0;
+  if (!Number.isFinite(tax) || tax < 0) errors.taxPaid = "Enter the tax as a number, or leave it empty.";
+  else if (tax > 0 && Number.isFinite(amount) && tax >= amount) errors.taxPaid = "The tax is part of the amount, so it must be less.";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, amount };
 }
 
@@ -66,7 +70,7 @@ export function addBusinessExpense(taxCenter: Row | null, form: ExpenseForm, amo
     id, desc: form.desc.trim(), vendor: "", cat: form.cat, currency: form.currency, amount: cents(amount),
     origCurrency: form.currency, origAmount: cents(amount), fxRate: rate, baseAmount: rate ? cents(amount * rate) : null,
     ...(rate ? {} : { fxMissing: true }), date: form.date, ref: form.ref.trim(), receipt: "",
-    ...(form.trip.trim() ? { trip: form.trip.trim() } : {}), loggedAt: now.toISOString(),
+    ...(form.trip.trim() ? { trip: form.trip.trim() } : {}), ...(Number(form.taxPaid) > 0 ? { taxPaid: cents(Number(form.taxPaid)) } : {}), loggedAt: now.toISOString(),
   };
   // Confirming a pending note logs the expense and clears the note in the same save.
   const pending = confirmedNote == null ? tc.pendingExpenses : (Array.isArray(tc.pendingExpenses) ? tc.pendingExpenses : []).filter((p: Row) => String(p.id) !== String(confirmedNote));

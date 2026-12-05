@@ -75,3 +75,22 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   the record keeps `plan.taxMinor` / `taxLines` (gifts: `taxMinor` / `taxLines`, and the gift's payment row counts it).
   `membershipInfo` answers `plusTax: true`, and the page shows Text & labels `membershipPlusTax` after "a month".
   Existing subscriptions are never repriced. Bookings, events and rentals already used `serviceTax` (and `chargeTax`).
+
+## Returns, tax on costs, Quick Method, US states and the watches (5 December 2026, Sales tax plan steps 4 to 9)
+
+- `admin/stockroom/salesTaxReturns.ts` (pure, tested): `returnPeriods` (monthly/quarterly/yearly from the setup's
+  `periodStart` month; CRA due a month after, three for yearly; US states the 20th), `salesTaxReturns(input)` one return per
+  office (`taxOffices`) and period since `periodStart || doneAt`. Tax is split by book name: `splitRateLine` ("GST + QST"
+  → CRA 5/14.975, the rest Revenu Québec; "PST BC" all BC), `stateOfLine` ("Sales tax Texas" → TX).
+- CRA Regular: 101 sales (all, before tax), 103 GST/HST charged, 106 tax paid on costs (`businessExpenses[].taxPaid` ×
+  fxRate; Quebec keeps the GST part), 109. Quick Method (RC4058 tables `QUICK_RATES`, column by `homeProvince(settings)`,
+  goods unless the shop sells services): 101 sales with tax in, 103 the remittance, 106 the 0% credit, 107 the 1% credit
+  on the first $30,000 of the fiscal year.
+- Saved in the Tax centre at `salesTaxReturns["<office>:<start>~<end>"]` (`withFiled` with confirmation and `carried`,
+  `withPayment`, `withCorrected`, `withUnfiled`). A filed CRA return whose figures change later is carried into the next
+  unfiled one (line 104 or 107) once; a province or state return asks for a correction instead.
+- Watches: `smallSupplierWatch` (four quarters vs $30,000) for a CA shop not registered; `permitWatch` (US, states without
+  a permit at 75% of `US_NEXUS_CENTS` or $100,000, this or last calendar year, from `customer.address`).
+- UI: `TaxReturnsCard.tsx` card under the tiles on the Tax centre (replaces Past filings and Mark filed when shown);
+  a shop that answered "not yet" sees only that card (watch + Set up sales tax) and its tax-season file (choice F).
+  Log an expense shows "Sales tax on it" for registered Canadian shops. Fixture: `?page=stockroom/taxcenter&tax=ca|quick|us|notyet|none`.

@@ -2,6 +2,7 @@
 // making, editing, sending, deleting and printing an invoice. Rules and saves are in invoiceMake.ts, the printed page in
 // invoicePaper.ts. Every save goes through stockroomWrite.ts and its result is always shown (WRITING.md).
 import { invoiceTaxFor } from "./invoiceTax";
+import { usePublicSettings } from "./shopSettingsHook";
 import { US_SHOP } from "../moneySign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
@@ -51,16 +52,6 @@ function useShopName() {
 }
 
 /** The shop's saved settings (for the Sales tax answers), or null until loaded. */
-function usePublicSettings() {
-  const [settings, setSettings] = useState<any>(null);
-  useEffect(() => {
-    let live = true;
-    Promise.resolve(adminApi.getPublicSettings?.()).then((s) => { if (live) setSettings(s || {}); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  return settings;
-}
-
 /** The shop's name for pages beside Invoices (Quotes, Repeating) that print with the same details. */
 export const useShopNameForInvoices = useShopName;
 
