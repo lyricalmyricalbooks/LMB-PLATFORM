@@ -35,6 +35,7 @@ import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
 import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { Toolbar } from "./riso/calm";
 import { catalogFilterCounts, filterCatalogBooks, type CatalogViewFilter } from "./catalogFilter";
 import { LOW_STOCK, bookAuthor, bookReferences, listStatus, priceInfo, publicationState, stockInfo, stockroomCount } from "./catalogList";
 import { attentionReasons } from "./needsAttention";
@@ -302,9 +303,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         {tile("To tidy up", attentionCount, "attention", attentionCount > 0 || kindCheck.length > 0 ? "tidy" : undefined, tidyParts || (attentionCount > 0 ? "Details to fill in" : "All in order"))}
       </div>
       {books.some(isExampleProduct) && <p className="rp-hint" role="status" style={{ margin: 0 }}>Some of these are examples so your shop isn't empty. They disappear when you add your first real product.</p>}
-      <div className="bk-toolbar">
+      <Toolbar label={w("Search and filter books")}>
         {view === "list" && <>
-          <div className="bk-search-wrap">
+          <div className="rp-grow">
             <SearchField label={w("Filter books")} placeholder={w("Search books")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
           </div>
           <ActionMenu label={menuPick ? `Filter: ${menuPick.label}` : "More filters"} text={menuPick ? menuPick.label : "Filter"} pressed={!!menuPick} actions={[
@@ -325,7 +326,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           <button type="button" className="bk-view" aria-pressed={view === "list"} onClick={() => { if (tableDirty) setLeaving(true); else setView("list"); }}><List size={16} aria-hidden />List</button>
           <button type="button" className="bk-view" aria-pressed={view === "table"} onClick={() => { setViewFilter("all"); setPicked(new Set()); setView("table"); }}><Table2 size={16} aria-hidden />Edit in a table</button>
         </div>
-      </div>
+      </Toolbar>
       {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
       {view === "list" && <>
       {unsoldOnly && <p className="bk-views-note">{w(`Live books with no paid order in the last ${REPORT_DAYS} days, longest wait first. Try a sale, a collection or a new photo.`)}</p>}
