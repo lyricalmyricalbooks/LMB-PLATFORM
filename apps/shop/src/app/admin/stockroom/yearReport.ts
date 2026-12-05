@@ -13,6 +13,7 @@ import { MEMBERSHIP_SOURCE, SERVICE_SOURCE, serviceLedgerRows } from "./serviceS
 import { stockValue } from "./stockValue";
 import { artistEarningsInYear, isExpenseAwaitingRate, type TaxSeasonInput } from "./taxSeason";
 import { SHOP_CURRENCY } from "../moneySign";
+import { inMoneyPeriod } from "./moneyPeriod";
 
 type Row = Record<string, any>;
 export type BookYear = { title: string; units: number; revenue: number; unitCost: number; cogs: number; shares: number; net: number };
@@ -32,7 +33,7 @@ export function yearFigures(input: TaxSeasonInput, year: number | string): YearF
   const r: YearFigures = { revenue: 0, services: 0, cogs: 0, opex: 0, shares: 0, profit: 0, bookStats: [], missingReceiptsCount: 0, fxWaitingCount: 0 };
   const amt = (e: Row) => (isExpenseAwaitingRate(e) ? (r.fxWaitingCount++, 0) : e.baseAmount || e.amountCAD || e.amount || 0);
   const expense = (e: Row) => {
-    if (e.voided || !String(e.date || "").startsWith(y)) return;
+    if (e.voided || !inMoneyPeriod(e.date, y)) return;
     r.opex += amt(e);
     if (!e.receipt) r.missingReceiptsCount++;
   };
@@ -45,7 +46,7 @@ export function yearFigures(input: TaxSeasonInput, year: number | string): YearF
     const unitCost = run > 0 ? ((book.productionCost || 0) / run) * rate : 0;
     let revenue = 0, units = 0;
     for (const h of s.hist || []) {
-      if (h.voided || h.gratuity || !String(h.date || "").startsWith(y)) continue;
+      if (h.voided || h.gratuity || !inMoneyPeriod(h.date, y)) continue;
       revenue += (parseFloat(h.qty) || 0) * (parseFloat(h.price) || 0) * rate;
       units += parseInt(h.qty) || 0;
     }
@@ -85,12 +86,12 @@ export function yearReportCsv(input: TaxSeasonInput, year: number | string): { t
     const s = structuredClone(stateOf(input, book));
     reconcileConsignmentMirrors(s);
     for (const h of s.hist || []) {
-      if (h.voided || h.gratuity || !String(h.date || "").startsWith(y)) continue;
+      if (h.voided || h.gratuity || !inMoneyPeriod(h.date, y)) continue;
       const gross = (h.qty * h.price * rateOf(input, book)).toFixed(2);
       csv += csvRow([h.date, "Order", book.title, "Sale", `${h.chan} Order #${h.num}`, "", gross, 0, 0, 0, gross]) + "\n";
     }
     for (const e of s.expenses || []) {
-      if (!String(e.date || "").startsWith(y)) continue;
+      if (!inMoneyPeriod(e.date, y)) continue;
       const a = Number(e.amount) || 0;
       csv += csvRow([e.date, "Expense", book.title, e.cat, e.desc, e.receipt || "", 0, 0, a.toFixed(2), 0, -a.toFixed(2)]) + "\n";
     }

@@ -1,6 +1,8 @@
 // The money year (Tax centre + Bookkeeping mockups, 12 November 2026): one year for both pages, picked in the header
 // with ‹ 2023 2024 2025 2026 ›. Kept for this tab (sessionStorage), so moving between the two pages keeps it.
 import { useSyncExternalStore } from "react";
+import { ActionMenu } from "../riso/components";
+import { QUARTERS, quarterWords, type Quarter } from "./moneyPeriod";
 
 const KEY = "lm:money-year";
 const listeners = new Set<() => void>();
@@ -63,4 +65,31 @@ export function YearSwitch({ years, year, onYear }: { years: string[]; year: str
       <button type="button" className="rp-yearswitch-arrow" aria-label="Year after" disabled={at === years.length - 1} onClick={() => onYear(years[at + 1])}>›</button>
     </div>
   );
+}
+
+// Tax & Bookkeeping (plan v3, 5 December 2026): the year opens whole; the owner can narrow it to one quarter. Kept for the
+// tab like the year, and cleared when the year changes, so a new year always opens whole.
+const QKEY = "lm:money-quarter";
+const qListeners = new Set<() => void>();
+let pickedQuarter: Quarter = (() => { try { const q = sessionStorage.getItem(QKEY) || ""; return (QUARTERS as string[]).includes(q) ? q as Quarter : ""; } catch { return ""; } })();
+
+export function useMoneyQuarter(): [Quarter, (q: Quarter) => void] {
+  const value = useSyncExternalStore((on) => { qListeners.add(on); return () => { qListeners.delete(on); }; }, () => pickedQuarter);
+  const set = (q: Quarter) => {
+    pickedQuarter = q;
+    try { sessionStorage.setItem(QKEY, q); } catch { /* storage blocked */ }
+    qListeners.forEach((l) => l());
+  };
+  return [value, set];
+}
+
+/** "2026 · Whole year ▾": the whole year, its four quarters, then the other years (each opening whole). */
+export function MoneyPeriodMenu({ years, year, quarter, onYear, onQuarter }: {
+  years: string[]; year: string; quarter: Quarter; onYear: (y: string) => void; onQuarter: (q: Quarter) => void;
+}) {
+  return <ActionMenu label="Year and quarter" text={`${year} · ${quarter || "Whole year"}`} actions={[
+    { label: "Whole year", hint: year, checked: !quarter, onSelect: () => onQuarter("") },
+    ...QUARTERS.map((q) => ({ label: q, hint: quarterWords(q), checked: quarter === q, onSelect: () => onQuarter(q) })),
+    ...[...years].reverse().filter((y) => y !== year).map((y) => ({ label: `Go to ${y}`, onSelect: () => { onQuarter(""); onYear(y); } })),
+  ]} />;
 }

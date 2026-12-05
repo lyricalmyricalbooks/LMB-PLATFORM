@@ -9,6 +9,7 @@ import { calcArtistEarnings, payoutNetted, tierEffectiveCap } from "@stockroom/e
 import { fileStem } from "@stockroom/shop-profile.js";
 import { getBookCurrencyCode, roundCents } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
+import { inMoneyPeriod } from "./moneyPeriod";
 
 type Row = Record<string, any>;
 /** `serviceSales`: what the shop's bookings brought in (serviceSales.ts), counted as sales in the year figures. */
@@ -33,7 +34,7 @@ export function artistEarningsInYear(book: Row, state: Row, year: number | strin
   for (let i = hist.length - 1; i >= 0; i--) {
     const h = hist[i];
     if (h.voided || h.gratuity || !(h.qty > 0) || !(h.price > 0)) continue;
-    const inYear = h.date && String(h.date).startsWith(yearStr);
+    const inYear = !!h.date && inMoneyPeriod(h.date, yearStr);
     let revRemaining = roundCents(h.qty * h.price);
     while (revRemaining > 0.001) {
       const tier = tiers.find((t: Row) => capOf(t) !== null && cumulativeRevenue < capOf(t)!) || tiers[tiers.length - 1];

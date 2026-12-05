@@ -72,7 +72,7 @@ export function ArtistPayouts({ records, year, profit, onOpenBook }: { records: 
         </div>
       </div>
       <div className="rp-card rp-reorder-card">
-        <DataTable stackOnPhone caption={w("Artist payouts")} rowKey={(r) => r.bookId} rows={rows}
+        <DataTable stackOnPhone caption="Shares and royalties" rowKey={(r) => r.bookId} rows={rows}
           empty={<EmptyState inline title="No artist shares yet" description={w("Set an artist's share in a book's details and what you owe them shows here.")} />}
           columns={[
             { key: "a", header: "Artist", lead: true, render: (r) => <>{r.artist || "No name"}<div className="rp-hint">{r.title}</div></> },
