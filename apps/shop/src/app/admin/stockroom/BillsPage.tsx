@@ -48,7 +48,9 @@ async function saveTaxCenter(mutate: (tc: Row | null) => Row): Promise<{ ok: tru
 
 type Editing = { id: string; form: BillForm; isNew: boolean; fromNote?: string | number; file: string };
 
-export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt }: { initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string> }) {
+/** `embedded`: a tab inside Expenses and receipts (Tax & Bookkeeping, 5 December 2026): Add a bill sits beside the
+ * filters instead of in the page's header, and the tiles are left out (the page's own tiles are above). */
+export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt, embedded = false }: { initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; embedded?: boolean }) {
   const [taxCenter, setTaxCenter] = useState<Row | null>(initial);
   const rows = useMemo(() => sortedBills(taxCenter, today), [taxCenter, today]);
   const summary = useMemo(() => billsSummary(rows), [rows]);
@@ -105,15 +107,14 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
       : <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton> },
   ];
   const notes = pendingList(taxCenter);
+  const addBill = <PrimaryButton size={embedded ? "sm" : undefined} onClick={() => { setNote(null); setEditing({ id: `bill-${Date.now().toString(36)}`, form: blankBill(base, today), isNew: true, file: "" }); }}>Add a bill</PrimaryButton>;
 
   return (
     <div className="rp-sk">
-      <PageActions>
-        <PrimaryButton onClick={() => { setNote(null); setEditing({ id: `bill-${Date.now().toString(36)}`, form: blankBill(base, today), isNew: true, file: "" }); }}>Add a bill</PrimaryButton>
-      </PageActions>
+      {!embedded && <PageActions>{addBill}</PageActions>}
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {rows.length ? <>
-        <ul className="rp-sk-tiles" aria-label="Bills at a glance">
+        {!embedded && <ul className="rp-sk-tiles" aria-label="Bills at a glance">
           <li className="rp-sk-tile" data-tone="sky"><span>To pay</span><strong>{moneyText(summary.open) || "Nothing"}</strong>
             <small>{summary.openCount === 1 ? "1 bill" : `${summary.openCount} bills`}</small></li>
           <li className="rp-sk-tile" data-tone={summary.lateCount || summary.soonCount ? "apricot" : undefined}><span>{summary.lateCount ? "Late" : "Due this week"}</span>
@@ -121,16 +122,19 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
             <small>{summary.lateCount ? `${summary.lateCount} past their day` : summary.soonCount ? `${summary.soonCount} due soon` : "Nothing due soon"}</small></li>
           <li className="rp-sk-tile" data-tone="mint"><span>Paid, last 30 days</span><strong>{moneyText(summary.paid30) || "Nothing yet"}</strong>
             <small>Logged as expenses</small></li>
-        </ul>
-        <Tabs label="Show bills" idPrefix="bill-" value={filter} onChange={setFilter}
-          tabs={BILL_FILTERS.map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />
+        </ul>}
+        <div className="rp-bills-tools">
+          <Tabs label="Show bills" idPrefix="bill-" value={filter} onChange={setFilter}
+            tabs={BILL_FILTERS.map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />
+          {embedded && addBill}
+        </div>
         <section className="rp-card rp-reorder-card" aria-label="Bills">
           {listed.length
             ? <DataTable caption="Bills" columns={columns} rows={listed} rowKey={(r) => r.bill.id} stackOnPhone />
             : <EmptyState inline icon="✅" title={filter === "open" ? "Nothing to pay" : "Nothing here"} description={filter === "open" ? "Every bill is paid." : "No bills with this status."} />}
         </section>
-      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🧾" title="No bills yet" description="Add a bill from your printer or a supplier with the day it's due. You'll be told before it's due, and paying it logs the expense." /></section>}
-      {notes.length > 0 && <p className="rp-hint">You have {notes.length === 1 ? "a cost" : `${notes.length} costs`} noted under Expenses › Pending. When the bill comes in, add it here and pick the note: it's cleared for you.</p>}
+      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🧾" title="No bills yet" description="Add a bill from your printer or a supplier with the day it's due. You'll be told before it's due, and paying it logs the expense." action={embedded ? addBill : undefined} /></section>}
+      {notes.length > 0 && <p className="rp-hint">You have {notes.length === 1 ? "a cost" : `${notes.length} costs`} waiting under Expenses and receipts. When the bill comes in, add it here and pick the note: it's cleared for you.</p>}
       {confirmNode}
       {paying && (
         <Dialog open onClose={busy ? () => undefined : () => setPaying(null)} title={`Mark the bill from ${paying.bill.supplier} paid`} description={fmt(paying.bill.amount, paying.bill.currency)}
