@@ -48,10 +48,11 @@ export function defaultMoneyYear(years: string[], now: Date = new Date()): strin
 
 const SHOWN = 4;
 
-/** ‹ 2023 2024 2025 2026 ›: the newest four years around the pick; the arrows step one year (and clamp). */
+/** ‹ 2023 2024 2025 2026 ›: up to four years ending at the pick (next year waits behind ›, so the switch is no busier
+ * than before it was offered); the arrows step one year (and clamp). */
 export function YearSwitch({ years, year, onYear }: { years: string[]; year: string; onYear: (y: string) => void }) {
   const at = Math.max(0, years.indexOf(year));
-  const end = Math.min(years.length, Math.max(at + 1, SHOWN));
+  const end = at + 1;
   const shown = years.slice(Math.max(0, end - SHOWN), end);
   return (
     <div className="rp-yearswitch" role="group" aria-label="Year">
