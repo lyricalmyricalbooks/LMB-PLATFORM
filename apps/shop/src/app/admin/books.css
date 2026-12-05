@@ -127,14 +127,10 @@
 .bk-filter-tiles .bk-tile:not([data-tone]) small { color: var(--rp-text-muted); }
 .bk-tile[data-tone="tidy"] { background: var(--rp-tile-sky, var(--rp-info-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .bk-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.bk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.bk-toolbar .bk-search-wrap { flex: 1 1 260px; }
-.bk-toolbar .bk-tag-filter { margin-left: 0; }
-.bk-toolbar .rp-search .rp-input { min-height: 44px; border-radius: 999px; background: var(--rp-surface); border-color: transparent; }
-.rp .bk-toolbar .rp-btn.rp-menu-pill { min-height: 44px; background: var(--rp-surface); color: var(--rp-text); }
-.rp .bk-toolbar .rp-btn.rp-menu-pill[data-pressed] { background: var(--rp-primary); color: var(--rp-on-primary); }
-.bk-view-switch { flex-wrap: nowrap; gap: 2px; padding: 4px; margin-left: auto; border-radius: 999px; background: var(--rp-surface); }
-.bk-view-switch .bk-view { min-height: 36px; padding: 6px 14px; gap: 6px; }
+/* The search box and Filter are the shared toolbar's (riso/calm.css), as on Orders and Customers; the view switch
+   keeps to their height. */
+.bk-view-switch { flex-wrap: nowrap; gap: 2px; padding: 2px; margin-left: auto; border-radius: 999px; background: var(--rp-surface); }
+.bk-view-switch .bk-view { min-height: 32px; padding: 4px 12px; gap: 6px; }
 .bk-view-switch .bk-view:not([aria-pressed="true"]) { background: transparent; }
 @media (max-width: 1100px) {
   .bk-filter-tiles { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; }
