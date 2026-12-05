@@ -6,21 +6,32 @@ const KEY = "lm:money-year";
 const listeners = new Set<() => void>();
 let picked: string | null = (() => { try { return sessionStorage.getItem(KEY); } catch { return null; } })();
 
-/** The years the switcher offers: the earliest year with a record (or last year) to this one, oldest first. Pure. */
+/**
+ * The years the switcher offers, oldest first: the earliest year with a record (or last year) through next year, so a
+ * shop can open next year's books in December and a bill dated after New Year shows up. A record dated further ahead
+ * keeps its own year. Computed from `now`, never a fixed list, so it rolls over by itself. Pure.
+ */
 export function moneyYears(dates: Array<string | null | undefined>, now: Date = new Date()): string[] {
   const thisYear = now.getFullYear();
   let first = thisYear - 1;
+  const later = new Set<number>();
   for (const d of dates) {
     const y = Number(String(d || "").slice(0, 4));
-    if (y >= 2000 && y < first) first = y;
+    if (!Number.isInteger(y) || y < 2000 || y > 2999) continue;
+    if (y < first) first = y;
+    if (y > thisYear + 1) later.add(y);
   }
-  return Array.from({ length: thisYear - first + 1 }, (_, i) => String(first + i));
+  const years = Array.from({ length: thisYear + 1 - first + 1 }, (_, i) => first + i);
+  return [...years, ...[...later].sort((a, b) => a - b)].map(String);
 }
 
-/** The year both money pages show, and a way to change it. Falls back to this year when the pick isn't offered. */
-export function useMoneyYear(years: string[]): [string, (y: string) => void] {
+/**
+ * The year both money pages show, and a way to change it. Falls back to this year when the pick isn't offered (or, if
+ * this year isn't offered either, the newest year).
+ */
+export function useMoneyYear(years: string[], now: Date = new Date()): [string, (y: string) => void] {
   const value = useSyncExternalStore((on) => { listeners.add(on); return () => { listeners.delete(on); }; }, () => picked);
-  const year = value && years.includes(value) ? value : years[years.length - 1];
+  const year = value && years.includes(value) ? value : defaultMoneyYear(years, now);
   const set = (y: string) => {
     picked = y;
     try { sessionStorage.setItem(KEY, y); } catch { /* storage blocked */ }
@@ -29,12 +40,19 @@ export function useMoneyYear(years: string[]): [string, (y: string) => void] {
   return [year, set];
 }
 
+/** This year when it is offered, else the newest offered year. Pure. */
+export function defaultMoneyYear(years: string[], now: Date = new Date()): string {
+  const thisYear = String(now.getFullYear());
+  return years.includes(thisYear) ? thisYear : years[years.length - 1];
+}
+
 const SHOWN = 4;
 
-/** ‹ 2023 2024 2025 2026 ›: the newest four years around the pick; the arrows step one year (and clamp). */
+/** ‹ 2023 2024 2025 2026 ›: up to four years ending at the pick (next year waits behind ›, so the switch is no busier
+ * than before it was offered); the arrows step one year (and clamp). */
 export function YearSwitch({ years, year, onYear }: { years: string[]; year: string; onYear: (y: string) => void }) {
   const at = Math.max(0, years.indexOf(year));
-  const end = Math.min(years.length, Math.max(at + 1, SHOWN));
+  const end = at + 1;
   const shown = years.slice(Math.max(0, end - SHOWN), end);
   return (
     <div className="rp-yearswitch" role="group" aria-label="Year">
