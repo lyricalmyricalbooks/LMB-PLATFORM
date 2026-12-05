@@ -55,18 +55,18 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "quotes", label: "Invoices", description: "Quotes: send a price first, then turn a yes into an invoice." },
   { id: "recurring", label: "Invoices", description: "Invoices made and emailed for you on a schedule." },
   { id: "qrcodes", label: "QR codes", description: "Codes to print for card payments, your shop and any link you choose." },
-  { id: "reconcile", label: "Bookkeeping", description: "Bank lines to review, payouts matched to sales, and every entry in the ledger." },
+  { id: "reconcile", label: "Tax & Bookkeeping", description: "Every entry in the ledger, card payouts to your bank, and your banks." },
   { id: "payouts", label: "Payments", description: "Payouts to your bank, card sales on their way and your pay links." },
-  { id: "expenses", label: "Bookkeeping", description: "Costs that may be missing, receipts waiting for you, and what repeats." },
-  { id: "bills", label: "Bookkeeping", description: "Suppliers' bills: what is due, what is late, and what went into your expenses." },
-  { id: "taxcenter", label: "Tax centre", description: "Sales tax for the period, what to check before you file, and your past returns." },
+  { id: "expenses", label: "Tax & Bookkeeping", description: "Drop or email receipts here. Every cost, its receipt, your bills and what repeats." },
+  { id: "bills", label: "Tax & Bookkeeping", description: "Suppliers' bills: what is due, what is late, and what went into your expenses." },
+  { id: "taxcenter", label: "Tax & Bookkeeping", description: "Sales tax for the period, what to check before you file, and your past returns." },
   // Bookkeeping (mockup, 12 November 2026): one title over its tabs; the menu names each tab (riso/nav.ts). Each tab says
   // what it holds (Tax centre + Bookkeeping mockup, 5 December 2026).
-  { id: "books", label: "Bookkeeping", description: "Where the year stands: profit, spending and cash." },
-  { id: "receipts", label: "Bookkeeping", description: "Every receipt kept, and the ones still missing." },
-  { id: "artists", label: "Bookkeeping", description: "What each artist has earned, been paid, and is owed." },
+  { id: "books", label: "Tax & Bookkeeping", description: "What needs you, and how the year is going." },
+  { id: "receipts", label: "Tax & Bookkeeping", description: "Every receipt kept, and the ones still missing." },
+  { id: "artists", label: "Tax & Bookkeeping", description: "What each artist or partner has earned, been paid, and is owed." },
   // Reports (13 November 2026): balance sheet, cash flow forecast and the year-end tax pack.
-  { id: "bkreports", label: "Bookkeeping", description: "Balance sheet, cash for the next 90 days, year-end figures and the tax pack." },
+  { id: "bkreports", label: "Tax & Bookkeeping", description: "Every download in one place: for tax, your books, stock and planning." },
   { id: "intel", label: "Insights", description: "Your best seller, your best channel and what is worth knowing." },
   { id: "customers", label: "Buyers in person", description: "People who bought at fairs, from invoices or by hand." },
   { id: "sheets", label: "Sales spreadsheet", description: "Your stock, sales and costs copied to a Google Sheet in your own Drive." },
@@ -80,6 +80,8 @@ export const DEFAULT_STOCKROOM_PAGE = STOCKROOM_PAGES[0].id;
 const MOVED: Record<string, string> = {
   taxsales: "taxcenter", taxrates: "taxcenter", taxfilings: "taxcenter",
   taxledger: "reconcile", taxcosts: "expenses", taxyear: "books",
+  // Tax & Bookkeeping (5 December 2026): Receipts and Bills to pay are parts of Expenses and receipts.
+  receipts: "expenses", bills: "expenses",
 };
 
 /** A stockroom page id from an address or a message, or undefined when it isn't one of the menu's. */

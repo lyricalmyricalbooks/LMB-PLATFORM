@@ -252,3 +252,4 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp-pay-row .rp-wait-main { display: grid; }
 .rp-pay-row .rp-wait-main span { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
 .rp-pay-row .rp-rc-tag { min-width: 96px; text-align: center; }
+.rp-bills-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-2); margin-bottom: var(--rp-space-3); }
