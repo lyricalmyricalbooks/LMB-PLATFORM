@@ -9,7 +9,7 @@ the waitlist.
   row's `health` into a summary (`summary.js`) and saves it to `publicStatus/current` in the platform project. That
   one document is the only thing the platform's rules let anyone read (`waitlist/firestore.rules`; the emulator check
   covers it). The page reads it over Firestore's REST address (`page.js`), with no sign-in and no Firebase library,
-  and refreshes every minute.
+  and refreshes every five minutes (not while the tab is hidden).
 - **When the checks stop**: a summary over 20 minutes old makes the page say it can't confirm the current status,
   rather than showing stale good news.
 

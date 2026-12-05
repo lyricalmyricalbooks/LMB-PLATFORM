@@ -5,7 +5,7 @@
 // page makes, the server makes again (signup/frontDoor.js).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
 import { COUNTRIES, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
-import { ROW_WORDS, makingView } from "../signup/making.js";
+import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -448,6 +448,7 @@ const signedInEmail = () => auth.currentUser?.email || email || press?.ownerEmai
 // ── 4. Setting up your store: the shop maker's progress, until the way in is ready ──
 const overlay = $("#making");
 let following = 0;
+let followRun = 0;
 
 function drawMaking(view) {
   $("#making-rows").replaceChildren(...view.rows.map((row) => {
@@ -487,8 +488,21 @@ function making() {
   overlay.hidden = false;
   drawMaking(makingView(press));
   $("#making-title").focus();
+  follow();
+}
+
+/** Looks at the store again and again (less often as time goes on, never while the tab is hidden) until it is ready. */
+function follow() {
   clearTimeout(following);
+  const run = ++followRun;
+  let checks = 0;
   const check = async () => {
+    // A newer follow (after Try again) replaces this one.
+    if (run !== followRun) return;
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", check, { once: true });
+      return;
+    }
     try {
       const { presses } = await api("GET", "/press");
       press = presses.find((p) => p.pressId === press.pressId) ?? press;
@@ -497,7 +511,8 @@ function making() {
     }
     const view = makingView(press);
     drawMaking(view);
-    if (view.phase !== "ready") following = setTimeout(check, 2000);
+    const wait = nextCheckMs(view, ++checks);
+    if (wait !== null) following = setTimeout(check, wait);
   };
   following = setTimeout(check, 1000);
 }
@@ -510,6 +525,7 @@ $("#making-retry").addEventListener("click", async () => {
     // A fresh start: the slow-queue clock counts from this press, not the first one.
     press = { ...press, openedAt: new Date().toISOString() };
     drawMaking(makingView(press));
+    follow();
   } catch (failure) {
     const error = $("#making-error");
     error.textContent = failure.message;

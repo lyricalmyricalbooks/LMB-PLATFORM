@@ -61,3 +61,14 @@ test("stores not being made yet: saved, nothing moving, the server's words", () 
   assert.equal(view.message, "Saved.");
   assert.equal(view.canRetry, false);
 });
+
+test("the overlay looks often while the store is made, then less, and stops when it is ready or saved for later", async () => {
+  const { nextCheckMs } = await import("./making.js");
+  assert.equal(nextCheckMs({ phase: "making" }, 0), 2_000);
+  assert.equal(nextCheckMs({ phase: "queued" }, 14), 2_000);
+  assert.equal(nextCheckMs({ phase: "making" }, 15), 5_000);
+  assert.equal(nextCheckMs({ phase: "making" }, 40), 15_000);
+  assert.equal(nextCheckMs({ phase: "stuck" }, 0), 30_000);
+  assert.equal(nextCheckMs({ phase: "ready" }, 3), null);
+  assert.equal(nextCheckMs({ phase: "soon" }, 3), null);
+});

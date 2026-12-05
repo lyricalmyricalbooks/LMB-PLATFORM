@@ -836,13 +836,16 @@ export function createDomainService({
     return { ...found, expiresAt: fields.expiresAt ?? entry.expiresAt ?? null };
   }
 
-  /** The sweep every few minutes: addresses not live yet, lines still waiting, the one email once live, the daily watch. */
+  /**
+   * The sweep every few minutes: addresses not live yet, lines still waiting, the one email once live, the daily watch.
+   * A live address whose shop has no owner email isn't waiting for that email, so it isn't re-checked every sweep.
+   */
   async function checkAll() {
     const results = [];
     for (const row of await registry.listShops()) {
       if (!row?.shopId || row.status === "abandoned" || (sharedOnly && row.shared !== true)) continue;
       for (const d of domainsOf(row)) {
-        const waiting = d.state !== "live" || (email && (d.connect || (d.free && !d.former)) && !d.liveEmailedAt) || EXTRA_PURPOSES.some((p) => d.extraRecords?.[p] && !d.extraRecords[p].appliedAt);
+        const waiting = d.state !== "live" || (email && row.ownerEmail && (d.connect || (d.free && !d.former)) && !d.liveEmailedAt) || EXTRA_PURPOSES.some((p) => d.extraRecords?.[p] && !d.extraRecords[p].appliedAt);
         const watchDue = !waiting && !(now() - Date.parse(d.watchedAt ?? "") < WATCH_EVERY_MS);
         if (!waiting && !watchDue) continue;
         try {
@@ -870,6 +873,8 @@ export function createDomainService({
 
   return {
     list,
+    // Whether free addresses can be given now (a shop domain and its zone are set); callers skip their reads when not.
+    freeAddressesOn: () => Boolean(freeAddress && platformZone),
     connectFreeAddress,
     renameFreeAddress,
     add,

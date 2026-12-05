@@ -48,3 +48,16 @@ export function makingView(press, nowMs = Date.now()) {
   const percent = ready ? 100 : phase === "soon" ? 0 : Math.min(96, Math.max(4, Math.round((Math.min(done, total) / total) * 100)));
   return { rows, percent, phase, message, slow, canRetry: !ready && (slow || !!making?.canRetry), openUrl: ready ? press?.openUrl ?? "" : "" };
 }
+
+/**
+ * How long the overlay waits before its next look at the store (ms), or null to stop looking: often while a store is
+ * being made, then less often, and rarely once it is stuck or saved for later (each look reads the platform's
+ * database; cloud cost plan, 5 December 2026). `checks` is how many looks have been made since the overlay opened.
+ */
+export function nextCheckMs(view, checks) {
+  if (view.phase === "ready" || view.phase === "soon") return null;
+  if (view.phase === "stuck") return 30_000;
+  if (checks < 15) return 2_000;
+  if (checks < 40) return 5_000;
+  return 15_000;
+}
