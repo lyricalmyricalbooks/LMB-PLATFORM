@@ -69,7 +69,7 @@ export function measureTop() {
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.
   const NOTE = "p, .rp-hint, [role=status], [role=note], .rp-notice, .rp-banner";
   const notes = [...main.querySelectorAll(NOTE)]
-    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .bk-tile, .rp-metric"))
+    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric"))
     .filter((e) => !e.parentElement?.closest(NOTE))
     .filter((e) => (e.innerText || "").trim().split(/\s+/).length >= 4);
   // A count shown twice above the list: a tile and a pill or tab with the same name and the same number.

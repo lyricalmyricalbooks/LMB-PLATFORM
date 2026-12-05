@@ -149,18 +149,6 @@
   "notes": 0,
   "repeats": 0
  },
- "stockroom/taxcenter laptop": {
-  "buttons": 0,
-  "rows": 0,
-  "notes": 1,
-  "repeats": 0
- },
- "stockroom/taxcenter phone": {
-  "buttons": 0,
-  "rows": 0,
-  "notes": 3,
-  "repeats": 0
- },
  "takePayment laptop": {
   "buttons": 0,
   "rows": 0,
