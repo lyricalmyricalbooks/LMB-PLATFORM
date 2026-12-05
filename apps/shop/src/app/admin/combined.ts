@@ -55,17 +55,18 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "quotes", label: "Invoices", description: "Quotes: send a price first, then turn a yes into an invoice." },
   { id: "recurring", label: "Invoices", description: "Invoices made and emailed for you on a schedule." },
   { id: "qrcodes", label: "QR codes", description: "Codes to print for card payments, your shop and any link you choose." },
-  { id: "reconcile", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
+  { id: "reconcile", label: "Bookkeeping", description: "Bank lines to review, payouts matched to sales, and every entry in the ledger." },
   { id: "payouts", label: "Payments", description: "Payouts to your bank, card sales on their way and your pay links." },
-  { id: "expenses", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
+  { id: "expenses", label: "Bookkeeping", description: "Costs that may be missing, receipts waiting for you, and what repeats." },
   { id: "bills", label: "Bookkeeping", description: "Suppliers' bills: what is due, what is late, and what went into your expenses." },
-  { id: "taxcenter", label: "Tax centre", description: "What you collected, what you owe and when to file." },
-  // Bookkeeping (mockup, 12 November 2026): one title over five tabs; the menu names each tab (riso/nav.ts).
-  { id: "books", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
-  { id: "receipts", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
-  { id: "artists", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
+  { id: "taxcenter", label: "Tax centre", description: "Sales tax for the period, what to check before you file, and your past returns." },
+  // Bookkeeping (mockup, 12 November 2026): one title over its tabs; the menu names each tab (riso/nav.ts). Each tab says
+  // what it holds (Tax centre + Bookkeeping mockup, 5 December 2026).
+  { id: "books", label: "Bookkeeping", description: "Where the year stands: profit, spending and cash." },
+  { id: "receipts", label: "Bookkeeping", description: "Every receipt kept, and the ones still missing." },
+  { id: "artists", label: "Bookkeeping", description: "What each artist has earned, been paid, and is owed." },
   // Reports (13 November 2026): balance sheet, cash flow forecast and the year-end tax pack.
-  { id: "bkreports", label: "Bookkeeping", description: "The record of money in and out: sales, costs, receipts and payouts." },
+  { id: "bkreports", label: "Bookkeeping", description: "Balance sheet, cash for the next 90 days, year-end figures and the tax pack." },
   { id: "intel", label: "Insights", description: "Your best seller, your best channel and what is worth knowing." },
   { id: "customers", label: "Buyers in person", description: "People who bought at fairs, from invoices or by hand." },
   { id: "sheets", label: "Sales spreadsheet", description: "Your stock, sales and costs copied to a Google Sheet in your own Drive." },

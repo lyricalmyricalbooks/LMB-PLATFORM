@@ -27,6 +27,7 @@ import { inventoryLinkApi } from "./inventoryLinkApi";
 import { inventoryLinkView, setInventoryLink, type AppBookEntry } from "./appSwitch";
 import { AppSwitcher, AppSwitchPill, useWebsiteTabName } from "./AppSwitcher";
 import { getOrdersCached, peekOrders, setOrdersLoader } from "./ordersCache";
+import { usePageCounts } from "./pageCounts";
 import { anyDirty, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
@@ -161,6 +162,7 @@ export function Dashboard() {
   const [activeTab, setActiveTab] = useState(boot.tab);
   // A sub-page (v4 New discount, Add an expense) swaps in its own title and Back link while it is open (PageHead).
   const [headOverride, setHeadOverride] = useState<PageHeadOverride | null>(null);
+  const pageCounts = usePageCounts();
   const [pageBadge, setPageBadge] = useState<TitleBadge | null>(null);
   // "Open in the stockroom" from another page shows that stockroom page (set below, after the page helpers).
   const openStockroomRef = useRef<(page: string, bookId?: string) => void>(() => {});
@@ -1104,13 +1106,14 @@ export function Dashboard() {
   // Shipping follows Julian's handoff (5 December 2026): its own tab row under the title, no settings column above or beside it.
   const ownPage = activeTab === "settings" && settingsTab === "shipping";
   const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
-      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id === activePageId ? {
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, badge: p.badge || pageCounts[p.id] || 0 } : {
         ...p, badge: 0,
         // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
-      } : p)) }))}
+      })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (

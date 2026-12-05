@@ -161,13 +161,13 @@ const PLANS = [{ plan: "shop", name: "Shop", price: "$29.00", apps: ["shop"] }, 
 const base = { plan: "both", planName: "Shop and stockroom", price: "$39.00", plusTax: false, status: "trialing", access: "open", trialEnd: "2026-11-11T12:00:00Z", trialDaysLeft: 9, currentPeriodEnd: "2026-11-11T12:00:00Z", nextPaymentAt: null, cancelAtPeriodEnd: false, hasCard: false, card: null, appsClosing: null, closedApps: {}, plans: PLANS };
 
 test("the page says where the plan stands in each state", () => {
-  assert.match(billingWords(base).when, /^Free trial: 9 days left, until 11 November 2026\. Add a card/);
+  assert.match(billingWords(base).when, /^Free trial: 9 days left, until November 11, 2026\. Add a card/);
   assert.match(billingWords(base).card, /No card yet/);
   const card = { brand: "visa", last4: "4242", expMonth: 4, expYear: 2029 };
   const withCard = billingWords({ ...base, hasCard: true, card, plusTax: true });
-  assert.match(withCard.when, /first payment of \$39\.00, plus tax is on 11 November 2026/);
+  assert.match(withCard.when, /first payment of \$39\.00, plus tax is on November 11, 2026/);
   assert.equal(withCard.card, "Visa ending 4242, runs out 04/2029.");
-  assert.match(billingWords({ ...base, status: "active", hasCard: true, card, nextPaymentAt: "2026-12-11T12:00:00Z" }).when, /^Next payment: \$39\.00 on 11 December 2026\.$/);
+  assert.match(billingWords({ ...base, status: "active", hasCard: true, card, nextPaymentAt: "2026-12-11T12:00:00Z" }).when, /^Next payment: \$39\.00 on December 11, 2026\.$/);
   assert.equal(billingWords({ ...base, status: "past_due", hasCard: true }).state, "Payment problem");
   assert.match(billingWords({ ...base, status: "paused", access: "paused" }).when, /paused\. Add a card/);
   // A paused shop is already closed to shoppers: cancelling never says it "stays open".
@@ -176,9 +176,9 @@ test("the page says where the plan stands in each state", () => {
   assert.doesNotMatch(paused.cancelAsk, /stays open/);
   const cancelled = billingWords({ ...base, status: "active", cancelAtPeriodEnd: true });
   assert.equal(cancelled.state, "Cancelled");
-  assert.match(cancelled.cancel, /Keep your plan any time before 11 November 2026/);
+  assert.match(cancelled.cancel, /Keep your plan any time before November 11, 2026/);
   assert.equal(billingWords({ ...base, status: "canceled", access: "closed" }).state, "Closed");
-  assert.match(billingWords({ ...base, appsClosing: { apps: ["stockroom"], at: "2026-11-11T12:00:00Z" } }).closing, /doesn't have the stockroom\. It stays open until 11 November 2026.*90 days/);
+  assert.match(billingWords({ ...base, appsClosing: { apps: ["stockroom"], at: "2026-11-11T12:00:00Z" } }).closing, /doesn't have the stockroom\. It stays open until November 11, 2026.*90 days/);
   assert.equal(billingWords({ ...base, appsClosing: { apps: ["stockroom"], at: "2026-11-11T12:00:00Z" } }).keepClosing, "Keep the stockroom");
   assert.equal(billingWords(base).keepClosing, "");
 });
@@ -187,7 +187,7 @@ test("the plan change says what changes and the prorated amount before anything 
   const up = planChangeWords({ planName: "Shop and stockroom", price: "$39.00", adds: ["shop"], closes: [], immediate: false, prorated: { amount: 1000, text: "$10.00" } }, { ...base, status: "active" });
   assert.deepEqual(up, ["You move to the Shop and stockroom plan, $39.00 a month.", "The shop opens straight away.", "For the rest of this month you pay $10.00, added to your next bill."]);
   const down = planChangeWords({ planName: "Shop", price: "$29.00", adds: [], closes: ["stockroom"], immediate: false, closesAt: "2026-11-11T12:00:00Z", downloadUntil: "2027-02-09T12:00:00Z", prorated: null }, { ...base, status: "active" });
-  assert.match(down[1], /^The stockroom stays open until 11 November 2026, the end of the month you've paid for, then closes\. You can download everything in it until 9 February 2027\.$/);
+  assert.match(down[1], /^The stockroom stays open until November 11, 2026, the end of the month you've paid for, then closes\. You can download everything in it until February 9, 2027\.$/);
   assert.equal(down[2], "Your new price starts with your next payment.");
   const trial = planChangeWords({ planName: "Shop", price: "$29.00", adds: [], closes: ["stockroom"], immediate: true, downloadUntil: "2027-01-26T12:00:00Z" }, base);
   assert.match(trial[1], /^The stockroom closes now/);
@@ -238,9 +238,9 @@ test("a paid plan's changes need the second step from the owner; looking, previe
 test("the account page's shop card says when an app is being set up or closing", async () => {
   const { changingLines } = await import("./billingWords.js");
   assert.deepEqual(changingLines({ adding: ["stockroom"], closing: null }), ["Your stockroom is being set up. We'll email you a link when it's ready."]);
-  assert.deepEqual(changingLines({ adding: [], closing: { apps: ["shop"], at: "2026-11-30T15:00:00Z" } }), ["Your website closes on 30 November 2026. Changed your mind? Keep it under Plan & billing."]);
-  assert.deepEqual(changingLines({ closed: [{ app: "stockroom", downloadUntil: "2027-02-28T15:00:00Z" }] }), ["Your stockroom is closed. You can download everything that was in it until 28 February 2027, with Download all your data."]);
-  assert.deepEqual(changingLines({ closed: [{ app: "stockroom", downloadUntil: "2027-02-28T15:00:00Z", holds: "a spreadsheet each of expenses" }] }), ["Your stockroom is closed. You can download everything that was in it until 28 February 2027, with Download all your data (a spreadsheet each of expenses)."]);
+  assert.deepEqual(changingLines({ adding: [], closing: { apps: ["shop"], at: "2026-11-30T15:00:00Z" } }), ["Your website closes on November 30, 2026. Changed your mind? Keep it under Plan & billing."]);
+  assert.deepEqual(changingLines({ closed: [{ app: "stockroom", downloadUntil: "2027-02-28T15:00:00Z" }] }), ["Your stockroom is closed. You can download everything that was in it until February 28, 2027, with Download all your data."]);
+  assert.deepEqual(changingLines({ closed: [{ app: "stockroom", downloadUntil: "2027-02-28T15:00:00Z", holds: "a spreadsheet each of expenses" }] }), ["Your stockroom is closed. You can download everything that was in it until February 28, 2027, with Download all your data (a spreadsheet each of expenses)."]);
   assert.deepEqual(changingLines({}), []);
 });
 
