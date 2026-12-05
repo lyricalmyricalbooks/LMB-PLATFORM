@@ -199,9 +199,17 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
         // The menu opens the service's own page first; the boxes layout goes straight to its times.
         const choose = page.locator(".fm-book-about-actions button");
         if (await choose.waitFor({ timeout: 3000 }).then(() => true, () => false)) await choose.click({ force: true });
-        // The first day with times is picked for the client; its first time is the earliest free one.
+        // The first day with times is picked for the client. A time that soon can't be cancelled by the client (the
+        // shop's cancel notice, 24 hours on Test Studio), so pick the furthest day shown that has times, then its
+        // earliest time.
         const time = page.locator("main button").filter({ hasText: TIME_LABEL }).first();
         await time.waitFor();
+        const days = page.locator(".fm-book-day:not([data-empty])");
+        if (await days.count() > 1) {
+          await days.last().click({ force: true });
+          await page.locator(".fm-book-day[aria-pressed=true]:not([data-empty])").last().waitFor();
+          await time.waitFor();
+        }
         await time.click({ force: true });
         await page.locator("main button").filter({ hasText: /continue/i }).first().click({ force: true });
         await page.fill("#bt-name", name);

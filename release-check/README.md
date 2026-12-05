@@ -20,6 +20,10 @@ The check's browser is Canadian English, so the booking page writes times as "2:
 4 to 5 December 2026 every test shop update went red because it only took "AM/PM" (the shops were updated, but each run
 stopped there). Match on what a person reads, never on one clock style.
 
+Check 9 books the **furthest day shown** that has times, not the first. The client can only cancel more than the shop's
+cancel notice ahead (24 hours on Test Studio), so a time booked for tomorrow morning had no Cancel button and the
+check timed out waiting for it (5 December 2026).
+
 ## How the stockroom part works
 
 The stockroom brings website orders in by itself, but only while it is open, online and signed in. So the check opens
