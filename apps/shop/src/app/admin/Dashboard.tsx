@@ -10,7 +10,7 @@ import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Tent, Settings,
+  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Settings,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -1183,7 +1183,7 @@ export function Dashboard() {
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
               {COMBINED && menuKind !== "services" && (
                 <button type="button" className="rp-topbar-fair" aria-pressed={fairMode} onClick={() => setFair(!fairMode)}>
-                  <Tent size={16} aria-hidden /> {fairMode ? "End fair mode" : "Fair mode"}
+                  {fairMode ? "End fair mode" : "Fair mode"}
                 </button>
               )}
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
