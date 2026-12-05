@@ -58,7 +58,7 @@
     margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
   .rp-sr > .rp-tiles::-webkit-scrollbar { display: none; }
   .rp-sr > .rp-tiles > .rp-tile { flex: 0 0 auto; min-width: 150px; max-width: 78%; scroll-snap-align: start; }
-  .rp-sr > .rp-tiles .rp-tile-value { font-size: 26px; }
+  .rp-sr > .rp-tiles .rp-tile-value { font-size: 22px; }
   .rp-sr > .rp-tiles .rp-tile-value[data-words] { font-size: 18px; }
   .rp-sr > .rp-tiles .rp-tile-sub { font-size: var(--rp-text-xs); line-height: 1.35; }
 }

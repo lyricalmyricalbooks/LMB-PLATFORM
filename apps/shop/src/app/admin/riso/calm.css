@@ -138,3 +138,11 @@
 .rp-dialog-foot .rp-menu { top: auto; bottom: calc(100% + 8px); }
 .rp-dialog-foot > .rp-menu-wrap:first-child { margin-right: auto; }
 .rp-dialog-foot > .rp-menu-wrap:first-child .rp-menu { right: auto; left: 0; }
+/* Figure cards in a page's tile row (Stock and sales, Books) take the same size as every other page's tiles. */
+.rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric { padding: 16px 18px; }
+.rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric .rp-metric-value { font: 700 28px/1.05 var(--rp-font-body); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric .rp-metric-foot { font-size: var(--rp-text-xs); }
+@media (max-width: 767px) { .rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric .rp-metric-value { font-size: 22px; } }
+.rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric { display: grid; gap: 6px; align-content: start; }
+/* Tabs inside a page stack use the stack's gap only, so the space under them matches pages where they sit above it (Analytics had double). */
+.rp-stack > .rp-page-tabs { margin-bottom: 0; }
