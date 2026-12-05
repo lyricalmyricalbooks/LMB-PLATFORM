@@ -50,7 +50,7 @@ export const NAV: NavEntry[] = [
     { id: "general", label: "Your shop", icon: SlidersHorizontal },
     { id: "shipping", label: "Shipping", icon: Truck },
     { id: "payments", label: "Payments", icon: CreditCard },
-    { id: "taxes", label: "Taxes", icon: Receipt },
+    { id: "taxes", label: "Sales tax", icon: Receipt },
     { id: "designer", label: "Design", icon: Palette },
     // One email page: templates, shop alerts, Gmail sending, sender details and recent deliveries.
     { id: "notifications", label: "Emails", icon: Mail },
@@ -395,7 +395,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   notifications: { title: "Emails", description: "The emails your shop sends, and who they come from." },
   security: { title: "Security", description: "Two-step sign-in for whoever is signed in." },
   general: { title: "Your shop", description: "Your name, address, web address, policies and whether the shop is open." },
-  taxes: { title: "Taxes", description: "The tax rates your checkout charges." },
+  taxes: { title: "Sales tax", description: "Turn tax on and get the right rates." },
   team: { title: "Team", description: "People who help run your shop, and what each can do." },
   plan: { title: "Plan & billing", description: "Your plan, your card, your bills and the next payment." },
   close: { title: "Close your shop", description: "Take everything with you, then close. You have 90 days to change your mind." },

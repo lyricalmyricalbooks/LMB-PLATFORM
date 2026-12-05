@@ -6,16 +6,14 @@ import { draftFieldUpdate } from "../themeStore";
 import { uploadErrorMessage, uploadStudioImage } from "../studio/mediaUpload";
 import { POLICY_TITLES, SALE_POLICY_KEYS, type PolicyKey } from "../../features/site/policyPages";
 import { STARTER_POLICY_NOTE, starterFacts, withStarter } from "../starterPolicies";
-import { TAX_PRESETS, applyTaxPreset, suggestedTaxPresetId } from "../taxPresets";
-import { answerTaxRegistration } from "../taxRegistration";
-import { US_SHOP } from "../moneySign";
+import { SalesTaxInline } from "../SalesTaxSetup";
 import { useShopSells } from "../shopWords";
 import { providerName } from "../../../lib/shopProfile";
 import { friendlyError } from "../settingsLayout";
 import type { ShippingMarker } from "../shippingStage";
 import type { FirstWeekStep } from "../firstWeek";
 import { ShippingStage } from "./ShippingStage";
-import { Drawer, GhostButton, PrimaryButton, SecondaryButton, SelectField, TextArea } from "../riso/components";
+import { Drawer, GhostButton, PrimaryButton, SecondaryButton, TextArea } from "../riso/components";
 
 /**
  * Choice F of the calmer admin plan (4 December 2026): the five short setup steps finish inside the guide, in a side
@@ -54,7 +52,7 @@ export function SetupStepDrawer({ step, settings, services, onShipping, onTick, 
       {step.id === "logo" && <LogoPanel settings={settings} onSaved={done} />}
       {step.id === "shipping" && <ShippingStage settings={settings} onDone={async (m) => { await onShipping(m); done(); close(); }}
         onOpen={onOpenTab ? (tab) => { close(); onOpenTab(tab); } : undefined} />}
-      {step.id === "taxes" && <TaxPanel settings={settings} onSaved={done} onNotRegistered={() => { onTick("taxes"); close(); }} />}
+      {step.id === "taxes" && <TaxPanel settings={settings} onSaved={() => { setSaved(false); onChanged(); onClose(); }} onNotRegistered={() => { onTick("taxes"); close(); }} />}
       {step.id === "policies" && <PoliciesPanel settings={settings} services={services} onSaved={done} />}
       {step.id === "address" && <div className="rp-stack">
         <CustomDomainCard bare fallback={<p className="rp-hint" style={{ margin: 0 }}>Your shop keeps its free address for now.</p>} />
@@ -107,41 +105,21 @@ function LogoPanel({ settings, onSaved }: { settings: any; onSaved: () => void }
   );
 }
 
-/** Registered? Then one set of ready-made rates for the shop's country goes in; the full Taxes page fine-tunes. */
+/** The Sales tax questions, right in the panel (plan step 1): answering them sets every rate. "Not yet" ticks the step. */
 function TaxPanel({ settings, onSaved, onNotRegistered }: { settings: any; onSaved: () => void; onNotRegistered: () => void }) {
-  const sells = useShopSells();
-  const rates = Array.isArray(settings?.taxes?.rates) ? settings.taxes.rates : [];
-  const [presetId, setPresetId] = useState(suggestedTaxPresetId(sells));
-  const preset = TAX_PRESETS.find((p) => p.id === presetId) || TAX_PRESETS[0];
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState("");
-  const add = async () => {
-    setBusy(true); setError("");
+  const answered = useRef(false);
+  const save = async (taxes: any) => {
+    setError("");
     try {
-      const next = applyTaxPreset(rates, preset);
-      await adminApi.updateSettings({ taxes: { ...answerTaxRegistration(settings?.taxes, true), rates: next.rates } });
-      setResult(next.added ? `${next.added} ${next.added === 1 ? "rate" : "rates"} added. Checkout adds them from now on.` : "Every place already had a rate. Nothing changed.");
-      onSaved();
-    } catch (e) { setError(friendlyError(e, "your tax rates")); }
-    finally { setBusy(false); }
+      await adminApi.updateSettings({ taxes });
+      answered.current = taxes.collect === true;
+      return true;
+    } catch (e) { setError(friendlyError(e, "your sales tax answers")); return false; }
   };
-  if (US_SHOP) return (
-    <div className="rp-stack">
-      <p className="rp-hint" style={{ margin: 0 }}>Sales tax is set state by state. Add a rate for each state where you collect it in All tax settings below.</p>
-      <div><SecondaryButton onClick={onNotRegistered}>I don't collect tax yet</SecondaryButton></div>
-    </div>
-  );
   return (
     <div className="rp-stack">
-      <SelectField label="Ready-made rates" value={presetId} onChange={(e) => setPresetId(e.target.value)} hint={preset.description}>
-        {TAX_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-      </SelectField>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <PrimaryButton busy={busy} onClick={() => void add()}>Add these rates</PrimaryButton>
-        <SecondaryButton disabled={busy} onClick={onNotRegistered}>I don't collect tax yet</SecondaryButton>
-      </div>
-      {result && <Saved text={result} />}
+      <SalesTaxInline settings={settings} onSave={save} onDone={() => (answered.current ? onSaved() : onNotRegistered())} />
       <Problem text={error} />
     </div>
   );
