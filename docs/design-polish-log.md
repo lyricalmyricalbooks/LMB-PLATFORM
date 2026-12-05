@@ -304,3 +304,31 @@ Prices and sign-up, Shop types, Sign-ups, Jobs. First pass on most of these sinc
 - Starter websites: "Mark New" and "(its own)" wrap to two lines on a laptop; the table has nine columns.
 - Launch › Try it as a brand: a tall gap between each step's hint and its Open / Done row.
 - Tick boxes: an unticked box is smaller than a ticked one (Prices and sign-up, Starter websites).
+
+## 5 December 2026 (desktop only, sign-up and Plan & billing)
+
+**Screens reviewed** (walkthrough, desktop 1440 and 1280, phone glanced at): the sign-up page (email step and About
+your brand), the walkthrough's /signup/ page, Your shops (signed out and with three shops), Plan & billing (signed out, on a
+free trial, paused, paying), the front page. First pass on the sign-up page since its redesign on 25 November.
+
+**Fixed** (two PRs)
+- Sign-up: the step pills sat 10px above the big title; they sit 24px above, and the Your new store tile moves with it.
+- Sign-up: each kind of shop's tools line (PRODUCTS · STOCK · SHIPPING) wrapped to two lines in spaced typewriter
+  capitals; it is one line in the page's own type.
+- Sign-up: the running-cost note was in typewriter type on two lines; it reads in the page's type on one.
+- Sign-up: the country hint sat 16px under its box where the shop kinds' hint sits 8px under; both sit 8px under.
+  What happens next step 2 no longer leaves "time." alone on a line.
+- Plan & billing: one page used three date styles ("4 Jan", "4 January 2027", "Jan 4, 2027", and invoices in whatever
+  style the browser chose); sentences read "January 4, 2027" as the billing emails do, tiles "Jan 4", invoices
+  "Jan 4, 2027", always in Toronto time.
+- Plan & billing signed out: Sign in floated on the bare background under the title; it sits in a white card like
+  Your shops' sign-in, and "We couldn't open your plan" gets a card too.
+
+**Noticed, left for later**
+- Plan & billing repeats itself: the four tiles, then Your plan ($5.00 again, Active tag again, next payment again),
+  then a How you pay card that only says "You pay $5 a month." A calmer layout needs a design pick from Julian.
+- Plan & billing: invoice amounts and column names are in typewriter type; the admin's tables use the page's type.
+- Plan & billing: "Cards are kept by our payment company. We never see the number." leaves "the number." alone.
+- Your shops: the mint "Free trial · Moth Press, 14 days left" tile repeats Moth Press's own card line below it.
+- Your shops signed out: the dark tile has a tall empty gap between its headline and its one line.
+- The walkthrough's Sign up page (/signup/) shows three steps and says "press" where the sign-up page says "brand".
