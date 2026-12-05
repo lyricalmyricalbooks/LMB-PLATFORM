@@ -132,6 +132,23 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
       <PageActions>
         <MoreMenu actions={[visible.length > 0 && { label: "Download spreadsheet", onSelect: download }]} />
       </PageActions>
+      <div className="rp-tiles">
+        <div className="rp-tile" data-tone="mint">
+          <span className="rp-tile-label">Takings</span>
+          <span className="rp-tile-value">{takings}</span>
+          <span className="rp-tile-sub">{periodLabel} · {w("books only, after refunds")}</span>
+        </div>
+        <div className="rp-tile">
+          <span className="rp-tile-label">Sales</span>
+          <span className="rp-tile-value">{totals.sales.toLocaleString()}</span>
+          <span className="rp-tile-sub">{channels[0] ? `Most from ${channels[0].label.toLowerCase()}` : "None yet"}</span>
+        </div>
+        <div className="rp-tile">
+          <span className="rp-tile-label">Copies sold</span>
+          <span className="rp-tile-value">{totals.copies.toLocaleString()}</span>
+          <span className="rp-tile-sub">{periodLabel}</span>
+        </div>
+      </div>
       <Toolbar>
         <div className="rp-grow"><SearchField label="Search sales" placeholder="Search sales" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <ActionMenu label="Where" text={active ? channelLabel : "Everywhere"} pressed={!!active}
@@ -140,21 +157,6 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
         <ActionMenu label="When" text={periodLabel} pressed={period !== "90"}
           actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => setPeriod(p.id) }))} />
       </Toolbar>
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">{periodLabel}</span>
-          <span className="rp-tile-value">{takings}</span>
-          <span className="rp-tile-sub">{totals.sales.toLocaleString()} sale{totals.sales === 1 ? "" : "s"} · {w("books only, after discounts and refunds")}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Copies sold</span>
-          <span className="rp-tile-value">{totals.copies.toLocaleString()}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Best channel</span>
-          <span className="rp-tile-value" data-words>{channels[0]?.label || "–"}</span>
-        </div>
-      </div>
       <NotesLine notes={notes} />
       {fairs.length > 0 && (
         <SectionCard title="Fair days side by side" description="One line for each fair day in this period. Name the fair on the Till and it shows here.">

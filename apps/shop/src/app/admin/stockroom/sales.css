@@ -45,8 +45,9 @@
    sum never breaks in the middle ("CA$4,990.0 / 0"), and each currency on a line of its own. */
 .rp-sr > .rp-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .rp-sr > .rp-tiles > .rp-tile { container-type: inline-size; }
-.rp-sr > .rp-tiles .rp-tile-value { font-size: clamp(28px, 17cqi, 40px); overflow-wrap: normal; }
-.rp-sr-amounts { display: grid; gap: 2px; font-size: min(1em, 14cqi); }
+.rp-sr > .rp-tiles .rp-tile-value { font-size: clamp(24px, 14cqi, 28px); overflow-wrap: normal; }
+.rp-sr-amounts { display: flex; flex-wrap: wrap; column-gap: .4em; font-size: min(1em, 14cqi); }
+.rp-sr-amounts > span + span::before { content: "+ "; }
 .rp-sr-amounts[data-many] { font-size: min(.75em, 14cqi); }
 .rp-sr-amounts > span { white-space: nowrap; }
 /* A tile whose figure is words (All sales' Best channel) reads at heading size, not as a giant number. */
@@ -61,3 +62,6 @@
   .rp-sr > .rp-tiles .rp-tile-value[data-words] { font-size: 18px; }
   .rp-sr > .rp-tiles .rp-tile-sub { font-size: var(--rp-text-xs); line-height: 1.35; }
 }
+
+/* On a phone the tiles keep to a label and a number, as on Customers and Products. */
+@media (max-width: 767px) { .rp-sr > .rp-tiles .rp-tile-sub { display: none; } }
