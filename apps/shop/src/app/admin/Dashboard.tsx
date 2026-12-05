@@ -44,6 +44,7 @@ import { SupportBanner } from "./SupportBanner";
 import { PlanBannerBar } from "./PlanBanner";
 // Home shows its own closing tile for a cancelled plan, so the banner stays off there (overview/ClosingTile.tsx).
 import { closingDay } from "./overview/ClosingTile";
+import { SETUP_LEAVE_EVENT } from "./overview/setupLeave";
 import { TwoStepReminder } from "./TwoStepReminder";
 import type { ReadinessItem } from "./launchReadiness";
 import { LaunchChecklist } from "./LaunchChecklist";
@@ -185,6 +186,19 @@ export function Dashboard() {
   // A post started from a book (`#social-posts/book/<id>`): the composer opens with that product.
   const [postBook, setPostBook] = useState<string | null>(boot.tab === "socialPosts" ? boot.bookId || null : null);
   const [settingsTab, setSettingsTab] = useState(boot.settingsTab || "general");
+  // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
+  // goes, on that first page only (SETUP_LEAVE_EVENT from SetupGuideCard). "pending" until the page has changed.
+  const [fromSetup, setFromSetup] = useState<string | null>(null);
+  const pageKey = `${activeTab}|${settingsTab}`;
+  useEffect(() => {
+    const leave = () => setFromSetup("pending");
+    window.addEventListener(SETUP_LEAVE_EVENT, leave);
+    return () => window.removeEventListener(SETUP_LEAVE_EVENT, leave);
+  }, []);
+  useEffect(() => {
+    if (fromSetup === "pending") { if (activeTab !== "overview") setFromSetup(pageKey); }
+    else if (fromSetup && fromSetup !== pageKey) setFromSetup(null);
+  }, [pageKey, fromSetup]); // eslint-disable-line react-hooks/exhaustive-deps
   // The open sub tab of a page split into sub tabs (General, Payments, Email sender, Shipping, Inventory), with the
   // page it belongs to: any other page shows its first tab, so leaving a page and coming back starts on its first tab.
   const [subTabState, setSubTabState] = useState<{ page: string; id?: string }>({ page: subTabPage(boot), id: boot.subTab });
@@ -864,6 +878,7 @@ export function Dashboard() {
   const websiteGroup = !isSettingsPage && !onStockroomPage
     ? ADMIN_MENU.find((m) => m.pages.includes(activeTab) && m.pages.length > 1)
     : undefined;
+  const backToSetup = fromSetup && fromSetup !== "pending" ? <BackLink label="Back to setup" onClick={() => { setFromSetup(null); void goTo("overview"); }} /> : null;
   const trail = buildAdminTrail({
     activeTab,
     pageTitle: copy.title,
@@ -1240,7 +1255,7 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
+          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}

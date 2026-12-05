@@ -121,3 +121,8 @@
 .rp:not(.studio-editor) .rp-sb-steps li::before { content: counter(rp-sb-step); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
   background: var(--rp-success-tint); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); align-self: start; }
 .rp:not(.studio-editor) .rp-sb-steps strong { font-weight: 600; }
+
+/* Setup steps inside the guide (calmer admin plan, choice F): the logo panel's picture box. */
+.rp-setup-logo { display: grid; place-items: center; min-height: 140px; padding: var(--rp-space-5, 20px); border-radius: var(--rp-radius-lg, 22px); background: var(--rp-surface-2); }
+.rp-setup-logo img { max-width: 100%; max-height: 120px; object-fit: contain; }
+.rp-setup-more { margin-top: var(--rp-space-5, 20px); padding-top: var(--rp-space-4, 16px); border-top: 1px solid var(--rp-divider); }

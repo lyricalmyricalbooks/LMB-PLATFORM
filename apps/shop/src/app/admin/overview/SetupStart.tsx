@@ -48,7 +48,7 @@ const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ 
  * Both read the admin-only `firstWeek/start` the platform's setup writes; a shop without it shows neither.
  * `settings` is settings/website as the Overview read it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onStartTour, onBookCreated }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onStartTour, onBookCreated }: {
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
   bookings?: BookingsFacts | null;
   books: any[] | null;
@@ -56,6 +56,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   readiness: ReadinessItem[] | null;
   settings: any;
   onOpen?: (tab: string) => void;
+  /** Reads the shop again after a guide step saved in its side panel. */
+  onSettingsChanged?: () => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
   onRetrySettings?: () => void;
   onStartTour?: () => void;
@@ -280,7 +282,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       <>
         {firstOrder && <FirstOrderCard order={firstOrder} onDone={firstOrderDone} onOpen={onOpen} />}
         {celebrate && <ShopOpenedCard address={publicAddress(settings)} name={settings?.info?.name} moved={doc.sellingToday === "online"} onOpen={onOpen} onClose={() => setCelebrate(false)} />}
-        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onSetWall={setWall} />
+        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} onSetWall={setWall} />
         <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />
       </>
     );
@@ -315,7 +317,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         paused ? (
           <>
             <ResumeSetupCard shopName={shopName} done={doneCount} total={wizardStates.length} previewUrl={previewUrl} onResume={resumeWizard} />
-            <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} />
+            <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} />
           </>
         ) : (
           <OnboardingWizard
