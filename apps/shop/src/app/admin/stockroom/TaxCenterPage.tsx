@@ -51,7 +51,7 @@ import { buildStockists } from "./stockists";
 import { isEditableLine } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
 import { GapsCard } from "./GapsCard";
-import { NeedsYou } from "./NeedsYou";
+import { BookkeeperQuestions, NeedsYou } from "./NeedsYou";
 import { openBills } from "./moneyDue";
 import { confirmPrefill } from "./taxPending";
 import { YearReportCard } from "./YearReportCard";
@@ -254,9 +254,9 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </PageActions>
         {part === "overview" && <>
           {/* Tax & Bookkeeping (plan v3): everything that waits for the owner, then how the year is going. */}
-          <NeedsYou input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
-            onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={onTaxCenter ? () => setAdding(true) : undefined}
-            onConfirmNoted={onTaxCenter ? (item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) }) : undefined} />
+          {!onTaxCenter ? <BookkeeperQuestions taxCenter={tcRec} /> : <NeedsYou input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
+            onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={() => setAdding(true)}
+            onConfirmNoted={(item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) })} />}
           {rateNote}
           <BookOverview model={model} year={quarter ? `${quarter} ${year}` : year} money={money} figures={yearFigures(taxInput, span)} publisher={publisher}
             owed={owedWords} onCategory={setCategory} w={w} />

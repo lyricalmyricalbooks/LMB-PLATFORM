@@ -284,3 +284,4 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
   .rp-money .rp-bk-tiles { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; }
   .rp-money .rp-bk-tiles > * { scroll-snap-align: start; }
 }
+.rp-needs-row[data-question] { grid-template-columns: minmax(0, 1fr); }

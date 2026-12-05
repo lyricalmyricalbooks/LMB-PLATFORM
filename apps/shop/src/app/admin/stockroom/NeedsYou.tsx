@@ -118,3 +118,21 @@ function NeedRow({ need: n, asked, today, onSaved, onNote, onOpen, onLogCost, on
     </li>
   );
 }
+
+/** The accountant's Overview: the owner's open questions (Ask my bookkeeper) in place of Needs you. Read only. */
+export function BookkeeperQuestions({ taxCenter }: { taxCenter: Row | null }) {
+  const list: Row[] = Array.isArray(taxCenter?.bookkeeperQuestions) ? taxCenter!.bookkeeperQuestions.filter((q: Row) => !q.answered) : [];
+  if (!list.length) return null;
+  return (
+    <section className="rp-card rp-needs" aria-labelledby="bk-questions-title">
+      <div className="rp-needs-head"><h2 id="bk-questions-title">Questions for you <span>· {list.length}</span></h2></div>
+      <ul className="rp-needs-list">
+        {list.map((q) => (
+          <li key={q.id} className="rp-needs-row" data-question="">
+            <div className="rp-needs-main"><strong>{q.title}</strong><small>{[q.detail, q.askedAt && `asked ${q.askedAt}`].filter(Boolean).join(" · ")}</small></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
