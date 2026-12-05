@@ -243,7 +243,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   // Unknown links (the check failed) keep stock read-only rather than looking editable.
   const [stockLinksFailed, setStockLinksFailed] = useState(false);
   useEffect(() => { inventoryLinkApi.links().then(setStockLinks).catch(() => { setStockLinks({}); setStockLinksFailed(true); }); }, []);
-  const LINKED_HINT = "Counted in the stockroom. Change it there; the website follows it.";
+  // Calmer admin plan, part 4: the combined admin fixes the count right here, on Stock and sales (StockroomBookPanel).
+  const LINKED_HINT = COMBINED_ADMIN && book?.id ? "Counted in the stockroom. Fix the count on the Stock and sales tab above." : "Counted in the stockroom. Change it there; the website follows it.";
   const LINKS_FAILED_HINT = "Couldn't check whether this stock is counted in the stockroom. Close and reopen it to edit it.";
   const stockLocked = (variantId: string | null) => !!book?.id && (stockLinksFailed || isStockLinked(stockLinks, book.id, variantId));
   const stockLockHint = (variantId: string | null) => (stockLocked(variantId) ? (stockLinksFailed ? LINKS_FAILED_HINT : LINKED_HINT) : undefined);

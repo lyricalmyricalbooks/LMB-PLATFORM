@@ -7,6 +7,9 @@ import { GROUPS, addedSince, firstWeekIntro, firstWeekSteps, guideGroups, nextSt
 import { GhostButton, LoadingState, PrimaryButton, StatusBadge } from "../riso/components";
 import "./setupBoard.css";
 import { jumpWhenShown } from "../settingsLayout";
+import { INLINE_STEPS, SetupStepDrawer } from "./SetupStepDrawer";
+import { SETUP_LEAVE_EVENT } from "./setupLeave";
+import { servicesOnly } from "../servicesSetup";
 
 /**
  * Overview › Set up your shop (plan 6.9, regrouped as code plan 28; laid out as a board of tiles from the design
@@ -17,14 +20,18 @@ import { jumpWhenShown } from "../settingsLayout";
  * platform's trial emails (plan 6.10). Hidden for good with "Hide this guide". Same rows as setup mode's guide
  * (setupMode/SetupAdmin.tsx), so the guide a press met before its shop existed carries on the same way.
  */
-export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall }: {
+export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onChanged }: {
   doc: FirstWeekDoc;
   setDoc: (next: FirstWeekDoc) => void;
   /** Null parts are still loading. */
   facts: FirstWeekFacts;
   onOpen?: (tab: string) => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
+  /** Reads the shop again after a step finished in its side panel, so the step ticks itself. */
+  onChanged?: () => void;
 }) {
+  // Choice F (calmer admin plan): the five short steps open a side panel here instead of their page.
+  const [inline, setInline] = useState<string | null>(null);
   const [saving, setSaving] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [blocked, setBlocked] = useState<ReturnType<typeof openBlockers> | null>(null);
@@ -78,6 +85,11 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall }: {
 
   // A step that names a sub tab and a card opens right at it (the policies, say); others open their page.
   const go = (s: FirstWeekStep) => {
+    if (INLINE_STEPS.has(s.id) && onChanged) { setInline(s.id); return; }
+    openPage(s);
+  };
+  const openPage = (s: FirstWeekStep) => {
+    window.dispatchEvent(new Event(SETUP_LEAVE_EVENT));
     if (s.hash) { window.location.hash = s.hash; if (s.anchor) jumpWhenShown(s.anchor); return; }
     if (s.tab) onOpen?.(s.tab);
   };
@@ -166,8 +178,15 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall }: {
       <PrimaryButton busy={saving === "open"} disabled={blockers.length > 0 || !!saving || !onSetWall} onClick={() => void openShop()}>Open my shop</PrimaryButton>
     </ProgressTile>
   );
+  const inlineStep = inline ? steps.find(s => s.id === inline) ?? null : null;
+  const drawer = onChanged && (
+    <SetupStepDrawer step={inlineStep} settings={facts.settings} services={servicesOnly(doc)}
+      onShipping={async (shipping) => { await adminApi.updateFirstWeek({ shipping }); setDoc({ ...doc, shipping }); }}
+      onTick={tick} onChanged={onChanged} onOpenPage={openPage} onOpenTab={onOpen} onClose={() => setInline(null)} />
+  );
   return (
     <div className="rp-sb" role="region" aria-labelledby="setup-title">
+      {drawer}
       <header className="rp-sb-head">
         <div>
           <p className="rp-sb-eyebrow">Private · only you can see it</p>

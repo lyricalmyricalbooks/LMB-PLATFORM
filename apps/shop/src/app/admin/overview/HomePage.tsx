@@ -84,7 +84,8 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
   const homeBookings = useHomeBookings(bookingsFirst);
   const seenShared = useRef<any[] | null>(null);
 
-  useEffect(() => {
+  // The launch checks' facts, read again on their own after a setup step finished in the guide's side panel.
+  const loadLaunch = useCallback(() => {
     Promise.all([
       adminApi.getSettings(),
       adminApi.getShippingProfiles(),
@@ -97,6 +98,9 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
       readBookingsFacts(),
     ]).then(([settings, shippingProfiles, emailLog, platformAccount, signIn, bookings]) => setLaunch({ parts: { settings, shippingProfiles, emailLog, platformAccount, signIn, bookings }, error: false }))
       .catch(() => setLaunch({ parts: null, error: true }));
+  }, []);
+  useEffect(() => {
+    loadLaunch();
     getOrdersCached({ force: reloadKey > 0 }).then((o: any[]) => { seenShared.current = o; setAllOrders({ orders: o, error: false }); })
       .catch(() => setAllOrders({ orders: null, error: true }));
     adminApi.getAllBooks().then((b: any[]) => setStock({ books: b, error: false }))
@@ -217,7 +221,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
       {/* Plans 6.3 and 6.9: only a shop whose setup wrote the sign-up answers shows Choose your look, then the guide. */}
       <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
         settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined}
-        onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh}
+        onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh} onSettingsChanged={loadLaunch}
         onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
       {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard />}

@@ -987,3 +987,9 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-photo-slider input { width: 100%; accent-color: var(--rp-text); }
 .studio-photo-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
 .studio-photo-group:disabled { opacity: .55; }
+
+/* Calmer Studio top (calmer admin plan, part 4, 4 December 2026): above the preview, the mode switch, where you are and
+   two pickers. "Preview connected" and the pickers' words stay for screen readers only (the pickers read on their own:
+   "Laptop (1200px)", "Fit to screen"); loading and errors still show. */
+:root[data-admin-look="colophon"] .studio-editor .studio-preview-status.is-ready { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root[data-admin-look="colophon"] .studio-editor .studio-zoom-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -181,3 +181,14 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
   (Check out until paid, then Move; Cancel booking stays in footerStart).
 - calm.css: a menu in `.rp-dialog-foot` opens upwards; as the footer's first item it sits left and opens rightwards.
 - Footers with Cancel + two saves (Reply publicly, Start fundraiser) or wizard Back/Next were left as they are.
+
+## Setup steps inside the guide (choice F, 4 December 2026)
+- `overview/SetupStepDrawer.tsx`: `INLINE_STEPS` (logo, shipping, taxes, policies, address) open a Drawer from Set up your shop
+  instead of their page. Logo goes to the draft through `draftFieldUpdate({ logoUrl })` (Publish in Studio puts it live);
+  shipping reuses Get started's `ShippingStage`; taxes adds one Canadian preset (`applyTaxPreset`, US shops only get the
+  "I don't collect tax yet" tick and the page link); policies prefill with `withStarter` and save the whole `policies`
+  object (updateSettings merges top-level keys only); address embeds `CustomDomainCard bare` and Keep the free address.
+- The guide re-reads the launch facts when a panel that saved closes (`onChanged` → HomePage `loadLaunch`), so the step ticks.
+- Steps that still open a page fire `SETUP_LEAVE_EVENT` (`overview/setupLeave.ts`, tiny on purpose: Dashboard imports
+  it). Dashboard then shows "Back to setup" in the path line on that first page only; any further page change drops it.
+- The full page stays one tap away at the foot of each panel, never in the footer (keeps the footer one row on a phone).
