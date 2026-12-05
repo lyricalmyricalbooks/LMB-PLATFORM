@@ -5,7 +5,7 @@ import { COUNTRIES } from "../features/site/shippingZones";
 import { regionsFor } from "../features/site/postalRegion";
 import { taxCollectionOn, uncoveredTaxRegions } from "../features/site/taxRate";
 import {
-  DataTable, DestructiveButton, EmptyState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
+  ActionMenu, DataTable, Dialog, EmptyState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
 } from "./riso/components";
 import { cleanBookName, cleanTaxRate, taxRateProblem, type TaxRate } from "./taxRatesEdit";
 import { TAX_BOOK_NAMES, TAX_BOOK_NAME_MAX, suggestedTaxBookName } from "../../shared/taxBooks";
@@ -79,6 +79,20 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
     const { bookName: _old, ...rest } = r;
     return name ? { ...rest, bookName: name } : rest;
   }));
+  // Change a rate, with the reason (plan step 2): it stops following the answers and says why in the table.
+  const [changing, setChanging] = useState<{ index: number; rate: string; reason: string; tried: boolean } | null>(null);
+  const changeProblem = changing ? (taxRateProblem({ ...rates[changing.index], kind: rates[changing.index]?.kinds?.[0], rate: changing.rate }, rates.filter((_, i) => i !== changing.index))
+    || (changing.reason.trim().length < 3 ? "Say why, so you remember later." : "")) : "";
+  const saveChange = () => {
+    if (!changing) return;
+    if (changeProblem) { setChanging({ ...changing, tried: true }); return; }
+    setRates(rates.map((r, i) => {
+      if (i !== changing.index) return r;
+      const { auto: _auto, ...rest } = r;
+      return { ...rest, rate: String(Number(changing.rate)), reason: changing.reason.trim().slice(0, 140) };
+    }));
+    setChanging(null);
+  };
   const remove = async (index: number) => {
     const r = rates[index];
     if (!(await ask({ title: "Remove this tax rate?", message: `${r.country}${r.region ? ` · ${r.region}` : " (whole country)"} at ${r.rate}% will stop applying once you save.`, confirmLabel: "Remove rate" }))) return;
@@ -95,8 +109,11 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
         onChange={(e) => rename(r.index, e.target.value)} onBlur={(e) => rename(r.index, cleanBookName(e.target.value))} />
     ) },
     { key: "status", header: "Status", render: (r) => !saved.has(savedKey(r)) ? <StatusBadge tone="warning">Not saved yet</StatusBadge>
-      : (r as any).auto ? null : <StatusBadge tone="neutral">Set by you</StatusBadge> },
-    { key: "actions", header: "Actions", render: (r) => <DestructiveButton size="sm" onClick={() => remove(r.index)} aria-label={`Remove tax rate for ${r.country} ${r.region}`}>Remove</DestructiveButton> },
+      : r.auto ? null : <span style={{ display: "grid", gap: 2 }}><StatusBadge tone="neutral">Set by you</StatusBadge>{r.reason && <span className="rp-hint">{r.reason}</span>}</span> },
+    { key: "actions", header: "Actions", render: (r) => <ActionMenu label={`Actions for the rate in ${r.region || r.country}`} size="sm" actions={[
+      { label: "Change rate", onSelect: () => setChanging({ index: r.index, rate: String(r.rate), reason: r.reason || "", tried: false }) },
+      { label: "Remove", tone: "danger", onSelect: () => void remove(r.index) },
+    ]} /> },
   ];
 
   return (
@@ -198,6 +215,16 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
       <SaveBar dirty={dirty} saving={savingSection === "taxes"} message="You have unsaved tax settings."
         onSave={async () => { if (await saveSection("taxes", { taxes: settings.taxes })) toast.success("Tax settings saved"); }}
         onDiscard={() => setSettings({ ...settings, taxes: JSON.parse(JSON.stringify(originalSettings?.taxes ?? { rates: [] })) })} />
+      <Dialog open={!!changing} onClose={() => setChanging(null)} title="Change this rate"
+        description={changing ? `${rates[changing.index]?.region || rates[changing.index]?.country}, ${appliesLabel(rates[changing.index]?.kinds?.[0] || "") || "everything"}` : ""}
+        footer={<><SecondaryButton onClick={() => setChanging(null)}>Cancel</SecondaryButton><PrimaryButton onClick={saveChange}>Use this rate</PrimaryButton></>}>
+        {changing && <div className="rp-stack">
+          <TextField label="Rate (%)" inputMode="decimal" value={changing.rate} onChange={(e) => setChanging({ ...changing, rate: e.target.value })} />
+          <TextField label="Why are you changing it?" value={changing.reason} maxLength={140} placeholder="This product is exempt here"
+            onChange={(e) => setChanging({ ...changing, reason: e.target.value })} error={changing.tried && changeProblem ? changeProblem : undefined}
+            hint="It stays as you set it when your answers or the rates change." />
+        </div>}
+      </Dialog>
       {confirmNode}
     </div>
   );

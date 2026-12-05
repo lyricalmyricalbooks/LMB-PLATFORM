@@ -72,7 +72,8 @@ const { loadStockist, wholesaleUnitPrice, privateWholesale, stockistActions } = 
 const { paymentLinkFor, addOnParentClosed, linkProblem, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
-const { taxLinesFor } = require("./shared/taxBooks");
+const { taxLinesFor, taxBookName } = require("./shared/taxBooks");
+const { shippingTaxParts, taxWhyLines } = require("./shared/taxShipping");
 const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, giftCardDetails } = require("./shared/promotions");
 const { expiryChange } = require("./giftCards");
 const { MAX_CARDS_PER_ORDER, GIFT_CARD_MESSAGES, GiftCardError, newGiftCardCode, normalizeGiftCardCode, giftCardId, last4, giftCardProblem, availableMinor, allocateGiftCards, chargedRedemptions, reserveGiftCards, releaseGiftCards, readGiftCards, debitShortfall, writeGiftCardChange, cardsForOrder, withHistory } = require("./giftCards");
@@ -1203,15 +1204,21 @@ function taxCollectionOn(settings) {
   return settings?.taxes?.collect !== false;
 }
 
-// Returns the tax charged and its split by each rate's name in the books (`taxLines`, cents; src/shared/taxBooks.ts).
-function authoritativeTax(items, discountAmount, discount, booksById, settings, order, fulfillment) {
-  // Settings › Taxes › "Collect sales tax" off: no tax on any order. Rates stay saved for turning it back on.
-  if (!taxCollectionOn(settings)) return { tax: 0, taxLines: [] };
+// Returns the tax charged and its split by each rate's name in the books (`taxLines`, cents; src/shared/taxBooks.ts), plus
+// the "Why this tax?" lines (`taxWhy`, src/shared/taxShipping.ts). `shipping` is the order's shipping charge: a shop that
+// answered the Sales tax questions taxes it where the place's rule says so (plan step 2).
+function authoritativeTax(items, discountAmount, discount, booksById, settings, order, fulfillment, shipping = 0) {
+  // Settings › Sales tax answered "Not yet" (or the old "Collect sales tax" off): no tax on any order.
+  if (!taxCollectionOn(settings)) return { tax: 0, taxLines: [], taxWhy: [] };
   const rates = settings.taxes?.rates || [];
   const discountedPhysical = discountedPhysicalSubtotal(items, discountAmount, discount, booksById);
   const taxableTotal = Math.max(0, items.reduce((sum, item) => sum + item.price * item.quantity, 0) - discountAmount);
   const address = order.customer?.address || {};
-  const charged = parts => ({ tax: parts.reduce((sum, part) => sum + part.amount, 0), taxLines: taxLinesFor(parts) });
+  const charged = (parts, shipParts = []) => ({
+    tax: [...parts, ...shipParts].reduce((sum, part) => sum + part.amount, 0),
+    taxLines: taxLinesFor([...parts, ...shipParts]),
+    taxWhy: taxWhyLines(parts, shipParts, taxBookName),
+  });
   // Each line's share after the discount comes off the lines it covers (a books-only code lowers only the books' tax).
   const afterDiscount = discountedLineValues(items, discountAmount, discount, id => booksById[id]);
   // Books › edit › Charge sales tax off: that product's share (after the discount) is taken out of the taxed amount.
@@ -1235,7 +1242,7 @@ function authoritativeTax(items, discountAmount, discount, booksById, settings, 
   const parts = taxPartsByKind(lineKinds(items), Math.max(0, taxableTotal - untaxedOf(items)), rates, set => matchTaxRate(set, basis.country, basis.state));
   // Not silent: a country with rates but none for this province is flagged in Ready to sell.
   if (parts.some(part => !part.rate) && taxableTotal > 0 && rates.length) console.warn(`No tax rate matches ${basis.country}/${basis.state || "-"}; charging no tax.`);
-  return charged(parts);
+  return charged(parts, shippingTaxParts(parts, Number(shipping) || 0, settings.taxes?.setup, basis.country, basis.state));
 }
 
 function itemWeightGrams(book, variant) {
@@ -1574,9 +1581,9 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     throw new PricingError(err.message, err.code === "shipping_rates_changed" || err.code === "perishable" || err.pickupTime ? err.code : undefined);
   }
   const shipping = shipResult.cost;
-  let tax, taxLines;
+  let tax, taxLines, taxWhy;
   try {
-    ({ tax, taxLines } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, settings, order, shipResult.fulfillment));
+    ({ tax, taxLines, taxWhy } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, settings, order, shipResult.fulfillment, shipping));
   } catch (err) {
     throw new PricingError(err.message);
   }
@@ -1608,7 +1615,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   return {
     items, booksById, settings, testMode, subtotal, discount, appliedDiscount, verifiedDiscount,
     shipping, shippingMethod: shipResult.method || null, shippingEstimate: shipResult.estimate || null, fulfillment: shipResult.fulfillment || null,
-    tax, taxLines, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
+    tax, taxLines, taxWhy, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
   };
 }
 
@@ -1620,7 +1627,7 @@ async function recalculateOrder(orderRef, order, checkoutCurrency, orderId = "")
   const convertedTotal = Math.round(total * exchangeRate * 100) / 100;
   const update = {
     items: items.map(({ shippingProfileId, ...item }) => item), subtotal, discount, appliedDiscount,
-    shipping, tax, taxLines: priced.taxLines, tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
+    shipping, tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
     giftCardAmount: priced.giftCardAmount, giftCardRedemptions: priced.giftCardRedemptions,
     ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
     shippingEstimate: priced.shippingEstimate,
@@ -2243,7 +2250,7 @@ async function makeMembershipBoxOrder({ membershipId, member, plan, month }) {
       items: priced.items.map(({ shippingProfileId, ...item }) => item),
       subtotal: priced.subtotal, discount: 0, appliedDiscount: null, shipping: priced.shipping,
       ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
-      fulfillment: priced.fulfillment, tax: priced.tax, taxLines: priced.taxLines, total: 0,
+      fulfillment: priced.fulfillment, tax: priced.tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], total: 0,
       giftCardAmount: 0, giftCardRedemptions: [],
       orderId, status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Membership", source: "membership_box",
       membershipBox: { membershipId, month, planId: plan.id || "", plan: String(plan.name || "") },

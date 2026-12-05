@@ -79,7 +79,8 @@ export function productTaxGroup(product: unknown): string {
   const { group } = taxGroupOf(product);
   return group ? taxGroupKey(group) : "";
 }
-export type TaxPart<R> = { rate: R | null; amount: number };
+/** One tax part: its rate, the tax and the taxed money it was worked out on (`base`, same unit). */
+export type TaxPart<R> = { rate: R | null; amount: number; base?: number };
 
 const listed = (rate: KindRate): string[] => (Array.isArray(rate?.kinds) ? rate.kinds.filter((k) => typeof k === "string" && k) : []);
 
@@ -121,7 +122,7 @@ export function taxPartsByKind<R extends KindRate>(lines: TaxLine[], amount: num
   const total = lines.reduce((sum, line) => sum + Math.max(0, line.value), 0);
   if (!ratesUseKinds(rates) || !total || !(amount > 0)) {
     const rate = match(rates);
-    return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100) }];
+    return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100), base: Math.max(0, amount) }];
   }
   const byKind = new Map<string, { kind: string; group: string; value: number }>();
   for (const line of lines) {
@@ -132,7 +133,8 @@ export function taxPartsByKind<R extends KindRate>(lines: TaxLine[], amount: num
   }
   return [...byKind.values()].map(({ kind, group, value }) => {
     const rate = match(ratesForKind(rates, kind, group));
-    return { rate, amount: amount * (value / total) * (Number(rate?.rate || 0) / 100) };
+    const base = amount * (value / total);
+    return { rate, amount: base * (Number(rate?.rate || 0) / 100), base };
   });
 }
 

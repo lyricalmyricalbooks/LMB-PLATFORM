@@ -52,3 +52,13 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   1 July 2026, with mandatory local parts in CA/UT/VA); local rates are plan step 7.
 - The old presets (`taxPresets.ts`) and registration question (`taxRegistration.ts`) were removed; their sources moved to
   the comment at the top of `salesTaxSetup.ts`.
+
+## Shipping tax, "Why this tax?" and changed rates (5 December 2026, Sales tax plan step 2)
+
+- `shared/taxShipping.ts`: `shippingTaxParts` taxes the shipping charge only for a shop with `settings.taxes.setup`
+  registered: Canada always (shared over the item parts by their taxed `base`, so it follows the items' rates), the US
+  only in `US_SHIPPING_TAXED`. `taxPartsByKind` parts now carry `base`. Server `authoritativeTax(…, shipping)` and the
+  checkout (`shippingTax`, `taxShown`) use the same rule; pickup orders have no shipping tax.
+- Orders keep `taxWhy` ([{ name, rate, place, covers, cents }]); Order detail › Payment summary shows "Why this tax?".
+- Settings › Sales tax › rate ⋯ › Change rate: new rate plus a reason; the row loses `auto`, gets `reason`, and shows
+  "Set by you" with the reason. `applySalesTaxSetup` never touches it.

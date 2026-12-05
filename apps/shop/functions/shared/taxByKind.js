@@ -120,7 +120,7 @@ function taxPartsByKind(lines, amount, rates, match) {
     const total = lines.reduce((sum, line) => sum + Math.max(0, line.value), 0);
     if (!ratesUseKinds(rates) || !total || !(amount > 0)) {
         const rate = match(rates);
-        return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100) }];
+        return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100), base: Math.max(0, amount) }];
     }
     const byKind = new Map();
     for (const line of lines) {
@@ -131,7 +131,8 @@ function taxPartsByKind(lines, amount, rates, match) {
     }
     return [...byKind.values()].map(({ kind, group, value }) => {
         const rate = match(ratesForKind(rates, kind, group));
-        return { rate, amount: amount * (value / total) * (Number(rate?.rate || 0) / 100) };
+        const base = amount * (value / total);
+        return { rate, amount: base * (Number(rate?.rate || 0) / 100), base };
     });
 }
 const centsOf = (value) => Math.round(Number(value || 0) * 100);
