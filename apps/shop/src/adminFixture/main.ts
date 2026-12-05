@@ -574,7 +574,10 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
       ],
     } : {}) } as BookingSettings;
   if (TEAM) services = services.map((s) => (s.id === "riso" ? { ...s, roomId: "printroom" } : s));
-  const at = (days: number, hour: number, minute = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, minute, 0, 0); return d.toISOString(); };
+  // Times on the shop's own days (its time zone), as the pages read them: on the computer's date, "today" went missing on
+  // the evening runs when the computer had already moved to tomorrow (7 PM to midnight in Toronto).
+  const at = (days: number, hour: number, minute = 0) =>
+    new Date(zonedTime(addDays(dayOf(Date.now(), shopTimeZone()), days), `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`, shopTimeZone())).toISOString();
   // A weekday (0 Sunday … 6 Saturday) of the week that holds today, Monday first.
   const thisWeek = (weekday: number, hour: number, minute = 0) => at(((weekday + 6) % 7) - ((new Date().getDay() + 6) % 7), hour, minute);
   const plus = (iso: string, minutes: number) => new Date(Date.parse(iso) + minutes * 60_000).toISOString();
