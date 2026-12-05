@@ -52,7 +52,7 @@ function res() {
 const ADA = { email: "ada@example.com", uid: "u1", name: "Ada Reader" };
 const PLAN = { name: "Friends of the press", description: "Support us", perks: ["A book each season"], interval: "month", priceMinor: 1500, trialDays: 14 };
 
-function setup({ platform = true, owner = true, subscriptions = true } = {}) {
+function setup({ platform = true, owner = true, subscriptions = true, shopTax } = {}) {
   const db = fakeDb();
   const clock = { now: new Date("2026-11-18T13:00:00Z") };
   const emails = [];
@@ -110,6 +110,7 @@ function setup({ platform = true, owner = true, subscriptions = true } = {}) {
     now: () => clock.now,
     randomId: () => `id${String(++n).padStart(6, "0")}`,
     zone: () => "America/Toronto",
+    ...(shopTax ? { shopTax } : {}),
     makeBoxOrder: async (args) => { boxCalls.push(args); if (boxFail.on) throw new Error("A product in the box was removed."); return `BOX-${args.membershipId}-${args.month}`; },
   });
   db.store.set("platform/features", { ways: { memberships: platform } });
@@ -162,6 +163,27 @@ describe("memberships (M1)", () => {
     expect(params.subscription_data).toMatchObject({ trial_period_days: 14, metadata: { membership: join.body.id } });
     expect(params.success_url).toContain(`/account/membership?joined=${join.body.id}`);
     expect(t.db.store.get(`memberships/${join.body.id}`)).toMatchObject({ state: "pending", mode: "test", customer: { email: ADA.email } });
+  });
+
+  test("a shop that collects tax charges the plan plus its rate, and keeps the tax on the record (tax plan step 3)", async () => {
+    const tax13 = async () => (amountMinor) => ({ taxMinor: Math.round(amountMinor * 0.13), taxLines: [{ name: "HST ON", cents: Math.round(amountMinor * 0.13) }] });
+    const t = setup({ shopTax: tax13 });
+    const planId = await withPlan(t);
+    const join = await t.call({ action: "membershipJoin", planId });
+    const item = t.opened[0].params.line_items[0];
+    expect(t.opened[0].params.line_items).toHaveLength(1);
+    expect(item.price_data).toMatchObject({ unit_amount: 1695, recurring: { interval: "month" } });
+    expect(item.price_data.product_data.name).toMatch(/includes sales tax\)$/);
+    expect((await t.call({ action: "membershipInfo" })).body.plusTax).toBe(true);
+    expect(t.db.store.get(`memberships/${join.body.id}`).plan).toMatchObject({ priceMinor: 1500, taxMinor: 195, taxLines: [{ name: "HST ON", cents: 195 }] });
+
+    // No tax collected (or the tax look-up fails): the plan's own price, nothing added.
+    for (const shopTax of [async () => null, async () => { throw new Error("down"); }]) {
+      const u = setup({ shopTax });
+      await u.call({ action: "membershipJoin", planId: await withPlan(u) });
+      expect(u.opened[0].params.line_items[0].price_data.unit_amount).toBe(1500);
+      expect(u.opened[0].params.line_items[0].price_data.product_data.name).not.toMatch(/sales tax/);
+    }
   });
 
   test("a finished page becomes a trial: welcome once, the owner told once, and a second join is refused", async () => {

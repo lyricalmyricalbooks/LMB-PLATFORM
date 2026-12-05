@@ -1,6 +1,7 @@
 // Stockroom › Stockists › Invoices: the list of every invoice, the invoice details (name, address, terms, bank), and
 // making, editing, sending, deleting and printing an invoice. Rules and saves are in invoiceMake.ts, the printed page in
 // invoicePaper.ts. Every save goes through stockroomWrite.ts and its result is always shown (WRITING.md).
+import { invoiceTaxFor } from "./invoiceTax";
 import { US_SHOP } from "../moneySign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
@@ -47,6 +48,17 @@ function useShopName() {
     return () => { live = false; };
   }, []);
   return name;
+}
+
+/** The shop's saved settings (for the Sales tax answers), or null until loaded. */
+function usePublicSettings() {
+  const [settings, setSettings] = useState<any>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(adminApi.getPublicSettings?.()).then((s) => { if (live) setSettings(s || {}); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return settings;
 }
 
 /** The shop's name for pages beside Invoices (Quotes, Repeating) that print with the same details. */
@@ -129,7 +141,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   const Word = word[0].toUpperCase() + word.slice(1);
   const [schedule, setSchedule] = useState<Schedule>(startSchedule || blankSchedule());
   const [form, setForm] = useState<InvoiceForm>(start);
-  const [startText] = useState(() => JSON.stringify(start));
+  const [startText, setStartText] = useState(() => JSON.stringify(start));
   // New invoices are saved as sent unless this is turned off (then they stay a draft).
   const [markSent, setMarkSent] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -141,6 +153,18 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   const owners = ownerChoices(records, form);
   const totals = formTotals(form);
   const code = form.currencyCode;
+  // Tax follows the Sales tax answers (plan step 3): the customer's place sets the rate until the owner types one.
+  const shopSettings = usePublicSettings();
+  const taxTyped = useRef(!!form.editingId || !!form.taxRate);
+  const taxPlace = invoiceTaxFor(shopSettings, form.billTo === "person" ? form.person.country : "", form.billTo === "person" ? form.person.region : "");
+  useEffect(() => {
+    if (!shopSettings || taxTyped.current) return;
+    if (form.taxRate === taxPlace.rate) return;
+    const next = { ...form, taxRate: taxPlace.rate };
+    // Filling the rate in by itself isn't a change the owner made: an untouched new invoice stays unchanged.
+    if (JSON.stringify(form) === startText) setStartText(JSON.stringify(next));
+    setForm(next);
+  }, [shopSettings, taxPlace.rate]);
 
   // A number the admin put there follows the titles billed (several titles get the press's initials); a typed one stays.
   const renumber = (f: InvoiceForm): InvoiceForm => {
@@ -311,7 +335,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
             <FormChoice label="Discount on the whole invoice" value={form.discountType} onChange={(v) => set({ discountType: v })} options={[{ value: "percent", label: "Percent" }, { value: "flat", label: "Amount" }]} />
             <FormRow>
               <FormField label="Discount" suffix={form.discountType === "percent" ? "%" : undefined} prefix={form.discountType === "flat" ? code : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.discountValue} onChange={(e) => set({ discountValue: e.target.value })} />}</FormField>
-              <FormField label="Tax" suffix="%">{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.taxRate} onChange={(e) => set({ taxRate: e.target.value })} />}</FormField>
+              <FormField label="Tax" suffix="%" hint={!shopSettings ? undefined : !taxPlace.collecting ? "You don't collect sales tax." : taxPlace.place && form.taxRate === taxPlace.rate ? `The ${taxPlace.place} rate.` : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.taxRate} onChange={(e) => { taxTyped.current = true; set({ taxRate: e.target.value }); }} />}</FormField>
             </FormRow>
           </FormSection>
 

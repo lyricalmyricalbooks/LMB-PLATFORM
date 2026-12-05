@@ -2067,7 +2067,7 @@ const { handleInvoicePay, handleInvoicePayOpen } = require("./invoicePay").invoi
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
 });
 // Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
-// is, from Settings › Taxes. Null when the shop collects none.
+// is, from Settings › Sales tax. Null when the shop collects none.
 async function serviceTax() {
   const settings = (await db.collection("settings").doc("website").get()).data() || {};
   if (!taxCollectionOn(settings)) return null;
@@ -2219,7 +2219,7 @@ const membershipDesk = membershipActions({
     if (!who?.email || who.email_verified !== true) return null;
     return { email: String(who.email).trim().toLowerCase(), uid: who.uid || "", name: who.name || "" };
   },
-  zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args),
+  zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args), shopTax: () => serviceTax(),
 });
 
 // A membership's box for one month (Memberships M3b): an ordinary order at a fixed id (`BOX-<membership>-<YYYY-MM>`), so
