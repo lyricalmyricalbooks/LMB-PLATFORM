@@ -65,7 +65,7 @@ import { adminWordsFor, currentSells } from "./sells";
 import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
-import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, SHIPPING_SECTIONS, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
+import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -1103,7 +1103,9 @@ export function Dashboard() {
     : hiddenPages.has(activePageId) ? ADMIN_MENU : menuWithout(ADMIN_MENU, hiddenPages));
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
-  const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // Shipping follows Julian's handoff (5 December 2026): its own tab row under the title, no settings column above or beside it.
+  const ownPage = activeTab === "settings" && settingsTab === "shipping";
+  const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
@@ -1111,7 +1113,6 @@ export function Dashboard() {
       groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, badge: p.badge || pageCounts[p.id] || 0 } : {
         ...p, badge: 0,
         // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
-        ...(p.id === SETTINGS_ITEM_PREFIX + "shipping" ? { sub: { links: [...SHIPPING_SECTIONS], current: subTab || SHIPPING_SECTIONS[0].id, onPick: (id: string) => openSubTab(id, "shipping") } } : {}),
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
@@ -1267,7 +1268,7 @@ export function Dashboard() {
         />}
         {/* Settings lists its pages in a column on the left, under headings (redesign); other items show pills above. */}
         <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}>
-          {!selectedOrder && pageTabs}
+          {!selectedOrder && !ownPage && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}
           {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}

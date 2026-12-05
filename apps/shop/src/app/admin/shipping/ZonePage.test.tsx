@@ -72,11 +72,13 @@ it("opened for Everywhere else, it is already picked", () => {
   expect(onSave.mock.calls[0][0]).toMatchObject({ name: "Everywhere else", restOfWorld: true, countries: [] });
 });
 
-it("puts Canada and the United States first, open to their provinces and states", () => {
+it("puts Canada and the United States first, the home country open to its provinces and the other a tap away", () => {
   render();
   const top = container.querySelector("[aria-label='Canada and the United States']")!;
   expect([...top.querySelectorAll(":scope > li .zp-row-name")].map((n) => n.textContent)).toEqual(["Canada", "United States"]);
   expect(container.querySelector("[aria-label='Provinces in Canada']")?.textContent).toContain("Ontario");
+  expect(container.querySelector("[aria-label='States in United States']")).toBeNull();
+  click([...container.querySelectorAll<HTMLButtonElement>(".zp-more")].find((b) => b.textContent === "States")!);
   expect(container.querySelector("[aria-label='States in United States']")?.textContent).toContain("Texas");
   expect(container.querySelectorAll("[aria-label='Provinces in Canada']")).toHaveLength(1);
 });

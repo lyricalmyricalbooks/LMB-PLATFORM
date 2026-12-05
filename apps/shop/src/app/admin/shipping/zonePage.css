@@ -1,7 +1,7 @@
 /* The shipping zone page (ZonePage.tsx): quick picks, the picked tray, search and the place list. Tokens only. */
 .zp-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .zp-pill {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px; border-radius: 999px;
   border: 1.5px solid var(--rp-border-strong); background: transparent; color: var(--rp-text);
   font: 600 13px/1 var(--rp-font-body); cursor: pointer; white-space: nowrap;
 }

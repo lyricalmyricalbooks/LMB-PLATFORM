@@ -12,7 +12,7 @@
 // ("Europe", "Canada"…) — matching falls back to comparing that text against
 // the customer's country and continent so old data keeps working.
 // ─────────────────────────────────────────────────────────────────────────────
-import { provinceFromPostal, regionsFor } from "./postalRegion";
+import { provinceFromPostal, regionsFor, REGION_LIST_COUNTRIES } from "./postalRegion";
 
 export type Continent =
   | "Africa"
@@ -225,10 +225,10 @@ export function describeZoneGeography(zone: ShippingZoneLike): string {
   return parts.join(" · ");
 }
 
-/** The countries whose zones can name a state or province. */
-export const REGION_COUNTRIES = ["US", "CA"] as const;
+/** The countries whose zones can name a state, province, prefecture or county (as Shopify lists them). */
+export const REGION_COUNTRIES: readonly string[] = REGION_LIST_COUNTRIES;
 
-/** [code, name] states/provinces for a country that has a fixed list (US, CA), else []. */
+/** [code, name] states/provinces for a country that has a fixed list (REGION_COUNTRIES), else []. */
 export function regionList(countryNameOrCode: unknown): [string, string][] {
   const country = findCountry(countryNameOrCode);
   return (country && regionsFor(country.code)) || [];

@@ -9,13 +9,11 @@ import { useShopWords } from "../shopWords";
 import { useSettingsDirty } from "../settingsDirty";
 import { SHOP_COUNTRY } from "../moneySign";
 import { starterPrices, buildNewProfile, copyZones, type ProfileStarterId, type QuickZonePrice } from "../shippingProfileStarters";
-import { CONTINENTS, findCountry, type Continent } from "../../features/site/shippingZones";
-import {
-  applyQuickPick, continentState, countriesOf, countryState, pickedChips, picksOf, quickPicks, regionCount, regionState,
-  setAllRegions, statesOf, suggestName, takenBy, toggleContinent, toggleCountry, toggleRegion, zoneFromPicks, zoneSummary,
-  lacksEverywhereElse, everywhereElse, type Picks,
-} from "./zonePlaces";
-import { GENERAL, cleanProfile, nameProblem, profileHasProblems, savePlan, tryIt, withRate, zoneProblems, zoneRate } from "./profilesWorkspace";
+import { describeRateConditions, describeRatePrice } from "../shippingHealth";
+import { pickedChips, picksOf, takenBy, zoneFromPicks, zoneSummary, lacksEverywhereElse, uncoveredRegions, type Picks } from "./zonePlaces";
+import { GENERAL, cleanProfile, nameProblem, normalizeRate, profileHasProblems, savePlan, tryIt, withRate, zoneProblems, zoneRate } from "./profilesWorkspace";
+import { ZonePage, type FirstRate } from "./ZonePage";
+import { RateEditor, blankRate } from "./RateEditor";
 import "./profilesWorkspace.css";
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
@@ -30,8 +28,10 @@ const DESTINATIONS: [string, string][] = [
 ];
 const SAMPLE_PRICE = 24;
 
-export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBooks, focusProfileId }: {
+export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBooks, focusProfileId, wizardAsk = 0 }: {
   profiles: any[]; books: any[]; refreshProfiles: () => Promise<any> | void; reloadBooks: () => Promise<any> | void; focusProfileId?: string | null;
+  /** Goes up each time Overview's "New profile" is pressed: the wizard opens. */
+  wizardAsk?: number;
 }) {
   const w = useShopWords();
   const [draft, setDraft] = useState<any[]>(() => clone(profiles));
@@ -40,7 +40,9 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   const [bookPicker, setBookPicker] = useState(false);
   const [bookQuery, setBookQuery] = useState("");
   const [bookFilter, setBookFilter] = useState<"all" | "general" | "here">("all");
-  const [pickingZone, setPickingZone] = useState<string | null>(null);
+  // The zone page (frame 1c) for a new zone or one zone's places; the rate dialog (frame 1d) for one rate of one zone.
+  const [zonePage, setZonePage] = useState<{ zone: any; isNew: boolean } | null>(null);
+  const [rateEdit, setRateEdit] = useState<{ zoneId: string; rate: any; isNew: boolean } | null>(null);
   const [wizard, setWizard] = useState(false);
   const [dest, setDest] = useState(DESTINATIONS[0][0]);
   const [cart, setCart] = useState(1);
@@ -57,6 +59,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
     setAssign(bookMap(books));
   }, [savedKey]);
   useEffect(() => { if (focusProfileId) setSelected(focusProfileId); }, [focusProfileId]);
+  useEffect(() => { if (wizardAsk > 0) setWizard(true); }, [wizardAsk]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(profiles) || JSON.stringify(assign) !== JSON.stringify(bookMap(books));
   useSettingsDirty("shipping-profiles", dirty);
@@ -66,11 +69,11 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   const booksOn = (id: string) => books.filter((b) => assign[b.id] === id);
   const isGeneral = profile?.id === GENERAL;
 
-  const select = (id: string) => { setSelected(id); setBookPicker(false); setPickingZone(null); };
+  const select = (id: string) => { setSelected(id); setBookPicker(false); setZonePage(null); };
   const patch = (fn: (p: any) => any) => setDraft((all) => all.map((p) => (p.id === profile.id ? fn(p) : p)));
   const patchZone = (zid: string, fn: (z: any) => any) => patch((p) => ({ ...p, zones: (p.zones || []).map((z: any) => (z.id === zid ? fn(z) : z)) }));
 
-  const discard = () => { setDraft(clone(profiles)); setAssign(bookMap(books)); setTriedSave(false); setPickingZone(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL); };
+  const discard = () => { setDraft(clone(profiles)); setAssign(bookMap(books)); setTriedSave(false); setZonePage(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL); };
 
   const save = async () => {
     if (saving) return;
@@ -112,11 +115,27 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
     toast.success(w(`Deleted. Its ${moved} book${moved === 1 ? "" : "s"} moved to General.`));
   };
 
+  const firstRate = () => ({ id: newId(), name: "Standard shipping", type: "flat", enabled: true, base: "", additional: "", deliveryDays: "", minPrice: null, maxPrice: null });
   const addZone = (rest = false) => {
-    const z = { id: newId(), name: rest ? "Everywhere else" : "New zone", countries: [], continents: [], regions: [], restOfWorld: rest,
-      rates: [{ id: newId(), name: "Standard shipping", type: "flat", enabled: true, base: "", additional: "", deliveryDays: "", minPrice: null, maxPrice: null }] };
-    patch((p) => ({ ...p, zones: [...(p.zones || []), z] }));
-    if (!rest) setPickingZone(z.id);
+    const z = { id: newId(), name: rest ? "Everywhere else" : "", countries: [], continents: [], regions: [], restOfWorld: rest, rates: [firstRate()] };
+    if (rest) patch((p) => ({ ...p, zones: [...(p.zones || []), z] }));
+    else setZonePage({ zone: z, isNew: true });
+  };
+  const saveZonePage = (saved: any, first: FirstRate | null) => {
+    const isNew = !(profile.zones || []).some((z: any) => z.id === saved.id);
+    const withFirst = first ? { ...saved, rates: [normalizeRate({ ...firstRate(), ...first })] } : saved;
+    patch((p) => ({ ...p, zones: isNew ? [...(p.zones || []), withFirst] : p.zones.map((z: any) => (z.id === saved.id ? withFirst : z)) }));
+    setZonePage(null);
+  };
+  const saveRate = (rate: any) => {
+    if (!rateEdit) return;
+    patchZone(rateEdit.zoneId, (z) => {
+      const rates = [...(z.rates || [])];
+      const i = rates.findIndex((x: any) => x.id === rate.id);
+      if (i > -1) rates[i] = rate; else rates.push(rate);
+      return { ...z, rates };
+    });
+    setRateEdit(null);
   };
 
   if (!profile) return null;
@@ -126,6 +145,15 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   const pickerBooks = books.filter((b) => (!q || String(b.title || "").toLowerCase().includes(q))
     && (bookFilter === "all" || (bookFilter === "general" ? assign[b.id] === GENERAL : assign[b.id] === profile.id)));
   const result = tryIt(profile, dest, cart, SAMPLE_PRICE);
+  const uncovered = uncoveredRegions(zones);
+
+  if (zonePage) {
+    return (
+      <ZonePage key={zonePage.zone.id} zone={zonePage.zone} otherZones={zones.filter((z: any) => z.id !== zonePage.zone.id)} home={home}
+        isNew={zonePage.isNew} profileName={profile.name || "Profile"} onSave={saveZonePage} onCancel={() => setZonePage(null)} />
+    );
+  }
+  const editingZone = rateEdit ? zones.find((z: any) => z.id === rateEdit.zoneId) : null;
 
   return (
     <div className="spw">
@@ -210,21 +238,32 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           </div>
           {(zones.length === 0 || lacksEverywhereElse(zones)) && (
             <div className="spw-gap">
-              <div><b>{w("Some customers can't buy these books")}</b><p>Places no zone covers can't check out.</p></div>
+              <div><b>{w("Some customers can't buy these books")}</b><p>{uncovered.length
+                ? `${uncovered.map((u) => u.names.length > 3 ? `${u.names.length} places in ${u.country}` : u.names.join(", ")).join(" and ")} and places no zone covers can't check out.`
+                : "Places no zone covers can't check out."}</p></div>
               <button type="button" className="spw-pill ink" onClick={() => addZone(true)}>Add “Everywhere else”</button>
             </div>
           )}
           <div className="spw-zones">
           {zones.map((z: any) => (
-            <ZoneCard key={z.id} zone={z} others={zones.filter((o: any) => o.id !== z.id)} picking={pickingZone === z.id} showProblems={triedSave}
-              onPick={() => setPickingZone(pickingZone === z.id ? null : z.id)}
+            <ZoneCard key={z.id} zone={z} others={zones.filter((o: any) => o.id !== z.id)} showProblems={triedSave}
+              onPlaces={() => setZonePage({ zone: z, isNew: false })}
+              onRate={(rate) => setRateEdit(rate ? { zoneId: z.id, rate, isNew: false } : { zoneId: z.id, rate: blankRate(newId()), isNew: true })}
               onChange={(fn) => patchZone(z.id, fn)}
-              onDelete={() => { patch((p) => ({ ...p, zones: p.zones.filter((x: any) => x.id !== z.id) })); if (pickingZone === z.id) setPickingZone(null); }} />
+              onDelete={() => patch((p) => ({ ...p, zones: p.zones.filter((x: any) => x.id !== z.id) }))} />
           ))}
           </div>
-          <label className="spw-field" style={{ maxWidth: 240 }}>Free shipping over ($)
-            <input inputMode="decimal" placeholder="Optional" value={profile.freeShippingOver ?? ""} onChange={(e) => patch((p) => ({ ...p, freeShippingOver: e.target.value }))} />
-          </label>
+          <div className="spw-prices spw-profilefields">
+            <label className="spw-field">Free shipping over ($)
+              <input inputMode="decimal" placeholder="Optional" value={profile.freeShippingOver ?? ""} onChange={(e) => patch((p) => ({ ...p, freeShippingOver: e.target.value }))} />
+            </label>
+            <label className="spw-field">Packing fee per order ($)
+              <input inputMode="decimal" placeholder="0.00" value={profile.handlingFee ?? ""} onChange={(e) => patch((p) => ({ ...p, handlingFee: e.target.value }))} />
+            </label>
+            <label className="spw-field">{w("Weight of a book with none set (g)")}
+              <input inputMode="numeric" placeholder="e.g. 350" value={profile.defaultItemWeightG ?? ""} onChange={(e) => patch((p) => ({ ...p, defaultItemWeightG: e.target.value }))} />
+            </label>
+          </div>
         </section>
 
         <section className="spw-card spw-try" aria-labelledby="spw-try">
@@ -237,7 +276,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           </div>
           {result.ok ? (
             <div className="spw-result" role="status">
-              <span><b>{result.zone}{result.days ? ` · ${result.days} days` : ""}</b><small>{result.line}</small></span>
+              <span><b>{result.zone}{result.days ? ` · ${result.days} days` : ""}</b><small>{result.line}{result.more ? ` · ${result.more} more option${result.more === 1 ? "" : "s"} at checkout` : ""}</small></span>
               <strong>${result.price.toFixed(2)}</strong>
             </div>
           ) : (
@@ -254,6 +293,12 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
         </div>
       )}
 
+      <RateEditor open={!!rateEdit} rate={rateEdit?.rate || null} zoneName={editingZone?.name || ""}
+        otherNames={(editingZone?.rates || []).filter((x: any) => x.id !== rateEdit?.rate.id).map((x: any) => String(x.name || ""))}
+        canDelete={!!rateEdit && !rateEdit.isNew && (editingZone?.rates || []).length > 1}
+        onSave={saveRate} onClose={() => setRateEdit(null)}
+        onDelete={() => { if (rateEdit) patchZone(rateEdit.zoneId, (z) => ({ ...z, rates: (z.rates || []).filter((x: any) => x.id !== rateEdit.rate.id) })); setRateEdit(null); }} />
+
       <NewProfileWizard open={wizard} onClose={() => setWizard(false)} profiles={draft} books={books} assign={assign}
         onCreate={(p, bookIds) => {
           setDraft((all) => [...all, p]);
@@ -266,120 +311,62 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   );
 }
 
-/* ── One zone: name, places (with the picker inside), price ─────────── */
+/* ── One zone: name, places (the zone page), its main price and its other rates ── */
 
-function ZoneCard({ zone, others, picking, showProblems, onPick, onChange, onDelete }: {
-  zone: any; others: any[]; picking: boolean; showProblems: boolean; onPick: () => void; onChange: (fn: (z: any) => any) => void; onDelete: () => void;
+function ZoneCard({ zone, others, showProblems, onPlaces, onRate, onChange, onDelete }: {
+  zone: any; others: any[]; showProblems: boolean; onPlaces: () => void; onRate: (rate: any | null) => void; onChange: (fn: (z: any) => any) => void; onDelete: () => void;
 }) {
   const w = useShopWords();
   const taken = useMemo(() => takenBy(others), [others]);
   const picks = picksOf(zone);
   const rate = zoneRate(zone) || {};
   const flat = (rate.type || "flat") === "flat";
+  const extraRates = (zone.rates || []).slice(1);
   const problems = zoneProblems(zone);
-  const setPicks = (p: Picks) => onChange((z) => {
-    const firstPlace = picksOf(z).countries.length + picksOf(z).regions.length === 0 && !z.restOfWorld;
-    const name = firstPlace && (!String(z.name || "").trim() || z.name === "New zone") ? suggestName(p, taken) || z.name : z.name;
-    return zoneFromPicks(z, p, name);
-  });
+  const setPicks = (p: Picks) => onChange((z) => zoneFromPicks(z, p, z.name));
   const setRate = (k: string, v: string) => onChange((z) => withRate(z, { [k]: v }, newId));
+  const chips = pickedChips(picks, taken);
 
   return (
-    <div className="spw-zone">
+    <div className="spw-zone" data-bad={showProblems && problems.length ? "" : undefined}>
       <div className="spw-zonehead">
-        <input className="spw-zonename" aria-label="Zone name" value={zone.name || ""} onChange={(e) => onChange((z) => ({ ...z, name: e.target.value }))} />
+        <input className="spw-zonename" aria-label="Zone name" value={zone.name || ""} placeholder="Zone name" onChange={(e) => onChange((z) => ({ ...z, name: e.target.value }))} />
         <button type="button" className="spw-del" onClick={onDelete}>Delete zone</button>
       </div>
       <div className="spw-chips">
-        {pickedChips(picks, taken).map((c) => (
+        {chips.slice(0, 4).map((c) => (
           <span key={c.key} className="spw-chip white">{c.label}
             <button type="button" aria-label={`Remove ${c.label}`} onClick={() => setPicks(c.remove(picks))}>✕</button>
           </span>
         ))}
-        {zone.restOfWorld && pickedChips(picks).length === 0 && <span className="spw-chip white">Everywhere else</span>}
-        <button type="button" className="spw-chip dashed" aria-expanded={picking} onClick={onPick}>{picking ? "Done" : "+ Add places"}</button>
+        {chips.length > 4 && <button type="button" className="spw-chip white" onClick={onPlaces}>+{chips.length - 4} more</button>}
+        {zone.restOfWorld && chips.length === 0 && <span className="spw-chip white">Everywhere else</span>}
+        {!zone.restOfWorld && <button type="button" className="spw-chip dashed" onClick={onPlaces}>{chips.length ? "Edit places" : "+ Add places"}</button>}
       </div>
-      {picking && <PlacePicker picks={picks} taken={taken} onChange={setPicks} />}
       {showProblems && problems.includes("places") && <p className="spw-bad">Pick at least one place for this zone.</p>}
       {flat ? (
         <div className="spw-prices">
           <label className="spw-field">{w("First book ($)")}<input inputMode="decimal" value={rate.base ?? ""} onChange={(e) => setRate("base", e.target.value)} /></label>
-          <label className="spw-field">{w("Each extra book ($)")}<input inputMode="decimal" value={rate.additional ?? ""} onChange={(e) => setRate("additional", e.target.value)} /></label>
-          <label className="spw-field">Delivery days<input value={rate.deliveryDays ?? ""} placeholder="e.g. 3–5" onChange={(e) => setRate("deliveryDays", e.target.value)} /></label>
+          <label className="spw-field">{w("Each extra ($)")}<input inputMode="decimal" value={rate.additional ?? ""} onChange={(e) => setRate("additional", e.target.value)} /></label>
+          <label className="spw-field">Days<input value={rate.deliveryDays ?? ""} placeholder="3–5" onChange={(e) => setRate("deliveryDays", e.target.value)} /></label>
         </div>
       ) : (
-        <p className="spw-note">This zone is priced by {rate.type === "weight" ? "weight" : "its own rule"}; that price stays as it is.</p>
+        <p className="spw-ratebox"><b>{rate.name || "Rate"}</b> · {describeRatePrice(rate)}</p>
       )}
       {showProblems && problems.includes("price") && <p className="spw-bad">{w("Enter the first-book price (0 for free).")}</p>}
-    </div>
-  );
-}
-
-/* ── The place picker: quick picks, continents, countries, then provinces and states ── */
-
-function Tile({ label, state, note, onClick }: { label: string; state: "all" | "some" | "none"; note?: string; onClick: () => void }) {
-  return (
-    <button type="button" role="checkbox" aria-checked={state === "all" ? true : state === "some" ? "mixed" : false} aria-disabled={note ? true : undefined}
-      className={`spw-tile${state === "all" ? " on" : state === "some" ? " some" : ""}`}
-      onClick={() => (note ? toast(`${label} is already in ${note}.`) : onClick())}>
-      <span className="tick" aria-hidden="true">{state === "all" ? "✓" : state === "some" ? "–" : ""}</span>
-      <span className="lbl">{label}{note && <em> · in {note}</em>}</span>
-    </button>
-  );
-}
-
-function PlacePicker({ picks, taken, onChange }: { picks: Picks; taken: ReturnType<typeof takenBy>; onChange: (p: Picks) => void }) {
-  const [continent, setContinent] = useState<Continent>("North America");
-  const [open, setOpen] = useState<string | null>(null);
-  const cont = continentState(picks, continent, taken);
-  return (
-    <div className="spw-picker">
-      <span className="spw-mono">Quick picks</span>
-      <div className="spw-chips">
-        {quickPicks(picks, home, taken).map((q) => (
-          <button key={q.id} type="button" className="spw-filter" aria-pressed={q.state === "all"} disabled={!!q.disabled}
-            title={q.disabled ? `Already in ${q.disabled}` : undefined}
-            onClick={() => onChange(q.id === "rest" ? everywhereElse(!picks.restOfWorld) : applyQuickPick(picks, q.id, home, taken))}>{q.label}</button>
-        ))}
-      </div>
-      <span className="spw-mono">Browse by continent</span>
-      <div className="spw-chips">
-        {CONTINENTS.map((c) => <button key={c} type="button" className="spw-filter" aria-pressed={continent === c} onClick={() => { setContinent(c); setOpen(null); }}>{c}</button>)}
-      </div>
-      <div className="spw-tiles">
-        <Tile label={`All of ${continent}`} state={cont.state} note={cont.of === 0 ? "other zones" : undefined} onClick={() => onChange(toggleContinent(picks, continent, taken))} />
-        {countriesOf(continent).map((c) => {
-          const regions = statesOf(c.code);
-          const note = taken.countries.get(c.code);
-          const tile = <Tile label={c.name} state={countryState(picks, c.code)} note={note} onClick={() => onChange(toggleCountry(picks, c.code, taken))} />;
-          if (!regions.length || (c.code !== "CA" && c.code !== "US")) return <div key={c.code}>{tile}</div>;
-          const word = c.code === "CA" ? "Provinces" : "States";
-          const count = regionCount(picks, c.code);
-          const some = countryState(picks, c.code) === "some";
-          return [
-            <div key={c.code} className="spw-countrytile">{tile}
-              {!note && <button type="button" className="spw-more" aria-expanded={open === c.code} onClick={() => setOpen(open === c.code ? null : c.code)}>
-                {open === c.code ? "Hide" : some ? `${count.on} picked ▾` : `${word} ▾`}</button>}
-            </div>,
-            open === c.code && (
-              <div key={`${c.code}-r`} className="spw-regions">
-                <div className="spw-chips" style={{ justifyContent: "space-between" }}>
-                  <span className="spw-mono">{word} of {findCountry(c.code)?.name}</span>
-                  <span style={{ display: "flex", gap: 14 }}>
-                    <button type="button" className="spw-link" onClick={() => onChange(setAllRegions(picks, c.code, true, taken))}>Select all</button>
-                    <button type="button" className="spw-link" onClick={() => onChange(setAllRegions(picks, c.code, false, taken))}>Clear</button>
-                  </span>
-                </div>
-                <div className="spw-tiles small">
-                  {regions.map((r) => (
-                    <Tile key={r.code} label={r.name} state={regionState(picks, r.code) ? "all" : "none"} note={taken.regions.get(r.code)}
-                      onClick={() => onChange(toggleRegion(picks, r.code, taken))} />
-                  ))}
-                </div>
-              </div>
-            ),
-          ];
-        })}
+      {extraRates.length > 0 && (
+        <ul className="spw-rates" aria-label={`Other rates in ${zone.name || "this zone"}`}>
+          {extraRates.map((r: any) => (
+            <li key={r.id} data-off={r.enabled === false ? "" : undefined}>
+              <span><b>{r.name || "Unnamed rate"}</b>{r.enabled === false ? " · off" : ""}<small>{describeRatePrice(r)}{describeRateConditions(r) ? ` · ${describeRateConditions(r)}` : ""}</small></span>
+              <button type="button" className="spw-link" aria-label={`Edit rate ${r.name}`} onClick={() => onRate(r)}>Edit</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="spw-zonefoot">
+        <button type="button" className="spw-link" onClick={() => onRate(zoneRate(zone) || null)}>More rates and rules</button>
+        <button type="button" className="spw-link quiet" onClick={() => onRate(null)}>+ Add a rate</button>
       </div>
     </div>
   );
