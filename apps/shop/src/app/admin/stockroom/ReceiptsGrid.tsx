@@ -1,8 +1,8 @@
 // Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): tiles that are the filters (need a
 // receipt, filed, over $50, all), the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
-import { useMemo, useRef, useState } from "react";
-import { fmt } from "@stockroom/money.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fmt, fmtD } from "@stockroom/money.js";
 
 import { EmptyState, GhostButton } from "../riso/components";
 import { FilterTiles } from "../riso/calm";
@@ -13,9 +13,10 @@ import { AttachReceiptButton, defaultUpload, useLineSave, type Upload } from "./
 import type { SaveNote } from "./saveTaxCenter";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY } from "../moneySign";
+import { receiptInboxApi, type ReceiptInboxApi } from "./receiptInboxApi";
 
 type Row = Record<string, any>;
-type Filter = "all" | "needs" | "filed" | "over";
+type Filter = "all" | "needs" | "filed" | "exempt";
 
 /** What a card counts in the base currency (its own amount when no rate is saved yet). */
 const baseOf = (l: ExpenseLine) => (l.baseAmount != null ? l.baseAmount : l.amount);
@@ -26,11 +27,12 @@ export function receiptsModel(lines: ExpenseLine[], year: string) {
   const counted = inYear.filter((l) => l.receipt !== "exempt");
   const needs = inYear.filter((l) => l.receipt === "missing");
   const filed = inYear.filter((l) => l.receipt === "attached");
-  const pick = (f: Filter) => (f === "needs" ? needs : f === "filed" ? filed : f === "over" ? inYear.filter((l) => baseOf(l) > 50) : inYear);
-  return { inYear, filedCount: filed.length, countedCount: counted.length, needsCount: needs.length, needsWorth: needs.reduce((s, l) => s + baseOf(l), 0), pick };
+  const exempt = inYear.filter((l) => l.receipt === "exempt");
+  const pick = (f: Filter) => (f === "needs" ? needs : f === "filed" ? filed : f === "exempt" ? exempt : inYear);
+  return { inYear, filedCount: filed.length, countedCount: counted.length, needsCount: needs.length, exemptCount: exempt.length, needsWorth: needs.reduce((s, l) => s + baseOf(l), 0), pick };
 }
 
-const TAG = { attached: ["Filed", "mint"], missing: ["Needs receipt", "apricot"], exempt: ["Not needed", "plain"], reference: ["Reference on file", "plain"] } as const;
+const TAG = { attached: ["Kept", "mint"], missing: ["Missing", "apricot"], exempt: ["Not needed", "plain"], reference: ["Reference on file", "plain"] } as const;
 
 function MissingButtons({ line, onSaved, onNote, upload }: { line: ExpenseLine; onSaved: (tc: Row) => void; onNote: (n: SaveNote) => void; upload: Upload }) {
   const { busy, run, attach } = useLineSave(onSaved, onNote);
@@ -44,7 +46,7 @@ function MissingButtons({ line, onSaved, onNote, upload }: { line: ExpenseLine; 
 }
 
 /** "Drop receipts here": a receipt photo dropped or picked opens Log expense with the photo read (receiptRead.ts). */
-function DropZone({ onPhoto }: { onPhoto: (file: File) => void }) {
+function DropZone({ onPhoto, address }: { onPhoto: (file: File) => void; address?: string }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const take = (f: File | undefined) => { if (f && f.type.startsWith("image/")) onPhoto(f); };
@@ -52,15 +54,15 @@ function DropZone({ onPhoto }: { onPhoto: (file: File) => void }) {
     <button type="button" className="rp-rc-drop" data-over={over || undefined} onClick={() => picker.current?.click()}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}>
-      <strong>Drop a receipt photo here</strong>
-      <span>We read the shop, date and amount for you.</span>
+      <strong>Drop a receipt photo</strong>
+      {address ? <span>or forward it to <span className="rp-rc-address">{address}</span></span> : <span>We read the shop, date and amount for you.</span>}
       <input ref={picker} type="file" accept="image/*" hidden aria-label="Receipt photo" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
     </button>
   );
 }
 
-export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, onPhoto }: {
-  records: StockroomRecords; year: string; onSaved?: (taxCenter: Row) => void; upload?: Upload;
+export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, onPhoto, inbox = receiptInboxApi }: {
+  records: StockroomRecords; year: string; onSaved?: (taxCenter: Row) => void; upload?: Upload; inbox?: Pick<ReceiptInboxApi, "status">;
   /** Opens Log expense with a receipt photo to read; no drop zone without it. */ onPhoto?: (file: File) => void;
 }) {
   const w = useShopWords();
@@ -68,20 +70,29 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
   const base = String(((records.taxCenter || {}) as Row).settings?.baseCurrency || SHOP_CURRENCY);
   const [filter, setFilter] = useState<Filter>("all");
   const [note, setNote] = useState<SaveNote | null>(null);
+  // The receipts email address, when receipts by email is on: the drop zone names it (mockup, 5 December 2026).
+  const [address, setAddress] = useState("");
+  useEffect(() => {
+    if (!onPhoto) return;
+    let alive = true;
+    inbox.status().then((v) => { if (alive && v.available && v.on) setAddress(v.address); }).catch(() => {});
+    return () => { alive = false; };
+  }, [inbox, !!onPhoto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = model.pick(filter);
   return (
     <div className="rp-rc">
+      {/* Mockup (5 December 2026): All, Missing, Kept and Not needed; the picked tile filters the cards. */}
       <FilterTiles<Filter> label="Show receipts" value={filter} onChange={setFilter} tiles={[
-        { id: "needs", label: "Need a receipt", count: model.needsCount, tone: model.needsCount ? "apricot" : undefined,
-          note: model.needsCount ? `Worth about ${fmt(model.needsWorth, base)}` : "Nothing missing" },
-        { id: "filed", label: "Filed", count: model.filedCount, note: `of ${model.countedCount} ${model.countedCount === 1 ? "expense" : "expenses"} in ${year}` },
-        { id: "over", label: "Over $50", count: model.pick("over").length },
-        { id: "all", label: "All", count: model.inYear.length, note: `Expenses in ${year}` },
+        { id: "all", label: "All receipts", count: model.inYear.length },
+        { id: "needs", label: "Missing", count: model.needsCount, tone: model.needsCount ? "apricot" : undefined,
+          note: model.needsCount ? `Worth about ${fmt(model.needsWorth, base)}` : undefined },
+        { id: "filed", label: "Kept", count: model.filedCount, tone: model.filedCount ? "mint" : undefined },
+        { id: "exempt", label: "Not needed", count: model.exemptCount },
       ]} />
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {cards.length ? (
         <ul className="rp-rc-grid">
-          {onPhoto && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={onPhoto} /></li>}
+          {onPhoto && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={onPhoto} address={address} /></li>}
           {cards.map((l) => {
             const [word, tone] = TAG[l.receipt];
             return (
@@ -91,16 +102,18 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
                   <strong>{l.desc || "(no description)"}</strong>
                   <span className="rp-rc-amount">{fmt(l.amount, l.currency)}</span>
                 </div>
-                <span className="rp-rc-meta">{[l.date, l.cat, l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}</span>
-                <span className="rp-rc-tag" data-tone={tone}>{word}</span>
+                <div className="rp-rc-foot">
+                  <span className="rp-rc-meta" title={[l.cat, l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}>{[l.date ? fmtD(l.date) : "", l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}</span>
+                  <span className="rp-rc-tag" data-tone={tone}>{word}</span>
+                </div>
                 {l.receipt === "missing" && l.scope === "business" && onSaved && <MissingButtons line={l} onSaved={onSaved} onNote={setNote} upload={upload} />}
                 {l.receipt === "missing" && l.scope === "item" && <span className="rp-rc-meta">{w("Attach it on the book's own page.")}</span>}
               </li>
             );
           })}
         </ul>
-      ) : onPhoto && !model.inYear.length ? <DropZone onPhoto={onPhoto} />
-        : <EmptyState inline title={model.inYear.length ? "Nothing matches" : `No expenses in ${year}`} />}
+      ) : onPhoto && !model.inYear.length ? <DropZone onPhoto={onPhoto} address={address} />
+        : <EmptyState inline title={model.inYear.length ? (filter === "needs" ? "No receipts missing" : "Nothing here") : `No expenses in ${year}`} description={model.inYear.length && filter !== "all" ? "Pick All receipts to see every one." : undefined} />}
     </div>
   );
 }

@@ -152,7 +152,7 @@
 .rp-bf-match { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .rp-bf-hint { min-width: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp-bf-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--rp-space-2); }
-.rp-bf-cat { width: auto; max-width: 210px; min-height: 36px; padding-block: 4px; font-size: var(--rp-text-sm); }
+.rp-bf-cat { width: auto; max-width: 170px; min-height: 36px; padding-block: 4px; font-size: var(--rp-text-sm); }
 .rp-bf-line[data-kind="pending"] { opacity: .7; }
 @media (max-width: 1100px) {
   .rp-bf-line { grid-template-columns: minmax(0, 1fr) auto; }
@@ -183,3 +183,72 @@
 /* The photo drop zone as the receipts list's first card (calmer admin plan). */
 .rp-rc-card-drop { padding: 0; background: none; }
 .rp-rc-card-drop .rp-rc-drop { height: 100%; min-height: 160px; }
+
+/* Tax centre + Bookkeeping redesign (5 December 2026, Julian's mockups): paired cards, waiting list, payouts list. */
+.rp-bk-tiles[data-count="3"] { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.rp-bk-pair { display: grid; gap: var(--rp-space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; min-width: 0; }
+.rp-bk-pair[data-wide-first] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .rp-bk-pair, .rp-bk-pair[data-wide-first] { grid-template-columns: minmax(0, 1fr); } }
+.rp-bk-pair > * { min-width: 0; }
+
+.rp-wait-list { display: flex; flex-direction: column; }
+.rp-wait-row { display: flex; align-items: center; gap: var(--rp-space-3); padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-divider); min-width: 0; }
+.rp-wait-list > :first-child .rp-wait-row:first-child, .rp-wait-list > .rp-wait-row:first-child { border-top: 0; }
+.rp-wait-row > :first-child { flex: 1 1 auto; min-width: 0; }
+.rp-wait-main strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-wait-main span, .rp-wait-meta { display: block;  font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-wait-empty { margin: 0; padding: var(--rp-space-3) 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
+
+.rp-gaps[data-tone="apricot"] > .rp-card, .rp-gaps[data-tone="apricot"].rp-card { background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-gaps-head { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-space-3); }
+
+.rp-pay-count { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rp-pay-list { list-style: none; margin: 0; padding: 0; }
+.rp-pay-row { display: flex; align-items: center; gap: var(--rp-space-3); padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-divider); }
+.rp-pay-row:first-child { border-top: 0; }
+.rp-pay-row > :first-child { flex: 1 1 auto; min-width: 0; }
+.rp-pay-amount { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+
+.rp-bf[data-variant="review"] .rp-bf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--rp-space-2) var(--rp-space-3); align-items: center; }
+.rp-bf-check { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+
+.rp-ledger-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rp-space-2); }
+.rp-bk-tabcard { display: flex; flex-direction: column; gap: var(--rp-space-4); }
+.rp-bk-tabpanel[data-one] .rp-fk-section-title { display: none; }
+
+.rp-bk-reports { display: flex; flex-direction: column; gap: 0; }
+.rp-bk-reports li { flex-direction: row; align-items: center; justify-content: space-between; background: none; border-radius: 0; padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-divider); }
+.rp-bk-reports li:first-child { border-top: 0; }
+.rp-bk-reports li > :last-child { align-self: center; margin-top: 0; }
+
+.rp-rc-foot { display: flex; justify-content: space-between; gap: var(--rp-space-2); font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-rc-address { font-weight: 600; word-break: break-all; }
+.rp-tax-tile-foot[data-warn] { color: var(--rp-warning, var(--rp-text)); }
+
+.rp-wait-acts { display: inline-flex; align-items: center; gap: var(--rp-space-1); flex: none; }
+.rp-bk-reports li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rp-bk-tabcard { padding: var(--rp-space-5, 20px); }
+.rp-bk-tabpanel[data-one] .rp-fk-section { display: block; padding: 0; border: 0; }
+.rp-bk-tabpanel[data-one] .rp-fk-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-3); margin-bottom: var(--rp-space-3); max-width: none; }
+.rp-wait-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-space-2); padding-top: var(--rp-space-3); border-top: 1px solid var(--rp-divider); font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-wait-foot .rp-er-tools { display: inline-flex; align-items: center; gap: var(--rp-space-1); }
+/* Bookkeeping › Transactions: "Bank lines to review" (review variant of the bank card). */
+.rp-bf[data-variant="review"] { min-width: 0; overflow: hidden; }
+.rp-bf[data-variant="review"][data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-bf[data-variant="review"] .rp-er-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rp-space-3); }
+.rp-bf[data-variant="review"] .rp-er-count[data-head] { margin: 0; font-size: var(--rp-text-sm); white-space: nowrap; }
+.rp-bf[data-variant="review"] .rp-bf-banks { gap: var(--rp-space-1) var(--rp-space-2); }
+.rp-bf[data-variant="review"] .rp-bf-bank { padding: 4px 4px 4px 12px; }
+.rp-bf[data-variant="review"] .rp-bf-check { display: inline-flex; align-items: center; gap: var(--rp-space-1); }
+.rp-bf[data-variant="review"] .rp-bf-line { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--rp-space-1) var(--rp-space-3); border-top-color: var(--rp-divider); }
+.rp-bf[data-variant="review"] .rp-bf-line .rp-wait-main { display: grid; min-width: 0; }
+.rp-bf[data-variant="review"] .rp-bf-line .rp-wait-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rp-bf[data-variant="review"] .rp-bf-line .rp-wait-main span { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-bf[data-variant="review"] .rp-bf-line .rp-bf-cat { grid-column: 1 / -1; justify-self: start; max-width: 220px; }
+.rp-bf[data-variant="review"] .rp-bf-actions { gap: var(--rp-space-1); }
+@media (max-width: 720px) { .rp-bf[data-variant="review"] .rp-bf-line { grid-template-columns: minmax(0, 1fr) auto; } .rp-bf[data-variant="review"] .rp-bf-actions { grid-column: 1 / -1; justify-content: flex-start; } }
+button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px solid var(--rp-divider); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.rp-pay-list li:first-child button.rp-pay-row { border-top: 0; }
+.rp-pay-row .rp-wait-main { display: grid; }
+.rp-pay-row .rp-wait-main span { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-pay-row .rp-rc-tag { min-width: 96px; text-align: center; }

@@ -7,6 +7,7 @@ import { fmt } from "@stockroom/money.js";
 
 import { shopDayLabel } from "../discountDescribe";
 import { ActionMenu, Dialog, GhostButton, PrimaryButton, SecondaryButton, useConfirm } from "../riso/components";
+import { setPageCount } from "../pageCounts";
 import { checkedAgo, EMPTY_INBOX, receiptInboxApi, receiptTitle, senderName, type InboxView, type ReceiptInboxApi, type WaitingReceipt } from "./receiptInboxApi";
 
 type Note = { tone: "ok" | "warn" | "error" | "busy"; text: string };
@@ -38,15 +39,17 @@ function HowItWorks({ open, onClose, address, onCopy }: { open: boolean; onClose
   );
 }
 
-export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, refreshKey = 0 }: {
+export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, refreshKey = 0, variant = "card" }: {
   baseCurrency: string;
+  /** "waiting": rows for Bookkeeping › Expenses' Waiting for you list (mockup, 5 December 2026), each with Check. */
+  variant?: "card" | "waiting";
   /** Opens Log expense with this receipt filled in. Without it the list is read-only. */ onReview?: (receipt: WaitingReceipt) => void;
   api?: ReceiptInboxApi; /** Changes after a receipt was added, so the list is read again. */ refreshKey?: number;
 }) {
   const [view, setView] = useState<InboxView | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState("");
-  const [help, setHelp] = useState(false);
+  const [helpOpen, setHelp] = useState(false);
   const [ask, confirmNode] = useConfirm();
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -92,6 +95,74 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
     finally { if (alive.current) setBusy(""); }
   };
 
+  const waitingCount = view?.on ? view.waiting.length : 0;
+  useEffect(() => { setPageCount("stockroom/expenses", "emails", waitingCount); }, [waitingCount]);
+  const moreActions = (v: InboxView) => [
+    { label: "Copy my receipts address", hint: v.address, onSelect: () => void copy(v.address, "Address copied. Forward a receipt to it.") },
+    { label: "How it works", onSelect: () => setHelp(true) },
+    { label: "Get a new address", onSelect: async () => {
+      if (await ask({ title: "Get a new receipts address?", message: "The old address stops working. Anything you set to forward to it needs the new one.", confirmLabel: "Get a new address" })) void run("new", api.newAddress, "Your new address is ready. The old one no longer works.");
+    } },
+    { label: "Turn off", tone: "danger" as const, onSelect: async () => {
+      if (await ask({ title: "Turn off receipts by email?", message: "Receipts forwarded while it is off are not read. Your address is kept for when you turn it back on.", confirmLabel: "Turn off" })) void run("stop", api.stop, "Turned off. Your address is kept.");
+    } },
+  ];
+
+  if (variant === "waiting") {
+    if (!view) return <div role="listitem" className="rp-wait-note" aria-busy="true"><span className="rp-money-sub">Opening receipts by email…</span></div>;
+    if (!view.available) return null;
+    const noteRow = note && <div role="listitem" className="rp-wait-note"><p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p></div>;
+    const help = <HowItWorks open={helpOpen} onClose={() => setHelp(false)} address={view.address} onCopy={() => void copy(view.address, "Address copied. Forward a receipt to it.")} />;
+    if (!view.on) {
+      return (
+        <>
+          <div role="listitem" className="rp-wait-row" data-offer="">
+            <div className="rp-wait-main"><strong>Receipts by email <span className="rp-er-beta">Beta</span></strong><span className="rp-money-sub">Forward emailed receipts to your own address and they wait here, already read.</span></div>
+            {onReview && <span className="rp-wait-acts"><SecondaryButton size="sm" busy={busy === "start"} onClick={async () => { if (await run("start", api.start)) setHelp(true); }}>{view.address ? "Turn on" : "Get my address"}</SecondaryButton></span>}
+          </div>
+          {noteRow}{help}{confirmNode}
+        </>
+      );
+    }
+    return (
+      <>
+        {view.gmailCode && (
+          <div role="listitem" className="rp-wait-note"><div className="rp-er-code" role="status">
+            <span>Gmail’s confirmation code{view.gmailCode.from ? ` for ${view.gmailCode.from}` : ""}: <strong>{view.gmailCode.code}</strong>. Type it into Gmail to finish.</span>
+            <span className="rp-rc-actions">
+              <GhostButton size="sm" onClick={() => void copy(view.gmailCode!.code, "Code copied.")}>Copy code</GhostButton>
+              <GhostButton size="sm" busy={busy === "code"} onClick={() => void run("code", api.codeSeen)}>Done</GhostButton>
+            </span>
+          </div></div>
+        )}
+        {view.waiting.map((r) => {
+          const amount = amountOf(r, baseCurrency);
+          const day = /^\d{4}-\d{2}-\d{2}$/.test(String(r.facts?.date || "")) ? String(r.facts!.date) : r.receivedAt.slice(0, 10);
+          return (
+            <div role="listitem" key={r.id} className="rp-wait-row">
+              <div className="rp-wait-main">
+                <strong>{receiptTitle(r)}</strong>
+                <span className="rp-money-sub">{[!r.looksLike ? "Might not be a receipt" : !r.facts ? "Couldn’t be read" : r.hasFile ? "Receipt" : "Email", amount, shopDayLabel(day) || day].filter(Boolean).join(" · ")}</span>
+              </div>
+              <span className="rp-wait-acts">
+                {onReview && <SecondaryButton size="sm" disabled={!!busy} aria-label={`Check and add ${receiptTitle(r)}`} onClick={() => onReview(r)}>Check</SecondaryButton>}
+                <ActionMenu label={`More for ${receiptTitle(r)}`} actions={[{ label: "Not a receipt", onSelect: () => void notReceipt(r) }]} />
+              </span>
+            </div>
+          );
+        })}
+        <div role="listitem" className="rp-wait-foot">
+          <span>From your email inbox · {checkedAgo(view.checkedAt).toLowerCase()}</span>
+          <span className="rp-er-tools">
+            <GhostButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</GhostButton>
+            <ActionMenu label="More for receipts by email" actions={moreActions(view)} />
+          </span>
+        </div>
+        {noteRow}{help}{confirmNode}
+      </>
+    );
+  }
+
   if (!view) return <section className="rp-er" aria-busy="true"><p className="rp-er-line">Opening receipts by email…</p></section>;
   const head = (
     <div className="rp-er-head">
@@ -100,16 +171,7 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
         <div className="rp-er-tools">
           <span className="rp-er-checked">{checkedAgo(view.checkedAt)}</span>
           <SecondaryButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</SecondaryButton>
-          <ActionMenu label="More for receipts by email" actions={[
-            { label: "Copy my receipts address", hint: view.address, onSelect: () => void copy(view.address, "Address copied. Forward a receipt to it.") },
-            { label: "How it works", onSelect: () => setHelp(true) },
-            { label: "Get a new address", onSelect: async () => {
-              if (await ask({ title: "Get a new receipts address?", message: "The old address stops working. Anything you set to forward to it needs the new one.", confirmLabel: "Get a new address" })) void run("new", api.newAddress, "Your new address is ready. The old one no longer works.");
-            } },
-            { label: "Turn off", tone: "danger", onSelect: async () => {
-              if (await ask({ title: "Turn off receipts by email?", message: "Receipts forwarded while it is off are not read. Your address is kept for when you turn it back on.", confirmLabel: "Turn off" })) void run("stop", api.stop, "Turned off. Your address is kept.");
-            } },
-          ]} />
+          <ActionMenu label="More for receipts by email" actions={moreActions(view)} />
         </div>
       )}
     </div>
@@ -172,7 +234,7 @@ export function EmailReceipts({ baseCurrency, onReview, api = receiptInboxApi, r
           </ul>
         </>
       ) : <p className="rp-er-line">Nothing waiting. Forward a receipt to your address (in ⋯) and it shows up here within 15 minutes.</p>}
-      <HowItWorks open={help} onClose={() => setHelp(false)} address={view.address} onCopy={() => void copy(view.address, "Address copied. Forward a receipt to it.")} />
+      <HowItWorks open={helpOpen} onClose={() => setHelp(false)} address={view.address} onCopy={() => void copy(view.address, "Address copied. Forward a receipt to it.")} />
       {confirmNode}
     </section>
   );

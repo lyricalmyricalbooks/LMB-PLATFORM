@@ -132,3 +132,4 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Admin loading screen (3 December 2026)
 - Top bar tools (3 December 2026, sidebar options artifact, Julian picked B)
 - Calmer admin (4 December 2026, plan https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk): notes in [`docs/agent-notes/calmer-admin.md`](../../../docs/agent-notes/calmer-admin.md)
+- Tax centre and Bookkeeping redesign (5 December 2026, Julian's mockups): notes in [`docs/agent-notes/tax-bookkeeping.md`](../../../docs/agent-notes/tax-bookkeeping.md)
