@@ -4,6 +4,7 @@
 import type { BankLine } from "./bankFeedApi";
 import type { ExpenseLine } from "./moneyReports";
 import type { MoneyDueRow } from "./moneyDue";
+import { senderName, type WaitingReceipt } from "./receiptInboxApi";
 
 type Row = Record<string, any>;
 export type NeedKind = "bank" | "receipt" | "cost" | "bill" | "tax";
@@ -28,6 +29,7 @@ const join = (...parts: Array<string | false | null | undefined>) => parts.filte
 export function needsYouItems(input: {
   bank: BankLine[]; receipts: ExpenseLine[]; gaps: Array<{ id: string; title: string; category: string; detail: string; estimate: number | null }>;
   checks: Array<Row>; noted: Array<{ item: Row; due: { state: string; label: string } }>; bills: MoneyDueRow[]; currency: string;
+  /** Receipts emailed in, read and waiting to become costs. */ emailed?: WaitingReceipt[];
 }): Need[] {
   const cur = input.currency;
   const out: Need[] = [];
@@ -36,6 +38,11 @@ export function needsYouItems(input: {
     detail: join(b.ref && `Bill ${b.ref}`, b.dueDate ? `${b.late ? "Was due" : "Due"} ${day(b.dueDate)}` : "No due date"), amount: -Math.abs(b.amount), currency: b.code || cur, ref: { ...b } });
   for (const l of input.bank.filter((x) => !x.pending)) out.push({ id: `bank:${l.id}`, kind: "bank", title: l.name || "Bank line",
     detail: join(day(l.date), l.account), amount: l.cents / 100, currency: l.currency || cur, ref: { ...l } });
+  for (const e of (input.emailed || []).filter((x) => x.looksLike)) {
+    const total = Number(String(e.facts?.total || "").replace(/[^0-9.]/g, ""));
+    out.push({ id: `emailed:${e.id}`, kind: "receipt", title: e.facts?.vendor || senderName(e.from) || "An emailed receipt",
+      detail: join(day(String(e.receivedAt).slice(0, 10)), "emailed in, ready to log"), amount: total > 0 ? -total : null, currency: e.facts?.currency || cur, ref: { ...e, emailed: true } });
+  }
   for (const r of input.receipts) out.push({ id: `receipt:${r.key}`, kind: "receipt", title: r.desc || "An expense",
     detail: join(day(r.date), r.cat, "no receipt yet"), amount: -Math.abs(r.baseAmount ?? r.amount), currency: r.baseAmount != null ? cur : r.currency, ref: { ...r } });
   for (const n of input.noted) out.push({ id: `noted:${n.item.id}`, kind: "cost", title: n.item.desc || "A cost you noted",
@@ -60,3 +67,14 @@ export function withBookkeeperQuestion(tc: Row | null, need: Pick<Need, "id" | "
 }
 export const askedIds = (tc: Row | null): Set<string> =>
   new Set((Array.isArray(tc?.bookkeeperQuestions) ? tc!.bookkeeperQuestions : []).filter((q: Row) => !q.answered).map((q: Row) => String(q.id)));
+
+/** "CANVA* 02913-88112" → "canva": the words a sorting rule should look for, without card numbers and codes. Pure. */
+export function ruleWordsFrom(text: string): string {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]+/g, " ").split(/\s+/)
+    .filter((w) => w.length >= 2 && !/\d/.test(w)).slice(0, 2).join(" ");
+}
+
+/** The rows that "Always file like this" fits: money out with words to match. */
+export const canRule = (n: Need) => (n.kind === "bank" && (n.amount ?? 0) < 0) || (n.kind === "receipt" && !n.ref.emailed) || (n.kind === "tax" && !!n.ref.suggestedCategory);
+/** The rows that can be set aside (Not missing, Not a mistake). */
+export const canSetAside = (n: Need) => n.kind === "tax" || (n.kind === "cost" && !!n.ref.gap);
