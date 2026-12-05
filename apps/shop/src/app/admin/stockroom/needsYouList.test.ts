@@ -26,3 +26,11 @@ describe("Needs you", () => {
     expect([...askedIds(twice)]).toEqual(["gap:g1"]);
   });
 });
+
+import { ruleWordsFrom } from "./needsYouList";
+describe("always file like this", () => {
+  it("keeps the shop's words, not card numbers", () => {
+    expect(ruleWordsFrom("CANVA* 02913-88112")).toBe("canva");
+    expect(ruleWordsFrom("Canada Post 1234 Toronto")).toBe("canada post");
+  });
+});

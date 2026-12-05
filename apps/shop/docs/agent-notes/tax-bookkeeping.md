@@ -25,7 +25,9 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   only) and Reports (`bkreports`). Old `bills` and `receipts` addresses open Expenses and receipts (`MOVED`).
 - Overview opens with Needs you (`NeedsYou.tsx`, rows from pure `needsYouList.ts`): bills, bank lines, missing receipts,
   noted and possibly missing costs, category checks; one button per row, the rest in ⋯ (set aside, remind me, Ask my
-  bookkeeper). Tags filter, See all opens a Drawer. The tabs carry no counts any more (never show a number twice).
+  bookkeeper, Always file like this = a sorting rule from `taxRules.ts`). Tags filter, See all opens a Drawer with tick
+  boxes (ask the bookkeeper or set aside several at once). Emailed receipts are rows too (Log cost opens Log expense filled in), and
+  the Revenue, Expenses and Paid to artists tiles open their lists. The tabs carry no counts any more (never show a number twice).
 - Every download lives in Reports (tax pack first, then Your records, stock value, card fees). The Tax centre's own
   Download summary is gone on this page; its figures are in the tax pack.
 - One picker on every tab: `2026 · Whole year`, narrowed to Q1-Q4 (`MoneyPeriodMenu`, `useMoneyQuarter` in

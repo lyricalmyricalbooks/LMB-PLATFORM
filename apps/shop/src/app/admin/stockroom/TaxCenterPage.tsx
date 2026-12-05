@@ -169,6 +169,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const receiptCounts = receiptsModel(expensesModel(records).lines, span);
   const [several, setSeveral] = useState(false);
   const [noteAsk, setNoteAsk] = useState(0);
+  const [showNeed, setShowNeed] = useState<{ kind: "receipt"; n: number } | undefined>(undefined);
   const pendingCount = sortedPending(tcRec, new Date(nowMs).toLocaleDateString("en-CA")).length;
   const owing = useMemo(() => artistRows(records).filter((r) => r.direction === "to-artist"), [records]);
   const owedWords = owing.length ? `${[...new Set(owing.map((r) => r.currency))].map((c) => fmt(owing.filter((r) => r.currency === c).reduce((t, r) => t + r.owed, 0), c)).join(" + ")} still owed` : "Everyone is paid";
@@ -254,12 +255,16 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </PageActions>
         {part === "overview" && <>
           {/* Tax & Bookkeeping (plan v3): everything that waits for the owner, then how the year is going. */}
-          {!onTaxCenter ? <BookkeeperQuestions taxCenter={tcRec} /> : <NeedsYou input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
+          {!onTaxCenter ? <BookkeeperQuestions taxCenter={tcRec} /> : <NeedsYou show={showNeed} onEmailed={(r) => { setEmailReceipt(r); setAdding(true); }} input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
             onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={() => setAdding(true)}
             onConfirmNoted={(item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) })} />}
           {rateNote}
           <BookOverview model={model} year={quarter ? `${quarter} ${year}` : year} money={money} figures={yearFigures(taxInput, span)} publisher={publisher}
-            owed={owedWords} onCategory={setCategory} w={w} />
+            owed={owedWords} onCategory={setCategory} w={w}
+            onFigure={onOpen ? (which) => {
+              if (which === "expenses" && onTaxCenter && receiptCounts.needsCount) setShowNeed((v) => ({ kind: "receipt", n: (v?.n || 0) + 1 }));
+              else onOpen(which === "revenue" ? "reconcile" : which === "artists" ? "artists" : "expenses");
+            } : undefined} />
           <SectionCard title="Cash flow" collapsible={false}
             actions={<p className="rp-money-legend"><span><i style={{ background: "var(--rp-success)" }} />Money in {money(s.sales)}</span><span><i style={{ background: "var(--rp-danger)" }} />Money out {money(s.expenses)}</span></p>}>
             <CashFlowChart buckets={model.buckets} cur={cur} legend={false} />
@@ -441,29 +446,33 @@ function categoriesCsv(list: Category[]): string {
 }
 
 /** Bookkeeping › Overview's top: four figures, the profit and loss for the year and where the money goes. */
-function BookOverview({ model, year, money, figures: f, publisher, owed, onCategory, w }: {
+function BookOverview({ model, year, money, figures: f, publisher, owed, onCategory, w, onFigure }: {
   model: ReturnType<typeof taxCenterModel>; year: string; money: (n: number) => string; figures: ReturnType<typeof yearFigures>;
   publisher: boolean; owed: string; onCategory: (name: string) => void; w: (s: string) => string;
+  /** Tax & Bookkeeping (plan v3): each figure opens the list behind it. */ onFigure?: (which: "revenue" | "expenses" | "artists") => void;
 }) {
   const s = model.summary;
   const services = f.services;
   const list = [...model.categories.list].sort((a, b) => b.spent - a.spent).slice(0, 7);
   const most = Math.max(1, ...list.map((c) => c.spent));
-  const tile = (label: string, value: number, foot: string | null, tone?: string, warn?: boolean) => (
-    <div className="rp-tax-tile" data-tone={tone}>
+  const tile = (label: string, value: number, foot: string | null, tone?: string, warn?: boolean, open?: "revenue" | "expenses" | "artists") => {
+    const body = <>
       <p className="rp-tax-tile-label">{label}</p>
       <p className="rp-tax-tile-value">{money(value)}</p>
       {foot && <p className="rp-tax-tile-foot" data-warn={warn || undefined}>{foot}</p>}
-    </div>
-  );
+    </>;
+    return open && onFigure
+      ? <button type="button" className="rp-tax-tile" data-tone={tone} data-opens="" onClick={() => onFigure(open)}>{body}</button>
+      : <div className="rp-tax-tile" data-tone={tone}>{body}</div>;
+  };
   return (
     <>
       <div className="rp-bk-tiles">
         {/* The same figures as the profit and loss below, so the page never shows two answers. */}
-        {tile("Revenue", f.revenue, deltaText(s.deltas?.sales ?? null, s.prevYear), "sky")}
-        {tile("Expenses", f.opex, f.missingReceiptsCount ? `${f.missingReceiptsCount} without a receipt` : null, undefined, true)}
+        {tile("Revenue", f.revenue, deltaText(s.deltas?.sales ?? null, s.prevYear), "sky", false, "revenue")}
+        {tile("Expenses", f.opex, f.missingReceiptsCount ? `${f.missingReceiptsCount} without a receipt` : null, undefined, true, "expenses")}
         {tile("Net profit", f.profit, f.revenue ? `${Math.round((f.profit / f.revenue) * 100)}% of sales` : null)}
-        {publisher ? tile(w("Paid to artists"), s.artistPayouts, owed, "apricot") : tile("Gross profit", f.revenue - f.cogs, "Sales less the cost of what sold", "apricot")}
+        {publisher ? tile(w("Paid to artists"), s.artistPayouts, owed, "apricot", false, "artists") : tile("Gross profit", f.revenue - f.cogs, "Sales less the cost of what sold", "apricot")}
       </div>
       <div className="rp-bk-grid">
         <SectionCard title={`Profit and loss · ${year}`} collapsible={false}>
