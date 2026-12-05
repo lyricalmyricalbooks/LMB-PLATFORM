@@ -2176,12 +2176,14 @@ if (new URLSearchParams(location.search).get("accountant") === "1") {
     const kept = ((r.taxCenter as Record<string, any> | null)?.businessExpenses || []) as Record<string, unknown>[];
     const taxCenter = { ...(r.taxCenter || {}), settings: { baseCurrency: "CAD", geminiKey: "never-shown" }, businessExpenses: [...kept,
       { id: "a1", date: "2026-10-04", desc: "Risograph paper", vendor: "Mill Example", cat: "Printing", currency: "CAD", amount: 180, baseAmount: 180, receipt: "https://files.example/paper.pdf" },
-      { id: "a2", date: "2026-10-12", desc: "Fair table", vendor: "Harbour Fair", cat: "Fairs & events", currency: "CAD", amount: 60, baseAmount: 60 }] };
+      { id: "a2", date: "2026-10-12", desc: "Fair table", vendor: "Harbour Fair", cat: "Fairs & events", currency: "CAD", amount: 60, baseAmount: 60 }],
+      bookkeeperQuestions: [{ id: "tax:fair-1", title: "Fair sales have no tax recorded", detail: "Before you file Q4", askedAt: "2026-12-04" }] };
     return { ...r, taxCenter: taxCenterFromCopy(bookkeeperTaxCopy(taxCenter)), invoiceSettings: null, submissions: {} };
   };
   const { createElement } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { BookkeeperDesk } = await import("../app/admin/BookkeeperDesk");
+  (await import("../app/admin/riso/adminLook")).applyAdminLook();
   await import("../styles/index.css");
   createRoot(document.getElementById("root")!).render(createElement(BookkeeperDesk, { email: "ben.example@example.com", appearance: "light" }));
   helperShown = true;

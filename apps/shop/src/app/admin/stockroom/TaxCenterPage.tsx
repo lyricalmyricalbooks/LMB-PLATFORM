@@ -9,13 +9,15 @@ import { fmt } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
-import { ActionMenu, CardsAsSections, DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge, TabPanel, Tabs } from "../riso/components";
+import { CardsAsSections, DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge, TabPanel, Tabs } from "../riso/components";
 import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
-import { taxPeriods, yearPeriods } from "./taxPeriods";
-import { moneyYears, useMoneyYear } from "./YearSwitch";
+import { pickedTaxPeriod, taxPeriods, yearPeriods } from "./taxPeriods";
+import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
+import { narrowModel, periodKey } from "./moneyPeriod";
+import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
 import { BillsBoard } from "./BillsPage";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
@@ -49,6 +51,9 @@ import { buildStockists } from "./stockists";
 import { isEditableLine } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
 import { GapsCard } from "./GapsCard";
+import { BookkeeperQuestions, NeedsYou } from "./NeedsYou";
+import { openBills } from "./moneyDue";
+import { confirmPrefill } from "./taxPending";
 import { YearReportCard } from "./YearReportCard";
 import { CardFeesCard } from "./CardFeesCard";
 import { expensesModel, filterLedger, ledgerCsvFile, ledgerTotals, LEDGER_PAGE_SIZE, sourcesOf, taxCenterModel, type LedgerFilter } from "./moneyReports";
@@ -121,6 +126,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const allRows = useMemo(() => taxCenterModel(sources, "all", now).rows, [sources, now]);
   const years = useMemo(() => moneyYears(allRows.map((r) => r.date), now), [allRows, now]);
   const [moneyYear, setMoneyYear] = useMoneyYear(years, now);
+  const [quarter, setQuarter] = useMoneyQuarter();
   const onePage = part === "tax" || BOOK_PARTS.includes(part);
   const taxPeriodsShown = useMemo(() => (part === "tax" ? yearPeriods(moneyYear, nowMs) : periods), [part, moneyYear, nowMs, periods]);
   const period = taxPeriodsShown.find((p) => p.id === periodId) || taxPeriodsShown[0];
@@ -142,7 +148,9 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   // Receipts by email (beta): the emailed receipt being checked on the Log expense page.
   const [emailReceipt, setEmailReceipt] = useState<WaitingReceipt | null>(null);
   const ownPage = (part === "costs" || BOOK_PARTS.includes(part)) && !!onTaxCenter;
-  const model = useMemo(() => taxCenterModel(sources, year, now), [sources, year, now]);
+  // Tax & Bookkeeping (plan v3): the whole year, or one quarter of it when the owner narrows the picker.
+  const span = onePage ? periodKey(year, quarter) : year;
+  const model = useMemo(() => narrowModel(taxCenterModel(sources, year, now), span, categorySummary), [sources, year, span, now]);
   const cur = model.baseCurrency;
   const money = (n: number) => fmt(n, cur);
   const stockistNames = useMemo(() => { try { return buildStockists(records).stockists.map((k) => k.name).filter(Boolean); } catch { return []; } }, [records]);
@@ -158,19 +166,19 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const openCategory = categoryName ? model.categories.list.find((c) => c.name === categoryName) : undefined;
   const download = () => { const file = ledgerCsvFile(shown, cur, now); downloadCsv(file.text, file.name); };
 
-  const receiptCounts = receiptsModel(expensesModel(records).lines, year);
+  const receiptCounts = receiptsModel(expensesModel(records).lines, span);
   const [several, setSeveral] = useState(false);
   const [noteAsk, setNoteAsk] = useState(0);
   const pendingCount = sortedPending(tcRec, new Date(nowMs).toLocaleDateString("en-CA")).length;
-  const gapCount = model.gaps.gaps.length + openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, new Date(nowMs).toLocaleDateString("en-CA")).open.length;
   const owing = useMemo(() => artistRows(records).filter((r) => r.direction === "to-artist"), [records]);
   const owedWords = owing.length ? `${[...new Set(owing.map((r) => r.currency))].map((c) => fmt(owing.filter((r) => r.currency === c).reduce((t, r) => t + r.owed, 0), c)).join(" + ")} still owed` : "Everyone is paid";
   // The tabs' counts (mockup, 5 December 2026): costs to check and notes waiting, receipts missing. Not on the desk.
   useEffect(() => {
     if (!onTaxCenter) return;
-    setPageCount("stockroom/expenses", "gaps", gapCount); setPageCount("stockroom/expenses", "pending", pendingCount);
-    setPageCount("stockroom/receipts", "missing", receiptCounts.needsCount);
-  }, [onTaxCenter, gapCount, pendingCount, receiptCounts.needsCount]);
+    // Needs you on the Overview counts these now, so the tabs carry no second count of the same things.
+    setPageCount("stockroom/expenses", "gaps", 0); setPageCount("stockroom/expenses", "pending", 0);
+    setPageCount("stockroom/receipts", "missing", 0);
+  }, [onTaxCenter]);
 
   if (ownPage && (adding || confirming)) {
     const done = () => { setAdding(false); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); };
@@ -196,17 +204,18 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </Dialog>
   ) : null;
   // Calmer admin: the year is one small menu beside the page's buttons, as on the Tax centre's Period menu.
-  const yearMenu = years.length > 1 ? <ActionMenu label="Year" text={moneyYear}
-    actions={[...years].reverse().map((y) => ({ label: y, checked: y === moneyYear, onSelect: () => { setMoneyYear(y); setPage(1); } }))} /> : null;
+  const yearMenu = <MoneyPeriodMenu years={years} year={moneyYear} quarter={quarter}
+    onYear={(y) => { setMoneyYear(y); setPage(1); }} onQuarter={(q) => { setQuarter(q); setPage(1); }} />;
   const taxInput = { books: records.books as Record<string, any>[], states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, fxRateCache: sources.fxRateCache, serviceSales: records.serviceSales };
   const rateNote = model.notes.missing > 0
     ? <p className="rp-money-note" role="status">{model.notes.missing} {model.notes.missing === 1 ? "line has" : "lines have"} no exchange rate yet and {model.notes.missing === 1 ? "is" : "are"} counted at 1 to 1, so these totals may be off. Rates fill in by themselves while you're online.</p>
     : null;
 
   if (part === "tax") {
+    const picked = pickedTaxPeriod(moneyYear, quarter, nowMs);
     return (
       <div className="rp-money">
-        <TaxTop part="page" yearChoice={{ years, year: moneyYear, onYear: (y) => { setMoneyYear(y); setPage(1); } }} periods={taxPeriodsShown} period={period} onPeriod={(id) => setPeriodId(id)} orders={loaded}
+        <TaxTop part="page" periodMenu={yearMenu} periods={[picked]} period={picked} onPeriod={() => {}} orders={loaded}
           ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
           currency={cur} now={nowMs} onTaxCenter={onTaxCenter}
           seasonCard={<TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }}
@@ -223,6 +232,12 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         totals={totals} page={at} pageCount={pageCount} onPage={setPage} />
     );
     const publisher = hasPublisherTools(sells) || s.artistPayouts !== 0;
+    const today = new Date(nowMs).toLocaleDateString("en-CA");
+    const needsInput = {
+      receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps,
+      checks: openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, today).open,
+      noted: sortedPending(tcRec, today), bills: openBills(records, today), currency: cur,
+    };
     const salesCount = model.rows.filter((r) => r.isIncome && !r.voided).length;
     return (
       <div className="rp-money">
@@ -238,8 +253,12 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           </> : <PrimaryButton onClick={exportAll} disabled={!model.rows.length}>Download the ledger</PrimaryButton>}
         </PageActions>
         {part === "overview" && <>
+          {/* Tax & Bookkeeping (plan v3): everything that waits for the owner, then how the year is going. */}
+          {!onTaxCenter ? <BookkeeperQuestions taxCenter={tcRec} /> : <NeedsYou input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
+            onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={() => setAdding(true)}
+            onConfirmNoted={(item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) })} />}
           {rateNote}
-          <BookOverview model={model} year={year} money={money} figures={yearFigures(taxInput, year)} publisher={publisher}
+          <BookOverview model={model} year={quarter ? `${quarter} ${year}` : year} money={money} figures={yearFigures(taxInput, span)} publisher={publisher}
             owed={owedWords} onCategory={setCategory} w={w} />
           <SectionCard title="Cash flow" collapsible={false}
             actions={<p className="rp-money-legend"><span><i style={{ background: "var(--rp-success)" }} />Money in {money(s.sales)}</span><span><i style={{ background: "var(--rp-danger)" }} />Money out {money(s.expenses)}</span></p>}>
@@ -258,7 +277,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </>}
         {part === "expenses" && <>
           {/* Tax & Bookkeeping (5 December 2026): receipts live here too, so the drop zone and every receipt come first. */}
-          <ReceiptsGrid records={records} year={year} onSaved={onTaxCenter}
+          <ReceiptsGrid records={records} year={span} onSaved={onTaxCenter}
             onPhoto={onTaxCenter ? (file) => { setPhotoFile(file); setAdding(true); } : undefined} />
           {/* Mockup (5 December 2026): what may be missing beside what waits for you, then one card with three tabs. */}
           <div className="rp-bk-pair" data-wide-first="">
@@ -275,7 +294,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           </div>
           <ExpenseTabs model={model} records={records} tcRec={tcRec} year={year} cur={cur} money={money} now={now} stockistNames={stockistNames} onTaxCenter={onTaxCenter} />
         </>}
-        {part === "receipts" && <ReceiptsGrid records={records} year={year} onSaved={onTaxCenter}
+        {part === "receipts" && <ReceiptsGrid records={records} year={span} onSaved={onTaxCenter}
           onPhoto={onTaxCenter ? (file) => { setPhotoFile(file); setAdding(true); } : undefined} />}
         {part === "reports" && <>
           {/* Tax & Bookkeeping (5 December 2026): every download lives here. */}

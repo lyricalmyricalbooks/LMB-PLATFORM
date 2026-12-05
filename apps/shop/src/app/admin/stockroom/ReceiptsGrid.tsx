@@ -9,6 +9,7 @@ import { FilterTiles } from "../riso/calm";
 import { useShopWords } from "../shopWords";
 import { expensesModel, type ExpenseLine } from "./moneyReports";
 import { setNoReceiptNeeded } from "./taxLedger";
+import { inMoneyPeriod } from "./moneyPeriod";
 import { AttachReceiptButton, defaultUpload, useLineSave, type Upload } from "./lineSave";
 import type { SaveNote } from "./saveTaxCenter";
 import type { StockroomRecords } from "./stockroomData";
@@ -23,7 +24,7 @@ const baseOf = (l: ExpenseLine) => (l.baseAmount != null ? l.baseAmount : l.amou
 
 /** The year's receipt figures and the cards a filter shows. Pure. */
 export function receiptsModel(lines: ExpenseLine[], year: string) {
-  const inYear = lines.filter((l) => l.date.startsWith(year));
+  const inYear = lines.filter((l) => inMoneyPeriod(l.date, year));
   const counted = inYear.filter((l) => l.receipt !== "exempt");
   const needs = inYear.filter((l) => l.receipt === "missing");
   const filed = inYear.filter((l) => l.receipt === "attached");

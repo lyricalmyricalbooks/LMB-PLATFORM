@@ -18,12 +18,14 @@ const csvText = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.tes
  * channels, filings. The older parts stay for the tests and anything that draws one piece; "all" draws every part. */
 export type TaxTopPart = "all" | "page" | "salestax" | "rates" | "filings";
 
-export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all", yearChoice, seasonCard }: {
+export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all", yearChoice, seasonCard, periodMenu }: {
   periods: TaxPeriod[]; period: TaxPeriod; onPeriod: (id: string) => void; part?: TaxTopPart;
   /** On the one-page Tax centre: the tax-season file card, drawn beside Past filings (mockup, 5 December 2026). */
   seasonCard?: ReactNode;
   /** On the one-page Tax centre: the years to pick from, folded into the one Period menu beside Download. */
   yearChoice?: { years: string[]; year: string; onYear: (year: string) => void };
+  /** Tax & Bookkeeping: the page's one year-and-quarter picker, in place of the Period menu and Download (downloads live in Reports). */
+  periodMenu?: ReactNode;
   /** The shop's orders; "loading" or "failed" while they can't be counted. */
   orders: Row[] | "loading" | "failed";
   ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; currency: string; now: number;
@@ -62,7 +64,8 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
 
   return (
     <>
-      {page && <PageActions>
+      {page && periodMenu && <PageActions>{periodMenu}</PageActions>}
+      {page && !periodMenu && <PageActions>
         <ActionMenu label="Period" text={`Period: ${periodLabel(period)}`} actions={[
           ...periods.map((p) => ({ label: periodLabel(p), checked: p.id === period.id, onSelect: () => onPeriod(p.id) })),
           ...(yearChoice ? [...yearChoice.years].reverse().filter((y) => y !== yearChoice.year).map((y) => ({ label: `Go to ${y}`, onSelect: () => yearChoice.onYear(y) })) : []),

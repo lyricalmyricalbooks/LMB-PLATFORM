@@ -38,6 +38,11 @@ export function bookkeeperTaxCopy(taxCenter, at = new Date().toISOString()) {
     businessExpenses: expenses
       .filter(e => e && typeof e === 'object' && typeof e.date === 'string')
       .map(e => Object.fromEntries(EXPENSE_FIELDS.filter(k => e[k] !== undefined && e[k] !== null).map(k => [k, e[k]]))),
+    // Tax & Bookkeeping's "Ask my bookkeeper" (5 December 2026): the owner's open questions, words and dates only.
+    questions: (Array.isArray(taxCenter?.bookkeeperQuestions) ? taxCenter.bookkeeperQuestions : [])
+      .filter(q => q && typeof q === 'object' && !q.answered)
+      .slice(0, 200)
+      .map(q => ({ id: String(q.id || ''), title: String(q.title || ''), detail: String(q.detail || ''), askedAt: String(q.askedAt || '') })),
   };
 }
 
