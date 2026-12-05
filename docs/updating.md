@@ -48,3 +48,6 @@ Tick "Only say what it would do" for a look first, which changes nothing.
 - Only this repository's main branch can sign in to Google to deploy; there is no key anywhere in the repository.
 - The rare jobs (readying a new shared project, the restore drill) stay in "Shared system"; "Make the test shop" makes
   the test shop from nothing once.
+- After a shop's server code goes out, old copies of its own secret settings that no function uses any more are
+  destroyed (`firebase functions:secrets:prune`, 5 December 2026), because Google bills every stored copy. It only
+  touches Firebase's own secrets and never stops an update.
