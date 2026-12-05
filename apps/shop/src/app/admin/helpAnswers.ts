@@ -205,6 +205,7 @@ const FIRST: Record<string, string> = {
   "social posts": "socialPosts", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
   collections: "collections", design: "design",
 };
+const TAX_AND_BOOKS_TABS: Record<string, string> = { overview: "books", "money in and out": "reconcile", "expenses and receipts": "expenses", "tax centre": "taxcenter", "shares and royalties": "artists", reports: "bkreports" };
 const STOCKROOM: Record<string, string> = { stockroom: "dashboard", "tax centre": "taxcenter", bookkeeping: "books", invoices: "invoices", stockists: "consignment", backups: "backups" };
 
 /** The menu page a path opens (a page id, `settings/<page>` or `stockroom/<page>`), or null when it names none. */
@@ -217,6 +218,8 @@ export function wherePage(path: string, { combined }: { combined: boolean }): st
     return SETTINGS_ITEM_PREFIX + (child?.id ?? "general");
   }
   if (FIRST[first]) return FIRST[first];
+  // Tax & Bookkeeping › Tax centre: the menu item's tabs.
+  if (combined && first === "tax & bookkeeping") return STOCKROOM_ITEM_PREFIX + (TAX_AND_BOOKS_TABS[second] ?? "books");
   if (combined && STOCKROOM[first]) return STOCKROOM_ITEM_PREFIX + STOCKROOM[first];
   return null;
 }

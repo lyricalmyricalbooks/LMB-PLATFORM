@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  permitWatch, quickMethodOver, returnPeriods, returnText, salesTaxReturns, smallSupplierWatch, splitRateLine, stateOfLine,
+  permitWatch, quickMethodOver, returnPeriods, returnText, returnsCsv, salesTaxReturns, smallSupplierWatch, splitRateLine, stateOfLine,
   taxPaidOnCosts, withCorrected, withFiled, withPayment, withUnfiled,
 } from "./salesTaxReturns";
 import type { SalesTaxSetup } from "../../../shared/salesTaxSetup";
@@ -50,6 +50,10 @@ describe("the CRA return", () => {
     expect(q3.state).toBe("overdue");
     expect(returnText(q3, true, money)).toContain("Line 109  GST/HST to pay: $10.00");
     expect(returnText(q3, false, money)).not.toContain("Line");
+    const csv = returnsCsv([q3]).split("\n");
+    expect(csv[0]).toMatch(/^Tax office,Tax,Period/);
+    expect(csv).toHaveLength(1 + q3.lines.length);
+    expect(csv.find((l) => l.includes(",109,"))).toMatch(/Canada Revenue Agency,.*,Late,109,GST\/HST to pay,10\.00,,,0\.00,$/);
     expect(taxPaidOnCosts(taxCenter, "2026-10-01", "2026-12-31")).toBe(500);
     // The quarter still running: no sales, tax paid on costs, a refund so far.
     expect(all[0]).toMatchObject({ state: "upcoming", netCents: -500 });

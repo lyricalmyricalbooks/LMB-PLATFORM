@@ -55,5 +55,7 @@ describe("Go to buttons", () => {
     expect(wherePage("Products › a product", { combined: false })).toBe("catalog");
     expect(wherePage("Tax centre", { combined: false })).toBeNull();
     expect(wherePage("Tax centre", { combined: true })).toBe("stockroom/taxcenter");
+    expect(wherePage("Tax & Bookkeeping › Tax centre", { combined: true })).toBe("stockroom/taxcenter");
+    expect(wherePage("Tax & Bookkeeping › Tax centre", { combined: false })).toBeNull();
   });
 });

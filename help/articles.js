@@ -500,6 +500,18 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "file-sales-tax",
+    topic: "Selling",
+    question: "How do I file my sales tax?",
+    answer: [
+      "Open Tax centre under Tax & Bookkeeping. Returns lists each tax office and period, when it is due and what you owe. Open one to see the figures to type in, with the line numbers if you want them, and press Copy figures.",
+      "After you file, press I filed it and add the confirmation number. Press I paid it when the money goes, in parts if you like. A sale found after you filed is carried into your next return for you.",
+      "Log the sales tax on what you buy for the shop in Expenses and receipts. In Canada it comes off what you owe. Not registered yet? The Tax centre watches your sales and tells you when you near the line.",
+    ],
+    where: ["Tax & Bookkeeping › Tax centre"],
+    plans: ["shop"],
+  },
+  {
     id: "sell-on-social",
     topic: "Selling",
     question: "Can I sell on Instagram, Facebook, Pinterest or TikTok?",
