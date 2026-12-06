@@ -58,7 +58,7 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
         }}
       >
         <span data-studio-style-text="wordmarkPrimary">{design?.wordmarkPrimary ?? words.first}</span>
-        <span data-studio-style-text="wordmarkSecondary" style={wordmarkSecondaryStyle(design, 0.56)}>
+        <span data-studio-style-text="wordmarkSecondary" className={design?.phoneLogoFirstWord === true ? "fm-logo-rest" : undefined} style={wordmarkSecondaryStyle(design, 0.56)}>
           {design?.wordmarkSecondary ?? words.rest}
         </span>
       </span>
@@ -96,6 +96,12 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
     return <img src={design.logoUrl} alt={getCopy(design, "logoAlt")} className="object-contain" style={{ height }} />;
   }
 
+  // Style › Header › "Only the first word of the name on phones" (Warehouse, 2 December 2026): a long name in a wide
+  // font keeps the phone header to one row; the rest of the name is hidden below the phone breakpoint (CSS .fm-logo-rest).
+  const short = design?.phoneLogoFirstWord === true ? String(text ?? "").match(/^(\S+)(\s.*)$/s) : null;
+  if (short) {
+    return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{short[1]}<span className="fm-logo-rest">{short[2]}</span></span>;
+  }
   return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{text}</span>;
 }
 

@@ -8,6 +8,9 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { SHOP_ZONE } = require("./tick");
 const { lowStockLine, lowStockRows, newlyLow, lowStockLabel, lowStockEmailEnabled } = require("./lowStockAlert");
 const { sayer, shopLanguage } = require("./emailFrench");
+const { launchArrived, stillComingSoon } = require("./shared/launchDay");
+const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
+const { shopCountry, shopSign } = require("./shopMoney");
 
 function scheduledJobs({
   onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
@@ -31,7 +34,9 @@ function scheduledJobs({
       const notificationSettings = notificationDoc?.data?.() || {};
       const ordersOn = dailyDigestEnabled(notificationSettings);
       const lowOn = lowStockEmailEnabled(notificationSettings);
-      if (!ordersOn && !lowOn) return;
+      const nowMs = Date.now();
+      const permitOn = permitEmailEnabled(notificationSettings) && isWatchDay(nowMs, shopTimeZone());
+      if (!ordersOn && !lowOn && !permitOn) return;
       let digest = { total: 0, unshipped: [], stuck: [], labelChecks: [] };
       if (ordersOn) {
         // Bounded: paid orders of the last DIGEST_WINDOW_DAYS (newest first, at most DIGEST_ORDER_LIMIT), and the private
@@ -62,11 +67,32 @@ function scheduledJobs({
           console.error("Running-low check failed", err);
         }
       }
-      if (!digest.total && !low.fresh.length) {
+      // Sales tax permit (plan step 8): a US shop is told once a year per state when it passes that state's line.
+      let permits = { fresh: [], marks: null };
+      const permitRef = db.collection("systemStatus").doc("permitAlerts");
+      if (permitOn) {
+        try {
+          const websiteSnap = await db.collection("settings").doc("website").get();
+          const website = websiteSnap.exists ? websiteSnap.data() : {};
+          if (watchesPermits(website, shopCountry())) {
+            const [ordersSnap, marksSnap] = await Promise.all([
+              db.collection("orders").where("paymentStatus", "==", "paid").where("createdAt", ">=", permitWatchSince(nowMs)).orderBy("createdAt", "desc")
+                .select("paymentStatus", "paidAt", "createdAt", "subtotal", "discount", "customer.address.country", "customer.address.state", "isTest", "sandboxPayment", "practice", "practiceOrder").get(),
+              permitRef.get(),
+            ]);
+            const orders = ordersSnap.docs.map(doc => doc.data());
+            permits = newPermitStates(orders, website, nowMs, marksSnap.exists ? marksSnap.data()?.states || {} : {});
+          }
+        } catch (err) {
+          console.error("Sales tax permit check failed", err);
+        }
+      }
+      if (!digest.total && !low.fresh.length && !permits.fresh.length) {
         // Nothing to send, but a restocked item still loses its mark so its next dip is reported.
         if (low.marks) await lowRef.set({ items: low.marks, updatedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
         return;
       }
+      const permitHtml = permitSection(permits.fresh, { money: (cents) => `${shopSign()}${Math.round(cents / 100).toLocaleString("en-US")}`, link: siteLink, escapeHtml });
       const link = id => siteLink(`/admin#orders/${encodeURIComponent(id)}`);
       const rows = (items, describe) => items.map(item => `<li style="margin:6px 0;"><a href="${link(item.id)}">${escapeHtml(item.label)}</a> — ${escapeHtml(describe(item))}</li>`).join("");
       const section = (title, items, describe) => items.length ? `<h3 style="margin:24px 0 8px;">${title} (${items.length})</h3><ul style="padding-left:18px;">${rows(items, describe)}</ul>` : "";
@@ -76,20 +102,23 @@ function scheduledJobs({
         : "";
       const html = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-          <h2 style="margin-top:0;">${digest.total ? "Orders needing you today" : "Running low today"}</h2>
+          <h2 style="margin-top:0;">${digest.total ? "Orders needing you today" : low.fresh.length ? "Running low today" : "Sales tax to look at"}</h2>
           ${section("Paid, not shipped yet", digest.unshipped, o => `${o.days} days since payment${o.customer ? ` · ${o.customer}` : ""}`)}
           ${section(`In transit ${TRANSIT_DAYS}+ days`, digest.stuck, o => `${o.days} days · ${[o.carrier, o.tracking].filter(Boolean).join(" ")} — check tracking or open a claim`)}
           ${section("Label purchase to check in Shippo", digest.labelChecks, () => "a label purchase didn't finish; check Shippo before buying again")}
           ${digest.total ? `<p style="margin-top:24px;"><a href="${siteLink("/admin#orders")}">Open Orders &rarr;</a></p>` : ""}
           ${lowSection}
+          ${permitHtml}
         </div>`;
       const subject = digest.total
         ? `[TO DO] ${digest.total} order${digest.total === 1 ? "" : "s"} need attention${low.fresh.length ? ` · ${low.fresh.length} running low` : ""}`
-        : `[STOCK] ${low.fresh.length} item${low.fresh.length === 1 ? "" : "s"} running low`;
+        : low.fresh.length ? `[STOCK] ${low.fresh.length} item${low.fresh.length === 1 ? "" : "s"} running low`
+        : `[TAX] You may need a sales tax permit in ${permits.fresh.length === 1 ? permits.fresh[0].name : `${permits.fresh.length} states`}`;
       try {
         await sendEmail({ to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO), subject, html, secret: RESEND_API_KEY.value() });
         // Marks are saved only once the email went out, so a failed send reports the same items tomorrow.
         if (low.marks) await lowRef.set({ items: low.marks, updatedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+        if (permits.marks) await permitRef.set({ states: permits.marks, updatedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
       } catch (err) {
         console.error("Daily order digest failed", err);
       }
@@ -318,6 +347,9 @@ function scheduledJobs({
   const backInStockSweep = onSchedule(
     { schedule: "every 15 minutes", name: "backInStockSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) },
     async () => {
+      // Launch day (products round two, step 13): a Coming soon product whose launch time has come goes on sale here,
+      // which fires onBookRestocked and its "Out now" emails. Checkout already sells it from that moment (launchDay.js).
+      await launchDueBooks(db).catch(err => console.error("launchDueBooks:", err.message));
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
       if (snap.empty) return;
@@ -333,7 +365,7 @@ function scheduledJobs({
         const bookSnap = bookId && !bookId.includes("/") ? await db.collection("books").doc(bookId).get().catch(() => null) : null;
         const book = bookSnap?.exists ? bookSnap.data() : null;
         // Back to "Coming soon" before the sweep ran: wait for its next release.
-        if (!book || book.isTest === true || (book.status && book.status !== "published") || book.comingSoon === true) { await Promise.all(alerts.map(clear)); continue; }
+        if (!book || book.isTest === true || (book.status && book.status !== "published") || stillComingSoon(book)) { await Promise.all(alerts.map(clear)); continue; }
         const available = new Set();
         if (stockOf(book, 1) > 0) available.add("");
         // A release signup is for the whole book: any edition in stock will do.
@@ -349,4 +381,12 @@ function scheduledJobs({
   return { dailyOrderDigest, weeklySummary, fairDaySummary, abandonedCartSweep, storageImageSweep, backInStockSweep };
 }
 
-module.exports = { scheduledJobs };
+/** Turns Coming soon off on every product whose launch time has come; returns how many. Safe to run twice. */
+async function launchDueBooks(db, now = Date.now()) {
+  const snap = await db.collection("books").where("comingSoon", "==", true).limit(300).get();
+  const due = snap.docs.filter(doc => launchArrived(doc.data(), now));
+  await Promise.all(due.map(doc => doc.ref.update({ comingSoon: false, launchedAt: new Date(now).toISOString() })));
+  return due.length;
+}
+
+module.exports = { scheduledJobs, launchDueBooks };

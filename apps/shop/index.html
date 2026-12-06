@@ -96,7 +96,15 @@
       (function () {
         try {
           var p = location.pathname;
-          if (/\/admin(\/|$)/.test(p) || /[?&]preview=/.test(location.search)) return;
+          if (/\/admin(\/|$)/.test(p)) {
+            // The admin paints its Colophon paper from the first frame, not the shop's dark page (admin/AdminBootScreen.tsx).
+            var night = false;
+            try { night = localStorage.getItem('adminThemeReso') === 'dark'; } catch (e) {}
+            document.documentElement.setAttribute('data-admin-look', 'colophon');
+            document.documentElement.style.background = night ? '#171614' : '#efede8';
+            return;
+          }
+          if (/[?&]preview=/.test(location.search)) return;
           var link = document.createElement('link');
           link.rel = 'preload';
           link.as = 'fetch';
@@ -116,6 +124,8 @@
 
     <style>
       html, body { height: 100%; margin: 0; background: #030213; }
+      /* The admin's page is Colophon paper from the first frame (set on <html> by the script above). */
+      html[data-admin-look] body { background: transparent; }
       #root { height: 100%; }
     </style>
   </head>

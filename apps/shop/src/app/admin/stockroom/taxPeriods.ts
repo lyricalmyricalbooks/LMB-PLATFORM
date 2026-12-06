@@ -15,7 +15,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const dayMs = (key: string) => Date.parse(`${key}T00:00:00Z`);
 
-function quarterOf(year: number, q: number, today: string): TaxPeriod {
+export function quarterOf(year: number, q: number, today: string): TaxPeriod {
   const first = (q - 1) * 3 + 1;
   const start = `${year}-${pad(first)}-01`;
   const end = `${year}-${pad(first + 2)}-${pad(lastDay(year, first + 2))}`;
@@ -33,12 +33,16 @@ export function taxPeriods(now = Date.now()): TaxPeriod[] {
 }
 
 /** The period pills for a year: this year's are taxPeriods (open quarter, two before it, year to date); a past year's are
- * its four quarters, newest first, and the whole year. */
+ * its four quarters, newest first, and the whole year; a year still to come (next year, offered from December) its
+ * quarters in order from the first, and the whole year, so picking 2027 in 2026 shows 2027 and not this year. */
 export function yearPeriods(year: string, now = Date.now()): TaxPeriod[] {
   const today = shopDayKey(now);
-  if (year >= today.slice(0, 4)) return taxPeriods(now);
+  const thisYear = today.slice(0, 4);
+  if (year === thisYear) return taxPeriods(now);
   const y = Number(year);
-  return [4, 3, 2, 1].map((q) => quarterOf(y, q, today)).concat({ id: `${y}-year`, label: `Whole of ${y}`, start: `${y}-01-01`, end: `${y}-12-31`, open: false, quarter: false });
+  const whole: TaxPeriod = { id: `${y}-year`, label: `Whole of ${y}`, start: `${y}-01-01`, end: `${y}-12-31`, open: false, quarter: false };
+  if (year > thisYear) return [1, 2, 3, 4].map((q) => quarterOf(y, q, today)).concat(whole);
+  return [4, 3, 2, 1].map((q) => quarterOf(y, q, today)).concat(whole);
 }
 
 /** Quarters before this one, newest first (for Past filings). */
@@ -243,4 +247,13 @@ export function taxReportRows(model: TaxPeriodModel, period: TaxPeriod, currency
     ["Refunds", m(model.refundsCents)],
     ["Card and platform fees", model.feesKnown ? m(model.feesCents) : "Not recorded"],
   ];
+}
+
+/** Tax & Bookkeeping's picker as a tax period: one quarter, or the whole year (this year: the year so far). Pure. */
+export function pickedTaxPeriod(year: string, quarter: string, now = Date.now()): TaxPeriod {
+  const today = shopDayKey(now);
+  const y = Number(year);
+  if (/^Q[1-4]$/.test(quarter)) return quarterOf(y, Number(quarter.slice(1)), today);
+  if (year === today.slice(0, 4)) return { id: `${y}-ytd`, label: "Year to date", start: `${y}-01-01`, end: today, open: true, quarter: false };
+  return { id: `${y}-year`, label: `Whole of ${y}`, start: `${y}-01-01`, end: `${y}-12-31`, open: year > today.slice(0, 4), quarter: false };
 }

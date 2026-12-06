@@ -17,11 +17,14 @@ export function CardSwatches({ product, design, centered = false }: { product: a
       {group.values.map((v) => (
         <span
           key={v.label}
+          role="img"
           title={v.label}
           aria-label={v.label}
           className="inline-block w-3.5 h-3.5 rounded-full shrink-0"
           style={{
             backgroundColor: v.color,
+            // A fabric photo the owner picked (sizes and colours plan step 4) fills the dot.
+            ...(v.image ? { backgroundImage: `url("${v.image.replace(/"/g, "%22")}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
             border: "1px solid rgba(var(--fg-rgb, 255, 255, 255), 0.35)",
           }}
         />

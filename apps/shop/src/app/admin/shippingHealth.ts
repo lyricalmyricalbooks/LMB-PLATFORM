@@ -1,4 +1,5 @@
 import { findCountry, regionCode, regionList, regionName } from "../features/site/shippingZones";
+import { regionNoun } from "../features/site/postalRegion";
 import { US_SHOP } from "./moneySign";
 
 export type ShippingIssue = {
@@ -125,7 +126,7 @@ export function summarizeShipping(profiles: any[] = [], books: any[] = []): Ship
       if (missing.length === 0) continue;
       issues.push({
         id: `profile:${profile.id}:regions:${cc}`,
-        label: `${missing.length} ${cc === "CA" ? "province" : "state"}${missing.length === 1 ? "" : "s"} in ${country.name} have no rate`,
+        label: `${missing.length} ${missing.length === 1 ? regionNoun(cc) : regionNoun(cc, true)} in ${country.name} ${missing.length === 1 ? "has" : "have"} no rate`,
         detail: `${missing.slice(0, 3).map(([, name]) => name).join(", ")}${missing.length > 3 ? "…" : ""} can't check out. Add ${country.name} to a zone to cover the rest, or pick them too.`,
         profileId: profile.id,
         severity: "warning",

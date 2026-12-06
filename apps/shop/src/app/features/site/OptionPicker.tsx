@@ -1,9 +1,10 @@
 // Option buttons on the product page (plan 10.2): one row of choices per option (Size, Colour), for a product saved
-// with options (src/shared/productOptions.ts `usesOptionPicker`). When Studio › Style › Book page · buy box & details
-// › Colour & finish option style is "swatches", swatchable options render visual colour circles.
+// with options (src/shared/productOptions.ts `usesOptionPicker`). Studio › Style › Book page · buy box & details
+// › Option style: "buttons" (text buttons), "swatches" (colour options as dots: the owner's own colour or fabric photo,
+// else a colour guessed from the name; other options stay buttons) or "dropdown" (one list per option).
 import { getCopy } from "./storeCopy";
-import { isSwatchOptionName, swatchColorFor } from "./colorSwatches";
-import { productOptions, valueAvailable, type OptionPicks } from "../../../shared/productOptions";
+import { isSwatchOptionName, swatchFor } from "./colorSwatches";
+import { productOptions, valueAvailable, valueMade, type OptionPicks } from "../../../shared/productOptions";
 
 /** A variant can be bought when it has copies, or takes orders while out (back-order). */
 export const variantBuyable = (v: any): boolean => Number(v?.stockLevel ?? v?.stock ?? 0) > 0 || !!v?.onBackorder;
@@ -16,16 +17,34 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
   error?: string;
   align: "start" | "center";
 }) {
-  const options = productOptions(product);
+  // A value no made combination has (a colour the shop doesn't make in any size) is left out, not shown as sold out.
+  const options = productOptions(product).map((o) => ({ ...o, values: o.values.filter((v) => valueMade(product, o.name, v)) })).filter((o) => o.values.length);
   const useSwatches = design?.pdpSwatchStyle === "swatches";
+  const useDropdown = design?.pdpSwatchStyle === "dropdown";
   return (
     <div className={`flex flex-col gap-4 w-full ${align === "center" ? "items-center" : "items-start"}`}>
       {options.map((option, i) => {
         const labelId = `pdp-option-${i}-label`;
         const swatchColors = useSwatches && isSwatchOptionName(option.name)
-          ? option.values.map((v) => ({ value: v, color: swatchColorFor(v) }))
+          ? option.values.map((v) => ({ value: v, dot: swatchFor(product, option.name, v) }))
           : null;
-        const asSwatches = !!swatchColors && swatchColors.every((s) => s.color !== null);
+        const asSwatches = !!swatchColors && swatchColors.every((s) => s.dot !== null);
+        if (useDropdown) {
+          const selectId = `pdp-option-${i}-select`;
+          return (
+            <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
+              <label htmlFor={selectId} id={labelId} className="fm-pdp-meta">{option.name}</label>
+              <select id={selectId} className="fm-pdp-select" value={picks[option.name] || ""}
+                onChange={(e) => { if (e.target.value) onPick(option.name, e.target.value); }}>
+                <option value="" disabled>{getCopy(design, "pdpOptionChoose", { option: option.name })}</option>
+                {option.values.map((value) => {
+                  const open = valueAvailable(product, picks, option.name, value, variantBuyable);
+                  return <option key={value} value={value}>{open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}</option>;
+                })}
+              </select>
+            </div>
+          );
+        }
         return (
           <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
             <span id={labelId} className="fm-pdp-meta">
@@ -36,7 +55,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                 const open = valueAvailable(product, picks, option.name, value, variantBuyable);
                 const selected = picks[option.name] === value;
                 if (asSwatches) {
-                  const hex = swatchColors![idx].color!;
+                  const dot = swatchColors![idx].dot!;
                   return (
                     <button
                       key={value}
@@ -49,7 +68,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                       data-swatch={value}
                       className="fm-pdp-swatch relative w-9 h-9 rounded-full p-1 flex items-center justify-center transition-transform"
                       style={{
-                        borderRadius: "9999px",
+                        borderRadius: "var(--pdp-swatch-radius, 9999px)",
                         border: selected
                           ? "2px solid rgb(var(--fg-rgb, 255, 255, 255))"
                           : "1px solid rgba(var(--border-rgb, 255, 255, 255), 0.45)",
@@ -59,8 +78,9 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                       <span
                         className="w-full h-full rounded-full block"
                         style={{
-                          borderRadius: "9999px",
-                          backgroundColor: hex,
+                          borderRadius: "var(--pdp-swatch-radius, 9999px)",
+                          backgroundColor: dot.color,
+                          ...(dot.image ? { backgroundImage: `url("${dot.image.replace(/"/g, "%22")}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
                           border: "1px solid rgba(var(--fg-rgb, 255, 255, 255), 0.2)",
                         }}
                       />

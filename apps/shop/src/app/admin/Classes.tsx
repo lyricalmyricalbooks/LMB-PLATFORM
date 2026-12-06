@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
-import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
 import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
 import { classFigures, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
@@ -70,10 +70,7 @@ export function Classes() {
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New class</PrimaryButton>
       </PageActions>
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Classes is new. Tell us what would make it better from Help.</span>
-      </div>
+      <PageBadge beta />
 
       {classes.length === 0 ? (
         <EmptyState sketch="calendar" title="No classes yet" description="Add a class with its weekly times, places and price. People sign up and pay on your website."

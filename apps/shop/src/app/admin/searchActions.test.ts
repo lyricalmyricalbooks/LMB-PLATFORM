@@ -27,4 +27,13 @@ describe("search that does things", () => {
     expect(orderByNumber(orders, "web-1041")?.id).toBe("b2");
     expect(orderByNumber(orders, "9")).toBeUndefined();
   });
+  it("recognises collection, stockroom, and help jobs", () => {
+    expect(searchJobs("new collection")).toEqual([{ kind: "newCollection" }]);
+    expect(searchJobs("fair mode")).toEqual([{ kind: "fairMode" }]);
+    expect(searchJobs("record a sale")).toEqual([{ kind: "recordSale" }]);
+    expect(searchJobs("log expense")).toEqual([{ kind: "logExpense" }]);
+    expect(searchJobs("count stock")).toEqual([{ kind: "countStock" }]);
+    expect(searchJobs("how do i refund")).toEqual([{ kind: "openHelp", query: "how do i refund" }]);
+    expect(jobLabel({ kind: "fairMode" })).toBe("Open Fair mode (Till)");
+  });
 });

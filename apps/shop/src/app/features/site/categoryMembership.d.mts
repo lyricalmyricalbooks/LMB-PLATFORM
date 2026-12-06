@@ -11,3 +11,11 @@ export function normalizeCategories(cats: readonly CategoryLike[] | null | undef
 export function parentOf(cat: CategoryLike, cats: readonly CategoryLike[] | null | undefined): string | null;
 export function childCategories(cat: CategoryLike, cats: readonly CategoryLike[] | null | undefined): NormalizedCategory[];
 export function bookInCategory(book: CategorizedBook, cat: CategoryLike, allCats?: readonly CategoryLike[] | null): boolean;
+
+/** A collection as saved in settings/website.collections (products round two, step 9). */
+export type ShopCollection = { id: string; name: string; slug: string; description: string; photoUrl: string; seoTitle: string; seoDescription: string; productIds: string[]; hidden: boolean; rules: any | null };
+export function slugOfName(value: unknown): string;
+export function shopCollections(list: unknown): ShopCollection[];
+export function collectionAsCategory(col: ShopCollection): NormalizedCategory & { collection: { id: string; productIds: string[]; rules: any | null; has?: (book: any) => boolean } };
+export function collectionForSlug(slug: string | undefined | null, list: unknown): ShopCollection | null;
+export function inCollectionOrder<T extends { id?: string }>(books: readonly T[] | null | undefined, col: { productIds?: string[] } | null | undefined): T[];

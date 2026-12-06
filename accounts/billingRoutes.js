@@ -54,6 +54,7 @@ import { paymentWayView } from "../services/billing/paymentWay.js";
 import { planEnding } from "../services/billing/paymentWayState.js";
 import { moneyWords } from "../services/billing/currencies.js";
 import { BillingError } from "../services/billing/billing.js";
+import { handleSampleBillingCall } from "../services/billing/sampleBilling.js";
 import { ownerTwoStepProblem } from "./twoStep.js";
 
 /** This shop's Plan & billing page: the one place a card page may send people back to. */
@@ -228,7 +229,7 @@ export function billingCallLog({ registry, auditLog, now, source = "billing-door
   };
 }
 
-export function billingRoutes({ billing, paymentWay = null, bankFeed = null, meters = null, texts = null, closing = null, accounts, registry, auditLog, settings, now = () => new Date() }) {
+export function billingRoutes({ billing, paymentWay = null, bankFeed = null, meters = null, texts = null, closing = null, shopData = null, stockroomData = null, accounts, registry, auditLog, settings, now = () => new Date() }) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   const log = billingCallLog({ registry, auditLog, now });
 
@@ -243,8 +244,17 @@ export function billingRoutes({ billing, paymentWay = null, bankFeed = null, met
         await log(shopId, call, person.email, "refused");
         throw new SignupError(403, "Only the shop's owner can see or change its plan.");
       }
+      const row = await registry.getShop(shopId);
+      // One of the platform's own test shops with no real plan: behaves like a regular new shop without touching Stripe.
+      if (row?.testShop === true && !(await billing.status(shopId))) {
+        const sample = await handleSampleBillingCall({ call, body: asked, row, settings, now: now(), email: person.email, returnUrl: billingPage(settings, shopId), registry, shopData, stockroomData });
+        if (sample !== undefined) {
+          await log(shopId, call, person.email, "sample");
+          return sample;
+        }
+      }
       // A paid plan's changes need the second step (plan 14.1); looking is free.
-      const problem = needsSecondStep(entry, asked) ? ownerTwoStepProblem(claims, await registry.getShop(shopId)) : null;
+      const problem = needsSecondStep(entry, asked) ? ownerTwoStepProblem(claims, row) : null;
       if (problem) {
         await log(shopId, call, person.email, "refused: needs two-step sign-in");
         throw new SignupError(problem.status, problem.message);

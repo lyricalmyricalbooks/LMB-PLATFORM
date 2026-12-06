@@ -166,7 +166,7 @@ export function RunList({ children, label = "Things that need attention" }: { ch
 /** Each kind of job keeps its tone (v4 mockup: Orders mint, Sales apricot, Payments white, Stock sky). */
 export const TODO_TONE: Record<string, "mint" | "apricot" | "plain" | "sky" | "lilac"> = {
   Orders: "mint", "Pre-orders": "mint", "Gift cards": "mint", Sales: "apricot", Payments: "plain", Stock: "sky", Books: "sky",
-  Products: "sky",
+  Products: "sky", "Tidy up": "sky",
 };
 export const todoTone = (kind?: string) => (kind && TODO_TONE[kind]) || "lilac";
 

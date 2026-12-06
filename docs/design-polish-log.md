@@ -221,3 +221,114 @@ Settings › Team, Emails and Your data.
 - Messages: the search box has an outline while every other page's search is a filled pill.
 - Order: Store credit sits above Customer in the right column; the mockup puts Customer first.
 - Your data: Download data and Delete data look disabled until an email is typed, with no hint why.
+
+## 2 December 2026 (desktop only, Studio)
+
+**Screens reviewed** (Studio fixture, desktop 1440, phone glanced at): Style › Basics and Every setting (with Header &
+announcement bar open), Pages › Menus, Words, Media, Page, and the preview bar and bottom strip. First pass on Studio.
+
+**Fixed** (one PR)
+- Every Style setting's name, the logo and favicon fields and their Upload image / Choose from library buttons were in
+  tiny spaced capitals; a long one ("Header layout on the shop pages (Classic = …)") ran to five shouting lines. They are
+  sentence case, a size up and darker, like "Site name" beside them.
+- Menus and Media: the admin's buttons inside Studio (Edit, Delete, Add category, Upload images, Try again) drew as bare
+  capital words with no edge; they are the Colophon's rounded buttons. Category names lost their capitals too.
+- Media: the filters (All, Unused, Over size budget, No description) and the image tags were square boxes; they are pills,
+  the chosen filter in ink like every other switch.
+- The line above the preview ("Home · desktop (1200px) · Double-click text to type · click other elements for settings")
+  wrapped to two lines beside the screen-width box that already says the width; it reads "Home · Double-click text to type".
+- The To-dos count in the bottom strip was in typewriter type in a square box; it is a soft pill in the page's type.
+- Menus: the intro was three sentences of system words; it is two plain ones. The header note no longer says "(Reference
+  layout)", and a category past the limit no longer points to a note "below" that sits above it.
+- Media: the intro no longer lists pixel widths.
+
+**Noticed, left for later**
+- The left panel's gutters differ: headers at 16px, Page and Words cards at 12px, Style's map card at 24px.
+- Style › Every setting: the group hints ("What shoppers see first…") run to the panel's edge with no right margin.
+- Basics: "Your shop's name" says what the name does twice (above the box and again below Rewrite with AI).
+- Top bar: "Live / the shop shows this" sits on two lines; "Previewing: Home" under each panel title repeats the page picker.
+- Menus: Find categories is an empty box with no hint, larger than every other search box in Studio.
+
+## 3 December 2026 (desktop only)
+
+**Screens reviewed** (shop admin fixture, desktop 1440 and 1280, phone glanced at): Marketing › Gift cards, Social posts
+and Sales channels, Settings › Payments, Taxes, Emails, Google, Apps, Plan & billing, Security and Close shop, Online
+store, Stockroom › Invoices, Quotes and Repeating, Tax centre, Bookkeeping › Expenses.
+
+**Fixed** (one PR)
+- Pill tabs (Payments, Apps, invoice and quote filters, Tax centre periods): the tabs you weren't on were grey and thin
+  beside a bold chosen one, so the row looked half switched off and each tab changed width when picked; every tab is
+  ink 600 on white as v4 draws them, with v4's 18px sides.
+- Tabs above a page (Marketing, Invoices) were 12px; they are v4's 13px sub-page pills.
+- Sales channels: the line under the title wrapped to two rows, so Marketing's tabs dropped 20px when you switched to it;
+  it reads "Sell on Facebook, Instagram, Pinterest, TikTok and Google." on one line.
+- Gift cards: a Disabled tag touched the amount beside it; they sit 10px apart.
+- Invoices: invoice numbers were 16px against 14px quote numbers on the next tab (the row button's reset only loaded
+  with the Quotes page); they match.
+- Tax centre › Tax by channel: each row sized its own columns, so the bars started and ended at different places; they
+  line up.
+- Settings › Google: a "Google — Every Google service now has its own page. Open Google settings" card pointed back to
+  the page it sat on; it is gone.
+
+**Noticed, left for later**
+- Bookkeeping › Expenses: "You have 2167.00 of website sales" shows money without the currency sign or thousands comma
+  (the stockroom's gap wording, shared with the stockroom app); Remind me later / Not missing sit 10px in from the text.
+- Plan & billing: the "No plan details yet" and "No bills yet" lines sit 20px in from their card titles.
+- Online store: the Live now tile and the Your website card both show the look's name large ("Atlas" twice).
+- Tax centre at 1280: "Before you file" wraps every line, making the four tiles very tall with empty white space.
+- Settings › Google: a 48px gap between the connection card and Your own visits (24px elsewhere).
+- Payments: the third tab reads "On the shop & related settings"; a shorter name would scan better.
+
+## 4 December 2026 (desktop only, control room)
+
+**Screens reviewed** (walkthrough control room, desktop 1440 and 1280, phone glanced at): Activity log, App store,
+Bookings (beta), Breach register, Launch, Messages to brands, Emergency payments, Account recovery, Repairs, Setting up,
+Prices and sign-up, Shop types, Sign-ups, Jobs. First pass on most of these since 25 November.
+
+**Fixed** (one PR)
+- Prices and sign-up: tick boxes and number boxes shared one four-column grid, so the form zigzagged (noted 25
+  November); the three switches stack first, then the number boxes in their grid. The CAD and USD fee labels no longer
+  add a second bracket "($)" after "(CAD; running cost comes on top)".
+- Activity log: the shop box ran the full width with "Show" as bare words at the far edge; the box stops at a readable
+  width and Show is the outlined button, beside it. Sign-ups › Invite someone and Emergency payments get the same.
+- Breach register: entries read "Found 2026-12-04" and "kept until at least 2028-12-04"; they read "Found Dec 4, 2026".
+- Shop types › Changes of type: dates read "2026-12-01"; they read "Dec 1, 2026" like every other date in the room.
+- App store: "Send again" on a notice was underlined words on a cream pill; it is the plain pill.
+- Setting up › Starter websites: starter names broke inside a word on a laptop ("Wareho / use", "Commissio / n"); they
+  wrap only between words.
+
+**Noticed, left for later**
+- Sign-ups and Messages: empty states are still dashed boxes with a large full-stopped title, unlike the shop admin's
+  plain white cards.
+- The waitlist: a person with no brand name shows their email twice (Brand and Email columns).
+- Starter websites: "Mark New" and "(its own)" wrap to two lines on a laptop; the table has nine columns.
+- Launch › Try it as a brand: a tall gap between each step's hint and its Open / Done row.
+- Tick boxes: an unticked box is smaller than a ticked one (Prices and sign-up, Starter websites).
+
+## 5 December 2026 (desktop only, sign-up and Plan & billing)
+
+**Screens reviewed** (walkthrough, desktop 1440 and 1280, phone glanced at): the sign-up page (email step and About
+your brand), the walkthrough's /signup/ page, Your shops (signed out and with three shops), Plan & billing (signed out, on a
+free trial, paused, paying), the front page. First pass on the sign-up page since its redesign on 25 November.
+
+**Fixed** (two PRs)
+- Sign-up: the step pills sat 10px above the big title; they sit 24px above, and the Your new store tile moves with it.
+- Sign-up: each kind of shop's tools line (PRODUCTS · STOCK · SHIPPING) wrapped to two lines in spaced typewriter
+  capitals; it is one line in the page's own type.
+- Sign-up: the running-cost note was in typewriter type on two lines; it reads in the page's type on one.
+- Sign-up: the country hint sat 16px under its box where the shop kinds' hint sits 8px under; both sit 8px under.
+  What happens next step 2 no longer leaves "time." alone on a line.
+- Plan & billing: one page used three date styles ("4 Jan", "4 January 2027", "Jan 4, 2027", and invoices in whatever
+  style the browser chose); sentences read "January 4, 2027" as the billing emails do, tiles "Jan 4", invoices
+  "Jan 4, 2027", always in Toronto time.
+- Plan & billing signed out: Sign in floated on the bare background under the title; it sits in a white card like
+  Your shops' sign-in, and "We couldn't open your plan" gets a card too.
+
+**Noticed, left for later**
+- Plan & billing repeats itself: the four tiles, then Your plan ($5.00 again, Active tag again, next payment again),
+  then a How you pay card that only says "You pay $5 a month." A calmer layout needs a design pick from Julian.
+- Plan & billing: invoice amounts and column names are in typewriter type; the admin's tables use the page's type.
+- Plan & billing: "Cards are kept by our payment company. We never see the number." leaves "the number." alone.
+- Your shops: the mint "Free trial · Moth Press, 14 days left" tile repeats Moth Press's own card line below it.
+- Your shops signed out: the dark tile has a tall empty gap between its headline and its one line.
+- The walkthrough's Sign up page (/signup/) shows three steps and says "press" where the sign-up page says "brand".

@@ -1184,3 +1184,29 @@ On `/book` the cookie notice (`components/CookieConsent.tsx`) is a slim full-wid
 height so it never sits over the last service. Every other page keeps the panel. Bookings › Share lists Instagram's
 three steps (`SOCIAL_PLACES[].steps` in `admin/bookingsView.ts`: copy the link, Edit profile › Links › Add external
 link, a story Link sticker) above its `from=instagram` link.
+
+## Password pages (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+Studio › Pages › a page › **Ask for a password** saves `status: "password"` (never on posts) and needs a password of 4+
+characters. The password never sits on the page: `adminApi.createPage/updatePage` take `password` off and keep it in
+admin-only `pagePasswords/{pageId}` (`keepPagePassword`; any other status deletes it, so a page published later can't
+show it), and list the address in public `settings/website.passwordPages` (page id → slug; `updateSettings` never writes
+it). `getPages` reads the passwords back for Studio. PageView asks the server only for an address on that list
+(`isPasswordPage`), so other missing pages never call it: `passwordPage.tsx` `usePasswordPage` → `validateDiscountCode`
+action `pagePassword` (`functions/pagePasswords.js`). The server answers the title, `wrong`, or the page's words; tries are
+slowed per visitor (12 in 15 minutes) and per page (200 an hour), compared whole in constant time. The right password is
+kept in `sessionStorage` for that tab. The page is noindex. The box (`PasswordPageBox`, region `passwordPageBox`, theme
+tokens only) words are Text & labels › Custom pages & 404 › `passwordPage*`, French twins. Rules emulator checks the
+owner-only password and a second shop. Control room: "Pages behind a password". Studio's preview shows the page itself.
+
+## Coming-soon page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+The under construction wall (`components/UnderConstructionWall.tsx`, Style › Show or hide whole features) gained three
+controls: `underConstructionLook` ("" keeps the Riso poster exactly as before; "shop" draws a calm centred page in the
+shop's own colours, fonts and logo or name), `underConstructionDate` (free text shown through `ucOpens`, so "12 January"
+or "spring" both work) and `underConstructionSignup` (a "Tell me" box). The box joins the newsletter through
+`subscribeNewsletter(email, "coming-soon")`, the same double opt-in as the footer box; the Studio preview shows the thanks
+but never sends. Words live in Text & labels › Under construction (`ucSoon*`, `ucOpens`, `ucSignup*`, French twins).
+Styles are token-only (`COMING_SOON_CSS`). There is no shop-wide password: the catalogue is public, so it would only look
+locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon page"; the control room shows a line for it.
+

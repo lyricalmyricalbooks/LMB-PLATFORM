@@ -3,6 +3,7 @@
 // refreshes the bookkeeper's copy of these reports (bookkeeperReports.ts), because the bookkeeper can't read the records.
 import { useEffect, useMemo, useState } from "react";
 import { fmt } from "@stockroom/money.js";
+import type { ReactNode } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { DataTable, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, TextField } from "../riso/components";
@@ -83,14 +84,16 @@ export function SheetTable({ sheet, money }: { sheet: ReturnType<typeof balanceS
 
 const SOURCE_WORDS: Record<string, string> = { invoice: "Invoice", repeat: "Repeating invoice", bill: "Bill", recurring: "Recurring", pending: "Expected cost", tax: "Sales tax", sales: "Usual sales" };
 
-export function ReportsView({ records, orders, now }: { records: StockroomRecords; orders: Row[] | "loading" | "failed"; now?: Date }) {
+/** `embedded`: the Reports tab of Tax & Bookkeeping, whose header already has the year and Log expense; the tax pack's
+ * button then sits on its own card. */
+export function ReportsView({ records, orders, now, embedded = false, children }: { records: StockroomRecords; orders: Row[] | "loading" | "failed"; now?: Date; embedded?: boolean; children?: ReactNode }) {
   const today = dayKey(now || new Date());
   const sources = useMemo(() => sourcesOf(records), [records]);
   const ready = Array.isArray(orders);
   const input: StatementInput = useMemo(() => ({ records, sources, orders: ready ? (orders as Row[]) : null, today }), [records, sources, orders, ready, today]);
   const allRows = useMemo(() => taxCenterModel(sources, "all", now).rows, [sources, now]);
   const years = useMemo(() => moneyYears(allRows.map((r: Row) => r.date), now), [allRows, now]);
-  const [year, setYear] = useMoneyYear(years);
+  const [year, setYear] = useMoneyYear(years, now);
   const [asOf, setAsOf] = useState(today);
   const sheet = useMemo(() => balanceSheet(input, asOf || today), [input, asOf, today]);
   const forecast = useMemo(() => cashForecast(input), [input]);
@@ -138,18 +141,31 @@ export function ReportsView({ records, orders, now }: { records: StockroomRecord
   }
 
   const low = forecast.lowest;
+  const packCard = (
+      <SectionCard title={`Tax pack for ${year}`} description="One zip for tax time: reports, ledger, sales tax and every receipt."
+        actions={embedded ? <PrimaryButton size="sm" onClick={() => void downloadPack()} disabled={packNote?.tone === "busy"}>Download tax pack</PrimaryButton> : undefined}>
+        <ul className="rp-bk-reports">
+          <li><div><strong>Reports</strong><span>Profit and loss, balance sheet, expenses by category and the year report.</span></div></li>
+          <li><div><strong>Ledger and sales tax</strong><span>Every sale and cost, and sales tax by quarter.</span></div></li>
+          <li><div><strong>Receipts</strong><span>Each file named by date, expense and amount, with a list.</span></div></li>
+        </ul>
+        {packNote && <p className="rp-sr-save" data-tone={packNote.tone} role={packNote.tone === "error" ? "alert" : "status"}>{packNote.text}</p>}
+      </SectionCard>
+  );
   return (
     <div className="rp-money">
-      <PageActions>
+      {!embedded && <PageActions>
         <YearSwitch years={years} year={year} onYear={setYear} />
         <PrimaryButton onClick={() => void downloadPack()} disabled={packNote?.tone === "busy"}>Download tax pack</PrimaryButton>
-      </PageActions>
+      </PageActions>}
       <div className="rp-bk-tiles">
         <div className="rp-tax-tile" data-tone="sky"><p className="rp-tax-tile-label">Cash today</p><p className="rp-tax-tile-value">{money(forecast.startCash)}</p><p className="rp-tax-tile-foot">From your records</p></div>
         <div className="rp-tax-tile"><p className="rp-tax-tile-label">You own</p><p className="rp-tax-tile-value">{money(sheet.totalAssets)}</p><p className="rp-tax-tile-foot">You owe {money(sheet.totalLiabilities)}</p></div>
         <div className="rp-tax-tile" data-tone="apricot"><p className="rp-tax-tile-label">In 90 days</p><p className="rp-tax-tile-value">{money(forecast.endCash)}</p>
           <p className="rp-tax-tile-foot">{low.balance < 0 ? `Below zero the week of ${low.week}` : `Lowest ${money(low.balance)}`}</p></div>
       </div>
+
+      {embedded && <>{packCard}{children}</>}
 
       <SectionCard title="Balance sheet" description="What the business owns and owes on the day you pick."
         actions={<>
@@ -178,14 +194,7 @@ export function ReportsView({ records, orders, now }: { records: StockroomRecord
           ]} />
       </SectionCard>
 
-      <SectionCard title={`Tax pack for ${year}`} description="One zip for tax time: reports, ledger, sales tax and every receipt.">
-        <ul className="rp-bk-reports">
-          <li><strong>Reports</strong><span>Profit and loss, balance sheet, expenses by category and the year report.</span></li>
-          <li><strong>Ledger and sales tax</strong><span>Every sale and cost, and sales tax by quarter.</span></li>
-          <li><strong>Receipts</strong><span>Each file named by date, expense and amount, with a list.</span></li>
-        </ul>
-        {packNote && <p className="rp-sr-save" data-tone={packNote.tone} role={packNote.tone === "error" ? "alert" : "status"}>{packNote.text}</p>}
-      </SectionCard>
+      {!embedded && packCard}
     </div>
   );
 }

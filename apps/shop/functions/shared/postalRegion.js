@@ -2,9 +2,11 @@
 "use strict";
 // Guess the state / province from a postal code so shoppers don't have to pick it.
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.REGION_LIST_COUNTRIES = void 0;
 exports.cleanRegion = cleanRegion;
 exports.provinceFromPostal = provinceFromPostal;
 exports.regionsFor = regionsFor;
+exports.regionNoun = regionNoun;
 const CA_FIRST_LETTER = {
     A: "NL", B: "NS", C: "PE", E: "NB", G: "QC", H: "QC", J: "QC",
     K: "ON", L: "ON", M: "ON", N: "ON", P: "ON", R: "MB", S: "SK",
@@ -69,12 +71,96 @@ const US_REGIONS = [
     ["SD", "South Dakota"], ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"], ["VT", "Vermont"],
     ["VA", "Virginia"], ["WA", "Washington"], ["WV", "West Virginia"], ["WI", "Wisconsin"], ["WY", "Wyoming"],
 ];
+// More countries with a fixed list, as Shopify's checkout has them (5 December 2026): ISO 3166-2 codes after the dash.
+const AU_REGIONS = [
+    ["ACT", "Australian Capital Territory"], ["NSW", "New South Wales"], ["NT", "Northern Territory"], ["QLD", "Queensland"],
+    ["SA", "South Australia"], ["TAS", "Tasmania"], ["VIC", "Victoria"], ["WA", "Western Australia"],
+];
+const NZ_REGIONS = [
+    ["AUK", "Auckland"], ["BOP", "Bay of Plenty"], ["CAN", "Canterbury"], ["CIT", "Chatham Islands"], ["GIS", "Gisborne"],
+    ["HKB", "Hawke's Bay"], ["MWT", "Manawatū-Whanganui"], ["MBH", "Marlborough"], ["NSN", "Nelson"], ["NTL", "Northland"],
+    ["OTA", "Otago"], ["STL", "Southland"], ["TKI", "Taranaki"], ["TAS", "Tasman"], ["WKO", "Waikato"], ["WGN", "Wellington"],
+    ["WTC", "West Coast"],
+];
+const MX_REGIONS = [
+    ["AGU", "Aguascalientes"], ["BCN", "Baja California"], ["BCS", "Baja California Sur"], ["CAM", "Campeche"],
+    ["CHP", "Chiapas"], ["CHH", "Chihuahua"], ["CMX", "Ciudad de México"], ["COA", "Coahuila"], ["COL", "Colima"],
+    ["DUR", "Durango"], ["GUA", "Guanajuato"], ["GRO", "Guerrero"], ["HID", "Hidalgo"], ["JAL", "Jalisco"],
+    ["MEX", "Estado de México"], ["MIC", "Michoacán"], ["MOR", "Morelos"], ["NAY", "Nayarit"], ["NLE", "Nuevo León"],
+    ["OAX", "Oaxaca"], ["PUE", "Puebla"], ["QUE", "Querétaro"], ["ROO", "Quintana Roo"], ["SLP", "San Luis Potosí"],
+    ["SIN", "Sinaloa"], ["SON", "Sonora"], ["TAB", "Tabasco"], ["TAM", "Tamaulipas"], ["TLA", "Tlaxcala"],
+    ["VER", "Veracruz"], ["YUC", "Yucatán"], ["ZAC", "Zacatecas"],
+];
+const BR_REGIONS = [
+    ["AC", "Acre"], ["AL", "Alagoas"], ["AP", "Amapá"], ["AM", "Amazonas"], ["BA", "Bahia"], ["CE", "Ceará"],
+    ["DF", "Distrito Federal"], ["ES", "Espírito Santo"], ["GO", "Goiás"], ["MA", "Maranhão"], ["MT", "Mato Grosso"],
+    ["MS", "Mato Grosso do Sul"], ["MG", "Minas Gerais"], ["PA", "Pará"], ["PB", "Paraíba"], ["PR", "Paraná"],
+    ["PE", "Pernambuco"], ["PI", "Piauí"], ["RJ", "Rio de Janeiro"], ["RN", "Rio Grande do Norte"],
+    ["RS", "Rio Grande do Sul"], ["RO", "Rondônia"], ["RR", "Roraima"], ["SC", "Santa Catarina"], ["SP", "São Paulo"],
+    ["SE", "Sergipe"], ["TO", "Tocantins"],
+];
+const IN_REGIONS = [
+    ["AN", "Andaman and Nicobar Islands"], ["AP", "Andhra Pradesh"], ["AR", "Arunachal Pradesh"], ["AS", "Assam"],
+    ["BR", "Bihar"], ["CH", "Chandigarh"], ["CG", "Chhattisgarh"], ["DH", "Dadra and Nagar Haveli and Daman and Diu"],
+    ["DL", "Delhi"], ["GA", "Goa"], ["GJ", "Gujarat"], ["HR", "Haryana"], ["HP", "Himachal Pradesh"],
+    ["JK", "Jammu and Kashmir"], ["JH", "Jharkhand"], ["KA", "Karnataka"], ["KL", "Kerala"], ["LA", "Ladakh"],
+    ["LD", "Lakshadweep"], ["MP", "Madhya Pradesh"], ["MH", "Maharashtra"], ["MN", "Manipur"], ["ML", "Meghalaya"],
+    ["MZ", "Mizoram"], ["NL", "Nagaland"], ["OD", "Odisha"], ["PY", "Puducherry"], ["PB", "Punjab"], ["RJ", "Rajasthan"],
+    ["SK", "Sikkim"], ["TN", "Tamil Nadu"], ["TS", "Telangana"], ["TR", "Tripura"], ["UP", "Uttar Pradesh"],
+    ["UK", "Uttarakhand"], ["WB", "West Bengal"],
+];
+const JP_REGIONS = [
+    "Hokkaido", "Aomori", "Iwate", "Miyagi", "Akita", "Yamagata", "Fukushima", "Ibaraki", "Tochigi", "Gunma", "Saitama",
+    "Chiba", "Tokyo", "Kanagawa", "Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano", "Gifu", "Shizuoka",
+    "Aichi", "Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara", "Wakayama", "Tottori", "Shimane", "Okayama", "Hiroshima",
+    "Yamaguchi", "Tokushima", "Kagawa", "Ehime", "Kochi", "Fukuoka", "Saga", "Nagasaki", "Kumamoto", "Oita", "Miyazaki",
+    "Kagoshima", "Okinawa",
+].map((name, i) => [String(i + 1).padStart(2, "0"), name]);
+const IE_REGIONS = [
+    ["CW", "Carlow"], ["CN", "Cavan"], ["CE", "Clare"], ["CO", "Cork"], ["DL", "Donegal"], ["D", "Dublin"], ["G", "Galway"],
+    ["KY", "Kerry"], ["KE", "Kildare"], ["KK", "Kilkenny"], ["LS", "Laois"], ["LM", "Leitrim"], ["LK", "Limerick"],
+    ["LD", "Longford"], ["LH", "Louth"], ["MO", "Mayo"], ["MH", "Meath"], ["MN", "Monaghan"], ["OY", "Offaly"],
+    ["RN", "Roscommon"], ["SO", "Sligo"], ["TA", "Tipperary"], ["WD", "Waterford"], ["WH", "Westmeath"], ["WX", "Wexford"],
+    ["WW", "Wicklow"],
+];
+const ZA_REGIONS = [
+    ["EC", "Eastern Cape"], ["FS", "Free State"], ["GP", "Gauteng"], ["KZN", "KwaZulu-Natal"], ["LP", "Limpopo"],
+    ["MP", "Mpumalanga"], ["NC", "Northern Cape"], ["NW", "North West"], ["WC", "Western Cape"],
+];
+const AE_REGIONS = [
+    ["AZ", "Abu Dhabi"], ["AJ", "Ajman"], ["DU", "Dubai"], ["FU", "Fujairah"], ["RK", "Ras al-Khaimah"], ["SH", "Sharjah"],
+    ["UQ", "Umm al-Quwain"],
+];
+/** Every fixed list by ISO country code, with what that country calls one of its parts (Shopify's checkout labels). */
+const REGION_LISTS = {
+    CA: { list: CA_REGIONS, one: "province", many: "provinces" },
+    US: { list: US_REGIONS, one: "state", many: "states" },
+    AU: { list: AU_REGIONS, one: "state", many: "states" },
+    NZ: { list: NZ_REGIONS, one: "region", many: "regions" },
+    MX: { list: MX_REGIONS, one: "state", many: "states" },
+    BR: { list: BR_REGIONS, one: "state", many: "states" },
+    IN: { list: IN_REGIONS, one: "state", many: "states" },
+    JP: { list: JP_REGIONS, one: "prefecture", many: "prefectures" },
+    IE: { list: IE_REGIONS, one: "county", many: "counties" },
+    ZA: { list: ZA_REGIONS, one: "province", many: "provinces" },
+    AE: { list: AE_REGIONS, one: "emirate", many: "emirates" },
+};
+/** The ISO codes of every country with a fixed list. */
+exports.REGION_LIST_COUNTRIES = Object.keys(REGION_LISTS);
+const NAME_TO_CODE = {
+    canada: "CA", "united states": "US", usa: "US", australia: "AU", "new zealand": "NZ", mexico: "MX", brazil: "BR",
+    india: "IN", japan: "JP", ireland: "IE", "south africa": "ZA", "united arab emirates": "AE",
+};
+const listKey = (country) => {
+    const c = (country || "").trim().toLowerCase();
+    return NAME_TO_CODE[c] || (REGION_LISTS[c.toUpperCase()] ? c.toUpperCase() : "");
+};
 /** [code, name] list for countries with a fixed set of regions, else null (free text). */
 function regionsFor(country) {
-    const c = (country || "").trim().toLowerCase();
-    if (c === "canada" || c === "ca")
-        return CA_REGIONS;
-    if (c === "united states" || c === "us" || c === "usa")
-        return US_REGIONS;
-    return null;
+    return REGION_LISTS[listKey(country)]?.list || null;
+}
+/** "province" / "provinces and territories" for Canada, "prefecture" for Japan; "region" when the country has no list. */
+function regionNoun(country, many = false) {
+    const r = REGION_LISTS[listKey(country)];
+    return r ? (many ? r.many : r.one) : many ? "regions" : "region";
 }

@@ -260,6 +260,36 @@ describe("pages not drawn yet", () => {
   });
 });
 
+describe("the AI crawler switch (Marketing › Search)", () => {
+  const files = { ...FILES, "shops/press-a/site/robots.txt": "User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: https://press-a.example/sitemap.xml\n", "shops/press-a/site/llms.txt": "# Press A", "shops/press-b/site/llms.txt": "# Press B" };
+  const switchFor = (off) => Object.assign(async () => ({ state: "unknown" }), { aiCrawlersAllowed: async (shop) => !off.includes(shop.id) });
+  it("turned off, asks the AI readers to stay away and takes llms.txt down, for that shop only", async () => {
+    const { ask } = door({ files, routeCheck: switchFor(["press-a"]) });
+    const robots = await ask("press-a.example", "/robots.txt");
+    expect(robots.status).toBe(200);
+    expect(robots.body).toContain("Disallow: /admin\n");
+    expect(robots.body).toContain("User-agent: GPTBot\nDisallow: /\n");
+    expect(robots.body).toContain("User-agent: ClaudeBot\nDisallow: /\n");
+    expect(robots.body).not.toMatch(/^User-agent: Googlebot$/m);
+    expect(robots.body).toContain("Sitemap: https://press-a.example/sitemap.xml");
+    expect((await ask("press-a.example", "/llms.txt")).status).toBe(404);
+    // Another shop on the same server keeps its own choice.
+    expect((await ask("www.press-b.example", "/llms.txt")).body).toBe("# Press B");
+    expect((await ask("www.press-b.example", "/robots.txt")).body).not.toContain("GPTBot");
+  });
+  it("turned off with no robots file published yet, blocks them on the plain default too", async () => {
+    const { ask } = door({ routeCheck: switchFor(["press-a"]) });
+    const robots = (await ask("press-a.example", "/robots.txt")).body;
+    expect(robots).toContain("Disallow: /checkout\n");
+    expect(robots).toContain("User-agent: PerplexityBot\nDisallow: /\n");
+  });
+  it("on (the default), serves the published files as they are", async () => {
+    const { ask } = door({ files, routeCheck: switchFor([]) });
+    expect((await ask("press-a.example", "/robots.txt")).body).not.toContain("GPTBot");
+    expect((await ask("press-a.example", "/llms.txt")).body).toBe("# Press A");
+  });
+});
+
 describe("one address per page", () => {
   it("moves a page asked for with a trailing slash to the one without, keeping the query", async () => {
     const { ask } = door();

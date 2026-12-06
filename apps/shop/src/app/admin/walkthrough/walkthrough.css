@@ -41,8 +41,3 @@
 @media (prefers-reduced-motion: reduce) {
   .rp-tour-root .rp-tour-spot, .rp-tour-root .rp-tour-card, .rp-tour-root .rp-tour-bar span { transition: none; }
 }
-
-/* The rail's Help link (v4 rail foot): a plain text button in the rail's own colours, like the mockup. */
-.rp .rp-rail-help { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--rp-rail-text); font: 500 14px/1 var(--rp-font-body); text-align: left; cursor: pointer; }
-.rp .rp-rail-help:hover, .rp .rp-rail-help[aria-current="page"] { background: var(--rp-rail-hover); color: var(--rp-on-inverse); }
-.rp .rp-rail-help:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }

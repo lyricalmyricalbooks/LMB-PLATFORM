@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyBagSuggestion } from "./bagSuggestion";
+import { bagGoesWellWith, dailyBagSuggestion } from "./bagSuggestion";
 
 const books = ["c", "a", "d", "b"].map((id) => ({ id, categories: id === "d" || id === "b" ? ["Zines"] : ["Art"] }));
 const at = (day: string) => Date.parse(`${day}T17:00:00Z`); // midday in Toronto
@@ -29,5 +29,15 @@ describe("dailyBagSuggestion", () => {
 
   it("returns nothing when no book can be added", () => {
     expect(dailyBagSuggestion([], new Set())).toBeUndefined();
+  });
+
+  it("prefers what the bag's products go well with (picks, else the same collection)", () => {
+    const record: Record<string, any> = { a: { relatedBookIds: ["d", "a"] }, c: {} };
+    expect(bagGoesWellWith(["a"], (id) => record[id], [{ productIds: ["a", "b"] }])).toEqual(["d", "b"]);
+    expect(bagGoesWellWith(["c"], (id) => record[id], [{ productIds: ["c", "b"] }, { productIds: ["c", "d"], rules: {} }])).toEqual(["b"]);
+    for (const day of ["2026-10-21", "2026-10-22", "2026-10-23"]) {
+      expect(dailyBagSuggestion(books, new Set(["Art"]), at(day), ["d"])?.id).toBe("d");
+    }
+    expect(["a", "c"]).toContain(dailyBagSuggestion(books, new Set(["Art"]), at("2026-10-21"), ["gone"])?.id);
   });
 });

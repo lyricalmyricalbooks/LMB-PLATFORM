@@ -34,6 +34,19 @@ function shopEmails({
   const escContact = (v) => String(v == null ? "" : v)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+  // A Studio form's answers (FormSection): each question and its answer, blank ones left out. When the person wrote no
+  // message of their own the message already is these lines, so they show once. (The form's name arrives as the subject.)
+  const contactAnswersHtml = (m, esc) => {
+    const rows = (Array.isArray(m.answers) ? m.answers : []).slice(0, 30)
+      .filter(a => a && String(a.value ?? "").trim())
+      .map(a => `<tr><td style="padding:4px 12px 4px 0;vertical-align:top;color:#555;">${esc(String(a.label ?? "").slice(0, 120))}</td><td style="padding:4px 0;white-space:pre-wrap;">${esc(String(a.value).slice(0, 2000))}</td></tr>`);
+    if (!rows.length) return "";
+    return `<table style="border-collapse:collapse;margin:8px 0 16px;">${rows.join("")}</table>`;
+  };
+
+  const onlyAnswers = (m) => Array.isArray(m.answers) && m.answers.length > 0
+    && m.message === m.answers.filter(a => a && a.value).map(a => `${a.label}: ${a.value}`).join("\n");
+
   const onContactMessage = onDocumentCreated(
     { document: "contactMessages/{messageId}", secrets: withPlatformKey([RESEND_API_KEY]) },
     async event => {
@@ -47,7 +60,8 @@ function shopEmails({
           <h2 style="margin-top:0;">New message from your website</h2>
           <p><strong>From:</strong> ${escContact(m.name)} &lt;<a href="mailto:${escContact(m.email)}">${escContact(m.email)}</a>&gt;${m.phone ? ` · ${escContact(m.phone)}` : ""}</p>
           ${m.subject ? `<p><strong>Subject:</strong> ${escContact(m.subject)}</p>` : ""}
-          <p style="white-space:pre-wrap;border-left:3px solid #ccc;padding-left:12px;">${escContact(m.message)}</p>
+          ${contactAnswersHtml(m, escContact)}
+          ${onlyAnswers(m) ? "" : `<p style="white-space:pre-wrap;border-left:3px solid #ccc;padding-left:12px;">${escContact(m.message)}</p>`}
           ${m.page ? `<p style="color:#888;font-size:12px;">Sent from ${escContact(m.page)}</p>` : ""}
         </div>`;
       // A flood from one sender can't burn the shop's sending quota: past the hourly cap the

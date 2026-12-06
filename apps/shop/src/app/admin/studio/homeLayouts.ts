@@ -166,25 +166,24 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-gallery",
     name: "Gallery",
-    description: "Big photos and few products: a photo that fills the screen, a quiet introduction, a shoppable photo, two products to a row and a row of photos.",
+    description: "Pieces hung like a gallery wall: one wide photo with the words in three columns under it, two products staggered then three in a row, a story beside a photo and a slim sign-up strip.",
     sections: [
-      { type: "ImageBannerSection", settings: { eyebrow: "A short line about your shop", title: "Your headline in a few words", body: "Say what you make and why.", height: "full", contentPosition: "bottom-left", textAlign: "left", ctaText: "See the collection", ctaUrl: "/collections/all" } },
-      { type: "BigIntroSection", settings: { eyebrow: "About the shop", title: "Fewer things,\nchosen well", body: "Introduce your shop in a few lines." } },
-      { type: "ShoppablePhotoSection", settings: { title: "Shop the photo", body: "Tap a dot to see the product.", layout: "words-left", aspect: "portrait" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "A few things, shown large", columnsDesktop: 2, columnsMobile: 1 } },
-      { type: "ImageCollageSection", settings: { layout: "strip", gap: 0, showCaptions: false } },
+      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", accentWord: "", eyebrow: "A short line about your shop", title: "Your headline in a few words", body: "Say what you make and why.", ctaText: "See the collection", ctaUrl: "/collections/all", captionNumber: "No. 1", captionText: "A short caption\nabout the photo" } },
+      { type: "ProductShowcaseGridSection", settings: { title: "A few things, shown large", linkText: "View all \u2192", linkUrl: "/collections/all", productLimit: 5, productLimitMobile: 4, columnsDesktop: 3, columnsMobile: 2, stagger: true, cardNumbers: true, showCategoryTag: false, showQuickAdd: false } },
+      { type: "ImageWithTextSection", settings: { design: "edge", eyebrow: "About the shop", title: "Introduce your shop in a line", body: "Say who you are and how you work.", ctaText: "Read our story", ctaUrl: "/page/about" } },
+      { type: "NewsletterSection", settings: { layout: "split", title: "Join our letter", description: "Tell shoppers what you send and how often." } },
     ],
   },
   {
     id: "starter-warehouse",
     name: "Warehouse",
-    description: "A large catalogue: huge moving words, a row of photos, collections, a dense grid of products and your promises.",
+    description: "A large catalogue: a huge headline beside one photo, categories over ruled name bars, new arrivals in a ruled grid, your story on a bright panel and three numbered promises.",
     sections: [
-      { type: "MarqueeSection", settings: { text: "Everything you sell  \u2726  Easy to find", fontSize: 96, uppercase: true, bold: true } },
-      { type: "ImageCollageSection", settings: { layout: "strip", gap: 0 } },
-      { type: "CollectionListSection", settings: { title: "Shop by collection" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "Everything in the shop", columnsDesktop: 4 } },
-      { type: "NewsletterSection", settings: { title: "Join our letter", description: "Tell shoppers what you send and how often." } },
+      { type: "SplitOpeningSection", settings: { layout: "image-right", phonePhotoFirst: true, linkStyle: "buttons", buttonShape: "site", accentWord: "", eyebrow: "A short line about what's new", title: "Your headline in a few words.", body: "Say what you sell and why it's worth it.", ctaText: "Shop new in", ctaUrl: "/collections/all", secondaryCtaText: "", badgeText: "", badgeSubtext: "" } },
+      { type: "CollectionListSection", settings: { design: "bar", title: "", columns: 4, countLabel: "{count} item|{count} items" } },
+      { type: "ProductShowcaseGridSection", settings: { title: "New this week", linkText: "Shop all \u2192", linkUrl: "/collections/all", productLimit: 8, productLimitMobile: 4, columnsDesktop: 4, columnsMobile: 2, gridStyle: "ruled", showSizes: true, showCategoryTag: false, showQuickAdd: false, showFormatLine: false } },
+      { type: "ImageWithTextSection", settings: { design: "panel", phoneHidePhoto: true, layout: "image-left", eyebrow: "About the shop", title: "Introduce your shop in a line.", body: "Say who you are and how you work.", ctaText: "Our story", ctaUrl: "/page/about" } },
+      { type: "MulticolumnSection", settings: { title: "", cardStyle: "ruled", numbered: true, columns: 3, align: "left" } },
     ],
   },
   {
@@ -202,12 +201,12 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-salon",
     name: "Salon",
-    description: "Appointments: words on a colour band beside a photo, your services, your team, a time picker and your hours.",
+    description: "Appointments: a full photo with your words on a soft card, your treatments in tabs, a monthly plan on a colour band and a gift card row.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", ctaText: "Book a time", ctaUrl: "/book", layout: "text-left", colorSchemeId: "scheme-accent" } },
-      { type: "ServiceMenuSection", settings: { title: "Services" } },
-      { type: "BookTimeSection", settings: {} },
-      { type: "BookingHoursSection", settings: {} },
+      { type: "ImageBannerSection", settings: { wordsOnCard: true, eyebrow: "A short line about your studio", title: "Your headline in a few words", body: "Say what you offer.", height: "large", contentPosition: "bottom-left", ctaText: "Book a visit", ctaUrl: "/book" } },
+      { type: "ServiceMenuSection", settings: { design: "tabs", title: "Treatments" } },
+      { type: "ImageWithTextSection", settings: { design: "band", layout: "text-left", phoneHidePhoto: true, eyebrow: "A plan or offer", title: "Say what regulars get", body: "One line for each thing included", ctaText: "Find out more", ctaUrl: "/book" } },
+      { type: "MulticolumnSection", settings: { cardStyle: "lead", columns: 3 } },
     ],
   },
   {
@@ -225,12 +224,13 @@ export const HOME_LAYOUT_TEMPLATES: HomeLayoutTemplate[] = [
   {
     id: "starter-commission",
     name: "Commission",
-    description: "Made to order: a dark band beside a photo, past work shown large, how it works, the pieces and an enquiry form.",
+    description: "Made by hand: a big centred headline over a row of photos, commission or ready-made side by side, a portfolio with filters, a quote and a call to action.",
     sections: [
-      { type: "ImageWithTextSection", settings: { eyebrow: "Made to order", title: "Your headline in a few words", body: "Say what you make for people.", ctaText: "Ask about a piece", ctaUrl: "/page/contact", layout: "image-left", colorSchemeId: "scheme-inverse" } },
-      { type: "GallerySection", settings: { title: "Past work" } },
-      { type: "ProductShowcaseGridSection", settings: { title: "Ready to go" } },
-      { type: "ContactFormSection", settings: { title: "Tell us what you have in mind" } },
+      { type: "ImageCollageSection", settings: { layout: "opening", eyebrow: "A short line about your workshop", title: "Your headline in a few words", ctaText: "Ask about a piece", ctaUrl: "/page/contact", secondaryCtaText: "Shop ready-made", secondaryCtaUrl: "/collections/all", showCaptions: false, gap: 12 } },
+      { type: "MulticolumnSection", settings: { cardStyle: "split", columns: 2, title: "" } },
+      { type: "GallerySection", settings: { design: "portfolio", title: "From the portfolio", columns: 3 } },
+      { type: "ProductShowcaseGridSection", settings: { title: "Ready to order" } },
+      { type: "ImageWithTextSection", settings: { design: "cta", title: "Have something in mind?", body: "Say how people can ask you for a piece.", ctaText: "Start an enquiry", ctaUrl: "/page/contact" } },
     ],
   },
   {

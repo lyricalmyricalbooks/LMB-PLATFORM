@@ -6,11 +6,13 @@ import { filterReviews, isVerifiedPurchase, moderationOutcome, purchaseIndex, re
 import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
 import { reviewsApi, type Review } from "../lib/reviews";
-import { loadMorePending, loadReviewQueue, PENDING_PAGE, type QueueDoc } from "./reviewQueue";
+import { PENDING_PAGE, reviewQueueData, type QueueDoc } from "./reviewQueue";
 import { useShopWords } from "./shopWords";
+import { BlogComments } from "./BlogComments";
+import { FilterTiles, Toolbar } from "./riso/calm";
 import {
-  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, FilterBar, IconButton, LoadingState, PrimaryButton,
-  SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast, type BadgeTone,
+  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, IconButton, LoadingState, PrimaryButton,
+  SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, ToastProvider, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
 
@@ -57,7 +59,7 @@ function Queue() {
     setLoading(true); setError(false);
     try {
       // Newest 200 for browsing, plus the newest page of pending reviews (more on request) and the true pending count.
-      const page = await loadReviewQueue(db);
+      const page = await reviewQueueData.load(db);
       setCapped(page.recent.length >= 200);
       setPendingTotal(page.pendingTotal);
       setCursor(page.cursor);
@@ -71,7 +73,7 @@ function Queue() {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const next = await loadMorePending(db, cursor);
+      const next = await reviewQueueData.loadMore(db, cursor);
       setCursor(next.cursor);
       setReviews((current) => {
         const byId = new Map(current.map((r) => [r.id, r] as const));
@@ -173,52 +175,40 @@ function Queue() {
 
   return (
     <div className="rp-stack">
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone={counts.pending ? "apricot" : undefined}>
-          <span className="rp-tile-label">Waiting</span>
-          <span className="rp-tile-value">{counts.pending}</span>
-          <span className="rp-tile-sub">Hidden until approved</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Published</span>
-          <span className="rp-tile-value">{counts.approved}{capped ? "+" : ""}</span>
-          <span className="rp-tile-sub">{stats.approvedAverage ? `Average ${stats.approvedAverage.toFixed(1)}` : "No ratings yet"}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Hidden</span>
-          <span className="rp-tile-value">{counts.rejected}{capped ? "+" : ""}</span>
-          <span className="rp-tile-sub">Not on your website</span>
-        </div>
-      </div>
-      <Tabs<Filter> label="Review status" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
-        tabs={(["pending", "approved", "rejected", "all"] as const).map((f) => {
-          const label = ({ pending: "Waiting", approved: "Published", rejected: "Hidden", all: "All" } as const)[f];
-          // Only pending is complete once the newest-200 cap is hit; say so instead of a wrong total.
-          return capped && f !== "pending" ? { id: f, label: `${label} · ${counts[f]}+` } : { id: f, label, count: counts[f] };
-        })} />
+      {/* Calmer admin: the tiles are the filters (no second row of tabs repeating their counts). */}
+      <FilterTiles<Filter> label="Which reviews to show" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
+        tiles={[
+          { id: "pending", label: "Waiting", count: counts.pending, note: "Hidden until approved", tone: counts.pending ? "apricot" : undefined },
+          { id: "approved", label: "Published", count: `${counts.approved}${capped ? "+" : ""}`, note: stats.approvedAverage ? `Average ${stats.approvedAverage.toFixed(1)}` : "No ratings yet" },
+          { id: "rejected", label: "Hidden", count: `${counts.rejected}${capped ? "+" : ""}`, note: "Not on your website" },
+          { id: "all", label: "All", count: `${counts.all}${capped ? "+" : ""}`, note: "Every review" },
+        ]} />
 
-      <FilterBar>
+      <Toolbar>
         <div className="rp-grow"><SearchField label="Search reviews" placeholder={w("Search reviewer, book or text…")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <SelectField label="Rating" hideLabel value={rating} onChange={(e) => setRating(e.target.value)}>
           <option value="all">All ratings</option>
           {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
         </SelectField>
-      </FilterBar>
+      </Toolbar>
 
-      <SectionCard flush collapsible={false} title="Waiting for you" description={`${list.length} review${list.length === 1 ? "" : "s"} in this view`}
+      <SectionCard flush collapsible={false} title={({ pending: "Waiting for you", approved: "Published", rejected: "Hidden", all: "All reviews" } as const)[filter]} description={q.trim() || rating !== "all" ? `${list.length} match${list.length === 1 ? "es" : ""} your search` : undefined}
         actions={list.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <Checkbox label="Select all" checked={allSelected}
               onChange={(e) => setSelected(e.target.checked ? new Set(list.map((r) => r.id)) : new Set())} />
-            <SecondaryButton size="sm" disabled={!bulk.length} onClick={() => moderate(bulk, "approved")}>{bulk.length ? `Approve ${bulk.length} selected` : "Approve selected"}</SecondaryButton>
-            <SecondaryButton size="sm" disabled={!bulk.length} onClick={() => moderate(bulk, "rejected")}>{bulk.length ? `Reject ${bulk.length} selected` : "Reject selected"}</SecondaryButton>
+            {/* The bulk buttons appear once something is picked, instead of sitting greyed out on every visit. */}
+            {bulk.length > 0 && <>
+              <SecondaryButton size="sm" onClick={() => moderate(bulk, "approved")}>{`Approve ${bulk.length}`}</SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => moderate(bulk, "rejected")}>{`Reject ${bulk.length}`}</SecondaryButton>
+            </>}
           </div>
         )}>
         {loading ? <LoadingState label="Loading reviews…" />
           : error ? <ErrorState description="Reviews could not be loaded." onRetry={load} />
           : list.length === 0 ? (
             (q.trim() || rating !== "all") ? (
-              <EmptyState title="No reviews match" description="Nothing in this tab matches your search or star filter."
+              <EmptyState title="No reviews match" description="Nothing here matches your search or star filter."
                 action={<SecondaryButton onClick={() => { setQ(""); setRating("all"); }}>Clear search and filter</SecondaryButton>} />
             ) : (
               <EmptyState title={filter === "pending" ? "All caught up" : "No reviews here"}
@@ -290,6 +280,7 @@ function Queue() {
           </ul>
         </SectionCard>
       )}
+      <BlogComments />
       <Dialog open={!!replying} onClose={() => setReplying(null)} title="Reply publicly" description={w("Shown under the review on the book page once the review is approved. Leave empty to remove your reply.")}
         footer={<>
           <SecondaryButton onClick={() => setReplying(null)}>Cancel</SecondaryButton>

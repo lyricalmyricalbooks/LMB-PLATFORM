@@ -8,6 +8,7 @@ import { bookCurrencyCode } from "@stockroom/currency-migration.js";
 
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { useShopWords } from "../shopWords";
+import { NotesLine } from "../riso/calm";
 import { datedRate, keptRates } from "./datedRates";
 import { loadLinkBooks } from "./stockroomData";
 import { onStockroomSaved, stockroomWriteApi } from "./stockroomWrite";
@@ -102,6 +103,16 @@ export function WebsiteOrdersCard() {
   }, new Set()).size;
   const run = view.lastRun ? [view.lastRun.added && `${view.lastRun.added} added`, view.lastRun.linked && `${view.lastRun.linked} linked`, view.lastRun.updated && `${view.lastRun.updated} updated`].filter(Boolean).join(" · ") : "";
   const needs = view.review.length;
+  // Calmer admin: when nothing needs the owner, the card is one notes line (status, last run, stock sent).
+  const quiet = !needs && !view.error && !view.publishError && !view.blocked.length && !view.waitingOnLoad && !view.more && !promised.length;
+  if (quiet) return (
+    <NotesLine notes={[
+      <span key="state" className="rp-wl-state">{view.running ? "Bringing in website orders…" : "Website orders up to date"}</span>,
+      `brought in ${ago(view.lastImportAt).toLowerCase()}${run ? ` (${run})` : ""}`,
+      `${websiteOrders.toLocaleString("en-US")} ${websiteOrders === 1 ? "website order" : "website orders"}`,
+      `stock sent to the website ${ago(view.lastFeedAt).toLowerCase()}`,
+    ]} />
+  );
   return (
     <SectionCard title="Website orders" foldKey="stockroom-website-orders"
       actions={needs ? <StatusBadge tone="warning">{needs} need you</StatusBadge> : view.running ? <StatusBadge tone="info" glyph={false}>Bringing in…</StatusBadge> : <StatusBadge tone="success">Up to date</StatusBadge>}>

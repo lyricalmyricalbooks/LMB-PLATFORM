@@ -12,7 +12,23 @@
 .rp .bkg-tile-title { margin: 0 0 16px; font: 600 19px/1.25 var(--rp-font-body); letter-spacing: -0.015em; text-transform: none; color: inherit; }
 
 /* At a glance */
-.rp .bkg-bento { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; }
+.rp .bkg-bento { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
+/* Calmer admin plan, part 3: Requests to answer is a tile you tap to see them (apricot while any wait). */
+.rp .bkg-requests-tile { display: flex; flex-direction: column; align-items: flex-start; border: 0; font: inherit; text-align: left; cursor: pointer; transition: box-shadow 0.15s ease; }
+.rp .bkg-requests-tile > span { display: block; }
+.rp .bkg-requests-tile[data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp .bkg-requests-tile[data-tone="apricot"] .bkg-sub { color: inherit; opacity: 0.8; }
+.rp .bkg-requests-tile:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--rp-border-strong); }
+.rp .bkg-requests-tile[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--rp-primary); }
+.rp .bkg-requests-tile:disabled { cursor: default; }
+.rp .bkg-requests-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+/* The one notes line: Beta, whether bookings are on, Copy link, Turn off. */
+.rp .bkg-live-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.rp .bkg-live-state { display: inline-flex; align-items: center; gap: 6px; color: var(--rp-text); font-weight: 600; }
+.rp .bkg-live-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rp-text-subtle); }
+.rp .bkg-live-state[data-live]::before { background: var(--rp-success, var(--rp-primary)); }
+.rp .bkg-setup-head { display: grid; gap: 6px; justify-items: start; }
+.rp .bkg-setup-title { margin: 0; font: 600 22px/1.2 var(--rp-font-body); letter-spacing: -0.015em; }
 .rp .bkg-next-body { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .rp button.bkg-next-body { cursor: pointer; border-radius: 12px; }
 .rp button.bkg-next-body:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
@@ -23,11 +39,6 @@
 .rp .bkg-big { margin: 0; font: 600 34px/1.05 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .bkg-big.bkg-big-money { white-space: nowrap; overflow-wrap: normal; font-size: clamp(20px, 1.75vw, 28px); }
 .rp .bkg-sub { margin: 6px 0 0; font-size: 14px; color: var(--rp-text-muted); }
-.rp .bkg-page-state { margin: 0 0 14px; font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -0.015em; }
-.rp .bkg-page-state { margin-bottom: 4px; }
-.rp .bkg-page-note { margin: 0 0 14px; font: 400 13px/1.45 var(--rp-font-body); opacity: 0.72; }
-.rp .bkg-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.rp .bkg-switch-row .bkg-kicker { margin: 0; }
 .rp .bkg-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp .bkg-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: 600 13px/1 var(--rp-font-body); text-decoration: none; cursor: pointer; }
 .rp .bkg-pill:hover { background: var(--rp-on-inverse); color: var(--rp-inverse); }
@@ -143,10 +154,16 @@
 }
 @media (max-width: 767px) {
   .rp .bkg-tile { padding: 20px; }
-  .rp .bkg-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .rp .bkg-next, .rp .bkg-pagecard { grid-column: 1 / -1; }
-  .rp .bkg-next-when, .rp .bkg-big { font-size: 28px; }
-  .rp .bkg-big.bkg-big-money { font-size: 24px; }
+  /* Choice E: one short row of tiles you swipe sideways, so the calendar starts on the first screen. */
+  .rp .bkg-bento { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--rp-gutter, 20px)); padding: 2px var(--rp-gutter, 20px); scroll-padding-inline: var(--rp-gutter, 20px); }
+  .rp .bkg-bento::-webkit-scrollbar { display: none; }
+  .rp .bkg-bento > .bkg-tile { flex: 0 0 auto; min-width: 140px; padding: 14px 16px; scroll-snap-align: start; }
+  .rp .bkg-bento > .bkg-next { min-width: 220px; }
+  .rp .bkg-bento .bkg-kicker { margin-bottom: 6px; }
+  .rp .bkg-bento .bkg-next-when, .rp .bkg-bento .bkg-big { font-size: 22px; }
+  .rp .bkg-bento .bkg-big.bkg-big-money { font-size: 20px; }
+  .rp .bkg-bento .bkg-next-what, .rp .bkg-bento .bkg-sub { font-size: 12px; }
   .rp .bkg-daypills { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .rp .bkg-daypill { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 8px 0; border: 0; border-radius: 16px; background: var(--rp-surface); color: var(--rp-text); font: 500 11px/1.2 var(--rp-font-mono); cursor: pointer; }
   .rp .bkg-daypill strong { font: 600 17px/1.1 var(--rp-font-body); }
@@ -186,12 +203,6 @@
 .rp .bkg-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1.4 var(--rp-font-mono); color: var(--rp-text-muted); }
 .rp .bkg-cal-note { margin: 0; font: 400 12px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
 /* The on/off switch sits on the ink tile: the usual track colours vanish there, so it draws its own. */
-.rp .bkg-pagecard .rp-toggle { color: var(--rp-on-inverse); font-weight: 600; }
-.rp .bkg-pagecard .rp-toggle-track { background: color-mix(in srgb, var(--rp-on-inverse) 26%, transparent); border-color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rp-on-inverse) 60%, transparent); }
-.rp .bkg-pagecard .rp-toggle-track::after { background: var(--rp-on-inverse); border-color: var(--rp-on-inverse); }
-.rp .bkg-pagecard .rp-toggle-track[aria-checked="true"] { background: var(--rp-tile-mint); border-color: var(--rp-tile-mint); box-shadow: none; }
-.rp .bkg-pagecard .rp-toggle-track[aria-checked="true"]::after { background: var(--rp-inverse); border-color: var(--rp-inverse); }
-.rp .bkg-pagecard .rp-toggle-track:disabled { opacity: 0.45; cursor: not-allowed; }
 /* A service's own questions (the service dialog) and a customer's answers (the booking drawer). */
 .rp .bkg-questions { margin: 4px 0 0; padding: 16px; border: 0; border-radius: 20px; background: var(--rp-surface-2); display: grid; gap: 12px; min-width: 0; }
 .rp .bkg-questions legend { float: left; width: 100%; padding: 0; font: 600 15px/1.3 var(--rp-font-body); }

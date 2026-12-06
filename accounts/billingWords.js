@@ -5,10 +5,16 @@
 const APP_WORDS = { shop: "the shop", stockroom: "the stockroom" };
 const BRANDS = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", jcb: "JCB", diners: "Diners Club", unionpay: "UnionPay" };
 
-/** "14 November 2026", Toronto time, as the billing emails say it. */
+/** "November 14, 2026", Toronto time, as the billing emails say it (services/billing `dateText`). */
 export function day(isoTime) {
   if (!isoTime) return "";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "America/Toronto", day: "numeric", month: "long", year: "numeric" }).format(new Date(isoTime));
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", day: "numeric", month: "long", year: "numeric" }).format(new Date(isoTime));
+}
+
+/** "Nov 14, 2026" (or "Nov 14" without the year), Toronto time: the short date for a table or a tile. */
+export function shortDay(isoTime, { year = true } = {}) {
+  if (!isoTime) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(new Date(isoTime));
 }
 
 const appList = (apps = []) => apps.map((app) => APP_WORDS[app] ?? app).join(" and ");

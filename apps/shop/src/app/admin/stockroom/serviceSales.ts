@@ -5,6 +5,7 @@
 // bookings that kept nothing are left out. A service that charges sales tax (`chargeTax`) has the tax inside its price;
 // the tax in what was kept is the same share of the booking's tax (`taxIn`), and the ledger row's sale is net of it.
 import { dayOf, moneyKept, taxIn, tipTaken } from "../../../shared/bookingTimes";
+import { inMoneyPeriod } from "./moneyPeriod";
 
 type Row = Record<string, any>;
 
@@ -164,7 +165,7 @@ export const MEMBERSHIP_SOURCE = "membership";
 export function serviceLedgerRows(sales: readonly ServiceSale[] | undefined, year: string, baseCurrency: string): Row[] {
   const rows: Row[] = [];
   for (const s of sales || []) {
-    if (year !== "all" && s.date.slice(0, 4) !== year) continue;
+    if (!inMoneyPeriod(s.date, year)) continue;
     if (s.currency !== String(baseCurrency).toUpperCase()) continue;
     const common = { date: s.date, cat: "Income", ref: s.id.slice(-6).toUpperCase(), origCurrency: s.currency, voided: false, hasRateError: false, isIncome: true, sourceId: "bookings" };
     if (s.kind === "gift") {

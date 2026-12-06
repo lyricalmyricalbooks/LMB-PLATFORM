@@ -3,7 +3,7 @@
 .rp-tax-period-label { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .rp-tax-period { min-width: 0; }
 .rp-tax-period .rp-tabs { margin: 0; flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
-.rp-tax-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--rp-space-4); }
+.rp-tax-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--rp-space-4); }
 .rp-tax-tile { container-type: inline-size; display: flex; flex-direction: column; gap: var(--rp-space-2); min-width: 0; padding: var(--rp-space-5); background: var(--rp-surface); color: var(--rp-text); border-radius: var(--rp-radius-lg, 22px); }
 .rp-tax-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-info-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp-tax-tile[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
@@ -24,16 +24,25 @@
 .rp-tax-side { display: grid; gap: var(--rp-space-4); min-width: 0; }
 .rp-tax-sub { display: block; font-size: var(--rp-text-xs); color: var(--rp-text-muted); font-weight: 400; }
 .rp-tax-total { display: flex; justify-content: space-between; margin: 0; padding: var(--rp-space-3) var(--rp-space-4); border-top: 2px solid var(--rp-text); }
-.rp-tax-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rp-space-3); }
-.rp-tax-bars li { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--rp-space-3); font-size: var(--rp-text-sm); }
+/* One grid for every row (subgrid), so the bars start and end at the same place whatever the name or amount. */
+.rp-tax-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) auto; gap: var(--rp-space-3); }
+.rp-tax-bars li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--rp-space-2); align-items: center; font-size: var(--rp-text-sm); }
 .rp-tax-bars .rp-tax-bar > span { background: var(--rp-text); }
 .rp-tax-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-tax-filings { list-style: none; margin: 0; padding: 0; display: grid; }
 .rp-tax-filings li { display: flex; justify-content: space-between; align-items: center; gap: var(--rp-space-3); padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-border, currentColor); }
 .rp-tax-filings li:first-child { border-top: 0; }
 .rp-tax-filed { display: inline-flex; align-items: center; gap: var(--rp-space-2); }
-@media (max-width: 1100px) { .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-tax-split { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .rp-tax-tiles { grid-template-columns: 1fr; } .rp-tax-bars li { grid-template-columns: 1fr auto; } .rp-tax-bars .rp-tax-bar { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 1360px) { .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .rp-tax-split { grid-template-columns: 1fr; } }
+/* Phone (calmer admin, choice E): tax due and the checklist full width, sales and fees side by side, so the figures fit one screen. */
+@media (max-width: 560px) {
+  .rp-tax-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-space-3); }
+  .rp-tax-tiles > .rp-tax-tile[data-tone] { grid-column: 1 / -1; }
+  .rp-tax-tiles > .rp-tax-tile:not([data-tone]) { padding: var(--rp-space-4); }
+  .rp-tax-tiles > .rp-tax-tile:not([data-tone]) .rp-tax-tile-value { font-size: clamp(18px, 13cqi, 28px); }
+}
+@media (max-width: 560px) { .rp-tax-bars { grid-template-columns: 1fr auto; } .rp-tax-bars .rp-tax-bar { grid-column: 1 / -1; grid-row: 2; } }
 /* The money year (Tax centre + Bookkeeping, 12 November 2026): ‹ 2023 2024 2025 2026 › in the page header. */
 .rp-yearswitch { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--rp-surface); white-space: nowrap; }
 .rp-yearswitch button { border: 0; background: transparent; color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); border-radius: 999px; cursor: pointer; }
@@ -44,3 +53,36 @@
 .rp-yearswitch-arrow:disabled { opacity: .35; cursor: default; }
 .rp-yearswitch button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 1px; }
 .rp-tax-filing-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+/* Mark filed inside Before you file (calmer admin plan): a step in the list, read as a link. */
+.rp-tax-file { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.rp-tax-file:disabled { opacity: 0.5; cursor: default; }
+.rp-tax-file:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 2px; }
+/* Tax centre mockup (5 December 2026): the four tiles weighted like the mockup, Mark filed as an apricot pill, and the
+   tax-season file as a short card beside Past filings. */
+@media (min-width: 1361px) { .rp-tax-tiles[data-page] { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); } }
+.rp-tax-filings li > div { display: grid; gap: 2px; }
+.rp-tax-markfiled { padding: 6px 14px; border: 0; border-radius: 999px; background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); font: 600 var(--rp-text-xs)/1.3 var(--rp-font-body); cursor: pointer; white-space: nowrap; }
+.rp-tax-markfiled:hover:not(:disabled) { filter: brightness(.96); }
+.rp-tax-markfiled:disabled { opacity: .5; cursor: default; }
+.rp-tax-markfiled:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-tax-season { display: grid; gap: var(--rp-space-3); }
+.rp-tax-season p { margin: 0; }
+.rp-tax-season .rp-tax-bar { background: var(--rp-surface-2); }
+.rp-tax-season .rp-tax-bar > span { background: var(--rp-success); }
+.rp-tax-season-foot { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
+.rp-tax-season-setting { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rp-tax-season-setting strong { color: var(--rp-text); font-weight: 600; }
+/* Returns (Sales tax plan, 5 December 2026): the return's lines in a dialog, the watch line, a change since filing. */
+.rp-tax-watch { padding: var(--rp-space-3) var(--rp-space-4); border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.rp-tax-return > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--rp-space-4); }
+.rp-tax-return > div[data-total] { font-weight: 600; }
+.rp-tax-return dt { display: flex; align-items: baseline; min-width: 0; margin: 0; font-size: var(--rp-text-base, 15px); color: var(--rp-text); }
+.rp-tax-return dt small { display: block; margin-top: 2px; font-size: var(--rp-text-xs); color: var(--rp-text-muted); font-weight: 400; }
+.rp-tax-return dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-tax-return-line { flex: none; min-width: 40px; margin-right: var(--rp-space-2); font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.rp-tax-change { display: flex; flex-wrap: wrap; gap: var(--rp-space-3); align-items: center; justify-content: space-between; margin-top: var(--rp-space-3); padding: var(--rp-space-3) var(--rp-space-4); border-radius: var(--rp-radius-md); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: var(--rp-text-sm); }
+.rp-tax-error { color: var(--rp-danger); }
+
+.rp-tax-note { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rp-tax-watch-bar { margin-bottom: var(--rp-space-3); }
+.rp-tax-watch-bar > span { background: var(--rp-text); }

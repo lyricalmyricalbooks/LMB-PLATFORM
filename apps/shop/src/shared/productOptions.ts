@@ -14,8 +14,9 @@ export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 /** At most three options per product (size, colour, material), as most shop systems allow. */
 export const MAX_OPTIONS = 3;
-/** At most this many combinations per product, so the editor and the product page stay usable. */
-export const MAX_VARIANTS = 100;
+/** At most this many combinations per product, so the editor and the product page stay usable (250 since 3 December
+ * 2026, as Squarespace; Julian's pick in the sizes and colours plan). */
+export const MAX_VARIANTS = 250;
 /** Longest option name or value kept. */
 const MAX_WORD = 40;
 
@@ -69,6 +70,22 @@ export function variantPicks(variant: OptionVariant | null | undefined, options:
     picks[option.name] = value;
   }
   return picks;
+}
+
+/**
+ * "Not made" (sizes and colours plan step 2): a combination the shop doesn't make (no red in XL). It keeps its row, price
+ * and item code in the editor so it can be turned back on, but shoppers never see or buy it and it holds no stock. The
+ * server refuses it too (functions/paymentGuards.js `purchaseProblem`).
+ */
+export function isMade(variant: OptionVariant | null | undefined): boolean {
+  return !!variant && variant.notMade !== true;
+}
+
+/** The book as shoppers get it: without the combinations it doesn't make. Unchanged (same object) when there are none. */
+export function withoutNotMade<T extends object>(book: T): T {
+  const variants = (book as any)?.variants;
+  if (!Array.isArray(variants) || !variants.some((v: any) => v && v.notMade === true)) return book;
+  return { ...book, variants: variants.filter((v: any) => !(v && v.notMade === true)) };
 }
 
 /**
@@ -143,20 +160,47 @@ export function adoptEditions(options: ProductOption[], variants: OptionVariant[
   });
 }
 
+/**
+ * Options renamed where they stand (Size became Fit): each variant's pick moves to the new name, so it still matches its
+ * combination and keeps its price and stock. Only a new name counts; an option that moved or was removed carries nothing.
+ */
+export function carryRenamedPicks(before: ProductOption[], after: ProductOption[], variants: OptionVariant[]): OptionVariant[] {
+  const renames: [string, string][] = [];
+  for (let i = 0; i < Math.min(before.length, after.length); i++) {
+    const from = before[i].name;
+    const to = after[i].name;
+    if (sameWord(from, to) || before.some((o) => sameWord(o.name, to)) || after.some((o) => sameWord(o.name, from))) continue;
+    renames.push([from, to]);
+  }
+  if (!renames.length) return variants || [];
+  return (variants || []).map((v) => {
+    if (!v?.options || typeof v.options !== "object") return v;
+    const picks: OptionPicks = { ...v.options };
+    for (const [from, to] of renames) {
+      const key = Object.keys(picks).find((k) => sameWord(k, from));
+      if (key === undefined) continue;
+      const value = picks[key];
+      delete picks[key];
+      picks[to] = value;
+    }
+    return { ...v, options: picks };
+  });
+}
+
 const sameCombo = (a: OptionPicks | null, b: OptionPicks) => !!a && Object.keys(b).every((k) => a[k] === b[k]);
 
 /** The variant matching every pick, or null while a pick is missing or no variant has that combination. */
 export function findVariant<V extends OptionVariant>(product: { variants?: V[] } & Record<string, any>, picks: OptionPicks): V | null {
   const options = productOptions(product);
   if (!options.length || options.some((o) => !picks[o.name])) return null;
-  return (product.variants || []).find((v) => sameCombo(variantPicks(v, options), picks)) || null;
+  return (product.variants || []).find((v) => isMade(v) && sameCombo(variantPicks(v, options), picks)) || null;
 }
 
 /** True when some variant agrees with every pick made so far (picks for options it doesn't have are ignored). */
 export function picksPossible(product: { variants?: OptionVariant[] } & Record<string, any>, picks: OptionPicks): boolean {
   const options = productOptions(product);
   return (product.variants || []).some((v) => {
-    const own = variantPicks(v, options);
+    const own = isMade(v) ? variantPicks(v, options) : null;
     return !!own && options.every((o) => !picks[o.name] || own[o.name] === picks[o.name]);
   });
 }
@@ -174,8 +218,57 @@ export function valueAvailable<V extends OptionVariant>(
 ): boolean {
   const options = productOptions(product);
   return (product.variants || []).some((v) => {
-    const own = variantPicks(v, options);
+    const own = isMade(v) ? variantPicks(v, options) : null;
     if (!own || own[optionName] !== value) return false;
     return options.every((o) => o.name === optionName || !picks[o.name] || own[o.name] === picks[o.name]) && canBuy(v);
   });
+}
+
+/** Whether any combination the shop makes has this value: the product page leaves out a colour no size is made in. */
+export function valueMade(product: { variants?: OptionVariant[] } & Record<string, any>, optionName: string, value: string): boolean {
+  const options = productOptions(product);
+  return (product.variants || []).some((v) => isMade(v) && variantPicks(v, options)?.[optionName] === value);
+}
+
+/** Option names that photos follow before any other (sizes and colours plan step 3): a red shirt looks different. */
+const PHOTO_OPTION = /colou?r|pattern|print|finish|style|material|fabric|design|scent|flavou?r/i;
+const SIZE_OPTION = /size|fit|length|width/i;
+
+/**
+ * The option whose values photos can be tied to (sizes and colours plan step 3): Colour or a look-changing option,
+ * else the first option that isn't a size. A product with only sizes has none, so its photos stay one gallery.
+ */
+export function photoOption(product: any): ProductOption | null {
+  const options = productOptions(product);
+  return options.find((o) => PHOTO_OPTION.test(o.name)) || options.find((o) => !SIZE_OPTION.test(o.name)) || null;
+}
+
+/** The value a photo is tied to ("Red"), or "" when it shows every colour. */
+export function photoChoice(photo: unknown): string {
+  const v = (photo as { choice?: unknown } | null)?.choice;
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/**
+ * The gallery for the shopper's picks so far (sizes and colours plan step 3). Once the photo option is picked and
+ * some photos are tied to that value, the gallery is those photos then the ones tied to nothing; photos of other
+ * colours drop out. Before a pick, or for a value with no photos of its own, every photo shows as saved.
+ */
+export function photosForPicks<P>(product: any, photos: P[], picks: OptionPicks | null | undefined): P[] {
+  const option = photoOption(product);
+  const value = option ? picks?.[option.name] : "";
+  if (!option || !value || !Array.isArray(photos)) return photos;
+  const own = photos.filter((p) => photoChoice(p) === value);
+  if (!own.length) return photos;
+  return [...own, ...photos.filter((p) => !photoChoice(p))];
+}
+
+/**
+ * The photo that stands for one combination in the bag, the order and emails when it has no photo of its own
+ * (`photoUrl` still comes first): the first photo of its colour, else the product's first photo.
+ */
+export function choicePhoto<P>(product: any, variant: OptionVariant | null | undefined): P | undefined {
+  const list: P[] = Array.isArray(product?.photos) ? product.photos : [];
+  const picks = variant ? variantPicks(variant, productOptions(product)) : null;
+  return photosForPicks(product, list, picks)[0];
 }

@@ -8,8 +8,9 @@ import { PHONE_MAX } from "./breakpoints";
 export const phoneCompactHeader = (d: any): boolean => d?.phoneCompactHeader !== false;
 
 export function phoneHeaderCss(design: any): string {
-  if (!phoneCompactHeader(design)) return "";
-  return `@media (max-width:${PHONE_MAX}px){`
+  const firstWord = design?.phoneLogoFirstWord === true ? `@media (max-width:${PHONE_MAX}px){.fm-logo .fm-logo-rest{display:none;}}` : "";
+  if (!phoneCompactHeader(design)) return firstWord;
+  return firstWord + `@media (max-width:${PHONE_MAX}px){`
     + `.fm-announce.fm-announce{padding:6px 12px;font-size:11px;letter-spacing:0.12em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}`
     + `.fm-hdr-row.fm-hdr-row{padding:6px 16px;gap:8px;}`
     // A name too long for the row breaks between words onto a second line, so it never runs under the icons

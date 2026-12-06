@@ -76,7 +76,7 @@ const {
   answerBy, approvalAllowed, bookingChannel, cleanVisitAddress, inArea, addressLine, cleanZone, zonesDiffer,
   cleanBirthday, birthdaysOn, visitHappened, WELCOME_AFTER_HOURS, KEEP_IN_TOUCH_WINDOW_DAYS,
   cleanClientRule, effectivePaymentForClient, moneyKept, groupStarts, MAX_GROUP_GUESTS, freeTimesFor, personHoursOn, staffFor,
-  activeLocations, settingsForLocation, serviceAtLocation,
+  activeLocations, settingsForLocation, serviceAtLocation, channelRoiRows,
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
 const { hooksFor } = require("./bookingHooks");
@@ -437,6 +437,7 @@ function bookingActions({
   const bookings = () => db.collection("bookings");
   const clientRules = () => db.collection("bookingClients");
   const clientRuleKey = (email) => hash(String(email || "").trim().toLowerCase()).slice(0, 32);
+  const channelStatsDoc = (ym) => db.collection("bookingChannelStats").doc(ym);
   const memberUsageDoc = (membershipId, monthYm) => db.collection("membershipUsage").doc(`${membershipId}_${monthYm}`);
   async function activeMemberBenefit(email, serviceId, monthYm) {
     const clean = String(email || "").trim().toLowerCase();
@@ -2239,6 +2240,7 @@ function bookingActions({
           staff: booksByPerson(settings) && settings.teamShown !== "hidden" ? settings.staff.filter((p) => p.active).map(({ id, name, serviceIds, rates, photo, bio }) => ({ id, name, serviceIds, ...(rates?.length ? { rates } : {}), ...(photo ? { photo } : {}), ...(bio ? { bio } : {}) })) : [],
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
           ...(activeLocations(settings).length >= 2 ? { locations: activeLocations(settings).map(({ id, name, address, phone }) => ({ id, name, address, ...(phone ? { phone } : {}) })) } : {}),
+          ...(settings.links ? { links: settings.links } : {}),
           services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds }, i) => ({
             id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places,
             ...(allowGroup ? { allowGroup: true, maxGroup: maxGroup || 4 } : {}),
@@ -2411,6 +2413,62 @@ function bookingActions({
           cursor = addDays(cursor, 7);
         }
         return res.status(200).json({ on: true, found: false });
+      }
+      if (action === "bookingNextAvailableBatch") {
+        if (!settings.live) return res.status(200).json({ on: false, nextByService: {}, openingsToday: 0, weekSlots: [] });
+        const allServices = (await readServices()).filter((s) => s.active);
+        const requestedIds = Array.isArray(req.body?.serviceIds)
+          ? [...new Set(req.body.serviceIds.filter((id) => typeof id === "string" && id.trim()))].slice(0, 12)
+          : [];
+        const targetServices = requestedIds.length
+          ? requestedIds.map((id) => allServices.find((s) => s.id === id)).filter(Boolean)
+          : allServices.slice(0, 6);
+        const daysCount = Math.max(1, Math.min(14, Math.round(Number(req.body?.days) || 7)));
+        const locationId = typeof req.body?.locationId === "string" ? req.body.locationId.trim() : "";
+        const locSettings = locationId ? settingsForLocation(settings, locationId) : settings;
+        const today = dayOf(nowMs, zone());
+        const last = addDays(today, locSettings.maxDaysAhead);
+        const days = [];
+        for (let i = 0; i < daysCount; i++) {
+          const d = addDays(today, i);
+          if (d <= last) days.push(d);
+        }
+        const snaps = days.length
+          ? await Promise.all([addDays(days[0], -1), ...days, addDays(days[days.length - 1], 1)].map((d) => dayRef(d).get()))
+          : [];
+        const busy = busyFrom(snaps, nowMs, "");
+        const nextByService = {};
+        let openingsToday = 0;
+        const weekSlots = [];
+        for (const s of targetServices) {
+          if (locationId && !serviceAtLocation(s, locationId)) continue;
+          for (const d of days) {
+            const starts = freeTimes({ service: s, settings: locSettings, busy, day: d, zone: zone(), nowMs });
+            if (!starts.length) continue;
+            if (d === today) openingsToday += starts.length;
+            if (!nextByService[s.id]) {
+              nextByService[s.id] = { day: d, start: new Date(starts[0]).toISOString() };
+            }
+            if (weekSlots.length < 12) {
+              weekSlots.push({ day: d, start: new Date(starts[0]).toISOString(), serviceName: s.name });
+            }
+            if (d !== today && nextByService[s.id]) break;
+          }
+        }
+        return res.status(200).json({ on: true, nextByService, openingsToday, weekSlots });
+      }
+      if (action === "bookingChannelHit") {
+        const ch = bookingChannel(req.body?.channel) || "website";
+        const ym = dayOf(nowMs, zone()).slice(0, 7);
+        const ref = channelStatsDoc(ym);
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const data = snap.exists ? snap.data() : {};
+          const channels = data && typeof data.channels === "object" && data.channels ? { ...data.channels } : {};
+          channels[ch] = Math.max(0, Number(channels[ch]) || 0) + 1;
+          tx.set(ref, { month: ym, channels, updatedAt: new Date(nowMs).toISOString() }, { merge: true });
+        });
+        return res.status(200).json({ ok: true });
       }
       if (action === "bookingCode") {
         // Try a discount code before booking: what it takes off and what is paid now. Booking checks it again.
@@ -3839,6 +3897,52 @@ function bookingActions({
       if (op === "clientRulesList") {
         const snap = await clientRules().limit(200).get();
         return res.status(200).json({ ok: true, rules: snap.docs.map((d) => d.data()) });
+      }
+      if (op === "channelRoi") {
+        const curYm = dayOf(now().getTime(), zone()).slice(0, 7);
+        const rawMonths = Array.isArray(req.body?.months) ? req.body.months : [curYm];
+        const months = [...new Set(rawMonths.filter((m) => typeof m === "string" && /^\d{4}-\d{2}$/.test(m)))].slice(0, 3);
+        const useMonths = months.length ? months : [curYm];
+        const statSnaps = await Promise.all(useMonths.map((m) => channelStatsDoc(m).get()));
+        const visitsByChannel = {};
+        for (const s of statSnaps) {
+          if (!s.exists) continue;
+          const channels = s.data()?.channels || {};
+          for (const [k, v] of Object.entries(channels)) {
+            visitsByChannel[k] = (visitsByChannel[k] || 0) + Math.max(0, Number(v) || 0);
+          }
+        }
+        const sorted = [...useMonths].sort();
+        const fromIso = `${sorted[0]}-01T00:00:00.000Z`;
+        const [yEnd, mEnd] = sorted[sorted.length - 1].split("-").map(Number);
+        const nextMonth = mEnd === 12 ? `${yEnd + 1}-01` : `${yEnd}-${String(mEnd + 1).padStart(2, "0")}`;
+        const toIso = `${nextMonth}-01T00:00:00.000Z`;
+        const bSnap = await bookings().where("start", ">=", fromIso).where("start", "<", toIso).limit(500).get();
+        const rows = channelRoiRows(visitsByChannel, bSnap.docs.map((d) => d.data()));
+        const totalVisits = rows.reduce((sum, r) => sum + r.visits, 0);
+        const totalBookings = rows.reduce((sum, r) => sum + r.bookings, 0);
+        const totalRevenueMinor = rows.reduce((sum, r) => sum + r.revenueMinor, 0);
+        return res.status(200).json({ ok: true, months: useMonths, rows, totalVisits, totalBookings, totalRevenueMinor });
+      }
+      if (op === "storySlots") {
+        const nowMs = now().getTime();
+        const allServices = (await readServices()).filter((s) => s.active).slice(0, 8);
+        const today = dayOf(nowMs, zone());
+        const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+        const snaps = await Promise.all([addDays(today, -1), ...days, addDays(today, 7)].map((d) => dayRef(d).get()));
+        const busy = busyFrom(snaps, nowMs, "");
+        const slots = [];
+        for (const d of days) {
+          for (const s of allServices) {
+            if (slots.length >= 10) break;
+            const starts = freeTimes({ service: s, settings, busy, day: d, zone: zone(), nowMs });
+            if (starts.length) {
+              slots.push({ day: d, start: new Date(starts[0]).toISOString(), serviceName: s.name });
+            }
+          }
+          if (slots.length >= 10) break;
+        }
+        return res.status(200).json({ ok: true, zone: zone(), slots });
       }
       if (op === "checkIn") return checkIn(req, res, by);
       const id = String(req.body?.id || "");
@@ -5880,6 +5984,6 @@ const EMAIL_LABELS = Object.freeze({
 const moneyWords = (minor, currency, lang = "en") => new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { style: "currency", currency: String(currency || "CAD").toUpperCase() }).format(minor / 100);
 const REMINDER_SKIP_HOURS = 6;
 
-const PUBLIC_BOOKING_ACTIONS = Object.freeze(["bookingMine", "bookingOpen", "bookingInfo", "bookingTimes", "bookingRunCheck", "bookingCode", "bookingGiftCard", "bookingStart", "bookingView", "bookingCancel", "bookingMove", "bookingWait", "bookingEarlier", "bookingEarlierView", "bookingEarlierTake", "bookingConfirm", "bookingForm", "bookingPayRest", "bookingTip", "bookingReview", "bookingPackBuy", "bookingPackView", "bookingPack", "pickupTimes"]);
+const PUBLIC_BOOKING_ACTIONS = Object.freeze(["bookingMine", "bookingOpen", "bookingInfo", "bookingTimes", "bookingNextAvailable", "bookingNextAvailableBatch", "bookingChannelHit", "bookingMemberBenefit", "bookingRunCheck", "bookingCode", "bookingGiftCard", "bookingStart", "bookingView", "bookingCancel", "bookingMove", "bookingWait", "bookingEarlier", "bookingEarlierView", "bookingEarlierTake", "bookingConfirm", "bookingForm", "bookingPayRest", "bookingTip", "bookingReview", "bookingPackBuy", "bookingPackView", "bookingPack", "pickupTimes"]);
 
 module.exports = { PickupTimeProblem, engineOn, DESK_OPS, bookingsFeed, customerBookingIcs, bookingActions, busyFrom, cleanCustomer, publicBooking, PUBLIC_BOOKING_ACTIONS, HOLD_MINUTES };

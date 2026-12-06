@@ -10,6 +10,7 @@
 
 const { isBundle, isGiftCardProduct } = require("./shared/promotions");
 const { isDigitalEdition } = require("./inventoryLink");
+const { lowLineFor } = require("./shared/lowStock");
 
 const DEFAULT_LOW_STOCK = 5;
 
@@ -32,12 +33,14 @@ function lowStockRows(books, line) {
     if (book.status === "archived" || book.status === "draft") continue;
     if (isBundle(book) || isGiftCardProduct(book)) continue;
     const title = String(book.title || "Untitled");
+    // A product may set its own low point (products round two, step 16); each size is checked on its own.
+    const at = lowLineFor(book, line);
     const variants = Array.isArray(book.variants) ? book.variants.filter((v) => v && v.id) : [];
     const editions = variants.length ? variants : [null];
     for (const variant of editions) {
       if (isDigitalEdition(book, variant)) continue;
       const stock = shelf(variant || book);
-      if (stock > line) continue;
+      if (stock > at) continue;
       rows.push({
         key: variant ? `${book.id}::${variant.id}` : book.id,
         bookId: book.id,

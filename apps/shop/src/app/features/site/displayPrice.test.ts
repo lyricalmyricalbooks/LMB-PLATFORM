@@ -77,3 +77,12 @@ describe("the was price a sale is shown against (legal review, 3 November 2026)"
     expect(wasPrice(dated, now)).toBe(35);
   });
 });
+
+describe("sizes and colours on cards (plan step 7)", () => {
+  const tee = { isOnSale: true, variants: [{ id: "a", price: 30, salePrice: 22 }, { id: "b", price: 28 }, { id: "c", price: 10, notMade: true }] };
+  it("shows the cheapest combination that is made, at its sale price while the sale is on", () => {
+    expect(displayPrice(tee)).toBe(22);
+    expect(displayPrice({ ...tee, isOnSale: false })).toBe(28);
+    expect(displayPrice(tee, true)).toBe(28);
+  });
+});

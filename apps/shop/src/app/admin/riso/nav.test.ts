@@ -3,7 +3,7 @@ import { MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, menuItemFor, navPages, side
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "analytics", "orders", "customers", "inventory", "catalog", "discounts", "giftCards", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {
@@ -45,8 +45,8 @@ describe("the five-item admin menu (plan 1.27)", () => {
 
   it("lists an item's pages under it with their own names", () => {
     const orders = items.find((i) => i.label === "Orders")!;
-    expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Discounts", "Gift cards", "Social posts", "Messages"]);
-    expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Inventory", "Reviews", "Sales channels"]);
+    expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Discounts", "Gift cards", "Social posts", "Search", "Messages"]);
+    expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Inventory", "Reviews", "Sales channels"]);
     const settings = items.find((i) => i.label === "Settings")!;
     expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "notifications", "google", "apps", "data", "team", "security", "plan", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
     expect(items.find((i) => i.label === "Design")!.children).toBeUndefined();
@@ -76,7 +76,7 @@ describe("Settings in groups (redesign)", () => {
     const listed = SETTINGS_SECTIONS.flatMap((g) => g.pages).filter((id) => !id.startsWith("stockroom/"));
     const settings = sidebarItems(NAV).find((i) => i.label === "Settings")!;
     expect([...listed].sort()).toEqual(settings.children!.map((c) => c.id).sort());
-    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Messages", "Connections", "Safety"]);
+    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Connections", "Safety"]);
   });
 
   it("keeps a page that has no heading yet, and drops empty groups", async () => {

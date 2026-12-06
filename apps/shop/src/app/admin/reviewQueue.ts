@@ -44,3 +44,6 @@ export async function loadMorePending(db: DocumentReference, cursor: QueueDoc): 
   const snap = await getDocs(query(...pendingBase(db), startAfter(cursor), limit(PENDING_PAGE)));
   return { docs: snap.docs, cursor: snap.docs.length >= PENDING_PAGE ? snap.docs[snap.docs.length - 1] : null };
 }
+
+/** What the Reviews page calls. The admin preview (admin-fixture.html) swaps these for sample reviews. */
+export const reviewQueueData = { load: loadReviewQueue, loadMore: loadMorePending };

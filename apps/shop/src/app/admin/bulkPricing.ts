@@ -31,10 +31,10 @@ export function planPriceChange(books: any[], mode: PriceMode, value: number, op
   const skipped: PriceSkip[] = [];
   for (const b of books) {
     const title = b.title || "Untitled";
-    if (b.productType === "giftCard") { skipped.push({ id: b.id, title, reason: "gift card — change its amounts in the book editor" }); continue; }
+    if (b.productType === "giftCard") { skipped.push({ id: b.id, title, reason: "gift card: change its amounts on its page" }); continue; }
     const variants = Array.isArray(b.variants) ? b.variants : [];
     if (variants.length) {
-      if (!opts.includeEditions) { skipped.push({ id: b.id, title, reason: "sold in editions — tick “Include edition prices” to change them" }); continue; }
+      if (!opts.includeEditions) { skipped.push({ id: b.id, title, reason: "sold in sizes or colours: tick “Include each size and colour’s price” to change them" }); continue; }
       const editions: { name: string; from: number; to: number }[] = [];
       const next = variants.map((v: any, i: number) => {
         const from = Number(v?.price);
@@ -55,7 +55,7 @@ export function planPriceChange(books: any[], mode: PriceMode, value: number, op
     if (to === null || to === from) continue;
     const sale = Number(b.salePrice);
     if (b.isOnSale && sale > 0 && sale >= to) {
-      skipped.push({ id: b.id, title, reason: `its sale price ${MONEY_SIGN}${sale.toFixed(2)} would not be below the new price ${MONEY_SIGN}${to.toFixed(2)} — change or end the sale first` });
+      skipped.push({ id: b.id, title, reason: `its sale price ${MONEY_SIGN}${sale.toFixed(2)} would not be below the new price ${MONEY_SIGN}${to.toFixed(2)}: change or end the sale first` });
       continue;
     }
     changes.push({ id: b.id, title, from, to, patch: { retailPrice: to } });

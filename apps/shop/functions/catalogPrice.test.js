@@ -31,3 +31,24 @@ describe("catalogUnitPrice (server)", () => {
     }
   });
 });
+
+describe("a combination's own sale price (sizes and colours plan step 5)", () => {
+  const now = new Date("2026-12-03T12:00:00Z");
+  const tee = { isOnSale: true, retailPrice: 30, saleEndsAt: "2026-12-10" };
+  it("is charged only while the product's sale is on and below the combination's price, the same on both sides", () => {
+    const cases = [
+      [tee, { price: 30, salePrice: 24 }, 24],
+      [{ ...tee, isOnSale: false }, { price: 30, salePrice: 24 }, 30],
+      [{ ...tee, saleEndsAt: "2026-12-01" }, { price: 30, salePrice: 24 }, 30],
+      [tee, { price: 30, salePrice: 30 }, 30],
+      [tee, { price: 30, salePrice: 0 }, 30],
+      [tee, { price: 30, salePrice: "" }, 30],
+      [tee, { price: 30 }, 30],
+      [tee, { price: "", salePrice: 10 }, NaN],
+    ];
+    for (const [book, variant, want] of cases) {
+      expect(catalogUnitPrice(book, variant, now)).toEqual(want);
+      expect(clientPrice(book, variant, now)).toEqual(want);
+    }
+  });
+});

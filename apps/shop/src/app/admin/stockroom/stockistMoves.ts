@@ -86,7 +86,7 @@ export function takeReturn(name: string, f: { qty: number; date: string; good: b
 
 // Add a stockist / Edit its details: ports of the old addStore and confirmEditStore. The old form's fields and its
 // defaults (commission 40 when left blank). A shop's own sale currency stays as it was (set by recording a sale).
-export const STORE_FIELDS = ["name", "contact", "email", "phone", "address", "city", "region", "postal", "country", "website", "terms", "notes"] as const;
+export const STORE_FIELDS = ["name", "contact", "email", "phone", "address", "city", "region", "postal", "country", "website", "terms", "notes", "resaleNumber", "resaleExpires"] as const;
 export type StoreForm = Record<(typeof STORE_FIELDS)[number], string> & { rate: string };
 
 export function storeFormOf(st?: Row | null): StoreForm {

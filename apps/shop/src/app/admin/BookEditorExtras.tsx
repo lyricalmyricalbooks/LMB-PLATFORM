@@ -9,6 +9,8 @@ import {
 import { productKind, type ProductKind } from "../../shared/productOptions";
 import { useShopSells, useShopWords } from "./shopWords";
 import { TypePicker } from "./TypePicker";
+import { ProductKindRow } from "./ProductKindField";
+import type { StandardKind } from "../../shared/productKinds";
 import { useProductGroups } from "./productGroups";
 import { sellsGroups, typeGroup, typeOfProduct, type OwnType, type ProductType } from "../../shared/productTypes";
 import { MONEY_SIGN } from "./moneySign";
@@ -201,7 +203,7 @@ const KIND_LABELS: Record<ProductKind, string> = {
  * What a product is (product types plan, change 3): its type and group, with Change type opening the same "What is it?"
  * window Add product starts with. A product saved before types shows its kind and Choose a type.
  */
-export function ProductTypeCard({ form, onType }: { form: any; onType: (type: ProductType, own: OwnType | null) => void }) {
+export function ProductTypeCard({ form, onType, onKind }: { form: any; onType: (type: ProductType, own: OwnType | null) => void; onKind?: (kind: StandardKind | null) => void }) {
   const [picking, setPicking] = useState(false);
   const sells = useShopSells();
   const fallback = useMemo(() => sellsGroups(sells), [sells]);
@@ -221,6 +223,7 @@ export function ProductTypeCard({ form, onType }: { form: any; onType: (type: Pr
         </span>
         <SecondaryButton onClick={() => setPicking(true)}>{named ? "Change type" : "Choose a type"}</SecondaryButton>
       </div>
+      {onKind && <ProductKindRow form={form} onPick={onKind} />}
       {giftCard && (
         <p className="be-note">Each edition is an amount, e.g. {MONEY_SIGN}25 — set them on the <strong>Amounts</strong> tab. Gift cards are always delivered by email, never shipped, taxed or discounted, and have no stock limit or add-ons.</p>
       )}

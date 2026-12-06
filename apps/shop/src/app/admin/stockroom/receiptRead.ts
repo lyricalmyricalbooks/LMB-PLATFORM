@@ -14,6 +14,9 @@ export function receiptPatch(facts: Partial<ReceiptFacts>, currencies: string[])
   if (facts.total && Number(facts.total) > 0) patch.amount = facts.total;
   if (facts.currency && currencies.includes(facts.currency)) patch.currency = facts.currency;
   if (facts.number) patch.ref = facts.number;
+  // The tax printed on the receipt fills "Sales tax on it", so it comes back on the next return (Sales tax plan step 4).
+  const tax = Number(String(facts.tax || "").replace(/[^0-9.]/g, ""));
+  if (tax > 0 && (!(Number(facts.total) > 0) || tax < Number(facts.total))) patch.taxPaid = tax.toFixed(2);
   return patch;
 }
 

@@ -1,3 +1,4 @@
+import { lowLineFor } from "../../shared/lowStock";
 // Inventory rules for the admin Inventory page. Pure (no Firestore): which rows a book gets
 // (one per edition), how each row's stock is classified, how a count change is applied to the
 // live book without undoing a sale made meanwhile, and the shared low-stock threshold.
@@ -130,7 +131,7 @@ export function buildInventory(books: any[], paidOrders: any[], threshold = DEFA
         ...base, id, variantId: variant?.id || null, edition: variant ? String(variant.name || variant.format || "Edition") : "",
         format: String(variant?.format || b.format || ""), kind, stock, bundleSets, price,
         value: kind === "stock" ? stock * price : 0, sold30: s30, coverDays,
-        status: statusOf(stock, coverDays, threshold, kind), digital: kind === "digital", editable: kind === "stock",
+        status: statusOf(stock, coverDays, lowLineFor(b, threshold), kind), digital: kind === "digital", editable: kind === "stock",
         shelfLocation: String(variant?.shelfLocation || b.shelfLocation || "").trim(),
         sku: String((variant ? variant.sku : b.sku) || "").trim(),
       };
@@ -254,4 +255,27 @@ export function inventoryToCsv(rows: InventoryRow[]): string {
     r.title, r.edition, r.format, STATUS_LABELS[r.status], r.kind === "stock" ? r.stock : r.kind === "bundle" ? (r.bundleSets ?? "") : "",
     r.shelfLocation, r.price.toFixed(2), r.value.toFixed(2), r.sold30, r.coverDays ?? "",
   ].map(cell).join(","))].join("\n");
+}
+
+export type LowRow = { key: string; bookId: string; title: string; edition: string; stock: number; state: "low" | "out" };
+/**
+ * Every size, colour or product at or below its low point (products round two, step 16), lowest first: the Alerts
+ * page's list. Counted like the server's 8am email (functions/lowStockAlert.js): tracked stock only, never drafts,
+ * archived products, digital editions, box sets or gift cards.
+ */
+export function runningLow(books: any[], threshold = DEFAULT_LOW_STOCK): LowRow[] {
+  const rows: LowRow[] = [];
+  for (const b of books || []) {
+    if (!b?.id || b.trackInventory !== true || b.status === "archived" || b.status === "draft") continue;
+    if (isBundle(b) || isGiftCardProduct(b)) continue;
+    const at = lowLineFor(b, threshold);
+    const variants = variantsOf(b);
+    for (const v of variants.length ? variants : [null]) {
+      if (kindOf(b, v || undefined) !== "stock") continue;
+      const stock = v ? variantStock(v) : count(b.stockLevel);
+      if (stock > at) continue;
+      rows.push({ key: rowKey(b.id, v?.id || null), bookId: b.id, title: String(b.title || "Untitled"), edition: v ? String(v.name || v.format || "") : "", stock, state: stock <= 0 ? "out" : "low" });
+    }
+  }
+  return rows.sort((a, b) => a.stock - b.stock || a.title.localeCompare(b.title));
 }

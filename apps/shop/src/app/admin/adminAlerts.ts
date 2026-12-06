@@ -8,6 +8,7 @@ import { CONTINUE_WITH_STRIPE, needsLine, type PlatformPaymentsAnswer } from "./
 import { providerName } from "./providerWords";
 import { US_SHOP } from "./moneySign";
 import type { PlatformPlan } from "./platformPlan";
+import type { LowRow } from "./inventoryInsights";
 // Admin-wide alerts shown above every admin page (AdminAlerts.tsx). Pure, tested.
 // Payment problems come first: money that arrived but isn't recorded, or vice versa.
 
@@ -20,7 +21,7 @@ export type AdminAlert = {
   orderIds: string[];
   /** What the alert is about when no order is (held books…): a change brings a hidden alert back. */
   key?: string;
-  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "retry" | "cardAccount" | "backups" | "invoices" | "bills" | "billing";
+  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "retry" | "cardAccount" | "backups" | "invoices" | "bills" | "billing" | "stock";
 };
 
 /** Where an alert's button opens: an admin page and, on pages split into sub tabs, the tab holding the fix. */
@@ -32,7 +33,8 @@ const ALERT_ROUTES: Partial<Record<AdminAlert["action"], AlertRoute>> = {
   general: { tab: "settings", settingsTab: "data" },                     // Backups & export
   backups: { tab: "settings", settingsTab: "data" },                     // the combined admin opens Stockroom › Backups instead
   cardAccount: { tab: "settings", settingsTab: "payments", subTab: "pay-methods" },            // Card payments: Continue with Stripe
-  billing: { tab: "settings", settingsTab: "plan" },                                           // Running costs: where it goes, the email-me amount
+  billing: { tab: "settings", settingsTab: "plan" },
+  stock: { tab: "catalog" },                                                                   // Products: Running low                                           // Running costs: where it goes, the email-me amount
 };
 /** The page (and sub tab) an alert's button opens; null for order, orders and retry, which aren't settings pages. */
 export function alertRoute(a: Pick<AdminAlert, "action">): AlertRoute | null {
@@ -167,7 +169,14 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
   const queuedEmails = current.filter(e => e.status === "queued");
   if (queuedEmails.length) out.push({ id: "email-queued", tone: "warning", title: `${plural(queuedEmails.length, "email is", "emails are")} waiting to be sent again`, detail: "The shop keeps trying by itself. Check Emails, then press Retry now.", orderIds: queuedEmails.map(e => String(e.outboxId)), action: "notifications" });
   const failedEmails = current.filter(e => ["failed", "bounced", "complained"].includes(e.status) && now - Date.parse(e.at || "") <= 7 * DAY);
-  if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email to a customer", "emails to customers")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
+  // One job, one alert (calmer admin plan): emails that failed and ones waiting to go again both open Email deliveries.
+  if (queuedEmails.length && failedEmails.length) {
+    const queued = out.pop()!;
+    const total = queuedEmails.length + failedEmails.length;
+    out.push({ id: "email-problems", tone: "warning", title: `${total} emails need a look`,
+      detail: `${failedEmails.length} didn't reach ${failedEmails.length === 1 ? "a customer" : "customers"} and ${queuedEmails.length} ${queuedEmails.length === 1 ? "is" : "are"} waiting to go again. Check Emails.`,
+      orderIds: [...failedEmails.map(e => String(e.id || e.at)), ...queued.orderIds], action: "notifications" });
+  } else if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email to a customer", "emails to customers")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
   return out;
 }
 
@@ -269,4 +278,21 @@ export function inventoryLinkAlerts(state: any): AdminAlert[] {
 // when a new order (or, for alerts about books, a new change) joins it.
 export function alertSignature(a: AdminAlert): string {
   return `${a.id}:${[...a.orderIds].sort().join(",")}${a.key ? `:${a.key}` : ""}`;
+}
+
+/**
+ * Running low, size by size (products round two, step 16): one alert listing every size, colour or product at or
+ * below its low point (`runningLow` in inventoryInsights.ts). Hiding it lasts until the list changes.
+ */
+export function lowStockAlert(rows: LowRow[]): AdminAlert | null {
+  if (!rows.length) return null;
+  const name = (r: LowRow) => `${r.title}${r.edition ? ` (${r.edition})` : ""}: ${r.state === "out" ? "sold out" : `${r.stock} left`}`;
+  const shown = rows.slice(0, 3).map(name).join(", ");
+  const out = rows.filter((r) => r.state === "out").length;
+  return {
+    id: "low-stock", tone: "warning", action: "stock", orderIds: [],
+    title: rows.length === 1 ? "1 item is running low" : `${rows.length} items are running low${out ? ` (${out} sold out)` : ""}`,
+    detail: rows.length > 3 ? `${shown} and ${rows.length - 3} more.` : `${shown}.`,
+    key: rows.map((r) => `${r.key}=${r.state}`).join(","),
+  };
 }

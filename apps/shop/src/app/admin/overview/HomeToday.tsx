@@ -53,7 +53,7 @@ const PILL: Record<string, { tone: BadgeTone; word: string }> = {
 
 const initials = (title: string) => title.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w) && !/^(the|a|an|of|and)$/i.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "•";
 
-export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, todo, extra, glance, onOpen, onOpenTill, onRetry }: {
+export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, todo, extra, actions, onOpen, onOpenTill, onRetry }: {
   ownerName: string;
   /** The shop's orders (the owner's own test orders left out); null while loading. */
   orders: Order[] | null;
@@ -65,8 +65,8 @@ export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, tod
   todo: ReactNode;
   /** Cards after To do, such as a running fundraiser (HomeFundraiser). */
   extra?: ReactNode;
-  /** Shop + stockroom: the Both sides at a glance tiles (HomePage's GlanceTiles). */
-  glance?: ReactNode;
+  /** The "+ New" button beside the greeting (HomeQuickActions). */
+  actions?: ReactNode;
   onOpen: (tab: string) => void;
   onOpenTill: () => void;
   onRetry: () => void;
@@ -90,6 +90,7 @@ export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, tod
           <h1 className="rp-home-title">{greeting(ownerName, now)}</h1>
           <p className="rp-home-sub">{when(now, { weekday: "long", day: "numeric", month: "long" })} · your to-do list and today at a glance</p>
         </div>
+        {actions}
       </header>
       {alerts}
 
@@ -98,13 +99,6 @@ export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, tod
         {todo}
       </section>
       {extra}
-
-      {glance && (
-        <section aria-labelledby="home-glance">
-          <h2 className="rp-home-h2" id="home-glance">Both sides at a glance</h2>
-          {glance}
-        </section>
-      )}
 
       <section aria-labelledby="home-today">
         <h2 className="rp-home-h2" id="home-today">Today <button type="button" className="rp-home-link" onClick={() => onOpen("analytics")}>Analytics →</button></h2>

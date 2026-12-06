@@ -262,6 +262,11 @@ button.rp-viz-rank-row:focus-visible { outline: 2px solid var(--rp-focus); outli
 /* Home's To do row (redesign, 11 November 2026): the Needs you lines as tiles, when the widget is full width. auto-fit, as
    the mockup has it: one or two jobs stretch across the row instead of leaving empty columns. */
 .rp-todo-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+/* Home's To do (calmer admin plan): the alerts' tiles and the to-do tiles share one grid, so three jobs sit side by side
+   instead of an alert on a line of its own. Anything else in the row (a "couldn't load" line) spans the width. */
+.rp-todo-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.rp-todo-row > .rp-stack, .rp-todo-row > .rp-stack > .rp-todo-tiles, .rp-todo-row > .rp-todo-tiles { display: contents; }
+.rp-todo-row > :not(.rp-stack, .rp-todo-tiles), .rp-todo-row > .rp-stack > :not(.rp-todo-tiles) { grid-column: 1 / -1; }
 .rp-todo-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--rp-radius-lg); background: var(--rp-surface-sunken); min-width: 0; }
 .rp-todo-tile[data-quiet] { flex-direction: row; align-items: center; gap: 12px; }
 .rp-todo-tile[data-clear] { flex-direction: column; align-items: flex-start; gap: 4px; padding: 22px 24px; }

@@ -60,7 +60,7 @@ export const TEMPLATE_STYLES = [
   { id: "larder", label: "Larder (warm serif, soft tiles, rounded buttons)" },
   { id: "salon", label: "Salon (light serif, airy rows, pill buttons)" },
   { id: "workshop", label: "Workshop (geometric type, rounded cards, chunky buttons)" },
-  { id: "commission", label: "Commission (editorial serif, framed photos, underlined links)" },
+  { id: "commission", label: "Commission (book serif with italics, rounded photos, round buttons)" },
 ] as const;
 export const TEMPLATE_STYLE_IDS = TEMPLATE_STYLES.map((t) => t.id);
 export type TemplateStyleId = (typeof TEMPLATE_STYLES)[number]["id"];
@@ -608,6 +608,9 @@ ${S} [data-studio-label="Product grid"] > .fm-card{counter-increment:aurel;}
 ${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame::after{content:counter(aurel, decimal-leading-zero);position:absolute;left:14px;bottom:12px;font-size:10px;letter-spacing:.08em;color:rgb(var(--fg-rgb));z-index:2;}
 @media (min-width:1024px){${S} [data-studio-label="Product grid"] > .fm-card:first-child{grid-column:span 2;grid-row:span 2;}}
 ${S} .fm-card-meta{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;}
+${S} .fm-footer-brand > .fm-footer-name{font-size:23px;line-height:1;letter-spacing:0;text-transform:none;}
+${S} .fm-footer-brand > .fm-footer-name span{font-weight:600;}
+${S} footer[data-fm-footer] .fm-footer-main{align-items:baseline;}
 `,
 });
 
@@ -628,7 +631,28 @@ ${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child::after{content:c
 ${S} [data-studio-label="Product grid"] > .fm-card{counter-increment:slow;}
 ${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame::after{content:counter(slow, decimal-leading-zero);position:absolute;left:18px;top:16px;font-family:var(--heading-font);font-size:10px;font-weight:600;color:rgb(var(--fg-rgb));z-index:2;}
 ${S} .fm-footer-brand > p:first-of-type,${S} .fm-footer-brand > p:first-of-type span{color:inherit !important;}
-${S} .fm-footer-brand > p:first-of-type span{font-size:clamp(60px, 11vw, 170px);line-height:1;letter-spacing:-.06em;text-transform:uppercase;}
+${S} footer[data-fm-footer] > div:first-of-type{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 48px;align-items:start;padding-top:var(--fm-footer-pad, 72px);}
+${S} footer[data-fm-footer] :is(.fm-footer-main,.fm-footer-brand){display:contents;}
+${S} .fm-footer-brand > *{margin:0;}
+${S} .fm-footer-brand > .fm-footer-name{order:1;grid-column:1 / -1;padding-bottom:48px;margin-bottom:12px;border-bottom:1px solid color-mix(in srgb, currentColor 20%, transparent);text-align:left;line-height:.9;letter-spacing:0;}
+${S} .fm-footer-brand > p:first-of-type,${S} .fm-footer-brand > p:first-of-type span{font-size:clamp(40px, 9vw, 150px);}
+${S} .fm-footer-brand > p:first-of-type span{line-height:.9;letter-spacing:-.06em;text-transform:uppercase;}
+${S} footer[data-fm-footer] .fm-footer-contact{order:2;display:block;padding:0;border:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-heading{display:none;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big{font-family:var(--body-font);font-size:inherit;line-height:1.7;letter-spacing:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big a{text-decoration:none;}
+${S} .fm-footer-brand > [data-studio-label="Footer location"]{display:none;}
+${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > p:not(.fm-footer-name) span{order:3;font-family:var(--body-font);font-weight:inherit;max-width:22rem;}
+${S} .fm-footer-brand > .fm-footer-social{order:3;}
+${S} footer[data-fm-footer] .fm-footer-groups{order:4;}
+${S} .fm-footer-groups nav{min-width:10rem;}
+${S} .fm-footer-heading{font-size:9px;font-weight:500;letter-spacing:.12em;}
+${S} footer[data-fm-footer] :is(.fm-footer-legal,.fm-footer-bar){order:5;grid-column:1 / -1;}
+${S} footer[data-fm-footer] .fm-footer-main + .fm-footer-rule{margin-top:calc(var(--fm-footer-pad, 72px) - 28px);}
+@media (min-width:768px){${S} footer[data-fm-footer] > div:first-of-type{grid-template-columns:minmax(0,1fr) minmax(0,44rem);}
+${S} footer[data-fm-footer] .fm-footer-contact{grid-column:1;grid-row:2;}
+${S} .fm-footer-brand > p:not(.fm-footer-name),${S} .fm-footer-brand > .fm-footer-social{grid-column:1;}
+${S} footer[data-fm-footer] .fm-footer-groups{grid-column:2;grid-row:2 / span 3;justify-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0;}}
 `,
 });
 
@@ -661,6 +685,8 @@ ${S} :is([data-studio-label="Product grid"],[class*="showcase-grid-"]){counter-r
 ${S} [class*="showcase-grid-"] > * > .fm-card{counter-increment:cat;}
 ${S} [data-studio-label="Product grid"] > .fm-card{counter-increment:cat;}
 ${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame::before{content:counter(cat, decimal-leading-zero);position:absolute;left:12px;top:12px;z-index:2;padding:7px 9px;background:var(--bg-color);color:rgb(var(--fg-rgb));font-family:var(--body-font);font-size:9px;}
+${S} [class*="showcase-grid-"] > * > .fm-card > div:first-child:has(.fm-soldout,.fm-card-tag)::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-photo-frame:has(.fm-soldout,.fm-card-tag)::before{top:auto;bottom:12px;}
+${S} [class*="showcase-grid-"] > * > .fm-card .fm-card-title::before,${S} [data-studio-label="Product grid"] > .fm-card .fm-card-title::before{content:none;}
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
 ${S} .fm-card-meta{font-size:11px;}
@@ -672,26 +698,45 @@ ${S} [data-studio-label="Product grid"] > .fm-card:nth-child(3n+2){margin-top:4v
 ${S} [data-studio-label="Product grid"] > .fm-card:nth-child(3n){margin-top:8vw;}
 }
 @media (max-width:767px){${S} .fm-split,${S} .fm-split.fm-split-flip{padding:38px 20px 20px;gap:42px;grid-template-columns:1fr;}${S} .fm-split-photo{height:430px;min-height:0;}}
-${S} .fm-footer-brand > p:first-of-type span{color:var(--accent-2);font-family:var(--heading-font);font-size:clamp(38px,5vw,74px);letter-spacing:-.04em;}
+${S} .fm-footer-brand > p:first-of-type span{color:var(--accent-2);font-family:var(--heading-font);letter-spacing:-.04em;}
+${S} .fm-footer-brand > p:first-of-type,${S} .fm-footer-brand > p:first-of-type span{font-size:clamp(38px,5vw,74px);}
+${S} footer[data-fm-footer] > div:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px;align-items:start;padding-top:var(--fm-footer-pad, 56px);}
+${S} footer[data-fm-footer] :is(.fm-footer-main,.fm-footer-brand){display:contents;}
+${S} .fm-footer-brand > *{margin:0;}
+${S} .fm-footer-brand > .fm-footer-name{order:1;grid-column:1 / -1;text-align:left;line-height:.92;letter-spacing:0;text-transform:uppercase;}
+${S} footer[data-fm-footer] .fm-footer-contact{order:2;display:block;padding:0;border:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-heading{display:none;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big{font-family:var(--body-font);font-size:inherit;line-height:1.7;letter-spacing:0;}
+${S} footer[data-fm-footer] .fm-footer-contact .fm-footer-contact-big a{text-decoration:none;}
+${S} .fm-footer-brand > [data-studio-label="Footer location"]{display:none;}
+${S} footer[data-fm-footer] .fm-footer-groups{order:3;display:flex;flex-direction:column;gap:8px;}
+${S} .fm-footer-groups .fm-footer-heading{display:none;}
+@media (max-width:767px){${S} footer[data-fm-footer] .fm-footer-groups{gap:22px;}}
+${S} .fm-footer-brand > p:has(> [data-studio-copy="footerAbout"]){order:4;grid-column:1 / -1;max-width:20rem;}
+${S} .fm-footer-brand > p:has(> [data-studio-copy="footerAbout"]) span{font-size:17px;line-height:1.7;font-weight:400;}
+${S} footer[data-fm-footer] :is(.fm-footer-legal,.fm-footer-bar){order:5;grid-column:1 / -1;}
+${S} footer[data-fm-footer] .fm-footer-main + .fm-footer-rule{margin-top:var(--fm-footer-pad, 56px);}
+@media (min-width:768px){${S} footer[data-fm-footer] > div:first-of-type{grid-template-columns:1.2fr 1fr 1fr 1fr;gap:30px;}
+${S} .fm-footer-brand > .fm-footer-name{grid-column:auto;}
+${S} .fm-footer-brand > p:has(> [data-studio-copy="footerAbout"]){grid-column:auto;}
+${S} footer[data-fm-footer] .fm-footer-main + .fm-footer-rule{margin-top:max(var(--fm-footer-pad, 56px), 96px);}}
 `,
 });
 
 /** Gallery (25 November 2026, round three phase 2): a big-photo shop with few products. Large untinted photos, quiet
  * spaced capitals, prices set small under the title, thin text-link buttons. */
 export const GALLERY_CSS = lookCss({
-  hWeight: "400", hLine: ".95", hSpace: "-.03em", navLine: "transparent",
-  frameW: "1px", frameLine: K("outline", "rgba(var(--border-rgb),.7)"),
-  hoverPhoto: "scale:1.02;", cardHover: "translate:0 -2px;",
-  titleCss: "font-weight:400;font-size:1.5rem;letter-spacing:-.02em;", priceCss: "font-size:.78rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;",
-  btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.16em;font-size:.7rem;font-weight:500;", corner: "0px", footLine: HAIR_U,
+  hWeight: "400", hLine: ".98", hSpace: "-.02em", navLine: K("outline", "rgba(var(--border-rgb),.7)"),
+  hoverPhoto: "scale:1.015;", cardHover: "translate:0 0;",
+  titleCss: "font-weight:400;font-size:1.3rem;letter-spacing:-.01em;", priceCss: "font-size:.8rem;font-variant-numeric:tabular-nums;",
+  btnRadius: "0px", btnCase: "none", btnCss: "letter-spacing:0;font-size:.8rem;font-weight:500;", corner: "0px", footLine: HAIR_U, footRule: "1px",
   extra: `
-${S} header[data-section="navigation"] .fm-logo{letter-spacing:.3em !important;text-transform:uppercase;font-weight:400 !important;}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
-${S} .fm-card .fm-photo-frame{padding:.45rem;background:var(--surface);}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important;text-transform:none;font-weight:400 !important;}
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card-meta{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;}
-${S} .fm-eyebrow{letter-spacing:.18em;}
-${S} footer a{letter-spacing:.04em;}
+${S} .fm-card-meta{font-size:.75rem;}
+${S} .fm-eyebrow{letter-spacing:.16em;}
+${S}.fm-bag .fm-bag-cta,${S}.fm-bag .fm-bag-upsell-btn{letter-spacing:0;}
+${S} .fm-footer-brand [data-studio-copy="footerAbout"]{font-family:var(--body-font);font-weight:inherit;}
 `,
 });
 
@@ -699,9 +744,9 @@ ${S} footer a{letter-spacing:.04em;}
  * price tags in the accent, flat square buttons. */
 export const WAREHOUSE_CSS = lookCss({
   hWeight: "400", hCase: "uppercase", hLine: ".9", hSpace: "-.01em", navRule: "2px", navLine: K("outline", "rgb(var(--fg-rgb))"),
-  frameW: "2px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
-  titleCase: "uppercase", titleCss: "font-size:.92rem;font-weight:400;letter-spacing:.01em;",
-  priceCss: "background:var(--accent);color:var(--bg-color);padding:.1rem .45rem !important;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums;",
+  frameW: "0px", frameLine: K("outline", "rgb(var(--fg-rgb))"), cardHover: "translate:0 -2px;",
+  titleCase: "uppercase", titleCss: "font-family:var(--body-font);font-weight:600;letter-spacing:.02em;",
+  priceCss: "font-weight:600;font-variant-numeric:tabular-nums;",
   btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.08em;font-weight:800;", corner: "0px", footRule: "2px", footLine: K("outline", "rgb(var(--fg-rgb))"),
   extra: `
 ${S} .fm-card .fm-photo-frame{background:var(--surface);}
@@ -710,6 +755,14 @@ ${S} .fm-card-meta{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-tra
 ${S} header[data-section="navigation"] .fm-logo{text-transform:uppercase;letter-spacing:-.01em !important;}
 ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.2vw, 84px));line-height:.92;letter-spacing:-.02em;}
 @media (max-width:767px){${S} .fm-split-title{font-size:var(--fm-split-title-phone, 40px);}}
+${S} .fm-split-eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--accent);}
+${S} .fm-split-copy{padding:clamp(48px,7vw,108px) 2.2vw 44px;}
+${S} .fm-split-body{font-size:16px;line-height:1.55;color:rgba(var(--fg-rgb),.72);margin-bottom:24px;}
+${S} .fm-showcase-head h2{font-size:clamp(30px,3.4vw,48px);line-height:1;}
+${S} .fm-showcase-link{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+${S} footer[data-fm-footer][data-footer-design] .fm-footer-giant{text-transform:${K("heading-case", "uppercase")};font-weight:var(--rp-heading-weight,800);letter-spacing:-.01em;}
+${S} :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){border:1px solid rgba(var(--fg-rgb),.35);background-color:var(--bg-color);}
+@media (max-width:767px){${S} h1{font-size:clamp(34px, 11vw, 60px);line-height:.95;}}
 ${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
 `,
 });
@@ -783,19 +836,17 @@ ${S} .fm-split-title{font-size:var(--fm-split-title, clamp(44px, 5.4vw, 88px));l
 `,
 });
 
-/** Commission (25 November 2026): made to order and enquiries. An editorial serif, framed photos, underlined links. */
+/** Commission (25 November 2026; Walnut Portfolio, 2 December 2026): made to order. A book serif with italics, rounded photos and round buttons. */
 export const COMMISSION_CSS = lookCss({
-  hWeight: "400", hLine: "1.02", hSpace: "-.02em", navLine: HAIR_N,
-  frameW: "1px", frameLine: K("outline", HAIR_N), cardHover: "translate:0 -2px;", hoverPhoto: "scale:1.02;",
-  titleCss: "font-size:1.25rem;font-weight:400;font-style:italic;", priceCss: "font-size:.82rem;letter-spacing:.06em;font-variant-numeric:tabular-nums;",
-  btnRadius: "0px", btnCase: "uppercase", btnCss: "letter-spacing:.14em;font-size:.72rem;font-weight:600;", corner: "0px", footLine: HAIR_N,
+  hWeight: "400", hLine: "1.02", hSpace: "-.015em", navLine: HAIR_N,
+  photoRadius: "12px", cardHover: "translate:0 0;", hoverPhoto: "scale:1.03;",
+  titleCss: "font-size:1.3rem;font-weight:400;font-style:italic;", priceCss: "font-size:.85rem;font-variant-numeric:tabular-nums;",
+  btnRadius: "999px", btnCase: "none", btnCss: "letter-spacing:0;font-size:.9rem;font-weight:600;", corner: "12px", inputRadius: "10px", footLine: HAIR_N,
   extra: `
 ${S} .fm-card .fm-photo-frame img{filter:none;}
-${S} .fm-card .fm-photo-frame{padding:.5rem;background:var(--surface);}
-${S} .fm-eyebrow{letter-spacing:.16em;}
 ${S} .fm-split-title{letter-spacing:-.025em;line-height:1;}
-${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.02em !important;font-weight:400 !important;}
-${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:13px;letter-spacing:.03em;text-transform:none;}
+${S} header[data-section="navigation"] .fm-logo{letter-spacing:-.01em !important;font-weight:400 !important;}
+${S} header[data-section="navigation"] nav a,${S} header[data-section="navigation"] nav button{font-size:14px;letter-spacing:0;text-transform:none;}
 `,
 });
 

@@ -51,6 +51,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   footerBadges: { area: "Menus", label: "Footer badges" },
   sectionPresets: { area: "Page", label: "Saved sections" },
   sharedBlocks: { area: "Page", label: "Shared blocks" },
+  sharedLists: { area: "Page", label: "Reusable lists" },
   alternateTemplates: { area: "Page", label: "Book & collection templates" },
   productInfoBlocks: { area: "Page", label: "Buy box blocks" },
   colorSchemes: { area: "Style · Colour schemes", label: "Colour schemes" },

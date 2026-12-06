@@ -9,7 +9,18 @@ export type ContactMessageInput = {
   subject?: string;
   message: string;
   page?: string;
+  /** A form built in Studio (Form section, plan phase 5): its name in the inbox and the answers, in order. */
+  form?: string;
+  answers?: FormAnswer[];
 };
+
+export type FormAnswer = { label: string; value: string };
+export const MAX_FORM_ANSWERS = 30;
+
+/** The answers as lines for the message box the inbox and the shop's email already show. */
+export function answersText(answers: FormAnswer[]): string {
+  return answers.filter(a => a.value).map(a => `${a.label}: ${a.value}`).join("\n");
+}
 
 export function buildContactMessage(input: ContactMessageInput) {
   return {
@@ -21,6 +32,10 @@ export function buildContactMessage(input: ContactMessageInput) {
     message: input.message.slice(0, 5000),
     page: (input.page || "").slice(0, 300),
     status: "new" as const,
+    ...(input.form !== undefined || input.answers ? {
+      form: String(input.form || "").slice(0, 80),
+      answers: (input.answers || []).slice(0, MAX_FORM_ANSWERS).map(a => ({ label: String(a.label || "").slice(0, 120), value: String(a.value || "").slice(0, 2000) })),
+    } : {}),
   };
 }
 

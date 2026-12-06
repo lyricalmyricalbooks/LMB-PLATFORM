@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameProblem, savePlan, tryIt, zoneProblems } from "./profilesWorkspace";
+import { conditionCount, nameProblem, normalizeRate, ratePreview, savePlan, tryIt, zoneProblems } from "./profilesWorkspace";
 
 const canada = { id: "z1", name: "Canada", countries: ["CA"], rates: [{ type: "flat", base: 8, additional: 2, deliveryDays: "3-5" }] };
 const north = { id: "z2", name: "Far north", regions: ["CA-YT"], rates: [{ type: "flat", base: 20, additional: 4 }] };
@@ -37,5 +37,19 @@ describe("savePlan", () => {
     expect(plan.remove).toEqual(["b"]);
     expect(plan.update.map((p) => p.id)).toEqual(["a"]);
     expect(plan.assign).toEqual([{ profileId: "a", add: [], removed: ["x"] }, { profileId: "new-1", add: ["y"], removed: [] }]);
+  });
+});
+
+describe("rate editor helpers", () => {
+  it("prices a rate the way checkout does, and leaves it out when its conditions say so", () => {
+    expect(ratePreview({ type: "flat", base: 12, additional: 3 }, 2)).toBe(15);
+    expect(ratePreview({ type: "order", base: 9 }, 4)).toBe(9);
+    expect(ratePreview({ type: "free" }, 1)).toBe(0);
+    expect(ratePreview({ type: "flat", base: 12, additional: 3, minPrice: 100 }, 1)).toBeNull();
+    expect(ratePreview({ type: "flat", base: 12, additional: 3, freeOver: 40 }, 2)).toBe(0);
+  });
+  it("cleans typed numbers and counts conditions", () => {
+    expect(normalizeRate({ type: "weight", base: "4", perKg: "2.5", additional: 9, minPrice: "" })).toMatchObject({ base: 4, perKg: 2.5, additional: 0, minPrice: null });
+    expect(conditionCount({ minPrice: 20, maxItems: "", note: "Signed copies" })).toBe(2);
   });
 });

@@ -71,7 +71,7 @@ export function TakePayment() {
 
   return (
     <div className="bkg-page tp-page">
-      <PageActions><CheckInButton onTakePayment={(id) => void payFor(id)} /></PageActions>
+      <PageActions><CheckInButton primary onTakePayment={(id) => void payFor(id)} /></PageActions>
       <div className="tp-grid">
         <WalkIn services={services} onReady={showQr} />
         <section className="bkg-tile">
@@ -410,8 +410,10 @@ function PayDialog({ url, picture, booking: b, tips, readers, testMode, onClose 
       description={readers.length
         ? `${first} pays on the card reader, or points their phone camera at the code${tips ? " and adds a tip if they like" : ""}.`
         : `${first} points their phone camera at the code and pays by card${tips ? ", with a tip if they like" : ""}.`}
-      footerStart={<GhostButton onClick={() => void act("paid")} busy={busy === "paid"} disabled={!!busy}>Paid another way</GhostButton>}
-      footer={<SecondaryButton onClick={onClose}>Close</SecondaryButton>}>
+      footer={<>
+        <GhostButton onClick={() => void act("paid")} busy={busy === "paid"} disabled={!!busy}>Paid another way</GhostButton>
+        <SecondaryButton onClick={onClose}>Close</SecondaryButton>
+      </>}>
       {readers.length > 0 && (
         <div className="tp-send">
           {several && (

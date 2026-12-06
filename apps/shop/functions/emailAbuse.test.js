@@ -349,3 +349,24 @@ test('an English shop keeps them in English', async () => {
   await app.exports.onContactMessage(contact('visitor@example.com'));
   expect(app.sent.find(m => m.to === 'visitor@example.com').subject).toBe('We got your message');
 });
+
+// ── Studio forms (2 December 2026): the shop's email lists a form's answers, escaped, once ──────────────────────────
+test("a form's answers reach the shop's email as rows, escaped, without repeating them as the message", async () => {
+  const app = load({ db: makeDb(SETTINGS) });
+  const answers = [{ label: 'How many?', value: '3' }, { label: 'Budget', value: '<b>Other: $50</b>' }, { label: 'When', value: '' }];
+  await app.exports.onContactMessage(contact('visitor@example.com', { subject: 'Custom order', form: 'Custom order', answers, message: 'How many?: 3\nBudget: <b>Other: $50</b>' }));
+  const mail = app.sent.find(m => m.to === 'owner@example.com');
+  expect(mail.html).toContain('How many?');
+  expect(mail.html).toContain('&lt;b&gt;Other: $50&lt;/b&gt;');
+  expect(mail.html).not.toContain('<b>Other');
+  expect(mail.html).not.toContain('When');
+  expect(mail.html.match(/How many\?/g)).toHaveLength(1);
+});
+
+test('typed words beside the answers still show in the email', async () => {
+  const app = load({ db: makeDb(SETTINGS) });
+  await app.exports.onContactMessage(contact('visitor@example.com', { answers: [{ label: 'How many?', value: '3' }], message: 'Gift wrap please' }));
+  const mail = app.sent.find(m => m.to === 'owner@example.com');
+  expect(mail.html).toContain('Gift wrap please');
+  expect(mail.html).toContain('How many?');
+});

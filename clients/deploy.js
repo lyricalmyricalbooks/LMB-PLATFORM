@@ -208,6 +208,13 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
       await firebase(version, "shop", ["deploy", "--only", "functions", "--project", projectId]);
       const live = await deployedFunctions(projectId);
       if (live?.region !== region) throw new Error(`the server code went to ${live?.region ?? "nowhere"}, not ${region}; the shop copy must read SHOP_FUNCTIONS_REGION`);
+      // Google bills every stored secret version (cloud cost plan, 5 December 2026). Prune destroys only the versions of
+      // the shop's own Firebase secrets that no deployed function still uses; it never stops a release.
+      try {
+        await run("firebase", ["functions:secrets:prune", "--project", projectId, "--non-interactive", "--force"], { cwd: join(buildDir(version), "apps", "shop") });
+      } catch {
+        // Best effort: the next release tries again.
+      }
     },
     // The shop's own /shop-profile.js is the one file that differs between shops' pages.
     // A shop with both apps also serves the stockroom's pages at /stockroom/ (the combined admin frames them there, so

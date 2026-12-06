@@ -65,6 +65,7 @@ import { supportRoutes } from "../services/support/routes.js";
 import { createAppMakers } from "../services/apps/makers.js";
 import { createOwnApps } from "../services/apps/ownApps.js";
 import { createAppInstalls } from "../services/apps/installs.js";
+import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
 import { createMailchimpApp } from "../services/mailchimp/app.js";
@@ -133,6 +134,7 @@ import { createQuickBooksDesk, quickbooksDeskRoutes } from "../control-room/quic
 import { chitChatsNote } from "../control-room/chitChatsNote.js";
 import { switchNote } from "../control-room/switchNote.js";
 import { createSellReady, sellReadyRoutes } from "../control-room/sellReady.js";
+import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
 import { createJobs } from "../services/jobs/index.js";
@@ -275,9 +277,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
   const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
+  const startMaking = env.K_SERVICE ? (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() : null;
   const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
-    ...(env.K_SERVICE ? { startMaking: (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() } : {}) });
+    ...(startMaking ? { startMaking } : {}),
+    // Whether anything makes shops here: read when asked, since the shared run is built below.
+    makingOn: () => Boolean(sharedRun) });
   // The clock for a press that hasn't opened (18.11): two warnings, then its setup is cleared.
   const setupClock = createSetupClock({ presses: firestoreFrontDoorStores(platform).presses, stagedFiles, email, settings, now });
   const repairStore = firestoreRepairs(platform);
@@ -356,7 +361,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     },
     zapier: zapierPlace(env) ?? {},
   });
-  const appMakers = createAppMakers({ store: appStore, admins, now, ensureOwnApps: () => ownApps.ensure() });
+  const appMakers = createAppMakers({ store: appStore, admins, now, ensureOwnApps: () => ownApps.ensure(), onListed: (appId) => websiteBlocks.refreshApp(appId) });
   // Installing them on a shop with its owner's permission (26.2).
   const appInstallStore = firestoreAppInstalls(platform);
   const appAlertOutbox = firestoreAppAlerts(platform);
@@ -364,9 +369,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const appAlerts = createAppAlerts({
     apps: appStore, installs: appInstallStore, outbox: appAlertOutbox, state: firestoreAppAlertState(platform), shopData, fetch, now,
   });
+  // Blocks apps offer for presses' websites follow installs and approvals (plan phase 4.5).
+  const websiteBlocks = createWebsiteBlocks({ installs: appInstallStore, apps: appStore, shopData, log: (line) => console.warn(line) });
   const appInstalls = createAppInstalls({
     apps: appStore, makers: appMakers, installs: appInstallStore, codes: firestoreAppCodes(platform), registry, auditLog, now,
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), onRemoved: (install) => appAlerts.removed(install),
+    onChanged: (shopId) => websiteBlocks.refresh(shopId),
   });
   // The app connection: installed apps read their shop through the platform, with their key (26.3).
   const appConnection = createAppConnection({ installs: appInstalls, shopData, registry, outbox: appAlertOutbox, now });
@@ -433,7 +441,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const appUse = createAppUse({ admins, installs: appInstallStore, outbox: appAlertOutbox, now });
   const shopApps = createShopApps({ admins, registry, installs: appInstallStore, outbox: appAlertOutbox, shopData, now });
   const chitChatsDesk = createChitChatsDesk({ admins, chitchats, stores: chitchatsStores, registry, now: now });
-  const sellReady = createSellReady({ admins, registry, shopData, now: now });
+  const sellReady = createSellReady({ admins, registry, shopData, stockroomData, rateFiles: rateFilesStatus({ fetch, now }), now: now });
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: now });
   // Social channels (plan 27): a shop's Sales channels connects the press's Facebook & Instagram, Pinterest and TikTok
   // (services/social/hosted.js). Off in every shop until the networks' keys and SOCIAL_ENABLED are in (docs/social.md).
@@ -499,11 +507,16 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
   const routes = {
-    "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
+    // Try again on "Setting up your store": queued again, and the shop maker started now rather than at the next sweep.
+    "POST /api/signup/retry": async (claims, request) => {
+      const retried = await shopMaker.retry(claims, request.body?.shopId);
+      if (retried?.status === "queued" && startMaking) { try { await startMaking(retried.shopId); } catch { /* the sweep makes it */ } }
+      return retried;
+    },
     ...frontDoorRoutes(frontDoor),
     ...accountRoutes(accounts),
     ...deletionRoutes(deletion),
-    ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, accounts, registry, auditLog, settings, now }),
+    ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now }),
     ...controlRoutes(room),
     ...platformRoutes(controls),
     ...emergencyRoutes(backup),
@@ -558,7 +571,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The billing hub inside each shop's admin (22.3): signed in to the shop's own project, one sign-in check per project.
   const shopVerifiers = new Map();
   const shopBilling = createShopBillingDoor({
-    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, accounts, registry, auditLog, settings, now, log,
+    billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
     openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
     limits: createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log }),

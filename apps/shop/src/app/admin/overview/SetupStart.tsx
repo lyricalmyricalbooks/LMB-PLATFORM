@@ -1,4 +1,4 @@
-import { setRunLeft, setSetupShowing } from "./firstStep";
+import { pauseWizard, resumeWizard, setRunLeft, setSetupShowing, useWizardPaused } from "./firstStep";
 import { firstWeekSteps, showFirstWeek, type FirstWeekFacts } from "../firstWeek";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi } from "../api";
@@ -19,10 +19,8 @@ import type { ShippingMarker } from "../shippingStage";
 import type { FinalCheckMarker } from "../finalCheckStage";
 import type { PaymentsMarker } from "../paymentsStage";
 import { PaymentsStage } from "./PaymentsStage";
-import { nextRunStep, runSteps } from "../startRun";
-import { OpenListCard } from "./OpenListCard";
-import { openRows, rowsLeft } from "../openList";
-import { countryCode, countryName } from "../shippingCountries";
+import { nextRunStep, runSteps, type RunStep } from "../startRun";
+import { wizardStepStates } from "../openList";
 import { FinalCheckStage } from "./FinalCheckStage";
 import { ShopOpenedCard, publicAddress } from "./ShopOpenedCard";
 import { FirstOrderCard } from "./FirstOrderCard";
@@ -34,10 +32,12 @@ import { KeptFileCard } from "./KeptFileCard";
 import { ServicesStage } from "./ServicesStage";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, servicesOnly, shopKindOf, type BookingsFacts } from "../servicesSetup";
 import { OfferStage } from "./OfferStage";
-import { offerSummary } from "../offerStage";
-import { SERVICE_CHOICES } from "../WhatYouSellCard";
 import { SELLS_CHANGED_EVENT } from "../shopWords";
 import { GROUPS_CHANGED_EVENT } from "../productGroups";
+import { returnNotice } from "../platformPayments";
+import { OnboardingWizard } from "./OnboardingWizard";
+import { ResumeSetupCard } from "./ResumeSetupCard";
+import { WizardCelebration } from "./WizardCelebration";
 
 // The welcome pulls in Studio's theme library and switcher, so it loads only for a shop that will show it.
 const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ default: m.ChooseLookWelcome })));
@@ -48,7 +48,7 @@ const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ 
  * Both read the admin-only `firstWeek/start` the platform's setup writes; a shop without it shows neither.
  * `settings` is settings/website as the Overview read it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onStartTour, onBookCreated }: {
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
   bookings?: BookingsFacts | null;
   books: any[] | null;
@@ -56,8 +56,12 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   readiness: ReadinessItem[] | null;
   settings: any;
   onOpen?: (tab: string) => void;
+  /** Reads the shop again after a guide step saved in its side panel. */
+  onSettingsChanged?: () => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
   onRetrySettings?: () => void;
+  onStartTour?: () => void;
+  onBookCreated?: (book: any) => void;
 }) {
   const [doc, setDoc] = useState<FirstWeekDoc | null>(null);
   // Which whole-website starters the control room offers (control-room/starterSites.js).
@@ -68,10 +72,13 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   // Set once Open your shop took the wall down here, so the step ticks before the Overview reads the settings again.
   const [opened, setOpened] = useState(false);
   const [pickLook, setPickLook] = useState(false);
-  // "Your shop is open", shown from the moment it opens here until the press puts it away.
+  // "Your shop is open", shown inside the wizard sheet until the press closes it into Home.
   const [celebrate, setCelebrate] = useState(false);
   // Set when the press chooses Finish later on the final check (plan 17.13): the setup guide shows until the next visit.
   const [finalLater, setFinalLater] = useState(false);
+  // User-selected step inside the wizard rail (null follows nextRunStep automatically).
+  const [selectedStep, setSelectedStep] = useState<RunStep | null>(null);
+  const paused = useWizardPaused();
   const load = useCallback(() => {
     let live = true;
     setState("loading");
@@ -84,6 +91,13 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   useEffect(load, [load]);
 
   const platform = platformCardsProvider();
+  // Returning from Stripe/Square onboarding reloads the page; auto-resume on the payments step.
+  useEffect(() => {
+    if (typeof window !== "undefined" && platform && returnNotice(window.location.search)) {
+      resumeWizard();
+      setSelectedStep("payments");
+    }
+  }, [platform]);
   const facts = useMemo(() => ({
     books, orders, readiness, platform, bookings,
     settings: opened && settings ? { ...settings, design: { ...settings.design, showUnderConstruction: false } } : settings,
@@ -95,12 +109,15 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   // guide, not the list. Opening it here in this visit keeps the list until the final check is recorded.
   const alreadyOpen = settings?.design?.showUnderConstruction === false && !opened;
   const runStep = doc && !alreadyOpen ? nextRunStep(doc, settings, platform) : null;
+  const steps = useMemo(() => (doc ? runSteps(platform, servicesOnly(doc)) : []), [doc, platform]);
+  const wizardStates = useMemo(() => wizardStepStates(steps, doc ?? null, settings), [steps, doc, settings]);
   // The first real order's own card (move 5), until the press puts it away.
   const firstOrder = doc && !runStep ? firstOrderToCelebrate(orders, doc.done?.firstOrder) : null;
   const showing = state === "loading" ? null : state === "error" || (!!doc && (!!runStep || guideShowing || celebrate || !!firstOrder));
   useEffect(() => { setSetupShowing(showing); }, [showing]);
-  // The top bar's "Open · N to go" counts the same rows as the list (move 4); null hands it back to Ready to sell.
-  const left = doc && runStep && runStep !== "final" ? rowsLeft(openRows(runSteps(platform, servicesOnly(doc)), runStep)) : null;
+  const inRun = !!runStep && !(runStep === "final" && finalLater);
+  // The top bar's "Open · N to go" counts steps left before final (0 on final so clicking it resumes the wizard).
+  const left = doc && inRun ? wizardStates.filter((s) => s.id !== "final" && s.state !== "done").length : null;
   useEffect(() => { if (state !== "loading") setRunLeft(left); }, [left, state]);
   useEffect(() => () => setSetupShowing(false), []);
 
@@ -125,17 +142,19 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
     setDoc({ ...doc, done: { ...doc.done, setupFile: at } });
   };
   // Get started's steps in order (startRun.ts): the look, your products, Get paid, contact and shipping, open your shop.
-  const step = runStep;
-  const inRun = !!step && !(step === "final" && finalLater);
-  // The one list on Home (move 4): the run's rows, with the facts sign-up already gave.
+  const step: RunStep | null = inRun ? (selectedStep && steps.includes(selectedStep) ? selectedStep : runStep) : null;
+  const stepIndex = step ? steps.indexOf(step) : -1;
+  const advanceAfter = (completedStep: RunStep) => {
+    // If they were editing an earlier step, step forward along the rail; otherwise let nextRunStep pick the next undone step.
+    if (selectedStep && completedStep === selectedStep) {
+      const idx = steps.indexOf(completedStep);
+      const next = idx >= 0 && idx + 1 < steps.length ? steps[idx + 1] : null;
+      setSelectedStep(next && next !== runStep ? next : null);
+    } else {
+      setSelectedStep(null);
+    }
+  };
   const shopName = settings?.info?.name || shopProfile.name;
-  const code = typeof doc.country === "string" && countryCode(doc.country) ? doc.country : "";
-  const look = (doc.welcome as WelcomeDone | undefined)?.theme || chosenLook(handover)?.theme;
-  const rows = inRun ? openRows(runSteps(platform, servicesOnly(doc)), step, {
-    email: auth?.currentUser?.email, name: shopName, country: code ? countryName(code) : "", look,
-    lookStyle: chosenLook(handover)?.theme === look ? chosenLook(handover)?.style : "", provider: platform,
-    offer: doc.offer ? offerSummary(doc, (id) => SERVICE_CHOICES.find((c) => c.id === id)?.label ?? "Services") : null,
-  }) : null;
   const stage = () => {
     if (step === "offer") {
       // Step 1 (shop types plan): what the shop sells or what people book. The menu and words follow at once.
@@ -145,6 +164,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         if (change.sells) window.dispatchEvent(new CustomEvent(SELLS_CHANGED_EVENT, { detail: change.sells }));
         if (change.productGroups) window.dispatchEvent(new CustomEvent(GROUPS_CHANGED_EVENT, { detail: change.productGroups }));
         if (change.leadSide) window.dispatchEvent(new CustomEvent(LEAD_SIDE_CHANGED_EVENT, { detail: change.leadSide }));
+        advanceAfter("offer");
       };
       return <OfferStage doc={doc} onDone={offerDone} />;
     }
@@ -152,6 +172,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       const detailsDone = async (at: string) => {
         await adminApi.updateFirstWeek({ details: { at } });
         setDoc({ ...doc, details: { at } });
+        advanceAfter("details");
       };
       // The brand name and country sign-up asked are not asked again (sign-up plan, move 2).
       const known = { name: shopProfile.name, country: doc.country, email: auth?.currentUser?.email };
@@ -160,20 +181,21 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       return <PressDetailsStage settings={settings} known={known} fill={fill} onDone={detailsDone} onRetrySettings={onRetrySettings} />;
     }
     if (step === "bring") {
-      // Step 2 (plan 17.3): where the press sells now, and its products brought over (or started fresh).
-      // A press offered its file from setup has made its choice here, so the later card never shows.
+      // Step 2 (plan 17.3): quick-publish first product, bring from file, or skip.
       const bringDone = async (bring: BringMarker) => {
         const offered = lateFile ? { done: { setupFile: bring.at } } : {};
         await adminApi.updateFirstWeek({ bring, ...offered });
         setDoc({ ...doc, bring, ...(lateFile ? { done: { ...doc.done, setupFile: bring.at } } : {}) });
+        advanceAfter("bring");
       };
-      return <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} />;
+      return <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} sells={currentSells(doc)} onBookCreated={onBookCreated} />;
     }
     if (step === "services") {
       // A services shop's step 2: what clients can book. Recorded where the products step is, so it never shows twice.
       const servicesDone = async (bring: BringMarker) => {
         await adminApi.updateFirstWeek({ bring });
         setDoc({ ...doc, bring });
+        advanceAfter("services");
       };
       return <ServicesStage bookings={bookings} onDone={servicesDone} onOpen={onOpen} />;
     }
@@ -183,6 +205,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         const welcome = { ...picked, firstRun: true };
         await adminApi.updateFirstWeek({ welcome });
         setDoc({ ...doc, welcome });
+        advanceAfter("look");
       };
       // Designed before the store was made: that design goes on, unless the press chose the gallery instead.
       const designed = chosenDesign(handover);
@@ -193,7 +216,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       return (
         <Suspense fallback={<SectionCard title="Choose your website"><LoadingState label="Opening the websites…" /></SectionCard>}>
           <ChooseLookWelcome publishes={doc.publishes} settings={settings} onDone={done} onRetrySettings={onRetrySettings} chosen={chosenLook(handover)} starters={starters}
-            kind={shopKindOf(doc as any)} lead={leadSideOf(doc as any)} />
+            kind={shopKindOf(doc as any)} lead={leadSideOf(doc as any)} stayHere={true} />
         </Suspense>
       );
     }
@@ -204,6 +227,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       const paymentsDone = async (payments: PaymentsMarker) => {
         await adminApi.updateFirstWeek({ payments });
         setDoc({ ...doc, payments });
+        advanceAfter("payments");
       };
       return <PaymentsStage provider={platform} onDone={paymentsDone} />;
     }
@@ -212,14 +236,16 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       const shippingDone = async (shipping: ShippingMarker) => {
         await adminApi.updateFirstWeek({ shipping });
         setDoc({ ...doc, shipping });
+        advanceAfter("shipping");
       };
       return <ShippingStage settings={settings} onDone={shippingDone} onOpen={onOpen} />;
     }
-    // Plan 17.13: the final check and open. "Finish later" shows the setup guide for now, without recording anything.
+    // Plan 17.13: the final check and open. "Finish later" pauses the wizard and shows the setup guide.
     if (step === "final" && !finalLater) {
       const finalDone = async (finalCheck: FinalCheckMarker) => {
         await adminApi.updateFirstWeek({ finalCheck });
         setDoc({ ...doc, finalCheck });
+        setSelectedStep(null);
       };
       const openNow = async () => {
         if (!onSetWall) return false;
@@ -227,7 +253,19 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         if (ok) { setOpened(true); setCelebrate(true); }
         return ok;
       };
-      return <FinalCheckStage readiness={readiness} address={publicAddress(settings)} onOpen={onOpen} onOpenShop={openNow} onDone={finalDone} onFinishLater={() => setFinalLater(true)} />;
+      return (
+        <FinalCheckStage
+          readiness={readiness}
+          address={publicAddress(settings)}
+          services={servicesOnly(doc)}
+          platform={platform}
+          onJumpStep={(target) => setSelectedStep(target)}
+          onOpen={(tab) => { pauseWizard(); onOpen?.(tab); }}
+          onOpenShop={openNow}
+          onDone={finalDone}
+          onFinishLater={() => setFinalLater(true)}
+        />
+      );
     }
 
     const setWall = onSetWall && (async (on: boolean) => {
@@ -244,15 +282,59 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       <>
         {firstOrder && <FirstOrderCard order={firstOrder} onDone={firstOrderDone} onOpen={onOpen} />}
         {celebrate && <ShopOpenedCard address={publicAddress(settings)} name={settings?.info?.name} moved={doc.sellingToday === "online"} onOpen={onOpen} onClose={() => setCelebrate(false)} />}
-        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onSetWall={setWall} />
+        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} onSetWall={setWall} />
         <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />
       </>
     );
   };
+
+  const doneCount = wizardStates.filter((s) => s.state === "done").length;
+  const shopAddress = publicAddress(settings);
+  const previewUrl = shopAddress || undefined;
+
   return (
     <>
       {showLateFile && <KeptFileCard books={books!} kept={lateFile!} onDone={lateFileDone} />}
-      {inRun ? <OpenListCard rows={rows!} name={shopName} final={step === "final"}>{stage()}</OpenListCard> : stage()}
+      {celebrate ? (
+        <OnboardingWizard
+          shopName={shopName}
+          steps={wizardStates}
+          activeStep={null}
+          celebrating={true}
+          onSelectStep={() => {}}
+          onPause={() => setCelebrate(false)}
+        >
+          <WizardCelebration
+            address={shopAddress}
+            shopName={shopName}
+            services={servicesOnly(doc)}
+            onDone={() => setCelebrate(false)}
+            onOpen={onOpen}
+            onStartTour={onStartTour}
+          />
+        </OnboardingWizard>
+      ) : inRun ? (
+        paused ? (
+          <>
+            <ResumeSetupCard shopName={shopName} done={doneCount} total={wizardStates.length} previewUrl={previewUrl} onResume={resumeWizard} />
+            <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} />
+          </>
+        ) : (
+          <OnboardingWizard
+            shopName={shopName}
+            steps={wizardStates}
+            activeStep={step}
+            previewUrl={previewUrl}
+            onSelectStep={(s) => setSelectedStep(s)}
+            onBack={stepIndex > 0 ? () => setSelectedStep(steps[stepIndex - 1]) : undefined}
+            onPause={pauseWizard}
+          >
+            {stage()}
+          </OnboardingWizard>
+        )
+      ) : (
+        stage()
+      )}
     </>
   );
 }

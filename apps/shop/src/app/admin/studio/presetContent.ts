@@ -58,6 +58,18 @@ export type StarterSampleProduct = {
   specs?: { label: string; value: string }[];
   /** Sold out in the sample shop, so its sold-out page and back-in-stock sign-up can be seen (starter playbook part 2). */
   soldOut?: boolean;
+  /**
+   * Sizes and colours plan step 9: the shop owner's own dot for each value (`{ Colour: { Oat: "#cfc6b8" } }`), the photos
+   * of each colour (`{ Oat: [url…] }`, every url also in photo / morePhotos) and combinations not made ("Navy / XL").
+   */
+  swatches?: Record<string, Record<string, string>>;
+  choicePhotos?: Record<string, string[]>;
+  notMade?: string[];
+  /**
+   * Products round two, step 17: short details shoppers filter by (`{ Room: "Kitchen" }`, `{ Fit: "Relaxed" }`), as a
+   * shop's ready-made details are saved (`kindFacets`), so the shop page's filters show a detail row.
+   */
+  details?: Record<string, string>;
 };
 
 const sampleSlug = (title: string) => title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -66,22 +78,30 @@ const sampleSlug = (title: string) => title.toLowerCase().normalize("NFKD").repl
  * A starter's sample products as the shop's pages read books, so previewing a starter shows its own finished sample
  * shop instead of the press's real products. Never saved anywhere. Empty for a look without samples.
  */
-export function starterSampleBooks(preset: any): any[] {
+export function starterSampleBooks(preset: any, now = Date.now()): any[] {
   const list: StarterSampleProduct[] = preset?.content?.sampleProducts || [];
   // A starter that sells clothes brings one size guide (plan "Starters on par", step 6), shown on every product that
   // comes in sizes, as a finished shop's product editor would have it.
   const sizeGuide = typeof preset?.content?.sizeGuide === "string" ? preset.content.sizeGuide : "";
-  return list.map((p, i) => {
+  const books = list.map((p, i) => {
     const options = (p.options || []).filter((o) => o.values.length > 0);
-    const variants = optionCombinations(options).map((picks, v) => ({
-      id: `v${v + 1}`, name: variantLabel(options, picks), options: picks, price: p.price, stockLevel: p.soldOut ? 0 : 8,
-    }));
+    const notMade = new Set(p.notMade || []);
+    const variants = optionCombinations(options).map((picks, v) => {
+      const name = variantLabel(options, picks);
+      return { id: `v${v + 1}`, name, options: picks, price: p.price, stockLevel: p.soldOut ? 0 : 8, ...(notMade.has(name) ? { notMade: true } : {}) };
+    });
+    const choiceOf = (url: string) => Object.keys(p.choicePhotos || {}).find((value) => p.choicePhotos![value].includes(url)) || "";
+    const swatches = p.swatches ? Object.fromEntries(Object.entries(p.swatches).map(([option, dots]) =>
+      [option, Object.fromEntries(Object.entries(dots).map(([value, color]) => [value, { color }]))])) : null;
     return {
       id: `starter-sample-${i + 1}`, slug: sampleSlug(p.title), title: p.title, authorName: p.maker || "", author: p.maker || "",
       // Only a sold-out sample counts its stock: the others stay "not tracked", so no stock line appears on their pages.
       ...(p.soldOut ? { trackInventory: true } : {}),
       retailPrice: p.price, stockLevel: p.soldOut ? 0 : 8, status: "published", isFeatured: i < 4, featured: i < 4,
-      categories: [p.category || "Featured"], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => ({ id: n ? `s${i + 1}-${n + 1}` : `s${i + 1}`, url, alt: p.title })),
+      categories: [p.category || "Featured"], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => {
+        const choice = choiceOf(url);
+        return { id: n ? `s${i + 1}-${n + 1}` : `s${i + 1}`, url, alt: choice ? `${p.title}, ${choice}` : p.title, ...(choice ? { choice } : {}) };
+      }),
       description: p.description || "A sample product. Your own products take its place once you add them.",
       ...(p.kind ? { kind: p.kind } : {}),
       ...(p.material ? { material: p.material } : {}),
@@ -89,10 +109,52 @@ export function starterSampleBooks(preset: any): any[] {
       ...(p.dimensions ? { dimensions: p.dimensions } : {}),
       ...(Array.isArray(p.specs) && p.specs.length ? { extraDetails: p.specs } : {}),
       ...(options.length ? { options, variants } : {}),
+      ...(options.length && swatches ? { swatches } : {}),
       ...(sizeGuide && options.some((o) => /^size$/i.test(o.name)) ? { sizeChart: sizeGuide } : {}),
+      ...(p.details ? { kindFacets: sampleFacets(p.details) } : {}),
       createdAt: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(), sample: true,
     };
   });
+  return withSampleLaunchAndLimit(books, now);
+}
+
+/** A sample's details as a saved product's ready-made details (`kindFacets`: handle → name and `[handle, label]` values). */
+function sampleFacets(details: Record<string, string>): Record<string, { name: string; values: [string, string][] }> {
+  return Object.fromEntries(Object.entries(details).filter(([name, value]) => sampleSlug(name) && String(value).trim())
+    .map(([name, value]) => [sampleSlug(name), { name, values: [[sampleSlug(value), String(value).trim()]] }]));
+}
+
+const DAY = 86_400_000;
+
+/**
+ * Products round two, step 17: every sample shop shows a product launching soon (its countdown) and one with a limit per
+ * order (its note), picked from the products in stock (plain ones first, never the first product, which most screens
+ * open). The launch is always nine days ahead of `now`, so the countdown never runs out in a preview.
+ */
+function withSampleLaunchAndLimit(books: any[], now: number): any[] {
+  const open = books.map((b, i) => ({ b, i })).filter(({ b, i }) => i > 0 && !b.trackInventory);
+  if (open.length < 2) return books;
+  // Plain products first; a shop where everything comes in sizes uses those.
+  const ranked = [...open.filter(({ b }) => !b.options), ...open.filter(({ b }) => b.options)];
+  const launch = [...ranked].reverse().find(({ b }) => !b.options)?.i ?? open[open.length - 1].i;
+  const limit = ranked.find(({ i }) => i !== launch)!.i;
+  return books.map((b, i) => i === launch ? { ...b, comingSoon: true, launchAt: new Date(now + 9 * DAY + 4 * 3_600_000).toISOString() }
+    : i === limit ? { ...b, maxPerOrder: 2 } : b);
+}
+
+/**
+ * Products round two, step 17: a sample shop's collections (the owner's own picks, settings `collections`): "New in" (the
+ * newest four) and "Gift ideas" (the four lowest prices that can be bought). Empty for a shop with too few products.
+ */
+export function starterSampleCollections(books: any[]): any[] {
+  const list = (books || []).filter((b) => b?.id);
+  if (list.length < 3) return [];
+  const buyable = list.filter((b) => !(b.trackInventory && Number(b.stockLevel) <= 0) && !b.comingSoon);
+  const gifts = [...buyable].sort((a, b) => Number(a.retailPrice) - Number(b.retailPrice)).slice(0, 4);
+  return [
+    { id: "sample-new-in", name: "New in", slug: "new-in", description: "The latest arrivals, chosen by hand.", productIds: list.slice(0, 4).map((b) => b.id) },
+    { id: "sample-gift-ideas", name: "Gift ideas", slug: "gift-ideas", description: "Small things that make a good present.", productIds: gifts.map((b) => b.id) },
+  ];
 }
 
 /** The page templates a preset may hold sections for, with the name the owner sees. */

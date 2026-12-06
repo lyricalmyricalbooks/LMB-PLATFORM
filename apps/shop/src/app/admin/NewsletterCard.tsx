@@ -124,7 +124,6 @@ export function NewsletterCard() {
         description="Plain words work best. Your shop's logo and colours frame it, and an unsubscribe link is added at the bottom."
         footer={<>
           <SecondaryButton onClick={() => setOpen(false)} disabled={!!busy}>Cancel</SecondaryButton>
-          <SecondaryButton onClick={sendTest} disabled={!!problem || !!busy}>{busy === "test" ? "Sending test…" : "Send me a test"}</SecondaryButton>
           <PrimaryButton onClick={sendAll} disabled={!!problem || !!busy || !reach}>
             {busy === "send" ? "Starting…" : `Send to ${reach ?? 0} ${reach === 1 ? "person" : "people"}`}
           </PrimaryButton>
@@ -143,6 +142,7 @@ export function NewsletterCard() {
           <TextField label="Button opens (optional)" value={draft.buttonUrl} onChange={set("buttonUrl")} placeholder="https://" inputMode="url" />
           {problem && (draft.subject || draft.body || draft.buttonText || draft.buttonUrl) && <p className="rp-hint" role="status">{problem}</p>}
           {reach === 0 && to === "list" && <p className="rp-hint" role="status">Nobody has confirmed yet, so there is no one to send to. You can still send yourself a test.</p>}
+          <div><GhostButton icon={<Mail size={16} aria-hidden />} onClick={sendTest} busy={busy === "test"} disabled={!!problem || (!!busy && busy !== "test")}>Send me a test</GhostButton></div>
         </div>
       </Dialog>
       {confirmNode}

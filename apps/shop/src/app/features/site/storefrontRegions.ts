@@ -177,6 +177,9 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
   { id: "membersOnlyLayout", title: "Custom pages · members-only box", copy: "Custom pages & 404", files: ["features/site/membersPage.tsx"], regions: [
     { id: "membersOnlyBox", label: "Box on a members-only page", required: true },
   ] },
+  { id: "passwordPageLayout", title: "Custom pages · password box", copy: "Custom pages & 404", files: ["features/site/passwordPage.tsx"], regions: [
+    { id: "passwordPageBox", label: "Password box on a password page", required: true },
+  ] },
   { id: "stripePaymentLayout", title: "Checkout · Stripe payment section", copy: "Checkout", files: ["features/site/StripePaymentSection.tsx"], regions: [
     { id: "stripePaymentPanel", label: "Stripe payment panel", required: true },
     { id: "stripePaymentHeader", label: "Stripe payment method selector", required: true },
@@ -242,6 +245,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "constructionArtwork", label: "Construction background" }, { id: "constructionPanel", label: "Construction panel", required: true },
     { id: "constructionTag", label: "Construction tag" }, { id: "constructionHeading", label: "Construction heading" },
     { id: "constructionBody", label: "Construction explanation" }, { id: "constructionFootnote", label: "Construction footnote" },
+    { id: "constructionDate", label: "Coming-soon opening date" }, { id: "constructionSignup", label: "Coming-soon email box" },
   ] },
 ], STOREFRONT_FEATURES);
 

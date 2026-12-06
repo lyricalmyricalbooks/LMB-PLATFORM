@@ -25,7 +25,7 @@ const CEILING: Record<string, number> = {
   "softPagesStyle.ts": 16,
   "storefrontRegions.ts": 3,
   "supportStyle.ts": 3,
-  "templateStyles.ts": 142,
+  "templateStyles.ts": 141,
   "themeTokens.ts": 12,
 };
 

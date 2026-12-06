@@ -686,10 +686,18 @@ test("your test shop: the card finds it, and Reset the sample books is admin onl
   assert.equal(reset.status, 200);
   assert.equal(reset.body.reset, 7, "six sample products and the shipping zone");
   assert.equal((await w.services.shopData.get(ID, "books/test-book-one")).stockLevel, 5);
-  // Sample billing: the plan copy that opens Settings › Plan and Billing on the test shop.
+  // Sample billing: the plan and status copies that open Settings › Plan and Billing and keep the storefront open.
   const plan = await w.services.shopData.get(ID, "platform/plan");
   assert.equal(plan.sample, true);
+  assert.equal(plan.state, "trial");
+  assert.equal(plan.access, "open");
   assert.match(plan.hub, /\/api\/shop-billing\/$/);
+  assert.equal((await w.services.shopData.get(ID, "platform/status")).access, "open");
+  // Reset clears any persisted sampleBilling state back to a fresh open trial.
+  await w.registry.updateShop(ID, { sampleBilling: { status: "canceled", access: "closed", closing: { stage: "closed" } } });
+  await w.ask(ADMIN, "POST", "/api/control/test-shop/reset", { shopId: ID });
+  assert.equal((await w.registry.getShop(ID)).sampleBilling, null);
+  assert.equal((await w.services.shopData.get(ID, "platform/status")).access, "open");
   // A real plan's copy is never written over.
   await w.services.shopData.set(ID, "platform/plan", { state: "trial", hub: "https://platform.example/api/shop-billing/" });
   await w.ask(ADMIN, "POST", "/api/control/test-shop/reset", { shopId: ID });

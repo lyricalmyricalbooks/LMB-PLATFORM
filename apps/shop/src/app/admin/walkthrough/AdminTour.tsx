@@ -17,8 +17,8 @@ const PARTS: Record<Extract<TourTarget, { part: string }>["part"], string[]> = {
   side: [".rp-sidebar .rp-side-switch", MENU_BUTTON],
   search: [".rp-topbar-search"],
   status: [".rp-status-btn"],
-  fair: [".rp-sidebar .rp-fair-toggle", MORE, MENU_BUTTON],
-  help: [".rp-sidebar [data-tour='help']", MORE, MENU_BUTTON],
+  fair: [".rp-topbar .rp-topbar-fair", MORE, MENU_BUTTON],
+  help: [".rp-topbar [data-tour='help']", MORE, MENU_BUTTON],
 };
 
 function selectorsFor(target: TourTarget): string[] {

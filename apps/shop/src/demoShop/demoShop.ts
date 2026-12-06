@@ -11,6 +11,7 @@ import { withStarterWords } from "../app/admin/sells";
 import { shopKind, wordsFor } from "../shared/shopSells";
 import { libraryLook } from "../app/admin/lookGallery";
 import { sampleShipping, starterBookingSamples, starterSamplePages, starterShelves } from "../app/admin/studio/starterWalkthrough";
+import { starterSampleCollections } from "../app/admin/studio/presetContent";
 
 export const DEMO_KEY = "colophon-demo-shop";
 /** The name a sample shop shows: the visitor's own goes in when they start. */
@@ -68,7 +69,7 @@ export const demoPages = starterSamplePages;
 export const demoShipping = sampleShipping;
 
 /** The design and sample products a demo shows, and its name ("Aurel Sand"). */
-export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] } } {
+export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] }; collections: any[] } {
   const sells = DEMO_SELLS[choice.sells];
   const theme = withStyle(libraryLook(choice.starter), choice.style);
   // With no name of the visitor's own, the starter's made-up brand fills the header, as a finished shop's name would.
@@ -80,12 +81,13 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): {
   const shelves = starterShelves(books);
   // The footer's line is the sample brand's own (its shop-page sentence), as a finished shop's would be; a real shop keeps
   // the words of its kind until the owner writes them.
-  const brandLine = typeof theme?.global?.catalogIntro === "string" ? { footerAbout: theme.global.catalogIntro } : {};
+  // The footer's line is the shop page's intro, unless the starter brings its own footer words.
+  const brandLine = typeof theme?.global?.catalogIntro === "string" && !theme?.content?.shopWords?.footerAbout ? { footerAbout: theme.global.catalogIntro } : {};
   const worded = withStarterWords({ ...applied, copy: { ...(applied.copy || {}), ...brandLine, siteName: shopName } }, sells);
   // The starting menu (Publications, Zines…) is a bookshop's: a demo always shows its own sample shelves instead, and a
   // shop with nothing to sell shows none.
   const design = { ...worded, categories: shelves };
-  return { design: underBase(design, base), books: underBase(books, base), pages: demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples: underBase(starterBookingSamples(theme), base) };
+  return { design: underBase(design, base), books: underBase(books, base), pages: demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples: underBase(starterBookingSamples(theme), base), collections: starterSampleCollections(books) };
 }
 
 /**

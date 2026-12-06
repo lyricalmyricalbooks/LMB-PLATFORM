@@ -9,6 +9,8 @@ import { bundleAvailable, isBundle, isGiftCardProduct } from "../features/site/p
 import { displayPrice, editionPrices, showsSale } from "../features/site/displayPrice";
 import type { BadgeTone } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
+import { lowLineFor } from "../../shared/lowStock";
+import { kindOf, variantStock as shelfOf } from "./inventoryInsights";
 
 /** One low-stock threshold for the catalog list and the book editor. */
 export const LOW_STOCK = 5;
@@ -108,7 +110,13 @@ export function stockInfo(book: any, getBook: (id: string) => any = () => undefi
   const variants = Array.isArray(book.variants) ? book.variants : [];
   const count = variants.length ? variants.reduce((sum: number, v: any) => sum + variantStock(v), 0) : Math.max(0, Number(book.stockLevel) || 0);
   if (book.allowBackorder) return { kind: "backorder", count, tone: "info", text: `Backorder · ${count} on hand`, sortValue: Infinity };
-  return level(count, variants.length ? " (all editions)" : "", false, line);
+  // Products round two, step 16: the product's own low point, and each size or colour checked on its own, so one
+  // size running out shows even while the total looks healthy.
+  const at = lowLineFor(book, line);
+  const whole = level(count, variants.length ? " (all editions)" : "", false, at);
+  if (!variants.length || whole.kind !== "instock") return whole;
+  const lowSizes = variants.filter((v: any) => v?.id && kindOf(book, v) === "stock" && shelfOf(v) <= at).length;
+  return lowSizes ? { kind: "low", count, tone: "warning", text: `${lowSizes} running low · ${count} in all`, sortValue: count } : whole;
 }
 
 function level(n: number, suffix: string, sets: boolean, line: number): StockInfo {

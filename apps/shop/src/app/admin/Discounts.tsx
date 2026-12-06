@@ -3,6 +3,7 @@ import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
 import { Link2, Plus, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
+import { MoreMenu } from "./riso/calm";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { discountCategoryChoices } from "../features/site/discountCategories";
@@ -15,6 +16,7 @@ import { copyText } from "./clipboard";
 import { discountShareLink } from "../features/site/sharedDiscount";
 import { MAX_BATCH, batchCodes, cleanPrefix, codesCsv, randomCode } from "./discountCodes";
 import { useShopWords } from "./shopWords";
+import { cleanTags, shopTags, tagKey } from "./productTags";
 import {
   ActionMenu, PageActions, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, IconButton, LoadingState,
   PageHead, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm,
@@ -41,7 +43,7 @@ const discountName = (d: any) => (isAutomatic(d) ? d.title || "Automatic offer" 
 
 const EMPTY: any = {
   code: "", type: "percentage", value: 10, isActive: true, startDate: "", expiryDate: "", minOrderAmount: "", minQuantity: "", maxDiscountAmount: "",
-  usageLimit: "", onePerCustomer: false, appliesTo: "all", selectedCategories: [], selectedProducts: [],
+  usageLimit: "", onePerCustomer: false, appliesTo: "all", selectedCategories: [], selectedProducts: [], selectedTags: [],
   allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: 1, getQuantity: 1,
   getDiscountValue: 100, tiers: [{ minSpend: 0, value: 0, type: "percentage" }],
   method: "code", title: "", giftBookId: "", giftVariantId: "",
@@ -58,6 +60,8 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [giftSearch, setGiftSearch] = useState("");
   const [bookSearch, setBookSearch] = useState("");
+  // Step 11, "Products with a tag": a tag nobody uses yet can be typed in ("Other").
+  const [otherTag, setOtherTag] = useState("");
   // "Create several single-use codes": N codes PREFIX-XXXXXX with the same rules, one use each.
   const [batch, setBatch] = useState({ on: false, count: "10", prefix: "" });
   // Closing with typed changes asks first, so a half-made discount isn't lost to a stray Escape or click outside.
@@ -117,6 +121,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
         usageLimit: form.usageLimit !== "" ? Number(form.usageLimit) : null,
         selectedCategories: form.appliesTo === "categories" ? (form.selectedCategories || []) : [],
         selectedProducts: form.appliesTo === "products" ? (form.selectedProducts || []) : [],
+        selectedTags: form.appliesTo === "tags" ? cleanTags(form.selectedTags || []) : [],
         allowedEmailDomains: automatic ? "" : form.allowedEmailDomains || "",
         allowedCustomerEmails: automatic ? "" : form.allowedCustomerEmails || "",
         buyQuantity: form.type === "bogo" ? (Number(form.buyQuantity) || 1) : null,
@@ -129,7 +134,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
     }
   };
 
-  const toggleIn = (key: "selectedCategories" | "selectedProducts", id: string) => {
+  const toggleIn = (key: "selectedCategories" | "selectedProducts" | "selectedTags", id: string) => {
     const cur: string[] = form[key] || [];
     set(key, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
   };
@@ -166,7 +171,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
           { label: automatic ? "Offer" : "Code", value: automatic ? (String(form.title || "").trim() || "—") : batching ? `${Number(batch.count) || 0} single-use codes` : (String(form.code || "").trim().toUpperCase() || "—") },
           { label: "Status", value: runs },
         ]}
-        note={describeDiscount(form, books || [])} />
+        note={w(describeDiscount(form, books || []))} />
     }>
       <FormSection title={automatic ? "Offer" : "Code"} description={automatic ? "What shoppers see in the bag." : "What shoppers type."}>
         <FormChoice label="How shoppers get it" value={form.method} onChange={v => setMethod(v as "code" | "automatic")}
@@ -260,7 +265,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
           </>
         ))}
         <FormChoice label="Applies to" value={form.appliesTo} onChange={v => set("appliesTo", v)}
-          options={[{ value: "all", label: "Everything" }, { value: "products", label: w("Selected books") }, { value: "categories", label: "Categories" }]} />
+          options={[{ value: "all", label: "Everything" }, { value: "products", label: w("Selected books") }, { value: "categories", label: "Categories" }, { value: "tags", label: w("Books with a tag") }]} />
         {errors.applies && <p role="alert" className="rp-fk-hint" data-error="">{errors.applies}</p>}
         {form.appliesTo === "categories" && (
           <div style={{ display: "grid", gap: 4, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
@@ -272,6 +277,29 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
             {shopCategories !== null && <p className="rp-fk-hint" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>{w("Categories come from Studio › Menus › Shop categories. A parent category also covers its sub-categories’ books, just like the shop’s category pages.")}</p>}
           </div>
         )}
+        {form.appliesTo === "tags" && (() => {
+          const chosen: string[] = form.selectedTags || [];
+          const used = shopTags(books || []);
+          const extra = chosen.filter((t) => !used.some((u) => tagKey(u.tag) === tagKey(t)));
+          const isOn = (t: string) => chosen.some((c) => tagKey(c) === tagKey(t));
+          const flip = (t: string) => set("selectedTags", isOn(t) ? chosen.filter((c) => tagKey(c) !== tagKey(t)) : cleanTags([...chosen, t]));
+          const addOther = () => { if (otherTag.trim()) { set("selectedTags", cleanTags([...chosen, otherTag])); setOtherTag(""); } };
+          return (
+            <>
+              {books === null ? <p className="rp-fk-hint">Loading your tags…</p> : (
+                <div style={{ display: "grid", gap: 4, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                  {used.map((t) => <Checkbox key={t.tag} label={`${t.tag} (${t.count})`} checked={isOn(t.tag)} onChange={() => flip(t.tag)} />)}
+                  {extra.map((t) => <Checkbox key={t} label={w(`${t} (no book has it yet)`)} checked onChange={() => flip(t)} />)}
+                  {!used.length && !extra.length && <p className="rp-fk-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>{w("None of your books has a tag yet. Type one below, then add it to books from Products.")}</p>}
+                </div>
+              )}
+              <FormField label="Other tag" hint={w("A tag you'll add to books later. Shoppers never see tags.")}>
+                {a => <input {...a} value={otherTag} maxLength={40} placeholder="back to school" onChange={e => setOtherTag(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addOther(); } }} onBlur={addOther} />}
+              </FormField>
+            </>
+          );
+        })()}
         {form.appliesTo === "products" && (() => {
           const chosen: string[] = form.selectedProducts || [];
           const q = bookSearch.trim().toLowerCase();
@@ -377,6 +405,7 @@ function ShareDiscountDialog({ code, discount, onClose }: { code: string; discou
 }
 
 export function Discounts() {
+  const w = useShopWords();
   const [discounts, setDiscounts] = useState<any[]>([]);
   // Bring codes over from the old shop (plan 23.30).
   const [moving, setMoving] = useState(false);
@@ -455,7 +484,7 @@ export function Discounts() {
   }, [discounts]);
 
   /** The small line under a name: what it takes off and its dates (describeDiscount carries "until …"). */
-  const subline = (d: any) => [isAutomatic(d) ? "Automatic offer" : "", describeDiscount(d, books || [])].filter(Boolean).join(" · ");
+  const subline = (d: any) => [isAutomatic(d) ? "Automatic offer" : "", w(describeDiscount(d, books || []))].filter(Boolean).join(" · ");
 
   const edit = (d: any) => { setEditing(d); setFormOpen(true); };
   const actionsOf = (d: any) => (
@@ -478,11 +507,11 @@ export function Discounts() {
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><SecondaryButton onClick={() => setMoving(true)}>Bring codes over</SecondaryButton><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
 
       {discounts.length === 0 ? (
         <SectionCard>
-          <EmptyState sketch="rows" icon="🏷️" title="No discounts yet" description="Create a code shoppers type at checkout, or an automatic offer that applies by itself: a percentage, fixed amount, free shipping, buy-X-get-Y, tiered discount or a free gift with purchase."
+          <EmptyState sketch="rows" icon="🏷️" title="No discounts yet" description="Create a code shoppers type at checkout, or an offer that applies on its own."
             action={<div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
               <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton>
               {bringButton}

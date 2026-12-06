@@ -13,6 +13,8 @@ import { aspectRatioValue } from "../features/site/imageAspect";
 import { getFilteredItems, getPublishedBooks, resolveLogoDesign, resolveLogoPosition } from "../features/site/selectors";
 import type { Book } from "../features/site/types";
 import { useSiteData } from "../features/site/useSiteData";
+import { useBookFieldDefs } from "../features/site/useBookFieldDefs";
+import { fieldBadges } from "../features/site/bookFields";
 import { useShopBreak } from "../features/site/useShopBreak";
 import { SHOP_BREAK_WORDS, type ShopBreak } from "../features/site/shopBreak";
 import { BootSplash } from "./BootSplash";
@@ -25,6 +27,8 @@ import { preorderActive } from "../features/site/preorder";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { practiceHint } from "../lib/practiceHint";
 import { buildNavItems, categoryNames, parentOf } from "../features/site/navItems";
+import { collectionForSlug } from "../features/site/categoryMembership.mjs";
+import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES } from "../features/site/designTokens";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
@@ -56,7 +60,7 @@ import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
 import { regionProps } from "../features/site/storefrontRegions";
 import { NewsletterBox } from "../features/site/NewsletterBox";
-import { footerDesign } from "../features/site/footerStyle";
+import { footerSignup } from "../features/site/footerStyle";
 import { collectionIntro } from "../features/site/collectionIntro";
 import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
 import { gridPhotoSizes, photoSrcSet } from "../features/site/photoSources";
@@ -313,10 +317,19 @@ ${softPagesCss(design)}
 // Main exported component
 // ──────────────────────────────
 /** The category a /collections/<slug> URL opens. An unknown or renamed slug opens every book, never the first category's books under the wrong URL. */
-function collectionCategory(collectionSlug: string, categories: any[]): any {
-  if (collectionSlug === "all") return "ALL";
+// A slug no category answers to may be one of the owner's collections (products round two, step 9): it opens drawn as a
+// category holding just its products, in the owner's order.
+function routeCollection(collectionSlug: string | undefined, categories: any[], collections: unknown): any {
+  if (!collectionSlug || collectionSlug === "all") return undefined;
   const slugOf = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-  return categories.find((c: any) => categoryNames(c).some((n: string) => slugOf(n) === collectionSlug)) ?? "ALL";
+  const category = categories.find((c: any) => categoryNames(c).some((n: string) => slugOf(n) === collectionSlug));
+  if (category) return category;
+  const col = collectionForSlug(collectionSlug, collections);
+  return col ? collectionCategoryFor(col, categories) : undefined;
+}
+function collectionCategory(collectionSlug: string, categories: any[], collections?: unknown): any {
+  if (collectionSlug === "all") return "ALL";
+  return routeCollection(collectionSlug, categories, collections) ?? "ALL";
 }
 
 export default function MainSite({ setShowCatalog, showCatalog }: any) {
@@ -327,6 +340,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const { formatBookPrice, convertPrice } = useCurrency();
   const { addToCart } = useCart();
   const { books, settings, pages, loading, loadError, retry } = useSiteData();
+  const fieldDefs = useBookFieldDefs(settings, books.some((b: any) => b?.custom && Object.keys(b.custom).length > 0));
   // The plan is paused or closed (plan 6.7): the fixed break page, whatever the owner's own settings say.
   const shopBreak = useShopBreak();
 
@@ -388,7 +402,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const { slug: collectionSlug } = useParams();
   // On a collection URL the first render already shows that category: starting on the first category and
   // switching in an effect drew one frame of the wrong books (a layout shift on load).
-  const [activeCategory, setActiveCategory] = useState<any>(() => (collectionSlug ? collectionCategory(collectionSlug, categories) : categories[0]) ?? "ALL");
+  const collectionsKey = JSON.stringify(settings?.collections ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shopCollectionList = useMemo(() => settings?.collections, [collectionsKey]);
+  const [activeCategory, setActiveCategory] = useState<any>(() => (collectionSlug ? collectionCategory(collectionSlug, categories, shopCollectionList) : categories[0]) ?? "ALL");
   const autoAll = useRef(categories.length === 0);
   // Connected section fields (Studio 2.7) read the open category.
   const categoryContext = useMemo(() => ({ category: activeCategory && activeCategory !== "ALL" ? activeCategory : undefined }), [activeCategory]);
@@ -400,8 +417,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
 
   useEffect(() => {
     if (!collectionSlug) return;
-    pickCategory(collectionCategory(collectionSlug, categories));
-  }, [collectionSlug, categories]);
+    pickCategory(collectionCategory(collectionSlug, categories, shopCollectionList));
+  }, [collectionSlug, categories, shopCollectionList]);
 
   // Sync activeCategory if categories change
   useEffect(() => {
@@ -435,7 +452,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     () =>
       activeCategory === "ALL"
         ? getPublishedBooks(books)
-        : getFilteredItems(books, activeCategory, new Date().toISOString(), categories),
+        : activeCategory?.collection
+          // A collection keeps its own order (the owner's, or its rule's sort): "Featured" reads it as the shop order.
+          ? orderCollection(getFilteredItems(books, activeCategory, new Date().toISOString(), categories), activeCategory.collection).map((b: any, i: number) => ({ ...b, sortOrder: i }))
+          : getFilteredItems(books, activeCategory, new Date().toISOString(), categories),
     [books, activeCategory, categories],
   );
   const publishedBooks = useMemo(() => getPublishedBooks(books), [books]);
@@ -537,18 +557,20 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const getBookSlug = (book: Book) =>
     (book as any).slug || book.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-  const routeCategory = collectionSlug === "all" ? { name: getCopy(activeDesign, "catalogAllCategories") } : categories.find((category: any) => categoryNames(category).some(name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") === collectionSlug));
+  const routeCategory = collectionSlug === "all" ? { name: getCopy(activeDesign, "catalogAllCategories") } : routeCollection(collectionSlug, categories, shopCollectionList);
   const routeCategoryName = routeCategory?.name || "";
+  // A collection keeps its own address; a category's is its current name (an old name's address leads here too).
+  const routeSlug = collectionSlug === "all" ? "all" : routeCategory?.collection ? collectionSlug || "" : routeCategoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   useSEO({
     // Use category membership before shopper search/stock filters.
     noindex: !!urlQuery || onCollectionRoute && (!routeCategory || (collectionSlug === "all"
       ? publishedBooks.length === 0
       : getFilteredItems(books, routeCategory, new Date().toISOString(), categories).length === 0)),
-    url: onCollectionRoute && routeCategory ? new URL(`${import.meta.env.BASE_URL}collections/${collectionSlug === "all" ? "all" : routeCategoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`, shopOrigin()).href : undefined,
-    title: onCollectionRoute ? getCopy(activeDesign, "seoCollectionTitle", { category: routeCategoryName }) : catalogOpen ? (getCopy(settings?.design, "seoArchiveTitle") || undefined) : undefined,
+    url: onCollectionRoute && routeCategory ? new URL(`${import.meta.env.BASE_URL}collections/${routeSlug}`, shopOrigin()).href : undefined,
+    title: onCollectionRoute ? routeCategory?.seoTitle || getCopy(activeDesign, "seoCollectionTitle", { category: routeCategoryName }) : catalogOpen ? (getCopy(settings?.design, "seoArchiveTitle") || undefined) : undefined,
     // The category's own description, else the intro the page shows (Text & labels › Collection & wishlist
     // pages), else the generic Site & sharing sentence — so each collection has its own search snippet.
-    description: onCollectionRoute ? routeCategory?.description || leadSentences(collectionIntro(activeDesign, collectionSlug, routeCategory)) || getCopy(activeDesign, "seoCollectionDescription", { category: routeCategoryName.toLowerCase() }) : settings?.info?.description,
+    description: onCollectionRoute ? routeCategory?.seoDescription || routeCategory?.description || leadSentences(collectionIntro(activeDesign, collectionSlug, routeCategory)) || getCopy(activeDesign, "seoCollectionDescription", { category: routeCategoryName.toLowerCase() }) : settings?.info?.description,
     // Style › Logo & wordmark › Share image, else the first book's cover. Never `assets.profileUrl`: the shop's
     // default settings ship a 100px stock photo there, which became every shared/search preview of the home page.
     image: settings?.design?.shareImageUrl || publishedBooks.find((book: any) => book?.photos?.[0]?.url)?.photos?.[0]?.url || undefined,
@@ -557,7 +579,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
       const siteName = settings?.info?.name || getCopy(settings?.design, "siteName");
       if (onCollectionRoute && routeCategory) {
-        const collectionUrl = new URL(`collections/${collectionSlug === "all" ? "all" : routeCategoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`, siteBase).href;
+        const collectionUrl = new URL(`collections/${routeSlug}`, siteBase).href;
         const collectionBooks = (collectionSlug === "all" ? publishedBooks : getFilteredItems(books, routeCategory, new Date().toISOString(), categories))
           .filter((book: any) => book.seoNoindex !== true)
           .map((book: any) => ({ name: book.title, url: new URL(`${productSegment()}/${encodeURIComponent(getBookSlug(book))}`, siteBase).href, image: book.photos?.[0]?.url }));
@@ -651,6 +673,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showNewBadge = storefrontDesign?.showNewBadge ?? false;
   const newBadgeLabel = storefrontDesign?.newBadgeLabel || "NEW";
   const newBadgeDays = Math.max(1, Math.min(365, storefrontDesign?.newBadgeDays ?? 30));
+  // Badges from the shop's own yes-or-no details (Books › edit › More details › Show as a badge).
+  const showDetailBadges = storefrontDesign?.showDetailBadges ?? true;
   const showCatalogControls = (storefrontDesign?.showCatalogControls ?? !isReferenceCatalog) || !!urlQuery;
   // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default (filterBarOn below).
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
@@ -804,7 +828,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
 
           {/* Category filter chips */}
           {storefrontDesign?.showCategoryChips && (chipCategories.length > 0 || chipPages.length > 0) && (
-            <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="flex gap-2.5 flex-wrap mb-10">
+            <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="fm-cat-chips flex gap-2.5 flex-wrap mb-10">
               {(chipCategories.length ? [{ name: "ALL", value: "ALL" as any }, ...chipCategories.map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))] : []).map((chip: any) => {
                 const isActive = chip.value === "ALL"
                   ? activeCategory === "ALL"
@@ -815,7 +839,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                     key={chip.name}
                     onClick={() => pickCategory(chip.value)}
                     aria-pressed={isActive}
-                    className={`rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
+                    className={`fm-cat-chip rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
                       isActive ? "fm-active border-transparent" : "border-white/10 fm-muted hover:border-white/40"
                     }`}
                   >
@@ -828,7 +852,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 <Link
                   key={i.key}
                   to={`/page/${i.page.slug}`}
-                  className="rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
+                  className="fm-cat-chip rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
                 >
                   {i.label}
                 </Link>
@@ -846,6 +870,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 exit={{ opacity: 0, y: -10 }}
                 {...regionProps("categoryBanner")}
                 data-studio-target={regionProps("categoryBanner")["data-studio-target"] + "|menus:categories"}
+                data-collection-page={activeCategory.collection?.id || undefined}
                 className="mb-16 space-y-8"
               >
                 {activeCategory.imageUrl && (
@@ -918,7 +943,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             </p>
           )}
 
-          <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={`fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={{ gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+          <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={`fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
             {shownItems.map((item: any, index: number) => {
               const slug = getBookSlug(item);
               const stock = item.stockLevel ?? 999;
@@ -949,6 +974,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
                   className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
                   style={cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                  // Sizes, colours or other choices on this product: the starter walk opens its quick view (starterScreens.ts).
+                  data-choices={Array.isArray(item.options) && item.options.length > 0 ? "true" : undefined}
                 >
                   {showCardWishlist && (
                   <button
@@ -1025,6 +1052,18 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                             {newBadgeLabel}
                           </span>
                         )}
+                        {showDetailBadges && fieldBadges(fieldDefs, item).map((b) => (
+                          <span
+                            key={b.key}
+                            data-detail-badge={b.key}
+                            data-studio-target="style:labels"
+                            data-studio-label="Badge from your own detail"
+                            style={pillTags ? pillTag(false) : { backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className={pillTags ? `fm-detail-badge ${PILL_TAG}` : "fm-detail-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"}
+                          >
+                            {b.label}
+                          </span>
+                        ))}
                         {!isOutOfStock && !isComingSoon && isLowStock && pillTags && (
                           <span style={{ ...pillTag(false), ...(storefrontDesign?.lowInventoryColor ? { color: storefrontDesign.lowInventoryColor } : {}) }} className={PILL_TAG}>
                             {getCopy(activeDesign, "onlyLeft", { count: stock })}
@@ -1208,7 +1247,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           }
         />
         {!onHome && !activeDesign?.hideRecentlyViewed && <RecentlyViewedRow />}
-        {!onHome && !activeDesign?.hideNewsletter && footerDesign(storefrontDesign) !== "card" && <NewsletterBox design={settings?.design} />}
+        {!onHome && !activeDesign?.hideNewsletter && !footerSignup(storefrontDesign) && <NewsletterBox design={settings?.design} />}
         <StoreFooter settings={{ ...settings, design: storefrontDesign }} pages={pages} />
         {(storefrontDesign?.showPoweredBy ?? false) && (
           <p data-studio-target="copy:Header|style:footer" data-studio-label="Powered-by line" className="text-center pb-8 text-[9px] tracking-[0.3em] uppercase opacity-50">{getCopy(activeDesign, "poweredBy")}</p>

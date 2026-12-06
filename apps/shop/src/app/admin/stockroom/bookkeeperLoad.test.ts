@@ -34,7 +34,7 @@ describe("the accountant's books", () => {
     expect(records.states["salt-hours"]).toEqual({ hist: [{ qty: 2, price: 20, date: "2026-03-01" }] });
     expect(records.taxCenter).toEqual({
       settings: { baseCurrency: "CAD", rates: { USD_CAD: 1.37 } },
-      businessExpenses: [{ id: 1, date: "2026-02-03", desc: "Paper", cat: "Printing", currency: "CAD", amount: 120, baseAmount: 120, receipt: "https://files.example/r.pdf" }],
+      businessExpenses: [{ id: 1, date: "2026-02-03", desc: "Paper", cat: "Printing", currency: "CAD", amount: 120, baseAmount: 120, receipt: "https://files.example/r.pdf" }], bookkeeperQuestions: [],
     });
     expect(JSON.stringify(records)).not.toContain("secret-gemini");
     expect(JSON.stringify(records)).not.toContain("Dear publisher");
@@ -42,7 +42,7 @@ describe("the accountant's books", () => {
 
   it("an owner who never saved the Tax centre leaves it empty, not broken", () => {
     expect(taxCenterFromCopy(null)).toBeNull();
-    expect(taxCenterFromCopy({})).toEqual({ settings: { baseCurrency: "CAD", rates: {} }, businessExpenses: [] });
+    expect(taxCenterFromCopy({})).toEqual({ settings: { baseCurrency: "CAD", rates: {} }, businessExpenses: [], bookkeeperQuestions: [] });
   });
 
   it("the desk draws the money pages without their save handlers, so it offers no change", () => {

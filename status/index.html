@@ -30,7 +30,7 @@
   </div>
 </main>
 <footer>
-  <div class="cp-wrap"><span class="cp-word">Colophon</span><p style="margin:0">This page refreshes itself every minute.</p>
+  <div class="cp-wrap"><span class="cp-word">Colophon</span><p style="margin:0">This page refreshes itself every five minutes.</p>
     <div class="cp-links"><a href="../terms/">Terms &amp; privacy</a></div></div>
 </footer>
 <script type="module">
@@ -45,7 +45,10 @@
     }
   }
   refresh();
-  setInterval(refresh, 60_000);
+  // The checks behind this page run every 15 minutes, so a look every five is plenty; a hidden tab doesn't look at all
+  // and catches up when it is shown again (cloud cost plan, 5 December 2026).
+  setInterval(() => { if (!document.hidden) refresh(); }, 300_000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 </script>
 </body>
 </html>

@@ -55,6 +55,7 @@ import { freeShippingGap } from "./features/site/checkoutNudges";
 import { shippableBagTotal } from "./features/site/freeShipThreshold";
 import { guessCountryName, parsePinned } from "./features/site/countryPicker";
 import { activeTaxRates, matchTaxRate } from "./features/site/taxRate";
+import { ratesWithLocal, usStateCode, type LocalRate } from "../shared/usLocalTax";
 import { provinceFromPostal, cleanRegion, regionsFor } from "./features/site/postalRegion";
 import { readSiteCache } from "./features/site/siteCache";
 import { loadCatalog } from "./features/site/loadCatalog";
@@ -65,9 +66,11 @@ import { isPickupTimeCode, loadPickupTimes, stillOffered, type PickupTimes } fro
 import { bagPreorder } from "./features/site/preorder";
 import { discountAmountFor, discountableItems, emailDomainAllowed, pickAutomaticDiscount } from "./features/site/discountMath";
 import { expandDiscountCategories } from "./features/site/discountCategories";
+import { discountCovers } from "../shared/discountCovers";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
-import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, untaxedValue } from "../shared/taxByKind";
-import { productKind } from "../shared/productOptions";
+import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, untaxedValue, type TaxPart } from "../shared/taxByKind";
+import { shippingTaxParts } from "../shared/taxShipping";
+import { choicePhoto, productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
@@ -183,6 +186,8 @@ export function Checkout() {
   });
 
   const [taxCost, setTaxCost] = useState(0);
+  // The item tax parts for a shipped order: shipping is taxed like them where the place says so (shared/taxShipping.ts).
+  const [itemTaxParts, setItemTaxParts] = useState<TaxPart<any>[]>([]);
   const [shippingProfiles, setShippingProfiles] = useState<any[]>([]);
   const [taxRates, setTaxRates] = useState<any[]>([]);
   // Reuse the storefront's same-session snapshot immediately. Checkout still
@@ -373,6 +378,14 @@ export function Checkout() {
   // Preview only replaces appearance; fulfillment and payment settings stay server-sourced.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("preview") !== "true") return;
+    // Start from the preview's own look and name at once, as the shop pages do (useSiteData), so the page never shows
+    // the plain default look while the shop's data loads; the load below still brings payment and delivery settings.
+    const own = (window as any).__studioPreviewState;
+    if (own?.settings) {
+      const started = withShopStartFor(own.settings, shopProfile.name);
+      const design = (window as any).__studioPreviewDesign || started?.design;
+      setSettings((current: any) => current ?? { ...started, design: resolveSurfaceDesign(design, "/checkout") });
+    }
     const stop = subscribePreview((preview) => setSettings((current: any) => ({ ...current, design: resolveSurfaceDesign(preview.design, "/checkout") })));
     window.parent.postMessage({ type: "PREVIEW_READY" }, window.location.origin);
     return stop;
@@ -550,21 +563,14 @@ export function Checkout() {
       }
     }
 
-    // 3. Product / Category targeting
+    // 3. Product / Category / Tag targeting (shared/discountCovers.ts, the server's rule)
+    const covers = (item: { id: string }) => discountCovers(discount, item.id, catalogMap.get(item.id));
     if (discount.appliesTo === "categories") {
-      const selectedCats = new Set(discount.selectedCategories || []);
-      const hasMatchingCategory = cartItems.some(item => {
-        const catalogBook = catalogMap.get(item.id);
-        const bookCats = catalogBook && Array.isArray(catalogBook.categories) ? catalogBook.categories : [];
-        return bookCats.some((cat: string) => selectedCats.has(cat));
-      });
-      if (!hasMatchingCategory) {
+      if (!cartItems.some(covers)) {
         throw new CopyError(checkoutDesign, "coErrCategories", { categories: (discount.selectedCategories || []).join(", ") });
       }
-    } else if (discount.appliesTo === "products") {
-      const selectedProds = new Set(discount.selectedProducts || []);
-      const hasMatchingProduct = cartItems.some(item => selectedProds.has(item.id));
-      if (!hasMatchingProduct) {
+    } else if (discount.appliesTo === "products" || discount.appliesTo === "tags") {
+      if (!cartItems.some(covers)) {
         throw new CopyError(checkoutDesign, "coErrProducts");
       }
     }
@@ -574,26 +580,7 @@ export function Checkout() {
       const buyQty = Number(discount.buyQuantity) || 1;
       const getQty = Number(discount.getQuantity) || 1;
       const requiredUnits = buyQty + getQty;
-
-      // ⚡ Bolt: Convert constraints to O(1) Sets outside the loop
-      const bogoCats = new Set(discount.selectedCategories || []);
-      const bogoProds = new Set(discount.selectedProducts || []);
-
-      // Filter qualifying items
-      const qualItems = cartItems.filter(item => {
-        if (discount.appliesTo === "all" || discount.appliesTo === "catalog") return true;
-        if (discount.appliesTo === "categories") {
-          const catalogBook = catalogMap.get(item.id);
-          const bookCats = catalogBook && Array.isArray(catalogBook.categories) ? catalogBook.categories : [];
-          return bookCats.some((cat: string) => bogoCats.has(cat));
-        }
-        if (discount.appliesTo === "products") {
-          return bogoProds.has(item.id);
-        }
-        return false;
-      });
-
-      const totalQualUnits = qualItems.reduce((sum, item) => sum + item.quantity, 0);
+      const totalQualUnits = cartItems.filter(covers).reduce((sum, item) => sum + item.quantity, 0);
       if (totalQualUnits < requiredUnits) {
         throw new CopyError(checkoutDesign, "coErrBogo", { count: requiredUnits });
       }
@@ -604,24 +591,7 @@ export function Checkout() {
       if (!Array.isArray(tiers) || tiers.length === 0) {
         throw new CopyError(checkoutDesign, "coErrTiered");
       }
-
-      // ⚡ Bolt: Convert constraints to O(1) Sets outside the loop
-      const tierCats = new Set(discount.selectedCategories || []);
-      const tierProds = new Set(discount.selectedProducts || []);
-
-      // Calculate qualifying subtotal
-      const qualifyingSubtotal = cartItems.reduce((sum, item) => {
-        if (discount.appliesTo === "all" || discount.appliesTo === "catalog") return sum + item.quantity * item.price;
-        let qualifies = false;
-        if (discount.appliesTo === "categories") {
-          const catalogBook = catalogMap.get(item.id);
-          const bookCats = catalogBook && Array.isArray(catalogBook.categories) ? catalogBook.categories : [];
-          qualifies = bookCats.some((cat: string) => tierCats.has(cat));
-        } else if (discount.appliesTo === "products") {
-          qualifies = tierProds.has(item.id);
-        }
-        return qualifies ? sum + item.quantity * item.price : sum;
-      }, 0);
+      const qualifyingSubtotal = cartItems.reduce((sum, item) => (covers(item) ? sum + item.quantity * item.price : sum), 0);
 
       const lowestMinSpend = Math.min(...tiers.map(t => Number(t.minSpend)));
       if (qualifyingSubtotal < lowestMinSpend) {
@@ -708,7 +678,7 @@ export function Checkout() {
   const freeGift = useMemo(() => {
     if (activeDiscount?.type !== "gift") return null;
     const found = giftOffer(activeDiscount);
-    return found ? { id: found.book.id, variantId: found.variant?.id, title: found.book.title || "", variantName: found.variant?.name, price: found.price, photoUrl: found.variant?.photoUrl || smallPhotoUrl(found.book.photos?.[0]) } : null;
+    return found ? { id: found.book.id, variantId: found.variant?.id, title: found.book.title || "", variantName: found.variant?.name, price: found.price, photoUrl: found.variant?.photoUrl || smallPhotoUrl(choicePhoto(found.book, found.variant)) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDiscount, booksMap, cart]);
   const freeGiftPrice = freeGift?.price || 0;
@@ -955,6 +925,39 @@ export function Checkout() {
     }
   }, [availableRates, fulfillmentSelection]);
 
+  // A US address's full rate (state, county, city, districts), asked from the server that will charge it, once the
+  // shopper has typed a ZIP code. Until it answers the statewide rate shows; the server's charge is the same either way.
+  const taxPlace: any = fulfillmentSelection.method === "pickup"
+    ? localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === "pickup")?.address
+    : customer.address;
+  const taxPlaceKey = taxPlace && /^(us|usa|united states)/i.test(String(taxPlace.country || "")) && /^\d{5}/.test(String(taxPlace.zip || taxPlace.postalCode || "").trim())
+    ? JSON.stringify([taxPlace.street || taxPlace.line1 || "", taxPlace.city || "", taxPlace.state || "", String(taxPlace.zip || taxPlace.postalCode || "").trim(), taxPlace.country])
+    : "";
+  const [localTax, setLocalTax] = useState<{ key: string; local: LocalRate | null } | null>(null);
+  useEffect(() => {
+    if (!taxPlaceKey || !taxRates.some((rate: any) => rate?.auto)) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const [street, city, state, zip, country] = JSON.parse(taxPlaceKey);
+      try {
+        const res = await functionFetch("validateDiscountCode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "localTaxRate", address: { street, city, state, zip, country } }),
+        });
+        const data = res.ok ? await res.json() : null;
+        if (!cancelled) setLocalTax({ key: taxPlaceKey, local: data?.local || null });
+      } catch {
+        // The statewide rate stays on show; the server prices the order.
+      }
+    }, 500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [taxPlaceKey, taxRates]);
+  const shownTaxRates = useMemo(
+    () => (localTax && localTax.key === taxPlaceKey && localTax.local ? ratesWithLocal(taxRates, usStateCode(taxPlace?.state), localTax.local) : taxRates),
+    [localTax, taxPlaceKey, taxRates],
+  );
+
   useEffect(() => {
     // Same matching as the server's charge, so the tax shown is the tax paid.
     // Plan 12.2: a rate that lists product kinds taxes only those (src/shared/taxByKind.ts); with none listed this is the
@@ -962,12 +965,12 @@ export function Checkout() {
     const rateFor = (rates: any[], address: any) => matchTaxRate(rates, address?.country, address?.state);
     // Each line's share after the discount comes off the lines it covers, as on the server.
     const allLines = taxLines || [];
-    const afterDiscount = discountedLineValues(allLines, discountAmount, activeDiscount, (id: string) => booksMap.get(id)?.categories || []);
+    const afterDiscount = discountedLineValues(allLines, discountAmount, activeDiscount, (id: string) => booksMap.get(id));
     // Books › edit › Charge sales tax off: that product's share is left out of the tax, as on the server.
     const taxed = (item: any) => chargesTax(booksMap.get(item.id));
     const kindLines = (lines: any[]) => lines.map(item => ({ kind: productKind(booksMap.get(item.id)), group: productTaxGroup(booksMap.get(item.id)), value: taxed(item) ? afterDiscount[allLines.indexOf(item)] : 0 }));
     const untaxedOf = (lines: any[]) => untaxedValue(lines, allLines, afterDiscount, taxed);
-    const taxOf = (lines: any[], amount: number, address: any) => taxPartsByKind(kindLines(lines), Math.max(0, amount - untaxedOf(lines)), taxRates, (set: any[]) => rateFor(set, address)).reduce((sum, part) => sum + part.amount, 0);
+    const taxOf = (lines: any[], amount: number, address: any) => taxPartsByKind(kindLines(lines), Math.max(0, amount - untaxedOf(lines)), shownTaxRates, (set: any[]) => rateFor(set, address)).reduce((sum, part) => sum + part.amount, 0);
     const taxable = Math.max(0, cartTotal - giftCardLinesTotal + freeGiftPrice - discountAmount);
     if (fulfillmentSelection.method === "pickup") {
       const pickup = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === "pickup");
@@ -976,10 +979,13 @@ export function Checkout() {
       // Area-limited pickup already has the shopper's address, so no separate billing box is shown.
       const digitalAddress = pickupNeedsAddress && !customer.billingAddress.state ? customer.address : customer.billingAddress;
       setTaxCost(taxOf((taxLines || []).filter(item => item.physical), physicalTaxable, pickup?.address) + taxOf((taxLines || []).filter(item => !item.physical), digitalTaxable, digitalAddress));
+      setItemTaxParts([]);
       return;
     }
-    setTaxCost(taxOf(taxLines || [], taxable, customer.address));
-  }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, taxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
+    const parts = taxPartsByKind(kindLines(taxLines || []), Math.max(0, taxable - untaxedOf(taxLines || [])), shownTaxRates, (set: any[]) => rateFor(set, customer.address));
+    setItemTaxParts(parts);
+    setTaxCost(parts.reduce((sum, part) => sum + part.amount, 0));
+  }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, shownTaxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
 
   const applyDiscount = async () => {
     // Pasted codes often carry spaces; the server trims too.
@@ -1067,6 +1073,10 @@ export function Checkout() {
   const selectedLocalQuote = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === fulfillmentSelection.method);
   const shippingCost = !physicalItems.length ? 0 : fulfillmentSelection.method === "shipping" ? Number(selectedShippingQuote?.price || 0) : Number(selectedLocalQuote?.price || 0);
   const finalShipping   = isFreeShipping ? 0 : shippingCost;
+  // Tax on shipping, as the server charges it (Sales tax plan step 2): only for a shop that answered the Sales tax questions.
+  const shippingTax = useMemo(() => shippingTaxParts(itemTaxParts, finalShipping, settings?.taxes?.setup, customer.address.country, customer.address.state)
+    .reduce((sum, part) => sum + part.amount, 0), [itemTaxParts, finalShipping, settings, customer.address.country, customer.address.state]);
+  const taxShown = taxCost + shippingTax;
   const itemsSubtotal   = cartTotal + freeGiftPrice;
   // A tip (Donations & tips, beta): offered only when the shop asks for one, never on a trade invoice, and worked out on
   // the items after any discount. Never taxed or discounted; the server checks it again (checkoutTipFor).
@@ -1081,7 +1091,7 @@ export function Checkout() {
       : c("coTipNumber")
     : null;
   const tip = tipMinor / 100;
-  const beforeGiftCards = itemsSubtotal - discountAmount + finalShipping + taxCost + tip;
+  const beforeGiftCards = itemsSubtotal - discountAmount + finalShipping + taxShown + tip;
   // Gift cards pay what is left, never other gift cards in the bag (same split as the server).
   const giftCardUse = useMemo(() => {
     let left = Math.max(0, Math.round((beforeGiftCards - giftCardLinesTotal) * 100));
@@ -1410,7 +1420,7 @@ export function Checkout() {
         shipping: finalShipping,
         shippingMethod: fulfillmentSelection.method === "shipping" ? (selectedShippingQuote?.name || null) : null,
         ...(physicalItems.length ? { fulfillmentSelection: sentSelection } : {}),
-        tax: taxCost,
+        tax: taxShown,
         ...(tipMinor > 0 ? { tipMinor } : {}),
         total: finalTotal,
         status: "pending_payment",
@@ -2266,7 +2276,7 @@ export function Checkout() {
           itemCount={itemCount} slipDate={slipDate} slipNumbers={slipNumbers} formatPrice={formatPrice} freeGift={freeGift} preorderShip={preorderShip}
           hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} itemsSubtotal={itemsSubtotal} discountAmount={discountAmount} appliedDiscount={appliedDiscount} autoPick={autoPick}
           getActiveShippingDetails={getActiveShippingDetails} needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
-          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} dutiesNote={dutiesText} tip={tip} />
+          finalShipping={finalShipping} taxCost={taxShown} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} dutiesNote={dutiesText} tip={tip} />
       </div>
 
       {payBar && (

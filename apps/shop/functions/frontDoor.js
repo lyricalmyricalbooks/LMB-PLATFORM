@@ -21,10 +21,11 @@
 const zlib = require("node:zlib");
 const { usageLine } = require("./usageLog");
 const { isShopId } = require("./shopScope");
+const { withAiCrawlersBlocked } = require("./shared/aiCrawlers");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
-  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
+  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv", "blog.xml",
   "seo-published-fingerprint.txt",
 ]);
 /** Google's Search Console proof file, which the platform's Connect Google puts in the shop's site folder. */
@@ -309,8 +310,17 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
 
     const name = pathname.replace(/^\/+/, "");
     if (SITE_FILES.has(name)) {
-      const entry = await siteFileEntry(shop.id, name);
       const type = TYPES[name.slice(name.lastIndexOf("."))];
+      // Marketing › Search › Let AI tools read my shop: turned off, it counts from the next request, not the next
+      // publish run. robots.txt asks the AI readers to stay away and llms.txt is gone.
+      const aiOff = (name === "robots.txt" || name === "llms.txt") && typeof routeCheck?.aiCrawlersAllowed === "function"
+        && !(await routeCheck.aiCrawlersAllowed(shop));
+      if (aiOff && name === "llms.txt") return send(404, TYPES[".txt"], "Not published.");
+      const entry = await siteFileEntry(shop.id, name);
+      if (aiOff) {
+        const robots = entry.body ? entry.body.toString("utf8") : defaultRobots(siteOf(shop.record?.profile) || `https://${host}`);
+        return send(200, type, withAiCrawlersBlocked(robots), PUBLIC_FILE_CACHE);
+      }
       if (entry.body) return send(200, type, entry.body, PUBLIC_FILE_CACHE, entry);
       if (name === "robots.txt") return send(200, type, defaultRobots(siteOf(shop.record?.profile) || `https://${host}`), PUBLIC_FILE_CACHE);
       return send(404, TYPES[".txt"], "Not published yet.");

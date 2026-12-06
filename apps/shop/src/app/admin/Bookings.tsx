@@ -11,11 +11,12 @@ import { OtherCalendarsTile } from "./OtherCalendarsTile";
 import { BookingHooksTile } from "./BookingHooksTile";
 import { PastVisitsDialog } from "./PastVisitsDialog";
 import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
+import { renderStoryCardPng, type StorySlot } from "./storyCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserRound, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Trash2, Video, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  Checkbox, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
+  ActionMenu, BackLink, Checkbox, PageBadge, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
   SaveBar, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { ClientFormFacts } from "./clientForm";
@@ -24,8 +25,8 @@ import { ShiftsPanel } from "./ShiftsPanel";
 import { RotaPanel } from "./RotaPanel";
 import type { ShiftRow } from "./shifts";
 import { hoursText } from "../../shared/timeClock";
-import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, blockWhen, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow, monthStartOf, shiftMonth, monthLabel, monthGrid, filterBookings, EMPTY_BOOKING_FILTER, rebookInitial, type CalendarView, type BookingFilter } from "./bookingsView";
-import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, MAX_FREE_LATE_FEE, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, MAX_PACK_VISITS, MAX_PACK_DAYS, DEFAULT_BOOKING_SETTINGS, MAX_CLASS_TIMES, MAX_COURSE_DATES, MAX_PLACES, DECIDE_HOURS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, runsOnline, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_RUN_DAYS, MAX_EXTRAS, MAX_EXTRA_MINUTES, MAX_LENGTHS, MAX_GROUP_LENGTH, groupServices, lengthName, withLength, withExtras, forPerson, processingStretch, visitName, visitPlan, type BookingExtra, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, approvalAllowed, APPROVAL_HOURS, cleanAreas, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation } from "../../shared/bookingTimes";
+import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, linksHubUrl, channelRoiCsvRows, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, blockWhen, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow, monthStartOf, shiftMonth, monthLabel, monthGrid, filterBookings, EMPTY_BOOKING_FILTER, rebookInitial, type CalendarView, type BookingFilter } from "./bookingsView";
+import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, MAX_FREE_LATE_FEE, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, MAX_PACK_VISITS, MAX_PACK_DAYS, DEFAULT_BOOKING_SETTINGS, MAX_CLASS_TIMES, MAX_COURSE_DATES, MAX_PLACES, DECIDE_HOURS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, runsOnline, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_RUN_DAYS, MAX_EXTRAS, MAX_EXTRA_MINUTES, MAX_LENGTHS, MAX_GROUP_LENGTH, groupServices, lengthName, withLength, withExtras, forPerson, processingStretch, visitName, visitPlan, type BookingExtra, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, approvalAllowed, APPROVAL_HOURS, cleanAreas, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation, type BookingLinksConfig, MAX_BIO_CUSTOM_LINKS, type ChannelRoiRow } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { paysOnSquare } from "../../lib/shopProfile";
@@ -36,6 +37,7 @@ import { qrPicture } from "./stockroom/qrCodesStore";
 import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
+import { MoreMenu, NotesLine } from "./riso/calm";
 import "./bookings.css";
 
 type Tab = "calendar" | "services" | "packs" | "team" | "hours" | "figures" | "pay" | "rota";
@@ -67,6 +69,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   const [blocking, setBlocking] = useState<{ start?: string; staffId?: string } | null>(null);
   const [blockShown, setBlockShown] = useState<BlockedBand | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [showRequests, setShowRequests] = useState(false);
   // Week, team day, month or list, remembered on this computer.
   const [view, setView] = useState<CalendarView>(() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "list" || v === "day" || v === "month" ? v : "week"; } catch { return "week"; } });
   const [month, setMonth] = useState(() => monthStartOf(today()));
@@ -131,18 +134,41 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
     } finally { setSwitching(false); }
   };
 
+  const waiting = requestsWaiting(requested, Date.now());
+  const SETUP_TABS: Array<{ id: Tab; label: string }> = [
+    { id: "services", label: "Services" },
+    ...(sellsPacks ? [{ id: "packs" as const, label: "Packs" }] : []),
+    { id: "team", label: "Team & rooms" },
+    { id: "hours", label: "Hours & rules" },
+    ...(setup.settings.staff.length ? [{ id: "rota" as const, label: "Shifts & time off" }, { id: "pay" as const, label: "Team pay" }] : []),
+  ];
+  const tabName = [...SETUP_TABS, { id: "figures" as const, label: "Figures" }].find((t) => t.id === tab)?.label;
+
+  // Calmer admin plan, part 3 (4 December 2026): New booking is the one main button; a Set up menu opens the services,
+  // team and hours; Block time, Figures and sharing wait in More. Four tiles, one notes line, then the calendar.
   return (
     <div className="bkg-page">
       <PageActions>
-        <SecondaryButton icon={<CalendarOff size={16} aria-hidden />} onClick={() => setBlocking({})}>Block time</SecondaryButton>
+        <MoreMenu actions={[
+          { label: "Block time", icon: <CalendarOff size={16} aria-hidden />, onSelect: () => setBlocking({}) },
+          { label: `Waitlist${waitlistRows.length ? ` (${waitlistRows.length})` : ""}`, icon: <Hourglass size={16} aria-hidden />, onSelect: () => { void reloadWaitlist(); setTab("calendar"); setWaitlistOpen(true); } },
+          { label: "Figures", onSelect: () => setTab("figures") },
+          !noServices && { label: "Share your booking page", icon: <QrCode size={16} aria-hidden />, onSelect: () => setSharing(true) },
+          { label: "View your booking page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open(bookPageUrl(), "_blank", "noopener"); } },
+        ]} />
+        <ActionMenu label="Set up bookings" text="Set up"
+          actions={SETUP_TABS.map((t) => ({ label: t.label, checked: tab === t.id, onSelect: () => setTab(t.id) }))} />
         <PrimaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={() => setCreating(true)} disabled={noServices}>New booking</PrimaryButton>
       </PageActions>
+      <PageBadge beta />
+      {sharing && <ShareDialog services={setup.services} settings={setup.settings} live={live} shopName={shopName} onClose={() => setSharing(false)} />}
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Bookings is new. Tell us what would make it better from Help.</span>
-      </div>
-
+      {tab !== "calendar" ? (
+        <div className="bkg-setup-head">
+          <BackLink label="Calendar" onClick={() => setTab("calendar")} />
+          <h2 className="bkg-setup-title">{tabName}</h2>
+        </div>
+      ) : (<>
       <section className="bkg-bento" aria-label="At a glance">
         <div className="bkg-tile bkg-tile-mint bkg-next">
           <p className="bkg-kicker">Next up</p>
@@ -155,7 +181,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           ) : (
             <div className="bkg-next-body">
               <span className="bkg-next-who">Nothing booked yet</span>
-              <span className="bkg-next-what">{!setup.services.length ? "Add what customers can book under Services." : setup.settings.live ? "New bookings show here the moment they're made." : "Turn Bookings on to start taking them."}</span>
+              <span className="bkg-next-what">{!setup.services.length ? "Add what customers can book under Set up › Services." : setup.settings.live ? "New bookings show here the moment they're made." : "Turn Bookings on to start taking them."}</span>
             </div>
           )}
         </div>
@@ -169,29 +195,25 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           <p className="bkg-big bkg-big-money">{moneyText(figures.takenMinor, SHOP_CURRENCY)}</p>
           <p className="bkg-sub">{thisWeek ? "this week" : weekLabel.toLowerCase()}</p>
         </div>
-        <div className="bkg-tile bkg-tile-ink bkg-pagecard" data-live={live || undefined}>
-          <div className="bkg-switch-row">
-            <p className="bkg-kicker">Bookings</p>
-            <Toggle label={live ? "On" : "Off"} checked={live} disabled={switching || (noServices && !live)} onChange={(v) => void setLive(v)} />
-          </div>
-          <p className="bkg-page-state">{live ? "Taking bookings" : "Not taking bookings"}</p>
-          <p className="bkg-page-note">{noServices && !live ? "Add a service to turn this on." : live ? "Your website shows Book a time." : "Hidden from your website. Bookings already made stay."}</p>
-          <div className="bkg-pill-row">
-            <button type="button" className="bkg-pill" onClick={() => void copyText(bookPageUrl(), "Link")}><Copy size={14} aria-hidden /> Copy link</button>
-            <button type="button" className="bkg-pill" onClick={() => setSharing(true)} disabled={noServices}><QrCode size={14} aria-hidden /> Share</button>
-            <a className="bkg-pill" href={bookPageUrl()} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /> View</a>
-          </div>
-          {sharing && <ShareDialog services={setup.services} settings={setup.settings} live={live} shopName={shopName} onClose={() => setSharing(false)} />}
-        </div>
+        <button type="button" className="bkg-tile bkg-figure bkg-requests-tile" data-tone={waiting.length ? "apricot" : undefined}
+          aria-expanded={waiting.length ? showRequests : undefined} aria-controls="bkg-requests" disabled={!waiting.length}
+          onClick={() => setShowRequests((v) => !v)}>
+          <span className="bkg-kicker">Requests to answer</span>
+          <span className="bkg-big">{waiting.length}</span>
+          <span className="bkg-sub">{waiting.length ? (showRequests ? "Tap to hide them" : "Tap to see them") : "None waiting"}</span>
+        </button>
       </section>
 
-      <RequestsPanel rows={requestsWaiting(requested, Date.now())} onOpen={setOpen} />
+      <div className="bkg-live-line">
+        <NotesLine notes={[
+          <span key="state" className="bkg-live-state" data-live={live || undefined}>{live ? "Taking bookings" : noServices ? "Add a service to start taking bookings" : "Not taking bookings"}</span>,
+          live && <button key="copy" type="button" onClick={() => void copyText(bookPageUrl(), "Link")}>Copy link</button>,
+          !(noServices && !live) && <button key="switch" type="button" disabled={switching} onClick={() => void setLive(!live)}>{live ? "Turn off" : "Turn on"}</button>,
+        ]} />
+      </div>
 
-      <Tabs<Tab> label="Bookings" variant="page" value={tab} onChange={setTab}
-        tabs={[{ id: "calendar", label: "Calendar" }, { id: "services", label: "Services", count: setup.services.length },
-          ...(sellsPacks ? [{ id: "packs" as const, label: "Packs" }] : []),
-          { id: "team", label: "Team & rooms", ...(setup.settings.staff.length ? { count: setup.settings.staff.filter((p) => p.active).length } : {}) }, { id: "hours", label: "Hours & rules" }, { id: "figures", label: "Figures" },
-          ...(setup.settings.staff.length ? [{ id: "rota" as const, label: "Shifts & time off" }, { id: "pay" as const, label: "Team pay" }] : [])]} />
+      {showRequests && waiting.length > 0 && <div id="bkg-requests"><RequestsPanel rows={waiting} onOpen={setOpen} /></div>}
+      </>)}
 
       <TabPanel tabId="calendar" active={tab === "calendar"}>
         {noServices ? (
@@ -239,9 +261,6 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
                 {shownView !== "list" && hasFilter && (
                   <GhostButton onClick={() => setFilter(EMPTY_BOOKING_FILTER)}>Clear</GhostButton>
                 )}
-                <SecondaryButton icon={<Hourglass size={15} aria-hidden />} onClick={() => { void reloadWaitlist(); setWaitlistOpen(true); }}>
-                  Waitlist{waitlistRows.length ? ` (${waitlistRows.length})` : ""}
-                </SecondaryButton>
               </div>
             </div>
             {shownView === "week"
@@ -1251,7 +1270,90 @@ const FIGURE_MONTHS = 6;
 /** The last six months at a glance: bookings and money month by month, the busiest days, the most booked services. */
 /** Figures: what is coming up (plan 4, 5.1) above the last six months. */
 function FiguresPanel({ staff }: { staff: StaffMember[] }) {
-  return <div className="bkg-figs-stack"><ComingUp />{staff.some((p) => p.active) && <TeamPerformancePanel staff={staff} />}<NoShowsPanel /><PastFigures /></div>;
+  return <div className="bkg-figs-stack"><ComingUp />{staff.some((p) => p.active) && <TeamPerformancePanel staff={staff} />}<NoShowsPanel /><ChannelRoiPanel /><PastFigures /></div>;
+}
+
+/** Per-channel ROI & conversion funnel (Bookings Plan 6): visits, bookings, conversion %, revenue, avg ticket. */
+function ChannelRoiPanel() {
+  const [span, setSpan] = useState<PerformanceSpan>("month");
+  const [rows, setRows] = useState<ChannelRoiRow[] | null>(null);
+  const [totals, setTotals] = useState({ visits: 0, bookings: 0, revenueMinor: 0 });
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const months = useMemo(() => {
+    const cur = today().slice(0, 7);
+    const [y, m] = cur.split("-").map(Number);
+    const prev = (offset: number) => {
+      const d = new Date(Date.UTC(y, m - 1 - offset, 1));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    };
+    if (span === "last") return [prev(1)];
+    if (span === "quarter") return [prev(2), prev(1), cur];
+    return [cur];
+  }, [span]);
+
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    setError("");
+    bookingsAdmin<{ rows: ChannelRoiRow[]; totalVisits: number; totalBookings: number; totalRevenueMinor: number }>("channelRoi", { months })
+      .then((res) => {
+        if (!live) return;
+        setRows(res.rows || []);
+        setTotals({ visits: res.totalVisits || 0, bookings: res.totalBookings || 0, revenueMinor: res.totalRevenueMinor || 0 });
+      })
+      .catch((e) => {
+        if (live) setError(e instanceof Error ? e.message : "Couldn't load channel figures.");
+      });
+    return () => { live = false; };
+  }, [months.join(","), attempt]);
+
+  const exportCsv = () => {
+    if (!rows?.length) return;
+    saveFile(`channel-roi-${today()}.csv`, `\uFEFF${toCsv(channelRoiCsvRows(rows))}`, "text/csv;charset=utf-8");
+  };
+
+  return (
+    <section className="bkg-tile bkg-ahead" aria-labelledby="bkg-channel-roi">
+      <div className="bkg-ahead-head">
+        <div>
+          <h2 id="bkg-channel-roi" className="bkg-tile-title">Where bookings came from <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+          <p className="bkg-cal-text">Visits, bookings, and conversion rate from your Link-in-bio and tracked links.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs<PerformanceSpan> label="Which stretch" idPrefix="bkg-roi-" value={span} onChange={setSpan}
+            tabs={PERFORMANCE_SPANS.map((id) => ({ id, label: SPAN_NAMES[id] }))} />
+          {!!rows?.length && <SecondaryButton size="sm" icon={<FileSpreadsheet size={14} aria-hidden />} onClick={exportCsv}>CSV</SecondaryButton>}
+        </div>
+      </div>
+      {error ? <ErrorState title="Couldn't load channel figures" description={error} onRetry={() => setAttempt((n) => n + 1)} />
+        : !rows ? <LoadingState label="Counting visits and bookings…" />
+        : !rows.length ? <EmptyState inline title="No channel activity yet" description="Share your Link-in-bio or social links to see visits, conversion %, and revenue per channel." />
+        : (
+          <>
+            <div className="bkg-ahead-nums">
+              <div className="bkg-ahead-num"><span>Visits</span><strong>{totals.visits}</strong></div>
+              <div className="bkg-ahead-num"><span>Bookings</span><strong>{totals.bookings}</strong></div>
+              <div className="bkg-ahead-num"><span>Conversion</span><strong>{totals.visits > 0 ? `${Math.round((totals.bookings / totals.visits) * 100)}%` : "0%"}</strong></div>
+              <div className="bkg-ahead-num bkg-ahead-lead"><span>Revenue</span><strong>{moneyText(totals.revenueMinor, SHOP_CURRENCY)}</strong></div>
+            </div>
+            <DataTable
+              caption="Where bookings came from"
+              columns={[
+                { key: "label", header: "Channel", render: (r) => <strong>{r.label}</strong> },
+                { key: "visits", header: "Visits", render: (r) => r.visits },
+                { key: "bookings", header: "Bookings", render: (r) => r.bookings },
+                { key: "conv", header: "Conversion", render: (r) => `${r.conversionPercent}%` },
+                { key: "rev", header: "Revenue", render: (r) => moneyText(r.revenueMinor, SHOP_CURRENCY) },
+                { key: "avg", header: "Avg ticket", render: (r) => moneyText(r.avgTicketMinor, SHOP_CURRENCY) },
+              ]}
+              rows={rows}
+              rowKey={(r) => r.channel}
+            />
+          </>
+        )}
+    </section>
+  );
 }
 
 /**
@@ -1609,6 +1711,31 @@ function ShareDialog({ services, settings, live, shopName, onClose }: { services
   const [opens, setOpens] = useState<"over" | "tab">("over");
   const [qr, setQr] = useState("");
   const [posterWords, setPosterWords] = useState("Book online");
+  const [storyBusy, setStoryBusy] = useState(false);
+  const bioLink = linksHubUrl(bookPageUrl());
+  const downloadStoryCard = async () => {
+    setStoryBusy(true);
+    try {
+      const res = await bookingsAdmin<{ zone?: string; slots: StorySlot[] }>("storySlots", {});
+      const blob = await renderStoryCardPng({
+        shopName: shopName || "Studio",
+        slots: res.slots || [],
+        zone: res.zone,
+        urlLabel: bioLink.replace(/^https?:\/\//, ""),
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "openings-story.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("Story card downloaded.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't generate Story card.");
+    } finally {
+      setStoryBusy(false);
+    }
+  };
   const people = booksByPerson(settings) && service ? staffFor(settings, service) : [];
   const chosen = offered.find((s) => s.id === service);
   const who = people.find((p) => p.id === person);
@@ -1651,8 +1778,22 @@ function ShareDialog({ services, settings, live, shopName, onClose }: { services
           <h3 id="bkg-share-link" className="bkg-share-title">Link</h3>
           <div className="bkg-share-link"><code>{link}</code><SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => void copyText(link, "Link")}>Copy</SecondaryButton></div>
         </section>
+        <section className="bkg-share-part" aria-labelledby="bkg-share-bio">
+          <h3 id="bkg-share-bio" className="bkg-share-title">Link-in-bio page & Story card <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h3>
+          <p className="bkg-questions-hint">A mobile-first page showing your featured services, live next openings, and quick links — made for Instagram and TikTok bios.</p>
+          <div className="bkg-share-link">
+            <code>{bioLink}</code>
+            <SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => void copyText(bioLink, "Link-in-bio")}>Copy</SecondaryButton>
+            <a className="rp-btn rp-btn-secondary rp-btn-sm" href={bioLink} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden /> Preview</a>
+          </div>
+          <div className="mt-2">
+            <SecondaryButton size="sm" icon={<Download size={15} aria-hidden />} busy={storyBusy} disabled={storyBusy} onClick={() => void downloadStoryCard()}>
+              {storyBusy ? "Creating PNG…" : "Download Story card (9:16 PNG)"}
+            </SecondaryButton>
+          </div>
+        </section>
         <section className="bkg-share-part" aria-labelledby="bkg-share-social">
-          <h3 id="bkg-share-social" className="bkg-share-title">Instagram, Facebook and Google <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h3>
+          <h3 id="bkg-share-social" className="bkg-share-title">Instagram, TikTok, Facebook and Google <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h3>
           <p className="bkg-questions-hint">Each has its own link, so Figures shows where your bookings came from.</p>
           <ul className="bkg-share-places">
             {SOCIAL_PLACES.map((place) => {
@@ -1866,10 +2007,15 @@ function BookingDrawer({ booking: b, services, settings, onClose, onRebook }: { 
         : b.status !== "cancelled" ? <DestructiveButton onClick={() => void cancel()} busy={busy === "cancel"} disabled={!!busy}>Cancel booking</DestructiveButton> : undefined}
       footer={asking ? <PrimaryButton onClick={() => void accept()} busy={busy === "accept"} disabled={!!busy}>Accept</PrimaryButton>
         : b.status === "confirmed" ? (
+          // Calmer admin (pop-up review): the visit's next step as the main button (Check out until paid, then Move).
           <div className="bkg-drawer-actions">
-            {!b.paid && <SecondaryButton icon={<CreditCard size={15} aria-hidden />} onClick={() => setCheckingOut(true)} disabled={!!busy}>Check out</SecondaryButton>}
-            {canEdit && <SecondaryButton icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing(true)} disabled={!!busy}>Edit</SecondaryButton>}
-            <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton>
+            {(canEdit || (!b.paid && !!service)) && <ActionMenu label="More" text="More" actions={[
+              ...(canEdit ? [{ label: "Edit", icon: <Pencil size={15} aria-hidden />, onSelect: () => { if (!busy) setEditing(true); } }] : []),
+              ...(!b.paid && service ? [{ label: "Move", onSelect: () => { if (!busy) setMoving(true); } }] : []),
+            ]} />}
+            {!b.paid
+              ? <PrimaryButton icon={<CreditCard size={15} aria-hidden />} onClick={() => setCheckingOut(true)} disabled={!!busy}>Check out</PrimaryButton>
+              : <PrimaryButton onClick={() => setMoving(true)} disabled={!!busy || !service}>Move</PrimaryButton>}
           </div>
         ) : undefined}>
       <div className="bkg-detail">
@@ -3619,6 +3765,7 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
         </section>
         <CalendarTile google={form.googleCalendar} onGoogle={(on) => setForm({ ...form, googleCalendar: on })} />
         <LocationsTile locations={form.locations || []} onChange={(locations) => setForm({ ...form, locations })} />
+        <LinksHubTile links={form.links || {}} services={services} onChange={(links) => setForm({ ...form, links })} />
         <OtherCalendarsTile staff={settings.staff} />
         <BookingHooksTile />
       </div>
@@ -3669,6 +3816,74 @@ function LocationsTile({ locations, onChange }: { locations: BookingLocation[]; 
           <TextField label="Street address" placeholder="10 King St W" value={address} onChange={(e) => setAddress(e.target.value)} />
           <div className="bkg-waitlist-form-actions">
             <SecondaryButton icon={<Plus size={15} aria-hidden />} onClick={add} disabled={!name.trim()}>Add location</SecondaryButton>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Configure the /links mobile Link-in-bio page (Bookings Plan 6). */
+function LinksHubTile({ links, services, onChange }: { links: BookingLinksConfig; services: BookingService[]; onChange: (next: BookingLinksConfig) => void }) {
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("");
+  const activeServices = services.filter((s) => s.active);
+  const customLinks = links.customLinks || [];
+  const featured = links.featuredServiceIds || [];
+
+  const toggleService = (id: string, checked: boolean) => {
+    const next = checked ? [...new Set([...featured, id])] : featured.filter((x) => x !== id);
+    onChange({ ...links, featuredServiceIds: next });
+  };
+
+  const addCustom = () => {
+    const cleanLabel = label.trim().slice(0, 60);
+    const cleanUrl = url.trim().slice(0, 400);
+    if (!cleanLabel || !(cleanUrl.startsWith("https://") || cleanUrl.startsWith("/")) || customLinks.length >= MAX_BIO_CUSTOM_LINKS) return;
+    onChange({ ...links, customLinks: [...customLinks, { label: cleanLabel, url: cleanUrl }] });
+    setLabel("");
+    setUrl("");
+  };
+
+  return (
+    <section className="bkg-tile" aria-labelledby="bkg-links-hub">
+      <h2 id="bkg-links-hub" className="bkg-tile-title">Link-in-bio page (/links) <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <p className="bkg-cal-text">Your mobile booking hub for Instagram and TikTok bios. Leave featured services blank to show your first 6 active services automatically.</p>
+      <TextField label="Short bio (optional)" maxLength={200} placeholder="Handcrafted studio in Toronto" value={links.bio || ""} onChange={(e) => onChange({ ...links, bio: e.target.value })} />
+      <div className="bkg-check-list mt-3">
+        <Checkbox label="Show Shop online link" checked={links.showShop !== false} onChange={(e) => onChange({ ...links, showShop: e.target.checked })} />
+        <Checkbox label="Show Gift cards link" checked={links.showGiftCards !== false} onChange={(e) => onChange({ ...links, showGiftCards: e.target.checked })} />
+        <Checkbox label="Show Memberships link" checked={links.showMemberships !== false} onChange={(e) => onChange({ ...links, showMemberships: e.target.checked })} />
+        <Checkbox label="Show Hours & locations" checked={links.showHours !== false} onChange={(e) => onChange({ ...links, showHours: e.target.checked })} />
+      </div>
+      {activeServices.length > 0 && (
+        <div className="mt-3">
+          <p className="bkg-cal-text mb-1">Featured services (optional)</p>
+          <div className="bkg-check-list">
+            {activeServices.slice(0, 12).map((s) => (
+              <Checkbox key={s.id} label={s.name} checked={featured.includes(s.id)} onChange={(e) => toggleService(s.id, e.target.checked)} />
+            ))}
+          </div>
+        </div>
+      )}
+      {customLinks.length > 0 && (
+        <ul className="bkg-locations-list mt-3">
+          {customLinks.map((cl, idx) => (
+            <li key={`${cl.label}-${idx}`} className="bkg-location-row">
+              <div><strong>{cl.label}</strong><small>{cl.url}</small></div>
+              <GhostButton size="sm" onClick={() => onChange({ ...links, customLinks: customLinks.filter((_, i) => i !== idx) })}>Remove</GhostButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {customLinks.length < MAX_BIO_CUSTOM_LINKS && (
+        <div className="bkg-waitlist-form mt-3">
+          <div className="bkg-two">
+            <TextField label="Custom link label" placeholder="Portfolio" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <TextField label="URL (https:// or /)" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+          </div>
+          <div className="bkg-waitlist-form-actions">
+            <SecondaryButton icon={<Plus size={15} aria-hidden />} onClick={addCustom} disabled={!label.trim() || !(url.trim().startsWith("https://") || url.trim().startsWith("/"))}>Add link</SecondaryButton>
           </div>
         </div>
       )}

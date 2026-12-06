@@ -55,6 +55,7 @@ const { checkoutRate, rateAmount } = require("./checkoutRate");
 const { liveRateExtra, withLiveRateExtra, cleanLiveRateExtra } = require("./liveRateExtra");
 const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
+const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
@@ -71,7 +72,11 @@ const { loadStockist, wholesaleUnitPrice, privateWholesale, stockistActions } = 
 const { paymentLinkFor, addOnParentClosed, linkProblem, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
-const { taxLinesFor } = require("./shared/taxBooks");
+const { taxLinesFor, taxBookName } = require("./shared/taxBooks");
+const { shippingTaxParts, taxWhyLines } = require("./shared/taxShipping");
+const { ratesWithLocal } = require("./shared/usLocalTax");
+// The full US rate for an address (state, county, city and districts) from the states' own files (usLocalRates.js).
+const usLocalRates = require("./usLocalRates").createUsLocalRates();
 const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, giftCardDetails } = require("./shared/promotions");
 const { expiryChange } = require("./giftCards");
 const { MAX_CARDS_PER_ORDER, GIFT_CARD_MESSAGES, GiftCardError, newGiftCardCode, normalizeGiftCardCode, giftCardId, last4, giftCardProblem, availableMinor, allocateGiftCards, chargedRedemptions, reserveGiftCards, releaseGiftCards, readGiftCards, debitShortfall, writeGiftCardChange, cardsForOrder, withHistory } = require("./giftCards");
@@ -97,6 +102,7 @@ const { hitLimit, LIMITS, clientIpOf, serverGeoCountry } = require("./rateLimit"
 const { cleanReport, recordClientError } = require("./clientErrors");
 const { ADDRESS_ACTIONS, addressKeyProblem, handleAddressLookup } = require("./addressLookup");
 const { adminReportActions } = require("./adminReports");
+const { photoSearchActions } = require("./photoSearch");
 const { socialEmailSection } = require("./emailSocial");
 const { checkoutAdminActions } = require("./checkoutAdmin");
 const { customDomainActions } = require("./customDomains");
@@ -170,6 +176,7 @@ const { PUBLIC_EVENT_ACTIONS } = require("./events");
 const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
 const { membershipActions, PUBLIC_MEMBERSHIP_ACTIONS } = require("./memberships");
+const { pagePasswordActions, PUBLIC_PAGE_PASSWORD_ACTIONS } = require("./pagePasswords");
 const { memberUnitPrice, memberFreeProduct } = require("./shared/membershipRules");
 const { checkoutTipProblem, MIN_TIP_MINOR, MAX_TIP_MINOR } = require("./shared/givingRules");
 // The shop's id with the platform's services (X-Shop-Id): its record id in the shared system, else its own project.
@@ -1200,17 +1207,55 @@ function taxCollectionOn(settings) {
   return settings?.taxes?.collect !== false;
 }
 
-// Returns the tax charged and its split by each rate's name in the books (`taxLines`, cents; src/shared/taxBooks.ts).
-function authoritativeTax(items, discountAmount, discount, booksById, settings, order, fulfillment) {
-  // Settings › Taxes › "Collect sales tax" off: no tax on any order. Rates stay saved for turning it back on.
-  if (!taxCollectionOn(settings)) return { tax: 0, taxLines: [] };
+// The shop's settings with a US state's rate made up to the full rate where the order is taxed (the buyer's street
+// address, the pickup place, or the shop's own address in a state that taxes at the seller's): the books' lines and the
+// returns by state stay the same. Unchanged outside the US, when collecting is off and when no source covers the place.
+async function withLocalTax(settings, order, fulfillment) {
+  if (!taxCollectionOn(settings) || !(settings.taxes?.rates || []).some(rate => rate?.auto)) return settings;
+  const given = order.customer?.address || {};
+  const buyer = fulfillment?.method === "pickup" && fulfillment.address ? fulfillment.address : (Object.keys(given).length ? given : order.customer?.billingAddress || {});
+  const local = await usLocalRates.rateFor(buyer, settings.location || null);
+  if (!local) return settings;
+  return { ...settings, taxes: { ...settings.taxes, rates: ratesWithLocal(settings.taxes.rates, usLocalRates.usStateCode(buyer.state), local) } };
+}
+
+async function handleLocalTaxRate(req, res) {
+  // Checkout's tax for a US address: the full rate (state, county, city, districts) the server will charge, so the
+  // total shown is the total paid. Only the place and the rate go back; nothing is stored.
+  if (!(await hitLimit(db, "localtax", req, LIMITS.localTax))) {
+    res.status(429).json({ error: "Too many attempts. Please wait a few minutes and try again." });
+    return;
+  }
+  const pick = (value) => String(value ?? "").slice(0, 120);
+  const address = req.body?.address || {};
+  const buyer = { street: pick(address.street || address.line1), city: pick(address.city), state: pick(address.state), zip: pick(address.zip || address.postalCode), country: pick(address.country) };
+  try {
+    const settings = (await db.collection("settings").doc("website").get()).data() || {};
+    const local = taxCollectionOn(settings) ? await usLocalRates.rateFor(buyer, settings.location || null) : null;
+    res.status(200).json({ local: local ? { rate: local.rate, parts: local.parts, how: local.how } : null });
+  } catch (err) {
+    console.error("localTaxRate failed:", err);
+    res.status(200).json({ local: null });
+  }
+}
+
+// Returns the tax charged and its split by each rate's name in the books (`taxLines`, cents; src/shared/taxBooks.ts), plus
+// the "Why this tax?" lines (`taxWhy`, src/shared/taxShipping.ts). `shipping` is the order's shipping charge: a shop that
+// answered the Sales tax questions taxes it where the place's rule says so (plan step 2).
+function authoritativeTax(items, discountAmount, discount, booksById, settings, order, fulfillment, shipping = 0) {
+  // Settings › Sales tax answered "Not yet" (or the old "Collect sales tax" off): no tax on any order.
+  if (!taxCollectionOn(settings)) return { tax: 0, taxLines: [], taxWhy: [] };
   const rates = settings.taxes?.rates || [];
   const discountedPhysical = discountedPhysicalSubtotal(items, discountAmount, discount, booksById);
   const taxableTotal = Math.max(0, items.reduce((sum, item) => sum + item.price * item.quantity, 0) - discountAmount);
   const address = order.customer?.address || {};
-  const charged = parts => ({ tax: parts.reduce((sum, part) => sum + part.amount, 0), taxLines: taxLinesFor(parts) });
+  const charged = (parts, shipParts = []) => ({
+    tax: [...parts, ...shipParts].reduce((sum, part) => sum + part.amount, 0),
+    taxLines: taxLinesFor([...parts, ...shipParts]),
+    taxWhy: taxWhyLines(parts, shipParts, taxBookName),
+  });
   // Each line's share after the discount comes off the lines it covers (a books-only code lowers only the books' tax).
-  const afterDiscount = discountedLineValues(items, discountAmount, discount, id => booksById[id]?.categories || []);
+  const afterDiscount = discountedLineValues(items, discountAmount, discount, id => booksById[id]);
   // Books › edit › Charge sales tax off: that product's share (after the discount) is taken out of the taxed amount.
   const taxed = item => chargesTax(booksById[item.id]);
   const lineKinds = lines => lines.map(item => ({ kind: productKind(booksById[item.id]), group: productTaxGroup(booksById[item.id]), value: taxed(item) ? afterDiscount[items.indexOf(item)] : 0 }));
@@ -1232,7 +1277,7 @@ function authoritativeTax(items, discountAmount, discount, booksById, settings, 
   const parts = taxPartsByKind(lineKinds(items), Math.max(0, taxableTotal - untaxedOf(items)), rates, set => matchTaxRate(set, basis.country, basis.state));
   // Not silent: a country with rates but none for this province is flagged in Ready to sell.
   if (parts.some(part => !part.rate) && taxableTotal > 0 && rates.length) console.warn(`No tax rate matches ${basis.country}/${basis.state || "-"}; charging no tax.`);
-  return charged(parts);
+  return charged(parts, shippingTaxParts(parts, Number(shipping) || 0, settings.taxes?.setup, basis.country, basis.state));
 }
 
 function itemWeightGrams(book, variant) {
@@ -1350,6 +1395,19 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   // when the bag holds one, and refuse a product whose type this shop isn't cleared to sell.
   let approvals;
   const approvalsNow = async () => (approvals ??= (await db.collection("platform").doc("approvals").get()).data() || {});
+  // Limit per order (products round two, step 14): the most of a product, or of one size, in a single order. Lines for
+  // the same product add up. Payment links the owner makes and stockist orders are the owner's own call.
+  if (!link && !stockist) {
+    const lines = (order.items || []).filter(i => i && i.promoGift !== true && typeof i.id === "string")
+      .map(i => ({ id: i.id, variantId: i.variantId || null, quantity: Math.max(1, Math.min(99, Math.floor(Number(i.quantity) || 1))) }));
+    for (const line of lines) await getBook(line.id);
+    const hit = orderLimitProblem(lines, id => booksById[id]);
+    if (hit) {
+      const book = booksById[hit.id] || {};
+      const variant = hit.variantId ? (book.variants || []).find(v => v.id === hit.variantId) : null;
+      throw new PricingError(`You can buy up to ${hit.limit} of "${book.title || "this product"}${variant?.name ? ` (${variant.name})` : ""}" in one order. Please lower the number in your bag.`, "order_limit");
+    }
+  }
   for (const requested of order.items || []) {
     // A free gift is never taken from the browser: it is re-added below when the order earns it.
     if (!requested || requested.promoGift === true) continue;
@@ -1558,9 +1616,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     throw new PricingError(err.message, err.code === "shipping_rates_changed" || err.code === "perishable" || err.pickupTime ? err.code : undefined);
   }
   const shipping = shipResult.cost;
-  let tax, taxLines;
+  let tax, taxLines, taxWhy;
   try {
-    ({ tax, taxLines } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, settings, order, shipResult.fulfillment));
+    const taxSettings = await withLocalTax(settings, order, shipResult.fulfillment);
+    ({ tax, taxLines, taxWhy } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, taxSettings, order, shipResult.fulfillment, shipping));
   } catch (err) {
     throw new PricingError(err.message);
   }
@@ -1592,7 +1651,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   return {
     items, booksById, settings, testMode, subtotal, discount, appliedDiscount, verifiedDiscount,
     shipping, shippingMethod: shipResult.method || null, shippingEstimate: shipResult.estimate || null, fulfillment: shipResult.fulfillment || null,
-    tax, taxLines, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
+    tax, taxLines, taxWhy, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
   };
 }
 
@@ -1604,7 +1663,7 @@ async function recalculateOrder(orderRef, order, checkoutCurrency, orderId = "")
   const convertedTotal = Math.round(total * exchangeRate * 100) / 100;
   const update = {
     items: items.map(({ shippingProfileId, ...item }) => item), subtotal, discount, appliedDiscount,
-    shipping, tax, taxLines: priced.taxLines, tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
+    shipping, tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
     giftCardAmount: priced.giftCardAmount, giftCardRedemptions: priced.giftCardRedemptions,
     ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
     shippingEstimate: priced.shippingEstimate,
@@ -2044,12 +2103,15 @@ const { handleInvoicePay, handleInvoicePayOpen } = require("./invoicePay").invoi
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
 });
 // Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
-// is, from Settings › Taxes. Null when the shop collects none.
+// is, from Settings › Sales tax. Null when the shop collects none.
 async function serviceTax() {
   const settings = (await db.collection("settings").doc("website").get()).data() || {};
   if (!taxCollectionOn(settings)) return null;
   const place = settings.location || {};
-  const general = (settings.taxes?.rates || []).filter(rate => !(Array.isArray(rate?.kinds) && rate.kinds.length));
+  // A service is done at the shop, so the shop's own address sets the full rate (US: state, county, city).
+  const local = await usLocalRates.rateFor(place, place);
+  const rates = local ? ratesWithLocal(settings.taxes?.rates || [], usLocalRates.usStateCode(place.state), local) : settings.taxes?.rates || [];
+  const general = rates.filter(rate => !(Array.isArray(rate?.kinds) && rate.kinds.length));
   const rate = matchTaxRate(general, place.country, place.state);
   if (!rate || !(Number(rate.rate) > 0)) return null;
   return amountMinor => {
@@ -2185,6 +2247,8 @@ const givingDesk = require("./giving").givingActions({
 });
 
 // Memberships & subscriptions (beta, memberships.js). A member is a signed-in customer with a verified email.
+// Password pages (Studio › Pages › Ask for a password): the right password opens the page's words (pagePasswords.js).
+const pagePasswordDesk = pagePasswordActions({ db, hitLimit });
 const membershipDesk = membershipActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
   currency: () => shopCurrency(), sendEmail: message => sendEmail(message), ownerEmail: () => ADMIN_TO(),
@@ -2194,7 +2258,7 @@ const membershipDesk = membershipActions({
     if (!who?.email || who.email_verified !== true) return null;
     return { email: String(who.email).trim().toLowerCase(), uid: who.uid || "", name: who.name || "" };
   },
-  zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args),
+  zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args), shopTax: () => serviceTax(),
 });
 
 // A membership's box for one month (Memberships M3b): an ordinary order at a fixed id (`BOX-<membership>-<YYYY-MM>`), so
@@ -2225,7 +2289,7 @@ async function makeMembershipBoxOrder({ membershipId, member, plan, month }) {
       items: priced.items.map(({ shippingProfileId, ...item }) => item),
       subtotal: priced.subtotal, discount: 0, appliedDiscount: null, shipping: priced.shipping,
       ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
-      fulfillment: priced.fulfillment, tax: priced.tax, taxLines: priced.taxLines, total: 0,
+      fulfillment: priced.fulfillment, tax: priced.tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], total: 0,
       giftCardAmount: 0, giftCardRedemptions: [],
       orderId, status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Membership", source: "membership_box",
       membershipBox: { membershipId, month, planId: plan.id || "", plan: String(plan.name || "") },
@@ -2371,6 +2435,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   backupNow: handleBackupNow,
   restockRefunded: handleRestockRefunded,
   ...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),
+  // Studio › Media › Free photos and the photo editor (plan phase 6): public-domain photo search and the shop's own
+  // library pictures, admin only.
+  ...photoSearchActions({ db, requireAdmin, hitLimit, bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`) }),
   cancelOrder: handleCancelOrder,
   resolvePaymentMismatch: handleResolveMismatch,
   orderRequest: handleOrderRequest,
@@ -4748,6 +4815,10 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (typeof req.body?.action === "string" && PUBLIC_RENTAL_ACTIONS.includes(req.body.action)) return rentalDesk.handlePublic(req, res);
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)
+  if (PUBLIC_PAGE_PASSWORD_ACTIONS.includes(req.body?.action)) return pagePasswordDesk.handlePublic(req, res); // Password pages
+
+  // Checkout's tax for a US address: the full rate the server will charge (handleLocalTaxRate).
+  if (req.body?.action === "localTaxRate") return handleLocalTaxRate(req, res);
 
   // Checkout's automatic offers (no code): the conditions checkout needs to show the same saving
   // the server will charge. Customer lists and usage counts stay private.
@@ -4763,7 +4834,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
       res.status(200).json({ discounts: offers.map(d => ({
         id: d.id, title: String(d.title || ""), type: d.type, value: d.value ?? null,
         minOrderAmount: d.minOrderAmount ?? null, minQuantity: d.minQuantity ?? null, maxDiscountAmount: d.maxDiscountAmount ?? null,
-        appliesTo: d.appliesTo ?? "all", selectedCategories: d.selectedCategories ?? [], selectedProducts: d.selectedProducts ?? [],
+        appliesTo: d.appliesTo ?? "all", selectedCategories: d.selectedCategories ?? [], selectedProducts: d.selectedProducts ?? [], selectedTags: d.selectedTags ?? [],
         buyQuantity: d.buyQuantity ?? null, getQuantity: d.getQuantity ?? null, getDiscountValue: d.getDiscountValue ?? null, tiers: d.tiers ?? null,
         giftBookId: d.giftBookId ?? null, giftVariantId: d.giftVariantId ?? null,
         // Offers limited to some customers may not apply to this shopper: checkout re-prices on the server.
@@ -4817,6 +4888,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
         appliesTo: d.appliesTo ?? "all",
         selectedCategories: d.selectedCategories ?? [],
         selectedProducts: d.selectedProducts ?? [],
+        selectedTags: d.selectedTags ?? [],
         allowedEmailDomains: d.allowedEmailDomains ?? "",
         // The list itself stays private: checkout re-checks the shopper's email on the server.
         restrictedToCustomers: !!String(d.allowedCustomerEmails || "").trim(),

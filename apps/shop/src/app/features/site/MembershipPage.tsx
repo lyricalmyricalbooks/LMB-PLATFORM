@@ -116,7 +116,7 @@ function Plans({ c }: { c: Copy }) {
           return (
             <li key={plan.id} className="fm-track-card fm-mbr-plan">
               <h2>{plan.name}</h2>
-              <p className="fm-mbr-price"><strong translate="no">{price}</strong> <span className="fm-muted">{c(planEveryKey(plan.interval))}</span></p>
+              <p className="fm-mbr-price"><strong translate="no">{price}</strong> <span className="fm-muted">{c(planEveryKey(plan.interval))}{info.plusTax ? ` ${c("membershipPlusTax")}` : ""}</span></p>
               {plan.trialDays > 0 && <p className="fm-track-mono">{c("membershipTrial", { days: plan.trialDays })}</p>}
               {(plan.memberPercent || 0) > 0 && <p className="fm-mbr-member-price">{c("membershipMemberPrice", { percent: plan.memberPercent || 0 })}</p>}
               {plan.box && <p className="fm-mbr-member-price">{c("membershipBoxLine")}</p>}

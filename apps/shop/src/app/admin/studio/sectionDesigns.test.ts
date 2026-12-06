@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COLOR_SCHEMES } from "../../features/site/colorSchemes";
-import { fieldBounds, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
-import { designGroups, designParts, kindOf, SECTION_KINDS, sectionDesigns } from "./sectionDesigns";
+import { fieldBounds, getBlockFields, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
+import { designGroups, designParts, kindOf, SECTION_KINDS, sectionDesigns, withAppDesigns } from "./sectionDesigns";
 import { sectionStyleFields } from "./sectionStyleSchema";
 import { settingsWithoutControl } from "./themeCheck";
 
@@ -53,7 +53,16 @@ describe("section designs (starter websites, step 2)", () => {
         const field = fields.find(f => f.key === key);
         const where = `${d.id} ${key}`;
         if (key === "colorSchemeId") expect(schemes.has(value), where).toBe(true);
-        else if (field.kind === "select") expect(field.options.map((o: any) => o.value), where).toContain(value);
+        else if (key === "items" && SECTION_REGISTRY.find(m => m.type === d.type)?.blockType) {
+          // A design may bring its own blocks (a form's questions): each one only uses its block's controls.
+          const blockFields: any[] = getBlockFields(d.type);
+          for (const block of value as any[]) for (const [k, v] of Object.entries(block)) {
+            if (k === "id") continue;
+            const f = blockFields.find(b => b.key === k);
+            expect(f, `${where} ${k}`).toBeTruthy();
+            if (f.kind === "select") expect(f.options.map((o: any) => o.value), `${where} ${k}`).toContain(v);
+          }
+        } else if (field.kind === "select") expect(field.options.map((o: any) => o.value), where).toContain(value);
         else if (field.kind === "toggle") expect(typeof value, where).toBe("boolean");
         else if (field.kind === "range" || field.kind === "number") {
           const { min, max } = fieldBounds(field, { min: -Infinity, max: Infinity });
@@ -67,7 +76,17 @@ describe("section designs (starter websites, step 2)", () => {
     for (const k of SECTION_KINDS) {
       const labels = designs.filter(d => d.kind === k.id).map(d => d.label);
       expect(new Set(labels).size, k.id).toBe(labels.length);
-      expect(labels.length, k.id).toBeGreaterThan(2);
+      // Apps holds one card per app block the shop has (withAppDesigns), so it can't promise three.
+      if (k.id !== "apps") expect(labels.length, k.id).toBeGreaterThan(2);
     }
+  });
+
+  it("Apps lists one card per app block the shop has, and nothing when it has none", () => {
+    const apps = [{ appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews" }, { appId: "app_fedcba9876543210", appName: "Fit Finder", name: "Size finder" }];
+    const listed = withAppDesigns(designs, apps).filter(d => d.kind === "apps");
+    expect(listed.map(d => [d.id, d.label])).toEqual([["AppBlockSection~app_0123456789abcdef", "Reviews"], ["AppBlockSection~app_fedcba9876543210", "Size finder"]]);
+    expect(designParts(listed[0].id)).toEqual({ type: "AppBlockSection", settings: { appId: "app_0123456789abcdef" } });
+    expect(withAppDesigns(designs, []).some(d => d.kind === "apps")).toBe(false);
+    expect(designGroups(withAppDesigns(designs, []), "").some(g => g.kind === "apps")).toBe(false);
   });
 });

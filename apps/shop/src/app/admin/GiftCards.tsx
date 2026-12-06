@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
+  ActionMenu, PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
@@ -20,6 +20,7 @@ import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead 
 import { GoogleSheetLink } from "./GoogleSheetLink";
 import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
+import { MoreMenu } from "./riso/calm";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
@@ -375,8 +376,11 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
           ? <SecondaryButton disabled={busy} onClick={() => setEnabled(true)}>Enable</SecondaryButton>
           : <DestructiveButton disabled={busy} onClick={() => setEnabled(false)}>Disable</DestructiveButton>}
         footer={<>
-          <SecondaryButton disabled={busy} onClick={() => setSub("expiry")}>Change expiry</SecondaryButton>
-          <SecondaryButton disabled={busy} onClick={() => setSub("resend")}>Resend email</SecondaryButton>
+          {/* Calmer admin (pop-up review): one main button, the rarer steps in More. */}
+          <ActionMenu label="More" text="More" actions={[
+            { label: "Change expiry", onSelect: () => { if (!busy) setSub("expiry"); } },
+            { label: "Resend email", onSelect: () => { if (!busy) setSub("resend"); } },
+          ]} />
           <PrimaryButton disabled={busy} onClick={() => setSub("adjust")}>Adjust balance</PrimaryButton>
         </>}>
         <div className="rp-stack" style={{ gap: 20 }}>
@@ -472,7 +476,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // A card that can't be spent says why before its amount; opening one shows its code, history and changes.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && <PageActions><SecondaryButton onClick={() => setImporting(true)}>Bring gift cards over</SecondaryButton><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
+      {cards.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"
@@ -488,7 +492,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
                 {(card.recipientName || card.recipientEmail) && <span className="rp-listcard-sub">{card.recipientName || card.recipientEmail}</span>}
               </button>
               <span className="rp-listcard-side">
-                {status.key !== "active" && status.key !== "used" && <><StatusBadge tone={status.tone} glyph={false}>{status.label}</StatusBadge>{" "}</>}
+                {status.key !== "active" && status.key !== "used" && <><StatusBadge tone={status.tone} glyph={false}>{status.label}</StatusBadge></>}
                 <span style={{ whiteSpace: "nowrap" }}>{formatMinor(card.balanceMinor)} left of {formatMinor(card.initialMinor)}</span>
               </span>
             </li>

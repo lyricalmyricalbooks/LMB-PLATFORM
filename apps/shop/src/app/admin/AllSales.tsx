@@ -1,9 +1,10 @@
-// Orders › All sales, in the combined admin only (shop + stockroom plan; docs/combined-admin.md step 3): every sale in
-// one list, website orders beside the fairs, stockists, invoices and hand-entered sales the stockroom recorded, with a
-// filter per channel. Website orders open on the Orders page; a stockroom sale opens its book in the stockroom, where
+// Stockroom › Sales › All sales, in the combined admin only (shop + stockroom plan; docs/combined-admin.md step 3; moved
+// from Orders by the calmer admin plan, choice B, so there is one list of every sale): website orders beside the fairs,
+// stockists, invoices and hand-entered sales the stockroom recorded, with a Where menu, a When menu and a search. Website orders open on the Orders page; a stockroom sale opens its book in the stockroom, where
 // sales are changed. The stockroom stays the master count, so its sales are asked of it (stockroomBridge.ts).
 import { useEffect, useMemo, useState } from "react";
-import { DataTable, EmptyState, ErrorState, LoadingState, PageActions, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "./riso/components";
+import { ActionMenu, DataTable, EmptyState, ErrorState, LoadingState, PageActions, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { MoreMenu, NotesLine, Toolbar } from "./riso/calm";
 import { getOrdersCached } from "./ordersCache";
 import { stockroomBridge, type StockroomSale } from "./stockroomBridge";
 import { useShopWords } from "./shopWords";
@@ -13,6 +14,7 @@ import {
 } from "./salesList";
 import { channelWords, money } from "./StockroomBookPanel";
 import { SHOP_CURRENCY } from "./moneySign";
+import "./stockroom/sales.css";
 
 const PAGE_SIZE = 100;
 const day = (key: string) => (key ? new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—");
@@ -23,6 +25,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
   const w = useShopWords();
   const [period, setPeriod] = useState<PeriodId>("90");
   const [channel, setChannel] = useState("");
+  const [search, setSearch] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
   const [orders, setOrders] = useState<any[] | null | "failed">(null);
   const [stockroom, setStockroom] = useState<StockroomState>("loading");
@@ -51,7 +54,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     void ask(3);
     return () => { alive = false; window.clearTimeout(again); };
   }, [since, tries]);
-  useEffect(() => { setShown(PAGE_SIZE); }, [period, channel]);
+  useEffect(() => { setShown(PAGE_SIZE); }, [period, channel, search]);
 
   const rows = useMemo(() => mergeSales(
     Array.isArray(orders) ? websiteSaleRows(orders, since) : [],
@@ -60,7 +63,11 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
   const channels = useMemo(() => channelCounts(rows), [rows]);
   // A channel that has no sales in a shorter period falls back to every channel.
   const active = channel && channels.some((c) => c.id === channel) ? channel : "";
-  const visible = useMemo(() => inChannel(rows, active), [rows, active]);
+  const visible = useMemo(() => {
+    const inIt = inChannel(rows, active);
+    const q = search.trim().toLowerCase();
+    return q ? inIt.filter((r) => `${r.what} ${r.who || ""} ${r.orderId || ""}`.toLowerCase().includes(q)) : inIt;
+  }, [rows, active, search]);
   const totals = useMemo(() => saleTotals(visible), [visible]);
   // Fair days side by side, on the fairs tab: which fairs earn their table fee.
   const fairs = useMemo(() => (active === channelId(FAIR_CHANNEL) ? fairDays(visible) : []), [visible, active]);
@@ -105,7 +112,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     { key: "best", header: "Best seller", render: (d: FairDay) => (d.best ? `${d.best.title} (${d.best.qty})` : "—") },
   ];
   const periodLabel = PERIODS.find((p) => p.id === period)?.label || "";
-  const channelLabel = channels.find((c) => c.id === active)?.label || "Every channel";
+  const channelLabel = channels.find((c) => c.id === active)?.label || "Everywhere";
   // The rows on screen, every one (not only the first hundred), as a spreadsheet for the books or an accountant.
   const download = () => {
     const url = URL.createObjectURL(new Blob([salesCsv(visible, { period: periodLabel, channel: channelLabel, words: w })], { type: "text/csv;charset=utf-8" }));
@@ -113,43 +120,51 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     a.href = url; a.download = salesCsvName(active, period); a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const takings = totals.takings.length ? totals.takings.map((t) => money(t.amount, t.cur)).join(" + ") : money(0, SHOP_CURRENCY);
+  // Each currency on a line of its own, sized to the tile (sales.css), so a sum never breaks in the middle.
+  const takings = (
+    <span className="rp-sr-amounts" data-many={totals.takings.length > 1 || undefined}>
+      {totals.takings.length ? totals.takings.map((t) => <span key={t.cur}>{money(t.amount, t.cur)}</span>) : <span>{money(0, SHOP_CURRENCY)}</span>}
+    </span>
+  );
 
   return (
-    <div className="rp-stack">
+    <div className="rp-stack rp-sr">
       <PageActions>
-        <SecondaryButton onClick={download} disabled={!visible.length}>Download spreadsheet</SecondaryButton>
+        <MoreMenu actions={[visible.length > 0 && { label: "Download spreadsheet", onSelect: download }]} />
       </PageActions>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Tabs label="Channel" value={active || "all"} onChange={(v) => setChannel(v === "all" ? "" : v)}
-          tabs={[{ id: "all", label: "All channels", count: rows.length }, ...channels]} />
-        <SelectField label="Period" hideLabel value={period} onChange={(e) => setPeriod(e.target.value as PeriodId)}>
-          {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </SelectField>
-      </div>
       <div className="rp-tiles">
         <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">{periodLabel}</span>
+          <span className="rp-tile-label">Takings</span>
           <span className="rp-tile-value">{takings}</span>
-          <span className="rp-tile-sub">{totals.sales.toLocaleString()} sale{totals.sales === 1 ? "" : "s"} · {w("books only, after discounts and refunds")}</span>
+          <span className="rp-tile-sub">{periodLabel} · {w("books only, after refunds")}</span>
+        </div>
+        <div className="rp-tile">
+          <span className="rp-tile-label">Sales</span>
+          <span className="rp-tile-value">{totals.sales.toLocaleString()}</span>
+          <span className="rp-tile-sub">{channels[0] ? `Most from ${channels[0].label.toLowerCase()}` : "None yet"}</span>
         </div>
         <div className="rp-tile">
           <span className="rp-tile-label">Copies sold</span>
           <span className="rp-tile-value">{totals.copies.toLocaleString()}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Best channel</span>
-          <span className="rp-tile-value">{channels[0]?.label || "–"}</span>
+          <span className="rp-tile-sub">{periodLabel}</span>
         </div>
       </div>
-      {notes.map((n) => <p key={n} className="rp-hint" role="status">{n}</p>)}
+      <Toolbar>
+        <div className="rp-grow"><SearchField label="Search sales" placeholder="Search sales" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <ActionMenu label="Where" text={active ? channelLabel : "Everywhere"} pressed={!!active}
+          actions={[{ label: "Everywhere", hint: String(rows.length), checked: !active, onSelect: () => setChannel("") },
+            ...channels.map((c) => ({ label: c.label, hint: String(c.count), checked: active === c.id, onSelect: () => setChannel(c.id) }))]} />
+        <ActionMenu label="When" text={periodLabel} pressed={period !== "90"}
+          actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => setPeriod(p.id) }))} />
+      </Toolbar>
+      <NotesLine notes={notes} />
       {fairs.length > 0 && (
         <SectionCard title="Fair days side by side" description="One line for each fair day in this period. Name the fair on the Till and it shows here.">
           <DataTable caption="Fair days" rowKey={(d) => d.key} rows={fairs} columns={fairColumns} stackOnPhone />
         </SectionCard>
       )}
       <DataTable caption="Every sale" rowKey={(r) => r.key} rows={visible.slice(0, shown)} columns={columns} stackOnPhone onRowClick={open}
-        empty={<EmptyState title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here. Pick a longer period to see older ones." />} />
+        empty={<EmptyState title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here." action={(active || search || period !== "all") ? <SecondaryButton size="sm" onClick={() => { setChannel(""); setSearch(""); setPeriod("all"); }}>Show all sales</SecondaryButton> : undefined} />} />
       {visible.length > shown && (
         <div><SecondaryButton onClick={() => setShown((n) => n + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, visible.length - shown)} more</SecondaryButton></div>
       )}

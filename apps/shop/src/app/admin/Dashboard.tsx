@@ -1,13 +1,16 @@
+import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
+import { SEARCH_TOPICS, filterSearchTopics } from "./searchTopics";
+import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  BookOpen, LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store,
+  LogOut, History, Globe, Menu, HelpCircle, Compass, Sun, Moon, ChevronDown, Store, Settings,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -15,7 +18,8 @@ import { ordersNeedingWork, refreshOrdersCache } from "./ordersStore";
 import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { shopErrorAlert, shopErrorRows } from "./shopErrors";
-import { backupAlert, billHeadsUpAlert, storageCostAlert, buildAdminAlerts, cardAccountAlert, checkFailedAlert, inventoryLinkAlerts, settingsAlerts, type AdminAlert, type AlertRoute } from "./adminAlerts";
+import { backupAlert, billHeadsUpAlert, storageCostAlert, buildAdminAlerts, cardAccountAlert, checkFailedAlert, inventoryLinkAlerts, lowStockAlert, settingsAlerts, type AdminAlert, type AlertRoute } from "./adminAlerts";
+import { lowStockThreshold, runningLow, type LowRow } from "./inventoryInsights";
 import type { PlatformPaymentsAnswer } from "./platformPayments";
 import { hasStockroom, platformCardsProvider, runsOnColophon } from "../../lib/shopProfile";
 import { googleConnectApi } from "./googleConnect";
@@ -23,15 +27,17 @@ import { inventoryLinkApi } from "./inventoryLinkApi";
 import { inventoryLinkView, setInventoryLink, type AppBookEntry } from "./appSwitch";
 import { AppSwitcher, AppSwitchPill, useWebsiteTabName } from "./AppSwitcher";
 import { getOrdersCached, peekOrders, setOrdersLoader } from "./ordersCache";
+import { usePageCounts } from "./pageCounts";
 import { anyDirty, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, BackLink, type PageHeadOverride,
+  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
+import { publicAddress } from "./overview/publicAddress";
 import { blockedMessage, blockersBeforeOpening, openButtonLabel } from "./launchCheck";
 import { WhatsNew } from "./WhatsNew";
 import { applyAdminLook } from "./riso/adminLook";
@@ -39,6 +45,7 @@ import { SupportBanner } from "./SupportBanner";
 import { PlanBannerBar } from "./PlanBanner";
 // Home shows its own closing tile for a cancelled plan, so the banner stays off there (overview/ClosingTile.tsx).
 import { closingDay } from "./overview/ClosingTile";
+import { SETUP_LEAVE_EVENT } from "./overview/setupLeave";
 import { TwoStepReminder } from "./TwoStepReminder";
 import type { ReadinessItem } from "./launchReadiness";
 import { LaunchChecklist } from "./LaunchChecklist";
@@ -62,17 +69,18 @@ import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSection
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
-import { COMBINED_PAGES, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
+import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { useRunLeft, useSetupShowing } from "./overview/firstStep";
+import { isTourSuppressedForVisit, resumeWizard, useRunLeft, useSetupShowing } from "./overview/firstStep";
 import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
 import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
 import { stockroomBridge } from "./stockroomBridge";
 import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
+import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
@@ -97,6 +105,7 @@ const Rentals = lazy(() => import("./Rentals").then(m => ({ default: m.Rentals }
 const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.TakePayment })));
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
+const SearchPage = lazy(() => import("./SearchPage").then(m => ({ default: m.SearchPage })));
 const DesignHome = lazy(() => import("./DesignHome").then(m => ({ default: m.DesignHome })));
 const Customers = lazy(() => import("./Customers").then(m => ({ default: m.Customers })));
 const BookCatalog = lazy(() => import("./BookCatalog").then(m => ({ default: m.BookCatalog })));
@@ -111,6 +120,7 @@ const AnalyticsPage = lazy(() => import("./analytics/AnalyticsPage").then(m => (
 const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: m.HomePage })));
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
+const Collections = lazy(() => import("./CollectionsPage"));
 const Messages = lazy(() => import("./Messages"));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
@@ -152,6 +162,8 @@ export function Dashboard() {
   const [activeTab, setActiveTab] = useState(boot.tab);
   // A sub-page (v4 New discount, Add an expense) swaps in its own title and Back link while it is open (PageHead).
   const [headOverride, setHeadOverride] = useState<PageHeadOverride | null>(null);
+  const pageCounts = usePageCounts();
+  const [pageBadge, setPageBadge] = useState<TitleBadge | null>(null);
   // "Open in the stockroom" from another page shows that stockroom page (set below, after the page helpers).
   const openStockroomRef = useRef<(page: string, bookId?: string) => void>(() => {});
   useEffect(() => (COMBINED ? stockroomBridge.onOpen((page, extra) => openStockroomRef.current(page, extra?.book)) : undefined), []);
@@ -176,6 +188,19 @@ export function Dashboard() {
   // A post started from a book (`#social-posts/book/<id>`): the composer opens with that product.
   const [postBook, setPostBook] = useState<string | null>(boot.tab === "socialPosts" ? boot.bookId || null : null);
   const [settingsTab, setSettingsTab] = useState(boot.settingsTab || "general");
+  // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
+  // goes, on that first page only (SETUP_LEAVE_EVENT from SetupGuideCard). "pending" until the page has changed.
+  const [fromSetup, setFromSetup] = useState<string | null>(null);
+  const pageKey = `${activeTab}|${settingsTab}`;
+  useEffect(() => {
+    const leave = () => setFromSetup("pending");
+    window.addEventListener(SETUP_LEAVE_EVENT, leave);
+    return () => window.removeEventListener(SETUP_LEAVE_EVENT, leave);
+  }, []);
+  useEffect(() => {
+    if (fromSetup === "pending") { if (activeTab !== "overview") setFromSetup(pageKey); }
+    else if (fromSetup && fromSetup !== pageKey) setFromSetup(null);
+  }, [pageKey, fromSetup]); // eslint-disable-line react-hooks/exhaustive-deps
   // The open sub tab of a page split into sub tabs (General, Payments, Email sender, Shipping, Inventory), with the
   // page it belongs to: any other page shows its first tab, so leaving a page and coming back starts on its first tab.
   const [subTabState, setSubTabState] = useState<{ page: string; id?: string }>({ page: subTabPage(boot), id: boot.subTab });
@@ -371,7 +396,16 @@ export function Dashboard() {
   const [searchCustomerQuery, setSearchCustomerQuery] = useState<string | undefined>(undefined);
   // What the last check read besides the orders (Stripe webhook, email log, backup, inventory link), so opening or
   // closing an order re-counts the badge and alerts from memory without reading any of it again.
-  const alertInputs = useRef<{ webhook: any; emailLog: any[]; backup: any; linkState: any; shopErrors: any[]; cardAccount: PlatformPaymentsAnswer | null; failedParts: string[] } | null>(null);
+  const alertInputs = useRef<{ webhook: any; emailLog: any[]; backup: any; linkState: any; shopErrors: any[]; cardAccount: PlatformPaymentsAnswer | null; failedParts: string[]; low: LowRow[] } | null>(null);
+  // Running low, size by size (products round two, step 16): the products are read at most every 15 minutes for it.
+  const lowRead = useRef<{ at: number; rows: LowRow[] } | null>(null);
+  const readLow = async (): Promise<LowRow[]> => {
+    if (lowRead.current && Date.now() - lowRead.current.at < 15 * 60_000) return lowRead.current.rows;
+    const [books, site] = await Promise.all([adminApi.getAllBooks(), adminApi.getPublicSettings().catch(() => null)]);
+    const rows = runningLow(books, lowStockThreshold(site));
+    lowRead.current = { at: Date.now(), rows };
+    return rows;
+  };
   const showAlerts = (data: any[]) => {
     const inputs = alertInputs.current;
     if (!inputs) return;
@@ -380,7 +414,8 @@ export function Dashboard() {
     const note = checkFailedAlert(inputs.failedParts);
     const errorsNote = shopErrorAlert(shopErrorRows(inputs.shopErrors));
     const cardNote = cardAccountAlert(inputs.cardAccount);
-    setAlerts([...(cardNote ? [cardNote] : []), ...buildAdminAlerts(data, inputs.webhook, Date.now(), inputs.emailLog), ...inventoryLinkAlerts(inputs.linkState), ...(backupNote ? [backupNote] : []), ...(errorsNote ? [errorsNote] : []), ...(note ? [note] : [])]);
+    const lowNote = lowStockAlert(inputs.low);
+    setAlerts([...(cardNote ? [cardNote] : []), ...buildAdminAlerts(data, inputs.webhook, Date.now(), inputs.emailLog), ...inventoryLinkAlerts(inputs.linkState), ...(lowNote ? [lowNote] : []), ...(backupNote ? [backupNote] : []), ...(errorsNote ? [errorsNote] : []), ...(note ? [note] : [])]);
   };
   useEffect(() => {
     if (!user) return;
@@ -395,7 +430,7 @@ export function Dashboard() {
       return getOrdersCached({ maxAgeMs })
         .then(async (data) => {
           const failedParts: string[] = [];
-          const [webhook, emailLog, backup, linkState, shopErrors, cardAccount] = await Promise.all([
+          const [webhook, emailLog, backup, linkState, shopErrors, cardAccount, low] = await Promise.all([
             adminApi.getStripeWebhookStatus({ strict: true }).catch(() => { failedParts.push(`the payment status`); return null; }),
             adminApi.getRecentEmailLog(50).catch(() => { failedParts.push("the email log"); return []; }),
             adminApi.getBackupStatus().catch(() => { failedParts.push("the backup status"); return undefined; }),
@@ -404,9 +439,10 @@ export function Dashboard() {
             adminApi.getClientErrors(20).catch(() => { failedParts.push("the shop errors"); return []; }),
             // Cards through Colophon: is anything on the press's Stripe account past its deadline? (plan 7.9)
             platformCardsProvider() === "stripe" ? adminApi.platformPayments("status").catch(() => null) : Promise.resolve(null),
+            readLow().catch(() => lowRead.current?.rows || []),
           ]);
           if (!alive) return;
-          alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts };
+          alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts, low };
           // The switcher's count; an unreadable link state keeps the last count rather than inventing one.
           if (linkState) {
             setInventoryLink(inventoryLinkView(linkState));
@@ -439,6 +475,7 @@ export function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, selectedOrder === null]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
   // Fair mode (v3 mockups): the rail shows only the Till and its shortcuts. Kept on this device until ended.
   const [fairMode, setFairMode] = useState(() => COMBINED && rememberedFair());
   const [settings, setSettings] = useState<any>(null);
@@ -470,7 +507,7 @@ export function Dashboard() {
   const setupShowing = useSetupShowing();
   const tourMayOffer = activeTab !== "overview" || setupShowing === false;
   useEffect(() => {
-    if (!user || tourSeen() || !tourMayOffer) return;
+    if (!user || tourSeen() || !tourMayOffer || isTourSuppressedForVisit()) return;
     let alive = true;
     void tourSeenOnAccount().then((seen) => {
       if (!alive) return;
@@ -652,6 +689,7 @@ export function Dashboard() {
     : activeTab === STOCKROOM_TAB ? stockroomPage(subTab)?.label ?? "Stockroom"
     : activeTab === SALES_TAB ? "All sales"
     : activeTab === REORDER_TAB ? "Reorder"
+    : COMBINED && activeTab === "inventory" ? "Count"
     : w((PAGE_COPY[activeTab] || PAGE_COPY.overview).title);
   useEffect(() => {
     const previous = document.title;
@@ -667,16 +705,8 @@ export function Dashboard() {
   const [pickingType, setPickingType] = useState(false);
 
   if (loading) {
-    return (
-      <div className="rp" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
-        <div className="rp-login" role="status" aria-live="polite">
-          <div style={{ display: "grid", justifyItems: "center", gap: 16 }}>
-            <div className="rp-brand-mark"><BookOpen size={20} aria-hidden /></div>
-            <p className="rp-wordmark-sub">Opening your admin…</p>
-          </div>
-        </div>
-      </div>
-    );
+    // The same Colophon loading screen the /admin route shows while this code downloads (AdminBootScreen.tsx).
+    return <AdminBootScreen />;
   }
 
   if (bookkeeper) {
@@ -834,19 +864,41 @@ export function Dashboard() {
   };
 
   const stockroomCopy = onStockroomPage ? stockroomPage(stockroomPageId) : undefined;
-  const ownCopy = stockroomCopy || (COMBINED ? COMBINED_PAGES.find((p) => p.id === activeTab) : undefined);
+  const ownCopy = stockroomCopy || (COMBINED ? [...COMBINED_PAGES, ...COMBINED_RENAMED].find((p) => p.id === activeTab) : undefined);
   const pageCopy = ownCopy ? { title: ownCopy.label, description: ownCopy.description } : PAGE_COPY[activeTab] || PAGE_COPY.overview;
   const copy = { ...pageCopy, title: w(pageCopy.title), description: w(pageCopy.description) };
   const helpForPage = pageHelpFor(pageHelpKey({ activeTab, settingsPage: settingsPageOf(settingsTab), stockroomPage: stockroomPageId }),
     { books: hasPublisherTools(sellsAnswer), w });
   const childLabel = NAV.find((n) => n.id === "settings")?.children?.find((c) => c.id === navChild)?.label;
   const helpTitle = isSettingsPage && childLabel ? w(childLabel) : copy.title;
-  const trail: Array<{ label: string; onClick?: () => void }> = [{ label: "Admin", onClick: () => goTo("overview") }];
-  if (selectedOrder && activeTab !== "orders") {
-    trail.push({ label: "Orders", onClick: () => setSelectedOrder(null) }, { label: "Order detail" });
-  } else {
-    trail.push({ label: copy.title });
-  }
+  const stockroomGroup = onStockroomPage
+    ? ADMIN_MENU.find((m) => m.pages.includes(STOCKROOM_ITEM_PREFIX + stockroomPageId))
+    : undefined;
+  const stockroomFirstPage = stockroomGroup?.pages[0]?.startsWith(STOCKROOM_ITEM_PREFIX)
+    ? stockroomGroup.pages[0].slice(STOCKROOM_ITEM_PREFIX.length)
+    : undefined;
+  const websiteGroup = !isSettingsPage && !onStockroomPage
+    ? ADMIN_MENU.find((m) => m.pages.includes(activeTab) && m.pages.length > 1)
+    : undefined;
+  const backToSetup = fromSetup && fromSetup !== "pending" ? <BackLink label="Back to setup" onClick={() => { setFromSetup(null); void goTo("overview"); }} /> : null;
+  const trail = buildAdminTrail({
+    activeTab,
+    pageTitle: copy.title,
+    selectedOrder: Boolean(selectedOrder),
+    isSettingsPage,
+    settingsChildLabel: childLabel ? w(childLabel) : undefined,
+    onStockroomPage,
+    stockroomGroupLabel: stockroomGroup ? w(stockroomGroup.label) : undefined,
+    stockroomGroupFirstPage: stockroomFirstPage,
+    websiteGroupLabel: websiteGroup ? w(websiteGroup.label) : undefined,
+    websiteGroupFirstPage: websiteGroup?.pages[0],
+    goToOverview: () => void goTo("overview"),
+    clearSelectedOrder: () => setSelectedOrder(null),
+    openSettingsHome: () => void openSettingsPage("general"),
+    openStockroomHome: () => void openStockroomPage("dashboard"),
+    openStockroomPage: (p) => void openStockroomPage(p),
+    openWebsitePage: (p) => void goTo(p),
+  });
   // General › Store status writes maintenance.enabled; maintenanceMode is an older key kept as a fallback.
   const maintenanceOn = !!(originalSettings?.maintenance?.enabled || settings?.maintenanceMode);
   const initial = (user.displayName?.[0] || user.email?.[0] || "A").toUpperCase();
@@ -864,7 +916,7 @@ export function Dashboard() {
     { key: "site", label: "View site", icon: <Globe size={16} aria-hidden />, run: openSite },
     { key: "tour", label: "Take the tour", icon: <Compass size={16} aria-hidden />, run: () => startTour(0) },
     { key: "help", label: "Help", icon: <HelpCircle size={16} aria-hidden />, run: () => { void goTo("help"); } },
-    { key: "theme", label: adminTheme === "light" ? "Dark appearance" : "Light appearance", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
+    { key: "theme", label: adminTheme === "light" ? "Night look" : "Day look", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
     { key: "logout", label: loggingOut ? "Logging out…" : "Log out", icon: <LogOut size={16} aria-hidden />, run: handleLogout, tone: "danger" as const, busy: loggingOut },
   ];
   const accountMenuItems = (close: () => void) => accountActions.map((a) => (
@@ -879,9 +931,41 @@ export function Dashboard() {
   const runSearchJob = (job: SearchJob, order?: any) => {
     if (job.kind === "newProduct") handleAddBook();
     else if (job.kind === "newDiscount") { try { sessionStorage.setItem(NEW_DISCOUNT_KEY, "1"); } catch { /* opens the list instead */ } void goTo("discounts"); }
+    else if (job.kind === "newCollection") { void goTo("collections"); }
+    else if (job.kind === "fairMode" && COMBINED) { setFairMode(true); rememberFair(true); void openStockroomPage("pos"); }
+    else if (job.kind === "recordSale" && COMBINED) { void openStockroomPage("manual"); }
+    else if (job.kind === "logExpense" && COMBINED) { void openStockroomPage("expenses"); }
+    else if (job.kind === "countStock") { void goTo("inventory"); }
+    else if (job.kind === "openHelp") { void goTo("help"); }
     else if (job.kind === "order" && order) { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id: order.id }); }
     else if (job.kind === "waysToSell") { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }
   };
+
+  const accountHref = storesPage(platformPlan);
+  const topicDestinations = filterSearchTopics(SEARCH_TOPICS, {
+    combined: COMBINED,
+    servicesOnly: menuKind === "services",
+    hasAccountLink: Boolean(accountHref),
+  }).map((t) => ({
+    id: t.id,
+    label: w(t.label),
+    kind: t.group,
+    keywords: t.keywords,
+    run: () => {
+      if (t.target.kind === "settings") {
+        void openSettingsPage(t.target.tab).then(() => {
+          if (t.target.kind === "settings" && t.target.subTab) openSubTab(t.target.subTab, t.target.tab);
+          if (t.target.kind === "settings" && t.target.anchor) jumpWhenShown(t.target.anchor);
+        });
+      } else if (t.target.kind === "stockroom") {
+        void openStockroomPage(t.target.page);
+      } else if (t.target.kind === "page") {
+        void goTo(t.target.page);
+      } else if (t.target.kind === "account" && accountHref) {
+        window.location.href = accountHref;
+      }
+    },
+  }));
 
   const destinations = [
     ...nav.filter((n) => !n.children).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
@@ -891,10 +975,11 @@ export function Dashboard() {
       id: `settings-${c.id}`, label: `Settings · ${c.label}`,
       run: () => { setActiveTab("settings"); setSettingsTab(c.id); setShowEditor(false); setSelectedOrder(null); },
     })),
+    ...topicDestinations,
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "close"));
+  const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "collections" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "searchCheck" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "close"));
   // Change 4 (simpler admin): alerts show at the top of Home's To do; #alerts still opens them on their own.
   const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
         onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll}
@@ -915,9 +1000,11 @@ export function Dashboard() {
         }}
         onRetry={() => refreshAlertsRef.current()} />);
   const content = (() => {
+    // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
+    const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -931,16 +1018,20 @@ export function Dashboard() {
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
-      case "events": return eventsOn ? <Events /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "giving": return givingOn ? <Giving /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
-      case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Settings › Your shop › Ways to sell when it's offered to your shop." />;
+      case "events": return eventsOn ? <Events /> : <EmptyState title="Events isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "giving": return givingOn ? <Giving /> : <EmptyState title="Donations & tips isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
+      case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "searchCheck": return settings ? <SearchPage settings={settings} onOpenBook={(id) => openBookById.current(id)}
+        onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
+        onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "socialPosts": return <SocialPosts onOpen={(page) => goTo(page)} startWithBook={postBook} onStarted={() => setPostBook(null)} />;
       case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
       case "reviews": return <ReviewsModeration />;
+      case "collections": return <Collections />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;
       // Every stockroom page is drawn by the admin itself (stockroom/nativePages.ts).
       case STOCKROOM_TAB:
@@ -974,6 +1065,7 @@ export function Dashboard() {
             originalSettings={originalSettings}
             setOriginalSettings={setOriginalSettings}
             settingsLoading={settingsLoading}
+            onRetrySettings={() => { setSettingsLoading(true); void loadSettings(); }}
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
@@ -987,7 +1079,7 @@ export function Dashboard() {
   const pageAlerts = null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
-  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive);
+  const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);
   // The rail's items (top level only) and the pills for the pages of the item you are on (redesign, 11 Nov 2026).
   const setFair = (on: boolean) => {
     rememberFair(on); setFairMode(on);
@@ -1005,13 +1097,24 @@ export function Dashboard() {
     return { ...n, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
   const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
-  const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU : menuWithout(ADMIN_MENU, hiddenPages));
+  // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
+  // Colophon) belongs to its item all the same, so the settings column stays beside it (calmer admin plan).
+  const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU
+    : hiddenPages.has(activePageId) ? ADMIN_MENU : menuWithout(ADMIN_MENU, hiddenPages));
   const activeItem = railItems.find((n) => n.id === activeItemId);
   const sections = activeItem?.children ? itemSections(railMenu, activeItemId, activeItem.children) : null;
-  const settingsColumn = !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // Shipping follows Julian's handoff (5 December 2026): its own tab row under the title, no settings column above or beside it.
+  const ownPage = activeTab === "settings" && settingsTab === "shipping";
+  const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
+  // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
-      groups={sections ?? [{ pages: activeItem.children }]} />
+      // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, badge: p.badge || pageCounts[p.id] || 0 } : {
+        ...p, badge: 0,
+        // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
+      })) }))}
+      searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (
     <ShopWordsContext.Provider value={w}>
@@ -1058,19 +1161,6 @@ export function Dashboard() {
             )}
             footer={
               <>
-              {COMBINED && menuKind !== "services" && (
-                <button type="button" className="rp-fair-toggle" aria-pressed={fairMode} onClick={() => { setSidebarOpen(false); setFair(!fairMode); }}>
-                  {fairMode ? "End fair mode" : "Start fair mode"}
-                </button>
-              )}
-              <WhatsNew appearance={appearance} onHistoryOpen={() => setSidebarOpen(false)} onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
-              <button type="button" className="rp-rail-help" data-tour="help" aria-current={activeTab === "help" ? "page" : undefined}
-                onClick={() => { setSidebarOpen(false); void goTo("help"); }}>
-                <HelpCircle size={14} aria-hidden /> Help
-              </button>
-              <button type="button" className="rp-night-look" aria-pressed={adminTheme === "dark"} onClick={toggleTheme}>
-                {adminTheme === "dark" ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {adminTheme === "dark" ? "Day look" : "Night look"}
-              </button>
               <DrawerAccount avatar={avatar} name={userName} role={isShopOwner(user.email) ? "Owner" : "Team"} email={user.email} onViewSite={openSite}
                 menuItems={(close) => accountMenuItems(() => { close(); setSidebarOpen(false); })} />
               </>
@@ -1090,10 +1180,29 @@ export function Dashboard() {
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
             <div className="rp-topbar-actions">
+              {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
+              {COMBINED && menuKind !== "services" && (
+                <button type="button" className="rp-topbar-fair" aria-pressed={fairMode} onClick={() => setFair(!fairMode)}>
+                  {fairMode ? "End fair mode" : "Fair mode"}
+                </button>
+              )}
+              <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
+                alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
+                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
+              <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help"
+                aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { void goTo("help"); }}>
+                <HelpCircle size={18} aria-hidden />
+              </button>
+              {COMBINED && currentSide === "stockroom" && !fairMode && (
+                <button type="button" className="rp-topbar-tool" aria-label="Settings" title="Settings"
+                  aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => { void openSettingsPage("general"); }}>
+                  <Settings size={18} aria-hidden />
+                </button>
+              )}
               {hasStockroom() && !COMBINED && <AppSwitchPill />}
               {wallUp && (
                 <span className="rp-open-shop">
-                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
+                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { resumeWizard(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
                     <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open</span>
                   </PrimaryButton>
                 </span>
@@ -1107,6 +1216,10 @@ export function Dashboard() {
                 disabled={!settings}
                 onSetWall={(on) => { void toggleUnderConstruction(on); }}
                 onOpenSettings={() => { void openSettingsPage("general").then(() => openSubTab("gs-store", "general")); }}
+                onCopyLink={() => {
+                  const address = publicAddress(settings);
+                  void navigator.clipboard?.writeText(address).then(() => toast.success("Shop link copied"), () => toast.error("Could not copy the link"));
+                }}
               />
               <div className="rp-menu-wrap rp-avatar-menu" ref={userMenuRef}
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setUserMenuOpen(false); }}
@@ -1146,15 +1259,16 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : trail.length > 2 ? <Breadcrumbs trail={trail} /> : undefined}
+          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
+          badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}
           actions={<div ref={setPageActionsEl} className="rp-page-actions-slot" />}
           onHelp={activeTab !== "help" && !headOverride && !selectedOrder ? () => { if (helpForPage) setPageHelp({ mode: "panel" }); else void goTo("help"); } : undefined}
         />}
         {/* Settings lists its pages in a column on the left, under headings (redesign); other items show pills above. */}
         <div className="rp-page-body" data-layout={settingsColumn ? "column" : undefined} data-sub={headOverride ? "" : undefined}>
-          {!selectedOrder && pageTabs}
+          {!selectedOrder && !ownPage && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}
           {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}
@@ -1166,7 +1280,7 @@ export function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
+                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
               <BookEditor
                 key={editingBook ? `book-${editingBook.id}` : `new-${newBookRound}`}
                 book={editingBook}
@@ -1183,7 +1297,7 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>
@@ -1191,7 +1305,7 @@ export function Dashboard() {
         </div>
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
-          night={adminTheme === "dark"} onNight={toggleTheme} />}
+          night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

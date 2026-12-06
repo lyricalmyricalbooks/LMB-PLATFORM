@@ -1,7 +1,7 @@
 // Behavioural check of firestore.rules against the real rules engine (Firestore emulator).
 // CI runs it on every pull request (job firestore-rules in .github/workflows/ci.yml). It is not part of
 // `pnpm test` (it needs Java and the emulator). Locally, from an empty folder outside the repo:
-//   npm i @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1 && cp <repo>/scripts/firestore-rules-emulator.mjs .
+//   npm i @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1 && cp <repo>/scripts/firestore-rules-emulator.mjs .
 //   RULES_FILE=<repo>/firestore.rules npx firebase emulators:exec --only firestore --project demo-rules "node firestore-rules-emulator.mjs"
 // It caught that an unrolled per-line order check exceeded the 1000-expression limit and
 // refused every guest order, which the text checks in src/app/securityRules.test.ts can't see.
@@ -38,7 +38,13 @@ await env.withSecurityRulesDisabled(async ctx => {
   await setDoc(doc(db, "pages/draft"), { status: "draft", title: "Secret" });
   await setDoc(doc(db, "posts/pub"), { status: "published", title: "Launch Note", slug: "launch-note" });
   await setDoc(doc(db, "posts/draft"), { status: "draft", title: "Early Draft", slug: "early-draft" });
+  await setDoc(doc(db, "pages/locked-page"), { status: "password", title: "Trade prices", body: "Secret list" });
   await setDoc(doc(db, "reviews/existing"), { status: "approved", createdAt: "x" });
+  // Blog comments: one post open to comments, one closed, one plain page, and one comment already approved.
+  await setDoc(doc(db, "pages/post-open"), { status: "published", kind: "post", commentsOn: true, title: "Open" });
+  await setDoc(doc(db, "pages/post-closed"), { status: "published", kind: "post", title: "Closed" });
+  await setDoc(doc(db, "comments/seen"), { pageId: "post-open", authorName: "A", body: "Hi", status: "approved", createdAt: "x" });
+  await setDoc(doc(db, "comments/waiting"), { pageId: "post-open", authorName: "B", body: "Hi", status: "pending", createdAt: "x" });
   // Books: published ones are public; drafts, archived and records saved before statuses existed are not.
   await setDoc(doc(db, "books/pub"), { status: "published", title: "Public book", retailPrice: 20 });
   await setDoc(doc(db, "books/draft"), { status: "draft", title: "Unannounced" });
@@ -190,6 +196,28 @@ await check("contact on existing review refused", assertFails(setDoc(doc(anon, "
   const b = writeBatch(anon.firestore);
   b.set(doc(anon, "reviews/r3"), { bookId: "b", rating: 5, body: "Nice", status: "pending", createdAt });
   await check("review without email", assertSucceeds(b.commit()));
+}
+
+// blog comments
+{
+  const c = (over = {}) => ({ pageId: "post-open", authorName: "Reader", body: "Lovely post.", status: "pending", createdAt: new Date().toISOString(), ...over });
+  await check("a reader comments on an open post", assertSucceeds(setDoc(doc(anon, "comments/c1"), c())));
+  await check("a comment can't arrive approved", assertFails(setDoc(doc(anon, "comments/c2"), c({ status: "approved" }))));
+  await check("no comments on a closed post", assertFails(setDoc(doc(anon, "comments/c3"), c({ pageId: "post-closed" }))));
+  await check("no comments on a plain page", assertFails(setDoc(doc(anon, "comments/c4"), c({ pageId: "pub" }))));
+  await check("no comments on a missing page", assertFails(setDoc(doc(anon, "comments/c5"), c({ pageId: "nope" }))));
+  await check("a comment with an extra field refused", assertFails(setDoc(doc(anon, "comments/c6"), { ...c(), email: "a@b.co" })));
+  await check("an empty comment refused", assertFails(setDoc(doc(anon, "comments/c7"), c({ body: "" }))));
+  await check("a huge comment refused", assertFails(setDoc(doc(anon, "comments/c8"), c({ body: "x".repeat(2001) }))));
+  await check("the public reads approved comments of a post", assertSucceeds(getDocs(query(collection(anon, "comments"), where("pageId", "==", "post-open"), where("status", "==", "approved")))));
+  await check("the public can't read a waiting comment", assertFails(getDoc(doc(anon, "comments/waiting"))));
+  await check("the public can't approve a comment", assertFails(updateDoc(doc(anon, "comments/waiting"), { status: "approved" })));
+  const owner = signedIn("admin", { email: "owner@example.com", email_verified: true });
+  await check("the owner approves a comment", assertSucceeds(updateDoc(doc(owner, "comments/waiting"), { status: "approved" })));
+  await check("the owner deletes a comment", assertSucceeds(deleteDoc(doc(owner, "comments/c1"))));
+  const otherOwner = signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  await check("this shop's owner can't read another shop's waiting comments", assertFails(getDocs(query(collection(otherOwner, "comments"), where("status", "==", "pending")))));
+  await check("a comment can't land in another shop's post", assertFails(setDoc(doc(folder(env.unauthenticatedContext().firestore(), "s2"), "comments/x"), c())));
 }
 
 // customers
@@ -399,6 +427,25 @@ await check("anon can't write the first week", assertFails(setDoc(doc(anon, "fir
   for (const [name, email] of [["comma list", "a@x.com,b@y.com"], ["semicolon list", "a@x.com;b@y.com"], ["space list", "a@x.com b@y.com"], ["angle brackets", "Ada <a@x.com>"]]) {
     await check(`contact form refuses a ${name}`, assertFails(setDoc(doc(anon, `contactMessages/bad-${name.replace(/\W/g, "")}`), message(email))));
   }
+  // Forms built in Studio (plan phase 5): a form name and up to 30 answers, in this shop's folder only.
+  const answers = n => Array.from({ length: n }, (_, i) => ({ label: `Question ${i + 1}`, value: "yes" }));
+  await check("a form's answers are accepted", assertSucceeds(setDoc(doc(anon, "contactMessages/form-ok"), { ...message("ada@example.com"), form: "Workshop sign-up", answers: answers(3) })));
+  await check("a form with more than 30 answers is refused", assertFails(setDoc(doc(anon, "contactMessages/form-many"), { ...message("ada@example.com"), form: "Workshop", answers: answers(31) })));
+  await check("a form name over 80 characters is refused", assertFails(setDoc(doc(anon, "contactMessages/form-long"), { ...message("ada@example.com"), form: "x".repeat(81), answers: [] })));
+  await check("answers that aren't a list are refused", assertFails(setDoc(doc(anon, "contactMessages/form-map"), { ...message("ada@example.com"), form: "Workshop", answers: { a: 1 } })));
+  await check("this shop's owner can't read another shop's form answers", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "contactMessages/form-ok"))));
+}
+
+// Password pages (plan phase 5): the password sits apart in pagePasswords, the owner's only, in this shop's folder only.
+{
+  const admin = signedIn("admin", { email: "owner@example.com", email_verified: true });
+  await check("the owner keeps a page's password", assertSucceeds(setDoc(doc(admin, "pagePasswords/p1"), { password: "letmein", updatedAt: "2026-12-02" })));
+  await check("the owner reads a page's password", assertSucceeds(getDoc(doc(admin, "pagePasswords/p1"))));
+  await check("a shopper can't read a page's password", assertFails(getDoc(doc(anon, "pagePasswords/p1"))));
+  await check("a shopper can't set a page's password", assertFails(setDoc(doc(anon, "pagePasswords/p1"), { password: "mine" })));
+  await check("a bookkeeper can't read a page's password", assertFails(getDoc(doc(signedIn("b1", { email: "books@press.test", email_verified: true, role: "bookkeeper" }), "pagePasswords/p1"))));
+  await check("another shop's owner can't read this shop's page password", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "pagePasswords/p1"))));
+  await check("a password page itself stays hidden from shoppers", assertFails(getDoc(doc(anon, "pages/locked-page"))));
 }
 
 // clientErrors: written only by the Functions; shoppers can neither add nor read crash reports

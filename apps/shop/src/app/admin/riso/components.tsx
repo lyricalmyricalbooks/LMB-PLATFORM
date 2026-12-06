@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import "./adminThemes.css";
 import "./riso.css";
+import "./calm.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
 export { useFocusTrap };
@@ -127,25 +128,73 @@ export function Sidebar({ brand, top, items, activeId, activeChildId, onSelect, 
  * The pages inside one menu item, as a row of pills above the page (redesign, 11 November 2026). They move between
  * pages, so they are links in a nav marked with aria-current, not tabs. Settings passes `groups` for its headings.
  */
-export function PageTabs({ label, groups, current, onPick, column }: {
+/** A page's own sections, listed under it in the settings column on a laptop (the page shows its own tabs on a phone). */
+export type PageSubLinks = { links: Array<{ id: string; label: string }>; current: string; onPick: (id: string) => void };
+
+export function PageTabs({ label, groups, current, onPick, column, searchable }: {
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
-  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number }> }>;
+  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks }> }>;
+  searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
+  const [query, setQuery] = useState("");
+  const shownGroups = column && searchable && query.trim()
+    ? groups
+        .map((g) => ({ ...g, pages: g.pages.filter((p) => searchable.match(p, query)) }))
+        .filter((g) => g.pages.length > 0)
+    : groups;
+  // On a phone Settings' pills are one row that slides sideways: bring the open page's pill into view (only the row
+  // scrolls, never the page).
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = row.current;
+    const pill = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
+    const left = pill.offsetLeft - (nav.clientWidth - pill.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, left);
+  }, [current]);
   return (
-    <nav className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
-      {groups.map((g, i) => (
-        <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
-          {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}
-          {g.pages.map((p) => (
-            <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
-              onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
-              {p.label}
-              {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
-            </a>
-          ))}
+    <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
+      {column && searchable && (
+        <div className="rp-page-tabs-search" style={{ marginBottom: 8 }}>
+          <SearchField
+            label={searchable.placeholder}
+            placeholder={searchable.placeholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-      ))}
+      )}
+      {shownGroups.length === 0 ? (
+        <div className="rp-hint" style={{ padding: "8px 4px", display: "grid", gap: 6 }}>
+          <span>No settings match “{query.trim()}”.</span>
+          <button type="button" className="rp-link" style={{ justifySelf: "start" }} onClick={() => setQuery("")}>Clear search</button>
+        </div>
+      ) : (
+        shownGroups.map((g, i) => (
+          <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
+            {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}
+            {g.pages.map((p) => (
+              <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
+                onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
+                {p.label}
+                {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
+              </a>
+            )).flatMap((link, k) => {
+              const sub = g.pages[k].sub;
+              // The open page's own sections, indented under it in the column (Shipping's five, calmer admin plan).
+              return sub && column && current === g.pages[k].id ? [link, (
+                <div key={`${g.pages[k].id}-sub`} className="rp-page-subtabs" role="group" aria-label={`${g.pages[k].label} sections`}>
+                  {sub.links.map((l) => (
+                    <a key={l.id} href={`#${g.pages[k].id}/${l.id}`} className="rp-page-subtab" aria-current={sub.current === l.id ? "true" : undefined}
+                      onClick={(e) => { e.preventDefault(); sub.onPick(l.id); }}>{l.label}</a>
+                  ))}
+                </div>
+              )] : [link];
+            })}
+          </div>
+        ))
+      )}
     </nav>
   );
 }
@@ -174,8 +223,10 @@ export function Breadcrumbs({ trail }: { trail: Array<{ label: string; onClick?:
   );
 }
 
-export function PageHeader({ title, description, breadcrumbs, actions, onHelp }: {
+export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge }: {
   title: string; description?: string; breadcrumbs?: ReactNode; actions?: ReactNode;
+  /** One status word beside the title (an order's "Paid"), so it reads with the number it belongs to. */
+  badge?: TitleBadge;
   /** Simpler admin, change 9: a small "?" by the title opens Help with this page's answers first. */
   onHelp?: () => void;
 }) {
@@ -185,6 +236,9 @@ export function PageHeader({ title, description, breadcrumbs, actions, onHelp }:
         {breadcrumbs}
         <div className="rp-page-titlerow">
           <h1 className="rp-page-title">{title}</h1>
+          {badge && (badge.kind === "beta"
+            ? <span className="rp-beta-tag" title="New, and still being finished. Tell us what you think from Help.">{badge.label}</span>
+            : <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>)}
           {onHelp && <button type="button" className="rp-page-help" onClick={onHelp} aria-label={`Help with ${title}`} title="Help with this page">?</button>}
         </div>
         {description && <p className="rp-page-desc">{description}</p>}
@@ -205,26 +259,40 @@ export const PageActionsSlot = createContext<HTMLElement | null>(null);
  * A sub-page's own header (v4 form pages: New discount, Add an expense): a "← Back" link above its title and line.
  * The shell swaps its PageHeader for this while the sub-page is open; with no shell (a fixture) it draws one itself.
  */
-export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void } };
+export type TitleBadge = { label: string; tone: BadgeTone; kind?: "beta" };
+/** A page sets the small tag beside the shell's title (a Beta page) with `<PageBadge>`, keeping its path line. */
+export const PageBadgeSlot = createContext<((badge: TitleBadge | null) => void) | null>(null);
+export function PageBadge({ beta }: { beta: true }) {
+  const set = useContext(PageBadgeSlot);
+  useEffect(() => {
+    if (!set || !beta) return;
+    set({ label: "Beta", tone: "info", kind: "beta" });
+    return () => set(null);
+  }, [set, beta]);
+  return null;
+}
+export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void }; badge?: TitleBadge };
 export const PageHeadSlot = createContext<((head: PageHeadOverride | null) => void) | null>(null);
 
 export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return <button type="button" className="rp-back-link" onClick={onClick}>← {label}</button>;
 }
 
-export function PageHead({ title, description, back }: PageHeadOverride) {
+export function PageHead({ title, description, back, badge }: PageHeadOverride) {
   const set = useContext(PageHeadSlot);
   // The latest Back handler, so the shell's copy never calls a stale one (and re-renders don't loop through the shell).
   const onBack = useRef(back?.onClick);
   onBack.current = back?.onClick;
   const backLabel = back?.label;
+  const badgeLabel = badge?.label;
+  const badgeTone = badge?.tone;
   useEffect(() => {
     if (!set) return;
-    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined });
+    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined, badge: badgeLabel && badgeTone ? { label: badgeLabel, tone: badgeTone } : undefined });
     return () => set(null);
-  }, [set, title, description, backLabel]);
+  }, [set, title, description, backLabel, badgeLabel, badgeTone]);
   if (set) return null;
-  return <PageHeader title={title} description={description} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
+  return <PageHeader title={title} description={description} badge={badge} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
 }
 export function PageActions({ children }: { children: ReactNode }) {
   const target = useContext(PageActionsSlot);
@@ -588,15 +656,19 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
 /** Compact confirm dialog for destructive actions. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, tone = "danger" }: {
   open: boolean; title: string; message: string; confirmLabel?: string;
   onConfirm: () => void; onCancel: () => void; appearance?: "light" | "dark";
+  /** "plain" for a safe yes (nothing is lost), so the button isn't red. */
+  tone?: "danger" | "plain";
 }) {
   return (
     <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
-        <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>
+        {tone === "plain"
+          ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton>
+          : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
       </>}>
       <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{message}</p>
     </Dialog>
@@ -691,7 +763,7 @@ function SketchOf({ kind }: { kind: EmptySketch }) {
 export function EmptyState({ title, description, action, icon, inline, sketch }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean; sketch?: EmptySketch }) {
   if (inline) {
     return (
-      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "16px 20px", minHeight: 0 }}>
+      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "8px 0 4px", minHeight: 0 }}>
         <p className="rp-state-title" style={{ fontSize: "var(--rp-text-base)", fontStyle: "normal", fontFamily: "var(--rp-font-body)", fontWeight: 700 }}>{title}</p>
         {description && <p className="rp-state-desc">{description}</p>}
         {action}
@@ -831,21 +903,31 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 
 /* ── ActionMenu: keyboard-accessible overflow menu ───────────────────── */
 
-export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode };
+/** `hint`: a short count or word at the right of the row. `checked`: the row is one of a set of choices (a filter). */
+export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
 
-export function ActionMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
+/** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
+export function ActionMenu({ label, actions, text, pressed, size, primary }: {
+  label: string; actions: MenuAction[]; text?: ReactNode; pressed?: boolean; size?: "sm";
+  /** The page's one main button is a menu (Home's "+ New"): black, like a PrimaryButton. */
+  primary?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  // A menu opens leftwards from its button; one whose button sits near the left edge opens rightwards instead.
+  const [alignStart, setAlignStart] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const box = wrap.current?.getBoundingClientRect();
+    setAlignStart(!!box && box.right < 260);
+    wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [open]);
   const onKey = (e: React.KeyboardEvent) => {
-    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
+    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') || []);
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") { setOpen(false); btn.current?.focus(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
@@ -854,15 +936,22 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
   };
   return (
     <div className="rp-menu-wrap" ref={wrap} onKeyDown={open ? onKey : undefined}>
-      <IconButton ref={btn} label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span aria-hidden="true" style={{ fontWeight: 800, letterSpacing: 1 }}>⋯</span>
-      </IconButton>
+      {text ? (
+        <button ref={btn} type="button" className={`rp-btn ${primary ? "rp-btn-primary" : "rp-btn-secondary"} rp-menu-pill${size === "sm" ? " rp-btn-sm" : ""}`} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+          data-pressed={pressed || undefined} onClick={() => setOpen(o => !o)}>
+          <span className="rp-menu-pill-text">{text}</span><ChevronDown size={16} aria-hidden />
+        </button>
+      ) : (
+        <IconButton ref={btn} label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          <span aria-hidden="true" style={{ fontWeight: 800, letterSpacing: 1 }}>⋯</span>
+        </IconButton>
+      )}
       {open && (
-        <div className="rp-menu" role="menu" aria-label={label}>
+        <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
           {actions.map(a => (
-            <button key={a.label} type="button" role="menuitem" className="rp-menu-item" data-tone={a.tone}
-              onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
-              {a.icon}{a.label}
+            <button key={a.label} type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
+              className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
+              {a.icon}<span className="rp-menu-item-text">{a.label}</span>{a.hint !== undefined && <span className="rp-menu-hint">{a.hint}</span>}
             </button>
           ))}
         </div>

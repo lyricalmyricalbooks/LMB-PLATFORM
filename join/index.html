@@ -23,7 +23,7 @@
   .fd-left { display: grid; gap: 0; min-width: 0; }
   .fd-left h1 { font: 600 clamp(36px, 4.5vw, 52px)/1.02 var(--rp-font-display); letter-spacing: -0.04em; margin: 0 0 8px; }
   .fd-left > .cp-lede { margin: 0 0 24px; max-width: 560px; }
-  .cp .fd-left .cp-steps { margin: 0 0 10px; }
+  .cp .fd-left .cp-steps { margin: 0 0 24px; }
   .cp .fd-step { padding: clamp(24px, 3vw, 28px); align-content: start; }
   .fd-step .cp-title { font-size: clamp(24px, 3vw, 28px); margin: 0; }
   .fd-code { font-family: var(--rp-font-mono); font-size: 28px !important; letter-spacing: .35em; text-align: center; }
@@ -39,7 +39,8 @@
   .fd-types { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Three kinds (bookshop, product shop, services) sit in one row; the tools line under each says what it gets. */
   .fd-types[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cp .fd-types label.choice .fd-tools { display: block; margin-top: 8px; font: 500 10.5px/1.5 var(--rp-font-mono, ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+  /* The tools line in the page's own type, so "Products · stock · shipping" fits one line instead of wrapping in spaced capitals. */
+  .cp .fd-types label.choice .fd-tools { display: block; margin-top: 8px; font: 500 12px/1.45 var(--rp-font-body); color: var(--rp-text-subtle); }
   @media (max-width: 760px) { .fd-types[data-count="3"] { grid-template-columns: minmax(0, 1fr); } .cp .fd-types[data-count="3"] label.choice { min-height: 0; } }
   .cp .fd-types label.choice { min-height: 88px; padding: 16px 18px; border-radius: 16px; align-content: start; }
   .cp .fd-types label.choice strong { font-size: 16px; }
@@ -47,6 +48,8 @@
   @media (max-width: 640px) { .fd-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cp .fd-kept { justify-self: start; }
   .fd-field { gap: 6px; }
+  /* A hint sits 8px under its question, as "You can change this later" does under the shop kinds. */
+  .cp #country-note { margin-top: -8px; }
   .fd-addr { margin: 0; font-size: 13px; }
   .fd-addr b { font: 500 12px/1.4 var(--rp-font-mono); color: var(--rp-text); }
   .fd-sub { margin: 0; font: 600 13px/1.3 var(--rp-font-body); }
@@ -63,7 +66,7 @@
   .fd-strip li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); font: 600 13px/1.2 var(--rp-font-body); color: var(--rp-text); }
   .fd-strip li:first-child { background: var(--cl-mint); color: var(--cl-on-tile, var(--rp-text)); }
   /* "Your new store": the address, the brand and what it sells, then the trial's facts. */
-  .cp .fd-new { display: grid; gap: 14px; padding: 24px; position: sticky; top: 16px; margin-top: 50px; }
+  .cp .fd-new { display: grid; gap: 14px; padding: 24px; position: sticky; top: 16px; margin-top: 64px; }
   .fd-new-top { display: flex; justify-content: space-between; align-items: center; margin: 0; font: 600 18px/1.2 var(--rp-font-display); }
   /* "What happens next": three plain steps on the tile, in place of a picture of a starter (the look is chosen after the shop exists). */
   .fd-addr-pill { justify-self: start; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: var(--rp-surface-2); font: 400 12px/1.4 var(--rp-font-mono); color: var(--rp-text-subtle); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -83,7 +86,7 @@
   .fd-new-dl dd { margin: 0; font-weight: 600; text-align: right; }
   .fd-new-dl > div.fd-after { padding-top: 12px; border-top: 1px solid var(--rp-divider); }
   .fd-new-dl > div.fd-after dt { color: var(--rp-text); font-weight: 600; }
-  .fd-new-note { margin: 0; font: 400 12px/1.6 var(--rp-font-mono); color: var(--rp-text-subtle); }
+  .fd-new-note { margin: 0; font: 400 13px/1.5 var(--rp-font-body); color: var(--rp-text-subtle); }
   .fd-new-note a { color: inherit; }
   .fd-new-design { margin: 0; display: flex; justify-content: space-between; font: 500 13px/1.4 var(--rp-font-body, inherit); }
   .fd-new-design span::before { content: "✓ "; }
@@ -99,6 +102,7 @@
   .fd-making li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; font: 600 16px/1.2 var(--rp-font-body); }
   .fd-overlay .cp-bar { margin-top: 0; }
   .fd-overlay .cp-bar i { background: var(--rp-inverse); }
+  .fd-overlay [hidden] { display: none !important; }
   .fd-overlay a.primary[aria-disabled="true"] { opacity: .45; pointer-events: none; }
   @media (min-width: 901px) { .fd-addr { display: none; } }
   @media (max-width: 900px) { .fd { grid-template-columns: minmax(0, 1fr); } .cp .fd-new { display: none; } .fd-strip { display: flex; } }
@@ -195,6 +199,15 @@
     <div class="fd-row"><button type="button" class="ghost" id="later-change">Change my country</button><a class="ghost button" href="/">Back to Colophon</a></div>
   </section>
 
+  <!-- Nothing makes shops yet (3 December 2026): no trial starts and the answers are kept, instead of a store that waits for good. -->
+  <section id="view-soon" class="stack" hidden aria-labelledby="soon-title">
+    <span class="pill fd-kept" data-tone="success">Your answers are saved</span>
+    <h2 id="soon-title" tabindex="-1" class="cp-title">Your store starts soon</h2>
+    <p id="soon-words">We're switching on new stores in the next few days. Your answers are saved: we'll email you as soon as yours can start, and it takes one press from here.</p>
+    <p class="hint">Your free trial hasn't started, so you lose no days. Sign in with <strong class="fd-email-again"></strong> when the email comes.</p>
+    <div class="fd-row"><a class="ghost button" href="/">Back to Colophon</a></div>
+  </section>
+
   <section id="view-invite" class="stack" hidden aria-labelledby="invite-title">
     <span class="pill fd-kept" data-tone="success">You're on the waitlist</span>
     <h2 id="invite-title" tabindex="-1" class="cp-title">We'll email you an invite</h2>
@@ -212,7 +225,7 @@
       <p class="fd-next-title">What happens next</p>
       <ol>
         <li><span>1</span><div><b>We make your shop</b><small>About a minute. Your shop and stockroom, ready to use.</small></div></li>
-        <li><span>2</span><div><b>You pick its look</b><small>Choose a starter website once you're inside. Change it any time.</small></div></li>
+        <li><span>2</span><div><b>You pick its look</b><small>Pick a starter website inside. Change it any time.</small></div></li>
         <li><span>3</span><div><b>Add your first things, then open</b><small>A short list takes you there, one step at a time.</small></div></li>
       </ol>
     </div>
@@ -238,7 +251,7 @@
     <div class="cp-bar" aria-hidden="true"><i id="making-bar" style="width:4%"></i></div>
     <p class="hint" id="making-hint" aria-live="polite">About a minute. You'll land in your store's setup guide.</p>
     <p class="error" id="making-error" role="alert" hidden></p>
-    <div class="fd-row"><a class="button primary" id="making-go" aria-disabled="true">Go to my store &rarr;</a><button type="button" class="ghost" id="making-retry" hidden>Try again</button></div>
+    <div class="fd-row"><a class="button primary" id="making-go" aria-disabled="true">Go to my store &rarr;</a><button type="button" class="ghost" id="making-retry" hidden>Try again</button><a class="ghost button" id="making-close" href="/" hidden>Close</a></div>
   </div>
 </div>
 <script type="module" src="./app.js"></script>

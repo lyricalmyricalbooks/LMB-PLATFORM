@@ -12,6 +12,7 @@
 
 import { bogoPercent } from "./discountMath";
 import { typeOfProduct, type TaxGroup } from "./productTypes";
+import { discountCovers } from "./discountCovers";
 
 export type KindRate = { country?: string; region?: string; rate?: string | number; kinds?: string[] };
 /** One order line for tax: its product's kind, its tax group key (`group:<id>`, or none) and its value (any unit, only the shares matter). */
@@ -28,12 +29,58 @@ export const TAX_GROUPS: Record<TaxGroup, string> = {
 /** The key a rate lists to cover a tax group: `group:kids-clothing`. */
 export const taxGroupKey = (group: TaxGroup): string => `group:${group}`;
 
-/** The product's tax group key from its type (`group:grocery`), or "" when its type has none. */
+// Tax follows the kind (products round two, step 4, 3 December 2026): a product kind from the standard list may suggest a
+// tax group too. Longest match wins; a kind not listed suggests none.
+export const KIND_TAX_GROUPS: Record<string, TaxGroup> = {
+  "me-1": "books", "me-1-2": "digital",
+  "me-3-1": "digital", "me-6-2": "digital", "me-7-2": "digital", "so-2": "digital", "so-3-1": "digital",
+  "fb-2": "grocery", "fb-1-2": "grocery", "fb-1-3": "grocery", "fb-1-6": "grocery", "fb-1-9": "grocery", "fb-1-10": "grocery",
+  "fb-1-14": "grocery",
+  "aa-1-25": "kids-clothing", "aa-2-33": "kids-clothing", "aa-8-11": "kids-clothing",
+};
+/** Clothing and shoes whose Age group detail is one of these count as children's clothing. */
+const KIDS_AGES = new Set(["newborn", "preemie", "babies", "toddlers", "kids", "big-kid", "little-kid", "small-child", "tweens",
+  "youth", "junior", "grade-school", "preschool", "child-6-15-years"]);
+
+const kindIdOf = (product: any): string => {
+  const id = product?.standardKind?.id;
+  return typeof id === "string" && /^[a-z]{2}(-\d+)*$/.test(id) ? id : "";
+};
+
+/** The tax group a product's kind suggests, or null. */
+export function kindTaxGroup(product: unknown): TaxGroup | null {
+  const id = kindIdOf(product);
+  if (!id) return null;
+  for (let at: string | null = id; at; at = at.includes("-") ? at.slice(0, at.lastIndexOf("-")) : null) {
+    if (KIND_TAX_GROUPS[at]) return KIND_TAX_GROUPS[at];
+  }
+  if (id.startsWith("aa-1") || id.startsWith("aa-8")) {
+    const ages = (product as any)?.kindFacets?.["age-group"]?.values;
+    if (Array.isArray(ages) && ages.some((v: unknown) => Array.isArray(v) && KIDS_AGES.has(String(v[0])))) return "kids-clothing";
+  }
+  return null;
+}
+
+export type TaxGroupSource = "own" | "type" | "kind";
+/** A product's tax group and where it comes from: the owner's own pick (`taxGroup`, "none" for the standard rate), else
+ *  its type's, else its kind's. The kind only fills a gap, so no product leaves a group its type gave it. */
+export function taxGroupOf(product: unknown): { group: TaxGroup | null; from: TaxGroupSource | null } {
+  const own = (product as any)?.taxGroup;
+  if (own === "none") return { group: null, from: "own" };
+  if (typeof own === "string" && own in TAX_GROUPS) return { group: own as TaxGroup, from: "own" };
+  const typed = typeOfProduct(product)?.traits?.taxGroup;
+  if (typed) return { group: typed, from: "type" };
+  const kind = kindTaxGroup(product);
+  return kind ? { group: kind, from: "kind" } : { group: null, from: null };
+}
+
+/** The product's tax group key (`group:grocery`), or "" when it has none. */
 export function productTaxGroup(product: unknown): string {
-  const group = typeOfProduct(product)?.traits?.taxGroup;
+  const { group } = taxGroupOf(product);
   return group ? taxGroupKey(group) : "";
 }
-export type TaxPart<R> = { rate: R | null; amount: number };
+/** One tax part: its rate, the tax and the taxed money it was worked out on (`base`, same unit). */
+export type TaxPart<R> = { rate: R | null; amount: number; base?: number };
 
 const listed = (rate: KindRate): string[] => (Array.isArray(rate?.kinds) ? rate.kinds.filter((k) => typeof k === "string" && k) : []);
 
@@ -75,7 +122,7 @@ export function taxPartsByKind<R extends KindRate>(lines: TaxLine[], amount: num
   const total = lines.reduce((sum, line) => sum + Math.max(0, line.value), 0);
   if (!ratesUseKinds(rates) || !total || !(amount > 0)) {
     const rate = match(rates);
-    return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100) }];
+    return [{ rate, amount: amount * (Number(rate?.rate || 0) / 100), base: Math.max(0, amount) }];
   }
   const byKind = new Map<string, { kind: string; group: string; value: number }>();
   for (const line of lines) {
@@ -86,7 +133,8 @@ export function taxPartsByKind<R extends KindRate>(lines: TaxLine[], amount: num
   }
   return [...byKind.values()].map(({ kind, group, value }) => {
     const rate = match(ratesForKind(rates, kind, group));
-    return { rate, amount: amount * (value / total) * (Number(rate?.rate || 0) / 100) };
+    const base = amount * (value / total);
+    return { rate, amount: base * (Number(rate?.rate || 0) / 100), base };
   });
 }
 
@@ -98,10 +146,10 @@ const centsOf = (value: unknown) => Math.round(Number(value || 0) * 100);
  * Each line's value after the order's discount, used as `taxPartsByKind`'s shares so each kind is taxed on what it
  * really costs. The discount comes off the lines it covers, by the rules `discountedPhysicalSubtotal`
  * (localFulfillment.ts) uses: a product or category discount only its products' lines (by value), buy-X-get-Y the
- * cheapest covered units, a free gift the gift line, any other discount every line by value. `categoriesOf` gives a
- * product's categories.
+ * cheapest covered units, a free gift the gift line, any other discount every line by value. `bookOf` gives a
+ * product's catalog record (its categories and tags; shared/discountCovers.ts).
  */
-export function discountedLineValues(lines: DiscountedLine[], discountAmount: number, discount: any, categoriesOf: (id: string) => string[]): number[] {
+export function discountedLineValues(lines: DiscountedLine[], discountAmount: number, discount: any, bookOf: (id: string) => any): number[] {
   const values = lines.map((line) => Math.max(0, centsOf(line.price) * (Number(line.quantity) || 0)));
   const allCents = values.reduce((sum, value) => sum + value, 0);
   const discountCents = Math.max(0, Math.min(centsOf(discountAmount), allCents));
@@ -110,11 +158,7 @@ export function discountedLineValues(lines: DiscountedLine[], discountAmount: nu
     const gift = lines.findIndex((line) => line.promoGift === true);
     if (gift >= 0) off[gift] = Math.min(values[gift], discountCents);
   } else if (discountCents) {
-    const covers = (line: DiscountedLine) => discount?.appliesTo === "products"
-      ? (discount.selectedProducts || []).includes(line.id)
-      : discount?.appliesTo === "categories"
-        ? (categoriesOf(line.id) || []).some((category) => (discount.selectedCategories || []).includes(category))
-        : true;
+    const covers = (line: DiscountedLine) => discountCovers(discount, line.id, bookOf(line.id));
     const eligible = lines.map((_line, index) => index).filter((index) => covers(lines[index]));
     if (discount?.type === "bogo") {
       const getQty = Number(discount.getQuantity) || 1;

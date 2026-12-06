@@ -34,7 +34,8 @@ const NotFoundPage = lazy(() => import("./features/site/NotFoundPage"));
 const ShopToaster = lazy(() => import("./features/site/ShopToaster").then(m => ({ default: m.ShopToaster })));
 // Pages that can arrive as server-rendered HTML wait for the shop data on that first load (prerenderedPage.ts).
 const MainSite = lazy(whenPrerenderedReady(() => import("./components/MainSite"), preloadSiteData));
-const Dashboard = lazy(() => import("./admin/Dashboard").then(m => ({ default: m.Dashboard })));
+// The admin's route shows its own Colophon loading screen while the admin downloads (admin/AdminOpening.tsx).
+const AdminOpening = lazy(() => import("./admin/AdminOpening"));
 const Checkout = lazy(() => import("./Checkout").then(m => ({ default: m.Checkout })));
 const BookDetail = lazy(whenPrerenderedReady(() => import("./features/site/BookDetail"), preloadSiteData));
 const PageView = lazy(whenPrerenderedReady(() => import("./features/site/PageView").then(m => ({ default: m.PageView })), preloadSiteData));
@@ -42,6 +43,7 @@ const WishlistPage = lazy(() => import("./features/site/Wishlist"));
 const AccountPage = lazy(() => import("./features/site/Account"));
 const OrderTracking = lazy(() => import("./features/site/OrderTracking"));
 const BookTime = lazy(() => import("./features/site/BookTime"));
+const LinksHub = lazy(() => import("./features/site/LinksHub"));
 const EventsPage = lazy(() => import("./features/site/EventsPage"));
 const ClassesPage = lazy(() => import("./features/site/ClassesPage"));
 const SupportPage = lazy(() => import("./features/site/SupportPage"));
@@ -72,6 +74,9 @@ function Ga4PageViews() {
 /** While the landing page's code and data load, keep showing its server-rendered HTML instead of the splash. */
 function PageLoading() {
   const location = useLocation();
+  // The admin never shows the website's splash: its page is already Colophon paper (index.html) until its own
+  // loading screen arrives a moment later (admin/AdminOpening.tsx).
+  if (/^\/admin(\/|$)/.test(location.pathname)) return null;
   const html = prerenderedHtml(ROUTER_BASENAME + location.pathname);
   if (html) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: html }} />;
   return <BootSplash />;
@@ -199,10 +204,11 @@ export default function App() {
                   <Route path="/wishlist" element={<WishlistPage />} />
                   <Route path="/account/*" element={<AccountPage />} />
                   <Route path="/page/:slug" element={<PageView />} />
-                  <Route path="/admin/*" element={<Dashboard />} />
+                  <Route path="/admin/*" element={<AdminOpening />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/track" element={<OrderTracking />} />
                   <Route path="/book" element={<BookTime />} />
+                  <Route path="/links" element={<LinksHub />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/classes" element={<ClassesPage />} />
                   <Route path="/support" element={<SupportPage />} />

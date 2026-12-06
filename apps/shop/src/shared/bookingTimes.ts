@@ -166,13 +166,13 @@ export function approvalAllowed(s: { places?: number; courseDates?: readonly str
  * Where a website booking came from (plan 4, 2.7): the Share dialog's ready links carry `from=<channel>`, the booking
  * page keeps it for the visit and the server stores the channel on the booking. Anything else is no channel.
  */
-export const BOOKING_CHANNELS = ["instagram", "facebook", "google", "qr", "button"] as const;
+export const BOOKING_CHANNELS = ["instagram", "tiktok", "facebook", "google", "qr", "button"] as const;
 export type BookingChannel = (typeof BOOKING_CHANNELS)[number];
 export function bookingChannel(value: unknown): BookingChannel | "" {
   return typeof value === "string" && (BOOKING_CHANNELS as readonly string[]).includes(value) ? (value as BookingChannel) : "";
 }
 /** The channel in plain words, for the owner. */
-export const CHANNEL_NAMES: Record<BookingChannel, string> = { instagram: "Instagram", facebook: "Facebook", google: "Google", qr: "QR code", button: "Book now button" };
+export const CHANNEL_NAMES: Record<BookingChannel, string> = { instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", google: "Google", qr: "QR code", button: "Book now button" };
 
 /** The most postal or ZIP code starts one service may travel to. */
 export const MAX_AREAS = 40;
@@ -381,6 +381,20 @@ export type BookingSettings = {
   specialHours?: SpecialHours[];
   /** Multiple locations (plan 5, phase 6): up to MAX_LOCATIONS branches. Empty = single-location shop. */
   locations?: BookingLocation[];
+  /** Link-in-bio mobile hub (/links, plan 6): short bio, featured services, and quick links. */
+  links?: BookingLinksConfig;
+};
+
+export const MAX_BIO_CUSTOM_LINKS = 5;
+export type BioCustomLink = { label: string; url: string };
+export type BookingLinksConfig = {
+  bio?: string;
+  featuredServiceIds?: string[];
+  showShop?: boolean;
+  showGiftCards?: boolean;
+  showMemberships?: boolean;
+  showHours?: boolean;
+  customLinks?: BioCustomLink[];
 };
 
 export const MAX_LOCATIONS = 10;
@@ -1179,6 +1193,7 @@ export function cleanBookingSettings(raw: unknown): BookingSettings {
     ...(() => { const specialHours = cleanSpecialHours(s.specialHours); return specialHours.length ? { specialHours } : {}; })(),
     ...((DAILY_CAPS as readonly number[]).includes(Number(s.dailyCap)) && Number(s.dailyCap) > 0 ? { dailyCap: Number(s.dailyCap) } : {}),
     ...(() => { const locations = cleanLocations(s.locations); return locations.length ? { locations } : {}; })(),
+    ...(s.links && typeof s.links === "object" ? { links: cleanLinksConfig(s.links) } : {}),
   };
 }
 
@@ -2355,4 +2370,77 @@ export function settingsForLocation(settings: BookingSettings, locationId?: stri
     staff: settings.staff.filter((p) => !p.locationIds?.length || p.locationIds.includes(locationId)),
     rooms: settings.rooms.filter((r) => !r.locationId || r.locationId === locationId),
   };
+}
+
+/** Sanitizes the Link-in-bio (/links) settings saved by the shop owner. */
+export function cleanLinksConfig(raw: unknown): BookingLinksConfig {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const bio = typeof r.bio === "string" ? r.bio.trim().slice(0, 200) : "";
+  const featuredServiceIds = [...new Set(
+    (Array.isArray(r.featuredServiceIds) ? r.featuredServiceIds : [])
+      .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+      .map((id) => id.trim()),
+  )].slice(0, 12);
+  const customLinks: BioCustomLink[] = [];
+  for (const item of Array.isArray(r.customLinks) ? r.customLinks : []) {
+    if (customLinks.length >= MAX_BIO_CUSTOM_LINKS) break;
+    const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const label = typeof obj.label === "string" ? obj.label.trim().slice(0, 60) : "";
+    const url = typeof obj.url === "string" ? obj.url.trim().slice(0, 400) : "";
+    if (!label || !(url.startsWith("https://") || url.startsWith("/"))) continue;
+    customLinks.push({ label, url });
+  }
+  return {
+    ...(bio ? { bio } : {}),
+    ...(featuredServiceIds.length ? { featuredServiceIds } : {}),
+    showShop: r.showShop !== false,
+    showGiftCards: r.showGiftCards !== false,
+    showMemberships: r.showMemberships !== false,
+    showHours: r.showHours !== false,
+    ...(customLinks.length ? { customLinks } : {}),
+  };
+}
+
+export type ChannelRoiRow = {
+  channel: string;
+  label: string;
+  visits: number;
+  bookings: number;
+  conversionPercent: number;
+  revenueMinor: number;
+  avgTicketMinor: number;
+};
+
+/** Combines privacy-first monthly visit counts with online bookings into per-channel ROI metrics. */
+export function channelRoiRows(
+  visitsByChannel: Record<string, number>,
+  bookings: ReadonlyArray<{ cameFrom?: string; source?: string; walkIn?: boolean; status?: string; priceMinor?: number }>,
+): ChannelRoiRow[] {
+  const map = new Map<string, { visits: number; bookings: number; revenueMinor: number }>();
+  const ensure = (ch: string) => {
+    let cur = map.get(ch);
+    if (!cur) { cur = { visits: 0, bookings: 0, revenueMinor: 0 }; map.set(ch, cur); }
+    return cur;
+  };
+  for (const [rawKey, count] of Object.entries(visitsByChannel || {})) {
+    const ch = bookingChannel(rawKey) || "website";
+    const n = Number.isFinite(Number(count)) ? Math.max(0, Math.round(Number(count))) : 0;
+    if (n > 0) ensure(ch).visits += n;
+  }
+  for (const b of bookings) {
+    if (b.walkIn || b.source === "admin" || b.source === "desk") continue;
+    if (b.status === "cancelled" || b.status === "declined") continue;
+    const ch = bookingChannel(b.cameFrom) || "website";
+    const row = ensure(ch);
+    row.bookings += 1;
+    row.revenueMinor += Math.max(0, Math.round(Number(b.priceMinor) || 0));
+  }
+  const rows: ChannelRoiRow[] = [];
+  for (const [channel, { visits, bookings: count, revenueMinor }] of map.entries()) {
+    const label = channel === "website" ? "Website" : CHANNEL_NAMES[channel as BookingChannel] || channel;
+    const conversionPercent = visits > 0 ? Math.min(100, Math.round((count / visits) * 100)) : 0;
+    const avgTicketMinor = count > 0 ? Math.round(revenueMinor / count) : 0;
+    rows.push({ channel, label, visits, bookings: count, conversionPercent, revenueMinor, avgTicketMinor });
+  }
+  return rows.sort((a, b) => (b.revenueMinor - a.revenueMinor) || (b.bookings - a.bookings) || (b.visits - a.visits));
 }

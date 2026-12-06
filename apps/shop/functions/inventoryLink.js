@@ -316,6 +316,8 @@ function linkableEditions(books) {
     if (variants.length) {
       for (const v of variants) {
         if (isDigitalEdition(book, v)) continue;
+        // "Not made" combinations hold no stock and are never sold, so the stockroom has nothing to link.
+        if (v.notMade === true) continue;
         out.push({ ...base, key: editionKey(book.id, v.id), variantId: v.id, edition: String(v.name || v.format || "Edition"),
           isbn: codeOf(book, v), stock: whole(v.stockLevel !== undefined ? v.stockLevel : v.stock) });
       }

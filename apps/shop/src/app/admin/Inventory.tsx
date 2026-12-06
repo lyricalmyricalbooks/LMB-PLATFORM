@@ -15,11 +15,12 @@ import {
   type AdjustReason, type InventoryRow, type StockChange, type StockStatus,
 } from "./inventoryInsights";
 import {
-  Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState,
+  Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
   PageActions, Pagination, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TextField,
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
+import { MoreMenu, NotesLine, Toolbar } from "./riso/calm";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -418,12 +419,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
 
   return (
     <div className="rp-stack">
-      {partial.length > 0 && (
-        <div className="rp-card" role="status" style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", borderColor: "var(--rp-warning)" }}>
-          <span style={{ flex: 1, minWidth: 220 }}>Couldn't load {partial.join(", ")}. The page is using defaults for {partial.length === 1 ? "it" : "them"} until it loads.</span>
-          <SecondaryButton size="sm" onClick={load}>Retry</SecondaryButton>
-        </div>
-      )}
+      <NotesLine notes={[partial.length > 0 && <span key="partial" role="status">Couldn't load {partial.join(", ")}, so the page uses the usual setting until it loads. <button type="button" onClick={load}>Try again</button></span>]} />
       <div className="rp-stack">
       <PageActions>
           {receiving ? (
@@ -434,25 +430,27 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             </>
           ) : (
             <>
-              <SecondaryButton className="inv-export" icon={<Download size={16} aria-hidden />} onClick={exportCsv}>Export CSV</SecondaryButton>
-              <SecondaryButton icon={<PackagePlus size={16} aria-hidden />} onClick={() => { setReceiving(true); setResults({}); }}>Receive stock</SecondaryButton>
+              <MoreMenu actions={[
+                { label: "Receive stock", icon: <PackagePlus size={16} aria-hidden />, onSelect: () => { setReceiving(true); setResults({}); } },
+                { label: "Export CSV", icon: <Download size={16} aria-hidden />, onSelect: exportCsv },
+              ]} />
               <PrimaryButton onClick={() => setCounting(true)}>Count stock</PrimaryButton>
             </>
           )}
       </PageActions>
-      <FilterBar>
+      <Toolbar label={w("Search and filter titles")}>
         <div className="rp-grow"><SearchField label={w("Search titles")} placeholder={w("Search titles, item codes or shelf…")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Show" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
+        <SelectField label="Show" hideLabel value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
           {TAB_LABELS.map(([id, label]) => <option key={id} value={id}>{label} ({counts[id]})</option>)}
         </SelectField>
-        <SelectField label="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
+        <SelectField label="Reason for changes" hideLabel title="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
           {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </SelectField>
         {reason === "Other" && (
-          <TextField label="What happened?" placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
+          <TextField label="What happened?" hideLabel placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
             data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
         )}
-      </FilterBar>
+      </Toolbar>
       <div className="rp-card inv-list">
         {receiving && <p className="rp-hint inv-receive-help">+12 adds, -3 removes, =40 sets. Then Save all.</p>}
         {phone && !receiving ? phoneSheet : <DataTable caption="Inventory" columns={columns} rows={pageRows} rowKey={(r) => r.id} empty={emptyList} />}

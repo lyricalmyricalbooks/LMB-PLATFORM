@@ -105,13 +105,28 @@ test("data changes run from the release's build of the shop, for that shop", asy
   assert.deepEqual(configs, [{ args: ["functions/migrations/run.js", "--project", P, "--release", "1.2.3"], cwd: B("1.2.3/apps/shop"), env: undefined }]);
 });
 
-test("server code is deployed with its env file and the release stamped in, then its region is checked", async () => {
+test("server code is deployed with its env file and the release stamped in, its region checked and unused secret versions pruned", async () => {
   const fn = (region) => ({ functions: [{ name: `projects/${P}/locations/${region}/functions/f`, serviceConfig: { environmentVariables: { SHOP_RELEASE_VERSION: "1.2.3" } } }] });
   const { deploy, runs, written } = setup([{ method: "GET", url: FN, json: fn("northamerica-northeast1") }, { method: "GET", url: FN, json: fn("us-central1") }]);
   await deploy.functions(P, { version: "1.2.3", region: "northamerica-northeast1", envFile: 'SHOP_OWNER_EMAIL="owner@example.com"\n' });
   assert.equal(written.get(B(`1.2.3/apps/shop/functions/.env.${P}`)), 'SHOP_OWNER_EMAIL="owner@example.com"\nSHOP_RELEASE_VERSION="1.2.3"\n');
   assert.deepEqual(runs[0].args.slice(0, 5), ["deploy", "--only", "functions", "--project", P]);
+  assert.deepEqual(runs[1], { command: "firebase", args: ["functions:secrets:prune", "--project", P, "--non-interactive", "--force"], cwd: B("1.2.3/apps/shop") });
   await assert.rejects(deploy.functions(P, { version: "1.2.3", region: "northamerica-northeast1", envFile: "" }), /went to us-central1/);
+});
+
+test("a failed secret prune never stops a release", async () => {
+  const fn = { functions: [{ name: `projects/${P}/locations/northamerica-northeast1/functions/f`, serviceConfig: { environmentVariables: { SHOP_RELEASE_VERSION: "1.2.3" } } }] };
+  const fetch = scriptedFetch([{ method: "GET", url: FN, json: fn }]);
+  const ran = [];
+  const deploy = deployClient({
+    withBuildLock: async (dir, work) => work(), sleep: async () => {}, fetch, token, buildDir: (version) => `/builds/${version}`,
+    ownerEmailOf: async () => "owner@example.com", profileScriptOf: async () => "window.__SHOP_PROFILE__={}",
+    run: async (command, args) => { ran.push(args[0]); if (args[0] === "functions:secrets:prune") throw new Error("prune refused"); },
+    writeText: async () => {},
+  });
+  await deploy.functions(P, { version: "1.2.3", region: "northamerica-northeast1", envFile: "" });
+  assert.ok(ran.includes("functions:secrets:prune"));
 });
 
 test("pages: the stockroom gets its own site once; the deploy is stamped with the release", async () => {

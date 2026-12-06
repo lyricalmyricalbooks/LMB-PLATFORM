@@ -376,9 +376,10 @@
   font-family: "Archivo", "Helvetica Neue", system-ui, sans-serif;
 }
 
-.admin-reso[data-admin-theme="reso"] h1,
-.admin-reso[data-admin-theme="reso"] h2,
-.admin-reso[data-admin-theme="reso"] h3 {
+/* Studio keeps its own look: its headings never take the old poster font (2 December 2026). */
+.admin-reso[data-admin-theme="reso"] h1:where(:not(.studio-editor *)),
+.admin-reso[data-admin-theme="reso"] h2:where(:not(.studio-editor *)),
+.admin-reso[data-admin-theme="reso"] h3:where(:not(.studio-editor *)) {
   color: var(--admin-ink) !important;
   font-family: "Anton", Impact, "Archivo", sans-serif;
   font-style: normal !important;

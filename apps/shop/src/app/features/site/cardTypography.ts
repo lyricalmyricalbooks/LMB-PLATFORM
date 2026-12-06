@@ -120,10 +120,12 @@ export function cardDesignCss(d: any): string {
       // Numbered in each section of the page: the counter starts again at every section (home sections, the shop grid).
       // The title counts, not the card: looks that number their rows (`counter-increment:row` on the card) replaced the
       // card's increment, and every product read "00".
-      return `${S} :is(section,.fm-shop-grid){counter-reset:fm-card;}`
+      return `${S} :is(section,.fm-shop-grid,.fm-search-cols > *){counter-reset:fm-card;}`
         + `${S} .fm-card .fm-card-title{counter-increment:fm-card;}`
         + `${meta}{flex-direction:column;align-items:flex-start;gap:4px;}`
-        + `${S} .fm-card .fm-card-title::before{content:counter(fm-card, decimal-leading-zero);display:block;margin-bottom:6px;font-size:11px;letter-spacing:.14em;font-variant-numeric:tabular-nums;opacity:.6;}`;
+        + `${S} .fm-card .fm-card-title::before{content:counter(fm-card, decimal-leading-zero);display:block;margin-bottom:6px;font-size:11px;letter-spacing:.14em;font-variant-numeric:tabular-nums;opacity:.6;}`
+        // A showcase that prints its own number (01, 02…) keeps that one, so a card never reads its number twice.
+        + `${S} .fm-card .fm-showcase-number ~ .fm-card-title::before{content:none;}`;
     case "market":
       // Name and price share a line on computers; phones stack them so long names keep their room.
       return `${S} .fm-card .fm-card-price-wrap{color:var(--accent) !important;font-family:var(--body-font, inherit) !important;font-weight:600;opacity:1;}`
@@ -141,13 +143,15 @@ export function cardDesignCss(d: any): string {
  *   - "":          the grid (default).
  *   - "list":      an index: one product per row, a small photo beside the name and price, rows ruled like a catalogue.
  *   - "staggered": the grid with every other column set lower, like a magazine spread (computers only).
+ *   - "ruled":     the grid with no gaps, each product in a cell between thin lines, its name under a rule (Warehouse).
  */
-export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered"] as const;
+export const SHOP_PAGE_LAYOUTS = ["", "list", "staggered", "ruled"] as const;
 export type ShopPageLayout = (typeof SHOP_PAGE_LAYOUTS)[number];
 export const SHOP_PAGE_LAYOUT_OPTIONS: { value: ShopPageLayout; label: string }[] = [
   { value: "", label: "Grid (default)" },
   { value: "list", label: "Index list: one product per row with a small photo" },
   { value: "staggered", label: "Staggered grid: every other column set lower" },
+  { value: "ruled", label: "Ruled grid: each product in a cell between thin lines" },
 ];
 export function shopPageLayout(d: any): ShopPageLayout {
   return (SHOP_PAGE_LAYOUTS as readonly string[]).includes(d?.shopPageLayout) ? d.shopPageLayout : "";
@@ -165,6 +169,16 @@ export function shopPageLayoutCss(d: any): string {
   }
   if (layout === "staggered") {
     return `@media (min-width:1024px){${G}>.fm-card:nth-child(even){margin-top:64px;}}`;
+  }
+  if (layout === "ruled") {
+    // The grid's gaps are 0 here (MainSite); the lines are the cells' own, in the text colour.
+    const line = "1px solid rgba(var(--fg-rgb), 0.85)";
+    return `${G}{border-top:${line};border-left:${line};}`
+      + `${G}>.fm-card{padding:0 0 14px;background:transparent;border:0;border-right:${line};border-bottom:${line};border-radius:0;box-shadow:none;}`
+      + `${G}>.fm-card:hover{translate:0 0;}${G}>.fm-card>a{display:block;}`
+      + `${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:14px;}`
+      + `${G}>.fm-card [data-studio-label="Card title & price"]{border-top:${line};padding-top:12px;}`
+      + `@media (max-width:767px){${G}>.fm-card>:not(a,:first-child),${G}>.fm-card .fm-photo-frame~*{padding-inline:10px;}}`;
   }
   return "";
 }

@@ -15,6 +15,7 @@ import { BreakEvenCard } from "./BreakEvenCard";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { catalogueStock, money, searchItems, totalsOf, type ChannelRow, type ItemStock, type StockLevel, type StoreRow } from "./stock";
 import { SHOP_CURRENCY } from "../moneySign";
+import { StockroomWelcomeCard } from "./StockroomWelcomeCard";
 
 const LEVEL: Record<StockLevel, { tone: BadgeTone; word: string }> = {
   soldout: { tone: "danger", word: "Sold out" },
@@ -24,12 +25,6 @@ const LEVEL: Record<StockLevel, { tone: BadgeTone; word: string }> = {
 };
 const LevelBadge = ({ level }: { level: StockLevel }) => <StatusBadge tone={LEVEL[level].tone}>{LEVEL[level].word}</StatusBadge>;
 const count = (n: number) => n.toLocaleString("en-US");
-
-function RevenueLine({ totals }: { totals: ReturnType<typeof totalsOf> }) {
-  if (!totals.revenue.length) return <>—</>;
-  // One line per currency, never added across currencies.
-  return <span className="rp-stock-rev">{totals.revenue.map((r) => <span key={r.code}>{money(r.amount, r.currency)}</span>)}</span>;
-}
 
 /** One item: its shelf, where every copy is, sales by channel and each store. */
 export function StockDetail({ item, onBack, places, edit }: { item: ItemStock; onBack?: () => void; places?: React.ReactNode; edit?: React.ReactNode }) {
@@ -89,7 +84,7 @@ export function StockDetail({ item, onBack, places, edit }: { item: ItemStock; o
 }
 
 /** The whole catalogue: totals, a title search and one row per item, sold-out and low first. */
-export function StockList({ records, onPick, initialQuery = "" }: { records: StockroomRecords; onPick: (id: string) => void; initialQuery?: string }) {
+export function StockList({ records, onPick, initialQuery = "", onCountStock }: { records: StockroomRecords; onPick: (id: string) => void; initialQuery?: string; onCountStock?: () => void }) {
   const w = useShopWords();
   const [query, setQuery] = useState(initialQuery);
   const items = useMemo(() => catalogueStock(records), [records]);
@@ -109,22 +104,21 @@ export function StockList({ records, onPick, initialQuery = "" }: { records: Sto
     <div className="rp-stock">
       <div className="rp-stock-metrics">
         <MetricCard label="On hand" value={count(totals.onHand)} footer={`${count(totals.items)} ${totals.items === 1 ? w("book") : w("books")}`} />
-        <MetricCard label="Sold" value={count(totals.sold)} footer="All time" />
+        <MetricCard label="Sold" value={count(totals.sold)} footer={totals.revenue.length ? `${totals.revenue.map((r) => money(r.amount, r.currency)).join(" + ")} all time` : "All time"} />
         <MetricCard label="Out at stores" value={count(totals.atStores)} footer="Left with stores to sell" />
         <MetricCard label="Need restocking" value={count(totals.needAttention)} tone={totals.needAttention ? "warn" : undefined} footer="Sold out or running low" />
-        <MetricCard label="Revenue" value={<RevenueLine totals={totals} />} />
       </div>
       <FilterBar>
         <SearchField label={w("Search books by title or author")} placeholder={w("Search by title or author")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </FilterBar>
       <DataTable columns={columns} rows={shown} rowKey={(r) => r.id} caption={w("Stock and sales for every book")} stackOnPhone
         onRowClick={(r) => onPick(r.id)}
-        empty={items.length ? <EmptyState inline icon="🔎" title="Nothing matches" description={w("Try a different title or author.")} action={<GhostButton onClick={() => setQuery("")}>Clear search</GhostButton>} /> : <EmptyState inline icon="📦" title={w("No books yet")} description={w("Books you add to the stockroom show up here with their copies and sales.")} />} />
+        empty={items.length ? <EmptyState inline icon="🔎" title="Nothing matches" description={w("Try a different title or author.")} action={<GhostButton onClick={() => setQuery("")}>Clear search</GhostButton>} /> : <EmptyState inline icon="📦" title={w("No books yet")} description={w("Books you add to the stockroom show up here with their copies and sales.")} action={onCountStock ? <GhostButton onClick={onCountStock}>{w("Count stock")}</GhostButton> : undefined} />} />
     </div>
   );
 }
 
-export function StockPage({ bookId, load = stockroomApi.load }: { bookId?: string; load?: () => Promise<StockroomRecords>; onOpen?: (page: string) => void; isPage?: (id: string) => boolean }) {
+export function StockPage({ bookId, load = stockroomApi.load, onOpen, isPage }: { bookId?: string; load?: () => Promise<StockroomRecords>; onOpen?: (page: string) => void; isPage?: (id: string) => boolean }) {
   const w = useShopWords();
   const [records, setRecords] = useState<StockroomRecords | null>(null);
   const [failed, setFailed] = useState<"" | "refused" | "failed">("");
@@ -153,7 +147,12 @@ export function StockPage({ bookId, load = stockroomApi.load }: { bookId?: strin
     </>} />;
   }
   const currency = String((records.books[0] as Record<string, any> | undefined)?.currency || SHOP_CURRENCY);
+  const countStock = () => {
+    if (onOpen && isPage?.("inventory")) onOpen("inventory");
+    else if (typeof window !== "undefined") window.location.hash = "#inventory";
+  };
   return <div className="rp-stock"><WebsiteOrdersCard />
+    {items.length === 0 && <StockroomWelcomeCard onOpen={onOpen} onCountStock={countStock} />}
     <EditDetailsButton inHeader book={{ currency, maxPrint: 100, listPrice: 40, threshold: 10, productionCost: 0 }} onSaved={read} />
-    <StockList records={records} onPick={setPicked} /></div>;
+    <StockList records={records} onPick={setPicked} onCountStock={countStock} /></div>;
 }
