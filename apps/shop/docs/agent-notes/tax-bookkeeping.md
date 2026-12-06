@@ -106,3 +106,19 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   I filed it / I paid it).
 - Control room: a shop's Ready to sell part says the Sales tax answers in one line (`control-room/sellReady.js`
   `salesTaxWords`). Saved returns live in the stockroom's `taxCenter` and are not read by the control room.
+
+## US local rates by address (5 December 2026, Sales tax plan step 2, finished)
+
+- `services/tax-rates/build.mjs` (platform root) turns the 24 Streamlined states' rate and boundary files into
+  `us/<ST>/rates.json` + one `us/<ST>/z/<zip>.json` per ZIP code, published at `lmb-platform-prod.web.app/tax-rates/` by
+  the deploy (monthly schedule too). Compact rows: `z` [set, first?, last?], `p` [lo, hi, set, first?, last?], `a`
+  street -> [lo, hi, parity, set, first?, last?]; 0/missing dates = in force / no end.
+- `src/shared/usLocalTax.ts`: matching (street + house number, ZIP+4, ZIP, Census place, else highest), `localTaxPlace`
+  (origin states inside the state use the shop's address), `ratesWithLocal` (raises only `auto` general US rates, keeps
+  `bookName` so returns by state still work; `place` names the city for Why this tax?), `US_LOCAL_COVERED`, `US_NO_LOCAL`.
+- `functions/usLocalRates.js`: fetches and caches the files, Census geocoder for split ZIP codes, California's CDTFA
+  lookup; never throws (statewide rate on failure). `withLocalTax` in index.js feeds `authoritativeTax` from `priceOrder`;
+  `serviceTax` uses the shop's address. Checkout asks `localTaxRate` (validateDiscountCode action, `LIMITS.localTax`) so the
+  shown tax matches the charge. Tests run with `US_LOCAL_TAX=off` (vite.config.ts) unless they pass their own fetch.
+- Not covered yet (statewide only, marked "state only" in Tax rates): states outside SST with local tax (TX, CO, AL, AZ,
+  LA, NY, IL, MO, NM, SC, VA, ID, AK and others). Tennessee's single-article cap on local tax is not applied.

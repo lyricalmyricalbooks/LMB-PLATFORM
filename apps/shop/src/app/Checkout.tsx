@@ -55,6 +55,7 @@ import { freeShippingGap } from "./features/site/checkoutNudges";
 import { shippableBagTotal } from "./features/site/freeShipThreshold";
 import { guessCountryName, parsePinned } from "./features/site/countryPicker";
 import { activeTaxRates, matchTaxRate } from "./features/site/taxRate";
+import { ratesWithLocal, usStateCode, type LocalRate } from "../shared/usLocalTax";
 import { provinceFromPostal, cleanRegion, regionsFor } from "./features/site/postalRegion";
 import { readSiteCache } from "./features/site/siteCache";
 import { loadCatalog } from "./features/site/loadCatalog";
@@ -924,6 +925,39 @@ export function Checkout() {
     }
   }, [availableRates, fulfillmentSelection]);
 
+  // A US address's full rate (state, county, city, districts), asked from the server that will charge it, once the
+  // shopper has typed a ZIP code. Until it answers the statewide rate shows; the server's charge is the same either way.
+  const taxPlace: any = fulfillmentSelection.method === "pickup"
+    ? localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === "pickup")?.address
+    : customer.address;
+  const taxPlaceKey = taxPlace && /^(us|usa|united states)/i.test(String(taxPlace.country || "")) && /^\d{5}/.test(String(taxPlace.zip || taxPlace.postalCode || "").trim())
+    ? JSON.stringify([taxPlace.street || taxPlace.line1 || "", taxPlace.city || "", taxPlace.state || "", String(taxPlace.zip || taxPlace.postalCode || "").trim(), taxPlace.country])
+    : "";
+  const [localTax, setLocalTax] = useState<{ key: string; local: LocalRate | null } | null>(null);
+  useEffect(() => {
+    if (!taxPlaceKey || !taxRates.some((rate: any) => rate?.auto)) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const [street, city, state, zip, country] = JSON.parse(taxPlaceKey);
+      try {
+        const res = await functionFetch("validateDiscountCode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "localTaxRate", address: { street, city, state, zip, country } }),
+        });
+        const data = res.ok ? await res.json() : null;
+        if (!cancelled) setLocalTax({ key: taxPlaceKey, local: data?.local || null });
+      } catch {
+        // The statewide rate stays on show; the server prices the order.
+      }
+    }, 500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [taxPlaceKey, taxRates]);
+  const shownTaxRates = useMemo(
+    () => (localTax && localTax.key === taxPlaceKey && localTax.local ? ratesWithLocal(taxRates, usStateCode(taxPlace?.state), localTax.local) : taxRates),
+    [localTax, taxPlaceKey, taxRates],
+  );
+
   useEffect(() => {
     // Same matching as the server's charge, so the tax shown is the tax paid.
     // Plan 12.2: a rate that lists product kinds taxes only those (src/shared/taxByKind.ts); with none listed this is the
@@ -936,7 +970,7 @@ export function Checkout() {
     const taxed = (item: any) => chargesTax(booksMap.get(item.id));
     const kindLines = (lines: any[]) => lines.map(item => ({ kind: productKind(booksMap.get(item.id)), group: productTaxGroup(booksMap.get(item.id)), value: taxed(item) ? afterDiscount[allLines.indexOf(item)] : 0 }));
     const untaxedOf = (lines: any[]) => untaxedValue(lines, allLines, afterDiscount, taxed);
-    const taxOf = (lines: any[], amount: number, address: any) => taxPartsByKind(kindLines(lines), Math.max(0, amount - untaxedOf(lines)), taxRates, (set: any[]) => rateFor(set, address)).reduce((sum, part) => sum + part.amount, 0);
+    const taxOf = (lines: any[], amount: number, address: any) => taxPartsByKind(kindLines(lines), Math.max(0, amount - untaxedOf(lines)), shownTaxRates, (set: any[]) => rateFor(set, address)).reduce((sum, part) => sum + part.amount, 0);
     const taxable = Math.max(0, cartTotal - giftCardLinesTotal + freeGiftPrice - discountAmount);
     if (fulfillmentSelection.method === "pickup") {
       const pickup = localQuotes.find(quote => quote.id === fulfillmentSelection.optionId && quote.method === "pickup");
@@ -948,10 +982,10 @@ export function Checkout() {
       setItemTaxParts([]);
       return;
     }
-    const parts = taxPartsByKind(kindLines(taxLines || []), Math.max(0, taxable - untaxedOf(taxLines || [])), taxRates, (set: any[]) => rateFor(set, customer.address));
+    const parts = taxPartsByKind(kindLines(taxLines || []), Math.max(0, taxable - untaxedOf(taxLines || [])), shownTaxRates, (set: any[]) => rateFor(set, customer.address));
     setItemTaxParts(parts);
     setTaxCost(parts.reduce((sum, part) => sum + part.amount, 0));
-  }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, taxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
+  }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, shownTaxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
 
   const applyDiscount = async () => {
     // Pasted codes often carry spaces; the server trims too.
