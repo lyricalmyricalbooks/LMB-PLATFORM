@@ -87,7 +87,7 @@ export function useMoneyQuarter(): [Quarter, (q: Quarter) => void] {
 export function MoneyPeriodMenu({ years, year, quarter, onYear, onQuarter }: {
   years: string[]; year: string; quarter: Quarter; onYear: (y: string) => void; onQuarter: (q: Quarter) => void;
 }) {
-  return <ActionMenu label="Year and quarter" text={`${year} · ${quarter || "Whole year"}`} actions={[
+  return <ActionMenu label="Year and quarter" text={<><span className="rp-period-long">{`${year} · ${quarter || "Whole year"}`}</span><span className="rp-period-short">{quarter ? `${quarter} ${year}` : year}</span></>} actions={[
     { label: "Whole year", hint: year, checked: !quarter, onSelect: () => onQuarter("") },
     ...QUARTERS.map((q) => ({ label: q, hint: quarterWords(q), checked: quarter === q, onSelect: () => onQuarter(q) })),
     ...[...years].reverse().filter((y) => y !== year).map((y) => ({ label: `Go to ${y}`, onSelect: () => { onQuarter(""); onYear(y); } })),
