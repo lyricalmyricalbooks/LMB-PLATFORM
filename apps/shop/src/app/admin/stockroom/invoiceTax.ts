@@ -14,6 +14,24 @@ export function invoiceTaxFor(settings: any, country: string, region: string): I
   return { collecting: true, rate: matched ? String(Number(matched.rate)) : "", place: matched ? String(matched.region || matched.country || "") : "" };
 }
 
+export type ResaleState = "none" | "valid" | "soon" | "expired";
+
+/**
+ * A stockist's resale certificate (Sales tax plan, choice E): a shop that buys to resell gives its number, and invoices to
+ * it carry no sales tax while the certificate is good. No expiry date means it doesn't expire; "soon" is 30 days or less.
+ * `today` is YYYY-MM-DD.
+ */
+export function resaleCertificate(store: { resaleNumber?: unknown; resaleExpires?: unknown } | null | undefined, today: string):
+  { state: ResaleState; number: string; expires: string } {
+  const number = String(store?.resaleNumber ?? "").trim();
+  const expires = /^\d{4}-\d{2}-\d{2}$/.test(String(store?.resaleExpires ?? "")) ? String(store!.resaleExpires) : "";
+  if (!number) return { state: "none", number: "", expires };
+  if (!expires) return { state: "valid", number, expires };
+  if (expires < today) return { state: "expired", number, expires };
+  const days = (Date.parse(`${expires}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  return { state: days <= 30 ? "soon" : "valid", number, expires };
+}
+
 /**
  * Tax on in-person sales (till, fairs, stockists) from the Sales tax answers (plan step 3, choice D): the rate where the
  * shop is, inside the prices. `own` is the setting saved in the Tax centre, which wins; a shop that answered "Not yet"

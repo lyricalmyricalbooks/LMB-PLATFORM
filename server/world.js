@@ -134,6 +134,7 @@ import { createQuickBooksDesk, quickbooksDeskRoutes } from "../control-room/quic
 import { chitChatsNote } from "../control-room/chitChatsNote.js";
 import { switchNote } from "../control-room/switchNote.js";
 import { createSellReady, sellReadyRoutes } from "../control-room/sellReady.js";
+import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
 import { createJobs } from "../services/jobs/index.js";
@@ -440,7 +441,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const appUse = createAppUse({ admins, installs: appInstallStore, outbox: appAlertOutbox, now });
   const shopApps = createShopApps({ admins, registry, installs: appInstallStore, outbox: appAlertOutbox, shopData, now });
   const chitChatsDesk = createChitChatsDesk({ admins, chitchats, stores: chitchatsStores, registry, now: now });
-  const sellReady = createSellReady({ admins, registry, shopData, now: now });
+  const sellReady = createSellReady({ admins, registry, shopData, stockroomData, rateFiles: rateFilesStatus({ fetch, now }), now: now });
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: now });
   // Social channels (plan 27): a shop's Sales channels connects the press's Facebook & Instagram, Pinterest and TikTok
   // (services/social/hosted.js). Off in every shop until the networks' keys and SOCIAL_ENABLED are in (docs/social.md).

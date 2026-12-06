@@ -6,9 +6,11 @@
 // Sources: CRA RC4058 (Quick Method rates, 1% credit, return lines; page dated 21 July 2025), CRA RC4022 (due dates),
 // the states' economic nexus pages (thresholds, 2026).
 import { regionsFor } from "../../../shared/postalRegion";
-import { CA_PROVINCIAL, taxOffices, type FilingFrequency, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
+import { CA_PROVINCIAL, taxOffices, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
 import type { BookkeepingOrder } from "../../../shared/bookkeeping";
 import { shopDayKey } from "../../lib/shopDay";
+import { returnPeriods, type ReturnPeriod } from "../../../shared/returnPeriods";
+export { returnPeriods, unfiledReturns, type ReturnPeriod } from "../../../shared/returnPeriods";
 import type { NexusLine } from "../../../shared/usNexus";
 import { nexusAmount } from "../../../shared/usNexus";
 export { NEXUS_DEFAULT_CENTS, US_NEXUS_CENTS, US_NEXUS_ORDERS, nexusAmount, permitWatch, type NexusLine } from "../../../shared/usNexus";
@@ -19,42 +21,9 @@ type Row = Record<string, any>;
 const pad = (n: number) => String(n).padStart(2, "0");
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const dayMs = (key: string) => Date.parse(`${key}T00:00:00Z`);
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const addMonths = (y: number, m: number, n: number) => { const i = y * 12 + (m - 1) + n; return [Math.floor(i / 12), (i % 12) + 1] as const; };
 
 // ── Periods ────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export type ReturnPeriod = { id: string; label: string; start: string; end: string; due: string; open: boolean };
-
-const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12, other: 3 };
-
-/**
- * The filing periods for a frequency, newest first: the one running now and `count - 1` before it. Periods line up with
- * the month the owner said their period started (`anchor`, a date; January when blank). `us` puts the due date on the
- * 20th of the month after (most states); otherwise the CRA's: a month after the period ends, three for a yearly filer.
- */
-export function returnPeriods(frequency: FilingFrequency | undefined, anchor: string | undefined, now: number, count = 6, us = false): ReturnPeriod[] {
-  const step = STEP[frequency || "quarterly"] || 3;
-  const today = shopDayKey(now);
-  const anchorMonth = /^\d{4}-\d{2}/.test(anchor || "") ? Number(anchor!.slice(5, 7)) : 1;
-  const ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7));
-  // Months since the anchor month, rounded down to a whole period.
-  const since = ((ty * 12 + tm - 1) - (ty * 12 + anchorMonth - 1) + 1200) % 1200;
-  let [y, m] = addMonths(ty, tm, -(since % step));
-  const out: ReturnPeriod[] = [];
-  for (let n = 0; n < count; n += 1) {
-    const [ey, em] = addMonths(y, m, step - 1);
-    const start = `${y}-${pad(m)}-01`;
-    const end = `${ey}-${pad(em)}-${pad(lastDay(ey, em))}`;
-    const [dy, dm] = addMonths(ey, em, us ? 1 : step === 12 ? 3 : 1);
-    const due = us ? `${dy}-${pad(dm)}-20` : `${dy}-${pad(dm)}-${pad(lastDay(dy, dm))}`;
-    const label = step === 12 ? (m === 1 ? String(y) : `${MONTHS[m - 1]} ${y} to ${MONTHS[em - 1]} ${ey}`)
-      : step === 1 ? `${MONTHS[m - 1]} ${y}` : `${MONTHS[m - 1]} to ${MONTHS[em - 1]} ${ey}`;
-    out.push({ id: `${start}~${end}`, label, start, end, due, open: today <= end });
-    [y, m] = addMonths(y, m, -step);
-  }
-  return out;
-}
 
 // ── Splitting the tax by office ───────────────────────────────────────────────────────────────────────────────────
 

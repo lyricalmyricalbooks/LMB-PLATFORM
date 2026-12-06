@@ -15,6 +15,8 @@ import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
 import { SalesTaxReturnsCard } from "./TaxReturnsCard";
+import { stockistRecord } from "./invoiceMake";
+import { resaleCertificate } from "./invoiceTax";
 import { homeProvince, permitWatch, returnsCsv, salesTaxNeeds, salesTaxReturns } from "./salesTaxReturns";
 import { US_STATE_RATES, salesTaxSetupOf } from "../../../shared/salesTaxSetup";
 import { usePublicSettings } from "./shopSettingsHook";
@@ -266,7 +268,15 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       const returns = setup?.registered ? salesTaxReturns({ setup, home: homeProvince(shopSettings), services: servicesShop, orders, ledgerRows: allRows,
         states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }) : [];
       const watch = setup?.country === "US" || (!setup && cur === "USD") ? permitWatch(orders, setup, nowMs, (code) => US_STATE_RATES[code] === 0) : [];
-      return salesTaxNeeds(returns, watch, cents);
+      // Stockists' resale certificates that expired or expire within a month (choice E).
+      const resale = stockistNames.flatMap((name: string) => {
+        const c = resaleCertificate(stockistRecord(records, name), today);
+        if (c.state !== "expired" && c.state !== "soon") return [];
+        const when = new Date(`${c.expires}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+        return [{ id: `resale:${name}`, title: `${name}: resale certificate ${c.state === "expired" ? "expired" : "expires soon"}`,
+          detail: `${c.state === "expired" ? "Expired" : "Expires"} ${when} · ask them for a new one`, amount: null }];
+      });
+      return [...salesTaxNeeds(returns, watch, cents), ...resale];
     }
     const needsInput = {
       receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps,

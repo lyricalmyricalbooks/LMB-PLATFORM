@@ -140,3 +140,12 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
 - Email: `functions/permitAlert.js` in the 8am digest, Mondays only (reads paid orders since 1 January last year with
   `select`), once a year per state (`systemStatus/permitAlerts.states`, saved after the send). Switch
   `shopAlerts.salesTaxPermit` (US shops, Settings › Notifications).
+- Resale certificates (choice E): stockist fields `resaleNumber`, `resaleExpires` (`STORE_FIELDS`), shown for a US tax
+  setup (or when one is already filled in). `invoiceTax.ts` `resaleCertificate` (none / valid / soon within 30 days /
+  expired); the invoice editor leaves the rate empty for a stockist with a good one (`invoiceMake.ts` `stockistRecord`
+  reads the raw store records, since the consignment summary drops these fields). Expired or soon ones are Needs you rows.
+- Filing periods moved to `src/shared/returnPeriods.ts` (`returnPeriods`, `unfiledReturns`). The control room's copy is
+  `control-room/taxReturns.js` (the server image has no shop code; its test checks both agree): a shop's record lists
+  returns past due and not marked filed, and for US shops when the rate files were built (stale after 40 days).
+- Help: `sales-tax-states` (US lines, permits, local rates, resale certificates) and `gst-hst-payments` (bank matching,
+  instalments, Quick Method big purchases).

@@ -60,3 +60,16 @@ test("gaps across live shops with a website, missing policies first; the door is
   assert.equal((await ask(ADMIN, "/api/control/sell-ready", { shopId: "nope" })).status, 404);
   assert.equal((await ask(ADMIN, "/api/control/sell-gaps")).status, 200);
 });
+
+test("a shop's record lists returns not marked filed and, for a US shop, how fresh the local rates are", async () => {
+  const registry = fakeRegistry();
+  await registry.createShop("us", { shopId: "us", pressName: "US", status: "live", plan: "shop" });
+  const setup = { country: "US", registered: true, permits: [{ code: "WA", frequency: "monthly" }], periodStart: "2026-09-01" };
+  const shopData = { get: async () => ({ taxes: { setup, rates: [{ rate: 6.5, auto: true }] }, policies: ALL }) };
+  const stockroomData = { get: async () => ({ data: JSON.stringify({ salesTaxReturns: { "us-WA:2026-08-01~2026-08-31": { filedAt: "x" } } }) }) };
+  const rateFiles = async () => ({ built: "2026-11-03T09:17:00Z", states: 24, stale: false });
+  const desk = createSellReady({ admins, registry, shopData, stockroomData, rateFiles, now: () => NOW });
+  const { ready } = await desk.forShop(ADMIN, { shopId: "us" });
+  assert.deepEqual(ready.unfiled.map((r) => r.label), ["Sep 2026"]);
+  assert.equal(ready.rateFiles.states, 24);
+});
