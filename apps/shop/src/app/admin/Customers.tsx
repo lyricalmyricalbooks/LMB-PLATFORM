@@ -280,7 +280,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     ) },
     { key: "segment", header: "Segment", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{segLabel(c.segment)}</StatusBadge></span> },
     { key: "consent", header: "Marketing", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
-    { key: "location", header: "Location", render: (c) => [c.city, c.country].filter(Boolean).join(", ") || "—" },
+    { key: "location", header: "Location", render: (c) => <span style={{ whiteSpace: "nowrap" }}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</span> },
     { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
     { key: "spent", header: "Net spent", numeric: true, render: (c) => money(c.totalSpent) },
     { key: "aov", header: "Avg order", numeric: true, render: (c) => money(c.avgOrder) },
