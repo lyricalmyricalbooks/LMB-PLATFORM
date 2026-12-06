@@ -126,6 +126,25 @@ test("the hosted server bills in test mode only: live mode or a live key stops i
   assert.throws(() => hostedWorld({ env: TEST_ENV, fetch: outside.fetch }), /token/);
 });
 
+test("liveModePreflight enforces required production prerequisites before allowing BILLING_MODE=live", async () => {
+  const { liveModePreflight, assertTestMode } = await import("./world.js");
+  const bad = liveModePreflight({ BILLING_MODE: "live" });
+  assert.equal(bad.ok, false);
+  assert.ok(bad.missing.includes("LIVE_MODE_APPROVED=true"));
+
+  const goodEnv = {
+    ...pretendLiveKeyEnv(),
+    BILLING_MODE: "live",
+    LIVE_MODE_APPROVED: "true",
+    STRIPE_CONNECT_WEBHOOK_SECRET_LIVE: "whsec_live_fake_test_only",
+    GMAIL_SENDING: "on",
+    PLATFORM_URL: "https://platform.example",
+    SHARED_SHOPS_PROJECT: "lmb-test-shop",
+  };
+  assert.equal(liveModePreflight(goodEnv).ok, true);
+  assert.doesNotThrow(() => assertTestMode(goodEnv));
+});
+
 test("LIMIT_PROXY_HOPS is read as a small whole number", () => {
   assert.equal(proxyHopsOf({}), 0);
   assert.equal(proxyHopsOf({ LIMIT_PROXY_HOPS: "1" }), 1);
@@ -369,4 +388,15 @@ test("internal budget-notice endpoint requires bearer secret and forwards valid 
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.ok, true);
+});
+
+test("csp-report endpoint accepts POST reports and returns 204", async () => {
+  const { world } = build();
+  const res = await world.handle({
+    method: "POST",
+    path: "/api/internal/csp-report",
+    headers: {},
+    body: { "csp-report": { "violated-directive": "script-src", "blocked-uri": "https://evil.example/x.js" } },
+  });
+  assert.equal(res.status, 204);
 });

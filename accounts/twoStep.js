@@ -9,6 +9,8 @@
 export const PAID_STATUSES = Object.freeze(["active", "past_due"]);
 
 export const TWO_STEP_FOR_OWNERS = "Your plan is paid, so this change needs two-step sign-in: a code from your authenticator app each time you sign in. Set it up on your account page, then sign in again and repeat the change.";
+export const TWO_STEP_FOR_TEAM = "This shop requires two-step sign-in for team members. Set it up on your account page, then sign in again.";
+export const TEAM_TWO_STEP_ROLES = Object.freeze(["owner", "staff", "bookkeeper"]);
 
 /** True when this shop's saved plan state is a paid one. */
 export const isPaid = (row) => PAID_STATUSES.includes(row?.billing?.status);
@@ -18,4 +20,12 @@ export function ownerTwoStepProblem(claims, row) {
   if (!isPaid(row)) return null;
   const factor = claims?.firebase?.sign_in_second_factor;
   return typeof factor === "string" && factor ? null : { status: 403, message: TWO_STEP_FOR_OWNERS };
+}
+
+/** The refusal in words when a shop enforces two-step sign-in for its team and the member has none. */
+export function teamTwoStepProblem(claims, row, role) {
+  if (row?.security?.teamTwoStepRequired !== true) return null;
+  if (!TEAM_TWO_STEP_ROLES.includes(role)) return null;
+  const factor = claims?.firebase?.sign_in_second_factor;
+  return typeof factor === "string" && factor ? null : { status: 403, message: TWO_STEP_FOR_TEAM };
 }

@@ -19,11 +19,11 @@
 
 ## Area 2: Security, Privacy & Compliance Posture (Phase 2)
 
-- [ ] **BB 2.1** — Token Revocation, Expanded MFA & Tiered Platform RBAC
-- [ ] **BB 2.2** — Strict CSP, Security Headers & Self-Hosted Fonts
-- [ ] **BB 2.3** — Secret Hygiene & Automated Scanning
-- [ ] **BB 2.4** — End-to-End Privacy Compliance (GDPR / CCPA / PIPEDA / Law 25)
-- [ ] **BB 2.5** — Storage/RTDB Isolation Parity & Live-Mode Pre-Flight Gate
+- [x] **BB 2.1** — Token Revocation, Expanded MFA & Tiered Platform RBAC
+- [x] **BB 2.2** — Strict CSP, Security Headers & Self-Hosted Fonts
+- [x] **BB 2.3** — Secret Hygiene & Automated Scanning
+- [x] **BB 2.4** — End-to-End Privacy Compliance (GDPR / CCPA / PIPEDA / Law 25)
+- [x] **BB 2.5** — Storage/RTDB Isolation Parity & Live-Mode Pre-Flight Gate
 
 ---
 

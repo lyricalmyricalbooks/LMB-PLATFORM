@@ -886,3 +886,24 @@ test("a support visit and the two-step tools use the shop's own sign-in list (th
   await access.signInSafety("press", ["owner@example.com"]);
   assert.deepEqual(calls, [["token", { tenantId: "press-a1b2c3" }], ["remove", { tenantId: "press-a1b2c3" }], ["steps", { tenantId: "press-a1b2c3" }]]);
 });
+
+test("tiered control-room RBAC and required audit reasons", async () => {
+  const { controlRoomRoles, requireRole, requireAuditReason } = await import("./controlRoom.js");
+  const roles = controlRoomRoles({
+    PLATFORM_ADMIN_EMAILS: "owner@example.com",
+    PLATFORM_SUPPORT_EMAILS: "helper@example.com",
+    PLATFORM_VIEWER_EMAILS: "reader@example.com",
+  });
+  const now = Date.now();
+  const claimsFor = (email) => ({ uid: email, email, email_verified: true, auth_time: Math.floor(now / 1000) - 30, firebase: { sign_in_second_factor: "totp" } });
+
+  assert.equal(requireRole(claimsFor("helper@example.com"), roles, ["super-admin", "support"], now).role, "support");
+  assert.throws(() => requireRole(claimsFor("reader@example.com"), roles, ["super-admin", "support"], now), /role does not allow/);
+  assert.throws(() => requireAuditReason(" "), /at least 4 characters/);
+  assert.equal(requireAuditReason("Fixing stuck order"), "Fixing stuck order");
+
+  const { deadlineAt, isNotificationOverdue } = await import("./breaches.js");
+  assert.equal(deadlineAt("2026-12-01"), "2026-12-04T00:00:00.000Z");
+  assert.equal(isNotificationOverdue({ foundOn: "2026-12-01", reportedToCommissioner: false }, () => new Date("2026-12-05T00:00:00Z")), true);
+  assert.equal(isNotificationOverdue({ foundOn: "2026-12-01", reportedToCommissioner: true }, () => new Date("2026-12-05T00:00:00Z")), false);
+});

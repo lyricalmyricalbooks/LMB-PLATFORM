@@ -13,7 +13,20 @@
 import { randomBytes } from "node:crypto";
 
 export const KEEP_YEARS = 2;
+export const NOTIFICATION_DEADLINE_HOURS = 72;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function deadlineAt(foundOn) {
+  if (typeof foundOn !== "string" || !DAY.test(foundOn)) return null;
+  const ms = Date.parse(`${foundOn}T00:00:00Z`);
+  return Number.isFinite(ms) ? new Date(ms + NOTIFICATION_DEADLINE_HOURS * 3600_000).toISOString() : null;
+}
+
+export function isNotificationOverdue(entry, now = () => new Date()) {
+  if (!entry || entry.reportedToCommissioner) return false;
+  const deadline = deadlineAt(entry.foundOn);
+  return Boolean(deadline && now().getTime() > Date.parse(deadline));
+}
 
 export class BreachError extends Error {
   constructor(status, message) {
@@ -72,6 +85,7 @@ export function createBreachRegister({ store, registry, auditLog, now = () => ne
         reportedToCommissioner, ...(reportedToCommissioner ? { reportedAt: stamp } : {}),
         peopleTold, ...(peopleTold ? { toldAt: stamp } : {}),
         recordedBy: by, recordedAt: stamp, keepUntil: keepUntil(foundOn),
+        notificationDeadlineAt: deadlineAt(foundOn),
         history: [{ at: stamp, by, what: "recorded" }],
       };
       await store.set(entry.id, entry);

@@ -7,6 +7,30 @@
 // enforced after a quiet watch period, because one wrong entry would stop checkout.
 export const CONTENT_POLICY = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
 export const STRICT_TRANSPORT = "max-age=31536000; includeSubDomains";
+export const STRICT_TRANSPORT_PRELOAD = "max-age=31536000; includeSubDomains; preload";
+export const PLATFORM_STRICT_CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://apis.google.com https://www.gstatic.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+export const STOREFRONT_CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.squarecdn.com https://www.paypal.com https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://*.googleapis.com https://api.stripe.com https://connect.squareup.com https://www.paypal.com",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.paypal.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "report-uri /api/internal/csp-report",
+].join("; ");
 
 /** The headers every page gets, by who owns the page. `framing` is the old X-Frame-Options value. */
 export function safetyHeaders({ camera = false, framing = "SAMEORIGIN", policy = true } = {}) {

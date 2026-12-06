@@ -94,7 +94,7 @@ import { createBillingFromEnv, readBillingConfig } from "../services/billing/ind
 import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { shopPlanCopies } from "../services/billing/shopPlan.js";
 import { createClosingSweep } from "../services/billing/closing.js";
-import { createPaymentsFromEnv, handlePayments, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
+import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
@@ -106,6 +106,7 @@ import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
 import { createSloDesk, sloRoutes } from "../control-room/slo.js";
+import { createSecretsDesk, secretsRoutes } from "../control-room/secrets.js";
 import { runnerFor } from "./jobs.js";
 import { createShopNotes, notesRoutes } from "../control-room/notes.js";
 import { createSetupDesk, setupRoutes } from "../control-room/setupPresses.js";
@@ -143,6 +144,7 @@ import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { timingSafeEqual } from "node:crypto";
 import { createCostReader } from "../services/costs/costs.js";
 import { createBigQueryCostFetcher } from "../clients/bigqueryCosts.js";
+import { createGcsExportStorage } from "../clients/gcsExport.js";
 import { recordBudgetNotice } from "../services/health/spending.js";
 import { createDataExports, exportRoutes } from "../services/export/export.js";
 import { createTrialTips } from "../services/trial-tips/index.js";
@@ -171,9 +173,27 @@ import { handleDomains } from "../services/domains/http.js";
 
 export const DEFAULT_PROJECT = "lmb-platform-prod";
 
-/** The test-mode-only rule, checked before anything is built. */
+/** Live-mode pre-flight gate: checks all required production settings before allowing BILLING_MODE=live. */
+export function liveModePreflight(env = {}) {
+  const missing = [];
+  if (String(env.LIVE_MODE_APPROVED ?? "").trim().toLowerCase() !== "true") missing.push("LIVE_MODE_APPROVED=true");
+  missing.push(...liveKeysMissing(env));
+  if (String(env.GMAIL_SENDING ?? "").trim().toLowerCase() !== "on") missing.push("GMAIL_SENDING=on");
+  if (!/^https:\/\/\S+/.test(String(env.PLATFORM_URL ?? "").trim())) missing.push("PLATFORM_URL (https)");
+  if (!String(env.SHARED_SHOPS_PROJECT ?? "").trim()) missing.push("SHARED_SHOPS_PROJECT");
+  return { ok: missing.length === 0, missing };
+}
+
+/** The test-mode-only rule, unless LIVE_MODE_APPROVED=true and all live-mode preflight checks pass. */
 export function assertTestMode(env) {
   const { mode } = readBillingConfig(env);
+  if (mode === "live") {
+    const check = liveModePreflight(env);
+    if (!check.ok) {
+      throw new Error(`The hosted server bills in Stripe's test mode only until Julian's go (code plan 15.6). Missing for live: ${check.missing.join(", ")}`);
+    }
+    return;
+  }
   if (mode !== "test") throw new Error("The hosted server bills in Stripe's test mode only until Julian's go (code plan 15.6). Set BILLING_MODE=test.");
   refuseLiveKeys(env);
 }
@@ -461,8 +481,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       sources: usageSources({ monitoring: monitoringUsage({ fetch, token, projectId: sharedProject }), storage: storageUsage({ fetch, token, buckets: sharedBuckets(env) }), sentLog, database: databaseUsage({ fetch, token, projectId: sharedProject }) }),
     }),
   } : null;
+  const exportBucket = String(env.EXPORT_BUCKET ?? "").trim();
+  const exportStorage = exportBucket
+    ? createGcsExportStorage({ bucket: exportBucket, serviceAccount: String(env.EXPORT_SIGNER_ACCOUNT ?? mailAccount(env)).trim(), fetch, token, now })
+    : notConnectedClient(NOT_CONNECTED.exportFiles, ["write", "signedUrl"]);
   const dataExports = createDataExports({
-    shopData, stockroomData, storage: notConnectedClient(NOT_CONNECTED.exportFiles, ["write", "signedUrl"]), store: dataExportStore, registry, auditLog, activity, email,
+    shopData, stockroomData, storage: exportStorage, store: dataExportStore, registry, auditLog, activity, email,
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), admins, now,
   });
 
@@ -555,6 +579,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
     ...sloRoutes(createSloDesk({ admins, metrics, now })),
+    ...secretsRoutes(createSecretsDesk({ admins, metadataStore: { get: () => platformState.get("secretMetadata") }, now })),
   };
   const apiLimits = createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log });
 
@@ -618,6 +643,14 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
         now,
       });
       return { status: 200, body: { ok: true, result } };
+    }
+    if (path === "/api/internal/csp-report") {
+      if (request.method !== "POST") return { status: 405, body: { ok: false, message: "Send a POST." } };
+      return (await limitRoute("apiProxy", path)) ?? (() => {
+        const report = request.body?.["csp-report"] ?? request.body ?? {};
+        log(`csp-report: ${String(report["violated-directive"] ?? report.effectiveDirective ?? "unknown")} blocked=${String(report["blocked-uri"] ?? report.blockedURL ?? "").slice(0, 200)}`);
+        return { status: 204, body: {} };
+      })();
     }
     if (path === "/api/billing/events") {
       if (request.method !== "POST") return { status: 405, body: { ok: false, message: "Send a POST." } };

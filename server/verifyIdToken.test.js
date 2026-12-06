@@ -127,3 +127,28 @@ test("Google not answering is a refused sign-in, and the check needs its project
   assert.throws(() => createIdTokenVerifier({ projectId: "", fetch: async () => {} }), /project id/);
   assert.throws(() => createIdTokenVerifier({ projectId: PROJECT }), /fetch/);
 });
+
+test("revoked or disabled users are rejected immediately and lookups are cached for 60s", async () => {
+  const keysOf = keyServer([A]);
+  const clock = clockAt(NOW_S);
+  let lookups = 0;
+  let state = { validSinceSeconds: NOW_S - 100, disabled: false };
+  const verify = createIdTokenVerifier({
+    projectId: PROJECT,
+    fetch: keysOf.fetch,
+    now: clock.now,
+    checkRevoked: true,
+    lookupUser: async () => { lookups += 1; return state; },
+  });
+  await verify(sign(goodClaims()));
+  await verify(sign(goodClaims()));
+  assert.equal(lookups, 1, "60s cache avoids repeated lookups");
+
+  clock.ms += 61_000;
+  state = { validSinceSeconds: NOW_S + 10, disabled: false };
+  await assert.rejects(verify(sign(goodClaims())), /was revoked/);
+
+  clock.ms += 61_000;
+  state = { validSinceSeconds: 0, disabled: true };
+  await assert.rejects(verify(sign(goodClaims())), /was revoked/);
+});

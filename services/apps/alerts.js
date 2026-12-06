@@ -265,6 +265,16 @@ export function createAppAlerts({ apps, installs, outbox, state, shopData, fetch
       await queue({ ...install, status: "active" }, "app/uninstalled", `${install.removedAt ?? at()}`, { shopId: install.shopId, removedAt: install.removedAt ?? at() });
     },
 
+    /** Mandatory privacy webhook: asks an app to erase a shopper's personal records. */
+    async redactShopper(install, { shopperEmailHash, requestedAt = at() } = {}) {
+      await queue({ ...install, status: "active" }, "shopper/redact", `${shopperEmailHash ?? ""}-${requestedAt}`, { shopId: install.shopId, shopperEmailHash, requestedAt });
+    },
+
+    /** Mandatory privacy webhook (48h post-uninstall): asks an app to erase all records for a shop. */
+    async redactShop(install, { requestedAt = at() } = {}) {
+      await queue({ ...install, status: "active" }, "shop/redact", requestedAt, { shopId: install.shopId, requestedAt });
+    },
+
     async sweep() {
       const scanned = await api.scan();
       const delivered = await api.deliver();

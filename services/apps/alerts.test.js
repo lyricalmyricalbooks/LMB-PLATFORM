@@ -173,4 +173,12 @@ test("circuit breaker trips after 5 failures and replay re-queues failed alerts"
   const replayed = await w.alerts.replay("dead1");
   assert.equal(replayed.status, "waiting");
   assert.equal(replayed.tries, 0);
+
+  await w.alerts.redactShopper(w.installs.rows.get("moth-press~app_1"), { shopperEmailHash: "abc123" });
+  await w.alerts.redactShop(w.installs.rows.get("moth-press~app_1"));
+  const sentBefore = w.sent.length;
+  await w.alerts.deliver();
+  const topics = w.sent.slice(sentBefore).map((m) => m.headers["X-Colophon-Topic"]);
+  assert.ok(topics.includes("shopper/redact"));
+  assert.ok(topics.includes("shop/redact"));
 });

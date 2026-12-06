@@ -127,8 +127,33 @@ export function payoutWords(payments) {
   return when ? `on · ${when}` : "on";
 }
 
+export const ADMIN_ROLES = Object.freeze(["super-admin", "support", "billing", "viewer"]);
+
 export function controlRoomAdmins(env = process.env) {
   return String(env.PLATFORM_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
+}
+
+/** Parses tiered control-room roles from env into a Map<email, role>. */
+export function controlRoomRoles(env = process.env) {
+  const roles = new Map();
+  const addList = (raw, role) => {
+    for (const entry of String(raw ?? "").split(",")) {
+      const email = entry.trim().toLowerCase();
+      if (email.includes("@") && !roles.has(email)) roles.set(email, role);
+    }
+  };
+  addList(env.PLATFORM_ADMIN_EMAILS, "super-admin");
+  addList(env.PLATFORM_SUPPORT_EMAILS, "support");
+  addList(env.PLATFORM_BILLING_EMAILS, "billing");
+  addList(env.PLATFORM_VIEWER_EMAILS, "viewer");
+  return roles;
+}
+
+/** Requires a non-empty plain-text audit reason for sensitive control-room actions. */
+export function requireAuditReason(note, { minLength = 4 } = {}) {
+  const clean = typeof note === "string" ? note.trim() : "";
+  if (clean.length < minLength) throw new ControlError(400, `Write a short note (at least ${minLength} characters) explaining why.`);
+  return clean.slice(0, 500);
 }
 
 /** A control-room sign-in lasts this long; after it, sign in again (with the code). */
@@ -157,12 +182,25 @@ export function twoStepProblem(claims, nowMs = Date.now()) {
  * two steps in the last 12 hours (plan 9.1). The two-step check comes after the list, so a stranger learns nothing.
  */
 export function adminOf(claims, admins, nowMs = Date.now()) {
+  return adminRoleOf(claims, admins, nowMs).email;
+}
+
+export function adminRoleOf(claims, rolesOrAdmins, nowMs = Date.now()) {
   if (!claims?.uid) throw new ControlError(401, "Sign in first.");
   const email = String(claims.email ?? "").toLowerCase();
-  if (claims.email_verified !== true || !admins.includes(email)) throw new ControlError(403, "The control room is for platform admins only.");
+  const role = rolesOrAdmins instanceof Map
+    ? rolesOrAdmins.get(email) ?? null
+    : (Array.isArray(rolesOrAdmins) && rolesOrAdmins.includes(email) ? "super-admin" : null);
+  if (claims.email_verified !== true || !role) throw new ControlError(403, "The control room is for platform admins only.");
   const problem = twoStepProblem(claims, nowMs);
   if (problem) throw new ControlError(problem.status, problem.message);
-  return email;
+  return { email, role };
+}
+
+export function requireRole(claims, rolesOrAdmins, allowedRoles, nowMs = Date.now()) {
+  const { email, role } = adminRoleOf(claims, rolesOrAdmins, nowMs);
+  if (!allowedRoles.includes(role)) throw new ControlError(403, "Your control-room role does not allow that action.");
+  return { email, role };
 }
 
 /**
