@@ -7,7 +7,7 @@ const { TASKS, receiptImage } = createRequire(import.meta.url)("../../../../func
 describe("reading a receipt photo", () => {
   test("fills only what the receipt showed", () => {
     expect(receiptPatch({ vendor: "Staples", what: "Printer paper", date: "2026-11-02", total: "42.50", currency: "CAD", number: "R-1", tax: "5.53" }, ["CAD", "USD"]))
-      .toEqual({ desc: "Staples: Printer paper", date: "2026-11-02", amount: "42.50", currency: "CAD", ref: "R-1" });
+      .toEqual({ desc: "Staples: Printer paper", date: "2026-11-02", amount: "42.50", currency: "CAD", ref: "R-1", taxPaid: "5.53" });
     expect(receiptPatch({ vendor: "", total: "", date: "bad", currency: "XYZ" }, ["CAD"])).toEqual({});
   });
   test("the server cleans the AI's answer and never invents a date", () => {

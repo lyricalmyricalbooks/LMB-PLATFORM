@@ -133,6 +133,7 @@ function NeedRow({ need: n, asked, today, onSaved, onNote, onOpen, onLogCost, on
     </>;
     if (n.kind === "cost" && r.noted && onConfirmNoted) return <PrimaryButton size="sm" onClick={() => onConfirmNoted(r)}>Log cost</PrimaryButton>;
     if (n.kind === "cost" && onLogCost) return <PrimaryButton size="sm" onClick={onLogCost}>Log cost</PrimaryButton>;
+    if (n.kind === "tax" && r.salesTax) return <PrimaryButton size="sm" onClick={() => onOpen?.("taxcenter")}>Open</PrimaryButton>;
     if (n.kind === "tax" && r.canMove) return <PrimaryButton size="sm" disabled={busy}
       onClick={() => void run((tc) => changeCategory(tc, r.expenseId, r.suggestedCategory), `Moved to ${r.suggestedCategory}.`)}>Move</PrimaryButton>;
     if (n.kind === "bank") return <PrimaryButton size="sm" onClick={() => onOpen?.("reconcile")}>Match</PrimaryButton>;
@@ -140,8 +141,8 @@ function NeedRow({ need: n, asked, today, onSaved, onNote, onOpen, onLogCost, on
   })();
   const more = can ? [
     n.kind === "receipt" && !r.emailed && { label: "No receipt needed", onSelect: () => void run((tc) => setNoReceiptNeeded(tc, r.id, true), "Marked as needing no receipt.") },
-    (n.kind === "tax" || (n.kind === "cost" && r.gap)) && { label: n.kind === "tax" ? "Not a mistake" : "Not missing", onSelect: () => void run((tc) => withGapNote(tc, String(r.id), "dismiss"), "Set aside.") },
-    (n.kind === "tax" || (n.kind === "cost" && r.gap)) && { label: "Remind me in 30 days", onSelect: () => void run((tc) => withGapNote(tc, String(r.id), "snooze"), "We'll remind you in 30 days.") },
+    canSetAside(n) && { label: n.kind === "tax" ? "Not a mistake" : "Not missing", onSelect: () => void run((tc) => withGapNote(tc, String(r.id), "dismiss"), "Set aside.") },
+    canSetAside(n) && { label: "Remind me in 30 days", onSelect: () => void run((tc) => withGapNote(tc, String(r.id), "snooze"), "We'll remind you in 30 days.") },
     canRule(n) && { label: "Always file like this…", onSelect: () => onRule(n) },
     !asked && { label: "Ask my bookkeeper", onSelect: () => void run((tc) => withBookkeeperQuestion(tc, n, today), "Your bookkeeper will see this question.") },
   ].filter(Boolean) as Array<{ label: string; onSelect: () => void }> : [];

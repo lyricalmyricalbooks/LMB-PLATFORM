@@ -7,6 +7,8 @@ import type { BankLine, BankMatch } from "./bankFeedApi";
 import type { PayoutRow } from "./reconcileModel";
 import { categoryFromRules, normalizeRuleText } from "./taxRules";
 import { EXPENSE_CATEGORIES } from "./taxExpense";
+import { savedReturns } from "./salesTaxReturns";
+import { regionsFor } from "../../../shared/postalRegion";
 
 type Row = Record<string, any>;
 
@@ -14,6 +16,8 @@ export type Suggestion =
   | { kind: "payout"; payoutId: string; date: string; sales: number }
   | { kind: "expense"; expenseId: string; desc: string; date: string; hasReceipt: boolean }
   | { kind: "new"; /** The sorting rules' category, or "" when no rule fits. */ cat: string }
+  /** A payment to a tax office for a filed return (`cents` below zero: a refund it sent back). */
+  | { kind: "taxReturn"; key: string; label: string; cents: number }
   | { kind: "none" };
 export type SuggestedLine = { line: BankLine; suggestion: Suggestion };
 
@@ -27,10 +31,53 @@ function sharesWord(a: string, b: string): boolean {
   return normalizeRuleText(b).split(" ").some((w) => words.has(w));
 }
 
+/** Words a bank shows for a payment to or from a tax office (CRA, a province, a state's revenue department). */
+const TAX_OFFICE = /RECEIVER GEN|CANADA REVENUE|\bCRA\b|REVENU QU|MINIST(ER|RY) OF FINANCE|DEP(ARTMEN)?T\.? (OF )?REV|\bDOR\b|COMPTROLLER|TAX COMM|FRANCHISE TAX|TAXATION|SALES TAX|\bGST\b|\bHST\b|\bPST\b/i;
+export const looksLikeTaxOffice = (words: string) => TAX_OFFICE.test(words);
+
+const OFFICE_NAMES: Record<string, string> = { "ca-cra": "Canada Revenue Agency", "ca-BC": "British Columbia", "ca-SK": "Saskatchewan", "ca-MB": "Manitoba", "ca-QC": "Revenu Québec" };
+const US_NAMES = new Map(regionsFor("United States") || []);
+/** "ca-cra:2026-01-01~2026-03-31" -> "Canada Revenue Agency, Jan to Mar 2026". */
+export function returnLabel(key: string): string {
+  const [office, period = ""] = key.split(":");
+  const name = OFFICE_NAMES[office] || US_NAMES.get(office.replace(/^us-/, "")) || office;
+  const [start, end] = period.split("~");
+  const month = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" });
+  return start && end ? `${name}, ${month(start)}${start.slice(0, 7) === end.slice(0, 7) ? "" : ` to ${month(end)}`} ${end.slice(0, 4)}` : name;
+}
+
+/**
+ * Filed returns still owed (or a refund still to come), for the bank feed: money out of the same amount as what is left,
+ * or a smaller one whose words name a tax office (a part payment), from the day it was filed to 120 days after; money in
+ * of exactly the refund. Pure.
+ */
+function taxReturnFor(line: BankLine, taxCenter: Row | null, used: Set<string>): Suggestion | null {
+  const day = dayNumber(line.date);
+  const office = looksLikeTaxOffice(line.name);
+  let best: Suggestion | null = null, bestScore = -Infinity;
+  for (const [key, saved] of Object.entries(savedReturns(taxCenter))) {
+    if (!saved?.filedAt || typeof saved.netCents !== "number" || used.has(key)) continue;
+    const paid = (saved.payments || []).reduce((t, p) => t + Math.round(Number(p.cents) || 0), 0);
+    const left = saved.netCents - paid;
+    const gap = day - dayNumber(saved.filedAt);
+    if (gap < -2 || gap > 120) continue;
+    let score = -Infinity;
+    if (line.cents < 0 && left > 0) {
+      const spent = -line.cents;
+      if (spent === left) score = 20 + (office ? 10 : 0) - gap / 100;
+      else if (office && spent < left) score = 5 - gap / 100;
+    } else if (line.cents > 0 && left < 0 && line.cents === -left) score = 20 + (office ? 10 : 0) - gap / 100;
+    if (score > bestScore) { bestScore = score; best = { kind: "taxReturn", key, label: returnLabel(key), cents: -line.cents }; }
+  }
+  return best;
+}
+
 export function suggestMatches({ lines, payouts, taxCenter, matches, currency }: {
   lines: BankLine[]; payouts: PayoutRow[]; taxCenter: Row | null; matches: BankMatch[]; /** The payouts' currency. */ currency: string;
 }): SuggestedLine[] {
   const usedPayouts = new Set(matches.filter((m) => m.kind === "payout").map((m) => m.ref));
+  // A return a bank line was already matched to may still take a later part payment, so only this run's picks count.
+  const usedReturns = new Set<string>();
   const usedExpenses = new Set(matches.filter((m) => m.kind === "expense" || m.kind === "added").map((m) => String(m.ref)));
   const expenses: Row[] = Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : [];
   // Oldest first, so the earlier of two same-amount lines takes the earlier payout.
@@ -39,6 +86,8 @@ export function suggestMatches({ lines, payouts, taxCenter, matches, currency }:
   for (const line of ordered) {
     if (line.pending) { found.set(line.id, { kind: "none" }); continue; }
     const day = dayNumber(line.date);
+    const tax = taxReturnFor(line, taxCenter, usedReturns);
+    if (tax?.kind === "taxReturn") { usedReturns.add(tax.key); found.set(line.id, tax); continue; }
     if (line.cents > 0) {
       let best: PayoutRow | null = null, bestGap = Infinity;
       for (const p of payouts) {

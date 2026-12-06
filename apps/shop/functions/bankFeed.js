@@ -14,7 +14,7 @@
 //   connect { publicToken, bankName }    after the window: the bank is connected and its lines collected
 //   signedIn { bankId }         after signing in again
 //   check                       collects new lines now, then answers like status
-//   decide { matches: [{ lineId, kind: "payout" | "expense" | "added" | "skipped", ref }] }
+//   decide { matches: [{ lineId, kind: "payout" | "expense" | "added" | "skipped" | "taxReturn", ref }] }
 //   disconnect { bankId }       the bank is disconnected at Plaid and its waiting lines removed
 //
 // Kept in the shop's own folder, reached only through this file (no browser rule opens them):
@@ -22,7 +22,8 @@
 //   bankFeed/{lineId}    { bankId, date, cents, currency, name, account, pending?, state, ref?, decidedAt? }
 //                        state "waiting" until decided; a decided line is kept half a year so it is never offered twice
 const STEPS = new Set(["status", "linkToken", "connect", "signedIn", "check", "decide", "disconnect"]);
-const KINDS = new Set(["payout", "expense", "added", "skipped"]);
+// "taxReturn": a payment to (or refund from) a tax office for a filed return; `ref` is the return's key.
+const KINDS = new Set(["payout", "expense", "added", "skipped", "taxReturn"]);
 const ID = /^[A-Za-z0-9_-]{4,80}$/;
 const HELD_MAX = 3000;
 const ROUNDS = 8;

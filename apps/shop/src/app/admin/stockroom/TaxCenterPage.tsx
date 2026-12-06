@@ -15,7 +15,8 @@ import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
 import { SalesTaxReturnsCard } from "./TaxReturnsCard";
-import { homeProvince, returnsCsv, salesTaxReturns } from "./salesTaxReturns";
+import { homeProvince, permitWatch, returnsCsv, salesTaxNeeds, salesTaxReturns } from "./salesTaxReturns";
+import { US_STATE_RATES, salesTaxSetupOf } from "../../../shared/salesTaxSetup";
 import { usePublicSettings } from "./shopSettingsHook";
 import { pickedTaxPeriod, taxPeriods, yearPeriods } from "./taxPeriods";
 import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
@@ -256,10 +257,22 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
     );
     const publisher = hasPublisherTools(sells) || s.artistPayouts !== 0;
     const today = new Date(nowMs).toLocaleDateString("en-CA");
+    // Sales tax returns due or unpaid, and states past their limit (plan step 8), once orders have loaded.
+    function salesTaxRows() {
+      const setup = salesTaxSetupOf(shopSettings);
+      if (!Array.isArray(loaded) || !shopSettings) return [];
+      const orders = loaded as Record<string, any>[];
+      const cents = (c: number) => money(c / 100);
+      const returns = setup?.registered ? salesTaxReturns({ setup, home: homeProvince(shopSettings), services: servicesShop, orders, ledgerRows: allRows,
+        states: records.states as Record<string, Record<string, any>>, taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }) : [];
+      const watch = setup?.country === "US" || (!setup && cur === "USD") ? permitWatch(orders, setup, nowMs, (code) => US_STATE_RATES[code] === 0) : [];
+      return salesTaxNeeds(returns, watch, cents);
+    }
     const needsInput = {
       receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps,
       checks: openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, today).open,
       noted: sortedPending(tcRec, today), bills: openBills(records, today), currency: cur,
+      salesTax: salesTaxRows(),
     };
     const salesCount = model.rows.filter((r) => r.isIncome && !r.voided).length;
     return (

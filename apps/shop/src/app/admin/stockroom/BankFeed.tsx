@@ -9,6 +9,7 @@ import { ActionMenu, GhostButton, PrimaryButton, SecondaryButton, useConfirm } f
 import { addOnPriceWords, bankFeedApi, EMPTY_BANK_VIEW, nextBankWords, type BankFeedApi, type BankLine, type BankMatch, type BankView } from "./bankFeedApi";
 import { PlaidLogo } from "./PlaidLogo";
 import { lineWords, suggestMatches, sureMatches, type SuggestedLine } from "./bankMatch";
+import { withPayment } from "./salesTaxReturns";
 import { checkedAgo } from "./receiptInboxApi";
 import { reconcileModel } from "./reconcileModel";
 import { saveTaxCenter } from "./saveTaxCenter";
@@ -30,6 +31,7 @@ function suggestionWords({ suggestion }: SuggestedLine): string {
     case "payout": return `Card payout${suggestion.date ? ` of ${fmtD(suggestion.date)}` : ""} · ${suggestion.sales} ${suggestion.sales === 1 ? "sale" : "sales"}`;
     case "expense": return `${suggestion.desc}${suggestion.date ? `, logged ${fmtD(suggestion.date)}` : ""}${suggestion.hasReceipt ? " · receipt attached" : ""}`;
     case "new": return "Not in your records yet";
+    case "taxReturn": return `${suggestion.cents < 0 ? "Refund for" : "Sales tax for"} ${suggestion.label}`;
     default: return "";
   }
 }
@@ -104,6 +106,22 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
       if (!saved.ok) { setNote(saved.note); return; }
       if (saved.taxCenter) onTaxCenter?.(saved.taxCenter);
       setView(await api.decide([{ lineId: line.id, kind: "added", ref: String(id) }]));
+      setNote(saved.note);
+    } catch (error) {
+      if (alive.current) setNote({ tone: "error", text: plain(error, TRY_AGAIN) });
+    } finally { if (alive.current) setBusy(""); }
+  };
+
+  // A payment to a tax office: noted on its filed return first (Tax centre › Returns), then the line is marked matched.
+  const payReturn = async ({ line, suggestion }: SuggestedLine) => {
+    if (suggestion.kind !== "taxReturn") return;
+    setBusy(`line:${line.id}`); setNote({ tone: "busy", text: "Saving…" });
+    try {
+      const saved = await save((current) => withPayment(current, suggestion.key, suggestion.cents, line.date), suggestion.cents < 0 ? "Refund noted on the return." : "Payment noted on the return.");
+      if (!alive.current) return;
+      if (!saved.ok) { setNote(saved.note); return; }
+      if (saved.taxCenter) onTaxCenter?.(saved.taxCenter);
+      setView(await api.decide([{ lineId: line.id, kind: "taxReturn", ref: suggestion.key }]));
       setNote(saved.note);
     } catch (error) {
       if (alive.current) setNote({ tone: "error", text: plain(error, TRY_AGAIN) });
@@ -205,6 +223,7 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
                       <span className="rp-bf-actions">
                         {suggestion.kind === "payout" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Match ${line.name} to the card payout`} onClick={() => void decide(`line:${line.id}`, [{ lineId: line.id, kind: "payout", ref: suggestion.payoutId }], "Matched to the payout.")}>Match</PrimaryButton>}
                         {suggestion.kind === "expense" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Match ${line.name} to ${suggestion.desc}`} onClick={() => void decide(`line:${line.id}`, [{ lineId: line.id, kind: "expense", ref: suggestion.expenseId }], "Matched to the expense.")}>Match</PrimaryButton>}
+                        {suggestion.kind === "taxReturn" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Match ${line.name} to ${suggestion.label}`} onClick={() => void payReturn(row)}>Match</PrimaryButton>}
                         {suggestion.kind === "new" && <PrimaryButton size="sm" busy={working} disabled={!!busy || !cat} aria-label={`Add ${line.name} as an expense`} onClick={() => void addExpense(row)}>Add</PrimaryButton>}
                         {suggestion.kind === "none" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Skip ${line.name}`} onClick={skip.onSelect}>Skip</PrimaryButton>}
                         {suggestion.kind !== "none" && <ActionMenu label={`More for ${line.name}`} actions={[skip]} />}
@@ -241,6 +260,7 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
                       )}
                       {suggestion.kind === "payout" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Confirm ${line.name} is the card payout`} onClick={() => void decide(`line:${line.id}`, [{ lineId: line.id, kind: "payout", ref: suggestion.payoutId }], "Matched to the payout.")}>Confirm</PrimaryButton>}
                       {suggestion.kind === "expense" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Confirm ${line.name} is ${suggestion.desc}`} onClick={() => void decide(`line:${line.id}`, [{ lineId: line.id, kind: "expense", ref: suggestion.expenseId }], "Matched to the expense.")}>Confirm</PrimaryButton>}
+                      {suggestion.kind === "taxReturn" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Confirm ${line.name} is ${suggestion.label}`} onClick={() => void payReturn(row)}>Confirm</PrimaryButton>}
                       {suggestion.kind === "new" && <PrimaryButton size="sm" busy={working} disabled={!!busy || !cat} aria-label={`Add ${line.name} as an expense`} onClick={() => void addExpense(row)}>Add expense</PrimaryButton>}
                       {suggestion.kind === "none"
                         ? <SecondaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Skip ${line.name}`} onClick={skip.onSelect}>Skip</SecondaryButton>

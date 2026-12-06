@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fmt } from "@stockroom/money.js";
 import { shopDayLabel } from "../discountDescribe";
-import { PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
+import { Checkbox, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import { categoryFromRules } from "./taxRules";
 import { usePublicSettings } from "./shopSettingsHook";
@@ -38,7 +38,12 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   // A Canadian shop that collects GST/HST gets most of the tax on its costs back (Sales tax plan step 4).
   const shopSettings = usePublicSettings();
   const claims = shopSettings?.taxes?.setup?.country === "CA" && shopSettings?.taxes?.setup?.registered === true;
-  const taxHint = "Optional. The GST/HST on the receipt, so you get it back.";
+  const quick = claims && shopSettings?.taxes?.setup?.method === "quick";
+  const taxHint = quick ? "Optional. Under the Quick Method it comes back only on big purchases." : "Optional. The GST/HST on the receipt, so you get it back.";
+  // Quick Method: one tick says it's a big purchase kept for years, the only costs whose tax comes back.
+  const bigBox = () => quick && Number(form.taxPaid) > 0
+    ? <Checkbox label="Big purchase I'll keep for years (equipment, a computer)" checked={form.capital === true} onChange={(e) => set({ capital: e.target.checked })} />
+    : null;
   const [form, setForm] = useState<ExpenseForm>(() => blankExpense(base, todayText()));
   const [errors, setErrors] = useState<ExpenseErrors>({});
   const [note, setNote] = useState<Note | null>(null);
@@ -195,6 +200,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
                 {(a) => <input {...a} value={form.ref} onChange={(e) => set({ ref: e.target.value })} />}
               </FormField>
             )}
+            {bigBox()}
           </FormSection>
           {emailReceipt ? (
             <FormSection title="Receipt" description="From your email.">
@@ -236,7 +242,8 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           </SelectField>
           <TextField label="Amount" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.amount} error={errors.amount} onChange={(e) => set({ amount: e.target.value })} />
         </div>
-        {claims && <TextField label="Sales tax on it (optional)" hint="The GST/HST on the receipt, so you get it back." type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} error={errors.taxPaid} onChange={(e) => set({ taxPaid: e.target.value })} />}
+        {claims && <TextField label="Sales tax on it (optional)" hint={quick ? "Under the Quick Method it comes back only on big purchases." : "The GST/HST on the receipt, so you get it back."} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={form.taxPaid || ""} error={errors.taxPaid} onChange={(e) => set({ taxPaid: e.target.value })} />}
+        {bigBox()}
         <TextField label="Trip or project (optional)" hint="Groups the expenses of one trip or fair." list="rp-money-trips" value={form.trip} onChange={(e) => set({ trip: e.target.value })} />
         <datalist id="rp-money-trips">{trips.map((t) => <option key={t.name} value={t.name} />)}</datalist>
         {trips.length > 0 && (

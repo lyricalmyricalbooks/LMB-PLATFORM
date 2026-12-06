@@ -69,3 +69,31 @@ describe("bank line suggestions", () => {
     expect(nextBankWords({ addOn, banks: [bank, bank] })).toBe("One more bank adds CA$1.50 a month.");
   });
 });
+
+describe("payments to a tax office", () => {
+  const filed = { salesTaxReturns: {
+    "ca-cra:2026-07-01~2026-09-30": { filedAt: "2026-10-20T15:00:00Z", netCents: 125000, payments: [] },
+    "us-WA:2026-09-01~2026-09-30": { filedAt: "2026-10-15T15:00:00Z", netCents: -4000 },
+    "ca-cra:2026-04-01~2026-06-30": { filedAt: "2026-07-20T15:00:00Z", netCents: 9000, payments: [{ at: "2026-07-25", cents: 9000 }] },
+  } };
+  it("matches the amount left on a filed return, a part payment named for a tax office, and a refund coming back", () => {
+    const rows = suggestMatches({ ...base, taxCenter: filed, lines: [
+      line("whole", -125000, { date: "2026-10-28", name: "ONLINE PAYMENT" }),
+      line("refund", 4000, { date: "2026-11-02", name: "WA DEPT OF REVENUE" }),
+    ] });
+    const by = Object.fromEntries(rows.map((r) => [r.line.id, r.suggestion]));
+    expect(by.whole).toMatchObject({ kind: "taxReturn", key: "ca-cra:2026-07-01~2026-09-30", cents: 125000, label: "Canada Revenue Agency, Jul to Sep 2026" });
+    expect(by.refund).toMatchObject({ kind: "taxReturn", key: "us-WA:2026-09-01~2026-09-30", cents: -4000, label: "Washington, Sep 2026" });
+    const part = suggestMatches({ ...base, taxCenter: filed, lines: [line("part", -50000, { date: "2026-10-28", name: "RECEIVER GENERAL FOR CANADA" })] });
+    expect(part[0].suggestion).toMatchObject({ kind: "taxReturn", cents: 50000 });
+  });
+  it("leaves a paid return, a payment before filing and a plain bill of another amount alone", () => {
+    const rows = suggestMatches({ ...base, taxCenter: filed, lines: [
+      line("paid", -9000, { date: "2026-07-26", name: "RECEIVER GENERAL" }),
+      line("early", -125000, { date: "2026-10-01", name: "RECEIVER GENERAL" }),
+      line("bill", -50000, { date: "2026-10-28", name: "HYDRO ONE" }),
+    ] });
+    expect(kinds(rows)).toMatchObject({ paid: "new", early: "new", bill: "new" });
+    expect(sureMatches(suggestMatches({ ...base, taxCenter: filed, lines: [line("whole", -125000, { date: "2026-10-28" })] }))).toEqual([]);
+  });
+});

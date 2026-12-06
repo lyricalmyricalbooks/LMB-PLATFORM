@@ -13,7 +13,9 @@ export const EXPENSE_CATEGORIES = [
 export const EXPENSE_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CHF", "JPY", "SEK", "NOK", "DKK", "MXN"];
 
 /** `taxPaid`: the GST/HST (or GST and QST) on the receipt, in the expense's currency; optional (Sales tax plan step 4). */
-export type ExpenseForm = { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string; taxPaid?: string };
+export type ExpenseForm = { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string; taxPaid?: string;
+  /** A big purchase kept for years (equipment, a computer): under the Quick Method only these get their tax back. */
+  capital?: boolean };
 export type ExpenseErrors = Partial<Record<keyof ExpenseForm, string>>;
 type Row = Record<string, any>;
 
@@ -70,7 +72,7 @@ export function addBusinessExpense(taxCenter: Row | null, form: ExpenseForm, amo
     id, desc: form.desc.trim(), vendor: "", cat: form.cat, currency: form.currency, amount: cents(amount),
     origCurrency: form.currency, origAmount: cents(amount), fxRate: rate, baseAmount: rate ? cents(amount * rate) : null,
     ...(rate ? {} : { fxMissing: true }), date: form.date, ref: form.ref.trim(), receipt: "",
-    ...(form.trip.trim() ? { trip: form.trip.trim() } : {}), ...(Number(form.taxPaid) > 0 ? { taxPaid: cents(Number(form.taxPaid)) } : {}), loggedAt: now.toISOString(),
+    ...(form.trip.trim() ? { trip: form.trip.trim() } : {}), ...(Number(form.taxPaid) > 0 ? { taxPaid: cents(Number(form.taxPaid)) } : {}), ...(form.capital ? { capital: true } : {}), loggedAt: now.toISOString(),
   };
   // Confirming a pending note logs the expense and clears the note in the same save.
   const pending = confirmedNote == null ? tc.pendingExpenses : (Array.isArray(tc.pendingExpenses) ? tc.pendingExpenses : []).filter((p: Row) => String(p.id) !== String(confirmedNote));

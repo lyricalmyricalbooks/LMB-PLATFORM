@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  permitWatch, quickMethodOver, returnPeriods, returnText, returnsCsv, salesTaxReturns, smallSupplierWatch, splitRateLine, stateOfLine,
+  nexusAmount, permitWatch, quickMethodOver, returnPeriods, returnText, returnsCsv, salesTaxReturns, smallSupplierWatch, splitRateLine, stateOfLine,
   taxPaidOnCosts, withCorrected, withFiled, withPayment, withUnfiled,
 } from "./salesTaxReturns";
 import type { SalesTaxSetup } from "../../../shared/salesTaxSetup";
@@ -123,8 +123,82 @@ describe("the American side", () => {
     expect(lines.map((l) => [l.code, l.over])).toEqual([["FL", true], ["WA", false], ["TX", false]]);
   });
 
+  it("counts orders too in the states that have an order limit", () => {
+    const sale = (state: string, sub: number) => ({ paymentStatus: "paid", paidAt: "2026-06-01T12:00:00Z", subtotal: sub, discount: 0, customer: { address: { country: "US", state } } });
+    const ga = Array.from({ length: 210 }, () => sale("GA", 100));
+    const ny = Array.from({ length: 150 }, () => sale("NY", 100));
+    const lines = permitWatch([...ga, ...ny], { country: "US", registered: true, permits: [] }, NOW, () => false);
+    expect(lines.find((l) => l.code === "GA")).toMatchObject({ over: true, orders: 210, orderLimit: 200 });
+    expect(lines.find((l) => l.code === "NY")).toBeUndefined();
+    const m = (c: number) => `$${c / 100}`;
+    expect(nexusAmount(lines.find((l) => l.code === "GA")!, m)).toBe("210 of 200 orders");
+    expect(nexusAmount({ code: "NY", name: "New York", cents: 450_000_00, limit: 500_000_00, over: false, permit: false, orders: 120, orderLimit: 101, both: true }, m)).toBe("$450000 of $500000 and 120 of 101 orders");
+  });
+
   it("watches $30,000 for a Canadian shop that isn't registered", () => {
     expect(smallSupplierWatch([5_000_00, 6_000_00, 7_000_00, 8_000_00])).toMatchObject({ over: false, near: true, cents: 26_000_00 });
     expect(smallSupplierWatch([0, 0, 0, 31_000_00])).toMatchObject({ over: true, oneQuarterOver: true });
+  });
+});
+
+describe("instalments, refunds and the Quick Method's big purchases", () => {
+  it("a yearly filer who owed $3,000 or more last year pays a quarter of it each quarter", async () => {
+    const { instalmentsFor } = await import("./salesTaxReturns");
+    const year = { id: "y", label: "2026", start: "2026-01-01", end: "2026-12-31", due: "2027-03-31", open: true };
+    expect(instalmentsFor(year, 480000)).toEqual([
+      { due: "2026-04-30", cents: 120000 }, { due: "2026-07-31", cents: 120000 }, { due: "2026-10-31", cents: 120000 }, { due: "2027-01-31", cents: 120000 },
+    ]);
+    expect(instalmentsFor(year, 299999)).toEqual([]);
+    const orders = [order("a", "2025-06-02T15:00:00Z", 40000, [{ name: "HST ON", cents: 520000 }])];
+    const now = salesTaxReturns({ ...base, setup: ca({ frequency: "yearly" }), orders, taxCenter: null }).find((r) => r.period.open)!;
+    expect(now.instalments?.map((i) => i.cents)).toEqual([130000, 130000, 130000, 130000]);
+  });
+
+  it("a refund owed is settled once it comes back", () => {
+    const tc = { salesTaxReturns: { "ca-cra:2026-07-01~2026-09-30": { filedAt: "2026-10-20", netCents: -1300 } }, businessExpenses: [{ id: 1, date: "2026-08-03", amount: 113, taxPaid: 13 }] };
+    const q3 = () => salesTaxReturns({ ...base, setup: ca(), orders: [], taxCenter: tc }).find((r) => r.period.start === "2026-07-01")!;
+    expect(q3().state).toBe("refund");
+    Object.assign(tc, withPayment(tc, "ca-cra:2026-07-01~2026-09-30", -1300, "2026-11-02"));
+    expect(q3().state).toBe("paid");
+  });
+
+  it("under the Quick Method only the tax on big purchases comes back", () => {
+    const orders = [order("a", "2026-08-02T15:00:00Z", 1000, [{ name: "HST ON", cents: 13000 }])];
+    const taxCenter = { businessExpenses: [{ id: 1, date: "2026-08-03", amount: 113, taxPaid: 13 }, { id: 2, date: "2026-08-04", amount: 1130, taxPaid: 130, capital: true }] };
+    const q3 = salesTaxReturns({ ...base, setup: ca({ method: "quick" }), orders, taxCenter }).find((r) => r.period.start === "2026-07-01")!;
+    expect(q3.lines.find((l) => l.id === "itc")).toMatchObject({ line: "106", cents: 13000, label: "GST/HST you paid on big purchases" });
+    expect(taxPaidOnCosts(taxCenter, "2026-07-01", "2026-09-30", true)).toBe(13000);
+    expect(taxPaidOnCosts(taxCenter, "2026-07-01", "2026-09-30")).toBe(14300);
+  });
+});
+
+describe("costs missing their tax", () => {
+  it("counts taxed kinds of cost over $5 in the home currency with no tax entered", async () => {
+    const { costsMissingTax } = await import("./salesTaxReturns");
+    const taxCenter = { settings: { baseCurrency: "CAD" }, businessExpenses: [
+      { id: 1, date: "2026-08-03", amount: 113, taxPaid: 13, cat: "Office Supplies" },
+      { id: 2, date: "2026-08-04", amount: 80, cat: "Printing & Production" },
+      { id: 3, date: "2026-08-05", amount: 30, cat: "Sales Processing Fees" },
+      { id: 4, date: "2026-08-06", amount: 4, cat: "Office Supplies" },
+      { id: 5, date: "2026-08-07", amount: 50, currency: "USD", cat: "Software & Subscriptions" },
+      { id: 6, date: "2026-10-01", amount: 50, cat: "Travel" },
+    ] };
+    expect(costsMissingTax(taxCenter, "2026-07-01", "2026-09-30")).toEqual({ count: 1, ids: ["2"] });
+  });
+});
+
+describe("sales tax in Needs you", () => {
+  it("lists returns due, filed but unpaid, and states past their limit", async () => {
+    const { salesTaxNeeds } = await import("./salesTaxReturns");
+    const ret = (key: string, state: string, net: number, paid = 0) => ({ key, state, netCents: net, paidCents: paid, office: { id: "us-WA", name: "Washington", tax: "Sales tax" },
+      period: { id: key, label: "Nov 2026", start: "2026-11-01", end: "2026-11-30", due: "2026-12-25", open: false } }) as any;
+    const m = (c: number) => `$${(c / 100).toFixed(2)}`;
+    const rows = salesTaxNeeds([ret("a", "due", 1250), ret("b", "filed", 1000, 400), ret("c", "paid", 900, 900), ret("d", "upcoming", 500)],
+      [{ code: "GA", name: "Georgia", cents: 2_100_000, limit: 10_000_000, over: true, permit: false, orders: 210, orderLimit: 200 }, { code: "OH", name: "Ohio", cents: 8_000_000, limit: 10_000_000, over: false, permit: false, orders: 10, orderLimit: 200 }], m);
+    expect(rows.map((r) => [r.id, r.amount])).toEqual([["return:us-WA", -12.5], ["return:b", -6], ["permit:GA", null]]);
+    expect(rows[0]).toMatchObject({ title: "Washington sales tax return, Nov 2026", detail: "Due Dec 25" });
+    expect(rows[2].detail).toBe("210 of 200 orders shipped there in a year");
+    const late = salesTaxNeeds([ret("x", "overdue", 100), { ...ret("y", "overdue", 200), period: { label: "Oct 2026", due: "2026-11-20" } }, ret("z", "due", 0)], [], m);
+    expect(late).toEqual([{ id: "return:us-WA", title: "Washington: 3 sales tax returns to file", detail: "2 late · the oldest was due Nov 20", amount: -3 }]);
   });
 });

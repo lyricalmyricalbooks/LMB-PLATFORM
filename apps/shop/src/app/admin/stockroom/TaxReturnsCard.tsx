@@ -10,7 +10,7 @@ import { shopDayLabel } from "../discountDescribe";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { pastQuarters, taxPeriodModel } from "./taxPeriods";
 import {
-  homeProvince, permitWatch, returnText, salesTaxReturns, smallSupplierWatch, withCorrected, withFiled, withPayment, withUnfiled,
+  costsMissingTax, homeProvince, nexusAmount, permitWatch, returnText, salesTaxReturns, smallSupplierWatch, withCorrected, withFiled, withPayment, withUnfiled,
   type OfficeReturn, type ReturnState,
 } from "./salesTaxReturns";
 
@@ -26,6 +26,16 @@ const STATE: Record<ReturnState, { tone: BadgeTone; words: (r: OfficeReturn) => 
   refund: { tone: "success", words: () => "Filed, refund coming" },
 };
 const URGENCY: Record<ReturnState, number> = { overdue: 0, due: 1, nothing: 2, filed: 3, upcoming: 4, refund: 5, paid: 6 };
+
+/** The next instalment not covered by what was paid so far toward a yearly return, or null. */
+export function nextInstalment(r: OfficeReturn): { due: string; cents: number } | null {
+  let covered = r.paidCents;
+  for (const i of r.instalments || []) {
+    if (covered >= i.cents) { covered -= i.cents; continue; }
+    return { due: i.due, cents: i.cents - Math.max(0, covered) };
+  }
+  return null;
+}
 
 /** The rows worth showing: everything not settled, each office's running period, and its latest settled one. */
 export function returnsShown(all: OfficeReturn[]): OfficeReturn[] {
@@ -59,7 +69,7 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
     if (!ready) return null;
     if (setup?.country === "US" || (!setup && currency === "USD")) {
       const lines = permitWatch(orders as Row[], setup, now, (code) => US_STATE_RATES[code] === 0);
-      return lines.length ? { text: lines.map((l) => `${l.name}: ${money(l.cents)} of ${money(l.limit)}${l.over ? ", you may need a permit there" : ""}`).join(" · ") } : null;
+      return lines.length ? { text: lines.map((l) => `${l.name}: ${nexusAmount(l, money)}${l.over ? ", you may need a permit there" : ""}`).join(" · ") } : null;
     }
     if (!setup?.registered) {
       const quarters = pastQuarters(4, now).reverse().map((p) => taxPeriodModel({ orders: orders as Row[], ledgerRows, states, period: p, currency }).salesCents);
@@ -70,7 +80,14 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
     }
     return null;
   }, [ready, setup, orders, ledgerRows, states, currency, now]);
-  const watch = watched?.text || null;
+  // Costs with no tax entered on the newest return not filed yet (CRA only): the tax on them would come back.
+  const missing = useMemo(() => {
+    const r = all.find((x) => x.office.id === "ca-cra" && !x.saved.filedAt);
+    if (!r || r.quick) return null;
+    const m = costsMissingTax(taxCenter, r.period.start, r.period.end);
+    return m.count ? `${m.count} ${m.count === 1 ? "cost" : "costs"} from ${r.period.label} ${m.count === 1 ? "has" : "have"} no tax entered. Add the GST/HST from the receipt to get it back.` : null;
+  }, [all, taxCenter]);
+  const watch = [watched?.text, missing].filter(Boolean).join(" ") || null;
 
   if (!setup?.registered) {
     return (
@@ -90,7 +107,7 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
           { key: "o", header: "Tax office", lead: true, render: (r) => <>{r.office.name}<span className="rp-tax-sub">{r.office.tax} · {r.period.label}</span></> },
           { key: "d", header: "Due", render: (r) => shopDayLabel(r.period.due) },
           { key: "a", header: "Amount", numeric: true, render: (r) => <strong>{r.netCents < 0 ? `${money(-r.netCents)} back` : money(r.netCents)}</strong> },
-          { key: "s", header: "State", render: (r) => <>{<StatusBadge tone={STATE[r.state].tone}>{STATE[r.state].words(r)}</StatusBadge>}{r.changedCents ? <span className="rp-tax-sub">Changed since you filed</span> : null}</> },
+          { key: "s", header: "State", render: (r) => <>{<StatusBadge tone={STATE[r.state].tone}>{STATE[r.state].words(r)}</StatusBadge>}{r.changedCents ? <span className="rp-tax-sub">Changed since you filed</span> : null}{nextInstalment(r) ? <span className="rp-tax-sub">Instalment due {shopDayLabel(nextInstalment(r)!.due)}</span> : null}</> },
         ]} />
       {watch && <p className="rp-tax-sub rp-tax-watch" role="status">{watch}</p>}
       {open && <ReturnDialog r={open} money={money} onClose={() => setOpenKey(null)} onTaxCenter={onTaxCenter} />}
@@ -106,6 +123,7 @@ function ReturnDialog({ r, money, onClose, onTaxCenter }: {
   const [step, setStep] = useState<"look" | "file" | "pay">("look");
   const [confirmation, setConfirmation] = useState("");
   const owed = Math.max(0, (r.saved.netCents ?? r.netCents) - r.paidCents);
+  const next = nextInstalment(r);
   const [amount, setAmount] = useState((owed / 100).toFixed(2));
   const [note, setNote] = useState<SaveNote | null>(null);
   const [copied, setCopied] = useState(false);
@@ -130,7 +148,8 @@ function ReturnDialog({ r, money, onClose, onTaxCenter }: {
   ) : (
     <><SecondaryButton onClick={() => void copy()}>{copied ? "Copied" : "Copy figures"}</SecondaryButton>
       {!r.saved.filedAt && !r.period.open && onTaxCenter && <PrimaryButton onClick={() => setStep("file")}>I filed it</PrimaryButton>}
-      {r.saved.filedAt && owed > 0 && onTaxCenter && <PrimaryButton onClick={() => setStep("pay")}>I paid it</PrimaryButton>}</>
+      {r.saved.filedAt && owed > 0 && onTaxCenter && <PrimaryButton onClick={() => setStep("pay")}>I paid it</PrimaryButton>}
+      {!r.saved.filedAt && next && onTaxCenter && <PrimaryButton onClick={() => { setAmount((next.cents / 100).toFixed(2)); setStep("pay"); }}>I paid an instalment</PrimaryButton>}</>
   );
   return (
     <Dialog open onClose={onClose} title={`${r.office.name}, ${r.period.label}`} description={`${r.office.tax} · due ${shopDayLabel(r.period.due)}${r.quick ? " · Quick Method" : ""}`} footer={footer}
@@ -153,9 +172,10 @@ function ReturnDialog({ r, money, onClose, onTaxCenter }: {
           </div>
         )}
         {r.period.open && <p className="rp-tax-sub">This period is still running. The figures grow as you sell.</p>}
+        {r.instalments?.length ? <p className="rp-tax-sub">You owed $3,000 or more last year, so the CRA asks for {money(r.instalments[0].cents)} each quarter: {r.instalments.map((i) => shopDayLabel(i.due)).join(", ")}. {r.paidCents ? `Paid so far ${money(r.paidCents)}. ` : ""}What you pay now comes off this return.</p> : null}
       </>}
       {step === "file" && <TextField label="Confirmation number (optional)" hint="The number the tax office gave you when you filed." value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />}
-      {step === "pay" && <TextField label="Amount paid" type="number" inputMode="decimal" min={0} step="0.01" value={amount} hint={`${money(owed)} left to pay. Paying in parts is fine.`} onChange={(e) => setAmount(e.target.value)} />}
+      {step === "pay" && <TextField label="Amount paid" type="number" inputMode="decimal" min={0} step="0.01" value={amount} hint={r.saved.filedAt ? `${money(owed)} left to pay. Paying in parts is fine.` : "It comes off this return when you file it."} onChange={(e) => setAmount(e.target.value)} />}
       {note && note.tone !== "busy" && <p className={`rp-tax-sub${note.tone === "error" ? " rp-tax-error" : ""}`} role="status">{note.text}</p>}
     </Dialog>
   );
