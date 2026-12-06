@@ -411,6 +411,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Membership", match: /^accountMember/ },
     { title: "Your bookings", match: /^accountBookings/ },
     { title: "Your data", match: /^yourData/ },
+    { title: "Rewards & store credit", match: /^(loyalty|storeCredit|referral)/ },
     { title: "Order history", match: /^(account(History|Items|AddOn|GiftCard|FreeGift|BoxSet|Dispatch|ShipTo|Logistics|Manage|Close|Delivered|Cancelled|Awaiting|Track|Unfulfilled|Shipped|Processing|Paid|Unpaid|Refunded|PartiallyRefunded|BookCount)|carrierLabel|trackingCodeLabel)/ },
     { title: "Downloads, library & player", match: /^account(Digital|Ebook|Download$|Library|Listen|Watch|Player)/ },
     { title: "Error messages", order: -1, match: /^account.*Error$/ },
@@ -445,6 +446,12 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Save for later", match: /^cartSave/ },
     { title: "Sale savings", match: /^cartYouSave/ },
     { title: "Trust badges", match: /^trust/ },
+  ],
+  Reviews: [
+    { title: "Summary & filters", match: /^reviews(Heading|Loading|Empty|LoadError|Retry|None|Count|Featured|Verified|Filter|Sort|Helpful)/ },
+    { title: "Write a review", match: /^reviews(Write|Rating|Name|Email|Headline|Body|Submit|Thanks|Moderated|Star|Author|Reply|More|Title|Date|Guidance)/ },
+    { title: "Questions & Answers", match: /^qa/ },
+    { title: "Buy-box trust indicators", match: /^buyBox/ },
   ],
 };
 

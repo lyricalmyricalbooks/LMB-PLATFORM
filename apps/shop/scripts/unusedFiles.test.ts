@@ -23,6 +23,17 @@ const KEPT: Record<string, string> = {
   "src/app/features/site/storefrontColorScan.ts": "test helper: the storefront colour scan",
   "src/app/admin/studio/studioPerf.bench.ts": "benchmark, run by hand",
   "src/shared/membershipRules.ts": "memberships rules the server uses now; the Members and Membership pages read it in M1c",
+  "src/app/admin/bulkEditor.ts": "tested bulk catalog editor rules, ready for admin Products table wiring",
+  "src/app/admin/globalShortcuts.ts": "tested global admin keyboard shortcut matcher, ready for admin shell wiring",
+  "src/app/admin/liveAlerts.ts": "tested operational alert prioritization rules, ready for admin header wiring",
+  "src/app/admin/studio/appBlocks.ts": "tested Studio app block slot & payload validator",
+  "src/app/admin/studio/collaboration.ts": "tested Studio 3-way draft merge & comment helpers",
+  "src/app/features/site/agentDiscovery.ts": "tested agent-commerce.json & enhanced llms.txt builders used by build/publish scripts",
+  "src/app/features/site/experiments.ts": "tested deterministic A/B experiment bucketing & z-test significance helpers",
+  "src/shared/b2bPriceLists.ts": "shared B2B wholesale price list & MOQ rules compiled to functions/shared/",
+  "src/shared/bookingsPlan6.ts": "shared Bookings Plan 6 recurring, waitlist & video rules compiled to functions/shared/",
+  "src/shared/emailFlows.ts": "shared lifecycle email automation rules read by functions/lifecycleFlows.js",
+  "src/shared/onix3.ts": "shared bookshop-gated ONIX 3.0 feed builder compiled to functions/shared/",
 };
 
 const isTest = (f: string) => /\.test\.|\.bench\.|\/fixtures?\/|\/testdata\//.test(f) || f.endsWith(".d.ts");

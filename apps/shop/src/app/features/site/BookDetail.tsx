@@ -1388,7 +1388,7 @@ export default function BookDetail() {
                       {getCopy(settings?.design, "pdpBuyNow")}
                     </button>
                   )}
-                  {!isOutOfStock && !isComingSoon && (
+                  {storefrontDesign.pdpShowExpressCheckout === true && !isOutOfStock && !isComingSoon && (
                     <ExpressCheckoutBar
                       design={settings?.design}
                       stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
@@ -1424,7 +1424,7 @@ export default function BookDetail() {
                   {showPdpFreeShipping && !isOutOfStock && !isComingSoon && regionVisible(regionDesign, "productFreeShipping") && (
                     <PdpFreeShipping info={freeShipInfo} design={settings?.design} formatPrice={formatPrice} />
                   )}
-                  {(() => {
+                  {storefrontDesign.pdpShowBuyBoxTrust === true && (() => {
                     const trust = buildBuyBoxTrust({
                       price: Number(catalogUnitPrice(book, selectedVariant || undefined)) || 0,
                       stock: stockLevel,
