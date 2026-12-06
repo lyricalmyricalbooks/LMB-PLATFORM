@@ -42,9 +42,9 @@
 
 ## Area 4: Merchant Admin, Studio & Bookings Superpowers (Phase 4)
 
-- [ ] **BB 4.1** — Analytics 2.0 (Cohorts, Retention, LTV, Profit Margins & Exports)
-- [ ] **BB 4.2** — High-Velocity Admin UX (Bulk Editor, Global Shortcuts & Live Alerts)
-- [ ] **BB 4.3** — Visual Lifecycle Email Automation
-- [ ] **BB 4.4** — Studio Collaboration, App Blocks & Storefront Experiments
-- [ ] **BB 4.5** — Bookings Plan 6 (Two-Way Calendar, Auto-Waitlist, Video & Recurring)
-- [ ] **BB 4.6** — Shop Backend Modularization & Dependency Hygiene
+- [x] **BB 4.1** — Analytics 2.0 (Cohorts, Retention, LTV, Profit Margins & Exports)
+- [x] **BB 4.2** — High-Velocity Admin UX (Bulk Editor, Global Shortcuts & Live Alerts)
+- [x] **BB 4.3** — Visual Lifecycle Email Automation
+- [x] **BB 4.4** — Studio Collaboration, App Blocks & Storefront Experiments
+- [x] **BB 4.5** — Bookings Plan 6 (Two-Way Calendar, Auto-Waitlist, Video & Recurring)
+- [x] **BB 4.6** — Shop Backend Modularization & Dependency Hygiene
