@@ -57,7 +57,7 @@ function taxWhyLines(itemParts, shippingParts, nameOf) {
         if (!p.rate)
             return;
         const rate = Number(p.rate.rate || 0);
-        const place = String(p.rate.region || p.rate.country || "").trim();
+        const place = String(p.rate.place || p.rate.region || p.rate.country || "").trim();
         const key = `${nameOf(p.rate)}|${rate}|${place}|${covers}`;
         const seen = out.get(key) || { name: nameOf(p.rate), rate, place, covers, cents: 0 };
         seen.cents += Math.round((p.amount || 0) * 100);

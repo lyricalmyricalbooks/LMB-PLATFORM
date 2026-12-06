@@ -4,6 +4,7 @@
 import { duplicateBookData } from "../app/admin/catalogList";
 import { shopCollections } from "../app/features/site/categoryMembership.mjs";
 import { adminApi } from "../app/admin/api";
+import { ratesFromSetup } from "../shared/salesTaxSetup";
 import { teamApi } from "../app/admin/teamApi";
 import { rememberShopOwner } from "../app/lib/ownerDevice";
 import { A11Y_BOOKS, A11Y_GOODS } from "../a11yFixture/books";
@@ -1706,10 +1707,11 @@ if (new URLSearchParams(location.search).get("move")) {
     ];
     ORDERS.push(...(extra as any[]));
     const setup = tax === "none" ? null : tax === "notyet" ? { country: "CA", registered: false } : us
-      ? { country: "US", registered: true, homeState: "TX", permits: [{ code: "TX", frequency: "monthly" }, { code: "CA", frequency: "quarterly" }], ratesChecked: "2026-12-05", doneAt: ago(120) }
+      ? { country: "US", registered: true, homeState: "TX", permits: [{ code: "TX", frequency: "monthly" }, { code: "CA", frequency: "quarterly" }, { code: "WA", frequency: "quarterly" }], ratesChecked: "2026-12-05", doneAt: ago(120) }
       : { country: "CA", registered: true, method: tax === "quick" ? "quick" : "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: ago(170) };
-    const publicSettings = { location: us ? { country: "United States", state: "TX" } : { country: "Canada", state: "ON" }, taxes: { collect: !!setup, ...(setup ? { setup } : {}), rates: [] } };
+    const publicSettings = { location: us ? { country: "United States", state: "TX" } : { country: "Canada", state: "ON" }, taxes: { collect: !!setup, ...(setup ? { setup } : {}), rates: ratesFromSetup(setup as any) } };
     (adminApi as any).getPublicSettings = async () => structuredClone(publicSettings);
+    if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
   }
 }
 if (new URLSearchParams(location.search).get("guide")) {

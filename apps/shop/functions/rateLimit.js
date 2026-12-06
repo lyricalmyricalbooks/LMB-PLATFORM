@@ -77,6 +77,8 @@ const LIMITS = {
   status: { max: 120, windowMs: 10 * 60 * 1000 },
   discount: { max: 30, windowMs: 10 * 60 * 1000 },
   autoDiscount: { max: 120, windowMs: 10 * 60 * 1000 },
+  // Checkout's full US tax rate (functions/usLocalRates.js): asked again as the shopper types the address.
+  localTax: { max: 120, windowMs: 10 * 60 * 1000 },
   checkout: { max: 30, windowMs: 10 * 60 * 1000 },
   // Endpoints that cost money per call (Shippo rates / address checks, PayPal API).
   shippo: { max: 60, windowMs: 10 * 60 * 1000 },

@@ -2,6 +2,7 @@ import "./taxes.css";
 import { useMemo, useState } from "react";
 import { Checkbox, Drawer, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
 import { FormChoice } from "./riso/FormKit";
+import { US_LOCAL_COVERED, US_NO_LOCAL } from "../../shared/usLocalTax";
 import { regionsFor } from "../../shared/postalRegion";
 import {
   FREQUENCY_WORDS, PROVINCIAL_CODES, US_SHIPPING_TAXED, US_STATE_RATES, applySalesTaxSetup, differingOwnRates,
@@ -230,7 +231,10 @@ export function reviewLines(setup: Setup): [string, string][] {
   if (setup.country === "US") {
     return rates.map((r) => {
       const code = STATES.find(([, name]) => name === r.region)?.[0] || "";
-      return [r.region, `${pct(r.rate)} state rate${US_SHIPPING_TAXED.has(code) ? ", shipping taxed" : ""}`];
+      const shipping = US_SHIPPING_TAXED.has(code) ? ", shipping taxed" : "";
+      if (US_LOCAL_COVERED.has(code)) return [r.region, `${pct(r.rate)} + city and county rate for each address${shipping}`];
+      if (US_NO_LOCAL.has(code) || Number(r.rate) === 0) return [r.region, `${pct(r.rate)} everywhere${shipping}`];
+      return [r.region, `${pct(r.rate)} state rate only${shipping}. Change it in Tax rates to add city and county tax`];
     });
   }
   const general = rates.filter((r) => !r.kinds?.length);

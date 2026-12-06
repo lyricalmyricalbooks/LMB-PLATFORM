@@ -74,6 +74,9 @@ const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
 const { taxLinesFor, taxBookName } = require("./shared/taxBooks");
 const { shippingTaxParts, taxWhyLines } = require("./shared/taxShipping");
+const { ratesWithLocal } = require("./shared/usLocalTax");
+// The full US rate for an address (state, county, city and districts) from the states' own files (usLocalRates.js).
+const usLocalRates = require("./usLocalRates").createUsLocalRates();
 const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, giftCardDetails } = require("./shared/promotions");
 const { expiryChange } = require("./giftCards");
 const { MAX_CARDS_PER_ORDER, GIFT_CARD_MESSAGES, GiftCardError, newGiftCardCode, normalizeGiftCardCode, giftCardId, last4, giftCardProblem, availableMinor, allocateGiftCards, chargedRedemptions, reserveGiftCards, releaseGiftCards, readGiftCards, debitShortfall, writeGiftCardChange, cardsForOrder, withHistory } = require("./giftCards");
@@ -1204,6 +1207,38 @@ function taxCollectionOn(settings) {
   return settings?.taxes?.collect !== false;
 }
 
+// The shop's settings with a US state's rate made up to the full rate where the order is taxed (the buyer's street
+// address, the pickup place, or the shop's own address in a state that taxes at the seller's): the books' lines and the
+// returns by state stay the same. Unchanged outside the US, when collecting is off and when no source covers the place.
+async function withLocalTax(settings, order, fulfillment) {
+  if (!taxCollectionOn(settings) || !(settings.taxes?.rates || []).some(rate => rate?.auto)) return settings;
+  const given = order.customer?.address || {};
+  const buyer = fulfillment?.method === "pickup" && fulfillment.address ? fulfillment.address : (Object.keys(given).length ? given : order.customer?.billingAddress || {});
+  const local = await usLocalRates.rateFor(buyer, settings.location || null);
+  if (!local) return settings;
+  return { ...settings, taxes: { ...settings.taxes, rates: ratesWithLocal(settings.taxes.rates, usLocalRates.usStateCode(buyer.state), local) } };
+}
+
+async function handleLocalTaxRate(req, res) {
+  // Checkout's tax for a US address: the full rate (state, county, city, districts) the server will charge, so the
+  // total shown is the total paid. Only the place and the rate go back; nothing is stored.
+  if (!(await hitLimit(db, "localtax", req, LIMITS.localTax))) {
+    res.status(429).json({ error: "Too many attempts. Please wait a few minutes and try again." });
+    return;
+  }
+  const pick = (value) => String(value ?? "").slice(0, 120);
+  const address = req.body?.address || {};
+  const buyer = { street: pick(address.street || address.line1), city: pick(address.city), state: pick(address.state), zip: pick(address.zip || address.postalCode), country: pick(address.country) };
+  try {
+    const settings = (await db.collection("settings").doc("website").get()).data() || {};
+    const local = taxCollectionOn(settings) ? await usLocalRates.rateFor(buyer, settings.location || null) : null;
+    res.status(200).json({ local: local ? { rate: local.rate, parts: local.parts, how: local.how } : null });
+  } catch (err) {
+    console.error("localTaxRate failed:", err);
+    res.status(200).json({ local: null });
+  }
+}
+
 // Returns the tax charged and its split by each rate's name in the books (`taxLines`, cents; src/shared/taxBooks.ts), plus
 // the "Why this tax?" lines (`taxWhy`, src/shared/taxShipping.ts). `shipping` is the order's shipping charge: a shop that
 // answered the Sales tax questions taxes it where the place's rule says so (plan step 2).
@@ -1583,7 +1618,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const shipping = shipResult.cost;
   let tax, taxLines, taxWhy;
   try {
-    ({ tax, taxLines, taxWhy } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, settings, order, shipResult.fulfillment, shipping));
+    const taxSettings = await withLocalTax(settings, order, shipResult.fulfillment);
+    ({ tax, taxLines, taxWhy } = authoritativeTax(taxable, discount, verifiedDiscount, booksById, taxSettings, order, shipResult.fulfillment, shipping));
   } catch (err) {
     throw new PricingError(err.message);
   }
@@ -2072,7 +2108,10 @@ async function serviceTax() {
   const settings = (await db.collection("settings").doc("website").get()).data() || {};
   if (!taxCollectionOn(settings)) return null;
   const place = settings.location || {};
-  const general = (settings.taxes?.rates || []).filter(rate => !(Array.isArray(rate?.kinds) && rate.kinds.length));
+  // A service is done at the shop, so the shop's own address sets the full rate (US: state, county, city).
+  const local = await usLocalRates.rateFor(place, place);
+  const rates = local ? ratesWithLocal(settings.taxes?.rates || [], usLocalRates.usStateCode(place.state), local) : settings.taxes?.rates || [];
+  const general = rates.filter(rate => !(Array.isArray(rate?.kinds) && rate.kinds.length));
   const rate = matchTaxRate(general, place.country, place.state);
   if (!rate || !(Number(rate.rate) > 0)) return null;
   return amountMinor => {
@@ -4760,6 +4799,9 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)
   if (PUBLIC_PAGE_PASSWORD_ACTIONS.includes(req.body?.action)) return pagePasswordDesk.handlePublic(req, res); // Password pages
+
+  // Checkout's tax for a US address: the full rate the server will charge (handleLocalTaxRate).
+  if (req.body?.action === "localTaxRate") return handleLocalTaxRate(req, res);
 
   // Checkout's automatic offers (no code): the conditions checkout needs to show the same saving
   // the server will charge. Customer lists and usage counts stay private.

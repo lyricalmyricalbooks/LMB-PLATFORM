@@ -1,4 +1,5 @@
 import "./taxes.css";
+import { US_LOCAL_COVERED, US_NO_LOCAL, usStateCode } from "../../shared/usLocalTax";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { COUNTRIES } from "../features/site/shippingZones";
@@ -102,7 +103,13 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
   const columns: Column<TaxRate & { index: number }>[] = [
     { key: "place", header: "Where", lead: true, render: (r) => <>{r.country}{r.region ? ` · ${r.region}` : <span className="rp-hint"> · whole country</span>}</> },
     { key: "kinds", header: "Applies to", render: (r) => (r.kinds?.length ? appliesLabel(r.kinds[0]) : <span className="rp-hint">Everything else</span>) },
-    { key: "rate", header: "Rate", numeric: true, render: (r) => <span className="rp-mono">{r.rate}%</span> },
+    { key: "rate", header: "Rate", numeric: true, render: (r) => {
+      // A US state rate the answers made: checkout adds the city, county and district rate for each address where the
+      // states publish it (shared/usLocalTax.ts); elsewhere it is the state's part only.
+      const local = r.auto && /^united states$/i.test(String(r.country)) && !r.kinds?.length ? usStateCode(r.region) : "";
+      const note = !local || US_NO_LOCAL.has(local) || Number(r.rate) === 0 ? "" : US_LOCAL_COVERED.has(local) ? "+ local" : "state only";
+      return <span style={{ display: "grid", gap: 2, justifyItems: "end" }}><span className="rp-mono">{r.rate}%</span>{note && <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>{note}</span>}</span>;
+    } },
     { key: "book", header: "In your books", render: (r) => (
       <TextField label={`Name in your books for ${r.country}${r.region ? ` ${r.region}` : ""}`} hideLabel list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX}
         value={r.bookName ?? ""} placeholder={suggestedTaxBookName(r)}
