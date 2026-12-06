@@ -332,3 +332,33 @@ free trial, paused, paying), the front page. First pass on the sign-up page sinc
 - Your shops: the mint "Free trial · Moth Press, 14 days left" tile repeats Moth Press's own card line below it.
 - Your shops signed out: the dark tile has a tall empty gap between its headline and its one line.
 - The walkthrough's Sign up page (/signup/) shows three steps and says "press" where the sign-up page says "brand".
+
+## 6 December 2026 (desktop only, shop admin lists)
+
+**Screens reviewed** (shop admin fixture, desktop 1440 and 1280, phone glanced at): Orders, Customers, Books ›
+Collections and Reviews, Bookings, Analytics, Settings › Shipping, Stockroom › Count, All sales and Stockists. First pass
+on most of these since the calmer-admin rebuild (4–5 December).
+
+**Fixed** (two PRs)
+- Drop-downs: on every page that left the older styling layer (Customers, Reviews, Count, Bookings, invoices…) the 36px
+  field fill wiped the select's arrow, so Sort, All ratings and Everything (4) read as plain labels; the arrow is back.
+  Toolbar choices take the Filter button's 13px type and 14px side; Bookings' All services / All statuses were grey
+  outlined boxes beside black pills and are the same white pill.
+- Orders: each total touched its Paid tag (the total's right side lost to the table's own cell rule); 28px apart.
+- Customers: "Toronto, / Canada" broke over two lines; one line.
+- Reviews: dates were "12/6/2026, 10:40:14 AM" in typewriter type; they read "Dec 6, 2026". Pending shows only in All.
+- Collections: the card line restated the page description; it reads "3 collections".
+- Stockists: description left "you." alone; shorter. The first tile had no small line so its figure sat low; "At 3
+  shops". The overdue note floated under the table in body type; it is the notes line above the list. The card no
+  longer repeats the page title.
+
+**Noticed, left for later**
+- Bookings: tile labels are spaced typewriter capitals (NEXT UP, THIS WEEK) where every other page's tiles are
+  sentence case; the "This week" button between the arrows looks switched off.
+- Customers at 1280: the nine-column table scrolls sideways.
+- Settings › Shipping: its tabs are 36px with 14px type, against 31px / 13px pills on every other page; "+ New profile"
+  is smaller than other main buttons and sits mid-page; the overview says "3 books priced" while the General profile
+  card says "no prices yet".
+- Stockists: shop names are 16px in a table whose other rows are 14px; an "Action" column heading over Settle buttons.
+- Analytics: the "Google Analytics couldn't be read just now" note sits beside the period picker in one line of grey.
+- Count: the "Count correction" reason pick-list sits in the search toolbar, where it reads like a filter.
