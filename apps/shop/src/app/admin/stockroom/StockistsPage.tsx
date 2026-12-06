@@ -256,20 +256,21 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
       {canWrite && view.stockists.length > 0 && <PageActions><InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton></PageActions>}
       {view.stockists.length ? (<>
         <ul className="rp-sk-tiles" aria-label="Stockists at a glance">
-          <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong></li>
+          <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong>
+            <small>{view.stockists.length === 1 ? "At 1 shop" : `At ${view.stockists.length} shops`}</small></li>
           <li className="rp-sk-tile" data-tone="apricot"><span>Sold, not paid yet</span><strong>{moneyText(summary.owed) || "Nothing"}</strong>
             <small>{summary.pendingUnits === 1 ? w("1 copy") : w(`${summary.pendingUnits} copies`)}</small></li>
           <li className="rp-sk-tile" data-tone="mint"><span>Settled this year</span><strong>{moneyText(summary.settledThisYear) || "Nothing yet"}</strong>
             <small>{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</small></li>
         </ul>
+        {view.overdueCount > 0 && (
+          <p className="rp-notes-line" role="status">{view.overdueCount === 1 ? "1 invoice is" : `${view.overdueCount} invoices are`} overdue: {moneyText(view.overdueTotals)}.</p>
+        )}
         <section className="rp-card rp-reorder-card" aria-labelledby="rp-sk-title">
-          <h2 className="rp-card-title" id="rp-sk-title">Stockists</h2>
+          <h2 className="rp-sr-only" id="rp-sk-title">Stockists</h2>
           <DataTable caption="Stockists" columns={columns} rows={view.stockists} rowKey={(s) => s.key} stackOnPhone onRowClick={(s) => setOpen(s.key)} />
         </section>
       </>) : <EmptyState sketch="rows" icon="🏪" title="No stockists yet" description={w("Shops that hold your books on consignment appear here, with what they owe you.")} action={canWrite ? <InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton> : undefined} />}
-      {view.overdueCount > 0 && (
-        <p className="rp-sr-status" role="status">{view.overdueCount === 1 ? "1 invoice is" : `${view.overdueCount} invoices are`} overdue: {moneyText(view.overdueTotals)}.</p>
-      )}
       <Drawer open={!!current} onClose={() => { setOpen(null); setNotice(null); }} title={current?.name || ""} description={onSaved ? undefined : "Read-only."}>
         {current && <Detail s={current} notice={notice} onPay={onSaved ? (i) => { setNotice(null); setPaying(i); } : undefined}
           onMove={onSaved && books ? (bookId, kind) => { setNotice(null); setMove({ bookId, kind }); } : undefined}

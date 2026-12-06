@@ -225,10 +225,10 @@ function Queue() {
                       <div style={{ minWidth: 0 }}>
                         <div className="rp-row-meta" style={{ marginBottom: 8 }}>
                           <Stars rating={r.rating} />
-                          <StatusBadge tone={TONE[r.status as Review["status"]]}>{STATUS_WORD[r.status as Review["status"]] || r.status}</StatusBadge>
+                          {filter === "all" && <StatusBadge tone={TONE[r.status as Review["status"]]}>{STATUS_WORD[r.status as Review["status"]] || r.status}</StatusBadge>}
                           {verified(r) && <StatusBadge tone="success">{r.source === "booking" ? "✓ Real visit" : "✓ Verified purchase"}</StatusBadge>}
                           {r.featured && <StatusBadge tone="info">Pinned to top</StatusBadge>}
-                          <time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString()}</time>
+                          <time dateTime={r.createdAt} title={new Date(r.createdAt).toLocaleString()}>{new Date(r.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
                         </div>
                         {r.title && <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: 600 }}>{r.title}</h3>}
                         <p style={{ margin: "0 0 8px", lineHeight: 1.55, overflowWrap: "anywhere" }}>{r.body}</p>

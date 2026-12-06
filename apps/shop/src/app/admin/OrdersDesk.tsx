@@ -667,7 +667,7 @@ const DESK_CSS = `
 .od-bulk-quiet{background:transparent;color:var(--rp-text);box-shadow:inset 0 0 0 1.5px var(--rp-text)}
 .od-bulk-btn:focus-visible,.od-check-col input:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
 .od-table tbody tr:hover td{background:var(--rp-surface-sunken)}
-.od-num-col,.od-table th.od-num-col{text-align:right;white-space:nowrap;padding-right:22px}
+.od-table td.od-num-col,.od-table th.od-num-col{text-align:right;white-space:nowrap;padding-right:28px}
 .od-list-page .od-grid-foot{border-top:0;padding-top:0}
 .od-table-open{border:0;background:none;padding:0;color:var(--rp-text);font:500 var(--rp-text-sm)/1.2 var(--rp-font-mono);cursor:pointer}
 .od-table-name{display:block;color:var(--rp-text)}

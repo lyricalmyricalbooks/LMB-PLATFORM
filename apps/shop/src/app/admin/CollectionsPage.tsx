@@ -96,7 +96,7 @@ function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
             </div>} />
         </SectionCard>
       ) : (
-        <SectionCard flush collapsible={false} title="Your collections" description={`${list.length} collection${list.length === 1 ? "" : "s"}. Each one has its own page on your website.`}>
+        <SectionCard flush collapsible={false} title="Your collections" description={`${list.length} collection${list.length === 1 ? "" : "s"}`}>
           <ul className="col-list">
             {list.map((c) => {
               const auto = cleanRules(c.rules);
