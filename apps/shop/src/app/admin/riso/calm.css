@@ -43,7 +43,7 @@
 .rp-toolbar > :not(:first-child) { flex: 0 0 auto; }
 .rp-toolbar select.rp-input, .rp-toolbar .rp-select { width: auto; }
 /* A choice in the toolbar (sort, show) wears the Filter button's pill, so the row reads as one set of controls. */
-.rp:not(.studio-editor) .rp-toolbar :is(select.rp-input, .rp-select) { min-height: 36px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface); font-weight: 600; }
+.rp:not(.studio-editor) :is(.rp-toolbar, .bkg-cal-filters) :is(select.rp-input, .rp-select) { min-height: 36px; padding-left: 14px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface); font-size: 13px; font-weight: 600; }
 @media (max-width: 767px) {
   .rp-toolbar { flex-wrap: nowrap; }
   .rp-toolbar > .rp-grow, .rp-toolbar > .rp-field:first-child, .rp-toolbar > .rp-search:first-child { flex: 1 1 auto; min-width: 0; }
