@@ -223,7 +223,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                     {c("reviewsFilterVerifiedOnly")}
                   </button>
                   <select
-                    aria-label="Sort reviews"
+                    aria-label={c("reviewsSortLabel")}
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as ReviewSort)}
                     className="bg-transparent border border-white/20 rounded-full px-3 py-1.5 text-[10px] uppercase tracking-wider"
@@ -275,7 +275,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                       setHelpfulIds(next);
                       try { localStorage.setItem("fm_helpful_reviews", JSON.stringify(next)); } catch { /* ignore */ }
                     }}
-                    className={`inline-flex items-center gap-1.5 text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border ${helpfulIds.includes(r.id) ? "border-white/50 text-white" : "border-white/15 text-white/50"}`}
+                    className={`inline-flex items-center gap-1.5 text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border ${helpfulIds.includes(r.id) ? "border-white/40 text-white" : "border-white/15 text-white/50"}`}
                   >
                     <ThumbsUp size={11} aria-hidden="true" />
                     <span>{c("reviewsHelpfulButton")}{r.helpfulCount ? ` (${r.helpfulCount})` : ""}</span>
@@ -402,7 +402,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                   setQaName("");
                   setQaText("");
                 } catch (err: any) {
-                  setQaError(err?.message || "Could not submit question.");
+                  setQaError(err?.message === "qa_required" ? c("qaErrRequired") : c("qaError"));
                 } finally {
                   setQaBusy(false);
                 }
@@ -432,7 +432,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
               <button
                 type="submit"
                 disabled={qaBusy}
-                className="px-5 py-2 rounded-full border border-white/25 text-[10px] tracking-[0.25em] font-bold uppercase disabled:opacity-50"
+                className="px-5 py-2 rounded-full border border-white/20 text-[10px] tracking-[0.25em] font-bold uppercase disabled:opacity-50"
               >
                 {c("qaSubmit")}
               </button>

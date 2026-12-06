@@ -91,7 +91,7 @@ export function buildExpressCheckoutPayload(opts: {
     (item) => item && typeof item.id === "string" && item.id.trim() !== "" && Number(item.quantity) > 0,
   );
   if (!items.length) {
-    throw new Error("Express checkout requires at least one valid item.");
+    throw new Error("express_checkout_empty_items");
   }
   return {
     action: "express_checkout_intent" as const,

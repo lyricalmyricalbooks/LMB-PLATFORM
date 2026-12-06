@@ -32,7 +32,7 @@ export async function submitProductQuestion(input: {
   const authorName = String(input.authorName || "").trim().slice(0, 80);
   const question = String(input.question || "").trim().slice(0, 600);
   if (!input.bookId || !authorName || question.length < 5) {
-    throw new Error("Please enter your name and question.");
+    throw new Error("qa_required");
   }
   const { addDoc, collection, liteDb } = await lite();
   await addDoc(collection(liteDb, "product-questions"), {

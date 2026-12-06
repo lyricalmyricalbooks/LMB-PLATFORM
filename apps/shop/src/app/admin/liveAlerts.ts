@@ -64,7 +64,7 @@ export function buildLiveOperationalAlerts(input: {
       id: "pending-reviews",
       severity: "info",
       title: `${revCount} review${revCount === 1 ? "" : "s"} awaiting approval`,
-      detail: "Publish verified buyer feedback to your storefront.",
+      detail: "Publish verified buyer feedback to your website.",
       href: "#reviews",
     });
   }
