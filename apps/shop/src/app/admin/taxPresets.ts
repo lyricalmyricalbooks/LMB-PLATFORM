@@ -28,6 +28,7 @@ import { suggestedTaxBookName } from "../../shared/taxBooks";
 import type { TaxRate } from "./taxRatesEdit";
 import { sellsBooks } from "../../shared/shopSells";
 import { taxGroupKey } from "../../shared/taxByKind";
+export { isTaxRegistered, taxModeOf, shouldUseStripeAutomaticTax } from "../../shared/taxMode";
 
 /** `kinds`, when set, limits every rate the preset adds to those products (a tax group, product types round 2). */
 export type TaxPreset = { id: string; label: string; description: string; country: string; rates: Record<string, string>; kinds?: string[] };

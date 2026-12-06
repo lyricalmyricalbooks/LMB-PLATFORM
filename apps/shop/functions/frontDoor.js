@@ -24,13 +24,13 @@ const { isShopId } = require("./shopScope");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
-  "sitemap.xml", "robots.txt", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
+  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
   "seo-published-fingerprint.txt",
 ]);
 /** Google's Search Console proof file, which the platform's Connect Google puts in the shop's site folder. */
 const VERIFICATION_FILE = /^google[0-9a-f]{8,32}\.html$/;
 const PROFILE_PATHS = new Set(["/shop-profile.js", "/stockroom/shop-profile.js"]);
-const SNAPSHOT_KINDS = new Set(["books", "products", "page", "collections"]);
+const SNAPSHOT_KINDS = new Set(["books", "products", "page", "collections", "journal"]);
 const TYPES = {
   ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".csv": "text/csv; charset=utf-8", ".html": "text/html; charset=utf-8",

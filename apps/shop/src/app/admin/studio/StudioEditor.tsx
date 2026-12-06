@@ -30,6 +30,7 @@ import { StudioScalePreview } from "./StudioScalePreview";
 import { applyGridMessage } from "./gridPlacement";
 import { StudioAnnouncements } from "./StudioAnnouncements";
 import { StudioPages } from "./StudioPages";
+import { StudioJournal } from "./StudioJournal";
 import { StudioCategories } from "./StudioCategories";
 import { categoryNavOrder } from "./categoryManager";
 import { PREVIEW_BRIDGE_SOURCE } from "./previewBridge";
@@ -2574,6 +2575,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   setStyle("navOrder", reslotPages(buildNavItems(cats, ordered, design.navOrder), ordered));
                 }}
                 onEditSections={(slug) => { setShowGlobal(false); setTemplateId(`page:${slug}`); setSelectedId(null); setLeftTab("sections"); }} />
+              <div className="border-t border-neutral-200 mt-2">
+                <StudioJournal say={say} bilingual={design?.bilingual === true} />
+              </div>
             </div>
 
             {leftTab === "media" && (

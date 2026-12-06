@@ -24,7 +24,15 @@ describe("order.dispatch", () => {
     expect(db.docs["order-operations/A-1"].data.activity[0].message).toContain("Parcel Pal");
     const again = await applyAppRequest(db, "r1", new Date("2026-11-04T16:00:00Z"));
     expect(again.answeredAt).toBe(now.toISOString());
-    expect(APP_REQUEST_OPS).toEqual(["order.dispatch", "inventory.adjust", "newsletter.unsubscribe"]);
+    expect(APP_REQUEST_OPS).toEqual([
+      "order.dispatch",
+      "inventory.adjust",
+      "newsletter.unsubscribe",
+      "product.create",
+      "product.update",
+      "discount.create",
+      "customer.tag",
+    ]);
   });
 
   test("tracking only, then sent; the same tracking again is fine", async () => {

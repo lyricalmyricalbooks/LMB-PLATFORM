@@ -4,7 +4,7 @@ import { getCopy } from "../features/site/storeCopy";
 import { inThemePreview } from "../features/site/themePreview";
 
 import { canonicalUrl, shopOrigin } from "./canonicalUrl";
-import { shopLanguageOf } from "../features/site/shopLanguage";
+import { activeLanguageFromPath, hreflangLinks, noteShopLanguage, shopLanguageOf } from "../features/site/shopLanguage";
 import { shopCountry } from "../../lib/shopProfile";
 
 type SEO = {
@@ -128,7 +128,17 @@ export function useSEO(seo: SEO) {
     }
     setMeta('meta[name="twitter:card"]', "content", image ? "summary_large_image" : "summary");
     setMeta('meta[property="og:site_name"]', "content", getCopy(design, "siteName"));
-    setMeta('meta[property="og:locale"]', "content", ogLocale(design));
+    setMeta('meta[property="og:locale"]', "content", activeLanguageFromPath(location.pathname, design) === "fr" ? "fr_CA" : ogLocale(design));
+    noteShopLanguage(design, location.pathname);
+    document.head.querySelectorAll('link[rel="alternate"][data-fm-hreflang]').forEach((el) => el.remove());
+    for (const alt of hreflangLinks(shopOrigin(), location.pathname, design)) {
+      const link = document.createElement("link");
+      link.rel = "alternate";
+      link.hreflang = alt.hreflang;
+      link.href = alt.href;
+      link.setAttribute("data-fm-hreflang", "1");
+      document.head.appendChild(link);
+    }
     setMeta('meta[name="author"]', "content", getCopy(design, "siteName"));
     setMeta('meta[name="twitter:title"]', "content", title);
     setMeta('meta[name="twitter:description"]', "content", description);

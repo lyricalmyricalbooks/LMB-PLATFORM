@@ -4,6 +4,7 @@ import { orderAccessHeaders, savedOrderAccess } from "./orderAccessClient";
 import { defaultSettings } from "../admin/defaultSettings";
 import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
+import type { JournalPost } from "../../shared/journalPosts";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectsFromStore, type Redirect } from "../features/site/redirects";
 
 /**
@@ -101,6 +102,24 @@ export const publicApi = {
 
   sortPages: (docs: any[]): Page[] => {
     return [...docs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  },
+
+  getPublishedPosts: async (): Promise<JournalPost[]> => {
+    const { collection, getDocs, query, where, liteDb } = await lite();
+    const q = query(collection(liteDb, "posts"), where("status", "==", "published"));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as JournalPost)
+      .sort((a, b) => Date.parse(String(b.publishedAt || 0)) - Date.parse(String(a.publishedAt || 0)));
+  },
+
+  getPublishedPostBySlug: async (slug: string): Promise<JournalPost | null> => {
+    const { collection, getDocs, query, where, liteDb } = await lite();
+    const q = query(collection(liteDb, "posts"), where("status", "==", "published"), where("slug", "==", slug));
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    return { id: d.id, ...d.data() } as JournalPost;
   },
 
   // Storefront (thank-you page, /track): the order record only. Guests may read an

@@ -1,3 +1,4 @@
+export { AppBlockSection } from "../features/site/AppBlockSection";
 import { backgroundImageValue } from "../features/site/backgroundSources";
 import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";

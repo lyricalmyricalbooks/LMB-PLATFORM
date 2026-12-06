@@ -36,12 +36,12 @@ export function checkRules(text) {
 // address belongs to. The build still makes them (for the test shop's data); they are left out here.
 export const FRONT_DOOR = "frontDoor";
 export const PER_SHOP_FILES = [
-  "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**",
-  "sitemap.xml", "robots.txt", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
+  "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**", "journal/**",
+  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
   "seo-published-fingerprint.txt", "prerender-routes.xml",
 ];
 const FRONT_DOOR_PATHS = [
-  "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/storefront-data.json", "/llms.txt",
+  "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/rss.xml", "/storefront-data.json", "/llms.txt",
   "/google-merchant-feed.xml", "/social-product-feed.csv", "/seo-published-fingerprint.txt",
 ];
 // The storefront pages a shop draws ahead (scripts/prerenderHtml.mjs routeOutputPath): home, books, products, pages, collections.

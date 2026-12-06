@@ -4724,6 +4724,23 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   }
 
   if (req.body?.action === "clientError") return handleClientError(req, res);
+  if (req.body?.action === "uploadOrderFile") {
+    if (!(await hitLimit(db, "autodiscount", req, LIMITS.autoDiscount))) {
+      res.status(429).json({ error: "Too many uploads. Please wait a few minutes and try again." });
+      return;
+    }
+    const { storePendingOrderUpload } = require("./orderUploads");
+    const bucket = admin.storage().bucket();
+    const out = await storePendingOrderUpload({
+      bucket,
+      shopFilePath: (rel) => shopFilePath(rel),
+      filename: req.body?.filename,
+      contentType: req.body?.contentType,
+      base64Data: req.body?.base64Data,
+    });
+    res.status(out.ok ? 200 : out.status || 400).json(out.ok ? { file: out.file } : { error: out.error });
+    return;
+  }
   // Bookings (beta): the Book a time page's own actions (bookings.js, rate limited there).
   if (typeof req.body?.action === "string" && PUBLIC_BOOKING_ACTIONS.includes(req.body.action)) return bookingDesk.handlePublic(req, res);
   // Events and tickets (beta): the events page's own actions (events.js, rate limited there).
@@ -5453,6 +5470,8 @@ exports.unpaidPaymentSweep = onSchedule(
     // Studio 3.5: scheduled theme publishes and campaigns ride on this sweep (own try/catch: never blocks payments).
     try { await require("./themeSchedule").runThemeSchedule(db); }
     catch (err) { console.error("unpaidPaymentSweep: theme schedule failed:", err.message); }
+    try { await require("./journalSchedule").runJournalSchedule(db); }
+    catch (err) { console.error("unpaidPaymentSweep: journal schedule failed:", err.message); }
     const { suspectOrders, alertHtml } = require("./paymentSweep");
     // Newest unpaid orders first, within the 7-day window the sweep checks. Without an order
     // the 300 returned were an arbitrary slice, so new orders could be skipped for good.

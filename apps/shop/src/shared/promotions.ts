@@ -10,7 +10,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** A line option the catalog refuses. `message` mirrors the server; shoppers see Text & labels copy chosen by `code`. */
 export class PromotionProblem extends Error {
-  code: "addon_gone" | "addon_text_missing" | "gift_email";
+  code: "addon_gone" | "addon_text_missing" | "addon_file_missing" | "addon_file_invalid" | "gift_email";
   values: Record<string, string>;
   constructor(code: PromotionProblem["code"], message: string, values: Record<string, string> = {}) {
     super(message);
@@ -20,8 +20,18 @@ export class PromotionProblem extends Error {
   }
 }
 
-export type BookAddOn = { id: string; label: string; price: number; kind: "option" | "text"; maxLength?: number };
-export type PickedAddOn = { id: string; label: string; price: number; text?: string };
+export type AddOnFileRef = { path: string; name: string; contentType: string; size: number };
+export type BookAddOn = {
+  id: string;
+  label: string;
+  price: number;
+  kind: "option" | "text" | "file";
+  maxLength?: number;
+  accept?: "images" | "pdf" | "both";
+  maxMb?: number;
+  required?: boolean;
+};
+export type PickedAddOn = { id: string; label: string; price: number; text?: string; file?: AddOnFileRef };
 export type BundlePart = { id: string; variantId: string | null; quantity: number };
 export type GiftCardDetails = { recipientName: string; recipientEmail: string; senderName: string; message: string };
 
@@ -61,17 +71,33 @@ export function bookAddOns(book: any): BookAddOn[] {
     const price = Number(raw.price);
     if (!label || !Number.isFinite(price) || price < 0 || raw.enabled === false) continue;
     seen.add(raw.id);
-    const kind = raw.kind === "text" ? "text" : "option";
+    const kind: BookAddOn["kind"] = raw.kind === "text" ? "text" : raw.kind === "file" ? "file" : "option";
     const maxLength = Math.max(1, Math.min(300, Math.floor(Number(raw.maxLength) || 120)));
-    out.push({ id: raw.id.slice(0, 60), label, price: Math.round(price * 100) / 100, kind, ...(kind === "text" ? { maxLength } : {}) });
+    const accept: BookAddOn["accept"] = raw.accept === "images" || raw.accept === "pdf" ? raw.accept : "both";
+    const maxMb = Math.max(1, Math.min(20, Math.floor(Number(raw.maxMb) || 10)));
+    out.push({
+      id: raw.id.slice(0, 60),
+      label,
+      price: Math.round(price * 100) / 100,
+      kind,
+      ...(kind === "text" ? { maxLength } : {}),
+      ...(kind === "file" ? { accept, maxMb, required: raw.required !== false } : {}),
+    });
     if (out.length >= MAX_ADD_ONS) break;
   }
   return out;
 }
 
+const ALLOWED_ADDON_FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+function validUploadPath(path: string): boolean {
+  if (!path || path.length > 300 || path.includes("..") || path.includes("\\")) return false;
+  return /^(?:shops\/[A-Za-z0-9_-]+\/)?order-uploads\/[A-Za-z0-9._/-]+$/.test(path);
+}
+
 /**
  * The add-ons picked for one line, checked against the catalog (same rule as the server).
- * Throws for an add-on that no longer exists or a missing inscription. `price` is per copy.
+ * Throws for an add-on that no longer exists, a missing inscription, or a missing/invalid file. `price` is per copy.
  */
 export function addOnSelection(book: any, requested: any): { addOns: PickedAddOn[]; price: number } {
   const picked = Array.isArray(requested) ? requested : [];
@@ -89,6 +115,23 @@ export function addOnSelection(book: any, requested: any): { addOns: PickedAddOn
       const text = String((choice && choice.text) || "").replace(/\s+/g, " ").trim().slice(0, addOn.maxLength);
       if (!text) throw new PromotionProblem("addon_text_missing", `Add the wording for "${addOn.label}" on "${(book && book.title) || "this book"}".`, { id, label: addOn.label });
       addOns.push({ id, label: addOn.label, price: addOn.price, text });
+    } else if (addOn.kind === "file") {
+      const rawFile = choice && choice.file && typeof choice.file === "object" ? choice.file : null;
+      const path = rawFile ? String(rawFile.path || "").trim() : "";
+      const name = rawFile ? String(rawFile.name || "").trim().slice(0, 120) : "";
+      const contentType = rawFile ? String(rawFile.contentType || "").trim().toLowerCase() : "";
+      const size = rawFile ? Number(rawFile.size) : 0;
+      if (!path || !name) {
+        if (addOn.required !== false) {
+          throw new PromotionProblem("addon_file_missing", `Upload a file for "${addOn.label}" on "${(book && book.title) || "this book"}".`, { id, label: addOn.label });
+        }
+        continue;
+      }
+      const maxBytes = (addOn.maxMb || 10) * 1024 * 1024;
+      if (!validUploadPath(path) || !ALLOWED_ADDON_FILE_TYPES.has(contentType) || !Number.isFinite(size) || size <= 0 || size > maxBytes) {
+        throw new PromotionProblem("addon_file_invalid", `The file uploaded for "${addOn.label}" isn't a supported format or size.`, { id, label: addOn.label });
+      }
+      addOns.push({ id, label: addOn.label, price: addOn.price, file: { path, name, contentType, size: Math.round(size) } });
     } else {
       addOns.push({ id, label: addOn.label, price: addOn.price });
     }

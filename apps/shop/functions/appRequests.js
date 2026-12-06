@@ -124,7 +124,99 @@ async function unsubscribe(db, request, now) {
   return { status: "done", result: "unsubscribed", reason: `Unsubscribed in ${text(request.appName, 80) || "an app"}; off the newsletter list.` };
 }
 
-const OPS = { "order.dispatch": dispatchOrder, "inventory.adjust": adjustStock, "newsletter.unsubscribe": unsubscribe };
+async function createProduct(db, request, now) {
+  const input = request.input || {};
+  const title = text(input.title, 200);
+  const price = Number(input.retailPrice ?? input.price);
+  if (!title) return { status: "refused", reason: "Give the product's title." };
+  if (!Number.isFinite(price) || price < 0) return { status: "refused", reason: "Give a valid price." };
+  const slugBase = title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 80) || "product";
+  const slug = text(input.slug, 120) || slugBase;
+  const at = now.toISOString();
+  const payload = {
+    title,
+    slug,
+    description: text(input.description, 10000),
+    retailPrice: Math.round(price * 100) / 100,
+    stockLevel: Math.max(0, Math.floor(Number(input.stockLevel) || 0)),
+    status: input.status === "published" ? "published" : "draft",
+    categories: Array.isArray(input.categories) ? input.categories.map((c) => text(c, 60)).filter(Boolean).slice(0, 10) : [],
+    sourceApp: `app:${text(request.appId, 64)}`,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const ref = await db.collection("books").add(payload);
+  return { status: "done", result: { id: ref.id, title: payload.title, slug: payload.slug }, reason: `Added product ${payload.title}.` };
+}
+
+async function updateProduct(db, request, now) {
+  const input = request.input || {};
+  const productId = text(input.productId, 128);
+  if (!productId || !/^[A-Za-z0-9_-]+$/.test(productId)) return { status: "refused", reason: "Give the product's id." };
+  const ref = db.collection("books").doc(productId);
+  const snap = await ref.get();
+  if (!snap.exists) return { status: "refused", reason: "There's no such product." };
+  const patch = { updatedAt: now.toISOString() };
+  if (typeof input.title === "string" && input.title.trim()) patch.title = text(input.title, 200);
+  if (typeof input.description === "string") patch.description = text(input.description, 10000);
+  if (input.retailPrice !== undefined || input.price !== undefined) {
+    const price = Number(input.retailPrice ?? input.price);
+    if (!Number.isFinite(price) || price < 0) return { status: "refused", reason: "Give a valid price." };
+    patch.retailPrice = Math.round(price * 100) / 100;
+  }
+  if (input.status === "draft" || input.status === "published" || input.status === "archived") patch.status = input.status;
+  await ref.update(patch);
+  return { status: "done", result: { id: productId }, reason: `Updated product ${patch.title || snap.data()?.title || productId}.` };
+}
+
+async function createDiscount(db, request, now) {
+  const input = request.input || {};
+  const code = text(input.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  const type = input.type === "fixed" ? "fixed" : "percentage";
+  const value = Number(input.value);
+  if (!code) return { status: "refused", reason: "Give a discount code." };
+  if (!Number.isFinite(value) || value <= 0 || (type === "percentage" && value > 100)) {
+    return { status: "refused", reason: "Give a valid discount amount." };
+  }
+  const at = now.toISOString();
+  const ref = await db.collection("discounts").add({
+    code,
+    title: text(input.title, 120) || code,
+    type,
+    value: Math.round(value * 100) / 100,
+    active: input.active !== false,
+    automatic: false,
+    appliesTo: "all",
+    sourceApp: `app:${text(request.appId, 64)}`,
+    createdAt: at,
+    updatedAt: at,
+  });
+  return { status: "done", result: { id: ref.id, code }, reason: `Created discount ${code}.` };
+}
+
+async function tagCustomer(db, request, now) {
+  const input = request.input || {};
+  const email = normEmail(input.email).slice(0, 254);
+  const tag = text(input.tag, 60);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "refused", reason: "Give the customer's email address." };
+  if (!tag) return { status: "refused", reason: "Give a tag name." };
+  const ref = db.collection("customerTags").doc(optOutId(email));
+  const snap = await ref.get();
+  const prev = snap.exists && Array.isArray(snap.data()?.tags) ? snap.data().tags : [];
+  const tags = [...new Set([...prev, tag])].slice(0, 25);
+  await ref.set({ email, tags, updatedAt: now.toISOString(), sourceApp: `app:${text(request.appId, 64)}` }, { merge: true });
+  return { status: "done", result: { email, tags }, reason: `Tagged customer with "${tag}".` };
+}
+
+const OPS = {
+  "order.dispatch": dispatchOrder,
+  "inventory.adjust": adjustStock,
+  "newsletter.unsubscribe": unsubscribe,
+  "product.create": createProduct,
+  "product.update": updateProduct,
+  "discount.create": createDiscount,
+  "customer.tag": tagCustomer,
+};
 
 /** Applies one request and writes the answer on its document. Answers once: a request already answered is left alone. */
 async function applyAppRequest(db, id, now = new Date()) {
