@@ -117,21 +117,30 @@
    it beside the title instead of on a line of its own under the description. A page with any other button or link up there (a main button, an order's pager) keeps the row. */
 @media (max-width: 767px) {
   .rp:not(.studio-editor) .rp-page-header:has(> .rp-page-actions .rp-menu-wrap):not(:has(> .rp-page-actions :is(button, a):not(.rp-menu-wrap *))) {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start;
+    display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, auto); column-gap: 12px; align-items: start;
   }
   .rp:not(.studio-editor) .rp-page-header:has(> .rp-page-actions .rp-menu-wrap):not(:has(> .rp-page-actions :is(button, a):not(.rp-menu-wrap *))) > .rp-page-actions {
     grid-column: 2; grid-row: 1; align-self: start; flex-wrap: nowrap;
     /* Level with the title: below the path line when there is one. */
     margin-top: calc(var(--rp-text-xs, 12px) * 1.5 + 12px);
   }
-  .rp:not(.studio-editor) .rp-page-header:has(> .rp-page-actions .rp-menu-wrap):not(:has(> .rp-page-actions :is(button, a):not(.rp-menu-wrap *))) .rp-page-title { overflow-wrap: anywhere; }
+  .rp:not(.studio-editor) .rp-page-header:has(> .rp-page-actions .rp-menu-wrap):not(:has(> .rp-page-actions :is(button, a):not(.rp-menu-wrap *))) .rp-page-title { overflow-wrap: normal; hyphens: manual; }
 }
 /* A menu and a main button share one line on a phone (Tax centre's Period + Download), slimmer, instead of stacking. */
 @media (max-width: 767px) {
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions-slot { flex-wrap: nowrap; min-width: 0; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions .rp-btn { padding-inline: 16px; min-width: 0; white-space: nowrap; }
+  /* The main button keeps its whole label; menus give way first and cut their words short (Tax & Bookkeeping's year, More, Log expense). */
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions :is(.rp-page-actions-slot, .rp-menu-wrap) { flex: 0 1 auto; min-width: 0; }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions .rp-menu-pill { max-width: 100%; }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header .rp-page-actions .rp-btn:not(.rp-menu-pill) { flex: none; }
 }
+.rp-menu-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The year menu says "2026" or "Q3 2026" on a phone, so it fits beside a long title. */
+.rp-period-short { display: none; }
+@media (max-width: 767px) { .rp-period-long { display: none; } .rp-period-short { display: inline; } }
+
 
 /* A menu in a pop-up's footer (an invoice's More) opens upwards, inside the window. */
 .rp-dialog-foot .rp-menu { top: auto; bottom: calc(100% + 8px); }

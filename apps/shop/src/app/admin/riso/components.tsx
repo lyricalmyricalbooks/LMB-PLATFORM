@@ -939,7 +939,7 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
       {text ? (
         <button ref={btn} type="button" className={`rp-btn ${primary ? "rp-btn-primary" : "rp-btn-secondary"} rp-menu-pill${size === "sm" ? " rp-btn-sm" : ""}`} aria-label={label} aria-haspopup="menu" aria-expanded={open}
           data-pressed={pressed || undefined} onClick={() => setOpen(o => !o)}>
-          {text}<ChevronDown size={16} aria-hidden />
+          <span className="rp-menu-pill-text">{text}</span><ChevronDown size={16} aria-hidden />
         </button>
       ) : (
         <IconButton ref={btn} label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
