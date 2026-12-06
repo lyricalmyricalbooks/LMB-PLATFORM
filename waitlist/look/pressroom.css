@@ -305,8 +305,9 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-textarea { min-height: 112px; resize: vertical; }
 .rp-select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 /* Every drop-down shows its arrow (mockup "▾"): the field fills set later (and the older form reset's !important one)
-   wiped it, so Role, Country and the rest read as text boxes. The fill colour stays theirs. */
-.admin-reso[data-admin-theme] select.rp-select { padding-right: 36px !important; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+   wiped it, so Role, Country and the rest read as text boxes. The fill colour stays theirs. Pages that left the older
+   layer (Customers, Reviews, Count and the rest) lost it again to the 36px field fill, so the arrow follows `.rp` too. */
+.admin-reso[data-admin-theme] select.rp-select, .rp:not(.studio-editor) select.rp-select { padding-right: 36px !important; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
   background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50% !important; background-size: 5px 5px !important; background-repeat: no-repeat !important; }
 .rp-search { position: relative; }
 .rp-search .rp-input { padding-left: 40px; }
