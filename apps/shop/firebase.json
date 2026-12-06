@@ -43,7 +43,7 @@
         "destination": "/stockroom/index.html"
       },
       {
-        "regex": "^/(?:(?:books|products|collections|page)/[^/]+/?|(?:account|admin)(?:/.*)?|cart|checkout|track|book|links|events|classes|support|membership|rentals|wishlist)$",
+        "regex": "^/(?:(?:books|products|collections|page)/[^/]+/?|(?:account|admin|journal|fr|en)(?:/.*)?|cart|checkout|track|book|links|events|classes|support|membership|rentals|wishlist)$",
         "destination": "/spa.html"
       }
     ],
