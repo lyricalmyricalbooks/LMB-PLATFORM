@@ -107,3 +107,18 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
   });
   return '<!DOCTYPE html>\n' + clone.outerHTML;
 }
+
+/**
+ * Injects a high-priority `<link rel="preload" as="image" fetchpriority="high">` into `<head>`
+ * for the primary hero image to accelerate mobile Largest Contentful Paint (LCP).
+ */
+export function injectHeroPreload(html, heroImageUrl) {
+  const href = String(heroImageUrl ?? '').trim();
+  if (!href || href.startsWith('data:') || !/^(https?:\/\/|\/)/.test(href)) return html;
+  const escapedHref = href.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  if (String(html).includes(`rel="preload" as="image"`) && String(html).includes(escapedHref)) {
+    return html;
+  }
+  const tag = `<link rel="preload" as="image" fetchpriority="high" href="${escapedHref}">`;
+  return String(html).replace(/<\/head>/i, `  ${tag}\n</head>`);
+}
