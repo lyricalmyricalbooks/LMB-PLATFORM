@@ -30,9 +30,13 @@ export function needsYouItems(input: {
   bank: BankLine[]; receipts: ExpenseLine[]; gaps: Array<{ id: string; title: string; category: string; detail: string; estimate: number | null }>;
   checks: Array<Row>; noted: Array<{ item: Row; due: { state: string; label: string } }>; bills: MoneyDueRow[]; currency: string;
   /** Receipts emailed in, read and waiting to become costs. */ emailed?: WaitingReceipt[];
+  /** Sales tax returns due or unpaid and states past their limit (salesTaxReturns.ts salesTaxNeeds). */
+  salesTax?: Array<{ id: string; title: string; detail: string; amount: number | null }>;
 }): Need[] {
   const cur = input.currency;
   const out: Need[] = [];
+  // A sales tax return that's due comes first of all: the tax office adds interest from the day after.
+  for (const t of input.salesTax || []) out.push({ id: `salestax:${t.id}`, kind: "tax", title: t.title, detail: t.detail, amount: t.amount, currency: cur, ref: { ...t, salesTax: true } });
   // Bills that are late come first: they cost money if they wait.
   for (const b of input.bills.filter((x) => x.direction === "out")) out.push({ id: `bill:${b.id}`, kind: "bill", title: b.who || "A bill",
     detail: join(b.ref && `Bill ${b.ref}`, b.dueDate ? `${b.late ? "Was due" : "Due"} ${day(b.dueDate)}` : "No due date"), amount: -Math.abs(b.amount), currency: b.code || cur, ref: { ...b } });
@@ -77,4 +81,4 @@ export function ruleWordsFrom(text: string): string {
 /** The rows that "Always file like this" fits: money out with words to match. */
 export const canRule = (n: Need) => (n.kind === "bank" && (n.amount ?? 0) < 0) || (n.kind === "receipt" && !n.ref.emailed) || (n.kind === "tax" && !!n.ref.suggestedCategory);
 /** The rows that can be set aside (Not missing, Not a mistake). */
-export const canSetAside = (n: Need) => n.kind === "tax" || (n.kind === "cost" && !!n.ref.gap);
+export const canSetAside = (n: Need) => (n.kind === "tax" && !n.ref.salesTax) || (n.kind === "cost" && !!n.ref.gap);

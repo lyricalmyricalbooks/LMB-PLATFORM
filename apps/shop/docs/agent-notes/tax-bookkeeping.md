@@ -122,3 +122,30 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   shown tax matches the charge. Tests run with `US_LOCAL_TAX=off` (vite.config.ts) unless they pass their own fetch.
 - Not covered yet (statewide only, marked "state only" in Tax rates): states outside SST with local tax (TX, CO, AL, AZ,
   LA, NY, IL, MO, NM, SC, VA, ID, AK and others). Tennessee's single-article cap on local tax is not applied.
+
+## Return payments, instalments and permit alerts (6 December 2026, Sales tax plan steps 4, 6 and 8, finished)
+
+- Bank feed: `bankMatch.ts` `taxReturnFor` offers a filed return as the match for a bank line from 2 days before filing to
+  120 after (money out equal to what's left, a smaller amount when the words name a tax office, money in equal to a
+  refund). Kind `taxReturn` (also in `functions/bankFeed.js` `KINDS`); confirming calls `withPayment` then `decide`.
+  Never in `sureMatches`.
+- Instalments: `instalmentsFor` (yearly CRA filer whose last return was $3,000 or more: four quarters, each due the last
+  day of the month after the quarter); the card's "I paid an instalment" records it as a payment on the open return.
+- Quick Method: `capital: true` on an expense ("Big purchase I'll keep for years") is the only tax that comes back
+  (`taxPaidOnCosts(..., bigOnly)`). `costsMissingTax` counts home-currency costs over $5 with no tax entered;
+  `receiptPatch` fills `taxPaid` from a scanned receipt.
+- Permit watch moved to `src/shared/usNexus.ts` (`permitWatch`, `nexusAmount`, `US_NEXUS_ORDERS`: order counts, "and"
+  for NY and CT) so the server shares it. Needs you: `salesTaxNeeds` (returns due, late or filed-not-paid; states past
+  their line), rows of kind `tax` with `ref.salesTax`, Open goes to the Tax centre, never set aside.
+- Email: `functions/permitAlert.js` in the 8am digest, Mondays only (reads paid orders since 1 January last year with
+  `select`), once a year per state (`systemStatus/permitAlerts.states`, saved after the send). Switch
+  `shopAlerts.salesTaxPermit` (US shops, Settings › Notifications).
+- Resale certificates (choice E): stockist fields `resaleNumber`, `resaleExpires` (`STORE_FIELDS`), shown for a US tax
+  setup (or when one is already filled in). `invoiceTax.ts` `resaleCertificate` (none / valid / soon within 30 days /
+  expired); the invoice editor leaves the rate empty for a stockist with a good one (`invoiceMake.ts` `stockistRecord`
+  reads the raw store records, since the consignment summary drops these fields). Expired or soon ones are Needs you rows.
+- Filing periods moved to `src/shared/returnPeriods.ts` (`returnPeriods`, `unfiledReturns`). The control room's copy is
+  `control-room/taxReturns.js` (the server image has no shop code; its test checks both agree): a shop's record lists
+  returns past due and not marked filed, and for US shops when the rate files were built (stale after 40 days).
+- Help: `sales-tax-states` (US lines, permits, local rates, resale certificates) and `gst-hst-payments` (bank matching,
+  instalments, Quick Method big purchases).

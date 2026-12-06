@@ -1,3 +1,4 @@
+import { US_SHOP } from "./moneySign";
 import { useState, useEffect, useMemo, useRef, type SyntheticEvent } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
@@ -89,7 +90,7 @@ type NotificationSettings = {
   /** Older saved switch for the shop's new-order email; read only as shopAlerts.newOrder's fallback. */
   new_order_admin?: { enabled?: boolean };
   /** Emails to the shop itself; on unless switched off. */
-  shopAlerts: { newOrder: boolean; shipped: boolean; dailyOrderDigest?: boolean; lowStock?: boolean; weeklySummary?: boolean; fairDaySummary?: boolean; socialPostFailed?: boolean };
+  shopAlerts: { newOrder: boolean; shipped: boolean; dailyOrderDigest?: boolean; lowStock?: boolean; salesTaxPermit?: boolean; weeklySummary?: boolean; fairDaySummary?: boolean; socialPostFailed?: boolean };
 };
 
 type TemplateKey = Exclude<keyof NotificationSettings, "brand" | "new_order_admin" | "shopAlerts">;
@@ -234,7 +235,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
     enabled: false,
     delayDays: 14
   },
-  shopAlerts: { newOrder: true, shipped: true, dailyOrderDigest: true, lowStock: true, weeklySummary: true, fairDaySummary: true, socialPostFailed: true }
+  shopAlerts: { newOrder: true, shipped: true, dailyOrderDigest: true, lowStock: true, salesTaxPermit: true, weeklySummary: true, fairDaySummary: true, socialPostFailed: true }
 };
 
 // Every customer email the editor shows. A template added to DEFAULT_SETTINGS appears
@@ -820,6 +821,11 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                 <Toggle label="Running low — products that reach your low-stock line (in the 8am email)" checked={shopAlerts.lowStock !== false}
                   onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, lowStock: on } })} />
                 <p className="es-hint">Once per item, again if it sells out. Set the line in Inventory.</p>
+                {US_SHOP && <>
+                  <Toggle label="Sales tax permit — a state where your sales pass its line (Mondays, in the 8am email)" checked={shopAlerts.salesTaxPermit !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, salesTaxPermit: on } })} />
+                  <p className="es-hint">Once a year for each state without a permit.</p>
+                </>}
                 <Toggle label="Social post didn't go out — a scheduled post that Facebook, Instagram, Pinterest or TikTok refused" checked={shopAlerts.socialPostFailed !== false}
                   onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, socialPostFailed: on } })} />
                 <Toggle label="Monday summary — last week's sales and visits, with a PDF of the highlights (Mondays, 8am)" checked={shopAlerts.weeklySummary !== false}

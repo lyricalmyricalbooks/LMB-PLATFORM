@@ -1,7 +1,7 @@
 // Stockroom › Stockists › Invoices: the list of every invoice, the invoice details (name, address, terms, bank), and
 // making, editing, sending, deleting and printing an invoice. Rules and saves are in invoiceMake.ts, the printed page in
 // invoicePaper.ts. Every save goes through stockroomWrite.ts and its result is always shown (WRITING.md).
-import { invoiceTaxFor } from "./invoiceTax";
+import { invoiceTaxFor, resaleCertificate } from "./invoiceTax";
 import { usePublicSettings } from "./shopSettingsHook";
 import { US_SHOP } from "../moneySign";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +21,7 @@ import { adminApi } from "../api";
 import {
   blankForm, blankLine, cleanInvoiceSettings, copyForm, invoiceEmail, deleteInvoiceChange, formBookIds, formFromInvoice, formTotals, INVOICE_SETTINGS_KEY, invoiceList,
   invoiceProblem, invoiceSettingsChange, currencyFor, markSentChange, newInvoiceId, nextNumber, ownerChoices, pendingSaleLines, saveInvoiceChange,
-  stockistNames, todayText, inFilter, invoicesSummary, type InvoiceFilter, type InvoiceForm, type InvoiceLine, type InvoiceRow, type InvoiceSettings,
+  stockistNames, stockistRecord, todayText, inFilter, invoicesSummary, type InvoiceFilter, type InvoiceForm, type InvoiceLine, type InvoiceRow, type InvoiceSettings,
 } from "./invoiceMake";
 import { invoicePage, printInvoice } from "./invoicePaper";
 import { deleteQuoteChange, newQuoteId, quoteProblem, saveQuoteChange } from "./quoteMake";
@@ -147,7 +147,11 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   // Tax follows the Sales tax answers (plan step 3): the customer's place sets the rate until the owner types one.
   const shopSettings = usePublicSettings();
   const taxTyped = useRef(!!form.editingId || !!form.taxRate);
-  const taxPlace = invoiceTaxFor(shopSettings, form.billTo === "person" ? form.person.country : "", form.billTo === "person" ? form.person.region : "");
+  // A stockist with a good resale certificate buys without tax (Sales tax plan, choice E).
+  const cert = form.billTo === "store" ? resaleCertificate(stockistRecord(records, form.stockist), todayText()) : null;
+  const certOk = cert?.state === "valid" || cert?.state === "soon";
+  const placeTax = invoiceTaxFor(shopSettings, form.billTo === "person" ? form.person.country : "", form.billTo === "person" ? form.person.region : "");
+  const taxPlace = certOk ? { ...placeTax, rate: "" } : placeTax;
   useEffect(() => {
     if (!shopSettings || taxTyped.current) return;
     if (form.taxRate === taxPlace.rate) return;
@@ -326,7 +330,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
             <FormChoice label="Discount on the whole invoice" value={form.discountType} onChange={(v) => set({ discountType: v })} options={[{ value: "percent", label: "Percent" }, { value: "flat", label: "Amount" }]} />
             <FormRow>
               <FormField label="Discount" suffix={form.discountType === "percent" ? "%" : undefined} prefix={form.discountType === "flat" ? code : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.discountValue} onChange={(e) => set({ discountValue: e.target.value })} />}</FormField>
-              <FormField label="Tax" suffix="%" hint={!shopSettings ? undefined : !taxPlace.collecting ? "You don't collect sales tax." : taxPlace.place && form.taxRate === taxPlace.rate ? `The ${taxPlace.place} rate.` : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.taxRate} onChange={(e) => { taxTyped.current = true; set({ taxRate: e.target.value }); }} />}</FormField>
+              <FormField label="Tax" suffix="%" hint={!shopSettings ? undefined : !taxPlace.collecting ? "You don't collect sales tax." : certOk && !form.taxRate ? `Resale certificate ${cert!.number} on file, so no tax.` : cert?.state === "expired" ? "Their resale certificate expired, so tax applies." : taxPlace.place && form.taxRate === taxPlace.rate ? `The ${taxPlace.place} rate.` : undefined}>{(a) => <input {...a} inputMode="decimal" placeholder="0" value={form.taxRate} onChange={(e) => { taxTyped.current = true; set({ taxRate: e.target.value }); }} />}</FormField>
             </FormRow>
           </FormSection>
 

@@ -318,7 +318,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date, returnAddress: `${settings.platformUrl}/account/mailchimp.html`,
   });
   const chitChatsDesk = createChitChatsDesk({ admins, chitchats, stores: chitchatsStores, registry, now: clock.date });
-  const sellReady = createSellReady({ admins, registry, shopData, now: clock.date });
+  const sellReady = createSellReady({ admins, registry, shopData, stockroomData, now: clock.date });
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: clock.date });
   const socialConnections = fakeConnections();
   const social = createSocialService({ clients: {}, registry, auditLog, connections: socialConnections, states: fakeStates(), sent: fakeSent(), config: readSocialConfig({}), now: () => clock.date().getTime() });

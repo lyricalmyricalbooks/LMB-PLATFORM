@@ -4218,6 +4218,10 @@ function sellReadySection(shop) {
       el("div", {}, ...tax),
       // Settings › Sales tax (tax plan, 5 December 2026): the shop's answers in one line.
       el("p", { className: "rp-hint", textContent: ready.setup ? `Sales tax: ${ready.setup}` : "Sales tax: hasn't answered Settings › Sales tax yet." }),
+      // Returns past due that the shop hasn't marked filed in its Tax centre (taxReturns.js); a nil return still counts.
+      ready.unfiled?.length ? el("div", {}, pill("warning", `${plural(ready.unfiled.length, "return")} not marked filed`),
+        meta(ready.unfiled.slice(0, 3).map((r) => `${r.office} ${r.label} (due ${dateOnly(`${r.due}T12:00:00`)})`).join(" · ") + (ready.unfiled.length > 3 ? ` · ${ready.unfiled.length - 3} more` : ""))) : null,
+      ready.rateFiles ? el("p", { className: "rp-hint", textContent: `US local rates: ${ready.rateFiles.states} states, built ${dateOnly(ready.rateFiles.built)}${ready.rateFiles.stale ? ". Older than 40 days: the monthly build didn't run, check Deploy." : "."}` }) : null,
       el("div", {}, ready.missingPolicies.length ? pill("danger", `missing: ${ready.missingPolicies.join(", ").toLowerCase()}`) : pill("success", "all four policies written")));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;

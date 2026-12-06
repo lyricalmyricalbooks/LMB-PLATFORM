@@ -512,6 +512,30 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "sales-tax-states",
+    topic: "Selling",
+    question: "When do I charge sales tax in another US state?",
+    answer: [
+      "Once your sales or orders shipped to a state pass that state's line. For most states that's $100,000 in a year, and some also count 200 orders. The Tax centre shows the states you're nearing, Needs you lists any you've passed, and the Monday 8am email tells you once.",
+      "Get the state's sales tax permit, then add it in Settings › Sales tax. Checkout charges the full rate for each buyer's address, city and county included, in the states that publish their rates, and the state's own rate everywhere else.",
+      "A shop that buys your books to resell can give you a resale certificate. Add its number on the stockist's page and invoices to them carry no tax until it expires.",
+    ],
+    where: ["Settings › Sales tax", "Tax & Bookkeeping › Tax centre", "Stockists"],
+    plans: ["shop"],
+  },
+  {
+    id: "gst-hst-payments",
+    topic: "Selling",
+    question: "How do I pay my GST/HST, and in instalments?",
+    answer: [
+      "Pay the Canada Revenue Agency the way you always do. When the payment shows up on your bank feed, it's offered as the match for the return it pays, so the return is marked paid. A refund from them matches the same way.",
+      "Filing once a year and owed $3,000 or more last year? The Tax centre shows four instalments and when each is due. Press I paid an instalment on the open return after each one.",
+      "On the Quick Method, the tax you pay on most costs doesn't come back. Tick Big purchase I'll keep for years on equipment like a computer, and its GST/HST comes off what you owe.",
+    ],
+    where: ["Tax & Bookkeeping › Tax centre", "Tax & Bookkeeping › Money in and out"],
+    plans: ["shop"],
+  },
+  {
     id: "sell-on-social",
     topic: "Selling",
     question: "Can I sell on Instagram, Facebook, Pinterest or TikTok?",

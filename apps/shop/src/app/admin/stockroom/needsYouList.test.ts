@@ -34,3 +34,13 @@ describe("always file like this", () => {
     expect(ruleWordsFrom("Canada Post 1234 Toronto")).toBe("canada post");
   });
 });
+
+describe("sales tax rows", () => {
+  it("come first, under Tax, and can't be set aside", async () => {
+    const { canSetAside } = await import("./needsYouList");
+    const items = needsYouItems({ bank: [], receipts: [], gaps: [], checks: [], noted: [], bills: [], currency: "USD",
+      salesTax: [{ id: "return:x", title: "Sales tax return, Nov 2026", detail: "Washington · due 2026-12-25", amount: -12.5 }] });
+    expect(items[0]).toMatchObject({ id: "salestax:return:x", kind: "tax", amount: -12.5 });
+    expect(canSetAside(items[0])).toBe(false);
+  });
+});

@@ -6,9 +6,14 @@
 // Sources: CRA RC4058 (Quick Method rates, 1% credit, return lines; page dated 21 July 2025), CRA RC4022 (due dates),
 // the states' economic nexus pages (thresholds, 2026).
 import { regionsFor } from "../../../shared/postalRegion";
-import { CA_PROVINCIAL, taxOffices, type FilingFrequency, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
+import { CA_PROVINCIAL, taxOffices, type SalesTaxSetup } from "../../../shared/salesTaxSetup";
 import type { BookkeepingOrder } from "../../../shared/bookkeeping";
 import { shopDayKey } from "../../lib/shopDay";
+import { returnPeriods, type ReturnPeriod } from "../../../shared/returnPeriods";
+export { returnPeriods, unfiledReturns, type ReturnPeriod } from "../../../shared/returnPeriods";
+import type { NexusLine } from "../../../shared/usNexus";
+import { nexusAmount } from "../../../shared/usNexus";
+export { NEXUS_DEFAULT_CENTS, US_NEXUS_CENTS, US_NEXUS_ORDERS, nexusAmount, permitWatch, type NexusLine } from "../../../shared/usNexus";
 import { taxPeriodModel, type RateLine, type TaxPeriodModel } from "./taxPeriods";
 
 type Row = Record<string, any>;
@@ -16,42 +21,9 @@ type Row = Record<string, any>;
 const pad = (n: number) => String(n).padStart(2, "0");
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const dayMs = (key: string) => Date.parse(`${key}T00:00:00Z`);
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const addMonths = (y: number, m: number, n: number) => { const i = y * 12 + (m - 1) + n; return [Math.floor(i / 12), (i % 12) + 1] as const; };
 
 // ── Periods ────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export type ReturnPeriod = { id: string; label: string; start: string; end: string; due: string; open: boolean };
-
-const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12, other: 3 };
-
-/**
- * The filing periods for a frequency, newest first: the one running now and `count - 1` before it. Periods line up with
- * the month the owner said their period started (`anchor`, a date; January when blank). `us` puts the due date on the
- * 20th of the month after (most states); otherwise the CRA's: a month after the period ends, three for a yearly filer.
- */
-export function returnPeriods(frequency: FilingFrequency | undefined, anchor: string | undefined, now: number, count = 6, us = false): ReturnPeriod[] {
-  const step = STEP[frequency || "quarterly"] || 3;
-  const today = shopDayKey(now);
-  const anchorMonth = /^\d{4}-\d{2}/.test(anchor || "") ? Number(anchor!.slice(5, 7)) : 1;
-  const ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7));
-  // Months since the anchor month, rounded down to a whole period.
-  const since = ((ty * 12 + tm - 1) - (ty * 12 + anchorMonth - 1) + 1200) % 1200;
-  let [y, m] = addMonths(ty, tm, -(since % step));
-  const out: ReturnPeriod[] = [];
-  for (let n = 0; n < count; n += 1) {
-    const [ey, em] = addMonths(y, m, step - 1);
-    const start = `${y}-${pad(m)}-01`;
-    const end = `${ey}-${pad(em)}-${pad(lastDay(ey, em))}`;
-    const [dy, dm] = addMonths(ey, em, us ? 1 : step === 12 ? 3 : 1);
-    const due = us ? `${dy}-${pad(dm)}-20` : `${dy}-${pad(dm)}-${pad(lastDay(dy, dm))}`;
-    const label = step === 12 ? (m === 1 ? String(y) : `${MONTHS[m - 1]} ${y} to ${MONTHS[em - 1]} ${ey}`)
-      : step === 1 ? `${MONTHS[m - 1]} ${y}` : `${MONTHS[m - 1]} to ${MONTHS[em - 1]} ${ey}`;
-    out.push({ id: `${start}~${end}`, label, start, end, due, open: today <= end });
-    [y, m] = addMonths(y, m, -step);
-  }
-  return out;
-}
 
 // ── Splitting the tax by office ───────────────────────────────────────────────────────────────────────────────────
 
@@ -115,6 +87,8 @@ export type OfficeReturn = {
   saved: SavedReturn; paidCents: number; changedCents: number; quick: boolean;
   /** Earlier returns' changes this one takes in (CRA only), by their key. */
   carriedFrom: Record<string, number>;
+  /** A yearly CRA filer owing $3,000 or more last year pays a quarter of it each quarter (instalments). */
+  instalments?: { due: string; cents: number }[];
 };
 
 export function savedReturns(taxCenter: Row | null | undefined): Record<string, SavedReturn> {
@@ -125,11 +99,29 @@ export function savedReturns(taxCenter: Row | null | undefined): Record<string, 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const paidOf = (s: SavedReturn) => sum((s.payments || []).map((p) => Math.round(Number(p.cents) || 0)));
 
-/** The tax paid on costs in a period (the Log expense box "Sales tax on it"), in the home currency's cents. */
-export function taxPaidOnCosts(taxCenter: Row | null | undefined, start: string, end: string): number {
+/**
+ * The tax paid on costs in a period (the Log expense box "Sales tax on it"), in the home currency's cents. `bigOnly`:
+ * only big purchases kept for years (`capital`), the only costs whose tax comes back under the Quick Method.
+ */
+export function taxPaidOnCosts(taxCenter: Row | null | undefined, start: string, end: string, bigOnly = false): number {
   const rows: Row[] = Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : [];
-  return sum(rows.filter((e) => e && !e.deleted && e.date >= start && e.date <= end && Number(e.taxPaid) > 0)
+  return sum(rows.filter((e) => e && !e.deleted && !e.voided && e.date >= start && e.date <= end && Number(e.taxPaid) > 0 && (!bigOnly || e.capital === true))
     .map((e) => Math.round(Number(e.taxPaid) * (Number(e.fxRate) > 0 ? Number(e.fxRate) : 1) * 100)));
+}
+
+/** Kinds of cost that never carry GST/HST (card fees, most rights payments abroad), so a missing tax there is fine. */
+const NO_TAX_COSTS = new Set(["Sales Processing Fees", "Rights & Permissions"]);
+
+/**
+ * Costs in a period with no tax entered, where the receipt likely had some (the check for costs missing it, plan step
+ * 4): in the home currency, above $5, in a kind of cost that is usually taxed. A Canadian shop that collects tax only.
+ */
+export function costsMissingTax(taxCenter: Row | null | undefined, start: string, end: string): { count: number; ids: string[] } {
+  const rows: Row[] = Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : [];
+  const home = String(taxCenter?.settings?.baseCurrency || "CAD").toUpperCase();
+  const missing = rows.filter((e) => e && !e.deleted && !e.voided && e.date >= start && e.date <= end && !(Number(e.taxPaid) > 0) && e.noTax !== true
+    && !NO_TAX_COSTS.has(String(e.cat || "")) && String(e.origCurrency || e.currency || home).toUpperCase() === home && Number(e.origAmount ?? e.amount) > 5);
+  return { count: missing.length, ids: missing.map((e) => String(e.id)) };
 }
 
 type Inputs = {
@@ -139,7 +131,8 @@ type Inputs = {
 
 function stateFor(net: number, saved: SavedReturn, period: ReturnPeriod, today: string, nothing: boolean): ReturnState {
   if (saved.filedAt) {
-    if (net <= 0) return net < 0 ? "refund" : "paid";
+    // A refund is settled once it is noted as received (a payment below zero, from the bank feed or by hand).
+    if (net <= 0) return net < 0 && paidOf(saved) > net ? "refund" : "paid";
     return paidOf(saved) >= net ? "paid" : "filed";
   }
   if (period.open) return "upcoming";
@@ -196,18 +189,21 @@ function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, ye
     collected += withTax * table[col] / 100;
     if (kind === "goods" && supply === 5) credit0 += withTax * QUICK_GOODS_CREDIT[col] / 100;
   }
+  // Under the Quick Method only the tax on big purchases kept for years comes back (equipment, a computer, a van).
+  const bigCosts = taxPaidOnCosts(input.taxCenter, period.start, period.end, true);
+  const bigItc = input.home === "QC" ? Math.round(bigCosts * 5 / 14.975) : bigCosts;
   const room = Math.max(0, ONE_PERCENT_ON_CENTS - yearBeforeCents);
   const onePercent = Math.round(Math.min(room, included) / 100);
   const c = Math.round(collected);
   const credits = Math.round(credit0);
-  const net = c + add - credits - onePercent - take;
+  const net = c + add - credits - bigItc - onePercent - take;
   return {
     salesCents: included,
     lines: [
       { id: "sales", label: "Sales with the tax included", line: "101", cents: included, hint: "Quick Method counts sales with GST/HST in." },
       { id: "collected", label: "Your Quick Method share", line: "103", cents: c, hint: `${kind === "goods" ? "Goods" : "Services"} rate for where your business is.` },
       ...(add ? [{ id: "add", label: "Changes added from an earlier return", line: "104", cents: add }] : []),
-      ...(credits ? [{ id: "itc", label: "Credit on GST-only sales", line: "106", cents: credits }] : []),
+      ...(credits || bigItc ? [{ id: "itc", label: credits && bigItc ? "Credit on GST-only sales and big purchases" : credits ? "Credit on GST-only sales" : "GST/HST you paid on big purchases", line: "106", cents: credits + bigItc, hint: bigItc ? "Big purchases kept for years are the only costs that count under the Quick Method." : undefined }] : []),
       { id: "credit", label: "1% credit on your first $30,000", line: "107", cents: onePercent + take, hint: take ? "Includes changes taken off from an earlier return." : "Each year, on the first $30,000 of sales." },
       { id: "net", label: net < 0 ? "Refund owed to you" : "GST/HST to pay", line: "109", cents: net },
     ],
@@ -258,6 +254,8 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
         const { lines, salesCents } = craLines(model, input, period, before, carriedIn);
         const r = finish(key, office, period, lines, salesCents, setup.method === "quick", s, today, carried);
         if (r.changedCents) changes[key] = r.changedCents;
+        const lastYear = done[done.length - 1];
+        if (setup.frequency === "yearly" && r.period.open && lastYear) r.instalments = instalmentsFor(r.period, lastYear.saved.netCents ?? lastYear.netCents);
         done.push(r);
       }
       out.push(...done.reverse());
@@ -278,6 +276,20 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
     }
   }
   return out;
+}
+
+/** The CRA's instalment threshold: a yearly filer whose net tax last year was $3,000 or more pays by quarters. */
+export const INSTALMENT_CENTS = 3_000_00;
+
+/** Four quarter payments of last year's net tax, each due a month after a quarter of the year ends. */
+export function instalmentsFor(period: ReturnPeriod, lastYearNetCents: number): { due: string; cents: number }[] {
+  if (!(lastYearNetCents >= INSTALMENT_CENTS)) return [];
+  const y = Number(period.start.slice(0, 4)), m = Number(period.start.slice(5, 7));
+  const each = Math.round(lastYearNetCents / 4);
+  return [3, 6, 9, 12].map((n) => {
+    const [dy, dm] = addMonths(y, m, n);
+    return { due: `${dy}-${pad(dm)}-${pad(lastDay(dy, dm))}`, cents: each };
+  });
 }
 
 const prevDay = (key: string) => new Date(dayMs(key) - 86_400_000).toISOString().slice(0, 10);
@@ -323,14 +335,7 @@ export function withUnfiled(taxCenter: Row | null, key: string): Row {
 
 // ── Watches (plan step 8) ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** Sales over which a state asks an out-of-state seller to register (economic nexus, 2026); most states $100,000. */
-export const US_NEXUS_CENTS: Record<string, number> = { AL: 250_000_00, CA: 500_000_00, MS: 250_000_00, NY: 500_000_00, TX: 500_000_00 };
-export const NEXUS_DEFAULT_CENTS = 100_000_00;
 export const SMALL_SUPPLIER_CENTS = 30_000_00;
-
-const realPaid = (o: Row) => String(o?.paymentStatus || "").toLowerCase() === "paid" && !o.isTest && !o.sandboxPayment && !o.practice && !o.practiceOrder;
-const orderDay = (o: Row) => String(o.paidAt || o.createdAt || "").slice(0, 10);
-const orderNetCents = (o: Row) => Math.max(0, Math.round(((Number(o.subtotal) || 0) - (Number(o.discount) || 0)) * 100));
 
 /**
  * Canada's small supplier watch for a shop that isn't registered: sales in the last four quarters against $30,000, and
@@ -342,38 +347,33 @@ export function smallSupplierWatch(quarterCents: number[]) {
   return { cents: total, limit: SMALL_SUPPLIER_CENTS, over: total > SMALL_SUPPLIER_CENTS, oneQuarterOver: quarterCents.some((c) => c > SMALL_SUPPLIER_CENTS), near: total >= SMALL_SUPPLIER_CENTS * 0.75 };
 }
 
-export type NexusLine = { code: string; name: string; cents: number; limit: number; over: boolean; permit: boolean };
-
 /**
- * The US permit watch: each state's sales (shipped there) this calendar year and last, against that state's limit.
- * States with a permit, or with no statewide sales tax, aren't watched. Lists states at three quarters of the limit or more.
+ * Overview › Needs you rows for sales tax (plan step 8): returns due or late, returns filed but not paid, and states
+ * whose limit was passed without a permit. Pure; amounts are in the shop's currency, money out below 0.
  */
-export function permitWatch(orders: Row[], setup: SalesTaxSetup | null | undefined, now: number, noTax: (code: string) => boolean): NexusLine[] {
-  const year = shopDayKey(now).slice(0, 4);
-  const last = String(Number(year) - 1);
-  const permits = new Set((setup?.permits || []).map((p) => p.code));
-  const by = new Map<string, Record<string, number>>();
-  for (const o of orders || []) {
-    if (!realPaid(o)) continue;
-    const a = o?.customer?.address || {};
-    if (!["us", "usa", "united states", "united states of america"].includes(String(a.country || "").trim().toLowerCase())) continue;
-    const raw = String(a.state || "").trim();
-    const code = /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : US_NAMES.get(raw.toLowerCase()) || "";
-    const y = orderDay(o).slice(0, 4);
-    if (!code || (y !== year && y !== last)) continue;
-    const m = by.get(code) || {};
-    m[y] = (m[y] || 0) + orderNetCents(o);
-    by.set(code, m);
+export function salesTaxNeeds(returns: OfficeReturn[], watch: NexusLine[], money: (cents: number) => string): Array<{ id: string; title: string; detail: string; amount: number | null }> {
+  const out: Array<{ id: string; title: string; detail: string; amount: number | null }> = [];
+  const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  // One row per tax office, so three late months of one state never push everything else down the list.
+  const byOffice = new Map<string, OfficeReturn[]>();
+  for (const r of returns) if (r.state === "due" || r.state === "overdue") byOffice.set(r.office.id, [...(byOffice.get(r.office.id) || []), r]);
+  for (const [id, list] of byOffice) {
+    const oldest = [...list].sort((a, b) => a.period.due.localeCompare(b.period.due))[0];
+    const late = list.filter((r) => r.state === "overdue").length;
+    const net = sum(list.map((r) => r.netCents));
+    const title = list.length === 1 ? `${oldest.office.name} ${oldest.office.tax.toLowerCase()} return, ${oldest.period.label}`
+      : `${oldest.office.name}: ${list.length} ${oldest.office.tax.toLowerCase()} returns to file`;
+    const detail = late ? list.length === 1 ? `Late · was due ${day(oldest.period.due)}` : `${late === list.length ? "All late" : `${late} late`} · the oldest was due ${day(oldest.period.due)}` : `Due ${day(oldest.period.due)}`;
+    out.push({ id: `return:${id}`, title, detail, amount: net ? -net / 100 : null });
   }
-  const names = new Map(regionsFor("United States") || []);
-  const out: NexusLine[] = [];
-  for (const [code, m] of by) {
-    if (permits.has(code) || noTax(code)) continue;
-    const cents = Math.max(m[year] || 0, m[last] || 0);
-    const limit = US_NEXUS_CENTS[code] || NEXUS_DEFAULT_CENTS;
-    if (cents >= limit * 0.75) out.push({ code, name: names.get(code) || code, cents, limit, over: cents >= limit, permit: false });
+  for (const r of returns) {
+    const owed = r.netCents - r.paidCents;
+    if (r.state === "filed" && owed > 0) out.push({ id: `return:${r.key}`, title: `Pay the ${r.office.name} return, ${r.period.label}`,
+      detail: `Filed · ${money(owed)} still to pay`, amount: -owed / 100 });
   }
-  return out.sort((a, b) => b.cents / b.limit - a.cents / a.limit);
+  for (const l of watch.filter((x) => x.over)) out.push({ id: `permit:${l.code}`, title: `${l.name}: you may need a sales tax permit`,
+    detail: `${nexusAmount(l, money)} shipped there in a year`, amount: null });
+  return out;
 }
 
 /** The Quick Method's limit: a shop over $400,000 of sales (tax in) in a year must move to the Regular method. */
