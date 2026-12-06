@@ -29,14 +29,14 @@
 
 ## Area 3: Storefront Conversion & Modern E-Commerce Parity (Phase 3)
 
-- [ ] **BB 3.1** — True 1-Click Express Checkout (PDP, Cart Drawer & Top-of-Checkout)
-- [ ] **BB 3.2** — Baymard-Grade PDP, Buy-Box Transparency & Rich Reviews/Q&A
-- [ ] **BB 3.3** — Promotion Engine 2.0 (Discount Stacking, Volume Tiers & B2B Price Lists)
-- [ ] **BB 3.4** — Retention Flywheel (Shopper Loyalty Hub, Referrals & Instant Store Credit)
-- [ ] **BB 3.5** — Smart Merchandising & Multi-Step Cart Recovery
-- [ ] **BB 3.6** — Bilingual (EN/FR) Storefront Switcher & Expanded Multi-Currency
-- [ ] **BB 3.7** — Bookshop & Small Press Superpowers (Bookshop-Gated ONIX 3.0, Pre-Order Flip, Special Editions)
-- [ ] **BB 3.8** — Zero-Violation A11y Baseline (29 Themes), Storefront PWA & Agentic Discovery
+- [x] **BB 3.1** — True 1-Click Express Checkout (PDP, Cart Drawer & Top-of-Checkout)
+- [x] **BB 3.2** — Baymard-Grade PDP, Buy-Box Transparency & Rich Reviews/Q&A
+- [x] **BB 3.3** — Promotion Engine 2.0 (Discount Stacking, Volume Tiers & B2B Price Lists)
+- [x] **BB 3.4** — Retention Flywheel (Shopper Loyalty Hub, Referrals & Instant Store Credit)
+- [x] **BB 3.5** — Smart Merchandising & Multi-Step Cart Recovery
+- [x] **BB 3.6** — Bilingual (EN/FR) Storefront Switcher & Expanded Multi-Currency
+- [x] **BB 3.7** — Bookshop & Small Press Superpowers (Bookshop-Gated ONIX 3.0, Pre-Order Flip, Special Editions)
+- [x] **BB 3.8** — Zero-Violation A11y Baseline (29 Themes), Storefront PWA & Agentic Discovery
 
 ---
 

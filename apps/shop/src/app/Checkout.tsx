@@ -33,6 +33,7 @@ import { doc, getDoc, collection } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { AppVerificationError } from "../lib/appVerification";
 import { StorefrontThemeStyle } from "./features/site/StorefrontThemeStyle";
+import { ExpressCheckoutBar } from "./components/ExpressCheckoutBar";
 import { accountsEnabled } from "./features/site/customerAccounts";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
 import { DEFAULT_SETTINGS } from "./features/site/constants";
@@ -2171,6 +2172,21 @@ export function Checkout() {
             }}
             id="fm-checkout-form" className="fm-co-form">
             {(checkoutDesign.checkoutShowPageTitle ?? true) && <h1 {...regionProps("checkoutPageTitle")} className="fm-co-title">{c("coPageTitle")}</h1>}
+            <ExpressCheckoutBar
+              design={checkoutDesign}
+              stripeEnabled={hasStripe}
+              hostedSquare={onSquare}
+              walletSwitches={(settings as any)?.payments?.stripe}
+              items={cart}
+              totalCents={Math.round((Number(payTotal) || 0) * 100)}
+              source="checkout"
+              busy={isCompleting}
+              onExpressCheckout={() => {
+                setSelectedPaymentMethod("stripe");
+                document.getElementById("checkout-payment-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="mb-4"
+            />
             {checkoutDesign.showCheckoutProgress && (
               <div {...regionProps("checkoutProgress")} className="fm-co-mono fm-co-muted flex items-center gap-2" aria-label={c("coProgressAria")}>
                 <span style={{ color: "var(--accent)" }}>{c("coStepInfo")}</span>

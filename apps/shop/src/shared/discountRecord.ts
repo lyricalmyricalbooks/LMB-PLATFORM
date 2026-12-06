@@ -15,6 +15,16 @@ const numberOrText: Check<number | string> = {
 // Older tiers can miss `type` (read as percentage).
 const tier = object({ minSpend: numberOrText, value: numberOrText, type: optional(oneOf(["percentage", "fixed"] as const)) });
 const count = nullable(number({ min: 0 }));
+const volumeTier = object({
+  minQty: number({ min: 1 }),
+  type: oneOf(["percentage", "fixedUnit"] as const),
+  value: number({ min: 0 }),
+});
+const combinesWithSchema = object({
+  productDiscounts: optional(boolean()),
+  orderDiscounts: optional(boolean()),
+  shippingDiscounts: optional(boolean()),
+});
 
 const fields = {
   code: string(),
@@ -47,6 +57,8 @@ const fields = {
   title: string(),
   giftBookId: nullable(string()),
   giftVariantId: nullable(string()),
+  combinesWith: optional(combinesWithSchema),
+  volumeTiers: optional(array(volumeTier)),
   createdAt: string(),
   updatedAt: string(),
 };

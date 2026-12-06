@@ -24,7 +24,7 @@ const { isShopId } = require("./shopScope");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
-  "sitemap.xml", "robots.txt", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
+  "sitemap.xml", "robots.txt", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
   "seo-published-fingerprint.txt",
 ]);
 /** Google's Search Console proof file, which the platform's Connect Google puts in the shop's site folder. */

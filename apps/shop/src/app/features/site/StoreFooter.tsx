@@ -18,6 +18,7 @@ import { pageInFooter } from "./footerNavigation";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
+import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { NewsletterBox } from "./NewsletterBox";
 
 // ──────────────────────────────
@@ -197,6 +198,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* Style › Footer & social links › Currency picker in the footer (off by default). */}
           {footerCurrencyOn(d) && <FooterCurrency design={d} />}
+          {d?.bilingual === true && <LanguageSwitcher design={d} />}
           {badges.length > 0 && (
             <div className="fm-footer-pay-icons flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0 text-white/55 select-none" data-studio-target="style:paymentIcons|style:footer" data-studio-label="Payment icons">
               {badges.map((badgeId: string) => {

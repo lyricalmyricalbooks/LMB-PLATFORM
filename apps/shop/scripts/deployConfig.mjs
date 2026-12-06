@@ -37,11 +37,11 @@ export function checkRules(text) {
 export const FRONT_DOOR = "frontDoor";
 export const PER_SHOP_FILES = [
   "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**",
-  "sitemap.xml", "robots.txt", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
+  "sitemap.xml", "robots.txt", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
   "seo-published-fingerprint.txt", "prerender-routes.xml",
 ];
 const FRONT_DOOR_PATHS = [
-  "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/storefront-data.json", "/llms.txt",
+  "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/storefront-data.json", "/agent-commerce.json", "/llms.txt",
   "/google-merchant-feed.xml", "/social-product-feed.csv", "/seo-published-fingerprint.txt",
 ];
 // The storefront pages a shop draws ahead (scripts/prerenderHtml.mjs routeOutputPath): home, books, products, pages, collections.

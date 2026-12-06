@@ -14,6 +14,7 @@ import toast from "react-hot-toast";
 import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
 import { dailyBagSuggestion } from "../features/site/bagSuggestion";
+import { cartUpsellPicks } from "../features/site/smartMerchandising";
 import { isLiveBook } from "../features/site/liveBook";
 import { useSiteData } from "../features/site/useSiteData";
 import { getCopy } from "../features/site/storeCopy";
@@ -33,6 +34,7 @@ import { smallPhotoUrl } from "../features/site/photoSources";
 import { previewSampleCart } from "../features/site/previewSampleCart";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { ga4ViewCart } from "../lib/ga4";
+import { ExpressCheckoutBar } from "./ExpressCheckoutBar";
 import { AddedToBagNotice } from "../features/site/AddedToBagNotice";
 import { addedNoticeOn } from "../features/site/addedNotice";
 import { useWishlist } from "../lib/wishlist";
@@ -160,8 +162,8 @@ export function CartDrawer() {
   });
   const recommendedChoice = (book: any) => quickAddChoice(book).variant;
   const cartCategories = new Set(cart.flatMap((i) => booksMap.get(i.id)?.categories || []));
-  // A different book each Toronto day (the same one for every shopper that day), same category when possible.
-  const recommendedBook = dailyBagSuggestion(candidateBooks, cartCategories);
+  // Smart merchandising: pick an item bridging a free-shipping gap when applicable, else today's daily pick.
+  const dailyBook = dailyBagSuggestion(candidateBooks, cartCategories);
 
   // Resolve storefront design settings (flat or nested under `.storefront`).
   const rawDesign = (settings as any)?.design || {};
@@ -238,6 +240,7 @@ export function CartDrawer() {
   // Only printed books count: checkout charges shipping on physical lines, so e-books and gift cards can't fill the bar.
   const shippableTotal = shippableBagTotal(fulfillmentItems, cartTotal);
   const remaining = FREE_SHIP_THRESHOLD ? Math.max(0, FREE_SHIP_THRESHOLD - shippableTotal) : 0;
+  const recommendedBook = (remaining > 0 ? cartUpsellPicks(cart, candidateBooks, {}, remaining, 1)[0] : undefined) || dailyBook;
   const progress = FREE_SHIP_THRESHOLD ? Math.min(100, (shippableTotal / FREE_SHIP_THRESHOLD) * 100) : 100;
   const pad2 = (n: number) => String(n).padStart(2, "0");
   // Style › Cart drawer › Terms checkbox (off by default): the bag's checkout button waits for the tick.
@@ -520,6 +523,23 @@ export function CartDrawer() {
 
                 {askTerms && <CartTermsAgree ref={termsBox} design={design} policies={(settings as any)?.policies} agreed={agreedTerms}
                   showError={termsError} onChange={agreeTerms} onLinkClick={() => setIsCartOpen(false)} />}
+                <ExpressCheckoutBar
+                  design={design}
+                  stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
+                  hostedSquare={Boolean((settings as any)?.payments?.square?.enabled)}
+                  walletSwitches={(settings as any)?.payments?.stripe}
+                  items={cart}
+                  totalCents={Math.round(cartTotal * 100)}
+                  source="cart"
+                  onExpressCheckout={() => {
+                    if (askTerms && !agreedTerms) {
+                      setTermsError(true);
+                      return;
+                    }
+                    setIsCartOpen(false);
+                    navigate("/checkout?express=1");
+                  }}
+                />
                 <button onClick={goCheckout} className="fm-bag-cta w-full flex items-center justify-center gap-3">
                   {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
                 </button>

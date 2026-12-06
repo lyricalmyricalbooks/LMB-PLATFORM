@@ -6,8 +6,9 @@ import { saleActive } from "./features/site/promotions";
 import { RATES_CACHE_MS, fallbackRatesFor, loadRates, type RatesSource } from "./features/site/exchangeRates";
 import { shopCurrency } from "../lib/shopProfile";
 import { currencyForCountry, loadVisitorCountry } from "./features/site/visitorCurrency";
+import { formatCurrencyAmount, SUPPORTED_DISPLAY_CURRENCIES } from "../shared/zeroDecimalCurrency";
 
-export type Currency = "CAD" | "USD" | "EUR";
+export type Currency = "CAD" | "USD" | "EUR" | "GBP" | "AUD" | "JPY";
 
 interface CurrencyContextType {
   currency: Currency;
@@ -30,6 +31,9 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = {
   CAD: "CA$ ",
   USD: "$ ",
   EUR: "€ ",
+  GBP: "£ ",
+  AUD: "A$ ",
+  JPY: "¥ ",
 };
 
 // Every Canadian IANA zone, so a shopper in Calgary or Halifax starts in CAD, not USD.
@@ -77,7 +81,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let saved: Currency | null = null;
     try { saved = localStorage.getItem("fm_currency") as Currency | null; } catch { /* storage blocked */ }
-    if (saved && ["CAD", "USD", "EUR"].includes(saved)) {
+    if (saved && (SUPPORTED_DISPLAY_CURRENCIES as readonly string[]).includes(saved)) {
       chosenRef.current = true;
       setCurrencyState(saved);
       return;
@@ -106,7 +110,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const refresh = () => loadRates().then(({ rates: next, source }) => {
       if (cancelled) return;
-      setRates(prev => (prev.USD === next.USD && prev.EUR === next.EUR && prev.CAD === next.CAD ? prev : next));
+      setRates(prev => (
+        prev.USD === next.USD && prev.EUR === next.EUR && prev.CAD === next.CAD &&
+        prev.GBP === next.GBP && prev.AUD === next.AUD && prev.JPY === next.JPY
+          ? prev
+          : next
+      ));
       setRatesSource(source);
       if (source === "fallback") console.warn("Exchange rates unreachable: showing the fixed fallback rates.");
       try { document.documentElement.dataset.ratesSource = source; } catch { /* no document */ }
@@ -123,7 +132,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const formatPrice = (priceInCAD: number) => {
     const converted = convertPrice(priceInCAD);
     const symbol = CURRENCY_SYMBOLS[currency];
-    return `${symbol}${converted.toFixed(2)}`;
+    return `${symbol}${formatCurrencyAmount(converted, currency)}`;
   };
 
   const getBookPrice = (book: any, ignoreSale: boolean = false) => {
@@ -142,8 +151,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     const symbol = CURRENCY_SYMBOLS[currency];
     // Sold by the metre or the gram: the stored price is one step's, so shoppers see it per metre or per 100 g.
     const amount = soldAmount(book);
-    if (amount) return `${symbol}${pricePerUnit(amount, price).toFixed(2)} / ${perLabel(amount)}`;
-    return `${symbol}${price.toFixed(2)}`;
+    if (amount) return `${symbol}${formatCurrencyAmount(pricePerUnit(amount, price), currency)} / ${perLabel(amount)}`;
+    return `${symbol}${formatCurrencyAmount(price, currency)}`;
   };
 
   const getVariantPrice = (variant: any, parentBook?: any) => {
@@ -156,7 +165,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const formatVariantPrice = (variant: any, parentBook?: any) => {
     const price = getVariantPrice(variant, parentBook);
     const symbol = CURRENCY_SYMBOLS[currency];
-    return `${symbol}${price.toFixed(2)}`;
+    return `${symbol}${formatCurrencyAmount(price, currency)}`;
   };
 
   return (
@@ -197,9 +206,9 @@ export function CurrencySelector({ label = "CURRENCY", ariaLabel = "Select curre
           aria-label={ariaLabel}
           className="bg-transparent border-none outline-none text-[9px] font-black tracking-widest text-current cursor-pointer uppercase appearance-none pr-4"
         >
-          <option value="CAD" className="bg-[var(--surface,#050508)] text-[var(--text-color,#fff)]">CAD</option>
-          <option value="USD" className="bg-[var(--surface,#050508)] text-[var(--text-color,#fff)]">USD</option>
-          <option value="EUR" className="bg-[var(--surface,#050508)] text-[var(--text-color,#fff)]">EUR</option>
+          {SUPPORTED_DISPLAY_CURRENCIES.map((code) => (
+            <option key={code} value={code} className="bg-[var(--surface,#050508)] text-[var(--text-color,#fff)]">{code}</option>
+          ))}
         </select>
         <ChevronDown size={10} className="absolute right-3 pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity" />
       </div>

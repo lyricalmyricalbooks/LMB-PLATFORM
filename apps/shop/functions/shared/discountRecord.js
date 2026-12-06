@@ -17,6 +17,16 @@ const numberOrText = {
 // Older tiers can miss `type` (read as percentage).
 const tier = (0, edge_1.object)({ minSpend: numberOrText, value: numberOrText, type: (0, edge_1.optional)((0, edge_1.oneOf)(["percentage", "fixed"])) });
 const count = (0, edge_1.nullable)((0, edge_1.number)({ min: 0 }));
+const volumeTier = (0, edge_1.object)({
+    minQty: (0, edge_1.number)({ min: 1 }),
+    type: (0, edge_1.oneOf)(["percentage", "fixedUnit"]),
+    value: (0, edge_1.number)({ min: 0 }),
+});
+const combinesWithSchema = (0, edge_1.object)({
+    productDiscounts: (0, edge_1.optional)((0, edge_1.boolean)()),
+    orderDiscounts: (0, edge_1.optional)((0, edge_1.boolean)()),
+    shippingDiscounts: (0, edge_1.optional)((0, edge_1.boolean)()),
+});
 const fields = {
     code: (0, edge_1.string)(),
     type: (0, edge_1.oneOf)(DISCOUNT_TYPES),
@@ -48,6 +58,8 @@ const fields = {
     title: (0, edge_1.string)(),
     giftBookId: (0, edge_1.nullable)((0, edge_1.string)()),
     giftVariantId: (0, edge_1.nullable)((0, edge_1.string)()),
+    combinesWith: (0, edge_1.optional)(combinesWithSchema),
+    volumeTiers: (0, edge_1.optional)((0, edge_1.array)(volumeTier)),
     createdAt: (0, edge_1.string)(),
     updatedAt: (0, edge_1.string)(),
 };

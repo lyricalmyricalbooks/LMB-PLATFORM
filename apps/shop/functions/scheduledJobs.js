@@ -8,6 +8,8 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { SHOP_ZONE } = require("./tick");
 const { lowStockLine, lowStockRows, newlyLow, lowStockLabel, lowStockEmailEnabled } = require("./lowStockAlert");
 const { sayer, shopLanguage } = require("./emailFrench");
+const { nextRecoveryStep } = require("./cartRecoveryCadence");
+const { flipReleasedPreorders } = require("./preorderReleaseFlip");
 
 function scheduledJobs({
   onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
@@ -26,6 +28,11 @@ function scheduledJobs({
   const dailyOrderDigest = onSchedule(
     { schedule: "every day 08:00", name: "dailyOrderDigest", timeZone: SHOP_ZONE, secrets: withPlatformKey([RESEND_API_KEY]) },
     async () => {
+      try {
+        await flipReleasedPreorders(db);
+      } catch (err) {
+        console.error("Pre-order release flip failed", err);
+      }
       // Settings › Notifications › Shop alerts › Daily "orders needing you" email, and Running low (plan 24.3).
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
       const notificationSettings = notificationDoc?.data?.() || {};
@@ -154,12 +161,16 @@ function scheduledJobs({
       // for the email: items/prices are rebuilt from the catalog, text is escaped,
       // stale or forged timestamps are skipped and each address is throttled.
       const oldest = new Date(Date.now() - ABANDONED_CART_MAX_AGE_MS).toISOString();
-      const pending = snap.docs.filter(doc => doc.data().notified !== true && String(doc.data().updatedAt || "") >= oldest);
-      // Settings are read only when a cart is waiting (most hourly runs find none).
-      if (!pending.length) return;
       const notificationSettings = await loadNotificationSettings();
       // Settings › Notifications › Abandoned Cart can switch these reminders off.
       if (notificationSettings.abandoned_cart?.enabled === false) return;
+      const pending = snap.docs.filter(doc => {
+        const c = doc.data();
+        if (String(c.updatedAt || "") < oldest) return false;
+        return Boolean(nextRecoveryStep(c, notificationSettings.abandoned_cart, Date.now()));
+      });
+      // Settings are read only when a cart is waiting (most hourly runs find none).
+      if (!pending.length) return;
       // Marketing email must carry the shop's postal address (Settings › General › Location);
       // without one the footer would leave it out, so no reminders go until it is saved.
       const websiteForAddress = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
@@ -272,7 +283,12 @@ function scheduledJobs({
             html: compiled.html,
             secret: RESEND_API_KEY.value(),
           });
-          await doc.ref.update({ notified: true, notifiedAt: new Date().toISOString() });
+          const dueStep = nextRecoveryStep(c, notificationSettings.abandoned_cart, Date.now()) || { step: 1 };
+          await doc.ref.update({
+            notified: true,
+            notifiedAt: new Date().toISOString(),
+            recoveryStepSent: dueStep.step,
+          });
         } catch (err) {
           // Release the claim so a failed send doesn't block this address's reminder.
           await (previousThrottle ? throttleRef.set(previousThrottle) : throttleRef.delete()).catch(() => {});

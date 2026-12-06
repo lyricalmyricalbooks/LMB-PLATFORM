@@ -14,12 +14,14 @@ describe("currencyForCountry", () => {
     expect(currencyForCountry("PR")).toBe("USD");
     expect(currencyForCountry("MX")).toBe("USD");
     expect(currencyForCountry("FR")).toBe("EUR");
-    expect(currencyForCountry("GB")).toBe("EUR");
+    expect(currencyForCountry("GB")).toBe("GBP");
+    expect(currencyForCountry("AU")).toBe("AUD");
+    expect(currencyForCountry("JP")).toBe("JPY");
     expect(currencyForCountry("MQ")).toBe("EUR"); // Martinique uses the euro
   });
   it("starts the rest of the world in the shop's own currency, like the time-zone guess", () => {
-    expect(currencyForCountry("JP")).toBe("CAD");
-    expect(currencyForCountry("AU")).toBe("CAD");
+    expect(currencyForCountry("KR")).toBe("CAD");
+    expect(currencyForCountry("ZA")).toBe("CAD");
   });
   it("ignores anything that isn't a country code", () => {
     for (const bad of ["", "ZZ", "USA", "<x>", null, undefined, 5]) expect(currencyForCountry(bad)).toBeNull();
@@ -64,14 +66,15 @@ describe("a shop that sells in US dollars", () => {
     const { currencyForCountry } = await import("./visitorCurrency");
     const { currencyForTimeZone } = await import("../../CurrencyContext");
     expect(currencyForCountry("US", "USD")).toBe("USD");
-    expect(currencyForCountry("JP", "USD")).toBe("USD");
+    expect(currencyForCountry("KR", "USD")).toBe("USD");
     expect(currencyForCountry("CA", "USD")).toBe("CAD");
     expect(currencyForCountry("FR", "USD")).toBe("EUR");
+    expect(currencyForCountry("GB", "USD")).toBe("GBP");
     expect(currencyForTimeZone("", "USD")).toBe("USD");
     expect(currencyForTimeZone("Asia/Tokyo", "USD")).toBe("USD");
     expect(currencyForTimeZone("America/Toronto", "USD")).toBe("CAD");
     // A Canadian shop is unchanged.
-    expect(currencyForCountry("JP")).toBe("CAD");
+    expect(currencyForCountry("KR")).toBe("CAD");
     expect(currencyForTimeZone("Asia/Tokyo")).toBe("CAD");
     expect(currencyForTimeZone("")).toBe("CAD");
   });
