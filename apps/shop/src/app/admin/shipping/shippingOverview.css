@@ -1,0 +1,34 @@
+/* Settings › Shipping › Overview (handoff frame 1a). Admin tokens only. */
+.shp-ov { display: grid; gap: 16px; min-width: 0; }
+.shp-issues { border-radius: 22px; padding: 20px 26px; display: grid; gap: 12px; background: var(--rp-tile-apricot); color: var(--rp-on-tile, var(--rp-text)); }
+.shp-issues[data-tone="look"] { background: var(--rp-surface); color: var(--rp-text); }
+.shp-issues h2 { margin: 0; font: 600 18px/1.25 var(--rp-font-body); letter-spacing: -.01em; }
+.shp-issues ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.shp-issues li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font-size: 14px; line-height: 1.4; }
+.shp-issues[data-tone="look"] li { background: var(--rp-canvas); }
+.shp-issues li small { font-size: 13px; color: inherit; opacity: .8; }
+.shp-issues li .spw-pill { padding: 7px 14px; font-size: 13px; }
+.shp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shp-tile { display: grid; gap: 2px; text-align: left; border: 0; border-radius: 18px; padding: 16px 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
+.shp-tile[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile, var(--rp-text)); }
+.shp-tile[data-tone="sky"] { background: var(--rp-tile-sky); color: var(--rp-on-tile, var(--rp-text)); }
+.shp-tile b { font: 600 28px/1.15 var(--rp-font-body); letter-spacing: -.02em; }
+.shp-tile span { font-size: 13px; }
+.shp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.shp-head h2 { margin: 0; font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -.02em; }
+.shp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.shp-card { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; border-radius: 18px; padding: 16px 18px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
+.shp-card b { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+.shp-card small { font: 400 12px var(--rp-font-mono, ui-monospace, monospace); color: var(--rp-text-subtle); }
+.shp-card span { font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.shp-card strong { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.shp-tile:hover, .shp-card:hover { box-shadow: inset 0 0 0 1.5px var(--rp-border-strong); }
+.shp-tile:focus-visible, .shp-card:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .shp-issues { padding: 16px 18px; }
+  .shp-issues li { flex-direction: column; align-items: stretch; }
+  .shp-issues li .spw-pill { align-self: flex-start; min-height: 40px; }
+  .shp-tiles[data-swipe] { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .shp-tiles[data-swipe]::-webkit-scrollbar { display: none; }
+  .shp-tiles[data-swipe] > * { flex: 0 0 auto; min-width: 140px; max-width: 70%; scroll-snap-align: start; }
+}

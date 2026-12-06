@@ -23,7 +23,7 @@ import { billingCallLog, billingCalls, billingPage, needsSecondStep } from "./bi
 import { ownerTwoStepProblem } from "./twoStep.js";
 import { errorRef, isOurError } from "../signup/api.js";
 import { siteUrlOf } from "../services/domains/names.js";
-import { sampleBillingAnswer } from "../services/billing/sampleBilling.js";
+import { handleSampleBillingCall } from "../services/billing/sampleBilling.js";
 
 export const SHOP_BILLING_PREFIX = "/api/shop-billing/";
 
@@ -60,7 +60,7 @@ class DoorError extends Error {
  * `verifierFor(projectId)` -> async verify(token) -> claims (server/verifyIdToken.js createIdTokenVerifier, one per
  * shop project). `limits` is the platform door's fair-use limits (optional).
  */
-export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, accounts, registry, auditLog, settings, verifierFor, limits = null, now = () => new Date(), log = console.error }) {
+export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, shopData = null, stockroomData = null, accounts, registry, auditLog, settings, verifierFor, limits = null, now = () => new Date(), log = console.error }) {
   const calls = billingCalls({ billing, paymentWay, settings, exports, bankFeed, meters, texts, closing, openBookings });
   const record = billingCallLog({ registry, auditLog, now, source: "shop-billing-door" });
 
@@ -100,10 +100,10 @@ export function createShopBillingDoor({ billing, paymentWay = null, exports = nu
       throw new DoorError(403, "Only the shop's owner can see or change its plan.");
     }
     const accountPage = billingPage(settings, shopId);
-    // One of the platform's own test shops with no real plan (they are never billed): its billing pages show sample
-    // data (services/billing/sampleBilling.js) and refuse every change. A real plan on a test shop wins.
+    // One of the platform's own test shops with no real plan (they are never billed): its billing pages behave like a
+    // regular new shop (services/billing/sampleBilling.js) and persist state without touching Stripe. A real plan wins.
     if (row.testShop === true && !(await billing.status(shopId))) {
-      const sample = sampleBillingAnswer(call, row, { settings, now: now(), email });
+      const sample = await handleSampleBillingCall({ call, body, row, settings, now: now(), email, returnUrl: hubPage(row), registry, shopData, stockroomData });
       if (sample !== undefined) {
         await record(shopId, call, email, "sample");
         return call === "status" ? { ...sample, accountPage, changesNeedTwoStep: false } : sample;

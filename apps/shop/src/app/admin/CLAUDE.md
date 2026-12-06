@@ -12,6 +12,15 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 ### Look and components
 - One admin look (Colophon). Every admin colour is a `--rp-*` token with a day and a night value in `riso/adminThemes.css`; no other admin stylesheet names a colour (`riso/adminThemes.test.ts` also checks contrast). No look switch, nothing in `localStorage`.
 - Compose `riso/components.tsx` and `riso/FormKit.tsx` (form pages, `CardsAsSections`); don't add a second kit or new `.admin-reso` compat rules, and never wrap `rp-*` chrome in `.admin-light`. Studio keeps its own look (`.rp:not(.studio-editor)`).
+- **A page stays calm as it grows (Julian, 4 December 2026, after the Products page needed a full redesign).** Every
+  feature that adds to an existing page re-checks the WHOLE page, not just the new part: screenshot it at desktop and phone
+  with realistic data (all counts non-zero, every note showing) and fix crowding in the same PR. Budget above the first
+  list or form: one title row (one primary button; any more actions go in a More menu), at most one row of tabs, one row
+  of tiles, one toolbar row (search, one Filter menu, view switch) and one line of notes. Never show the same number twice
+  (a tile and a pill, a pill and a note); a tile that counts something is the filter for it. New filters go into the
+  Filter menu, new rarely-used actions into More, new nudges into an existing tile or the one notes line, never a new row.
+  If the feature can't fit the budget, design the page again before building it and show Julian the options first.
+  Build page tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
 - Never show raw `err.message` (`plainError.ts`, `friendlyError`, `loginError.ts`). Settings card descriptions stay one line of 70 characters at most (`settingsWording.test.ts`). Keep words lean: one short line per card.
 - Partner logos come only from `shared/brand-logos`; never redraw or recolour one, never show a rival shop builder's. Words a press sees never name another shop system (`shopMove.test.ts`, `SHAPE_WORDS`); only files inside a download may.
 - Every list of choices about the owner's business (what they sell, what people book, reasons) ends in Something else
@@ -117,3 +126,11 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Shop types: Product shop, Services or Both (26 November 2026, plan https://claude.ai/artifact/7nZNMBxFoF3bYzNMga37DJ)
 - One website picker (26 November 2026, plan https://claude.ai/artifact/Rfj5WFBC58QyUsgMyXbU9J, step 2)
 - Choose your website (26 November 2026, one website picker plan step 4)
+- Sizes, colours, adding products and Google (3 December 2026, plan https://claude.ai/artifact/AQxUnErQQEjgKx7nvu4Kcj): notes in [`docs/agent-notes/sizes-and-colours.md`](../../../docs/agent-notes/sizes-and-colours.md)
+- Products, round two (3 December 2026, plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d): notes in [`docs/agent-notes/products-round2.md`](../../../docs/agent-notes/products-round2.md)
+- Marketing › Search (3 December 2026, search helpers plan)
+- Admin loading screen (3 December 2026)
+- Top bar tools (3 December 2026, sidebar options artifact, Julian picked B)
+- Calmer admin (4 December 2026, plan https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk): notes in [`docs/agent-notes/calmer-admin.md`](../../../docs/agent-notes/calmer-admin.md)
+- Shipping page redesign (5 December 2026, Julian's handoff): notes in [`docs/agent-notes/shipping-redesign.md`](../../../docs/agent-notes/shipping-redesign.md)
+- Tax centre and Bookkeeping redesign (5 December 2026, Julian's mockups): notes in [`docs/agent-notes/tax-bookkeeping.md`](../../../docs/agent-notes/tax-bookkeeping.md)

@@ -14,7 +14,7 @@ export function knownReason(err: unknown): string {
   const msg = textOf(err).toLowerCase();
   const has = (...n: string[]) => n.some((x) => code.includes(x) || msg.includes(x));
   if ((err as any)?.name === "TypeError" && has("fetch", "network", "load failed")) return "The connection dropped. Check your internet and try again.";
-  if (has("permission-denied", "insufficient permissions", "unauthenticated")) return "The shop didn't allow that. Sign in again with the shop's Google account, then try again.";
+  if (has("permission-denied", "insufficient permissions", "unauthenticated")) return "The shop didn't allow that. Sign in again, then try again.";
   if (has("deadline-exceeded", "timed out", "timeout")) return "The shop took too long to answer. Try again in a moment.";
   if (has("unavailable", "failed to fetch", "networkerror", "offline")) return "The connection dropped. Check your internet and try again.";
   if (has("answered 404", "answered 5")) return "The email service didn't answer. Try again in a few minutes.";

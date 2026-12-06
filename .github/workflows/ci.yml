@@ -255,7 +255,7 @@ jobs:
   shop-admin-phone:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/shop
@@ -280,6 +280,9 @@ jobs:
             timeout 600 pnpm exec playwright install-deps chromium
           fi
       - run: pnpm run test:admin-phone
+      # Calmer admin plan (4 December 2026): every admin page at laptop and phone width stays inside the page budget
+      # (scripts/page-budget-check.mjs); pages listed in scripts/page-budget-baseline.json may only get calmer.
+      - run: pnpm run test:page-budget
       # Plan 23.29: a whole move from an old shop, clicked through in the real admin (scripts/move-check.mjs).
       - run: pnpm run test:move
       # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.
@@ -480,7 +483,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rules-test"
           cd "$RUNNER_TEMP/rules-test"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/shop/scripts/firestore-rules-emulator.mjs" .
       - name: Firestore rules behave as expected
         working-directory: ${{ runner.temp }}/rules-test
@@ -511,7 +514,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stockroom-rules"
           cd "$RUNNER_TEMP/stockroom-rules"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/stockroom/scripts/rules-emulator.mjs" .
           R="$GITHUB_WORKSPACE/apps/stockroom"
           echo "{\"firestore\":{\"rules\":\"$R/firestore.rules\"},\"database\":{\"rules\":\"$R/database.rules.json\"},\"storage\":{\"rules\":\"$R/storage.rules\"}}" > firebase.json

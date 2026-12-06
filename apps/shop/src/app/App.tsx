@@ -34,7 +34,8 @@ const NotFoundPage = lazy(() => import("./features/site/NotFoundPage"));
 const ShopToaster = lazy(() => import("./features/site/ShopToaster").then(m => ({ default: m.ShopToaster })));
 // Pages that can arrive as server-rendered HTML wait for the shop data on that first load (prerenderedPage.ts).
 const MainSite = lazy(whenPrerenderedReady(() => import("./components/MainSite"), preloadSiteData));
-const Dashboard = lazy(() => import("./admin/Dashboard").then(m => ({ default: m.Dashboard })));
+// The admin's route shows its own Colophon loading screen while the admin downloads (admin/AdminOpening.tsx).
+const AdminOpening = lazy(() => import("./admin/AdminOpening"));
 const Checkout = lazy(() => import("./Checkout").then(m => ({ default: m.Checkout })));
 const BookDetail = lazy(whenPrerenderedReady(() => import("./features/site/BookDetail"), preloadSiteData));
 const PageView = lazy(whenPrerenderedReady(() => import("./features/site/PageView").then(m => ({ default: m.PageView })), preloadSiteData));
@@ -42,11 +43,14 @@ const WishlistPage = lazy(() => import("./features/site/Wishlist"));
 const AccountPage = lazy(() => import("./features/site/Account"));
 const OrderTracking = lazy(() => import("./features/site/OrderTracking"));
 const BookTime = lazy(() => import("./features/site/BookTime"));
+const LinksHub = lazy(() => import("./features/site/LinksHub"));
 const EventsPage = lazy(() => import("./features/site/EventsPage"));
 const ClassesPage = lazy(() => import("./features/site/ClassesPage"));
 const SupportPage = lazy(() => import("./features/site/SupportPage"));
 const MembershipPage = lazy(() => import("./features/site/MembershipPage"));
 const RentalsPage = lazy(() => import("./features/site/RentalsPage"));
+const JournalPage = lazy(() => import("./features/site/JournalPage"));
+const JournalPostPage = lazy(() => import("./features/site/JournalPostPage"));
 // The bag drawer is closed when a page opens: its code (and the shipping estimate's country list) loads next to
 // the page instead of inside the first download. It still mounts on every page as soon as it arrives.
 // If its code can't load (a dropped connection, a page open across a deploy) the page carries on without the bag
@@ -70,6 +74,9 @@ function Ga4PageViews() {
 /** While the landing page's code and data load, keep showing its server-rendered HTML instead of the splash. */
 function PageLoading() {
   const location = useLocation();
+  // The admin never shows the website's splash: its page is already Colophon paper (index.html) until its own
+  // loading screen arrives a moment later (admin/AdminOpening.tsx).
+  if (/^\/admin(\/|$)/.test(location.pathname)) return null;
   const html = prerenderedHtml(ROUTER_BASENAME + location.pathname);
   if (html) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: html }} />;
   return <BootSplash />;
@@ -197,15 +204,44 @@ export default function App() {
                   <Route path="/wishlist" element={<WishlistPage />} />
                   <Route path="/account/*" element={<AccountPage />} />
                   <Route path="/page/:slug" element={<PageView />} />
-                  <Route path="/admin/*" element={<Dashboard />} />
+                  <Route path="/admin/*" element={<AdminOpening />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/track" element={<OrderTracking />} />
                   <Route path="/book" element={<BookTime />} />
+                  <Route path="/links" element={<LinksHub />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/classes" element={<ClassesPage />} />
                   <Route path="/support" element={<SupportPage />} />
                   <Route path="/membership" element={<MembershipPage />} />
                   <Route path="/rentals" element={<RentalsPage />} />
+                  <Route path="/journal" element={<JournalPage />} />
+                  <Route path="/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/journal/:slug" element={<JournalPostPage />} />
+                  {/* Bilingual storefront routes (/fr/* and /en/*) */}
+                  <Route path="/fr" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/fr/books/:slug" element={<BookDetail />} />
+                  <Route path="/fr/products/:slug" element={<BookDetail />} />
+                  <Route path="/fr/collections/:slug" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/fr/page/:slug" element={<PageView />} />
+                  <Route path="/fr/journal" element={<JournalPage />} />
+                  <Route path="/fr/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/fr/journal/:slug" element={<JournalPostPage />} />
+                  <Route path="/en" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/en/books/:slug" element={<BookDetail />} />
+                  <Route path="/en/products/:slug" element={<BookDetail />} />
+                  <Route path="/en/collections/:slug" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/en/page/:slug" element={<PageView />} />
+                  <Route path="/en/journal" element={<JournalPage />} />
+                  <Route path="/en/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/en/journal/:slug" element={<JournalPostPage />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
           </Suspense>

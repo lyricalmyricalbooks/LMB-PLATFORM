@@ -128,7 +128,8 @@ export default defineConfig(({ command }) => ({
     fsModuleCache: false,
     // The older handler tests run one shop's server code against an in-memory database with no shop folders
     // (functions/shopScope.js). Tests of the folders themselves turn them back on.
-    env: { SHOP_FOLDERS: "off" },
+    // US_LOCAL_TAX off: tests never ask the state rate files or the Census over the network (usLocalRates.js).
+    env: { SHOP_FOLDERS: "off", US_LOCAL_TAX: "off" },
     // On a slow machine (the Windows CI job) a test file can finish while one of its console lines is still on its
     // way to the main process; Vitest then reports "Closing rpc while onUserConsoleLog was pending" as an error even
     // though every test passed. Only that lost log line is ignored; any other unhandled error still fails the run.

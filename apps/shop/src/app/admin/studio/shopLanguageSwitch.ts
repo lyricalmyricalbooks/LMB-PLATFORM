@@ -21,3 +21,18 @@ export function withShopLanguage(design: any, language: ShopLanguage): any {
   const { language: _language, ...rest } = design || {};
   return { ...rest, copy };
 }
+
+/** Enables or disables side-by-side EN + FR bilingual mode on the shop design. */
+export function withBilingualMode(design: any, enabled: boolean): any {
+  const next = { ...(design || {}), bilingual: enabled };
+  if (enabled) {
+    const existingFr = { ...(design?.copyByLang?.fr || {}) };
+    for (const [key, french] of Object.entries(FRENCH_COPY)) {
+      if (typeof existingFr[key] !== "string" && french && french !== DEFAULT_COPY[key]) {
+        existingFr[key] = french;
+      }
+    }
+    next.copyByLang = { ...(design?.copyByLang || {}), fr: existingFr };
+  }
+  return next;
+}

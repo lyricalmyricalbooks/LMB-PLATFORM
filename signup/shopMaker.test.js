@@ -336,3 +336,22 @@ test("a step waiting on Google to secure the address: no failure counted, plain 
   assert.equal(row.waitingSince, null);
   assert.equal(reported.length, 1);
 });
+
+test("with free addresses off, a ready shop's sweep doesn't look for one", async () => {
+  const stores = fakeSignupStores();
+  const registry = fakeRegistry();
+  let freeAsked = 0;
+  let pressReads = 0;
+  const domains = { freeAddressesOn: () => false, async connectFreeAddress() { freeAsked += 1; return { skipped: true }; }, async connect() { return { name: "x", state: "waiting_dns" }; } };
+  const maker = createShopMaker({
+    signups: stores.signups, registry, now: () => new Date("2026-12-05T12:00:00Z"), run: async () => ({ ok: true }), repairs: { report: async () => {} },
+    presses: { get: async () => { pressReads += 1; return { pressId: "press-moth", domain: "" }; } }, domains,
+  });
+  await registry.createShop("moth-press", { shopId: "moth-press", plan: "shop" });
+  await stores.signups.set("moth-press", { shopId: "moth-press", pressId: "press-moth", plan: "shop", status: "queued" });
+  await maker.sweep();
+  const before = pressReads;
+  await maker.sweep();
+  assert.equal(freeAsked, 0);
+  assert.equal(pressReads, before, "a shop with its own-domain step done reads no press again");
+});

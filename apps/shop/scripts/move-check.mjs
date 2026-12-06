@@ -68,13 +68,16 @@ try {
 
   console.log("\n▸ A whole move, on screen");
   await open("overview");
+  await card.first().waitFor({ timeout: 8000 }).catch(() => {});
   check(await card.count() > 0, "Overview shows Your move so far");
   check(/1 of 5 done/.test(await card.innerText().catch(() => "")), "books already ticked from Get started (1 of 5)");
   await shot("1-overview-start");
 
   // Customers.
   await go("customers");
-  await page.getByRole("button", { name: "Bring customers over" }).first().click();
+  // Calmer admin (4 December 2026): Customers and Orders keep their rarer jobs in the More menu by the title.
+  await page.getByRole("button", { name: "More actions" }).first().click();
+  await page.getByRole("menuitem", { name: "Bring customers over" }).click();
   await page.setInputFiles('input[aria-label="Customer list file"]', join(SHEETS, "old-shop-customers.xlsx"));
   await page.getByRole("button", { name: /^Bring over 4 customers$/ }).click();
   await page.getByRole("button", { name: "Done", exact: true }).waitFor({ timeout: 10000 });
@@ -85,7 +88,10 @@ try {
 
   // Gift cards.
   await go("giftCards");
-  await page.getByRole("button", { name: "Bring gift cards over" }).first().click();
+  // With cards already there it sits in More; an empty page offers it as a button.
+  const giftMore = page.getByRole("button", { name: "More actions" });
+  if (await giftMore.count()) { await giftMore.first().click(); await page.getByRole("menuitem", { name: "Bring gift cards over" }).click(); }
+  else await page.getByRole("button", { name: "Bring gift cards over" }).first().click();
   await page.setInputFiles('input[aria-label="Gift card file"]', join(SHEETS, "old-shop-gift-cards.xls"));
   await page.getByRole("button", { name: /^Bring 2 gift cards over$/ }).click();
   await page.waitForTimeout(800);
@@ -96,7 +102,8 @@ try {
 
   // Past orders: the suggested rate, bring, take back, bring again.
   await go("orders");
-  await page.getByRole("button", { name: "Bring past orders over" }).first().click();
+  await page.getByRole("button", { name: "More actions" }).first().click();
+  await page.getByRole("menuitem", { name: "Bring past orders over" }).click();
   await page.setInputFiles('input[aria-label="Order file"]', sample("old-shop-orders.csv"));
   const rate = page.locator('input[inputmode="decimal"]');
   await rate.waitFor({ timeout: 10000 });
@@ -187,7 +194,9 @@ try {
   for (const [width, name] of [[1280, "desktop"], [390, "phone"]]) {
     await page.setViewportSize({ width, height: 900 });
     await open("catalog");
-    await page.getByRole("button", { name: /^Import( spreadsheet)?$/ }).first().click();
+    // Import lives in the More menu since the Products page redesign (#1205).
+    await page.getByRole("button", { name: /More ways to add/ }).first().click();
+    await page.getByRole("menuitem", { name: /^Import a spreadsheet$/ }).click();
     const made = await booksCalls("createBook");
     const gone = await booksCalls("deleteBook");
     await page.setInputFiles('input[aria-label="Spreadsheet file"]', join(MOVES, "shopify-products.csv"));

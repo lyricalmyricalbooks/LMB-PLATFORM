@@ -11,7 +11,7 @@ const money = (n: any) => `${MONEY_SIGN}${(Number(n) || 0).toFixed(2)}`;
 export function addOnLines(item: any): string[] {
   return (Array.isArray(item?.addOns) ? item.addOns : [])
     .filter((a: any) => a && a.label)
-    .map((a: any) => (a.text ? `${a.label}: “${a.text}”` : String(a.label)));
+    .map((a: any) => (a.text ? `${a.label}: “${a.text}”` : a.file?.name ? `${a.label}: ${a.file.name}` : String(a.label)));
 }
 
 /** Books inside one set, e.g. "2 × Title A, 1 × Title B (Hardcover)". */

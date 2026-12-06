@@ -2,7 +2,7 @@
 // name and the picked chips. Zones store ISO codes ("CA", "US-AK"); checkout's matchShippingZone puts a state or
 // province ahead of its country, so a state picked here can win over its whole country in another zone.
 import { CONTINENTS, COUNTRIES, findCountry, isCatchAllZone, regionList, type Continent, type Country } from "../../features/site/shippingZones";
-import { REGION_GROUPS, cleanRegions, type RegionCountry } from "./zoneRegions";
+import { REGION_GROUPS, cleanRegions, regionNoun, type RegionCountry } from "./zoneRegions";
 
 export type Picks = { countries: string[]; regions: string[]; restOfWorld: boolean };
 export type Tri = "all" | "some" | "none";
@@ -222,7 +222,7 @@ export function pickedChips(p: Picks, taken: Taken = EMPTY_TAKEN): Chip[] {
   for (const r of p.regions) byCountry.set(countryOfRegion(r), [...(byCountry.get(countryOfRegion(r)) || []), r]);
   for (const [cc, rs] of byCountry) {
     if (rs.length > 4) {
-      chips.push({ key: `regions-${cc}`, label: `${rs.length} ${cc === "CA" ? "provinces" : "states"} in ${nameOf(cc)}`, count: rs.length,
+      chips.push({ key: `regions-${cc}`, label: `${rs.length} ${regionNoun(cc, true)} in ${nameOf(cc)}`, count: rs.length,
         remove: (x) => ({ ...x, regions: x.regions.filter((r) => countryOfRegion(r) !== cc) }) });
     } else {
       for (const r of rs) chips.push({ key: r, label: regionNameOf(r), remove: (x) => ({ ...x, regions: x.regions.filter((y) => y !== r) }) });
@@ -252,7 +252,7 @@ export function suggestName(p: Picks, taken: Taken = EMPTY_TAKEN): string {
     const far = FAR[cc as RegionCountry];
     if (group) parts.push(group.label);
     else if (far && far.length === rs.length && far.every((r) => rs.includes(r))) parts.push(FAR_LABEL[cc as RegionCountry]);
-    else if (rs.length > 3) parts.push(`${rs.length} ${cc === "CA" ? "provinces" : "states"}`);
+    else if (rs.length > 3) parts.push(`${rs.length} ${regionNoun(cc, true)}`);
     else parts.push(...rs.map(regionNameOf));
   }
   if (parts.length === 1) return parts[0];

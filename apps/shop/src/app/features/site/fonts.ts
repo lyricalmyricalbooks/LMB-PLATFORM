@@ -3,12 +3,12 @@
  * The Riso Press trio comes first. `weights` lists only weights Google actually
  * serves for that family — requesting a missing one makes the whole stylesheet 400.
  */
-export interface FontChoice { name: string; weights: number[]; note?: string }
+export interface FontChoice { name: string; weights: number[]; note?: string; /** Also load the true italics (quotes and captions set in italic). */ italic?: boolean }
 
 export const FONT_CHOICES: FontChoice[] = [
-  { name: "Anton", weights: [400], note: "Riso display" },
-  { name: "Archivo", weights: [400, 500, 600, 700, 800], note: "Riso body" },
-  { name: "DM Mono", weights: [400, 500], note: "Riso labels" },
+  { name: "Anton", weights: [400], note: "Poster display" },
+  { name: "Archivo", weights: [400, 500, 600, 700, 800], note: "Plain sans" },
+  { name: "DM Mono", weights: [400, 500], note: "Typewriter labels" },
   { name: "Archivo Black", weights: [400] },
   { name: "Archivo Narrow", weights: [400, 500, 600, 700] },
   { name: "Bebas Neue", weights: [400] },
@@ -20,6 +20,7 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Inter", weights: [400, 500, 600, 700, 800] },
   { name: "Work Sans", weights: [400, 500, 600, 700, 800] },
   { name: "Syne", weights: [400, 500, 600, 700, 800] },
+  { name: "Unbounded", weights: [400, 500, 600, 700, 800, 900], note: "Wide display (Warehouse)" },
   { name: "Cormorant Garamond", weights: [400, 500, 600, 700] },
   { name: "Playfair Display", weights: [400, 500, 600, 700, 800] },
   { name: "Libre Baskerville", weights: [400, 700] },
@@ -31,6 +32,10 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Instrument Serif", weights: [400] },
   { name: "Newsreader", weights: [400, 500, 600, 700, 800] },
   { name: "Manrope", weights: [400, 500, 600, 700, 800] },
+  { name: "Marcellus", weights: [400], note: "Calm serif display (Salon)" },
+  { name: "Outfit", weights: [400, 500, 600, 700] },
+  { name: "EB Garamond", weights: [400, 500, 600], italic: true, note: "Book serif with real italics (Commission)" },
+  { name: "Schibsted Grotesk", weights: [400, 500, 600, 700] },
 ];
 
 export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label: f.note ? `${f.name} — ${f.note}` : f.name }));
@@ -40,5 +45,6 @@ export function googleFontHref(name: string): string {
   const known = FONT_CHOICES.find(f => f.name === name);
   const weights = known ? known.weights : [400, 700];
   const fam = name.trim().replace(/\s+/g, "+");
+  if (known?.italic) return `https://fonts.googleapis.com/css2?family=${fam}:ital,wght@${[0, 1].flatMap(i => weights.map(w => `${i},${w}`)).join(";")}&display=swap`;
   return `https://fonts.googleapis.com/css2?family=${fam}:wght@${weights.join(";")}&display=swap`;
 }

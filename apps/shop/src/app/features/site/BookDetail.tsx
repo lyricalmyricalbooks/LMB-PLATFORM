@@ -4,8 +4,11 @@ import { describedAlt } from "./photoAlt";
 import { inEditorPreview } from "../../lib/trackingGuard";
 import { relatedRow } from "./relatedArtist";
 import { shownDetailRows } from "./detailRows";
+import { detailFieldRows, fieldBadges, fieldShown, type FieldShown } from "./bookFields";
+import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { shopCollections } from "./categoryMembership.mjs";
 import { STICKY_PHOTO_LAYOUTS, useStickyPhotos } from "./pdpStickyPhotos";
 import toast from "react-hot-toast";
 import { useParams, Link, useNavigate, useLocation } from "react-router";
@@ -27,7 +30,7 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { ShareMenu } from "./ShareMenu";
 import { OptionPicker, variantBuyable } from "./OptionPicker";
-import { findVariant, isBookKind, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
+import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
 import { comingSoonActive, exampleProductOnly } from "./comingSoon";
 import { designNumber } from "./designNumber";
@@ -75,9 +78,12 @@ import { paysWhatTheyWant } from "../../../shared/payWhatYouWant";
 import PdpPaymentIcons from "./extras/pdp-payment-icons/PdpPaymentIcons";
 import { resolveFooterBadges } from "./paymentBadges";
 import PdpTaxNote from "./extras/pdp-tax-note/PdpTaxNote.tsx";
+import OrderLimitNote from "./extras/pdp-order-limit/OrderLimitNote.tsx";
+import { limitRoom, lineLimitOf, productLimitOf, sizeLimitOf } from "../../../shared/orderLimit";
 import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
+import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownText";
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
 import { policyHtml, policySlug, policyTitle } from "./policyPages";
@@ -101,7 +107,7 @@ import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
-import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, type GiftCardDetails } from "./promotions";
+import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, variantSalePrice, type GiftCardDetails } from "./promotions";
 import { displayPrice, salePercentOff, showsSale } from "./displayPrice";
 import { amountText, minSteps, perLabel, pricePerUnit, soldAmount } from "../../../shared/soldByAmount";
 import { ga4Once, ga4PageNotFound, ga4PdpInteract, pdpTabName } from "../../lib/ga4";
@@ -112,7 +118,7 @@ import { adjustStyle, framingStyle, motionFraming } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { ThumbStrip } from "./ThumbStrip.tsx";
 import { PHONE_MAX } from "./breakpoints";
-import { productHref, productSegment } from "../../lib/productHref";
+import { productHref, productSegment, variantFromSearch, withVariant } from "../../lib/productHref";
 import { shopCurrency, homeCountryName } from "../../../lib/shopProfile";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -187,6 +193,8 @@ export default function BookDetail() {
   const loading = siteLoading || (!book && !fresh);
   useMissingRedirect(!book && !loading && !loadError);
   const sectionPage = useMemo(() => ({ book }), [book]);
+  // The shop's own product details (Books › edit › More details): asked for only when this product has answers.
+  const fieldDefs = useBookFieldDefs(settings, !!book && Object.keys((book as any).custom || {}).length > 0);
 
   // Keep the chosen edition's data fresh after a refresh, and start each edition at quantity 1.
   useEffect(() => {
@@ -236,6 +244,8 @@ export default function BookDetail() {
   const productBorderRadius    = storefrontDesign.productBorderRadius    ?? settings?.design?.productBorderRadius ?? 32;
   const productImageGlowColor  = storefrontDesign.productImageGlowColor  || primaryColor;
   const productImageShadow     = storefrontDesign.productImageShadow     || "none";
+  // Related photos keep their big shadow unless Image shadow is chosen on purpose (Gallery picks "None", 2 December 2026).
+  const relatedPhotoShadow = ({ none: "shadow-none", sm: "shadow-sm", md: "shadow-md", lg: "shadow-lg", xl: "shadow-xl" } as Record<string, string>)[storefrontDesign.productImageShadow] || "shadow-xl";
   // "Image zoom" off turns the hover zoom off entirely, whatever the zoom amount is set to.
   // Style › Book page · photos & layout › Photos › Zoom follows the mouse (off by default): it replaces the
   // gentle hover zoom, so the two never stack.
@@ -270,13 +280,15 @@ export default function BookDetail() {
   // Keyed on the book's id: a background catalog refresh hands us a new book
   // object, and that must not snap the shopper's chosen edition back to the first.
   useEffect(() => {
+    // A "?variant=<id>" link (sizes and colours plan step 6) opens on that combination.
+    const linked = book ? variantFromSearch(book.variants, location.search) : null;
     if (book && usesOptionPicker(book)) {
       // A product with options starts on its first combination that can be bought (else the first one).
-      const first = editionDropdown && book.variants!.length > 1 ? null : (book.variants!.find(variantBuyable) || book.variants![0]);
+      const first = linked || (editionDropdown && book.variants!.length > 1 ? null : (book.variants!.find(variantBuyable) || book.variants![0]));
       setSelectedVariant(first);
       setOptionPicks(variantPicks(first, productOptions(book)) || {});
     } else if (book?.variants && book.variants.length > 0) {
-      setSelectedVariant(editionDropdown && book.variants.length > 1 ? null : book.variants[0]);
+      setSelectedVariant(linked || (editionDropdown && book.variants.length > 1 ? null : book.variants[0]));
     } else {
       setSelectedVariant(null);
     }
@@ -398,6 +410,8 @@ export default function BookDetail() {
       --badge-text-secondary: ${badgeTextSecondary};
       --badge-bg-secondary: ${badgeBgSecondary};
       --low-inventory-color: ${lowInventoryColor};
+      --btn-bg: ${buttonBg};
+      --btn-text: ${buttonText};
       --body-font: '${String(bodyFontName).replace(/['"\\;{}<>]/g, "")}', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --heading-font: ${headingFontName ? `'${String(headingFontName).replace(/['"\\;{}<>]/g, "")}', Impact, sans-serif` : "inherit"};
     }
@@ -419,7 +433,11 @@ export default function BookDetail() {
     ${softSignupBoxCss(tokenSource)}
   `;
 
-  const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true });
+  // Products round two, step 12, "Goes well with": the owner's picks, else the same collection, then category.
+  const collectionList = useMemo(() => shopCollections((settings as any)?.collections), [settings]);
+  const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true, collections: collectionList });
+  // The related row follows the shop grid's "Add to bag" switch (Style › Book cards in the shop grid): one tap adds.
+  const relatedQuickAdd = storefrontDesign.showQuickAdd === true;
   const otherBooks = related.books;
 
   const { has: isWished, toggle: toggleWish } = useWishlist();
@@ -495,8 +513,11 @@ export default function BookDetail() {
     edition: selectedVariant.name || book.edition,
     format: (selectedVariant as any).format || book.format,
   } : book;
-  const seoPrice = book ? (selectedVariant ? convertPrice(selectedVariant.price) : getBookPrice(book)) : 0;
-  const seoOffer = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl }).offers.availability : "";
+  const seoPrice = book ? (selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)) : 0;
+  // A ProductGroup (sizes and colours) has no offer of its own: it is in stock while any combination is.
+  const seoData: any = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl, convert: convertPrice }) : null;
+  const seoOffer: string = !seoData ? "" : seoData.offers?.availability
+    ?? ((seoData.hasVariant || []).map((v: any) => String(v.offers?.availability || "")).find((a: string) => a.endsWith("InStock")) || (seoData.hasVariant || [])[0]?.offers?.availability || "");
   useSEO(book ? {
     ...bookMetadata(book),
     // No custom search title: "Title by Author" (Text & labels › Site & sharing) while it stays short.
@@ -509,6 +530,7 @@ export default function BookDetail() {
     jsonLd: [
       bookStructuredData(seoBook!, {
         currency,
+        convert: convertPrice,
         price: seoPrice,
         url: bookUrl,
         reviews: reviewsReady ? seoReviews!.list : [],
@@ -593,6 +615,13 @@ export default function BookDetail() {
     const missing = book && usesOptionPicker(book) ? productOptions(book).find((o) => !optionPicks[o.name]) : undefined;
     return missing ? getCopy(settings?.design, "pdpOptionMissing", { option: missing.name }) : getCopy(settings?.design, "pdpEditionMissing");
   };
+  // A shopper's own choice puts the combination in the address, so a copied link opens on it (never on page open).
+  const chooseVariant = (variant: any) => {
+    setSelectedVariant(variant);
+    if (inPreview) return;
+    const search = withVariant(location.search, variant?.id ? String(variant.id) : null);
+    if (search !== location.search) navigate({ pathname: location.pathname, search, hash: location.hash }, { replace: true, preventScrollReset: true });
+  };
   // A pick keeps the shopper's other picks when that combination exists, else starts over from this pick.
   const pickOption = (name: string, value: string) => {
     if (!book) return;
@@ -601,7 +630,7 @@ export default function BookDetail() {
     const variant = findVariant(book, next);
     if ((variant?.id || null) !== (selectedVariant?.id || null)) ga4PdpInteract("edition_switch");
     setOptionPicks(next);
-    setSelectedVariant(variant);
+    chooseVariant(variant);
     setEditionError("");
   };
 
@@ -686,7 +715,10 @@ export default function BookDetail() {
   // Videos sit in the photo list (Books › edit › Images › Add video); Studio › Style › Product page ›
   // Show book videos can leave them out. Their `url` is a still frame, so everything below that only
   // knows photos (preloading, frame shape, thumbnails) works on them unchanged.
-  const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(configuredPhotos, storefrontDesign.showProductVideos !== false) : [];
+  const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(photosForPicks(book, configuredPhotos, optionPicks), storefrontDesign.showProductVideos !== false) : [];
+  // Photos per colour (sizes and colours plan step 3): picking Red shows Red's photos first, from the first one.
+  const pickedGalleryKey = shownPhotos.map((p: any) => p?.url || "").join("\n");
+  useEffect(() => { setActivePhoto(0); }, [pickedGalleryKey]);
   const photos        = shownPhotos.length > 0
     ? shownPhotos
     : [{ url: placeholderImage(settings?.design, book) }];
@@ -700,7 +732,10 @@ export default function BookDetail() {
   // Copies of this edition already in the bag count toward its stock and the 99-per-line limit.
   // Lines of this edition with different extras share its stock, so all of them count.
   const inBag = cart.filter(item => item.id === book?.id && (item.variantId || undefined) === (selectedVariant?.id || undefined)).reduce((n, item) => n + item.quantity, 0);
-  const qtyMax = Math.max(1, lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag);
+  // Limit per order (products round two, step 14): copies of the product (all sizes) and of this size already in the bag count.
+  const orderLimit = book ? lineLimitOf(book, selectedVariant) : null;
+  const limitLeft = book ? limitRoom(cart, { id: book.id, variantId: selectedVariant?.id || null, productLimit: productLimitOf(book), sizeLimit: sizeLimitOf(selectedVariant) }) : Infinity;
+  const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft));
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
   // The sticky bar shows only after the real Add to bag button has scrolled out of view (and not while it is below the fold).
   const [buyEl, setBuyEl] = useState<HTMLElement | null>(null);
@@ -716,11 +751,14 @@ export default function BookDetail() {
   // Oversold stock goes below zero: that is sold out too, not "in stock".
   // An edition with no usable price can't be bought either; treat it like sold out rather than fake an add.
   // Coming soon (Books › Inventory › Coming soon): not for sale yet, so never "sold out" — the buy button opens the signup instead.
+  // Launch day (step 13): the countdown ticks the page over at the launch moment, so Add to bag appears by itself.
+  const [, setLaunchTick] = useState(0);
   const isComingSoon  = comingSoonActive(book);
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
   const isOutOfStock  = !isComingSoon && (isExample || Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
-  const retailPrice   = selectedVariant ? selectedVariant.price : ((book as any)?.retailPrice ?? 0);
+  // A combination's own sale price while the product's sale is on (sizes and colours plan step 5): the price charged.
+  const retailPrice   = selectedVariant ? (variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : ((book as any)?.retailPrice ?? 0);
   const salePrice     = selectedVariant ? 0 : ((book as any)?.salePrice   ?? 0);
   // Only while the sale is on (inside its optional start/end dates) — the price the server charges.
   const isOnSale      = selectedVariant ? false : (saleActive(book) && salePrice > 0);
@@ -774,6 +812,8 @@ export default function BookDetail() {
   const photoDotsMode = storefrontDesign.pdpPhotoDots || "";
   const showPhotoDots = photos.length > 1 && photos.length <= 20 && (photoDotsMode === "always" || (photoDotsMode === "" && !showThumbRail));
   const isLowStock    = stockLevel > 0 && stockLevel !== 999 && stockLevel <= designNumber(settings?.design, "lowStockProductThreshold", 10);
+  // "Only 2 left in M" (plan step 6): a product with choices names the picked combination ("M", "Red / M").
+  const lowChoice     = isLowStock && book && usesOptionPicker(book) && selectedVariant ? Object.values(variantPicks(selectedVariant, productOptions(book)) || {}).join(" / ") : "";
   const isBackorder   = !!(selectedVariant ? (selectedVariant as any).onBackorder : (book as any)?.onBackorder);
   // Pre-order (Books › Inventory › Pre-order): sold before its publication date.
   const isPreorder    = !isComingSoon && preorderActive(book);
@@ -789,7 +829,7 @@ export default function BookDetail() {
     : isPreorder ? (preorderDate ? getCopy(settings?.design, "pdpPreorder", { date: preorderDate }) : getCopy(settings?.design, "pdpPreorderTba"))
     : isBackorder ? getCopy(settings?.design, "pdpBackorder")
     : madeTime ? getCopy(settings?.design, "pdpMadeToOrder", { time: madeTime })
-    : isLowStock ? getCopy(settings?.design, "pdpInStockCount", { count: stockLevel }) : getCopy(settings?.design, "pdpInStock");
+    : isLowStock ? (lowChoice ? getCopy(settings?.design, "pdpInStockChoice", { count: stockLevel, choice: lowChoice }) : getCopy(settings?.design, "pdpInStockCount", { count: stockLevel })) : getCopy(settings?.design, "pdpInStock");
   // Books › edit › Publishing details › Details tab rows: the owner's order, wording and own rows.
   const SPEC_ICONS: Record<string, React.ReactNode> = { specLanguage: <Globe size={11} />, specDimensions: <Ruler size={11} />, specIsbn: <Package size={11} />, specWeight: <Weight size={11} /> };
   const specRows = shownDetailRows(bk, (key) => getCopy(settings?.design, key), {
@@ -799,13 +839,24 @@ export default function BookDetail() {
   // Books › edit › Search (SEO) › Artist links: the artist's own website, a normal followed link (Studio › Style ›
   // Book page · photos & layout › Show artist website links; label Text & labels › Product page › specArtistLinks).
   const artistLinks = storefrontDesign.showPdpArtistLinks !== false ? creatorLinks(bk) : [];
-  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (specRows.length > 0 || artistLinks.length > 0 || isLowStock);
+  // Own details marked "Show in the Details tab": words, yes or no, a photo, a file or a link.
+  const fieldWords = (key: string) => getCopy(settings?.design, key);
+  const fieldRows = detailFieldRows(fieldDefs, bk, fieldWords);
+  const fieldValue = (shown: FieldShown, label: string): React.ReactNode => shown.image
+    ? <img loading="lazy" decoding="async" src={shown.image} alt={label} className="fm-pdp-field-photo" style={{ maxWidth: "100%", height: "auto", borderRadius: "var(--rp-card-radius, 0px)" }} />
+    : shown.href
+    ? <a href={shown.href} target="_blank" rel="noopener" {...(shown.download ? { "data-field-file": "" } : {})} className="underline underline-offset-2">{shown.text}</a>
+    : shown.text;
+  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (specRows.length > 0 || fieldRows.length > 0 || artistLinks.length > 0 || isLowStock);
   const artistLink = (l: { name: string; url: string }) => <a href={l.url} target="_blank" rel="noopener" className="underline underline-offset-2">{l.name}</a>;
 
   const renderSpecs = () => pdpSpecsRecord ? (
     <dl className="fm-pdp-record w-full text-left">
       {specRows.map((r) => (
         <Fragment key={r.key}><dt>{r.label}</dt><dd>{r.value}</dd></Fragment>
+      ))}
+      {fieldRows.map((r) => (
+        <Fragment key={r.key}><dt>{r.label}</dt><dd data-detail-field={r.key}>{fieldValue(r.shown, r.label)}</dd></Fragment>
       ))}
       {artistLinks.map((l, i) => (
         <Fragment key={`artist-${i}`}><dt>{getCopy(settings?.design, "specArtistLinks")}</dt><dd>{artistLink(l)}</dd></Fragment>
@@ -817,6 +868,7 @@ export default function BookDetail() {
   ) : (
     <div className="grid grid-cols-2 gap-3 w-full text-left">
       {specRows.map((r) => <SpecItem key={r.key} icon={r.icon} label={r.label} value={r.value} />)}
+      {fieldRows.map((r) => <SpecItem key={r.key} icon={<Package size={11} />} label={r.label} value={<span data-detail-field={r.key}>{fieldValue(r.shown, r.label)}</span>} />)}
       {artistLinks.map((l, i) => <SpecItem key={`artist-${i}`} icon={<Globe size={11} />} label={getCopy(settings?.design, "specArtistLinks")} value={artistLink(l)} />)}
       {isLowStock && (
         <SpecItem icon={<Zap size={11} style={{ color: lowInventoryColor }} />} label={getCopy(settings?.design, "specAvailability")} value={getCopy(settings?.design, "specRemaining", { count: stockLevel })} />
@@ -1056,16 +1108,24 @@ export default function BookDetail() {
           : <Link key={block.id} {...hook} to={href} className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</Link>;
       }
       case "customField": {
-        const value = String(bk.custom?.[v.fieldKey] ?? "").trim();
-        if (!value) return null;
-        return <p key={block.id} {...hook} className="fm-pdp-detail w-full">{text("label") && <span className="fm-pdp-meta mr-2">{text("label")}</span>}<span>{value}</span></p>;
+        // A detail of this product (Books › edit › More details), shown the way its kind reads: a yes or no in the
+        // shop's words, a photo, a file or web link, or the words as typed.
+        const def = fieldDefs.find(d => d.key === v.fieldKey) || { kind: "text" as const, label: "" };
+        const shown = fieldShown(def, bk.custom?.[v.fieldKey], fieldWords);
+        if (!shown) return null;
+        if (shown.image) return <figure key={block.id} {...hook} className="fm-pdp-detail w-full m-0">{text("label") && <figcaption className="fm-pdp-meta mb-2">{text("label")}</figcaption>}{fieldValue(shown, text("label") || def.label)}</figure>;
+        return <p key={block.id} {...hook} className="fm-pdp-detail w-full">{text("label") && <span className="fm-pdp-meta mr-2">{text("label")}</span>}<span>{fieldValue(shown, text("label") || def.label)}</span></p>;
       }
       default: return null;
     }
   };
-  const stockLine = pdpShowStock && !isGiftCard ? (
+  // A launch countdown shows even where the stock line is turned off (Larder): the owner set a launch time to show it.
+  const launchShown = isComingSoon && !!book?.launchAt && storefrontDesign.showPdpLaunchCountdown !== false;
+  const stockLine = (pdpShowStock || launchShown) && !isGiftCard ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
-      {isPreorder && !isOutOfStock && preorderDate
+      {isComingSoon && book?.launchAt
+        ? <LaunchCountdownText book={book} fallback={stockText} design={settings?.design} look={storefrontDesign} onArrive={() => setLaunchTick((n) => n + 1)} />
+        : isPreorder && !isOutOfStock && preorderDate
         ? <ReleaseCountdownText releaseDate={releaseDateOf(book)} fallback={stockText} design={settings?.design} look={storefrontDesign} />
         : stockText}
     </span>
@@ -1077,17 +1137,22 @@ export default function BookDetail() {
   const renderBlock = (block: ProductBlock): React.ReactNode => {
     switch (block.type) {
       case "tag": {
-        if (!pdpShowTag) return null;
+        // Badges from the shop's own yes-or-no details sit beside the category tag (Style › Badges & shop labels).
+        const detailBadges = (storefrontDesign.showDetailBadges ?? settings?.design?.showDetailBadges ?? true) ? fieldBadges(fieldDefs, bk) : [];
+        if (!pdpShowTag && !detailBadges.length) return null;
+        const badgeTags = detailBadges.map((b) => (
+          <span key={b.key} className="fm-pdp-tag fm-pdp-badge" data-style="outline" data-detail-badge={b.key} data-studio-target="style:labels" data-studio-label="Badge from your own detail">{b.label}</span>
+        ));
         return <Fragment key={block.id}>
-                  {pdpShowTag && (
-                    <div className={stockInTagRow ? "fm-pdp-tagrow" : undefined}>
-                      <span className="fm-pdp-tag" data-style={pdpTagStyle}>
-                        <Tag size={10} aria-hidden="true" />
-                        {categoryLabel || getCopy(settings?.design, "categoryFallback")}
-                      </span>
+                  {pdpShowTag ? (
+                    <div className={stockInTagRow || detailBadges.length ? "fm-pdp-tagrow" : undefined}>
+                      {(() => {
+                        const tag = <span className="fm-pdp-tag" data-style={pdpTagStyle}><Tag size={10} aria-hidden="true" />{categoryLabel || getCopy(settings?.design, "categoryFallback")}</span>;
+                        return badgeTags.length ? <span className="fm-pdp-tags" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>{tag}{badgeTags}</span> : tag;
+                      })()}
                       {stockInTagRow && stockLine}
                     </div>
-                  )}
+                  ) : <div className="fm-pdp-tags" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{badgeTags}</div>}
         </Fragment>;
       }
       case "heading": {
@@ -1134,7 +1199,7 @@ export default function BookDetail() {
                         </>
                       ) : (
                         <span className="fm-pdp-price" translate={retailPrice > 0 ? "no" : undefined}>
-                          {retailPrice > 0 ? (selectedVariant ? editionPriceText(selectedVariant.price) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
+                          {retailPrice > 0 ? (selectedVariant ? editionPriceText(retailPrice) : bookPriceText()) : getCopy(settings?.design, "priceOnRequest")}
                         </span>
                       )}
                     </div>
@@ -1147,6 +1212,9 @@ export default function BookDetail() {
                       <PdpTaxNote design={settings?.design} policies={settings?.policies}
                         physical={!isGiftCard && isPickupItem(book, selectedVariant)}
                         taxed={!isGiftCard && taxCollectionOn(settings)} />
+                    )}
+                    {storefrontDesign.showPdpOrderLimit !== false && !isComingSoon && regionVisible(regionDesign, "productOrderLimit") && (
+                      <OrderLimitNote design={settings?.design} limit={orderLimit} reached={limitLeft <= 0} />
                     )}
                   </div>
         </Fragment>;
@@ -1172,7 +1240,7 @@ export default function BookDetail() {
                             aria-invalid={!!editionError}
                             aria-describedby={editionError ? "pdp-edition-error" : undefined}
                             value={selectedVariant?.id || ""}
-                            onChange={(e) => { setSelectedVariant(book.variants?.find((v: any) => v.id === e.target.value) || null); setEditionError(""); ga4PdpInteract("edition_switch"); }}
+                            onChange={(e) => { chooseVariant(book.variants?.find((v: any) => v.id === e.target.value) || null); setEditionError(""); ga4PdpInteract("edition_switch"); }}
                             className="fm-pdp-select"
                           >
                             <option value="" disabled>{getCopy(settings?.design, "pdpEditionChoose")}</option>
@@ -1192,7 +1260,7 @@ export default function BookDetail() {
                             <button
                               key={v.id}
                               type="button"
-                              onClick={() => { if (selectedVariant?.id !== v.id) ga4PdpInteract("edition_switch"); setSelectedVariant(v); }}
+                              onClick={() => { if (selectedVariant?.id !== v.id) ga4PdpInteract("edition_switch"); chooseVariant(v); }}
                               aria-pressed={selectedVariant?.id === v.id}
                               data-soldout={Number(vStock) <= 0}
                               className="fm-pdp-chip"
@@ -1962,7 +2030,7 @@ export default function BookDetail() {
                       className="fm-card group min-w-0"
                     >
                       <Link to={productHref(relSlug)}>
-                        <div {...regionProps("relatedPhoto")} className="relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all shadow-xl" style={{ aspectRatio: productImageAspect }}>
+                        <div {...regionProps("relatedPhoto")} className={`relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect }}>
                           <img
                             loading="lazy"
                             src={(rel as any).photos?.[0]?.url || placeholderImage(settings?.design, rel)}
@@ -1994,6 +2062,19 @@ export default function BookDetail() {
                           </p>
                         )}
                       </Link>
+                      {relatedQuickAdd && (() => {
+                        const needsChoice = (Array.isArray(rel.variants) && rel.variants.length > 1) || (Array.isArray((rel as any).addOns) && (rel as any).addOns.length > 0) || (rel as any).productType === "giftCard" || (Array.isArray((rel as any).bundleItems) && (rel as any).bundleItems.length > 0);
+                        const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
+                        if (needsChoice) return <Link to={productHref(relSlug)} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(settings?.design, "quickAddChoose")}</Link>;
+                        if (!relChoice.inStock || relChoice.comingSoon) return null;
+                        return (
+                          <button type="button" data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}
+                            onClick={() => addToCart(rel, relChoice.variant)}>
+                            {/* Visible words first, title for screen readers after, so the spoken name contains what is shown */}
+                            {getCopy(settings?.design, "quickAddButton")}<span className="sr-only">: {rel.title}</span>
+                          </button>
+                        );
+                      })()}
                     </m.article>
                   );
                 })}
@@ -2034,7 +2115,7 @@ export default function BookDetail() {
                     )}
                     {retailPrice > 0 || !selectedVariant ? (
                       <span className="fm-pdp-sticky-price">
-                        {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(selectedVariant.price) : formatBookPrice(book)}
+                        {isOnSale ? formatPrice(Number(salePrice)) : selectedVariant ? formatPrice(retailPrice) : formatBookPrice(book)}
                       </span>
                     ) : null}
                   </div>

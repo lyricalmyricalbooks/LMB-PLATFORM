@@ -5,11 +5,13 @@ import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactN
 import { preorderActive, releaseDateOf } from "./features/site/preorder";
 import { notForSale } from "./features/site/comingSoon";
 import { clearBagNote } from "./features/site/bagNote";
-import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, type GiftCardDetails } from "./features/site/promotions";
+import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, variantSalePrice, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
+import { choicePhoto } from "../shared/productOptions";
 import { shopCurrency } from "../lib/shopProfile";
 import { chosenUnitPrice } from "../shared/payWhatYouWant";
 import { minSteps, soldAmount, type SoldAmount } from "../shared/soldByAmount";
+import { limitRoom, productLimitOf, sizeLimitOf } from "../shared/orderLimit";
 
 /** A paid extra on one copy (signed copy, inscription, gift wrap). Price is per copy, CAD, from the catalog. */
 export type CartAddOn = { id: string; label: string; price: number; text?: string };
@@ -30,6 +32,10 @@ export interface CartItem {
   photoUrl: string;
   stripePriceId?: string;
   stockLimit?: number;
+  /** Limit per order (products round two, step 14): the most of this product, all sizes together, in one order. */
+  productLimit?: number;
+  /** The most of this size or colour in one order. */
+  sizeLimit?: number;
   shippingProfileId?: string;
   /** Display only: the book was on pre-order when last checked (the server decides at checkout). */
   preorder?: boolean;
@@ -101,6 +107,19 @@ function copiesElsewhere(cart: CartItem[], line: { id: string; variantId?: strin
 function lineStock(stockLimit: number | undefined, elsewhere: number): number | undefined {
   return typeof stockLimit === "number" && stockLimit !== 999 ? Math.max(0, stockLimit - elsewhere) : stockLimit;
 }
+/**
+ * How many copies a line may hold: its stock after copies on sibling lines, its limit per order after copies of the
+ * same product (or size) on other lines, and never above 99.
+ */
+function lineCap(list: CartItem[], line: CartItem, key: string): number {
+  const others = list.filter((i) => lineKeyOf(i) !== key);
+  return Math.min(lineQuantityCap(lineStock(line.stockLimit, copiesElsewhere(list, line, key))), limitRoom(others, line));
+}
+const limitsOf = (book: any, variant: any) => {
+  const productLimit = productLimitOf(book);
+  const sizeLimit = variant ? sizeLimitOf(variant) : null;
+  return { ...(productLimit ? { productLimit } : {}), ...(sizeLimit ? { sizeLimit } : {}) };
+};
 const bundleCountOf = (book: any) => bundleComponents(book).reduce((sum, part) => sum + part.quantity, 0);
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -178,7 +197,11 @@ export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[];
     if (!sameJson(addOns, line.addOns?.length ? line.addOns : undefined) || !sameJson(gift, line.giftCardDetails)) changed = true;
     const bundleCount = bundleCountOf(book);
     if (!!line.giftCard !== giftCard || !!line.bundle !== bundleCount > 0 || (line.bundleCount || 0) !== bundleCount) changed = true;
+    const limits = limitsOf(book, variant);
+    if ((line.productLimit || 0) !== (limits.productLimit || 0) || (line.sizeLimit || 0) !== (limits.sizeLimit || 0)) changed = true;
     const next: CartItem = { ...line, price, quantity, stockLimit, preorder, releaseDate };
+    delete next.productLimit; delete next.sizeLimit;
+    Object.assign(next, limits);
     if (base === listed) delete next.chosenPrice; else next.chosenPrice = base;
     delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount; delete next.amount;
     if (addOns) next.addOns = addOns;
@@ -186,6 +209,10 @@ export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[];
     if (gift) { next.giftCardDetails = gift; next.giftCard = true; }
     if (bundleCount > 0) { next.bundle = true; next.bundleCount = bundleCount; }
     next.lineKey = cartLineKey(next);
+    // A limit per order set since the bag was saved: lines of the same product share it, earlier lines first.
+    const room = Math.min(next.quantity, limitRoom(out, next));
+    if (room < Math.max(1, least)) { drop(line); continue; }
+    if (room !== next.quantity) { next.quantity = room; changed = true; }
     out.push(next);
   }
   return { cart: changed ? out : cart, changed, removed, repriced };
@@ -237,7 +264,10 @@ export function sanitizeCart(raw: unknown): CartItem[] {
 export function catalogUnitPrice(book: any, variant?: any, now: Date = new Date()): number {
   if (variant) {
     const own = variant.price;
-    return own === undefined || own === null || own === "" ? NaN : Number(own);
+    if (own === undefined || own === null || own === "") return NaN;
+    // A combination's own sale price while the product's sale is on (sizes and colours plan step 5).
+    const sale = variantSalePrice(book, variant, now);
+    return sale === null ? Number(own) : sale;
   }
   // Sale price only while the sale is on (positive price, inside its optional dates).
   return saleActive(book, now) ? Number(book.salePrice) : Number(book?.retailPrice);
@@ -326,7 +356,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       title: product.title,
       price,
       quantity: 0,
-      photoUrl: (variant && variant.photoUrl) ? variant.photoUrl : smallPhotoUrl(product.photos?.[0]),
+      photoUrl: (variant && variant.photoUrl) ? variant.photoUrl : smallPhotoUrl(choicePhoto(product, variant)),
       stripePriceId: variant?.stripePriceId || product.stripePriceId || "",
       stockLimit: typeof stockLimit === "number" ? stockLimit : undefined,
       shippingProfileId: product.shippingProfileId || "",
@@ -337,25 +367,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...(bundleCount > 0 ? { bundle: true, bundleCount } : {}),
       ...(base !== listed ? { chosenPrice: base } : {}),
       ...(amount ? { amount } : {}),
+      ...limitsOf(product, variant),
     };
     const key = cartLineKey(draft);
     draft.lineKey = key;
     // Copies on sibling lines (same edition, other extras) share the stock.
-    const cap = (list: CartItem[]) => lineQuantityCap(lineStock(draft.stockLimit, copiesElsewhere(list, draft, key)));
+    const cap = (list: CartItem[]) => lineCap(list, draft, key);
     // Already at the most this line can hold: nothing is added, so callers must not say "Added".
     const current = cart.find(i => lineKeyOf(i) === key);
     if ((current?.quantity || 0) >= cap(cart)) return false;
 
     setCart(prev => {
-      const limit = lineStock(draft.stockLimit, copiesElsewhere(prev, draft, key));
+      const limit = cap(prev);
       const existing = prev.find(i => lineKeyOf(i) === key);
       if (existing) {
-        if (existing.quantity >= lineQuantityCap(limit)) return prev;
+        if (existing.quantity >= limit) return prev;
         // Adding again with another amount (pay what you want) keeps the latest amount for every copy.
         const amount = draft.chosenPrice === undefined ? (({ chosenPrice: _c, ...rest }) => rest)(existing) : { ...existing, chosenPrice: draft.chosenPrice };
         return prev.map(i => i === existing ? { ...amount, price: draft.price, lineKey: key, quantity: nextCartQuantity(existing.quantity, quantity, limit) } : i);
       }
-      if (lineQuantityCap(limit) < least) return prev;
+      if (limit < least) return prev;
       return [...prev, { ...draft, quantity: Math.max(least, nextCartQuantity(0, quantity, limit)) }];
     });
     // An open bag stays the place the shopper sees the change (e.g. its own suggestion card).
@@ -383,7 +414,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const match = byKey ? lineKeyOf(i) === lineKeyOrId : sameEdition(i, lineKeyOrId, variantIdOrDelta as string | undefined);
       if (!match) return i;
       const key = lineKeyOf(i);
-      const cap = Math.max(1, lineQuantityCap(lineStock(i.stockLimit, copiesElsewhere(prev, i, key))));
+      const cap = Math.max(1, lineCap(prev, i, key));
       return { ...i, quantity: Math.min(Math.max(minSteps(i.amount || null), i.quantity + delta), cap) };
     }));
   };

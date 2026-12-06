@@ -9,9 +9,12 @@ import {
 import { productKind, type ProductKind } from "../../shared/productOptions";
 import { useShopSells, useShopWords } from "./shopWords";
 import { TypePicker } from "./TypePicker";
+import { ProductKindRow } from "./ProductKindField";
+import type { StandardKind } from "../../shared/productKinds";
 import { useProductGroups } from "./productGroups";
 import { sellsGroups, typeGroup, typeOfProduct, type OwnType, type ProductType } from "../../shared/productTypes";
 import { MONEY_SIGN } from "./moneySign";
+import { cleanProductSubscription, INTERVAL_LABELS, SUBSCRIPTION_INTERVALS } from "../../shared/productSubscriptions";
 
 type Setter = (name: string, value: any) => void;
 
@@ -75,13 +78,28 @@ export function AddOnsEditor({ form, set }: { form: any; set: Setter }) {
             <div className="be-grid be-grid-4">
               <div className="be-span-2"><TextField label="Name shoppers see" maxLength={80} value={a.label} placeholder="e.g. Signed copy" onChange={(e) => update(a.id, { label: e.target.value })} /></div>
               <TextField label={`Price per copy (${MONEY_SIGN})`} type="number" min={0} step="0.01" value={a.price} onChange={(e) => update(a.id, { price: e.target.value === "" ? "" : Number(e.target.value) })} hint="0 for a free option." />
-              <SelectField label="Type" value={a.kind === "text" ? "text" : "option"} onChange={(e) => update(a.id, e.target.value === "text" ? { kind: "text", maxLength: a.maxLength || 120 } : { kind: "option", maxLength: undefined })}>
+              <SelectField label="Type" value={a.kind === "text" ? "text" : a.kind === "file" ? "file" : "option"} onChange={(e) => {
+                const k = e.target.value;
+                update(a.id, k === "text"
+                  ? { kind: "text", maxLength: a.maxLength || 120, accept: undefined, maxMb: undefined }
+                  : k === "file"
+                    ? { kind: "file", accept: a.accept || "both", maxMb: a.maxMb || 10, maxLength: undefined }
+                    : { kind: "option", maxLength: undefined, accept: undefined, maxMb: undefined });
+              }}>
                 <option value="option">Tick box</option>
                 <option value="text">Short message (e.g. inscription)</option>
+                <option value="file">File upload (image or PDF)</option>
               </SelectField>
               {a.kind === "text" && (
                 <TextField label="Longest message (characters)" type="number" min={1} max={300} step={1} value={a.maxLength ?? 120}
                   onChange={(e) => update(a.id, { maxLength: e.target.value === "" ? "" : Number(e.target.value) })} hint="Shoppers must type the wording; 1–300." />
+              )}
+              {a.kind === "file" && (
+                <SelectField label="Accepted files" value={a.accept || "both"} onChange={(e) => update(a.id, { accept: e.target.value })}>
+                  <option value="both">Images or PDF</option>
+                  <option value="images">Images only (JPG, PNG, WebP)</option>
+                  <option value="pdf">PDF only</option>
+                </SelectField>
               )}
               <div className="be-self-end"><Toggle label="Offer this add-on" checked={a.enabled !== false} onChange={(v) => update(a.id, { enabled: v })} /></div>
             </div>
@@ -185,7 +203,7 @@ const KIND_LABELS: Record<ProductKind, string> = {
  * What a product is (product types plan, change 3): its type and group, with Change type opening the same "What is it?"
  * window Add product starts with. A product saved before types shows its kind and Choose a type.
  */
-export function ProductTypeCard({ form, onType }: { form: any; onType: (type: ProductType, own: OwnType | null) => void }) {
+export function ProductTypeCard({ form, onType, onKind }: { form: any; onType: (type: ProductType, own: OwnType | null) => void; onKind?: (kind: StandardKind | null) => void }) {
   const [picking, setPicking] = useState(false);
   const sells = useShopSells();
   const fallback = useMemo(() => sellsGroups(sells), [sells]);
@@ -205,6 +223,7 @@ export function ProductTypeCard({ form, onType }: { form: any; onType: (type: Pr
         </span>
         <SecondaryButton onClick={() => setPicking(true)}>{named ? "Change type" : "Choose a type"}</SecondaryButton>
       </div>
+      {onKind && <ProductKindRow form={form} onPick={onKind} />}
       {giftCard && (
         <p className="be-note">Each edition is an amount, e.g. {MONEY_SIGN}25 — set them on the <strong>Amounts</strong> tab. Gift cards are always delivered by email, never shipped, taxed or discounted, and have no stock limit or add-ons.</p>
       )}
@@ -212,6 +231,46 @@ export function ProductTypeCard({ form, onType }: { form: any; onType: (type: Pr
         <TypePicker open groups={groups} current={type?.id} currentName={ownName} allowBlank={false} title={named ? "Change type" : "Choose a type"}
           onClose={() => setPicking(false)} onPick={(picked, own) => { setPicking(false); if (picked) onType(picked, own ?? null); }} />
       )}
+    </SectionCard>
+  );
+}
+
+// ── Subscribe & Save ───────────────────────────────────────────────
+export function SubscriptionEditor({ form, set }: { form: any; set: Setter }) {
+  const cfg = cleanProductSubscription(form.subscription);
+  const update = (patch: Partial<typeof cfg>) => set("subscription", cleanProductSubscription({ ...cfg, ...patch }));
+  const toggleInterval = (id: (typeof SUBSCRIPTION_INTERVALS)[number]) => {
+    const has = cfg.intervals.includes(id);
+    const next = has ? cfg.intervals.filter((x) => x !== id) : [...cfg.intervals, id];
+    update({ intervals: next.length ? next : ["1m"] });
+  };
+  return (
+    <SectionCard title="Subscribe & Save" description="Let shoppers subscribe to repeat deliveries at a discount.">
+      <div className="be-stack">
+        <Toggle label="Offer recurring delivery" checked={cfg.enabled} onChange={(v) => update({ enabled: v })} />
+        {cfg.enabled && (
+          <>
+            <TextField
+              label="Subscriber discount (%)"
+              type="number"
+              min={0}
+              max={50}
+              step={1}
+              value={cfg.discountPercent}
+              onChange={(e) => update({ discountPercent: Number(e.target.value) || 0 })}
+              hint="0 to 50% off the regular price."
+            />
+            <div className="flex flex-wrap gap-2">
+              {SUBSCRIPTION_INTERVALS.map((id) => (
+                <label key={id} className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                  <input type="checkbox" checked={cfg.intervals.includes(id)} onChange={() => toggleInterval(id)} />
+                  <span>{INTERVAL_LABELS[id].en}</span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     </SectionCard>
   );
 }

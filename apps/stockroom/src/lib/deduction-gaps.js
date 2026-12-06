@@ -28,6 +28,9 @@
 
 import { allCanonicalExpenses } from './expense-categories.js';
 import { roundCents } from './money.js';
+
+/** Money in a sentence the owner reads: "$2,167.00", not "2167.00" (polish pass, 4 December 2026). */
+const asMoney = (n) => '$' + roundCents(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Channels that mean a sale happened face to face, where cash is likeliest.
 import { IN_PERSON_CHANNELS } from './channel-mix.js';
 
@@ -148,7 +151,7 @@ function eventsWithoutCosts(ctx) {
       kind: 'event-without-costs',
       category: 'Events & Exhibitions',
       title: `${name} has takings but no costs`,
-      detail: `You recorded ${matched.length} ${matched.length === 1 ? 'sale' : 'sales'} worth ${took.toFixed(2)} at ${name}, `
+      detail: `You recorded ${matched.length} ${matched.length === 1 ? 'sale' : 'sales'} worth ${asMoney(took)} at ${name}, `
         + 'and no expenses tagged to it. A table, a stall, parking or a meal usually gets paid for in cash and never makes it into the books.',
       estimate: typical > 0 ? roundCents(typical) : null,
       estimateBasis: typical > 0 ? 'what your other fairs have typically cost' : null,
@@ -191,7 +194,7 @@ function eventsWithoutTravel(ctx) {
       kind: 'event-missing-travel',
       category: 'Travel',
       title: `Nothing recorded for getting to ${name}`,
-      detail: `${name} has ${roundCents(spent).toFixed(2)} of costs against it but nothing for travel or meals. `
+      detail: `${name} has ${asMoney(spent)} of costs against it but nothing for travel or meals. `
         + 'Petrol, a train fare or lunch on the day rarely comes with an invoice, so it is the easiest one to lose.',
       estimate: typical > 0 ? roundCents(typical) : null,
       estimateBasis: typical > 0 ? 'what travel to your other events has cost' : null,
@@ -257,7 +260,7 @@ function missingMonths(ctx, scan) {
         + `${monthName(first, true)} and ${monthName(last, true)}, but nothing in ${listMonths(missing)}. `
         + 'A cost this regular rarely stops for a month.',
       estimate: roundCents(typical * missing.length),
-      estimateBasis: `your own typical ${roundCents(typical).toFixed(2)} a month, across ${missing.length}`,
+      estimateBasis: `your own typical ${asMoney(typical)} a month, across ${missing.length}`,
       evidence: { missingMonths: missing, monthsRecorded: bucket.months.size, monthsInSpan: expected.length },
       prompt: `Did you pay for ${category.toLowerCase()} in ${monthName(missing[0], true)}?`,
     });
@@ -324,11 +327,11 @@ function categorySpendDip(ctx, scan) {
         kind: 'category-spend-dip',
         category,
         title: `${category} dropped in ${monthName(month, true)}`,
-        detail: `You typically record about ${typicalR.toFixed(2)} a month in ${category.toLowerCase()}, `
-          + `but ${monthName(month, true)} only has ${roundCents(amount).toFixed(2)}. That is enough of a drop that a `
+        detail: `You typically record about ${asMoney(typicalR)} a month in ${category.toLowerCase()}, `
+          + `but ${monthName(month, true)} only has ${asMoney(amount)}. That is enough of a drop that a `
           + 'second cost from that month may be missing, rather than the category actually having cost less.',
         estimate: shortfall,
-        estimateBasis: `the typical ${typicalR.toFixed(2)} a month for this category, minus what is already recorded`,
+        estimateBasis: `the typical ${asMoney(typicalR)} a month for this category, minus what is already recorded`,
         evidence: { month, recorded: roundCents(amount), typical: typicalR },
         prompt: `Is there another ${category.toLowerCase()} cost from ${monthName(month, true)} you haven't logged yet?`,
       });
@@ -363,7 +366,7 @@ function missingProcessingFees(ctx, scan) {
     kind: 'missing-processing-fees',
     category: 'Sales Processing Fees',
     title: 'Online sales, but no processing fees recorded',
-    detail: `You have ${roundCents(onlineRevenue).toFixed(2)} of website sales and no card or platform fees against them. `
+    detail: `You have ${asMoney(onlineRevenue)} of website sales and no card or platform fees against them. `
       + 'Those fees come straight off the payout, so they are easy to never see — which also means the sale figure above is '
       + 'higher than what actually reached the bank.',
     // No invented percentage. What they were charged is on the payout
@@ -407,7 +410,7 @@ function missingPostage(ctx, scan) {
     detail: 'Stamps and boxes bought over a counter leave no invoice and no card line to reconcile, '
       + 'so postage is the cost most often paid and never entered.',
     estimate: typical > 0 ? roundCents(typical * unlogged) : null,
-    estimateBasis: typical > 0 ? `your own typical ${roundCents(typical).toFixed(2)} a time` : null,
+    estimateBasis: typical > 0 ? `your own typical ${asMoney(typical)} a time` : null,
     evidence: { shipments: shipped, postageEntries: postage.length },
     prompt: 'Add the postage you have paid at the counter this month.',
   }];

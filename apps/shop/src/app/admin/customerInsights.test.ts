@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCustomers, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, segmentOf } from "./customerInsights";
+import { buildCustomers, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, segmentOf, withInPerson } from "./customerInsights";
 
 const NOW = new Date("2026-09-29").getTime();
 const o = (email: string, total: number, date: string, extra: any = {}) => ({
@@ -158,5 +158,25 @@ describe("agoWords", () => {
     expect(agoWords(0)).toBe("today");
     expect(agoWords(1)).toBe("yesterday");
     expect(agoWords(12)).toBe("12 days ago");
+  });
+});
+
+describe("withInPerson (calmer admin, choice C)", () => {
+  const row = (email: string) => ({ key: email.toLowerCase(), email, name: "", orderCount: 1, totalSpent: 20, avgOrder: 20, firstOrderAt: 1, lastOrderAt: 1,
+    daysSinceLast: 1, segment: "new" as const, city: "", country: "", orders: [] });
+  const line = (channel: string, amount = 10, date = "2026-11-02") => ({ date, amount, currency: "CAD", channel });
+  it("puts in-person sales on a known customer and adds people who only bought in person", () => {
+    const out = withInPerson([row("Ann@Example.com")], [
+      { email: "ann@example.com", name: "Ann", lines: [line("Book Fair", 12), line("Direct", 8, "2026-11-20")] },
+      { email: "bo@example.com", name: "Bo", lines: [line("Book Fair")] },
+    ]);
+    expect(out).toHaveLength(2);
+    expect(out[0].inPerson).toEqual({ sales: 2, spend: { CAD: 20 }, last: "2026-11-20", channels: ["Book Fair", "Direct"] });
+    expect(out[0].segment).toBe("new");
+    expect(out[1]).toMatchObject({ key: "bo@example.com", segment: "in-person", totalSpent: 0, orderCount: 0 });
+  });
+  it("leaves out website sales the stockroom recorded, and buyers with no email", () => {
+    const rows = [row("ann@example.com")];
+    expect(withInPerson(rows, [{ email: "ann@example.com", name: "", lines: [line("Website")] }, { email: "", name: "X", lines: [line("Direct")] }])).toBe(rows);
   });
 });

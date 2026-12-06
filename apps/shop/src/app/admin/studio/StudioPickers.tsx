@@ -6,13 +6,14 @@ import {
   type PickOption,
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
+import type { AppBlock } from "../../features/site/appBlocks";
 
 // Studio's catalog pickers (2.3). The section/block field editors (ThemeEditorExtensions.tsx)
 // render these for `link`, `book`, `books`, `category`, `page`, `video` and `font` fields. Each
 // saves the same string the field held before (see pickers.ts), so nothing needs migrating.
 
-export type StudioPickerData = { books: any[]; pages: any[]; categories: any[] };
-const EMPTY: StudioPickerData = { books: [], pages: [], categories: [] };
+export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; appBlocks?: AppBlock[] };
+const EMPTY: StudioPickerData = { books: [], pages: [], categories: [], appBlocks: [] };
 const PickerData = createContext<StudioPickerData>(EMPTY);
 
 /** StudioEditor provides the books, custom pages and shop categories it already loaded. */
@@ -22,7 +23,7 @@ export function StudioPickerProvider({ value, children }: { value: StudioPickerD
 export const useStudioPickerData = () => useContext(PickerData);
 
 function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
-  return <label htmlFor={htmlFor} className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">{children}</label>;
+  return <label htmlFor={htmlFor} className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">{children}</label>;
 }
 
 /** Searchable list shown inside the field (never a floating pop-over the inspector could clip). */
@@ -145,6 +146,15 @@ export function CategoryPicker({ label, value, onChange, emptyText = "No categor
     missingText={(v) => `“${v}” — no shop category has this name now`} />;
 }
 
+/** An app's website block (Settings › Apps, plan phase 4.5); saves the app's id. */
+export function AppBlockPicker({ label, value, onChange }: { label: string; value: any; onChange: (v: string) => void }) {
+  const { appBlocks = [] } = useStudioPickerData();
+  const options = useMemo(() => appBlocks.map((b): PickOption => ({ id: b.appId, value: b.appId, label: `${b.name} (${b.appName})`, group: "Your apps" })), [appBlocks]);
+  return <SinglePicker label={label} value={typeof value === "string" ? value : ""} options={options} onChange={onChange}
+    emptyText={appBlocks.length ? "No app chosen" : "No app with a block yet: add one in Settings › Apps"} chooseText="Choose app"
+    searchLabel="Find an app's block" placeholder="Find an app…" missingText={() => "That app was removed, so this section shows nothing"} />;
+}
+
 export function PagePicker({ label, value, onChange, emptyText = "No page chosen" }: { label: string; value: any; onChange: (v: string) => void; emptyText?: string }) {
   const { pages } = useStudioPickerData();
   const options = useMemo(() => pageOptions(pages), [pages]);
@@ -222,7 +232,7 @@ export function FontPicker({ label, value, onChange, blankLabel = "Theme font (b
 }
 
 /** Field kinds rendered by a Studio picker. */
-export const PICKER_KINDS = ["link", "book", "books", "category", "page", "video", "font"] as const;
+export const PICKER_KINDS = ["link", "book", "books", "category", "page", "video", "font", "app"] as const;
 export type PickerKind = (typeof PICKER_KINDS)[number];
 export const isPickerKind = (kind: string): kind is PickerKind => (PICKER_KINDS as readonly string[]).includes(kind);
 
@@ -236,5 +246,6 @@ export function PickerField({ kind, label, value, onChange, emptyText }: { kind:
     case "page": return <PagePicker label={label} value={value} onChange={onChange} emptyText={emptyText} />;
     case "video": return <VideoPicker label={label} value={value} onChange={onChange} />;
     case "font": return <FontPicker label={label} value={value} onChange={onChange} blankLabel={emptyText} />;
+    case "app": return <AppBlockPicker label={label} value={value} onChange={onChange} />;
   }
 }

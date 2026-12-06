@@ -28,6 +28,7 @@ import { supportRoutes } from "../services/support/routes.js";
 import { fakeSupportStore } from "../services/support/fakes.js";
 import { createAppMakers } from "../services/apps/makers.js";
 import { createAppInstalls } from "../services/apps/installs.js";
+import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
 import { createMailchimpApp } from "../services/mailchimp/app.js";
@@ -261,12 +262,13 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const support = createSupportInbox({ store: supportStore, email, registry, settings, admins: [ADMIN_EMAIL], roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date });
   // Outside apps registered by app makers (code plan 26.1).
   const appStore = fakeAppStore();
-  const appMakers = createAppMakers({ store: appStore, admins: [ADMIN_EMAIL], now: clock.date });
+  const appMakers = createAppMakers({ store: appStore, admins: [ADMIN_EMAIL], now: clock.date, onListed: (appId) => websiteBlocks.refreshApp(appId) });
   const appInstallStores = fakeAppInstallStores();
   const appAlertStores = fakeAppAlertStores();
+  const websiteBlocks = createWebsiteBlocks({ installs: appInstallStores.installs, apps: appStore, shopData });
   const appInstalls = createAppInstalls({
     apps: appStore, makers: appMakers, installs: appInstallStores.installs, codes: appInstallStores.codes, registry, auditLog, now: clock.date,
-    roleIn: (person, shopId) => accounts.roleIn(person, shopId),
+    roleIn: (person, shopId) => accounts.roleIn(person, shopId), onChanged: (shopId) => websiteBlocks.refresh(shopId),
   });
   // Colophon's Chit Chats app (26.11) has no app id here, so its pages answer "not connected yet", as before it is registered.
   const chitchatsStores = fakeChitChatsStores();
@@ -319,7 +321,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date, returnAddress: `${settings.platformUrl}/account/mailchimp.html`,
   });
   const chitChatsDesk = createChitChatsDesk({ admins, chitchats, stores: chitchatsStores, registry, now: clock.date });
-  const sellReady = createSellReady({ admins, registry, shopData, now: clock.date });
+  const sellReady = createSellReady({ admins, registry, shopData, stockroomData, now: clock.date });
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: clock.date });
   const socialConnections = fakeConnections();
   const social = createSocialService({ clients: {}, registry, auditLog, connections: socialConnections, states: fakeStates(), sent: fakeSent(), config: readSocialConfig({}), now: () => clock.date().getTime() });

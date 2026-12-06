@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { CalendarDays, GraduationCap, Heart, HeartHandshake, Search, ShoppingCart, Ticket, User as UserIcon, X } from "lucide-react";
 import { useCart } from "../../CartContext";
 import { CurrencySelector, useCurrency } from "../../CurrencyContext";
+import { activeLanguageFromPath, isBilingual, localizedPath, shopLanguageOf } from "./shopLanguage";
 import { LogoMark } from "../../components/LogoMark";
 import { StoreMenu } from "../../components/StoreMenu";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
@@ -349,6 +350,17 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
  * `flags` holds the hide switches (page mode reads them from the layered storefront design, shop mode
  * from the site design); `copyDesign` holds Text & labels and the customer-accounts switch.
  */
+/** The bag as plain words, "Bag (2)" (Style › Header › "Search and bag as plain words"). */
+function WordsCartButton({ copyDesign, label, color }: { copyDesign: any; label?: string; color: string }) {
+  const { cartCount, setIsCartOpen } = useCart();
+  return (
+    <button onClick={() => setIsCartOpen(true)} style={{ color }} className="fm-hdr-cart fm-hdr-word flex min-h-11 shrink-0 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70">
+      <span>{label || getCopy(copyDesign, "cartLabel")} <span translate="no">({cartCount})</span></span>
+      <span className="sr-only">{getCopy(copyDesign, "ariaCart")}</span>
+    </button>
+  );
+}
+
 function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
   flags: any;
   copyDesign: any;
@@ -372,13 +384,27 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   const givingLive = useGivingLive();
   const tint = shop ? { color } : undefined;
   const hoverBg = shop ? " hover:bg-white/5" : "";
+  // Style › Header › "On phones, only the menu, your name and the bag" (Warehouse, 2 December 2026): search and account
+  // leave the phone header row; both stay in the phone menu.
+  const phoneBagOnly = flags?.phoneHeaderBagOnly === true ? " max-md:hidden" : "";
   return (
     <>
-      {!flags?.hideHeaderSearch && (
-        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}`}>
+      {!flags?.hideHeaderSearch && (flags?.headerActionsAsWords === true ? (
+        // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word on computers; phones,
+        // short of room beside the bag word, keep the small search icon so search is one tap away there too.
+        <>
+          <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
+            <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
+          </button>
+          {flags?.phoneHeaderBagOnly !== true && <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
+            <Search size={16} />
+          </button>}
+        </>
+      ) : (
+        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}${phoneBagOnly}`}>
           <Search size={14} />
         </button>
-      )}
+      ))}
       {showBookings && !bookingsLead && (
         <Link to="/book" aria-label={getCopy(copyDesign, "bookTimeNavLink")} title={getCopy(copyDesign, "bookTimeNavLink")} data-header-bookings style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <CalendarDays size={14} aria-hidden="true" />
@@ -410,14 +436,29 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </Link>
       )}
       {!flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
-        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} style={tint} className={shop
+        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} style={tint} className={(shop
           ? "flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100"
-          : "hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex"}>
+          : "hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex") + phoneBagOnly}>
           <UserIcon size={14} />
         </Link>
       )}
-      {(!flags?.hideCurrencySelector || (shop && !flags?.hideThemeToggle)) && (
+      {(!flags?.hideCurrencySelector || (shop && !flags?.hideThemeToggle) || isBilingual(copyDesign)) && (
         <div className="hidden items-center justify-center gap-2 sm:flex">
+          {isBilingual(copyDesign) && (() => {
+            const currentLang = activeLanguageFromPath(location.pathname, copyDesign);
+            const nextLang = currentLang === "fr" ? "en" : "fr";
+            const target = localizedPath(location.pathname, nextLang, shopLanguageOf(copyDesign));
+            return (
+              <Link
+                to={`${target}${location.search}`}
+                style={tint}
+                aria-label={nextLang === "fr" ? "Passer au français" : "Switch to English"}
+                className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-75 hover:opacity-100 border border-current/20 rounded"
+              >
+                {nextLang.toUpperCase()}
+              </Link>
+            );
+          })()}
           {!flags?.hideCurrencySelector && <CurrencySelector label={getCopy(copyDesign, "currencyLabel")} ariaLabel={getCopy(copyDesign, "ariaCurrency")} />}
           {shop && !flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
         </div>
@@ -429,7 +470,7 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
       )}
       {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
       {showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
-      {cartButton}
+      {cartButton && flags?.headerActionsAsWords === true ? <WordsCartButton copyDesign={copyDesign} label={flags?.cartLabel} color={color} /> : cartButton}
     </>
   );
 }
@@ -509,13 +550,18 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
   const rowRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const layout = headerLayout(storefront);
+  // Style › Header layout › "Float the header as a rounded bar" (off by default): the bar sits as a rounded card over
+  // the page on computers (Salon's Sage Ritual, 2 December 2026). CSS `[data-hdr-floating]` in index.css.
+  const floating = storefront.headerFloating === true;
   const centered = layout === "centered";
   const minimal = layout === "minimal";
   // The side menu keeps its links beside the logo (they run down the rail on computers).
   const market = layout === "market";
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  const navBelow = useNavBelow(centered || market ? { ...storefront, navPlacement: "below" } : layout === "rail" ? { ...storefront, navPlacement: "inline" } : storefront, rowRef, navRef);
+  // Split: the links stay on the left of a centred logo, so they never move to a row of their own.
+  const split = layout === "split";
+  const navBelow = useNavBelow(centered || market ? { ...storefront, navPlacement: "below" } : layout === "rail" || split ? { ...storefront, navPlacement: "inline" } : storefront, rowRef, navRef);
   const navFit = useNavFit(storefront, navRef, navBelow);
   const line = navLineProps(storefront, navBelow, navFit);
   const headerRef = useRef<HTMLElement>(null);
@@ -524,6 +570,11 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
   const revealOnScrollUp = (storefront.stickyHeader ?? true) && storefront.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
   const routed = (to: string, label: string, key: string): Target => ({ key, label, to, active: location.pathname.endsWith(to) });
+  const pageLogo = (
+    <Link to="/" state={HOME_LINK_STATE} data-hdr-fixed className="flex min-w-0 items-center md:shrink-0">
+      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={scheme ? { ...storefront, logoColor: undefined } : storefront} /></span>
+    </Link>
+  );
   const navBar = (
     <CategoryBar
       navRef={navRef}
@@ -554,20 +605,20 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
         data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
+        data-hdr-floating={floating ? "" : undefined}
         className={`${storefront.stickyHeader ?? true ? "sticky top-0" : "relative"} z-50`}
-        style={{ backgroundColor: headerBg, color: headerColor }}
+        style={{ backgroundColor: floating ? "transparent" : headerBg, color: headerColor }}
       >
-        <div ref={rowRef} className="fm-hdr-row mx-auto flex flex-nowrap items-center justify-between gap-4 px-6 py-4" style={{ maxWidth, color: headerColor }}>
+        <div ref={rowRef} className={`fm-hdr-row mx-auto items-center gap-4 px-6 py-4 ${split ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, color: headerColor, ...(floating ? { backgroundColor: headerBg } : {}) }}>
           <div className={`flex min-w-0 flex-1 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12${centered ? " justify-center order-2" : ""}`}>
             {/* The link's name comes from the logo itself (its alt text, or the words of a text logo), so what a screen
                 reader says matches what shoppers see (accessibility check, plan 8.8). */}
             {minimal && <MobileStorefrontNav design={design} pages={pages} onSearch={onSearch} everywhere />}
             {phoneMenu && !centered && <PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} />}
-            <Link to="/" state={HOME_LINK_STATE} data-hdr-fixed className="flex min-w-0 items-center md:shrink-0">
-              <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={scheme ? { ...storefront, logoColor: undefined } : storefront} /></span>
-            </Link>
+            {!split && pageLogo}
             {!navBelow && !minimal && navBar}
           </div>
+          {split && <div className="flex min-w-0 justify-center text-center">{pageLogo}</div>}
           {/* A centred logo keeps the phone menu button at the left edge, like the other headers (plan step 6 check). */}
           {centered && (phoneMenu
             ? <div className="flex flex-1 order-1"><PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} /></div>
@@ -654,9 +705,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const market = layout === "market";
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
-  // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left.
-  const logoPosition = centered ? "center" : layout === "rail" || market ? "left" : shop.logoPosition;
+  const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
+  // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
+  const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);
   const line = navLineProps(sf, navBelow, navFit);
 
@@ -704,6 +755,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || `${storefrontBg}${(sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"}`);
   const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : (sf?.headerColor ? `${sf.headerColor}1a` : `${storefrontText}1a`);
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
+  // Style › Header layout › "Float the header as a rounded bar" (see the page header above); never over a see-through
+  // or masthead header.
+  const floatingHeader = sf?.headerFloating === true && !isHeaderTransparent && !isReferenceCatalog;
 
   const primaryNav = withShopLink(splitNavigation(navItems, sf).primary, sf, getCopy(design, "navShopLabel"));
   const barOf = (items: typeof primaryNav, ref: typeof navRef) => (
@@ -751,7 +805,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         ref={headerRef}
         data-fm-header=""
         className={`${sf?.stickyHeader ?? true ? "sticky" : "relative"} ${announcementShown ? "top-10" : "top-0"} z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
-        style={{ backgroundColor: headerBgColor, borderColor: headerBorderColor }}
+        data-hdr-floating={floatingHeader ? "" : undefined}
+        style={{ backgroundColor: floatingHeader ? "transparent" : headerBgColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -827,7 +882,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
         ) : (
-          <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth }}>
+          <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
               {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} everywhere />}
               {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} />}

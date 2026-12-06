@@ -4,7 +4,7 @@
 // shop's Team list opens only the settings an author needs (never a book on its own, never publisher access).
 // CI runs it on every pull request (job stockroom-rules in .github/workflows/ci.yml). It is not part of
 // `npm test` (it needs Java and the emulators). Locally, from an empty folder outside the repo:
-//   npm i @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 firebase-tools@15.32.1 && cp <repo>/apps/stockroom/scripts/rules-emulator.mjs .
+//   npm i @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1 && cp <repo>/apps/stockroom/scripts/rules-emulator.mjs .
 //   RULES_DIR=<repo>/apps/stockroom npx firebase emulators:exec --only firestore,database,storage --project demo-stockroom "node rules-emulator.mjs"
 // (emulators:exec needs a firebase.json naming the rules; CI writes one, see the job.)
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";

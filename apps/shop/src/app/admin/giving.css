@@ -98,3 +98,7 @@
 .rp .gvg-receipts legend { display: inline-flex; align-items: center; gap: 8px; }
 .rp .gvg-address-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 520px) { .rp .gvg-address-row { grid-template-columns: 1fr; } }
+/* Calmer admin plan, part 3: three tiles (Blocked tries moved into More, with the card-safety words). */
+.rp .gvg-bento { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+.rp .gvg-guard-count { margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
+.rp .gvg-guard-count strong { font-size: 22px; margin-right: 4px; }

@@ -20,11 +20,28 @@
 //   fm-co-paybar        phone Pay bar pinned to the bottom
 
 import { PHONE_MAX, TABLET_MAX } from "./breakpoints";
+import { contrastRatio, mixColors } from "./colorSchemes";
 
 const P = "[data-fm-checkout].fm-co";
 const clean = (v: any) => String(v).replace(/[;{}<>]/g, "");
 const font = (name: any) => `'${String(name).replace(/['"\\;{}<>]/g, "")}', sans-serif`;
 const has = (v: any) => v !== undefined && v !== null && v !== "";
+
+/**
+ * `color`, leaned toward `toward` in small steps until it reads at 4.5:1 against `against`; itself when it already
+ * does, or null when a colour can't be read (the CSS keeps its token then). Keeps small words on a look's accent
+ * readable without changing looks that already pass.
+ */
+export function readableShade(color: unknown, against: unknown, toward: unknown): string | null {
+  if (typeof color !== "string" || typeof against !== "string" || typeof toward !== "string") return null;
+  for (let step = 0; step <= 20; step++) {
+    const shade = step ? mixColors(toward, color, step / 20) : color;
+    const ratio = contrastRatio(shade, against);
+    if (ratio == null) return null;
+    if (ratio >= 4.5) return shade;
+  }
+  return null;
+}
 
 function num(d: any, key: string, fallback: number, min: number, max: number): number {
   const x = Number(d[key]);
@@ -66,7 +83,8 @@ export function checkoutSlipFontNames(design: any): string[] {
 export function checkoutSlipCss(design: any): string {
   const d = design || {};
   const fg = "rgb(var(--fg-rgb))";
-  const muted = "rgba(var(--fg-rgb), .64)";
+  // .72, not lighter: quiet words stay readable on every look's page colour (Imprint's cream read 4.3:1 at .64).
+  const muted = "rgba(var(--fg-rgb), .72)";
   const rule = color(d, "checkoutRuleColor", "rgba(var(--fg-rgb), .22)");
   const accent = "var(--accent)";
   const head = has(d.checkoutHeadingFont) ? font(d.checkoutHeadingFont) : "var(--heading-font, inherit)";
@@ -74,12 +92,14 @@ export function checkoutSlipCss(design: any): string {
   // The soft page style (Studio › Corners & page style, softPagesStyle.ts) starts the fields as pills on the page colour;
   // the field controls below still win when the owner sets them.
   const soft = d.utilityPagesDesign === "soft";
-  const fieldBg = color(d, "checkoutFieldBg", soft ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
+  // The quiet page style keeps square fields, on the page colour with the hairline.
+  const calm = soft || d.utilityPagesDesign === "quiet";
+  const fieldBg = color(d, "checkoutFieldBg", calm ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
-  const fieldBorder = color(d, "checkoutFieldBorder", soft ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
+  const fieldBorder = color(d, "checkoutFieldBorder", calm ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
   const fieldH = num(d, "checkoutFieldHeight", 48, 40, 64);
   const radius = has(d.checkoutInputRadius) || !soft ? `${num(d, "checkoutInputRadius", 0, 0, 24)}px` : "999px";
-  const suggestEdge = soft ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
+  const suggestEdge = calm ? `1px solid ${fieldBorder}` : `2px solid ${fg}`;
   const suggestRadius = soft ? "16px" : "0";
   const headerRule = num(d, "checkoutHeaderRuleWidth", 2, 0, 6);
   const titleSize = num(d, "checkoutPageTitleSize", 64, 32, 96);
@@ -90,6 +110,7 @@ export function checkoutSlipCss(design: any): string {
   const payH = num(d, "checkoutPayHeight", 64, 48, 80);
   const payShadow = (d.checkoutPayShadow ?? true) ? `4px 4px 0 ${color(d, "checkoutPayShadowColor", fg)}` : "none";
   const slipBg = color(d, "checkoutSlipBg", "var(--bg-color, Canvas)");
+  const numBehind = calm && has(d.surfaceColor) ? d.surfaceColor : has(d.checkoutSlipBg) ? d.checkoutSlipBg : d.backgroundColor;
   const slipEdge = color(d, "checkoutSlipOutline", fg);
   const slipW = num(d, "checkoutSlipOutlineWidth", 2, 0, 6);
   const slipShadowColor = color(d, "checkoutSlipShadowColor", accent);
@@ -98,7 +119,11 @@ export function checkoutSlipCss(design: any): string {
   const thumbW = num(d, "checkoutSlipThumbWidth", 72, 48, 120);
   const perforated = d.checkoutSlipPerforation ?? true;
   const totalSize = num(d, "checkoutSlipTotalSize", 40, 24, 64);
-  const footBg = color(d, "checkoutSlipFooterBg", accent);
+  // The accent leans, only as far as it must, away from the words on it so they read on every look (Punk's purple,
+  // Cutout's red and Workshop's orange were too bright for their light text); an owner's own colour is kept as chosen.
+  const footWords = has(d.checkoutSlipFooterText) ? d.checkoutSlipFooterText : d.buttonTextColor;
+  const away = (contrastRatio(String(d.textColor), String(footWords)) ?? 0) >= (contrastRatio(String(d.backgroundColor), String(footWords)) ?? 0) ? d.textColor : d.backgroundColor;
+  const footBg = color(d, "checkoutSlipFooterBg", readableShade(d.primaryColor, footWords, away) || accent);
   const footText = color(d, "checkoutSlipFooterText", "var(--on-accent, #100f0d)");
   const phone = `@media (max-width:${PHONE_MAX}px)`;
   const narrow = `@media (max-width:${TABLET_MAX}px)`;
@@ -226,7 +251,10 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-lines{padding:0 24px;}`,
     `${P} .fm-co-line{display:grid;grid-template-columns:24px ${thumbW}px minmax(0,1fr) auto;gap:16px;padding:24px 0;border-bottom:1px solid var(--co-rule);align-items:start;}`,
     `${P} .fm-co-lines[data-numbers="off"] .fm-co-line{grid-template-columns:${thumbW}px minmax(0,1fr) auto;}`,
-    `${P} .fm-co-line-num{color:${marker};}`,
+    // Soft and quiet pages put the slip on a surface card, so the numbers must read on that colour, not the page's.
+    // The slip's small line numbers (01, 02) lean toward the ink, only as far as they must, unless the owner chose a marker colour: a bright accent
+    // (Riso's red, Signal's orange) is too faint for text this small.
+    `${P} .fm-co-line-num{color:${has(d.checkoutMarkerColor) ? marker : readableShade(d.primaryColor, numBehind, d.textColor) || marker};}`,
     `${P} .fm-co-thumb{width:${thumbW}px;aspect-ratio:3 / 4;object-fit:cover;display:block;background:rgba(var(--fg-rgb), .08);}`,
     `${P} .fm-co-line-title{margin:0;font-weight:600;font-size:16px;line-height:24px;overflow-wrap:anywhere;}`,
     `${P} .fm-co-line-meta{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--co-muted);}`,

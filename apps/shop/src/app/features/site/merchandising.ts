@@ -5,8 +5,12 @@ import { bookInCategory, categoryNames, normalizeCategories } from "./categoryMe
 import { bookSlug } from "./staffNotes";
 import { inShopOrder } from "./shopOrder";
 
-/** Saved selections are intentional: an empty array means no recommendations. */
-export function recommendedBooks(book: any, catalog: Book[], limit = 4): Book[] {
+/**
+ * "Goes well with" (products round two, step 12): the owner's picks (`relatedBookIds`, in their order; an empty list
+ * means none on purpose), else filled by itself: products sharing a hand-picked collection with this one first (in the
+ * collection's order), then the same category, then the rest. `collections` is the shop's list (`shopCollections`).
+ */
+export function recommendedBooks(book: any, catalog: Book[], limit = 4, collections: { productIds?: string[]; rules?: unknown }[] = []): Book[] {
   const eligible = (candidate: Book) => candidate.id !== book?.id && candidate.status === "published";
   const published = catalog.filter(eligible);
   if (Array.isArray(book?.relatedBookIds)) {
@@ -15,9 +19,13 @@ export function recommendedBooks(book: any, catalog: Book[], limit = 4): Book[] 
       return found ? [found] : [];
     }).slice(0, limit);
   }
+  const byId = new Map(published.map(b => [b.id, b]));
+  const together = collections
+    .filter(c => !c?.rules && Array.isArray(c?.productIds) && c.productIds.includes(book?.id))
+    .flatMap(c => (c.productIds || []).flatMap(id => (byId.has(id) ? [byId.get(id)!] : [])));
   const categories = book?.categories || book?.genres || [];
   const same = published.filter(b => ((b as any).categories || (b as any).genres || []).some((c: string) => categories.includes(c)));
-  return [...same, ...published.filter(b => !same.includes(b))].slice(0, limit);
+  return [...new Set([...together, ...same, ...published])].slice(0, limit);
 }
 export function editionFacts(book: any): { key: string; value: string }[] {
   return [

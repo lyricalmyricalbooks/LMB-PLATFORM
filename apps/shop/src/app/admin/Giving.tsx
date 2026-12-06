@@ -4,11 +4,10 @@
 // Gifts are server-only records, so every read and change goes through the server (givingApi.ts). The tile of blocked
 // tries shows the card-testing guard at work.
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, Undo2, X } from "lucide-react";
+import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, ShieldCheck, Undo2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import {
-  Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, Toggle, useConfirm,
-} from "./riso/components";
+import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu, Dialog } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
 import { givingAdmin, type AdminFundraiser, type AdminGift, type FundraiserUpdate, type GivingList } from "./givingApi";
 import { amountFromText, blankReward, blockedLine, charityFormOf, charityKindText, charityToSave, dayText, fundraiserLines, giverLine, goalFromText, honourText, rewardLine, rewardRowsOf, receiptText, rewardsFromRows, shipToText, updateBusy, updateState, withAmount, type CharityForm, type RewardRow } from "./givingView";
 import { moneyText } from "./eventsView";
@@ -25,6 +24,7 @@ export function Giving() {
   const [data, setData] = useState<GivingList | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [showGuard, setShowGuard] = useState(false);
   const [fundForm, setFundForm] = useState<AdminFundraiser | "new" | null>(null);
   const [updating, setUpdating] = useState<AdminFundraiser | null>(null);
   const [correcting, setCorrecting] = useState<AdminGift | null>(null);
@@ -44,14 +44,14 @@ export function Giving() {
   return (
     <div className="bkg-page gvg-page">
       <PageActions>
-        <SecondaryButton icon={<ExternalLink size={16} aria-hidden />} onClick={() => window.open("/support", "_blank", "noopener")}>View Support page</SecondaryButton>
+        <MoreMenu actions={[
+          { label: "View Support page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/support", "_blank", "noopener"); } },
+          { label: `Blocked tries (${blocked.total})`, icon: <ShieldCheck size={16} aria-hidden />, onSelect: () => setShowGuard(true) },
+        ]} />
         <PrimaryButton icon={<Settings2 size={16} aria-hidden />} onClick={() => setEditing(true)}>Amounts & choices</PrimaryButton>
       </PageActions>
 
-      <div className="bkg-beta" role="note">
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-        <span>Donations & tips is new. Tell us what would make it better from Help.</span>
-      </div>
+      <PageBadge beta />
 
       <section className="bkg-bento gvg-bento" aria-label="At a glance">
         <div className="bkg-tile bkg-tile-mint">
@@ -69,17 +69,18 @@ export function Giving() {
           <p className="bkg-big">{totals.givers}</p>
           <p className="bkg-sub">{totals.givers === 1 ? "person has given" : "people have given"}</p>
         </div>
-        <div className="bkg-tile bkg-tile-ink">
-          <p className="bkg-kicker">Blocked tries</p>
-          <p className="bkg-big">{blocked.total}</p>
-          <p className="bkg-sub gvg-on-ink">{blockedLine(blocked)}</p>
-        </div>
       </section>
 
-      <p className="gvg-guard">
+      {showGuard && (
+        <Dialog open onClose={() => setShowGuard(false)} title="Blocked tries" description="Card tries your Support page turned away, so stolen cards can't be tested on it."
+          footer={<PrimaryButton onClick={() => setShowGuard(false)}>Done</PrimaryButton>}>
+          <p className="gvg-guard-count"><strong>{blocked.total}</strong> {blockedLine(blocked)}</p>
+          <p className="gvg-guard">
         To stop people testing stolen cards on your page, the lowest gift is {money(data.minMinor)}, each visitor and each email can open only a few card
         pages an hour, and forms sent by bots are turned away. Gifts carry no sales tax.
       </p>
+        </Dialog>
+      )}
 
       <Fundraisers list={data.fundraisers || []} money={money} onEdit={setFundForm} updates={data.updates || {}} onUpdate={setUpdating}
         onChanged={(next, removedId) => setData((d) => d && { ...d, fundraisers: [...(next ? [next] : []), ...(d.fundraisers || []).filter((f) => f.id !== (next?.id || removedId))] })} />
@@ -255,9 +256,11 @@ function FundraiserCard({ f, money, busy, latest, onEdit, onEnd, onUpdate }: {
           <StatusBadge tone={f.state === "live" ? "success" : "neutral"}>{f.state === "live" ? "Running" : "Draft"}</StatusBadge>
         </div>
         <div className="gvg-actions">
-          {f.state === "live" && <GhostButton icon={<Megaphone size={16} aria-hidden />} onClick={onUpdate} disabled={busy}>Write an update</GhostButton>}
           <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={onEdit} disabled={busy}>{f.state === "draft" ? "Edit or start" : "Edit"}</GhostButton>
-          <GhostButton icon={<Square size={16} aria-hidden />} onClick={onEnd} busy={busy}>{f.state === "draft" ? "Delete draft" : "End now"}</GhostButton>
+          <ActionMenu label={`More for ${f.title}`} actions={[
+            ...(f.state === "live" ? [{ label: "Write an update", icon: <Megaphone size={16} aria-hidden />, onSelect: onUpdate }] : []),
+            { label: f.state === "draft" ? "Delete draft" : "End now", tone: "danger" as const, icon: <Square size={16} aria-hidden />, onSelect: onEnd },
+          ]} />
         </div>
       </div>
       <p className="gvg-fund-raised"><span>{money(f.raisedMinor)}</span> raised of {money(f.goalMinor)}</p>

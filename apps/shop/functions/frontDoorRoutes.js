@@ -10,6 +10,8 @@
 // five minutes, and only when a page is asked for that has no drawn copy. Any failure answers "unknown", and the front
 // door keeps the blank page with a 200: never a false 404 for a real page.
 
+const { aiCrawlersAllowed } = require("./shared/aiCrawlers");
+
 const TTL_MS = 5 * 60 * 1000;
 const MAX_SHOPS = 2000;
 const POLICY_KEYS = ["shipping", "returns", "privacy", "terms", "accessibility"];
@@ -98,6 +100,8 @@ async function readCatalog(db, shopId) {
   const policies = settings.exists ? settings.data()?.policies || {} : {};
   for (const key of POLICY_KEYS) if (typeof policies[key] === "string" && policies[key].trim()) pageSlugs.add(`policy-${key}`);
   return {
+    // Marketing › Search › Let AI tools read my shop (shared/aiCrawlers.js): only an explicit false turns it off.
+    aiCrawlers: aiCrawlersAllowed(settings.exists ? settings.data() : null),
     products: productSlugs(books.docs.map(doc => ({ id: doc.id, ...doc.data() }))),
     pages: pageSlugs,
     redirects: redirectMap({
@@ -122,7 +126,7 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     cache.set(shopId, { at: now(), data });
     return data;
   }
-  return async function check(shop, pathname) {
+  async function check(shop, pathname) {
     const parts = String(pathname || "").replace(/\/+$/, "").split("/");
     if (parts.length !== 3) return { state: "unknown" };
     const [, kind, raw] = parts;
@@ -143,7 +147,18 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     // A real page is never sent on (the storefront's own rule), so only a page known to be missing is.
     const to = data.redirects.get(normalizePath(pathname));
     return to ? { state: "missing", to } : { state: "missing" };
+  }
+  /** Whether the shop lets AI tools read it, from the same five-minute read. A failed read keeps it on (the file the
+   *  shop published already carries its own choice), so robots.txt is never left unanswered. */
+  check.aiCrawlersAllowed = async function aiCrawlersOn(shop) {
+    try {
+      return (await catalog(shop.id)).aiCrawlers !== false;
+    } catch (err) {
+      log.error?.(`shop ${shop.id}: couldn't read the AI crawler switch: ${err?.message || err}`);
+      return true;
+    }
   };
+  return check;
 }
 
 module.exports = { routeChecker, readCatalog, productSlugs, redirectMap, normalizePath, normalizeTarget, titleSlug, TTL_MS };

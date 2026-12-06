@@ -5,7 +5,7 @@
 // shop's owner in.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
-import { DROP_CHOICES, LEAVING_CHOICES, billingWords, day, emailLanguageWords, planChangeWords } from "./billingWords.js";
+import { DROP_CHOICES, LEAVING_CHOICES, billingWords, day, emailLanguageWords, planChangeWords, shortDay } from "./billingWords.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -103,6 +103,11 @@ async function loadPressName() {
     if (shop) {
       $("#press").textContent = shop.pressName;
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
+      const back = $("#back-to-admin");
+      if (back && typeof shop.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {
+        back.href = shop.adminUrl;
+        back.hidden = false;
+      }
     }
   } catch {
     // The name is a nicety; the page works without it.
@@ -110,8 +115,8 @@ async function loadPressName() {
 }
 
 /** The strip over the page: the price, the trial or the next bill, the card and where the plan stands. */
-// A tile's big date: "26 Dec", so it fits one line ("26 December" broke over two at the tile's size).
-const tileDay = (at) => day(at).replace(/ \d{4}$/, "").replace(/^(\d+ \p{L}{3})\p{L}+$/u, "$1");
+// A tile's big date: "Dec 26", so it fits one line ("December 26" broke over two at the tile's size).
+const tileDay = (at) => shortDay(at, { year: false });
 
 function renderLedger(billing, words) {
   const tax = billing.plusTax ? " + tax" : "";
@@ -121,7 +126,7 @@ function renderLedger(billing, words) {
   else if (billing.cancelAtPeriodEnd) cells.push(["Open until", tileDay(billing.cancelEndsAt ?? billing.currentPeriodEnd), "then the plan ends", "warning"]);
   else cells.push(["Status", words.state, billing.status === "past_due" ? "update your card" : "all paid up", billing.status === "past_due" ? "danger" : undefined]);
   cells.push(billing.nextPaymentAt ? ["Next bill", tileDay(billing.nextPaymentAt), `${billing.price}${tax}`] : ["Next bill", "None", billing.hasCard ? "nothing due" : "until a card is added"]);
-  cells.push(billing.card ? ["Card", `•••• ${billing.card.last4}`, `runs out ${String(billing.card.expMonth).padStart(2, "0")}/${billing.card.expYear}`] : billing.hasCard ? ["Card", "On file", ""] : ["Card", "None", billing.status === "trialing" ? `needed before ${day(billing.trialEnd).replace(/ \d{4}$/, "")}` : "add one to keep the shop open", billing.status === "trialing" ? undefined : "danger"]);
+  cells.push(billing.card ? ["Card", `•••• ${billing.card.last4}`, `runs out ${String(billing.card.expMonth).padStart(2, "0")}/${billing.card.expYear}`] : billing.hasCard ? ["Card", "On file", ""] : ["Card", "None", billing.status === "trialing" ? `needed before ${day(billing.trialEnd).replace(/, \d{4}$/, "")}` : "add one to keep the shop open", billing.status === "trialing" ? undefined : "danger"]);
   $("#plan-ledger").replaceChildren(...cells.map(([label, value, foot, tone]) => {
     const cell = el("div", {}, el("span", { className: "cp-kicker", textContent: label }), el("b", { textContent: value }), el("em", { textContent: foot }));
     if (tone) cell.dataset.tone = tone;
@@ -197,7 +202,7 @@ async function loadInvoices() {
   try {
     const { invoices } = await api("/billing/invoices");
     const rows = invoices.map((invoice) => {
-      const date = invoice.date ? new Date(invoice.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+      const date = invoice.date ? shortDay(invoice.date) : "";
       const pdf = invoice.pdfUrl ? el("a", { href: invoice.pdfUrl, textContent: "PDF", target: "_blank", rel: "noopener" }) : null;
       if (pdf) pdf.setAttribute("aria-label", `Invoice ${invoice.number || date} as a PDF`);
       const [word, tone] = INVOICE_WORDS[invoice.status] ?? [invoice.status, "neutral"];
@@ -210,7 +215,7 @@ async function loadInvoices() {
     if (coming) {
       const pill = el("span", { className: "pill", textContent: current.hasCard ? "Coming up" : "Needs a card" });
       pill.dataset.tone = current.hasCard ? "neutral" : "warning";
-      rows.unshift(el("tr", {}, el("td", { textContent: new Date(coming).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) }), el("td", { textContent: "Next bill" }), el("td", { className: "cp-amount", textContent: current.price }), el("td", {}, pill), el("td")));
+      rows.unshift(el("tr", {}, el("td", { textContent: shortDay(coming) }), el("td", { textContent: "Next bill" }), el("td", { className: "cp-amount", textContent: current.price }), el("td", {}, pill), el("td")));
     }
     if (!rows.length) {
       list.replaceChildren(el("p", { className: "empty", textContent: "No invoices yet. Your first one comes with your first payment." }));

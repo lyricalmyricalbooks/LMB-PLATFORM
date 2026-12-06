@@ -5126,4 +5126,51 @@ describe("multiple locations (plan 5, phase 6)", () => {
     expect(upCut.statusCode).toBe(200);
     expect(t.db.store.get(`bookings/${upCut.body.id}`)).toMatchObject({ locationId: "up", locationName: "Uptown", location: "200 Queen St" });
   });
+
+  test("supports link-in-bio settings, batch next-available slots, channel hits, and channel ROI", async () => {
+    const t = setup();
+    await t.seed();
+    await t.adm({
+      op: "saveSettings",
+      settings: {
+        ...DEFAULT_BOOKING_SETTINGS,
+        live: true,
+        minNoticeHours: 0,
+        links: {
+          bio: "Welcome to our studio",
+          featuredServiceIds: ["visit"],
+          showShop: true,
+          showGiftCards: false,
+          customLinks: [{ label: "Lookbook", url: "https://example.com/lookbook" }],
+        },
+      },
+    });
+    const info = await t.pub({ action: "bookingInfo" });
+    expect(info.body.links).toMatchObject({ bio: "Welcome to our studio", featuredServiceIds: ["visit"], showGiftCards: false });
+
+    const batch = await t.pub({ action: "bookingNextAvailableBatch", serviceIds: ["visit"], days: 3 });
+    expect(batch.statusCode).toBe(200);
+    expect(batch.body.on).toBe(true);
+    expect(batch.body.nextByService.visit).toBeTruthy();
+    expect(batch.body.openingsToday).toBeGreaterThan(0);
+    expect(batch.body.weekSlots.length).toBeGreaterThan(0);
+
+    await t.pub({ action: "bookingChannelHit", channel: "tiktok", page: "links" });
+    await t.pub({ action: "bookingChannelHit", channel: "tiktok", page: "links" });
+    await t.pub({ action: "bookingChannelHit", channel: "bogus", page: "book" });
+
+    const booked = await t.pub({ action: "bookingStart", serviceId: "visit", start: batch.body.nextByService.visit.start, name: "Ada", email: "ada@example.com", from: "tiktok" });
+    expect(booked.statusCode).toBe(200);
+
+    const roi = await t.adm({ op: "channelRoi", months: ["2026-11"] });
+    expect(roi.statusCode).toBe(200);
+    const tiktokRow = roi.body.rows.find((r) => r.channel === "tiktok");
+    expect(tiktokRow).toMatchObject({ channel: "tiktok", visits: 2, bookings: 1, conversionPercent: 50 });
+    const webRow = roi.body.rows.find((r) => r.channel === "website");
+    expect(webRow).toMatchObject({ channel: "website", visits: 1, bookings: 0 });
+
+    const story = await t.adm({ op: "storySlots" });
+    expect(story.statusCode).toBe(200);
+    expect(story.body.slots.length).toBeGreaterThan(0);
+  });
 });

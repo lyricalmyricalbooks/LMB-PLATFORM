@@ -83,3 +83,14 @@ describe("totalNeedsConfirming", () => {
     expect(totalNeedsConfirming(7338, 7308, "USD")).toBe(false);
   });
 });
+
+describe("limit per order in the bag", () => {
+  it("brings a saved bag down to a limit set since, sharing it across sizes", () => {
+    const tee = { id: "b1", retailPrice: 20, maxPerOrder: 3, variants: [{ id: "s", name: "S", price: 20 }, { id: "m", name: "M", price: 20, maxPerOrder: 1 }] };
+    const r = repriceCart([line({ variantId: "s", quantity: 2 }), line({ variantId: "m", quantity: 2 })], [tee]);
+    expect(r.changed).toBe(true);
+    expect(r.cart.map((l) => [l.variantId, l.quantity, l.productLimit, l.sizeLimit])).toEqual([["s", 2, 3, undefined], ["m", 1, 3, 1]]);
+    const full = repriceCart([line({ variantId: "s", quantity: 3 }), line({ variantId: "m", quantity: 1 })], [tee]);
+    expect(full.removed).toEqual(["Book"]);
+  });
+});

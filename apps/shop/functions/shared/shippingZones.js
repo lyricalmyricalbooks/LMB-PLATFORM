@@ -199,9 +199,9 @@ function describeZoneGeography(zone) {
         return zone.region || "No geography set";
     return parts.join(" · ");
 }
-/** The countries whose zones can name a state or province. */
-exports.REGION_COUNTRIES = ["US", "CA"];
-/** [code, name] states/provinces for a country that has a fixed list (US, CA), else []. */
+/** The countries whose zones can name a state, province, prefecture or county (as Shopify lists them). */
+exports.REGION_COUNTRIES = postalRegion_1.REGION_LIST_COUNTRIES;
+/** [code, name] states/provinces for a country that has a fixed list (REGION_COUNTRIES), else []. */
 function regionList(countryNameOrCode) {
     const country = findCountry(countryNameOrCode);
     return (country && (0, postalRegion_1.regionsFor)(country.code)) || [];

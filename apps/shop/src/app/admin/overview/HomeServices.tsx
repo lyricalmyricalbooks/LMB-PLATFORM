@@ -49,13 +49,15 @@ function moneyLine(b: Booking): string {
   const paid = b.payment === "pack" ? `Visit ${b.pack?.visit || ""} of a pack`.replace("  ", " ") : due === 0 ? "Paid" : b.depositPaid ? `Deposit paid · ${moneyText(due, b.currency)} to pay` : `${moneyText(due, b.currency)} to pay at the visit`;
   return b.card?.last4 ? `${paid} · ${cardText(b.card)} saved` : paid;
 }
-export function HomeServices({ ownerName, bookings, todo, extra, onOpen }: {
+export function HomeServices({ ownerName, bookings, todo, extra, actions, onOpen }: {
   ownerName: string;
   bookings: Booking[] | null | "error";
   /** The To do tiles (HomePage's RunTiles). */
   todo: ReactNode;
   /** Cards after To do, such as a running fundraiser (HomeFundraiser). */
   extra?: ReactNode;
+  /** The "+ New" button beside the greeting (HomeQuickActions). */
+  actions?: ReactNode;
   onOpen: (tab: string) => void;
 }) {
   const alerts = useContext(PageAlertsSlot);
@@ -76,6 +78,7 @@ export function HomeServices({ ownerName, bookings, todo, extra, onOpen }: {
           <h1 className="rp-home-title">{greeting(ownerName, now)}</h1>
           <p className="rp-home-sub">{when(now, { weekday: "long", day: "numeric", month: "long" })} · your to-do list and today's appointments</p>
         </div>
+        {actions}
       </header>
       {alerts}
 

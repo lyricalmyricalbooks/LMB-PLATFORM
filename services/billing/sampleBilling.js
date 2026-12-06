@@ -1,14 +1,18 @@
 // Sample billing for the platform's own test shops (Julian, 17 November 2026: "add data so I can see what's going on
-// inside"). A test shop is never billed (billing.js skips `testShop` rows), so its Settings › Plan and Settings › Billing
-// had nothing to show. Instead of a made-up Stripe customer, the shop's billing door (accounts/shopBillingDoor.js)
-// answers a test shop that has no real plan from here: a plan out of its trial, a card on file, the next bill, the
-// running costs so far, past monthly bills with a printable copy, and billing details. Every date moves with the day.
+// inside"; updated 3 December 2026 so test shops behave like a regular new shop: 14-day free trial with no card yet,
+// and every billing and website-closing action works and persists in the test shop's registry row without touching
+// Stripe or real metrics).
 //
-// - testShopPlanDocument(row, { platformUrl, now }): the shop's `platform/plan` copy (shopPlan.js planDocument's
-//   shape), so the admin knows where its billing pages are. Written by the control room's Reset sample data and by setup
-//   step 12 for a test shop only; a real plan later writes over it (billing.js syncShopPlan).
-// - sampleBillingAnswer(call, row, { settings, now, email }): the answer to one billing call, `undefined` for a call
-//   that isn't billing (the download), or a 409 for any change (nothing here is real, so nothing can change).
+// - testShopPlanDocument(row, { platformUrl, now, settings }): the shop's `platform/plan` copy (shopPlan.js
+//   planDocument's shape), so the admin knows where its billing pages are and reflects the current trial, card,
+//   cancelling or closed state.
+// - testShopStatusDocument(plan): the shop's `platform/status` copy (`{ access, updatedAt }`), so the storefront shows
+//   the real closed page when the owner closes the test shop and opens again when reopened.
+// - sampleBillingAnswer(call, row, { settings, now, email }): answers any read call from `row.sampleBilling` (or the
+//   new-shop trial default), `undefined` for non-billing calls (download, open-bookings).
+// - handleSampleBillingCall({ call, body, row, settings, now, email, returnUrl, registry, shopData, stockroomData }):
+//   handles both reads and mutations, persisting state on `row.sampleBilling` and syncing `platform/plan` and
+//   `platform/status` (plus stockroom `platform/plan` when ready).
 //
 // Amounts are in the shop's own currency (US dollars for the US test shop). The Canadian shops' bills carry Ontario's
 // HST, as a Toronto address would; the US shop's carry none. Every name says "Sample" or "Test" and every address is made
@@ -17,18 +21,26 @@ import { BillingError } from "./billing.js";
 import { currencyOf, moneyWords } from "./currencies.js";
 import { EXAMPLE_SHOPS, meterCost, monthWords } from "./runningCost.js";
 import { trackerAnswer, trackerFigures } from "./costTracker.js";
-import { planDocument } from "./shopPlan.js";
+import { planDocument, statusDocument } from "./shopPlan.js";
+import { paymentWayView } from "./paymentWay.js";
 import { PLAN_IDS, PLAN_APPS } from "./plans.js";
 import { PLAN_NAMES } from "../settings.js";
 
+const DAY = 86_400_000;
+const DOWNLOAD_DAYS = 90;
 const FEE_CENTS = 500;
 const FOUNDING_PERCENT = 25;
+const DEFAULT_ALERT_CENTS = 2500;
+const BANK_FEED_PRICE_CENTS = 400;
+const BANK_FEED_EXTRA_CENTS = 150;
+const BANK_FEED_INCLUDED = 2;
+const PAY_AS_YOU_SELL_BPS = 150;
 const HST = Object.freeze({ words: "HST (13%), Ontario", rate: 0.13 });
-/** The shop document the sample plan lives in (shopPlan.js PLAN_DOC). */
-export { PLAN_DOC as SAMPLE_PLAN_DOC } from "./shopPlan.js";
-/** The calls the sample answers; every other billing call is a change and is refused. `download` is real either way. */
+/** The shop documents the sample plan and status live in (shopPlan.js PLAN_DOC, STATUS_DOC). */
+export { PLAN_DOC as SAMPLE_PLAN_DOC, STATUS_DOC as SAMPLE_STATUS_DOC } from "./shopPlan.js";
+/** The read calls answered from the sample; `download` and `open-bookings` pass through to the real handlers. */
 export const SAMPLE_READS = Object.freeze(["status", "costs", "upcoming", "payment-methods", "invoices", "details", "payment-way"]);
-const NOT_BILLING = new Set(["download"]);
+const NOT_BILLING = new Set(["download", "open-bookings"]);
 
 /** The first of the month `back` months before `now`'s, as an ISO time. */
 const firstOf = (now, back = 0) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1, 12)).toISOString();
@@ -38,126 +50,204 @@ const monthOf = (iso) => iso.slice(0, 7);
 const TYPICAL = EXAMPLE_SHOPS.find((shop) => shop.id === "typical").meters;
 const scaled = (meters, share) => Object.fromEntries(Object.entries(meters).map(([kind, n]) => [kind, n * share]));
 
-/** The sample's facts for one test shop: currency, the fee after the founding offer, its months and their running costs. */
-function sampleFacts(row, settings, nowDate) {
-  const currency = String(currencyOf(row, settings)).toUpperCase();
-  const money = (cents) => moneyWords(cents, currency, settings);
-  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
-  const taxed = currency === "CAD";
-  // Three closed months of running costs (busier each month), then this one so far.
-  const typical = meterCost(TYPICAL).cents;
-  const history = Object.fromEntries([3, 2, 1].map((back, i) => [monthOf(firstOf(nowDate, back)), { cents: Math.round(typical * [0.62, 0.8, 0.94][i]) }]));
-  return { currency, money, feeAfter, taxed, history, trialEnd: firstOf(nowDate, 3), periodEnd: firstOf(nowDate, -1) };
-}
-
-
-/** A bill: what the shop's Bills list and its printed copy read (billing.js invoicePage), all made up. */
-function sampleBill({ number, date, coversFrom, coversTo, lines, discount, tax, currency, money, to, settings }) {
-  const subtotal = lines.reduce((sum, l) => sum + l.cents, 0);
-  const total = subtotal - discount + tax;
-  return {
-    id: `in_sample_${number.slice(-4)}`,
-    number,
-    date,
-    covers: { from: coversFrom, to: coversTo },
-    amount: money(total),
-    tax: tax ? money(tax) : "",
-    status: "paid",
-    pdfUrl: null,
-    pageUrl: null,
-    paper: {
-      from: { name: settings.platformName, address: settings.mailingAddress || "", taxNumbers: [] },
-      to,
-      currency,
-      lines: lines.map((l) => ({ words: l.words, amount: money(l.cents) })),
-      subtotal: money(subtotal),
-      discount: discount ? money(discount) : "",
-      taxes: tax ? [{ words: HST.words, amount: money(tax) }] : [],
-      total: money(total),
-      paid: money(total),
-      due: money(0),
-      paidAt: date,
-    },
-  };
-}
-
 /** The billing address a test shop shows: made up, in its own country. */
 const sampleAddress = (currency) => (currency === "USD"
   ? { line1: "1 Example Street", line2: "", city: "Portland", state: "OR", postalCode: "97205", country: "US" }
   : { line1: "1 Example Street", line2: "", city: "Toronto", state: "ON", postalCode: "M5V 0A1", country: "CA" });
 
+const TEST_CARDS = (nowYear) => [
+  { id: "pm_sample_visa", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: nowYear + 3 },
+  { id: "pm_sample_mc", words: "Mastercard ending 4444", brand: "mastercard", last4: "4444", expMonth: 8, expYear: nowYear + 1 },
+  { id: "pm_sample_amex", words: "American Express ending 0005", brand: "amex", last4: "0005", expMonth: 5, expYear: nowYear + 2 },
+];
+
+/** Default new-shop state: 14-day free trial, open, no card yet, monthly billing. */
+function defaultSampleState(row, { settings, now, email }) {
+  const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
+  const trialDays = Number.isFinite(settings?.trialDays) ? settings.trialDays : 14;
+  const trialEnd = new Date(now.getTime() + trialDays * DAY).toISOString();
+  const currentPeriodEnd = firstOf(new Date(trialEnd), -1);
+  return {
+    status: "trialing",
+    access: "open",
+    trialEnd,
+    currentPeriodEnd,
+    cancelAtPeriodEnd: false,
+    closing: null,
+    paymentWay: "monthly",
+    cards: [],
+    details: {
+      name: row.pressName || row.shopId,
+      email: email || row.ownerEmail || "",
+      address: sampleAddress(currency),
+      taxNumber: "",
+    },
+    costAlertCents: DEFAULT_ALERT_CENTS,
+    emailLanguage: "auto",
+    bankFeedOn: false,
+  };
+}
+
+/** Merges persisted `row.sampleBilling` over the new-shop defaults. */
+function resolveSampleState(row, { settings, now, email }) {
+  const base = defaultSampleState(row, { settings, now, email });
+  const saved = row?.sampleBilling && typeof row.sampleBilling === "object" ? row.sampleBilling : null;
+  if (!saved) return base;
+  return {
+    ...base,
+    ...saved,
+    cards: Array.isArray(saved.cards) ? saved.cards : base.cards,
+    details: saved.details && typeof saved.details === "object"
+      ? { ...base.details, ...saved.details, address: saved.details.address ? { ...base.details.address, ...saved.details.address } : base.details.address }
+      : base.details,
+    closing: saved.closing && typeof saved.closing === "object" ? saved.closing : null,
+  };
+}
+
+/** The sample's facts for one test shop: currency, the fee after the founding offer, its months and their running costs. */
+function sampleFacts(row, settings, nowDate, state) {
+  const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
+  const money = (cents) => moneyWords(cents, currency, settings ?? {});
+  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
+  const taxed = currency === "CAD";
+  const typical = meterCost(TYPICAL).cents;
+  const history = Object.fromEntries([3, 2, 1].map((back, i) => [monthOf(firstOf(nowDate, back)), { cents: Math.round(typical * [0.62, 0.8, 0.94][i]) }]));
+  return { currency, money, feeAfter, taxed, history, trialEnd: state.trialEnd, periodEnd: state.currentPeriodEnd };
+}
+
+/** Whether Close shop waits for paid time to run out (matches accounts/billingRoutes.js closesLater). */
+const sampleClosesLater = (state) => state.paymentWay === "payAsYouSell" || (state.status === "active" && state.access === "open");
+
 /**
- * The shop's `platform/plan` for a test shop: open, out of its trial, a card on file, the founding offer, and the hub its
+ * The shop's `platform/plan` for a test shop: reflects its current trial/active/closed state, card, and the hub its
  * admin's Settings › Billing calls. Same shape as a real plan's copy (shopPlan.js planDocument).
  */
-export function testShopPlanDocument(row, { platformUrl, now = new Date() }) {
+export function testShopPlanDocument(row, { platformUrl, now = new Date(), settings = null }) {
   if (row?.testShop !== true) throw new Error("only a test shop gets sample billing");
   const base = String(platformUrl ?? "").replace(/\/+$/, "");
   if (!/^https:\/\/[^/\s]+$/.test(base)) throw new Error("the platform's https address is needed for the sample plan");
+  const state = resolveSampleState(row, { settings: settings ?? {}, now, email: row.ownerEmail ?? "" });
   const doc = planDocument(
-    { shopId: row.shopId, plan: "both", status: "active", access: "open", hasCard: true, founding: true, trialEnd: firstOf(now, 3), currentPeriodEnd: firstOf(now, -1), paymentWay: "monthly" },
-    { link: `${base}/account/billing?shop=${encodeURIComponent(row.shopId)}`, hub: `${base}/api/shop-billing/`, at: now.toISOString() },
+    {
+      shopId: row.shopId,
+      plan: "both",
+      status: state.status,
+      access: state.access,
+      hasCard: state.cards.length > 0,
+      founding: true,
+      trialEnd: state.trialEnd,
+      currentPeriodEnd: state.currentPeriodEnd,
+      cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+      paymentWay: state.paymentWay,
+    },
+    { link: `${base}/account/billing?shop=${encodeURIComponent(row.shopId)}`, hub: `${base}/api/shop-billing/`, at: now.toISOString(), closing: state.closing },
   );
   // Marked, so a reset only ever writes over its own sample, never a real plan's copy.
   return { ...doc, sample: true };
 }
 
+/** The shop's `platform/status` copy (`{ access, updatedAt }`) matching `plan`. */
+export const testShopStatusDocument = (plan) => statusDocument(plan);
+
+function buildPaymentWayAnswer(state, { settings, money, feeAfter, currency }) {
+  const wayStatus = {
+    plan: "both",
+    price: money(FEE_CENTS),
+    access: state.access,
+    inTrial: state.status === "trialing",
+    currentPeriodEnd: state.currentPeriodEnd,
+    paymentWay: state.paymentWay,
+    paymentWayChosen: state.paymentWay,
+    canPayAsYouSell: true,
+    offer: { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: feeAfter, currency },
+    payAsYouSell: state.paymentWay === "payAsYouSell" ? { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: feeAfter, currency, from: state.trialEnd } : null,
+  };
+  return { view: paymentWayView(wayStatus, settings ?? { currency }), status: wayStatus };
+}
+
 /**
- * One billing call answered from the sample. `email` is the signed-in owner's (printed on the bills and details).
- * Returns undefined for a call that isn't billing, so the door runs the real one.
+ * One billing read call answered from `row.sampleBilling` (or the new-shop trial default).
+ * Returns undefined for non-billing calls (`download`, `open-bookings`), or throws 409 if a mutation is sent to this
+ * read-only entry point.
  */
 export function sampleBillingAnswer(call, row, { settings, now = new Date(), email = "" }) {
   if (NOT_BILLING.has(call)) return undefined;
   if (!SAMPLE_READS.includes(call)) {
     throw new BillingError(409, "This is a test shop, so its billing is sample data and can't be changed. A real shop's billing works as normal.");
   }
-  const facts = sampleFacts(row, settings, now);
+  const state = resolveSampleState(row, { settings, now, email });
+  const facts = sampleFacts(row, settings, now, state);
   const { currency, money, feeAfter, taxed, history } = facts;
-  const pressName = row.pressName || row.shopId;
-  const address = sampleAddress(currency);
   const discount = FEE_CENTS - feeAfter;
   const taxOn = (cents) => (taxed ? Math.round(cents * HST.rate) : 0);
-  const card = { brand: "visa", last4: "4242", expMonth: 12, expYear: now.getUTCFullYear() + 3 };
   const name = PLAN_NAMES.both;
+  const primaryCard = state.cards.find((c) => c.primary) ?? state.cards[0] ?? null;
 
   if (call === "status") {
     const lastMonth = monthOf(firstOf(now, 1));
+    const trialDaysLeft = state.status === "trialing" && state.trialEnd
+      ? Math.max(1, Math.ceil((Date.parse(state.trialEnd) - now.getTime()) / DAY))
+      : null;
+    const cancelEndsAt = state.cancelAtPeriodEnd
+      ? (state.status === "trialing" ? state.trialEnd : state.currentPeriodEnd)
+      : null;
     return {
       billing: {
-        plan: "both", planName: name, price: money(FEE_CENTS), plusTax: taxed, currency, status: "active", access: "open",
-        trialEnd: facts.trialEnd, trialDaysLeft: null, currentPeriodEnd: facts.periodEnd, nextPaymentAt: facts.periodEnd,
-        cancelAtPeriodEnd: false, cancelEndsAt: null,
-        hasCard: true, card: { ...card, words: "Visa ending 4242" },
+        plan: "both", planName: name, price: money(FEE_CENTS), plusTax: taxed, currency,
+        status: state.status, access: state.access,
+        trialEnd: state.trialEnd, trialDaysLeft,
+        currentPeriodEnd: state.currentPeriodEnd,
+        nextPaymentAt: state.access !== "open" || state.cancelAtPeriodEnd || state.paymentWay === "payAsYouSell"
+          ? null
+          : (state.status === "trialing" ? (primaryCard ? state.trialEnd : null) : state.currentPeriodEnd),
+        cancelAtPeriodEnd: state.cancelAtPeriodEnd, cancelEndsAt,
+        hasCard: Boolean(primaryCard),
+        card: primaryCard ? { brand: primaryCard.brand, last4: primaryCard.last4, expMonth: primaryCard.expMonth, expYear: primaryCard.expYear, words: primaryCard.words } : null,
         appsClosing: null, closedApps: {},
         plans: PLAN_IDS.map((id) => ({ plan: id, name: PLAN_NAMES[id], price: money(FEE_CENTS), apps: ["shop", "stockroom"].filter((app) => PLAN_APPS[id][app]) })),
-        paymentWay: "monthly",
-        usage: { fee: money(FEE_CENTS), lastMonth: { month: lastMonth, monthWords: monthWords(lastMonth), cents: history[lastMonth].cents, text: money(history[lastMonth].cents) }, alert: { cents: 2500, text: money(2500) } },
+        paymentWay: state.paymentWay,
+        usage: {
+          fee: money(FEE_CENTS),
+          lastMonth: { month: lastMonth, monthWords: monthWords(lastMonth), cents: history[lastMonth].cents, text: money(history[lastMonth].cents) },
+          alert: { cents: state.costAlertCents, text: money(state.costAlertCents) },
+        },
         founding: { percentOff: FOUNDING_PERCENT, price: money(feeAfter) },
         paymentProblem: null, canPayNow: false, cardRunsOut: null,
-        emailLanguage: { choice: "auto", sends: ["en"] },
+        emailLanguage: { choice: state.emailLanguage, sends: state.emailLanguage === "fr" ? ["fr"] : ["en"] },
+        addOns: { bankFeed: { on: state.bankFeedOn, price: money(BANK_FEED_PRICE_CENTS), extraPrice: money(BANK_FEED_EXTRA_CENTS), included: BANK_FEED_INCLUDED, banks: 0 } },
       },
     };
   }
   if (call === "costs") {
     const month = monthOf(now.toISOString());
-    // This month so far: the typical shop's counts at the month's pace, its sizes as they stand.
     const start = Date.parse(firstOf(now));
-    const gone = Math.min(1, Math.max(0.03, (now.getTime() - start) / (30 * 86_400_000)));
+    const gone = Math.min(1, Math.max(0.03, (now.getTime() - start) / (30 * DAY)));
     const record = { ...scaled(TYPICAL, gone), firestoreGb: TYPICAL.firestoreGb, storageGb: TYPICAL.storageGb };
-    const figures = trackerFigures({ month, now: now.getTime(), record, history, feeCents: FEE_CENTS, feeAfterCents: feeAfter, alertCents: 2500, paidFrom: facts.trialEnd });
+    const figures = trackerFigures({
+      month, now: now.getTime(), record, history,
+      feeCents: FEE_CENTS, feeAfterCents: feeAfter, alertCents: state.costAlertCents, paidFrom: state.trialEnd,
+    });
     return { costs: trackerAnswer(figures, { currency, money, plusTax: taxed, updatedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString(), percentOff: FOUNDING_PERCENT }) };
   }
   if (call === "upcoming") {
-    const lastMonth = monthOf(firstOf(now, 1));
-    const next = monthOf(facts.periodEnd);
-    const lines = [{ words: `${name} fee, ${monthWords(next)}`, cents: FEE_CENTS }, { words: `Running cost, ${monthWords(lastMonth)}`, cents: history[lastMonth].cents }];
-    const beforeTax = FEE_CENTS + history[lastMonth].cents - discount;
+    if (state.access === "closed" || state.cancelAtPeriodEnd || state.paymentWay === "payAsYouSell") {
+      return { bill: null };
+    }
+    const billDate = state.status === "trialing" ? state.trialEnd : state.currentPeriodEnd;
+    const billMonth = monthOf(billDate);
+    const lines = [{ words: `${name} fee, ${monthWords(billMonth)}`, cents: FEE_CENTS }];
+    let beforeTax = FEE_CENTS - discount;
+    if (state.status !== "trialing") {
+      const lastMonth = monthOf(firstOf(now, 1));
+      lines.push({ words: `Running cost, ${monthWords(lastMonth)}`, cents: history[lastMonth].cents });
+      beforeTax += history[lastMonth].cents;
+    }
     const tax = taxOn(beforeTax);
     return {
       bill: {
-        date: facts.periodEnd,
+        date: billDate,
         lines: lines.map((l) => ({ words: l.words, amount: money(l.cents) })),
-        subtotal: money(FEE_CENTS + history[lastMonth].cents),
+        subtotal: money(lines.reduce((s, l) => s + l.cents, 0)),
         discount: money(discount),
         tax: tax ? money(tax) : "",
         total: money(beforeTax + tax),
@@ -166,27 +256,185 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     };
   }
   if (call === "payment-methods") {
-    return {
-      cards: [
-        { id: "pm_sample_visa", words: "Visa ending 4242", ...card, primary: true, expired: false },
-        { id: "pm_sample_mc", words: "Mastercard ending 4444", brand: "mastercard", last4: "4444", expMonth: 8, expYear: now.getUTCFullYear() + 1, primary: false, expired: false },
-      ],
-    };
+    return { cards: state.cards };
   }
   if (call === "details") {
-    return { details: { name: pressName, email, address, taxNumber: "", taxLabel: taxed ? "GST/HST" : "", plusTax: taxed, currency, country: address.country } };
+    const country = state.details.address?.country ?? (taxed ? "CA" : "US");
+    return {
+      details: {
+        name: state.details.name,
+        email: state.details.email,
+        address: state.details.address,
+        taxNumber: state.details.taxNumber ?? "",
+        taxLabel: taxed ? "GST/HST" : "",
+        plusTax: taxed,
+        currency,
+        country,
+      },
+    };
   }
-  if (call === "payment-way") return { view: null, status: null };
+  if (call === "payment-way") {
+    return buildPaymentWayAnswer(state, { settings, money, feeAfter, currency });
+  }
 
-  // invoices: the month the trial ended, then each month since, newest first. A month's bill is its fee plus the
-  // running cost of the month before (none for the first).
-  const to = { name: pressName, email, address: [address.line1, `${address.city} ${address.state} ${address.postalCode}`, address.country], taxNumbers: [] };
-  const bills = [3, 2, 1, 0].map((back, i) => {
-    const date = firstOf(now, back);
-    const before = monthOf(firstOf(now, back + 1));
-    const lines = [{ words: `${name} fee, ${monthWords(monthOf(date))}`, cents: FEE_CENTS }, ...(history[before] ? [{ words: `Running cost, ${monthWords(before)}`, cents: history[before].cents }] : [])];
-    const tax = taxOn(lines.reduce((sum, l) => sum + l.cents, 0) - discount);
-    return sampleBill({ number: `SAMPLE-${String(i + 1).padStart(4, "0")}`, date, coversFrom: date, coversTo: firstOf(now, back - 1), lines, discount, tax, currency, money, to, settings });
-  });
-  return { invoices: bills.reverse(), more: false, after: null };
+  // invoices: none during the initial trial; otherwise returns any recorded sample invoices.
+  return { invoices: Array.isArray(state.invoices) ? state.invoices : [], more: false, after: null };
+}
+
+/**
+ * Handles both reads and mutations for a test shop with no real plan, persisting state to `row.sampleBilling` and
+ * syncing `platform/plan` and `platform/status` (plus stockroom `platform/plan` if ready).
+ */
+export async function handleSampleBillingCall({ call, body = {}, row, settings, now = new Date(), email = "", returnUrl = "", registry = null, shopData = null, stockroomData = null }) {
+  if (NOT_BILLING.has(call)) return undefined;
+  if (SAMPLE_READS.includes(call)) return sampleBillingAnswer(call, row, { settings, now, email });
+
+  const state = resolveSampleState(row, { settings, now, email });
+  const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
+  const money = (cents) => moneyWords(cents, currency, settings ?? {});
+  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
+
+  async function persist(nextState) {
+    if (registry) await registry.updateShop(row.shopId, { sampleBilling: nextState });
+    const updatedRow = { ...row, sampleBilling: nextState };
+    const base = settings?.platformUrl;
+    if (shopData && typeof base === "string" && /^https:\/\/[^/\s]+$/.test(base.replace(/\/+$/, ""))) {
+      const planDoc = testShopPlanDocument(updatedRow, { platformUrl: base, now, settings });
+      await shopData.set(row.shopId, "platform/plan", planDoc);
+      await shopData.set(row.shopId, "platform/status", testShopStatusDocument(planDoc));
+      if (stockroomData && (await stockroomData.ready(row.shopId))) {
+        await stockroomData.set(row.shopId, "platform/plan", planDoc);
+      }
+    }
+    return nextState;
+  }
+
+  if (call === "close") {
+    if (state.access === "closed") return { closed: true, closesAt: null };
+    if (sampleClosesLater(state)) {
+      await persist({ ...state, cancelAtPeriodEnd: true });
+      return { closed: false, closesAt: state.currentPeriodEnd };
+    }
+    const closedAt = now.toISOString();
+    const downloadUntil = new Date(now.getTime() + DOWNLOAD_DAYS * DAY).toISOString();
+    await persist({
+      ...state,
+      status: "canceled",
+      access: "closed",
+      cancelAtPeriodEnd: false,
+      closing: { stage: "closed", closedAt, downloadUntil, deleteAfter: downloadUntil },
+    });
+    return { closed: true, closesAt: null };
+  }
+
+  if (call === "cancel") {
+    await persist({ ...state, cancelAtPeriodEnd: true });
+    return { cancelAtPeriodEnd: true };
+  }
+
+  if (call === "keep") {
+    await persist({ ...state, cancelAtPeriodEnd: false });
+    return { cancelAtPeriodEnd: false };
+  }
+
+  if (call === "reopen") {
+    await persist({ ...state, status: "trialing", access: "open", cancelAtPeriodEnd: false, closing: null });
+    return { opened: true };
+  }
+
+  if (call === "card") {
+    const available = TEST_CARDS(now.getUTCFullYear()).filter((c) => !state.cards.some((existing) => existing.id === c.id));
+    const cards = available.length
+      ? [...state.cards, { ...available[0], primary: state.cards.length === 0, expired: false }]
+      : state.cards;
+    await persist({ ...state, cards });
+    const url = returnUrl ? `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}card=added` : null;
+    return { url, added: true };
+  }
+
+  if (call === "payment-methods/primary") {
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    if (!state.cards.some((c) => c.id === cardId)) throw new BillingError(404, "That card wasn't found.");
+    const cards = state.cards.map((c) => ({ ...c, primary: c.id === cardId }));
+    await persist({ ...state, cards });
+    return { changed: true };
+  }
+
+  if (call === "payment-methods/remove") {
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    const target = state.cards.find((c) => c.id === cardId);
+    if (!target) throw new BillingError(404, "That card wasn't found.");
+    if (target.primary && state.cards.length > 1) throw new BillingError(409, "Make another card primary before removing this one.");
+    const cards = state.cards.filter((c) => c.id !== cardId);
+    await persist({ ...state, cards });
+    return { removed: true };
+  }
+
+  if (call === "details/save") {
+    const nextEmail = String(body.email ?? "").trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nextEmail)) throw new BillingError(400, "Enter a valid email address for bills.");
+    const addr = body.address && typeof body.address === "object" ? body.address : state.details.address;
+    const details = {
+      name: String(body.name ?? state.details.name).trim(),
+      email: nextEmail,
+      address: {
+        line1: String(addr?.line1 ?? "").trim(),
+        line2: String(addr?.line2 ?? "").trim(),
+        city: String(addr?.city ?? "").trim(),
+        state: String(addr?.state ?? "").trim(),
+        postalCode: String(addr?.postalCode ?? "").trim(),
+        country: String(addr?.country ?? state.details.address?.country ?? "CA").trim() || "CA",
+      },
+      taxNumber: String(body.taxNumber ?? "").trim(),
+    };
+    await persist({ ...state, details });
+    return { saved: true };
+  }
+
+  if (call === "cost-alert") {
+    const cents = body.cents;
+    if (!Number.isInteger(cents) || cents < 0 || cents > 1_000_000) {
+      throw new BillingError(400, "Choose an amount from $0 to $10,000. $0 turns the email off.");
+    }
+    await persist({ ...state, costAlertCents: cents });
+    return { costAlert: { cents, text: money(cents) } };
+  }
+
+  if (call === "email-language") {
+    const language = body.language;
+    if (!["fr", "en", "auto"].includes(language)) throw new BillingError(400, "Choose French, English, or automatic.");
+    await persist({ ...state, emailLanguage: language });
+    return { changed: true, emailLanguage: { choice: language, sends: language === "fr" ? ["fr"] : ["en"] } };
+  }
+
+  if (call === "add-on") {
+    const { addOn, on } = body;
+    if (addOn !== "bank-feed" || typeof on !== "boolean") throw new BillingError(400, "Which add-on?");
+    if (on && state.access !== "open") throw new BillingError(409, "Bring your plan back first, then add the bank feed.");
+    await persist({ ...state, bankFeedOn: on });
+    return { addOns: { bankFeed: { on, price: money(BANK_FEED_PRICE_CENTS), extraPrice: money(BANK_FEED_EXTRA_CENTS), included: BANK_FEED_INCLUDED, banks: 0 } } };
+  }
+
+  if (call === "payment-way/switch") {
+    const to = body.to;
+    if (!["monthly", "payAsYouSell"].includes(to)) throw new BillingError(400, "Choose Monthly or Pay as you sell.");
+    const nextState = await persist({ ...state, paymentWay: to });
+    return { ...buildPaymentWayAnswer(nextState, { settings, money, feeAfter, currency }), changed: true };
+  }
+
+  if (call === "change-plan") {
+    if (body.plan !== "both") throw new BillingError(400, "Every shop has the website and the stockroom now, so there's no plan to choose.");
+    return { plan: "both", changed: false };
+  }
+
+  if (call === "keep-closing-apps") {
+    return { plan: "both", changed: false };
+  }
+
+  if (call === "pay-now") {
+    if (state.status === "past_due") await persist({ ...state, status: "active", access: "open" });
+    return { paid: true };
+  }
+
+  throw new BillingError(404, "There's nothing here.");
 }

@@ -130,6 +130,14 @@ export function stockistNames(records: StockroomRecords): string[] {
   return collectUniqueConsignmentStores(records.states, records.books).map((s) => text(s.name)).filter(Boolean);
 }
 
+/** A stockist's own details (the newest record of it across books), or null. */
+export function stockistRecord(records: StockroomRecords, stockist: string): Rec | null {
+  if (!stockist) return null;
+  // The raw records (the consignment summary leaves the resale certificate out); one with a certificate wins.
+  const found = (records.books || []).map((b) => storeIn((records.states as Record<string, Rec>)?.[String(b.id)], stockist)).filter((s): s is Rec => !!s);
+  return found.find((s) => String(s.resaleNumber || "").trim()) || found[0] || null;
+}
+
 /** The store record for a stockist in one book, or null. */
 export function storeIn(state: Rec | undefined, stockist: string): Rec | null {
   const list = Array.isArray(state?.stores) ? (state!.stores as Rec[]) : [];

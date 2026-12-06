@@ -37,6 +37,7 @@ const NOT_STYLE_CONTROLS = new Set([
   "productInfoBlocks",
   // Shop language (Text & labels › Shop language: fills the French words into copy).
   "language",
+  "bilingual",
 ]);
 
 function publicSources(dir: string, out: string[] = []): string[] {

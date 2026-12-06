@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { StoreChrome } from "./StoreChrome";
+import { StoreHeader } from "./StoreHeader";
+import { StoreFooter } from "./StoreFooter";
+import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
+import { useSiteData } from "./useSiteData";
+import { googleFontHref } from "./fonts";
+import { contentMaxWidth, isFullWidth } from "./headerNav";
+import { useSEO } from "../../lib/seo";
+import { publicApi } from "../../lib/publicApi";
+import type { JournalPost } from "../../../shared/journalPosts";
+import { activeLanguageFromPath } from "./shopLanguage";
+import { getCopy } from "./storeCopy";
+
+function formatPostDate(iso: string | undefined, lang: "en" | "fr") {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long" }).format(new Date(ms));
+}
+
+export function JournalPage() {
+  const { tag } = useParams<{ tag?: string }>();
+  const location = useLocation();
+  const decodedTag = tag ? decodeURIComponent(tag) : "";
+  const { settings, pages, books } = useSiteData();
+  const design = settings?.design;
+  const [posts, setPosts] = useState<JournalPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const lang = activeLanguageFromPath(location.pathname, design);
+  const journalTitle = getCopy(design, "journalTitle");
+  const journalDesc = getCopy(design, "journalDescription");
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    publicApi
+      .getPublishedPosts()
+      .then((list) => {
+        if (!cancelled) setPosts(list);
+      })
+      .catch(() => {
+        if (!cancelled) setPosts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+      for (const t of p.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+    }
+    return [...counts.keys()].sort((a, b) => a.localeCompare(b));
+  }, [posts]);
+
+  const visible = useMemo(() => {
+    if (!decodedTag) return posts;
+    const needle = decodedTag.toLowerCase();
+    return posts.filter((p) => (p.tags || []).some((t) => t.toLowerCase() === needle));
+  }, [posts, decodedTag]);
+
+  useSEO({
+    title: decodedTag ? `${journalTitle} — ${decodedTag}` : journalTitle,
+    description: journalDesc || settings?.info?.description || "",
+    type: "website",
+  });
+
+  const fontHref = googleFontHref(design);
+  const maxW = isFullWidth(design) ? "100%" : contentMaxWidth(design);
+
+  return (
+    <StoreChrome surface="eventsPage">
+      <StorefrontThemeStyle design={design} />
+      {fontHref && <link rel="stylesheet" href={fontHref} />}
+      <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
+        <StoreHeader design={design} pages={pages} books={books} />
+        <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
+          <header className="mb-8 border-b border-[var(--hair,rgba(0,0,0,0.12))] pb-6">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{journalTitle}</h1>
+            {journalDesc && <p className="mt-2 text-base opacity-80 max-w-2xl">{journalDesc}</p>}
+            {allTags.length > 0 && (
+              <nav aria-label={journalTitle} className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  to="/journal"
+                  className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
+                    !decodedTag
+                      ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
+                      : "border-[var(--hair,rgba(0,0,0,0.2))] hover:opacity-80"
+                  }`}
+                >
+                  {getCopy(design, "journalAllTopics")}
+                </Link>
+                {allTags.map((t) => {
+                  const active = decodedTag.toLowerCase() === t.toLowerCase();
+                  return (
+                    <Link
+                      key={t}
+                      to={`/journal/tag/${encodeURIComponent(t)}`}
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
+                        active
+                          ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
+                          : "border-[var(--hair,rgba(0,0,0,0.2))] hover:opacity-80"
+                      }`}
+                    >
+                      {t}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </header>
+
+          {loading ? (
+            <p className="text-sm opacity-70">{getCopy(design, "journalLoading")}</p>
+          ) : visible.length === 0 ? (
+            <p className="text-sm opacity-75">{getCopy(design, "journalEmpty")}</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {visible.map((post) => {
+                const tr = post.translations?.[lang];
+                const title = tr?.title || post.title;
+                const excerpt = tr?.excerpt || post.excerpt;
+                return (
+                  <article key={post.id} className="flex flex-col group">
+                    <Link to={`/journal/${encodeURIComponent(post.slug)}`} className="block">
+                      {post.coverImage && (
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded-lg mb-3">
+                          <img
+                            src={post.coverImage}
+                            alt={title}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
+                      <div className="text-xs opacity-65 mb-1">
+                        {formatPostDate(post.publishedAt, lang)}
+                        {post.authorName ? ` · ${post.authorName}` : ""}
+                      </div>
+                      <h2 className="text-xl font-semibold leading-snug group-hover:underline">{title}</h2>
+                      {excerpt && <p className="mt-2 text-sm opacity-80 line-clamp-3">{excerpt}</p>}
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </main>
+        <StoreFooter settings={settings} pages={pages} />
+      </div>
+    </StoreChrome>
+  );
+}
+
+export default JournalPage;

@@ -43,9 +43,11 @@ const fields = {
   forBookings: optional(boolean()),
   forTickets: optional(boolean()),
   // "catalog" is an older name for "all" that checkout still reads.
-  appliesTo: oneOf(["all", "catalog", "categories", "products"] as const),
+  appliesTo: oneOf(["all", "catalog", "categories", "products", "tags"] as const),
   selectedCategories: array(string()),
   selectedProducts: array(string()),
+  // Products round two, step 11: "tags" covers products carrying one of these private words (shared/discountCovers.ts).
+  selectedTags: optional(array(string())),
   allowedEmailDomains: string(),
   allowedCustomerEmails: string(),
   description: string(),

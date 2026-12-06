@@ -33,6 +33,8 @@ export const SETUP_ADMIN_FOLDER = "apps/shop/dist-setup";
 export const DESIGNER_FOLDER = "apps/shop/dist-design";
 /** Where the live demo shops land (apps/shop/vite.demo.config.ts). */
 export const DEMO_FOLDER = "apps/shop/dist-demo";
+/** The US sales tax rate files (services/tax-rates/build.mjs), published at /tax-rates/ for the shops' servers. */
+export const TAX_RATES_FOLDER = "services/tax-rates/out";
 export const REGION = "northamerica-northeast1";
 export const API_SERVICE = "platform-api";
 
@@ -264,6 +266,12 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   if (demo) {
     cpSync(demoDir, join(publicDir, "demo"), { recursive: true });
     for (const path of listFiles(demoDir)) files.push(`/demo/${relative(demoDir, path).split(sep).join("/")}`);
+  }
+  // The US sales tax rate files: thousands of small files, so only the index is listed among the built files.
+  const taxRatesDir = join(root, TAX_RATES_FOLDER);
+  if (existsSync(join(taxRatesDir, "us", "index.json"))) {
+    cpSync(taxRatesDir, join(publicDir, "tax-rates"), { recursive: true });
+    files.push("/tax-rates/us/index.json");
   }
   // What search engines read: the share picture, which pages to skip, and the map of the ones to list (site/seo.js).
   cpSync(join(root, "site", "share.png"), join(publicDir, SHARE_IMAGE));

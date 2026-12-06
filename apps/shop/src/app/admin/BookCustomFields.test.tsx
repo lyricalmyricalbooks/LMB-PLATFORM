@@ -41,7 +41,7 @@ describe("Books › More details", () => {
     await act(async () => type(document.getElementById(name.getAttribute("for")!) as HTMLInputElement, "Translated by"));
     await act(async () => ([...el.querySelectorAll("button")].find(b => b.textContent?.includes("Add field")) as HTMLButtonElement).click());
     await act(async () => ([...el.querySelectorAll("button")].find(b => b.textContent === "Save book fields") as HTMLButtonElement).click());
-    expect(api.saveBookFields).toHaveBeenCalledWith([{ key: "series", label: "Series", kind: "text" }, { key: "translated_by", label: "Translated by", kind: "text" }]);
+    expect(api.saveBookFields).toHaveBeenCalledWith([{ key: "series", label: "Series", kind: "text" }, { key: "translated_by", label: "Translated by", kind: "text", details: true }]);
     expect(el.textContent).toContain("Book fields saved");
   });
 });

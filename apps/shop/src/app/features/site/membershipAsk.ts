@@ -13,7 +13,7 @@ export type PublicPlan = { id: string; name: string; description: string; perks:
 export type GiftLength = { months: number; priceMinor: number };
 /** A gift as its buyer sees it on the thank-you. */
 export type GiftStatus = { id: string; state: "pending" | "paid" | "ended"; months: number; plan: string; to: string };
-export type MembershipInfo = { on: boolean; currency?: string; ready?: boolean; plans?: PublicPlan[] };
+export type MembershipInfo = { on: boolean; currency?: string; ready?: boolean; plusTax?: boolean; plans?: PublicPlan[] };
 export type MyMembership = {
   id: string; state: MemberState; plan: { name: string; interval: PlanInterval; priceMinor: number; trialDays: number; currency: string } | null;
   periodEnd: string; trialEnd: string; card: { brand: string; last4: string } | null; startedAt: string; endedAt: string; test: boolean; cardPending: boolean; noNewCard?: boolean;

@@ -9,7 +9,8 @@ import { regionProps } from "./storefrontRegions";
 // The newsletter box: under every page but home, or inside the footer when the footer design is "card" (Larder's
 // Berry Market design, 30 November 2026). Words in Text & labels › Newsletter; hidden by Style › hideNewsletter.
 // ──────────────────────────────
-export function NewsletterBox({ design, inFooter = false }: { design?: any; inFooter?: boolean }) {
+/** `footerLook`: the footer's own sign-up (footerSignupCss) draws the button, so it takes no inline colours. */
+export function NewsletterBox({ design, inFooter = false, footerLook = false }: { design?: any; inFooter?: boolean; footerLook?: boolean }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
@@ -65,7 +66,7 @@ export function NewsletterBox({ design, inFooter = false }: { design?: any; inFo
             className={`fm-newsletter-btn px-5 py-3 text-[10px] font-bold tracking-widest transition-all disabled:opacity-50 flex items-center gap-2 hover:scale-[1.02] ${
               buttonShadow ? "shadow-xl" : ""
             } ${buttonUppercase ? "uppercase" : ""}`}
-            style={{
+            style={footerLook ? undefined : {
               backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
               color: buttonStyle === "solid" ? buttonText : buttonBg,
               border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",

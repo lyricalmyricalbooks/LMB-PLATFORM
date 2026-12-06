@@ -26,6 +26,7 @@ export function validateDiscountDraft(form: any, now = today(), otherCodes: stri
   if (form.type === "fixed" && !(Number(form.value) > 0)) errors.value = "Enter an amount greater than zero.";
   if (form.appliesTo === "categories" && !(form.selectedCategories || []).length) errors.applies = "Choose at least one category.";
   if (form.appliesTo === "products" && !(form.selectedProducts || []).length) errors.applies = "Choose at least one book.";
+  if (form.appliesTo === "tags" && !(form.selectedTags || []).some((t: unknown) => String(t ?? "").trim())) errors.applies = "Choose at least one tag.";
   if (form.expiryDate && form.expiryDate !== savedExpiry && form.expiryDate < now) errors.expiryDate = "Choose today or a future date.";
   if (form.startDate && form.expiryDate && form.expiryDate < form.startDate) errors.expiryDate = "The end date must be on or after the start date.";
   if (form.usageLimit !== "" && (!(Number(form.usageLimit) >= 1) || !Number.isInteger(Number(form.usageLimit)))) errors.usageLimit = "Use a whole-number limit of at least 1.";

@@ -3,6 +3,7 @@ import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge 
 import { openBlockers } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import type { FinalCheckMarker } from "../finalCheckStage";
+import type { RunStep } from "../startRun";
 
 /**
  * Get started, the last step (plan 17.13): what is still missing, in plain words, the practice order (recommended, not required),
@@ -12,7 +13,30 @@ import type { FinalCheckMarker } from "../finalCheckStage";
 /** Checks the final check suggests doing first, though they never stop the shop opening. */
 const RECOMMENDED_FIRST = new Set(["sign-in"]);
 
-export function FinalCheckStage({ readiness, address, onOpen, onOpenShop, onDone, onFinishLater }: {
+/** Maps a readiness check id to its onboarding wizard step when one exists, or null for Settings/admin pages. */
+export function wizardStepForBlocker(
+  itemId: string,
+  opts: { services?: boolean; platform?: "stripe" | "square" | null } = {},
+): RunStep | null {
+  if (itemId === "books") return "bring";
+  if (itemId === "services") return "services";
+  if (itemId === "payments") return opts.platform ? "payments" : null;
+  if (itemId === "shipping") return opts.services ? null : "shipping";
+  if (itemId === "contact" || itemId === "policies" || itemId === "details") return "details";
+  return null;
+}
+
+export function FinalCheckStage({
+  readiness,
+  address,
+  onOpen,
+  onOpenShop,
+  onDone,
+  onFinishLater,
+  onJumpStep,
+  services = false,
+  platform = null,
+}: {
   readiness: ReadinessItem[] | null;
   /** The shop's web address (its free one, or a name the press connected), shown so the press knows where it opens. */
   address?: string;
@@ -20,6 +44,9 @@ export function FinalCheckStage({ readiness, address, onOpen, onOpenShop, onDone
   onOpenShop: () => Promise<boolean>;
   onDone: (finalCheck: FinalCheckMarker) => Promise<void>;
   onFinishLater: () => void;
+  onJumpStep?: (step: RunStep) => void;
+  services?: boolean;
+  platform?: "stripe" | "square" | null;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +80,12 @@ export function FinalCheckStage({ readiness, address, onOpen, onOpenShop, onDone
     }
   };
 
+  const fixItem = (item: ReadinessItem) => {
+    const target = onJumpStep ? wizardStepForBlocker(item.id, { services, platform }) : null;
+    if (target && onJumpStep) onJumpStep(target);
+    else onOpen?.(item.tab);
+  };
+
   return (
     <SectionCard title={title} description="Your shop stays private until you open it. Shoppers can't buy anything before then." collapsible={false}>
       {blockers.length > 0 ? (
@@ -62,7 +95,7 @@ export function FinalCheckStage({ readiness, address, onOpen, onOpenShop, onDone
             {blockers.map(item => (
               <li key={item.id}>
                 <span><strong>{item.label}</strong>{item.detail && <span className="rp-hint">{item.detail}</span>}</span>
-                <SecondaryButton size="sm" onClick={() => onOpen?.(item.tab)}>{item.action}</SecondaryButton>
+                <SecondaryButton size="sm" onClick={() => fixItem(item)}>{item.action}</SecondaryButton>
               </li>
             ))}
           </ul>
@@ -78,7 +111,7 @@ export function FinalCheckStage({ readiness, address, onOpen, onOpenShop, onDone
             {recommended.map(item => (
               <li key={item.id}>
                 <span><strong>{item.label}</strong>{item.detail && <span className="rp-hint">{item.detail}</span>}</span>
-                <SecondaryButton size="sm" onClick={() => onOpen?.(item.tab)}>{item.action}</SecondaryButton>
+                <SecondaryButton size="sm" onClick={() => fixItem(item)}>{item.action}</SecondaryButton>
               </li>
             ))}
           </ul>

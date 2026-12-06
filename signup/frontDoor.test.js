@@ -2,7 +2,7 @@
 // saved only by the press's owner while it is in setup. Through the real web door (api.js), with pretend stores.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "./frontDoor.js";
+import { SOON_SAVED_WORDS, SOON_WORDS, createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "./frontDoor.js";
 import { createApi } from "./api.js";
 import { fakeAuth, fakeFrontDoorStores, fakeSignupStores, fakeStagedFiles, fakeVerifyIdToken } from "./fakes.js";
 import { createSignup } from "./signup.js";
@@ -17,7 +17,7 @@ const ADA = { uid: "uid-ada", email: "owner@example.com", email_verified: true }
 const BEN = { uid: "uid-ben", email: "ben@example.com", email_verified: true };
 const SETTINGS = { platformUrl: "https://platform.example", platformName: "Colophon", trialDays: 14, currency: "CAD" };
 
-function world({ billing = null, readOldShop, domainLookup, startMaking } = {}) {
+function world({ billing = null, readOldShop, domainLookup, startMaking, makingOn } = {}) {
   const stores = fakeFrontDoorStores();
   // Open my shop (18.8) goes through sign-up's own start, with a pretend plan maker.
   const trials = [];
@@ -48,6 +48,7 @@ function world({ billing = null, readOldShop, domainLookup, startMaking } = {}) 
     ...(readOldShop ? { readOldShop } : {}),
     ...(domainLookup ? { domainLookup } : {}),
     ...(startMaking ? { startMaking } : {}),
+    ...(makingOn !== undefined ? { makingOn } : {}),
   });
   const api = createApi({
     signup: {}, verifyIdToken: fakeVerifyIdToken, settings: SETTINGS,
@@ -682,7 +683,7 @@ test("missing details, unticked terms or a plan that won't start leave the press
   const empty = await pressFor(w);
   const missing = await w.ask("POST", "/api/press/open", { pressId: empty, ...OPEN }, ADA);
   assert.equal(missing.status, 400);
-  assert.match(missing.body.message, /press's name/);
+  assert.match(missing.body.message, /shop's name/);
   const pressId = await readyPress(w);
   const unticked = await w.ask("POST", "/api/press/open", { pressId, termsVersion: TERMS_VERSION }, ADA);
   assert.equal(unticked.status, 400);
@@ -817,4 +818,34 @@ test("a services shop can be picked only while the control room has Services sho
   // A press that already holds the answer keeps it after the switch goes off.
   await createFrontDoor(base).saveSetup(ADA, { pressId, sells: "hair", pressName: "Moth Hair" });
   assert.equal((await w.stores.presses.get(pressId)).sells, "hair");
+});
+
+test("while nothing makes shops, Open my shop starts no trial and queues nothing, and says so plainly (3 December 2026)", async () => {
+  let on = false;
+  const w = world({ makingOn: () => on });
+  const pressId = await readyPress(w);
+  const opened = await w.ask("POST", "/api/press/open", { pressId, ...OPEN }, ADA);
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  assert.equal(opened.body.shop.status, "soon");
+  assert.equal(opened.body.shop.message, SOON_WORDS);
+  assert.equal(opened.body.press.status, "setup");
+  assert.equal(w.trials.length, 0);
+  assert.equal(w.signupStores.signups.rows.size, 0);
+  // Switched on: the same press opens as usual.
+  on = true;
+  const later = await w.ask("POST", "/api/press/open", { pressId, ...OPEN }, ADA);
+  assert.equal(later.body.press.status, "opening");
+  assert.equal(w.trials.length, 1);
+});
+
+test("a press already in line while nothing makes shops reads as saved, not as a bar that never moves", async () => {
+  let on = true;
+  const w = world({ makingOn: () => on });
+  const pressId = await readyPress(w);
+  await w.ask("POST", "/api/press/open", { pressId, ...OPEN }, ADA);
+  on = false;
+  const listed = (await w.ask("GET", "/api/press", undefined, ADA)).body.presses.find((p) => p.pressId === pressId);
+  assert.equal(listed.status, "opening");
+  assert.ok(listed.openedAt);
+  assert.deepEqual(listed.making, { status: "soon", done: 0, total: 1, now: "", message: SOON_SAVED_WORDS, canRetry: false });
 });

@@ -8,5 +8,7 @@ export const TOPICS = Object.freeze({
   "inventory/changed": { words: "How many of a product you have changes", needs: "read_inventory" },
   "app/uninstalled": { words: "The shop removes your app", needs: null },
   "shopper/redact": { words: "A shopper asks to have their personal details removed", needs: null },
-  "shop/redact": { words: "A shop closes after removing your app and asks you to delete its records", needs: null },
+  "customers/data_request": { words: "A customer asks for a copy of their data", needs: null },
+  "customers/redact": { words: "A customer asks to erase their personal details", needs: null },
+  "shop/redact": { words: "A shop closes and asks to erase its data", needs: null },
 });

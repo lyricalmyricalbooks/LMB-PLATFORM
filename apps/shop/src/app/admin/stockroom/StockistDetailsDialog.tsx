@@ -10,7 +10,10 @@ import { FormChoice, FormField, FormPage, FormRow, FormSection, StatusBar, Summa
 import { useShopWords } from "../shopWords";
 import { storeFormOf, withStore, type StoreForm } from "./stockistMoves";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
-import { SHOP_CURRENCY } from "../moneySign";
+import { SHOP_CURRENCY, US_SHOP } from "../moneySign";
+import { resaleCertificate } from "./invoiceTax";
+import { usePublicSettings } from "./shopSettingsHook";
+import { salesTaxSetupOf } from "../../../shared/salesTaxSetup";
 
 type Row = Record<string, any>;
 const KEEP_CHOICES = ["50", "60", "70"];
@@ -22,6 +25,8 @@ export function StockistDetailsDialog({ shop, store, bookIds, books, onClose, on
   onClose: () => void; onBookSaved: (bookId: string, state: Row) => void; onDone: (note: string) => void;
 }) {
   const w = useShopWords();
+  const setup = salesTaxSetupOf(usePublicSettings());
+  const usTax = setup ? setup.country === "US" : US_SHOP;
   const adding = shop === undefined;
   const [form, setForm] = useState<StoreForm>(() => storeFormOf(store));
   const [startText] = useState(() => JSON.stringify(storeFormOf(store)));
@@ -61,6 +66,9 @@ export function StockistDetailsDialog({ shop, store, bookIds, books, onClose, on
   const theirs = rateOk ? Math.round(price * rate) / 100 : 0;
   const keep = Math.round((price - theirs) * 100) / 100;
   const keepPct = rateOk ? String(100 - rate) : "";
+  const cert = resaleCertificate(form, new Date().toLocaleDateString("en-CA"));
+  const certHint = cert.state === "expired" ? "Expired: ask them for a new one. Invoices charge tax until then."
+    : cert.state === "soon" ? "Expires within a month: ask them for a new one." : "Leave empty if it doesn't expire.";
   const field = (k: keyof StoreForm, label: string, opts: { type?: string; required?: boolean; hint?: string } = {}) => (
     <FormField label={label} required={opts.required} empty={opts.required && !form[k].trim()} hint={opts.hint}>
       {(a) => <input {...a} type={opts.type || "text"} value={form[k]} onChange={(e) => set(k, e.target.value)} />}
@@ -99,6 +107,18 @@ export function StockistDetailsDialog({ shop, store, bookIds, books, onClose, on
               {(a) => <input {...a} type="number" inputMode="decimal" min={0} max={100} value={form.rate} onChange={(e) => set("rate", e.target.value)} />}
             </FormField>
           </FormSection>
+
+          {/* Sales tax plan, choice E: a stockist that buys to resell gives its resale certificate; invoices to it carry no tax. */}
+          {(usTax || form.resaleNumber.trim()) && (
+            <FormSection title="Resale certificate" description="If they buy your copies to resell, invoices to them carry no sales tax.">
+              <FormRow>
+                {field("resaleNumber", "Certificate number", { hint: "Keep their copy with your records." })}
+                <FormField label="Expires" hint={certHint}>
+                  {(a) => <input {...a} type="date" value={form.resaleExpires} onChange={(e) => set("resaleExpires", e.target.value)} />}
+                </FormField>
+              </FormRow>
+            </FormSection>
+          )}
 
           <FormSection title="Settling up" description="How often you reconcile.">
             <FormChoice label="Settle" value={SETTLE_CHOICES.find((c) => c === form.terms.trim()) || ""} onChange={(v) => set("terms", v)}

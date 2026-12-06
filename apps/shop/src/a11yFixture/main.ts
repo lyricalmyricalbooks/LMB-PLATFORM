@@ -28,10 +28,14 @@ const design = { ...(theme ? themedDesign(theme, base) : base), ...extra };
 const win = window as any;
 win.__studioPreviewDesign = design;
 const shopSettings = JSON.parse(params.get("settings") || "{}");
-win.__studioPreviewState = { settings: { ...shopSettings, design }, books: params.get("books") === "none" ? [] : params.get("books") === "goods" ? A11Y_GOODS : A11Y_BOOKS, pages: [] };
+// `patch` changes sample products by id for one check, e.g. {"b3":{"comingSoon":true}}.
+const patch = JSON.parse(params.get("patch") || "{}");
+const sampleBooks = params.get("books") === "none" ? [] : params.get("books") === "goods" ? A11Y_GOODS : A11Y_BOOKS;
+win.__studioPreviewState = { settings: { ...shopSettings, design }, books: sampleBooks.map((b: any) => (patch[b.id] ? { ...b, ...patch[b.id] } : b)), pages: [] };
 win.__studioPreviewStatus = "live";
 win.__a11yThemes = [STARTING_LOOK, ...(THEME_LIBRARY as any[]).map(t => t.id)];
 
 const path = params.get("path") || "/";
-history.replaceState(null, "", `${path.startsWith("/") ? path : `/${path}`}?preview=true`);
+// A path may carry its own search words ("/products/tee?variant=…"): preview=true joins them.
+history.replaceState(null, "", `${path.startsWith("/") ? path : `/${path}`}${path.includes("?") ? "&" : "?"}preview=true`);
 await import("../main");

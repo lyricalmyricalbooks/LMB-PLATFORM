@@ -39,7 +39,7 @@ export function fakeShopData() {
   return {
     docs,
     get: async (projectId, path) => structuredClone(docs.get(`${projectId} ${path}`) ?? null),
-    set: async (projectId, path, data) => void docs.set(`${projectId} ${path}`, structuredClone(data)),
+    set: async (projectId, path, data, options) => void docs.set(`${projectId} ${path}`, structuredClone(options?.merge ? { ...(docs.get(`${projectId} ${path}`) ?? {}), ...data } : data)),
     remove: async (projectId, path) => void docs.delete(`${projectId} ${path}`),
     /** The documents directly in one collection: [{ id, data }]. */
     list: async (projectId, collection) => childrenOf(docs, projectId, collection),

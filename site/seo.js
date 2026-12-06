@@ -15,7 +15,7 @@ export const PRIVATE_PATHS = Object.freeze(["/account/", "/accounts/", "/control
  * Addresses Google shouldn't crawl at all: the app shells, which have nothing to read. Pages that say noindex
  * (sign-up, account) stay crawlable, or Google couldn't read that they say noindex and might list the bare address.
  */
-export const NO_CRAWL_PATHS = Object.freeze(["/control/", "/app/", "/design/"]);
+export const NO_CRAWL_PATHS = Object.freeze(["/control/", "/app/", "/design/", "/tax-rates/"]);
 
 /** A published page's one real address: index.html is its folder, the front page's second copy is the front page. */
 export function canonicalPath(published) {

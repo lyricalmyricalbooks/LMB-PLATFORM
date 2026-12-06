@@ -1,9 +1,9 @@
 .studio-editor { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: var(--rp-canvas); color: var(--rp-text); font-family: var(--rp-font-body, sans-serif); }
 .studio-topbar { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--rp-border); background: var(--rp-surface); flex-wrap: wrap; }
 /* Save state: what happened on top, what it means for the shop below (keeps Publish on the first row). */
-.studio-status { display: inline-grid; line-height: 1.2; text-align: left; border-radius: 10px; }
+.studio-status { display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; text-align: left; white-space: nowrap; border-radius: 999px; }
 .studio-status > span:last-child { font-weight: 600; color: var(--rp-text-subtle); }
-.studio-status-sep { display: none; }
+.studio-status-sep { display: inline; color: var(--rp-text-subtle); }
 /* Medium-wide screens: the ⋯ button drops its words, keeping Publish on the first row. */
 @media (max-width: 1599px) { .studio-topbar .studio-tools-menu > span { display: none; } }
 .studio-editor select { max-width: 220px; min-height: 36px; border: 1px solid var(--rp-border); border-radius: 6px; background: var(--rp-input-bg); color: var(--rp-text); padding: 4px 8px; font-size: 12px; }
@@ -143,7 +143,7 @@
 .studio-panel-context { display: grid; gap: 5px; padding: 12px 16px; border-bottom: 1px solid var(--rp-divider); }
 .studio-panel-context strong { font-size: 15px; }
 .studio-panel-context span, .studio-panel-context small { font-size: 11px; line-height: 1.5; color: var(--rp-text-subtle); }
-.studio-workspace-switch { display: flex; gap: 4px; padding: 3px; margin: 2px 0 4px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface-2, var(--rp-surface)); width: max-content; max-width: 100%; }
+.studio-workspace-switch { display: flex; gap: 4px; padding: 3px; margin: 2px 0 4px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface-2); width: max-content; max-width: 100%; }
 .studio-workspace-switch button { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--rp-text-subtle); min-height: 32px; }
 .studio-workspace-switch button[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .studio-workspace-switch button:not([aria-pressed=true]):hover, .studio-workspace-switch button:focus-visible { color: var(--rp-text); background: var(--rp-primary-tint); }
@@ -182,11 +182,11 @@
 .studio-preview-viewport .studio-preview-frame { flex: none; margin-inline: auto; }
 
 /* Friendlier settings homes (settingsMap.ts / StudioSettingsHome.tsx) */
-.studio-settings-home { padding: 12px; display: grid; gap: 18px; }
-.studio-settings-heading { display: grid; gap: 6px; }
+.studio-settings-home { padding: 16px; display: grid; gap: 18px; min-width: 0; }
+.studio-settings-heading { display: grid; gap: 6px; min-width: 0; }
 .studio-settings-heading-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .studio-settings-heading h3 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-text-subtle); }
-.studio-settings-heading .studio-hint { margin: 0; }
+.studio-settings-heading .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-category-cards { display: grid; gap: 6px; }
 .studio-category-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 12px; text-align: left; border: 1px solid var(--rp-divider); background: var(--rp-surface); color: var(--rp-text); }
 .studio-category-card:hover, .studio-category-card:focus-visible { background: var(--rp-primary-tint); }
@@ -202,7 +202,7 @@
 .studio-advanced-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 12px; font-weight: 700; justify-self: start; }
 .studio-category-header { display: grid; gap: 4px; padding: 8px 16px 12px; border-bottom: 1px solid var(--rp-divider); }
 .studio-category-header h3 { margin: 0; font-size: 16px; font-weight: 800; }
-.studio-category-header .studio-hint { margin: 0; }
+.studio-category-header .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-scope-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--rp-text-subtle); }
 .studio-subsection { border-bottom: 1px solid var(--rp-divider); }
 .studio-subsection-toggle { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 10px 16px; text-align: left; font-size: 13px; font-weight: 700; }
@@ -211,9 +211,9 @@
 .studio-subsection-toggle small { font-size: 10px; font-weight: 600; color: var(--rp-text-subtle); }
 .studio-subsection-body { display: grid; gap: 16px; padding: 4px 16px 18px; }
 .studio-changed-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; font-size: 13px; }
-.studio-section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px; }
+.studio-section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px; }
 .studio-editor .studio-upload-error, .rp .studio-upload-error { color: var(--rp-danger); font-weight: 600; }
-.studio-overrides { margin: 12px; border: 2px solid var(--rp-border-strong); background: var(--rp-surface); padding: 10px 12px; }
+.studio-overrides { margin: 12px 16px; border: 2px solid var(--rp-border-strong); background: var(--rp-surface); padding: 10px 12px; }
 .studio-overrides summary { cursor: pointer; display: grid; gap: 2px; }
 .studio-overrides summary small { color: var(--rp-text-muted); font-size: 12px; }
 .studio-overrides-title { display: flex; align-items: center; gap: 6px; }
@@ -519,8 +519,8 @@
 /* Check every page (3.0 phase 7). */
 .studio-site-health { display: grid; gap: 10px; padding: 12px 0; border-top: 2px solid var(--rp-border); border-bottom: 2px solid var(--rp-border); }
 .studio-site-health > .studio-health-bar { position: static; }
-.studio-site-health-progress { width: 100%; height: 8px; appearance: none; border: 1px solid var(--rp-border); background: var(--rp-surface-2, var(--rp-surface)); }
-.studio-site-health-progress::-webkit-progress-bar { background: var(--rp-surface-2, var(--rp-surface)); }
+.studio-site-health-progress { width: 100%; height: 8px; appearance: none; border: 1px solid var(--rp-border); background: var(--rp-surface-2); }
+.studio-site-health-progress::-webkit-progress-bar { background: var(--rp-surface-2); }
 .studio-site-health-progress::-webkit-progress-value { background: var(--rp-primary); }
 .studio-site-health-progress::-moz-progress-bar { background: var(--rp-primary); }
 .studio-site-health-pages { list-style: none; margin: 0; padding: 0; }
@@ -719,9 +719,19 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-ai-draft > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; min-height: 32px; }
 .studio-ai-draft .studio-field { display: grid; gap: 4px; font-size: 13px; }
 .studio-ai-draft select, .studio-ai-draft textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); }
+.studio-ai-draft .studio-segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
+.studio-ai-draft .studio-segmented button { min-height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.studio-ai-draft .studio-segmented button.is-on { background: var(--rp-text); color: var(--rp-surface); }
+.studio-ai-versions { display: grid; gap: 6px; }
+.studio-ai-versions button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); cursor: pointer; }
+.studio-ai-versions button span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.studio-ai-versions button strong { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.studio-ai-versions button.is-on { border-color: var(--rp-text); box-shadow: 0 0 0 1px var(--rp-text); }
+.studio-ai-page-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.studio-ai-page-list span { font-weight: 700; }
 
 /* Finding things without knowing their names: shop map (Theme settings), Style / Words on Page layout rows, click hint */
-.studio-shop-map { margin: 12px 12px 6px; padding: 10px; display: grid; gap: 6px; border: 2px solid var(--rp-border-strong, var(--rp-border)); background: var(--rp-surface); }
+.studio-shop-map { margin: 0 0 6px; padding: 10px; display: grid; gap: 6px; border: 2px solid var(--rp-border-strong, var(--rp-border)); background: var(--rp-surface); }
 .studio-shop-map > strong { font-size: 13px; }
 .studio-shop-map > small { font-size: 11px; line-height: 1.4; color: var(--rp-text-subtle); }
 .studio-shop-map-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 2px; }
@@ -835,6 +845,29 @@ ul.studio-update-notes { padding-left: 18px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-shop-map-block { border-radius: 10px !important; }
 :root[data-admin-look="colophon"] .studio-editor .studio-theme-card { border-radius: 14px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-theme-thumb { border-radius: 8px; }
+/* Daily polish (2 December 2026): the admin's buttons and field labels inside Studio's panels (Menus, Media, the logo
+   field) still drew the old look: shouty spaced capitals, square edges and, for the lighter ones, no edge at all, so
+   "Edit" and "Delete" read as loose words. They take the admin's sentence-case pills and labels; Media's filters and
+   tags are pills too, the chosen filter in ink like every other switch. */
+:root[data-admin-look="colophon"] .studio-editor .rp-btn { min-height: 34px; padding: 0 14px; border-radius: 999px !important; font: 700 13px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none; gap: 6px; }
+:root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary { border: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary:hover:not(:disabled) { border-color: var(--rp-text); background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .studio-editor .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row { gap: 10px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row strong { font-size: 14px; text-transform: none; letter-spacing: 0; }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-row p { margin: 2px 0 0; color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .studio-editor .studio-category-actions .rp-btn { min-height: 30px; padding: 0 12px; font-size: 12px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-categories > .rp-btn-secondary { justify-self: start; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button { border-radius: 999px !important; padding: 4px 12px; font-size: 12px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button[aria-pressed=true] { border-color: var(--rp-primary); background: var(--rp-primary); color: var(--rp-on-primary); }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-filters button[aria-pressed=true] span { color: inherit; opacity: .75; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-card { padding: 6px; border-color: var(--rp-border); border-radius: 14px !important; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-thumb { border-radius: 10px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-badges { gap: 4px; }
+:root[data-admin-look="colophon"] .studio-editor .studio-media-badges small { padding: 2px 8px; border: 0; border-radius: 999px; background: var(--rp-surface-sunken); font-weight: 600; }
+:root[data-admin-look="colophon"] .studio-editor .studio-workbench-badge { padding: 1px 8px; border: 0; border-radius: 999px; background: var(--rp-surface-sunken); font: 700 11px/1.5 var(--rp-font-body); }
+:root[data-admin-look="colophon"] .studio-editor .studio-workbench-badge[data-tone=warn] { background: var(--rp-danger-tint); color: var(--rp-danger); }
+:root[data-admin-look="colophon"] .studio-editor .studio-canvas-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Phone top bar (13 November 2026): two rows instead of five. Row 1 is Exit, Find, the saved state, Save draft and
    Publish; row 2 is the page picker, Browse mode, undo, redo and Studio actions (which holds View website on a phone).
@@ -871,7 +904,10 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-canvas-where { flex: 1; min-width: 0; }
 .studio-mode-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .studio-mode-switch:hover { border-color: var(--rp-text); }
-.studio-mode-switch[aria-pressed=true] { background: var(--rp-primary); color: var(--rp-on-primary); border-color: var(--rp-primary); }
+/* Editing | Trying links (Studio plan phase 1): one button drawn as two halves, the current one inked. */
+.studio-mode-switch { padding: 3px; gap: 2px; }
+.studio-mode-switch > span { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 11px; border-radius: 999px; color: var(--rp-text-muted, var(--rp-text)); font-weight: 600; }
+.studio-mode-switch > span[data-on] { background: var(--rp-primary); color: var(--rp-on-primary); font-weight: 700; }
 .studio-panel-notice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-tile-mint, var(--rp-primary-tint)); color: var(--rp-on-tile, var(--rp-text)); font-size: 12px; line-height: 1.45; }
 .studio-panel-notice > span:first-child { flex: 1 1 180px; }
 .studio-panel-notice-actions { display: inline-flex; gap: 12px; }
@@ -901,3 +937,59 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-canvas-where { display: none; }
   .studio-editor:not([data-mobile-panel=preview]) .studio-canvas-status { display: none; }
 }
+
+/* Phone editing (Studio plan phase 2, 2 December 2026): the page gets the screen. The zoom picker, the "Preview connected"
+   line and the "Editing…" notice (the Done bar says the same) stay on desktop only. */
+@media (max-width: 767px) {
+  .studio-editor .studio-zoom,
+  .studio-editor .studio-preview-status:not(.is-error),
+  .studio-editor .studio-inline-status { display: none; }
+}
+
+/* Calmer section panel (Studio plan phase 2, 2 December 2026): Rewrite with AI and Connect to a detail share one
+   quiet row under a field, so the words lead. Empty rows (neither helper offered) take no room. */
+.studio-editor .studio-field-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.studio-editor .studio-field-tools:empty { display: none; }
+.studio-editor .studio-field-tools > * { margin-top: 0; }
+.studio-editor .studio-field-tools .studio-connect { flex: 1 1 140px; min-width: 0; }
+.studio-editor .studio-field-tools .studio-connect select { min-height: 30px; }
+.studio-editor .studio-field-tools .studio-ai-rewrite:has(> :nth-child(2)) { flex-basis: 100%; }
+
+/* Site styles live sample (Studio plan phase 2, 2 December 2026). The sample wears the shop's own
+   colours and fonts on purpose: it is the shop, not Studio chrome. */
+.studio-editor .studio-site-sample { position: sticky; top: 0; z-index: 2; margin: 0 0 18px; padding: 22px 20px 20px; border-radius: 16px; box-shadow: 0 0 0 1px var(--rp-border), 0 -12px 0 6px var(--rp-surface), 0 26px 0 10px var(--rp-surface); display: grid; gap: 8px; justify-items: start; }
+.studio-editor .studio-site-sample strong { font-size: 26px; line-height: 1.1; }
+.studio-editor .studio-site-sample p { margin: 0; font-size: 14px; line-height: 1.5; }
+.studio-editor .studio-site-sample-button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.studio-editor .studio-site-sample figcaption { position: absolute; top: 8px; right: 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+
+/* Studio › Media › Free photos (plan phase 6) */
+.studio-free-search { display: flex; gap: 8px; align-items: center; }
+.studio-free-search .studio-search { flex: 1 1 auto; margin: 0; }
+.studio-free-grid .studio-media-card:disabled { opacity: .6; cursor: progress; }
+
+/* Photo editor (Studio › Media › a picture › Edit photo, plan phase 6.3). */
+.studio-photo-editor { gap: 14px; }
+.studio-photo-preview { display: grid; place-items: center; min-height: 200px; padding: 12px; border-radius: 12px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
+.studio-photo-preview canvas { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--rp-border); }
+.studio-photo-failed { display: grid; gap: 8px; justify-items: center; text-align: center; font-size: 13px; color: var(--rp-text); }
+.studio-photo-failed p { margin: 0; }
+.studio-photo-group { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.studio-photo-group legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--rp-text-muted); }
+.studio-photo-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.studio-photo-shapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.studio-photo-shapes button { min-height: 32px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.studio-photo-shapes button[aria-checked="true"] { background: var(--rp-text); border-color: var(--rp-text); color: var(--rp-surface); }
+.studio-photo-shapes button:focus-visible, .studio-photo-slider input:focus-visible { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+.studio-photo-ratio label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rp-text); }
+.studio-photo-ratio input { width: 72px; }
+.studio-photo-slider { display: grid; grid-template-columns: 88px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; color: var(--rp-text); }
+.studio-photo-slider input { width: 100%; accent-color: var(--rp-text); }
+.studio-photo-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.studio-photo-group:disabled { opacity: .55; }
+
+/* Calmer Studio top (calmer admin plan, part 4, 4 December 2026): above the preview, the mode switch, where you are and
+   two pickers. "Preview connected" and the pickers' words stay for screen readers only (the pickers read on their own:
+   "Laptop (1200px)", "Fit to screen"); loading and errors still show. */
+:root[data-admin-look="colophon"] .studio-editor .studio-preview-status.is-ready { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root[data-admin-look="colophon"] .studio-editor .studio-zoom-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

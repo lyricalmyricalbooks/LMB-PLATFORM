@@ -119,3 +119,15 @@ it('a Services shop lists no products and no shipping or returns policy', () => 
   expect(listedProducts(books, { shopKind: 'services' })).toEqual([]);
   expect(listedProducts(books, { shopKind: 'products' })).toBe(books);
 });
+it('lists the owner\'s collections that hold a live product, never a hidden or empty one (products round two, step 9)', () => {
+  const books = [{ id: 'a', title: 'A', status: 'published' }, { id: 'd', title: 'D', status: 'draft' }];
+  const collections = [
+    { id: 'c1', name: 'Staff picks', productIds: ['a'] },
+    { id: 'c2', name: 'Drafts only', productIds: ['d'] },
+    { id: 'c3', name: 'Secret', productIds: ['a'], hidden: true },
+  ];
+  const xml = sitemapArtifacts('https://example.com/shop', books, [], [], { design: { categories: [] }, collections }).xml;
+  expect(xml).toContain('/collections/staff-picks');
+  expect(xml).not.toContain('/collections/drafts-only');
+  expect(xml).not.toContain('/collections/secret');
+});

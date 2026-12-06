@@ -1,0 +1,89 @@
+// Photos on the page (Studio plan phase 1, 2 December 2026): the preview finds a section's or card's photo by its
+// address, and Studio checks every change here against the section's own fields before writing it.
+import { patchPart } from "./inlineText";
+import { findSectionOwner } from "./studioWorkflow";
+import { MAX_BLOCK_DEPTH } from "./studioModel";
+
+type Field = { key: string; kind: string; label?: string };
+export type PhotoSchema = {
+  sectionFields: (type: string) => Field[];
+  blockFields: (type: string) => Field[];
+  blocksKey: (type: string) => string;
+};
+/** One photo the preview can offer tools for. */
+export type PhotoItem = {
+  sectionId: string; blockId: string | null; key: string; url: string; label: string;
+  altKey: string | null; alt: string; focalX: number; focalY: number;
+};
+export type PhotoAction = { sectionId?: unknown; blockId?: unknown; key?: unknown };
+
+const ALT_KEYS = (key: string) => [`${key}Alt`, key === "imageUrl" ? "imageAlt" : "", "alt"].filter(Boolean);
+const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 50);
+
+/** The photos one record (section settings or a card) shows, with where their description lives. */
+export function photosOf(record: any, fields: Field[], sectionId: string, blockId: string | null): PhotoItem[] {
+  if (!record) return [];
+  return fields.filter(f => f.kind === "image" && typeof record[f.key] === "string" && record[f.key].trim()).map(f => {
+    const altKey = ALT_KEYS(f.key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea"))) || null;
+    return {
+      sectionId, blockId, key: f.key, url: record[f.key], label: f.label || "Photo", altKey,
+      alt: altKey ? String(record[altKey] ?? "") : "", focalX: pct(record[`${f.key}__focalX`]), focalY: pct(record[`${f.key}__focalY`]),
+    };
+  });
+}
+
+/** The record a photo belongs to (a section's settings or one of its cards), or null when it isn't there any more. */
+export function photoRecord(design: any, sectionId: string, blockId: string | null, blocksKey: (type: string) => string): { type: string; record: any } | null {
+  const owner = findSectionOwner(design, sectionId);
+  if (!owner) return null;
+  if (!blockId) return { type: owner.section.type, record: owner.section.settings || {} };
+  const library = design.sharedBlocks || [];
+  const find = (list: any[], depth = 0): any => {
+    if (depth >= MAX_BLOCK_DEPTH) return null;
+    for (const block of list || []) {
+      const source = block.sharedBlockId ? library.find((s: any) => s.id === block.sharedBlockId) : null;
+      if (block.id === blockId) return source ? source.block : block;
+      const found = find(block.children ?? source?.block.children ?? [], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  const record = find(owner.section.settings?.[blocksKey(owner.section.type)] || owner.section.settings?.blocks || []);
+  return record ? { type: owner.section.type, record } : null;
+}
+
+/** The photo field a preview message names, checked against the section's own fields. */
+export function photoTarget(design: any, action: PhotoAction, schema: PhotoSchema): { sectionId: string; blockId: string | null; key: string; record: any; fields: Field[] } | null {
+  if (!action || typeof action.sectionId !== "string" || typeof action.key !== "string") return null;
+  const blockId = typeof action.blockId === "string" && action.blockId ? action.blockId : null;
+  const found = photoRecord(design, action.sectionId, blockId, schema.blocksKey);
+  if (!found) return null;
+  const fields = blockId ? schema.blockFields(found.type) : schema.sectionFields(found.type);
+  if (!fields.some(f => f.key === action.key && f.kind === "image")) return null;
+  return { sectionId: action.sectionId, blockId, key: action.key, record: found.record, fields };
+}
+
+/** Set the part of a photo that always shows. Same design when the message doesn't name a real photo. */
+export function applyPhotoFocus(design: any, action: PhotoAction & { x?: unknown; y?: unknown }, schema: PhotoSchema): any {
+  const target = photoTarget(design, action, schema);
+  if (!target || typeof action.x !== "number" || typeof action.y !== "number") return design;
+  return patchPart(design, target.sectionId, target.blockId,
+    { [`${target.key}__focalX`]: pct(action.x), [`${target.key}__focalY`]: pct(action.y) }, schema.blocksKey);
+}
+
+/** Set a photo's description (what screen readers and search engines read). */
+export function applyPhotoAlt(design: any, action: PhotoAction, text: string, schema: PhotoSchema): any {
+  const target = photoTarget(design, action, schema);
+  if (!target) return design;
+  const altKey = ALT_KEYS(target.key).find(k => target.fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea")));
+  if (!altKey) return design;
+  return patchPart(design, target.sectionId, target.blockId, { [altKey]: text.trim() }, schema.blocksKey);
+}
+
+/** Put a new photo in place (the patch comes from the media library: its address plus its sizes). */
+export function applyPhotoPatch(design: any, action: PhotoAction, patch: Record<string, any>, schema: PhotoSchema): any {
+  const target = photoTarget(design, action, schema);
+  if (!target) return design;
+  const allowed = Object.fromEntries(Object.entries(patch).filter(([k]) => k === target.key || k.startsWith(`${target.key}__`)));
+  return patchPart(design, target.sectionId, target.blockId, allowed, schema.blocksKey);
+}

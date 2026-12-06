@@ -46,3 +46,48 @@ export function getRunLeft() { return runLeft; }
 export function useRunLeft(): number | null {
   return useSyncExternalStore((l) => { runListeners.add(l); return () => { runListeners.delete(l); }; }, getRunLeft, getRunLeft);
 }
+
+const WIZARD_PAUSED_KEY = "colophon:wizardPaused";
+const pauseListeners = new Set<() => void>();
+let memoryPaused = false;
+
+function readPaused(): boolean {
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      return window.sessionStorage.getItem(WIZARD_PAUSED_KEY) === "1";
+    }
+  } catch { /* private mode / SSR */ }
+  return memoryPaused;
+}
+
+export function isWizardPaused(): boolean {
+  return readPaused();
+}
+
+export function pauseWizard() {
+  memoryPaused = true;
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.setItem(WIZARD_PAUSED_KEY, "1");
+    }
+  } catch { /* private mode / SSR */ }
+  pauseListeners.forEach((l) => l());
+}
+
+export function resumeWizard() {
+  memoryPaused = false;
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.removeItem(WIZARD_PAUSED_KEY);
+    }
+  } catch { /* private mode / SSR */ }
+  pauseListeners.forEach((l) => l());
+}
+
+export function useWizardPaused(): boolean {
+  return useSyncExternalStore((l) => { pauseListeners.add(l); return () => { pauseListeners.delete(l); }; }, readPaused, () => false);
+}
+
+let tourSuppressed = false;
+export function suppressTourForVisit() { tourSuppressed = true; }
+export function isTourSuppressedForVisit(): boolean { return tourSuppressed; }

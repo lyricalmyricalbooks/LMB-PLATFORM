@@ -1,6 +1,7 @@
 // The Shipping › Profiles workspace (Julian's "Shipping Profiles v2" mockup), pure parts: each zone's one price,
 // what stops Save, the "Try it" answer and the list of writes Save makes. The workspace keeps every edit as a draft.
 import { computeShippingCost, findCountry, matchShippingZone, regionList } from "../../features/site/shippingZones";
+import { quoteShipping } from "../../features/site/shippingEngine";
 import { isEmpty, picksOf } from "./zonePlaces";
 
 export const GENERAL = "general-profile";
@@ -35,6 +36,8 @@ export function cleanProfile(p: any) {
   return {
     ...p,
     freeShippingOver: blank(p.freeShippingOver) ? null : num(p.freeShippingOver),
+    ...("handlingFee" in p ? { handlingFee: blank(p.handlingFee) ? null : num(p.handlingFee) } : {}),
+    ...("defaultItemWeightG" in p ? { defaultItemWeightG: blank(p.defaultItemWeightG) ? null : num(p.defaultItemWeightG) } : {}),
     zones: (p.zones || []).map((z: any) => ({
       ...z,
       rates: (z.rates || []).map((r: any) => ({ ...r, base: blank(r.base) ? 0 : num(r.base), additional: blank(r.additional) ? 0 : num(r.additional) })),
@@ -44,7 +47,7 @@ export function cleanProfile(p: any) {
 
 export type TryResult =
   | { ok: false }
-  | { ok: true; zone: string; days: string; price: number; free: boolean; line: string };
+  | { ok: true; zone: string; days: string; price: number; free: boolean; line: string; more: number };
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -65,7 +68,9 @@ export function tryIt(profile: any, dest: string, count: number, unit: number): 
   const extra = count - 1;
   const line = free ? `Free: cart of ${money(subtotal)} is over ${money(freeOver)}`
     : `${money(zone.base)} first${extra > 0 ? ` + ${money(zone.additional)} × ${extra} extra` : ""}`;
-  return { ok: true, zone: String(zone.name || "Zone"), days: zone.days, price, free, line };
+  // Other rates this zone offers (Express, a free-over rate…): checkout shows them too.
+  const more = Math.max(0, (zone.rates || []).filter((r: any) => r?.enabled !== false && (r?.type || "flat") !== "pickup").length - 1);
+  return { ok: true, zone: String(zone.name || "Zone"), days: zone.days, price, free, line, more };
 }
 
 /** Name problems for a new profile: required, and not one the shop already has. */
@@ -100,4 +105,47 @@ export function savePlan(saved: any[], draft: any[], savedBooks: Record<string, 
   }
   // Books moved to General from a profile that is being deleted need nothing: deleting moves them.
   return { create, remove, update, assign };
+}
+
+const numOrNull = (v: unknown) => (blank(v) || !Number.isFinite(num(v)) ? null : Math.max(0, num(v)));
+
+/** A rate as checkout reads it: numbers for prices, null for an empty condition, fields of other price types zeroed. */
+export function normalizeRate(r: any) {
+  const type = r.type || "flat";
+  return {
+    ...r,
+    name: String(r.name || "").trim(),
+    type,
+    enabled: r.enabled !== false,
+    base: type === "free" || type === "pickup" ? 0 : Math.max(0, num(r.base) || 0),
+    additional: type === "flat" ? Math.max(0, num(r.additional) || 0) : 0,
+    perKg: type === "weight" ? Math.max(0, num(r.perKg) || 0) : 0,
+    percent: type === "percent" ? Math.max(0, num(r.percent) || 0) : 0,
+    handlingFee: numOrNull(r.handlingFee) ?? 0,
+    freeOver: numOrNull(r.freeOver),
+    minPrice: numOrNull(r.minPrice),
+    maxPrice: numOrNull(r.maxPrice),
+    minWeight: numOrNull(r.minWeight),
+    maxWeight: numOrNull(r.maxWeight),
+    minItems: numOrNull(r.minItems),
+    maxItems: numOrNull(r.maxItems),
+    note: String(r.note || "").trim(),
+  };
+}
+
+/** How many "Only offer when…" conditions a rate has (shown on the collapsed row). */
+export function conditionCount(r: any): number {
+  return ["minPrice", "maxPrice", "minWeight", "maxWeight", "minItems", "maxItems", "freeOver", "handlingFee"]
+    .filter((k) => !blank(r?.[k]) && num(r[k]) > 0).length + (String(r?.note || "").trim() ? 1 : 0);
+}
+
+/**
+ * The rate editor's live line: what a customer with `count` items (at `unit` each, `gramsEach` each) pays for this one
+ * rate, worked out by checkout's own engine; null when the rate's conditions leave it out for that cart.
+ */
+export function ratePreview(rate: any, count: number, unit = 24, gramsEach = 350): number | null {
+  const zone = { id: "preview", name: "Preview", region: "", base: 0, additional: 0, restOfWorld: true, countries: [], regions: [], continents: [], rates: [{ ...normalizeRate(rate), id: "preview", name: "Preview" }] };
+  const items = [{ price: unit, quantity: count, shippingProfileId: GENERAL, weightGrams: gramsEach }];
+  const quote = quoteShipping(items, { country: "Canada" }, [{ id: GENERAL, zones: [zone] }]).find((q) => q.type !== "pickup" || rate.type === "pickup");
+  return quote ? quote.price : null;
 }

@@ -39,7 +39,7 @@ import { sellsOf } from "../shared/sells/sells.js";
 import { testShopDocs } from "../setup/test-catalogue.js";
 import { testStudioDocs, testStudioStart } from "../setup/test-studio-data.js";
 import { writeTestSamples } from "../setup/test-sample-data.js";
-import { SAMPLE_PLAN_DOC, testShopPlanDocument } from "../services/billing/sampleBilling.js";
+import { SAMPLE_PLAN_DOC, SAMPLE_STATUS_DOC, testShopPlanDocument, testShopStatusDocument } from "../services/billing/sampleBilling.js";
 import { testShopKind, testShopServices, testShopWords } from "../setup/testShopPlace.js";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
@@ -556,13 +556,17 @@ export function createControlRoom({
       if (testShopServices(row)) await shopData.set(shopId, "firstWeek/start", testStudioStart(await shopData.get(shopId, "firstWeek/start")));
       const stockroom = stockroomData && (await stockroomData.ready(shopId)) ? stockroomData : null;
       const samples = await writeTestSamples({ shop: shopData, stockroom }, shopId, kind, { replace: true, now: now(), pressName: row.pressName, currency: row.currency });
-      // Sample billing (services/billing/sampleBilling.js): the plan copy that opens Settings › Plan and Billing, with
-      // today's dates. Never over a real plan's copy (a test shop someone put on a real plan keeps it).
+      // Sample billing (services/billing/sampleBilling.js): reset to a clean new-shop trial, with today's dates,
+      // and open the storefront again. Never over a real plan's copy (a test shop someone put on a real plan keeps it).
       const plan = await shopData.get(shopId, SAMPLE_PLAN_DOC);
       if (!plan || plan.sample === true) {
         const { platformUrl } = settings ? await settings() : platformSettings({});
-        await shopData.set(shopId, SAMPLE_PLAN_DOC, testShopPlanDocument(row, { platformUrl, now: now() }));
-        samples.push(SAMPLE_PLAN_DOC);
+        await registry.updateShop(shopId, { sampleBilling: null });
+        const freshPlan = testShopPlanDocument({ ...row, sampleBilling: null }, { platformUrl, now: now() });
+        await shopData.set(shopId, SAMPLE_PLAN_DOC, freshPlan);
+        await shopData.set(shopId, SAMPLE_STATUS_DOC, testShopStatusDocument(freshPlan));
+        if (stockroom) await stockroom.set(shopId, SAMPLE_PLAN_DOC, freshPlan);
+        samples.push(SAMPLE_PLAN_DOC, SAMPLE_STATUS_DOC);
       }
       return { shopId, reset: docs.length, samples: samples.length, stockroom: Boolean(stockroom) };
     },

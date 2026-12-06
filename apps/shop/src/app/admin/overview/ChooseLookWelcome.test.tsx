@@ -86,4 +86,12 @@ describe("Choose your website (one website picker, step 4)", () => {
     await mount();
     expect(button("Preview")).toBeUndefined();
   });
+
+  it("stayHere={true} keeps the owner in place instead of navigating to Studio", async () => {
+    window.location.hash = "#overview";
+    const { onDone } = await mount({ apply: undefined, stayHere: true });
+    // Even without a custom apply, stayHere prevents #designer?yours=1 redirect
+    expect(onDone).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#overview");
+  });
 });

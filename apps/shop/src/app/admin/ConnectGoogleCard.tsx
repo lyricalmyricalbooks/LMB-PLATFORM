@@ -1,16 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
-import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { SectionCard } from "./riso/components";
 import { GoogleSignInButton } from "../components/brand/BrandLogo";
 import { friendlyError } from "./settingsLayout";
 import { GOOGLE_BUTTON_WORDS, RECONNECT_WORDS, googleConnectApi, takeGoogleOutcome, useGoogleConnect, type GoogleExtra, type GoogleStatus } from "./googleConnect";
 import { useShopWords } from "./shopWords";
 
 // Connect Google (plan 6.17): one sign-in links Analytics, search, Google Shopping and the shop's email. Every part, the
-// extras and Disconnect live on Settings › Google (GoogleSettings.tsx). `variant` "full" (Settings › General › Visitors &
-// Google) points there; "prompt" (the Overview, and its Marketing & traffic) shows one line and the button until Google
-// is connected.
-// A shop not run by Colophon shows `fallback` (the older cards) instead.
+// extras and Disconnect live on Settings › Google (GoogleSettings.tsx). This card (the Overview) shows one line and the
+// button until Google is connected; a shop not run by Colophon shows nothing here.
 
 // Google sends the press back with ?google=…; read it once per page load, whichever card shows first.
 let outcome: ReturnType<typeof takeGoogleOutcome> | undefined;
@@ -38,21 +36,10 @@ function useConnect() {
   return { busy, go };
 }
 
-export function ConnectGoogleCard({ variant = "full", fallback = null }: { variant?: "full" | "prompt"; fallback?: ReactNode }) {
+export function ConnectGoogleCard() {
   const google = useGoogleConnect();
-  if (google.mode === "own") return <>{fallback}</>;
-  if (variant === "prompt") return <GooglePrompt status={google.status} />;
-  // Every Google service now has its own page, Settings › Google; Visitors & Google keeps one line and the way there.
-  const s = google.status;
-  return (
-    <SectionCard logo="google" title="Google"
-      actions={s?.needsReconnect ? <StatusBadge tone="warning">Needs you</StatusBadge> : s?.connected ? <StatusBadge tone="success">Connected</StatusBadge> : s?.enabled ? <StatusBadge tone="neutral">Not connected</StatusBadge> : undefined}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-        <p className="rp-hint" style={{ margin: 0, flex: "1 1 260px" }}>Every Google service now has its own page.</p>
-        <SecondaryButton size="sm" onClick={() => { window.location.hash = "#settings/google"; }}>Open Google settings</SecondaryButton>
-      </div>
-    </SectionCard>
-  );
+  if (google.mode === "own") return null;
+  return <GooglePrompt status={google.status} />;
 }
 
 function OutcomeLine() {

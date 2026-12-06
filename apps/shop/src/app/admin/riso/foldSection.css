@@ -1,0 +1,76 @@
+/* Reusable progressive-disclosure FoldSection (FormKit.tsx), using Colophon --rp-* tokens only. */
+
+.rp-fold {
+  display: grid;
+  gap: var(--rp-space-2);
+}
+
+.rp-fold-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rp-space-3);
+  padding: var(--rp-space-4);
+  border-radius: var(--rp-radius-lg);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.15s ease;
+}
+
+.rp-fold-row:hover {
+  border-color: var(--rp-border-strong);
+}
+
+.rp-fold-text {
+  min-width: 0;
+  flex: 1 1 240px;
+  display: grid;
+  gap: 2px;
+}
+
+.rp-fold-title {
+  margin: 0;
+  font-size: var(--rp-text-sm);
+  font-weight: 700;
+  color: var(--rp-text);
+  text-wrap: balance;
+}
+
+.rp-fold-summary {
+  margin: 0;
+  font-size: var(--rp-text-xs);
+  line-height: 1.45;
+  color: var(--rp-text-muted);
+  text-wrap: pretty;
+}
+
+.rp-fold-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rp-fold-toggle {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rp-fold-toggle:active {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-fold-row,
+  .rp-fold-toggle {
+    transition: none;
+  }
+
+  .rp-fold-toggle:active {
+    transform: none;
+  }
+}

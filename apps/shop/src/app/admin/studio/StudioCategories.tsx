@@ -132,16 +132,16 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
   const refLimit = usesReferenceHeader(design) ? referenceCategoryLimit(design) : 0;
   const refShown = new Set(refLimit ? referenceNavCategories(cats, design).map(c => c.id) : []);
   const menuState = (c: any) => c.showInNav === false ? "Hidden from menu"
-    : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header (over the limit below)" : "Shown in menu";
+    : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header" : "Shown in menu";
   const feedback = <>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</>;
   return <section className="studio-categories" data-studio-panel="menus:categories">
     <h3>Shop categories</h3>
-    <p>{w("Manage category details, menu placement and books. Menu changes stay in Studio until you publish. Book assignments save immediately to the live catalog.")}</p>
+    <p>{w("Menu changes wait for Publish. Books you add to a category show on your shop straight away.")}</p>
     {!editor && !deleting && feedback}
     {loading ? <p role="status">Loading full catalog…</p> : error && !editor && !deleting && <SecondaryButton onClick={load}>Retry catalog</SecondaryButton>}
-    <TextField label="Find categories" value={search} onChange={e => setSearch(e.target.value)} />
+    <input className="studio-search" type="search" aria-label="Find categories" placeholder="Find categories…" value={search} onChange={e => setSearch(e.target.value)} />
     <SecondaryButton onClick={() => open({ id: `cat-${crypto.randomUUID()}`, name: "", description: "", imageUrl: "", showInNav: true, parentId: null })}>Add category</SecondaryButton>
-    {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header (Reference layout) shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Style › Shop page masthead & covers › Max categories in the nav.</p>}
+    {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Style › Shop page masthead & covers › Max categories in the nav.</p>}
     {cats.length === 0 && <p>No categories yet. Add one to organize the shop.</p>}
     {cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase())).map(c => <article key={c.id} className="studio-category-row">
       <div><strong>{c.name}</strong><p>{loading ? "Loading counts…" : !loaded ? "Counts unavailable" : w(`${books.filter(b => directlyAssigned(b, c)).length} directly assigned books`)} · {menuState(c)}</p>

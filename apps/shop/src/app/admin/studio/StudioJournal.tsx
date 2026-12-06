@@ -1,0 +1,355 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
+import { adminApi } from "../api";
+import { cleanPost, postSlug, type JournalPost, type PostStatus } from "../../../shared/journalPosts";
+import { PageBodyEditor } from "./PageBodyEditor";
+import { ImageUploadButton } from "./ImageUploadButton";
+import { useConfirm } from "../riso/components";
+import { friendlyError } from "./friendlyError";
+import { askAi, aiWriterAvailable } from "../aiWriter";
+
+const btn =
+  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
+const btnPrimary =
+  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
+const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
+
+type Say = (kind: "ok" | "err", text: string) => void;
+
+export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?: boolean }) {
+  const [askConfirm, confirmNode] = useConfirm();
+  const [posts, setPosts] = useState<JournalPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Partial<JournalPost> | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [editLang, setEditLang] = useState<"en" | "fr">("en");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    adminApi
+      .getPosts()
+      .then((list) => {
+        if (!cancelled) setPosts(list);
+      })
+      .catch(() => {
+        if (!cancelled) setPosts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const openNew = () => {
+    setIsNew(true);
+    setEditLang("en");
+    setError("");
+    setEditing({
+      title: "",
+      slug: "",
+      excerpt: "",
+      body: "",
+      tags: [],
+      status: "draft",
+      publishedAt: new Date().toISOString().slice(0, 16),
+    });
+  };
+
+  const openExisting = (p: JournalPost) => {
+    setIsNew(false);
+    setEditLang("en");
+    setError("");
+    setEditing({ ...p, publishedAt: p.publishedAt ? p.publishedAt.slice(0, 16) : "" });
+  };
+
+  const handleSave = async () => {
+    if (!editing) return;
+    if (!String(editing.title || "").trim()) {
+      setError("Add a title for this post.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const cleaned = cleanPost(editing);
+      if (isNew || !editing.id) {
+        const created = await adminApi.createPost(cleaned);
+        setPosts((prev) => [created, ...prev]);
+        setEditing({ ...created, publishedAt: created.publishedAt.slice(0, 16) });
+        setIsNew(false);
+        say("ok", "Post saved.");
+      } else {
+        const updated = await adminApi.updatePost(editing.id, cleaned);
+        setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+        setEditing({ ...updated, publishedAt: updated.publishedAt.slice(0, 16) });
+        say("ok", "Post updated.");
+      }
+    } catch (err: any) {
+      setError(friendlyError(err, "Couldn't save the post."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (post: JournalPost) => {
+    const ok = await askConfirm({
+      title: `Delete "${post.title}"?`,
+      message: "Shoppers won't be able to read this post anymore.",
+      confirmLabel: "Delete post",
+    });
+    if (!ok) return;
+    try {
+      await adminApi.deletePost(post.id);
+      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+      if (editing?.id === post.id) setEditing(null);
+      say("ok", "Post deleted.");
+    } catch (err: any) {
+      say("err", friendlyError(err, "Couldn't delete the post."));
+    }
+  };
+
+  const handleAiDraft = async () => {
+    if (!editing) return;
+    setAiBusy(true);
+    try {
+      const reply = await askAi("rewrite", {
+        text: editing.body || editing.excerpt || editing.title || "Studio notes",
+        instruction: `Write a warm, clear journal post titled "${editing.title || "Studio notes"}" with a short opening summary and 3 concise paragraphs.`,
+      });
+      const text = typeof reply?.text === "string" ? reply.text : "";
+      if (text) setEditing((prev) => (prev ? { ...prev, body: text } : prev));
+    } catch (err: any) {
+      say("err", friendlyError(err, "Couldn't draft the post."));
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  if (editing) {
+    const isSecondary = bilingual && editLang === "fr";
+    const activeTitle = isSecondary ? editing.translations?.fr?.title || "" : editing.title || "";
+    const activeExcerpt = isSecondary ? editing.translations?.fr?.excerpt || "" : editing.excerpt || "";
+    const activeBody = isSecondary ? editing.translations?.fr?.body || "" : editing.body || "";
+
+    const setLocalized = (field: "title" | "excerpt" | "body", value: string) => {
+      setEditing((prev) => {
+        if (!prev) return prev;
+        if (!isSecondary) {
+          const next: Partial<JournalPost> = { ...prev, [field]: value };
+          if (field === "title" && isNew) next.slug = postSlug(value, "");
+          return next;
+        }
+        return {
+          ...prev,
+          translations: {
+            ...(prev.translations || {}),
+            fr: { ...(prev.translations?.fr || {}), [field]: value },
+          },
+        };
+      });
+    };
+
+    return (
+      <div className="p-4 space-y-4">
+        {confirmNode}
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" className={btn} onClick={() => setEditing(null)}>
+            <ArrowLeft className="w-3.5 h-3.5" /> All posts
+          </button>
+          <div className="flex items-center gap-2">
+            {editing.slug && editing.status === "published" && (
+              <a
+                href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/journal/${encodeURIComponent(editing.slug)}`}
+                target="_blank"
+                rel="noreferrer"
+                className={btn}
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> View
+              </a>
+            )}
+            <button type="button" className={btnPrimary} disabled={saving} onClick={handleSave}>
+              {saving ? "Saving…" : "Save post"}
+            </button>
+          </div>
+        </div>
+
+        {error && <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>}
+
+        {bilingual && (
+          <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg w-fit">
+            {(["en", "fr"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setEditLang(l)}
+                className={`px-3 py-1 rounded-md text-xs font-bold ${editLang === l ? "bg-white shadow-sm" : "text-neutral-600"}`}
+              >
+                {l === "en" ? "English" : "Français"}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+              {isSecondary ? "French title" : "Title"}
+            </label>
+            <input
+              className={input}
+              value={activeTitle}
+              onChange={(e) => setLocalized("title", e.target.value)}
+              placeholder="Spring release notes"
+            />
+          </div>
+
+          {!isSecondary && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Web address</label>
+                <input
+                  className={input}
+                  value={editing.slug || ""}
+                  onChange={(e) => setEditing((prev) => (prev ? { ...prev, slug: postSlug(e.target.value, "") } : prev))}
+                  placeholder="spring-release-notes"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Status</label>
+                <select
+                  className={input}
+                  value={editing.status || "draft"}
+                  onChange={(e) => setEditing((prev) => (prev ? { ...prev, status: e.target.value as PostStatus } : prev))}
+                >
+                  <option value="draft">Draft</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="published">Published</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {!isSecondary && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Publish date</label>
+                <input
+                  type="datetime-local"
+                  className={input}
+                  value={String(editing.publishedAt || "").slice(0, 16)}
+                  onChange={(e) => setEditing((prev) => (prev ? { ...prev, publishedAt: e.target.value } : prev))}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Topics (comma separated)</label>
+                <input
+                  className={input}
+                  value={Array.isArray(editing.tags) ? editing.tags.join(", ") : ""}
+                  onChange={(e) =>
+                    setEditing((prev) =>
+                      prev ? { ...prev, tags: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) } : prev
+                    )
+                  }
+                  placeholder="News, Releases"
+                />
+              </div>
+            </div>
+          )}
+
+          {!isSecondary && (
+            <div>
+              <label className="block text-[11px] font-bold text-neutral-700 mb-1">Cover image</label>
+              <div className="flex items-center gap-2">
+                <input
+                  className={input}
+                  value={editing.coverImage || ""}
+                  onChange={(e) => setEditing((prev) => (prev ? { ...prev, coverImage: e.target.value } : prev))}
+                  placeholder="https://…"
+                />
+                <ImageUploadButton
+                  label="Choose"
+                  onUploaded={(url) => setEditing((prev) => (prev ? { ...prev, coverImage: url } : prev))}
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+              {isSecondary ? "French summary" : "Summary"}
+            </label>
+            <textarea
+              rows={2}
+              className="w-full border border-neutral-200 rounded-lg p-2 text-xs"
+              value={activeExcerpt}
+              onChange={(e) => setLocalized("excerpt", e.target.value)}
+              placeholder="A short summary shown on the journal list and in search results."
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[11px] font-bold text-neutral-700">{isSecondary ? "French post" : "Post"}</label>
+              {aiWriterAvailable() && !isSecondary && (
+                <button type="button" className={btn} disabled={aiBusy} onClick={handleAiDraft}>
+                  <Sparkles className="w-3.5 h-3.5" /> {aiBusy ? "Writing…" : "Draft with AI"}
+                </button>
+              )}
+            </div>
+            <PageBodyEditor value={activeBody} onChange={(val) => setLocalized("body", val)} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 space-y-4">
+      {confirmNode}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-bold">Journal posts</h3>
+          <p className="text-xs text-neutral-500">Articles, release notes, and updates at /journal.</p>
+        </div>
+        <button type="button" className={btnPrimary} onClick={openNew}>
+          <Plus className="w-3.5 h-3.5" /> New post
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="text-xs text-neutral-500">Loading posts…</p>
+      ) : posts.length === 0 ? (
+        <div className="border border-dashed border-neutral-300 rounded-xl p-6 text-center text-xs text-neutral-500">
+          No journal posts yet. Write your first update to share news and improve search visibility.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {posts.map((post) => (
+            <div key={post.id} className="flex items-center justify-between gap-2 border border-neutral-200 rounded-lg p-3 bg-white">
+              <button type="button" className="text-left flex-1 min-w-0" onClick={() => openExisting(post)}>
+                <div className="text-xs font-bold truncate">{post.title}</div>
+                <div className="text-[11px] text-neutral-500">
+                  {post.status} · /journal/{post.slug}
+                </div>
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${post.title}`}
+                className="p-1.5 text-neutral-500 hover:text-red-700"
+                onClick={() => handleDelete(post)}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

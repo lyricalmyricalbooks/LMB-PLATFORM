@@ -11,7 +11,7 @@ import { useBookingsOn } from "./bookingsApi";
 import type { BookAgain } from "./Bookings";
 import { canBookFrom, noteFromMessage } from "./bookFromMessage";
 import {
-  Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PrimaryButton,
+  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, LoadingState, PrimaryButton,
   PageActions, SearchField, SecondaryButton, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast,
 } from "./riso/components";
 
@@ -32,6 +32,9 @@ export type ContactMessage = {
   subject?: string;
   message: string;
   page?: string;
+  /** Sent from a Studio form: its name and each question's answer (blank ones too, in order). */
+  form?: string;
+  answers?: Array<{ label: string; value: string }>;
   status?: "new" | "emailed" | "read" | "archived" | "replied";
   replies?: Array<{ at: string; body: string; by?: string }>;
   createdAt?: any;
@@ -50,11 +53,17 @@ export function filterMessages(list: ContactMessage[], filter: Filter, q: string
     if (filter === "unread" && !isUnread(m)) return false;
     if (filter === "replied" && !hasReplied(m)) return false;
     if (!needle) return true;
-    return [m.name, m.email, m.subject, m.message].some((s) => (s || "").toLowerCase().includes(needle));
+    return [m.name, m.email, m.subject, m.form, m.message].some((s) => (s || "").toLowerCase().includes(needle));
   });
 }
 
 /** Status a message returns to when it leaves the archive (or after undoing an archive). */
+/** A form message's answers to show (blank ones left out), and whether its message is only those answers again. */
+export function formAnswers(m: ContactMessage): { rows: Array<{ label: string; value: string }>; messageIsAnswers: boolean } {
+  const rows = (Array.isArray(m.answers) ? m.answers : []).filter((a) => a && String(a.value || "").trim());
+  return { rows, messageIsAnswers: rows.length > 0 && m.message === rows.map((a) => `${a.label}: ${a.value}`).join("\n") };
+}
+
 export const restoredStatus = (m: ContactMessage): ContactMessage["status"] => (hasReplied(m) ? "replied" : "read");
 
 async function replyCall(messageId: string, body: string) {
@@ -247,6 +256,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                   const when = toDate(m.createdAt);
                   const expanded = open === m.id;
                   const panelId = `msg-${m.id}`;
+                  const form = formAnswers(m);
                   const ord = orders[m.email.trim().toLowerCase()];
                   return (
                     <li key={m.id} data-unread={isUnread(m) ? "true" : undefined}
@@ -260,6 +270,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                               {isUnread(m) && <StatusBadge tone="warning">New</StatusBadge>}
                               {hasReplied(m) && <StatusBadge tone="success">Replied</StatusBadge>}
                               {m.status === "archived" && <StatusBadge tone="neutral">Archived</StatusBadge>}
+                              {m.form && <StatusBadge tone="neutral">{`Form: ${m.form}`}</StatusBadge>}
                               {when && <time dateTime={when.toISOString()}>{sentAt(when)}</time>}
                             </div>
                             <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: isUnread(m) ? 700 : 600 }}>
@@ -268,26 +279,35 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                                 {m.subject || m.name}
                               </button>
                             </h3>
-                            <p style={{ margin: "0 0 6px", lineHeight: 1.55, overflowWrap: "anywhere", whiteSpace: expanded ? "pre-wrap" : "normal" }}>
-                              {expanded || m.message.length <= 180 ? m.message : `${m.message.slice(0, 180)}…`}
-                            </p>
+                            {expanded && form.rows.length > 0 && (
+                              <dl className="rp-form-answers" aria-label={`Answers to ${m.form || "the form"}`}>
+                                {form.rows.map((a, i) => (
+                                  <div key={i}><dt>{a.label}</dt><dd>{a.value}</dd></div>
+                                ))}
+                              </dl>
+                            )}
+                            {!(expanded && form.messageIsAnswers) && (
+                              <p style={{ margin: "0 0 6px", lineHeight: 1.55, overflowWrap: "anywhere", whiteSpace: expanded ? "pre-wrap" : "normal" }}>
+                                {expanded || m.message.length <= 180 ? m.message : `${m.message.slice(0, 180)}…`}
+                              </p>
+                            )}
                             <p className="rp-hint" style={{ margin: 0 }}>
                               {m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""}{expanded && m.page ? ` · sent from ${m.page}` : ""}
                             </p>
                           </div>
                         </div>
-                        {/* Fixed slots, so every row's buttons line up down the list (a row with no "mark unread" keeps its gap). */}
-                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) repeat(3, 40px)", gap: 4, alignItems: "center", justifyItems: "end" }}>
+                        {/* Calmer admin plan, part 2: Read & reply is the row's one button; the rest sit behind its ⋯. */}
+                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) 40px", gap: 4, alignItems: "center", justifyItems: "end" }}>
                           <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)} style={{ width: "100%" }}>
                             {expanded ? "Close" : hasReplied(m) ? "Open" : "Read & reply"}
                           </SecondaryButton>
-                          {!isUnread(m) && m.status !== "archived"
-                            ? <IconButton label={`Mark message from ${m.name} unread`} onClick={() => setStatuses([m], "new")}><MailOpen size={18} aria-hidden /></IconButton>
-                            : <span aria-hidden />}
-                          {m.status === "archived"
-                            ? <IconButton label={`Move message from ${m.name} back to inbox`} onClick={() => setStatuses([m], restoredStatus(m))}><ArchiveRestore size={18} aria-hidden /></IconButton>
-                            : <IconButton label={`Archive message from ${m.name}`} onClick={() => archive([m])}><Archive size={18} aria-hidden /></IconButton>}
-                          <IconButton tone="danger" label={`Delete message from ${m.name}`} onClick={() => setDeleting([m])}><Trash2 size={18} aria-hidden /></IconButton>
+                          <ActionMenu label={`More for the message from ${m.name}`} actions={[
+                            ...(!isUnread(m) && m.status !== "archived" ? [{ label: "Mark unread", icon: <MailOpen size={16} aria-hidden />, onSelect: () => void setStatuses([m], "new") }] : []),
+                            m.status === "archived"
+                              ? { label: "Move back to inbox", icon: <ArchiveRestore size={16} aria-hidden />, onSelect: () => void setStatuses([m], restoredStatus(m)) }
+                              : { label: "Archive", icon: <Archive size={16} aria-hidden />, onSelect: () => void archive([m]) },
+                            { label: "Delete", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting([m]) },
+                          ]} />
                         </div>
                       </div>
                       {expanded && (

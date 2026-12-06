@@ -13,8 +13,9 @@ import { Link, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
-import { dailyBagSuggestion } from "../features/site/bagSuggestion";
+import { bagGoesWellWith, dailyBagSuggestion } from "../features/site/bagSuggestion";
 import { cartUpsellPicks } from "../features/site/smartMerchandising";
+import { shopCollections } from "../features/site/categoryMembership.mjs";
 import { isLiveBook } from "../features/site/liveBook";
 import { useSiteData } from "../features/site/useSiteData";
 import { getCopy } from "../features/site/storeCopy";
@@ -162,8 +163,10 @@ export function CartDrawer() {
   });
   const recommendedChoice = (book: any) => quickAddChoice(book).variant;
   const cartCategories = new Set(cart.flatMap((i) => booksMap.get(i.id)?.categories || []));
-  // Smart merchandising: pick an item bridging a free-shipping gap when applicable, else today's daily pick.
-  const dailyBook = dailyBagSuggestion(candidateBooks, cartCategories);
+  // Smart merchandising: pick an item bridging a free-shipping gap when applicable, else today's daily pick
+  // (respecting owner's "goes well with" / same collection preference).
+  const collectionList = useMemo(() => shopCollections((settings as any)?.collections), [settings]);
+  const dailyBook = dailyBagSuggestion(candidateBooks, cartCategories, Date.now(), bagGoesWellWith(cart.map((i) => i.id), (id) => booksMap.get(id), collectionList));
 
   // Resolve storefront design settings (flat or nested under `.storefront`).
   const rawDesign = (settings as any)?.design || {};

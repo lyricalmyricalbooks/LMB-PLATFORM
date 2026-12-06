@@ -21,6 +21,7 @@ import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
 import { addDays, bookingIcs, bookingReserveJsonLd, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
 import { isBookingPreview } from "./bookTimePreview";
+import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { type BookingPerson,
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
@@ -125,6 +126,9 @@ function NewBooking({ c }: { c: Copy }) {
   // The waiting list's email links here with the service and day already chosen.
   const { search } = useLocation();
   const wanted = useMemo(() => wantedFromSearch(search), [search]);
+  useEffect(() => {
+    hitBookingChannelOnce(bookingFrom(search, embedded), "book");
+  }, [search, embedded]);
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [listed, setListed] = useState<BookingServiceView | null>(null);

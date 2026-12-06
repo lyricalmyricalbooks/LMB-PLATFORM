@@ -61,6 +61,57 @@ describe("Book spotlight", () => {
   });
 });
 
+describe("Team and Where to find us (reusable lists)", () => {
+  it("lists people with their name, role and words, and no samples for shoppers", async () => {
+    const el = await render("TeamSection", { title: "Our people", items: [{ id: "m1", name: "Ada Fox", role: "Editor", bio: "Reads everything." }, { id: "m2", name: "Ben Ray", role: "Printer", hidden: true }] });
+    expect(el.querySelectorAll("[data-team-member]")).toHaveLength(1);
+    expect(el.querySelector("h2")?.textContent).toBe("Our people");
+    expect(el.querySelector("[data-team-member]")?.textContent).toContain("Ada FoxEditorReads everything.");
+    expect((await render("TeamSection", { items: [] })).querySelector("section")).toBeNull();
+  });
+  it("groups places by region, places with none first, each with its address and link", async () => {
+    const el = await render("StockistsSection", { items: [
+      { id: "s1", name: "Corner Books", region: "Ontario", town: "Toronto", address: "1 Queen St", linkUrl: "https://example.com/c" },
+      { id: "s2", name: "Our studio", town: "Hamilton" },
+      { id: "s3", name: "Harbour Shop", region: "Nova Scotia", town: "Halifax" },
+    ] });
+    expect([...el.querySelectorAll("[data-stockist-group]")].map(g => g.getAttribute("data-stockist-group"))).toEqual(["", "Ontario", "Nova Scotia"]);
+    expect(el.querySelector("[data-stockist-group='Ontario'] a")?.getAttribute("href")).toBe("https://example.com/c");
+    expect(el.querySelector("[data-stockist-group='Ontario'] [data-stockist]")?.textContent).toBe("Corner Books1 Queen StToronto");
+    expect((await render("StockistsSection", { items: [] })).querySelector("section")).toBeNull();
+  });
+});
+
+describe("App block (plan phase 4.5)", () => {
+  const BLOCK = { appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews", address: "https://tools.example/block?v=2", height: 420 };
+  afterEach(async () => { (await import("../features/site/appBlocks")).shareAppBlocks([]); window.history.replaceState(null, "", "/"); });
+  it("shows the app's page in a closed-off frame with the shop and the product, at the app's height", async () => {
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    window.history.replaceState(null, "", "/products/fig-candle");
+    const el = await render("AppBlockSection", { appId: BLOCK.appId, title: "What people say" });
+    const frame = el.querySelector("iframe[data-app-block-frame]") as HTMLIFrameElement;
+    const src = new URL(frame.getAttribute("src")!);
+    expect([src.origin + src.pathname, src.searchParams.get("v"), src.searchParams.get("product")]).toEqual(["https://tools.example/block", "2", "fig-candle"]);
+    expect(src.searchParams.get("shop")).toBeTruthy();
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
+    expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
+    expect(frame.style.height).toBe("420px");
+    expect(el.querySelector("h2")?.textContent).toBe("What people say");
+  });
+  it("shows nothing to shoppers once the app is removed, or when no app is picked", async () => {
+    expect((await render("AppBlockSection", { appId: BLOCK.appId })).querySelector("section")).toBeNull();
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    expect((await render("AppBlockSection", { appId: "" })).querySelector("section")).toBeNull();
+  });
+  it("Studio's preview shows a card instead of running the app's page", async () => {
+    (await import("../features/site/appBlocks")).shareAppBlocks([BLOCK]);
+    window.history.replaceState(null, "", "/?preview=true");
+    const el = await render("AppBlockSection", { appId: BLOCK.appId });
+    expect(el.querySelector("iframe")).toBeNull();
+    expect(el.querySelector("[data-app-block-preview]")?.textContent).toContain("Kind Words shows its reviews here on your live shop.");
+  });
+});
+
 describe("Praise quotes and promo strip", () => {
   it("lists quotes with their source and publication", async () => {
     const el = await render("PraiseQuotesSection", { items: [{ id: "q1", quote: "A triumph.", source: "Reviewer", publication: "Weekly", linkUrl: "https://example.com/r" }] });

@@ -32,7 +32,7 @@ export const ownSealKey = (root, name) => hmac(root, `own app seal ${name}`);
  * on Zapier once it's pushed there: its invite link (where Add sends the press) and the address Zapier gets presses
  * back at (services/zapier/README.md).
  */
-export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
+export function ownAppSpecs(url, supportEmail, { zapier = {}, available = {} } = {}) {
   return {
     chitchats: {
       name: "Chit Chats",
@@ -69,6 +69,24 @@ export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
       alertTopics: ["orders/paid", "app/uninstalled"],
       supportEmail,
     },
+    ...(available.klaviyo === true ? {
+      klaviyo: {
+        name: "Klaviyo",
+        tagline: "Sync subscribers and paid orders to your Klaviyo flows.",
+        description: [
+          "Confirmed newsletter readers and paid order events flow into Klaviyo so you can run welcome, post-purchase, and win-back flows.",
+          "Unsubscribes stay in sync. You need a Klaviyo account.",
+        ].join("\n\n"),
+        category: "marketing",
+        website: "https://www.klaviyo.com/",
+        installAddress: `${url}/account/klaviyo.html`,
+        returnAddresses: [`${url}/account/klaviyo.html`],
+        alertsAddress: `${url}/api/klaviyo/alerts`,
+        scopes: ["read_orders", "write_customers"],
+        alertTopics: ["orders/paid", "app/uninstalled"],
+        supportEmail,
+      },
+    } : {}),
     zapier: {
       name: "Zapier",
       tagline: "Link your shop to thousands of other apps, with no code.",
@@ -92,11 +110,11 @@ export function ownAppSpecs(url, supportEmail, { zapier = {} } = {}) {
 
 export function createOwnApps({ store, root, platformUrl, supportEmail, available = {}, zapier = {}, now = () => new Date() }) {
   const ready = typeof root === "string" && root.length >= 16;
-  const specs = ownAppSpecs(platformUrl, supportEmail, { zapier });
+  const specs = ownAppSpecs(platformUrl, supportEmail, { zapier, available });
   // An app that still needs something from its company (Mailchimp's own app sign-up) stays off the store until it has
   // it, so every app a press can find can really connect. Missing from `available` means ready.
   // Zapier also needs to be on Zapier first (its two addresses).
-  const canConnect = (name) => available[name] !== false && (name !== "zapier" || Boolean(zapier.inviteUrl && zapier.returnAddress));
+  const canConnect = (name) => available[name] !== false && (name !== "klaviyo" || available.klaviyo === true) && (name !== "zapier" || Boolean(zapier.inviteUrl && zapier.returnAddress));
   let running = null;
 
   async function ensureOne(name) {

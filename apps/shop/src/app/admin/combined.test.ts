@@ -29,15 +29,15 @@ describe("the combined admin (shop + stockroom plan)", () => {
     const pages = COMBINED_MENU.flatMap((g) => g.pages);
     expect(new Set(pages).size).toBe(pages.length);
     // To-do lives on Home (redesign, 11 November 2026) and still opens from links; the Till and QR codes are in Fair mode (v3).
-    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel"];
+    const offMenu = ["todo", "pos", "qrcodes", "payouts", "intel", "customers", "history", "bills", "receipts"];
     for (const p of STOCKROOM_PAGES) expect(pages.filter((id) => id === STOCKROOM_ITEM_PREFIX + p.id), p.id).toHaveLength(offMenu.includes(p.id) ? 0 : 1);
     const fair = FAIR_MENU.flatMap((g) => g.pages);
     for (const id of ["pos", "qrcodes"]) expect(fair, id).toContain(STOCKROOM_ITEM_PREFIX + id);
   });
 
   it("splits the menu in two sides, website and stockroom, each named by the job", () => {
-    expect(WEBSITE_SIDE.map((g) => g.label)).toEqual(["Home", "Orders", "Messages", "Books", "Ways to sell", "Marketing", "Analytics", "Online store", "Settings"]);
-    expect(STOCKROOM_SIDE.map((g) => g.label)).toEqual(["Inventory", "Sales", "Stockists", "Invoices", "Tax centre", "Bookkeeping", "Backups"]);
+    expect(WEBSITE_SIDE.map((g) => g.label)).toEqual(["Home", "Orders", "Messages", "Books", "Customers", "Ways to sell", "Marketing", "Analytics", "Online store", "Settings"]);
+    expect(STOCKROOM_SIDE.map((g) => g.label)).toEqual(["Inventory", "Sales", "Stockists", "Invoices", "Tax & Bookkeeping", "Backups"]);
     expect(FAIR_MENU.map((g) => g.label)).toEqual(["Till", "Record a sale", "QR codes", "Today's sales", "Stock check"]);
     // v4: the Google Sheet is Settings › Google's "Sales spreadsheet", on the website side.
     for (const p of STOCKROOM_PAGES) expect(sideOf(STOCKROOM_ITEM_PREFIX + p.id), p.id).toBe(p.id === "sheets" ? "website" : "stockroom");
@@ -52,10 +52,10 @@ describe("the combined admin (shop + stockroom plan)", () => {
       for (const child of item.children || []) expect(child.label, child.id).not.toBe(child.id);
     }
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "pos", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "pos");
-    expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "taxcenter", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "taxcenter");
+    expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "taxcenter", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "books");
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "consignment", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "consignment");
     expect(menuItemFor(STOCKROOM_ITEM_PREFIX + "reconcile", COMBINED_MENU)).toBe(STOCKROOM_ITEM_PREFIX + "books");
-    expect(menuItemFor("customers", COMBINED_MENU)).toBe("orders");
+    expect(menuItemFor("customers", COMBINED_MENU)).toBe("customers");
     expect(menuItemFor("channels", COMBINED_MENU)).toBe("discounts");
   });
 
@@ -84,7 +84,10 @@ describe("the combined admin (shop + stockroom plan)", () => {
     expect(routeFromHash("#stockroom/pos")).toEqual({ tab: STOCKROOM_TAB, subTab: "pos" });
     expect(routeFromHash("#stockroom/nope")).toEqual({ tab: STOCKROOM_TAB, subTab: DEFAULT_STOCKROOM_PAGE });
     expect(routeFromHash("#stockroom")).toEqual({ tab: STOCKROOM_TAB, subTab: DEFAULT_STOCKROOM_PAGE });
-    for (const p of STOCKROOM_PAGES) expect(routeFromHash(hashForRoute({ tab: STOCKROOM_TAB, subTab: p.id }))).toEqual({ tab: STOCKROOM_TAB, subTab: p.id });
+    for (const p of STOCKROOM_PAGES.filter((x) => !["customers", "bills", "receipts"].includes(x.id))) expect(routeFromHash(hashForRoute({ tab: STOCKROOM_TAB, subTab: p.id }))).toEqual({ tab: STOCKROOM_TAB, subTab: p.id });
+    expect(routeFromHash("#stockroom/bills")).toEqual({ tab: STOCKROOM_TAB, subTab: "expenses" });
+    // Buyers in person joined Customers (calmer admin, choice C): the old address opens Customers.
+    expect(routeFromHash("#stockroom/customers")).toEqual({ tab: "customers" });
     expect(sameSection("#stockroom/pos", "#stockroom/expenses")).toBe(false);
     expect(sameSection("#stockroom/pos", "#stockroom/pos")).toBe(true);
     // A shop with only the website: a stockroom address is unknown, as before.

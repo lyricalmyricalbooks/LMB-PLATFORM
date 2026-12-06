@@ -165,8 +165,13 @@ describe("alertRoute", () => {
       { id: "e1", status: "failed", at: ago(60) },
       { id: "e2", status: "queued", outboxId: "q1", at: ago(30) },
     ]);
-    expect(hash(emails.find((a) => a.id === "email-failed"))).toBe("#settings/notifications/deliveries");
-    expect(hash(emails.find((a) => a.id === "email-queued"))).toBe("#settings/notifications/deliveries");
+    // Both kinds at once are one job, so one alert.
+    expect(emails.filter((a) => a.id.startsWith("email"))).toHaveLength(1);
+    const both = emails.find((a) => a.id === "email-problems")!;
+    expect(both.title).toBe("2 emails need a look");
+    expect(both.detail).toBe("1 didn't reach a customer and 1 is waiting to go again. Check Emails.");
+    expect(both.orderIds).toEqual(["e1", "q1"]);
+    expect(hash(both)).toBe("#settings/notifications/deliveries");
     expect(hash({ action: "webhook" })).toBe("#settings/payments/methods");
     // Test mode is switched off on the first Payments tab.
     expect(hash(settingsAlerts({ payments: { testMode: true } })[0])).toBe("#settings/payments");

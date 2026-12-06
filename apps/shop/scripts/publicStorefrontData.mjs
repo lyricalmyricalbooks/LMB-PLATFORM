@@ -121,6 +121,14 @@ export function dateDrivenState(book, nowISO) {
   const now = new Date(nowISO);
   return { sale: saleActive(book, now), preorder: preorderDate(book, now) };
 }
+/** Today in the shop's time zone (Toronto, where schedules live) for an ISO instant, as YYYY-MM-DD. */
+export const shopDay = (now = new Date().toISOString()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+/** A published page shoppers can read now: a blog post dated after today (src/app/features/site/blogPosts.ts
+ *  postScheduled) waits for its day, so the site map, feed and drawings add it then (the fingerprint changes that day). */
+export const pageLive = (page, now = new Date().toISOString()) => page?.status === 'published'
+  && !(page.kind === 'post' && /^\d{4}-\d{2}-\d{2}$/.test(String(page.publishedOn || '')) && page.publishedOn > shopDay(now));
+
 export function publishedFingerprint({ books, pages, settings, reviews = [] }, now = new Date().toISOString()) {
   const publishedSettings = effectivePublishedSettings(settings, now);
   const live = books.filter(book => (!book.status || book.status === 'published') && releaseArrived(book.scheduleDate, now));
@@ -128,6 +136,6 @@ export function publishedFingerprint({ books, pages, settings, reviews = [] }, n
   const ratings = reviews.filter(review => review.status === 'approved' && liveIds.has(review.bookId))
     .map(({ id, bookId, rating, title, body, authorName, createdAt }) => ({ id, bookId, rating, title, body, authorName, createdAt }))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const snapshot = { dated: Object.fromEntries(live.map(book => [book.id, dateDrivenState(book, now)])), reviews: ratings, books: [...live].sort((a, b) => a.id.localeCompare(b.id)), pages: pages.filter(page => page.status === 'published').sort((a, b) => a.id.localeCompare(b.id)), settings: publishedSettings };
+  const snapshot = { dated: Object.fromEntries(live.map(book => [book.id, dateDrivenState(book, now)])), reviews: ratings, books: [...live].sort((a, b) => a.id.localeCompare(b.id)), pages: pages.filter(page => pageLive(page, now)).sort((a, b) => a.id.localeCompare(b.id)), settings: publishedSettings };
   return createHash('sha256').update(JSON.stringify(stable(snapshot))).digest('hex');
 }

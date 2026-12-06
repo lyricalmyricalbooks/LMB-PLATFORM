@@ -9,7 +9,7 @@ import {
   placeCount, quickPicks, regionCount, regionState, setAllRegions, statesOf, suggestName, takenBy, toggleContinent, toggleCountry,
   toggleRegion, everywhereElse, zoneFromPicks, type Picks, type Tri, type ZoneIn,
 } from "./zonePlaces";
-import type { RegionCountry } from "./zoneRegions";
+import { regionNoun, type RegionCountry } from "./zoneRegions";
 import "./zonePage.css";
 
 export type FirstRate = { name: string; type: "flat"; base: number; additional: number; enabled: true };
@@ -30,6 +30,7 @@ function TriBox({ state, label, disabled, onChange }: { state: Tri; label: strin
 const TOP = [{ code: "CA", name: "Canada" }, { code: "US", name: "United States" }];
 const TOP_CODES = new Set(TOP.map((c) => c.code));
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const money = (v: string) => { const n = Number(v); return v.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null; };
 
 export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEverywhereElse, onSave, onCancel }: {
@@ -53,7 +54,8 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
   const [extra, setExtra] = useState("");
   const homeContinent: Continent = "North America";
   const [open, setOpen] = useState<Set<string>>(() => {
-    const s = new Set<string>([homeContinent, "states-CA", "states-US"]);
+    // Open only what holds picks, so a long list of states never opens by itself.
+    const s = new Set<string>([homeContinent, `states-${home}`]);
     const p = presetEverywhereElse ? everywhereElse(true) : picksOf(zone);
     for (const c of CONTINENTS) if (continentState(p, c, taken).state !== "none") s.add(c);
     for (const r of p.regions) s.add(`states-${r.split("-")[0]}`);
@@ -70,6 +72,8 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
   const hits = useMemo(() => findPlaces(query, 12), [query]);
   const quick = quickPicks(picks, home, taken);
   const firstBase = money(base);
+  const startKey = useRef(JSON.stringify([picksOf(zone), String(zone.name || "")]));
+  const changed = isNew || !!presetEverywhereElse || JSON.stringify([picks, nameTouched ? name : String(zone.name || "")]) !== startKey.current;
 
   const save = () => {
     const saved = zoneFromPicks(zone, picks, finalName);
@@ -93,7 +97,7 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
         </label>
         {states && (
           <button type="button" className="zp-more" aria-expanded={statesOpen} onClick={() => flip(`states-${code}`)}>
-            {code === "CA" ? "Provinces" : "States"}
+            {cap(regionNoun(code, true))}
           </button>
         )}
         {states && statesOpen && (<>
@@ -103,7 +107,7 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
             <button type="button" className="zp-more" disabled={state === "none"}
               onClick={() => setPicks((p) => setAllRegions(p, code, false, taken))}>Clear</button>
           </div>
-          <ul className="zp-states" aria-label={`${code === "CA" ? "Provinces" : "States"} in ${label}`}>
+          <ul className="zp-states" aria-label={`${cap(regionNoun(code, true))} in ${label}`}>
             {statesOf(code).map((s) => {
               const held = taken.regions.get(s.code);
               const on = regionState(picks, s.code);
@@ -239,7 +243,7 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
           </FormSection>
         )}
       </FormPage>
-      <StatusBar status={nothing ? { tone: "warn", text: "Pick at least one place" } : { tone: isNew ? "good" : "warn", text: isNew ? "Ready to add" : "Unsaved changes" }}
+      <StatusBar status={nothing ? { tone: "warn", text: "Pick at least one place" } : isNew ? { tone: "good", text: "Ready to add" } : changed ? { tone: "warn", text: "Unsaved changes" } : { tone: "good", text: "All saved" }}
         primaryLabel={isNew ? "Add zone" : "Save zone"} blocked={nothing} onBlocked={() => document.querySelector<HTMLElement>(".zp-pill")?.focus()}
         onPrimary={save} onCancel={onCancel} />
     </div>

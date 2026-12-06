@@ -10,7 +10,7 @@ import { goodsWords } from "./sells.js";
 const words = (a) => [a.question, ...a.answer, ...(a.where || [])].join(" ");
 
 test("each article has its own id, a topic, a question and an answer", () => {
-  assert.equal(ARTICLES.length, 49);
+  assert.equal(ARTICLES.length, 61);
   assert.equal(new Set(ARTICLES.map((a) => a.id)).size, ARTICLES.length);
   for (const a of ARTICLES) {
     assert.match(a.id, /^[a-z][a-z-]+$/, a.id);
@@ -42,7 +42,7 @@ test("every place an article says to click is a real page in the shop's admin me
   const nav = readFileSync(new URL("../apps/shop/src/app/admin/riso/nav.ts", import.meta.url), "utf8");
   const top = [...nav.matchAll(/^  \{ id: "[^"]+", label: "([^"]+)"/gm)].map((m) => m[1]);
   // The menu's own items name some pages differently (Design is "Online store" in the menu).
-  top.push(...[...nav.matchAll(/^  \{ label: "([^"]+)", icon:/gm)].map((m) => m[1]));
+  top.push(...[...nav.matchAll(/^(?:  |const \w+ = )\{ label: "([^"]+)", icon:/gm)].map((m) => m[1]));
   const settings = [...nav.matchAll(/^    \{ id: "[^"]+", label: "([^"]+)"/gm)].map((m) => m[1]);
   assert.ok(top.includes("Books") && settings.includes("Shipping"), "read the menu");
   let checked = 0;
@@ -169,7 +169,7 @@ test("only a shop with books is asked for an ISBN; a shop that sells books and o
 test("worded answers still point at real admin pages, named the way that shop's admin names them, in short sentences", () => {
   const nav = readFileSync(new URL("../apps/shop/src/app/admin/riso/nav.ts", import.meta.url), "utf8");
   const top = [...nav.matchAll(/^  \{ id: "[^"]+", label: "([^"]+)"/gm)].map((m) => goodsWords(m[1]));
-  top.push(...[...nav.matchAll(/^  \{ label: "([^"]+)", icon:/gm)].map((m) => goodsWords(m[1])));
+  top.push(...[...nav.matchAll(/^(?:  |const \w+ = )\{ label: "([^"]+)", icon:/gm)].map((m) => goodsWords(m[1])));
   assert.ok(top.includes("Products"));
   for (const a of articlesFor("both", "clothing")) {
     for (const path of a.where || []) assert.ok(top.includes(path.split(" › ")[0]), `${a.id}: "${path}"`);

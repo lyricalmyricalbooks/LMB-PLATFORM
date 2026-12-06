@@ -75,16 +75,6 @@
 /* A button on a tile matches the To do tiles' buttons, so night look gives it the light pill too. */
 .rp-home-tile .rp-todo-go { background: var(--rp-text); color: var(--rp-canvas); }
 
-/* Both sides at a glance (v4 mockup, shop + stockroom): three tiles, each a button to its page. */
-.rp-glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.rp-glance-tile { display: grid; gap: 2px; width: 100%; padding: 20px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-on-tile, var(--rp-text)); font: inherit; font-size: var(--rp-text-sm); text-align: left; cursor: pointer; }
-.rp-glance-tile[data-tone="mint"] { background: var(--rp-tile-mint, var(--rp-surface)); }
-.rp-glance-tile[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-surface)); }
-.rp-glance-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-surface)); }
-.rp-glance-tile:hover { opacity: .85; }
-.rp-glance-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-glance-side { font: 500 var(--rp-text-xs)/1.4 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
-.rp-glance-value { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 
 /* A services shop's Home, phase 6 (HomeServices.tsx): Next client, Needs you (ink) and the small chips on tiles. */
 .rp-home-tile[data-tone="ink"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
@@ -108,3 +98,41 @@
 .rp-home-fund-title { font: 600 20px/1.25 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rp-home-fund-raised { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.02em; margin-right: 4px; }
 .rp-home-fund .rp-home-empty { margin: 0; }
+
+/* Home's Tidy up window (StoreHealthDialog, calmer admin plan) — tokens only */
+.rp-health-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.rp-health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--rp-radius-md);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface-2);
+}
+.rp-health-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.rp-health-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--rp-text-sm);
+  text-wrap: balance;
+}
+.rp-health-detail {
+  font-size: var(--rp-text-xs);
+  color: var(--rp-text-muted);
+  text-wrap: pretty;
+}

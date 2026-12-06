@@ -2,7 +2,7 @@
 import { createRequire } from "module";
 import { describe, expect, it } from "vitest";
 import { getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SECTION_REGISTRY } from "../ThemeEditorExtensions";
-import { canRewrite, DRAFT_TYPES, keepsTokens, MOVED_MARK, normalizeRichText, protectRichText, REWRITE_MAX, restoreRichText, rewriteFormat, rewriteProblem, richTextSignature, sectionFromDraft, SIMPLE_TAGS, tokensOf } from "./aiStudio";
+import { canRewrite, DRAFT_TYPES, keepsTokens, MOVED_MARK, normalizeRichText, protectRichText, REWRITE_MAX, restoreRichText, rewriteFormat, rewriteProblem, richTextSignature, sectionFromDraft, sectionsFromPageDraft, PAGE_DRAFT_MAX, SIMPLE_TAGS, tokensOf } from "./aiStudio";
 import { sanitizeRichText } from "./richText";
 
 const server = createRequire(import.meta.url)("../../../../functions/aiWriter.js");
@@ -11,6 +11,20 @@ describe("Studio AI rules", () => {
   it("drafts the same sections, fields and limits as the server", () => {
     const strip = (map: Record<string, any>) => Object.fromEntries(Object.entries(map).map(([t, s]) => [t, { label: s.label, fields: s.fields, items: s.items, html: s.html }]));
     expect(JSON.parse(JSON.stringify(strip(DRAFT_TYPES)))).toEqual(JSON.parse(JSON.stringify(strip(server.DRAFT_TYPES))));
+  });
+  it("drafts at most as many page sections as the server, and turns a page draft into sections in order", () => {
+    expect(PAGE_DRAFT_MAX).toBe(server.PAGE_DRAFT_MAX);
+    const out = sectionsFromPageDraft({ sections: [
+      { type: "HeroSection", title: "Poured by hand", subtitle: "Small batches." },
+      { type: "Nope", title: "x" },
+      { type: "FAQSection", title: "", items: [] },
+      { type: "FAQSection", title: "Questions", items: [{ question: "Ship?", answer: "Yes." }] },
+    ] }, getSectionMeta as any, getBlocksKey, sanitizeRichText);
+    expect(out.map(s => s.type)).toEqual(["HeroSection", "FAQSection"]);
+    expect(out[0].settings.title).toBe("Poured by hand");
+    expect(out[1].settings[getBlocksKey("FAQSection")][0].question).toBe("Ship?");
+    expect(new Set(out.map(s => s.id)).size).toBe(2);
+    expect(sectionsFromPageDraft(null, getSectionMeta as any, getBlocksKey)).toEqual([]);
   });
   it("only drafts real sections and their own text fields, and never quotes or reviews", () => {
     for (const [type, spec] of Object.entries(DRAFT_TYPES)) {

@@ -6,7 +6,7 @@ import { TAX_BOOK_NAME_MAX } from "../../shared/taxBooks";
 
 // A rate may be limited to one kind of product (plan 12.2, src/shared/taxByKind.ts): `kinds: ["clothing"]`. No list = every
 // product the place's other rates don't cover by kind.
-export type TaxRate = { country: string; region: string; rate: string; bookName?: string; kinds?: string[] };
+export type TaxRate = { country: string; region: string; rate: string; bookName?: string; kinds?: string[]; auto?: boolean; reason?: string };
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 

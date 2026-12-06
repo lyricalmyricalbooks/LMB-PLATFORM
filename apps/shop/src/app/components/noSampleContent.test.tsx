@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 
 // Empty sections may show "how to fill me" samples in the Studio preview, but never to shoppers.
-const SAMPLES = ["Describe your value.", "An incredible independent shop.", "Sample question?", "Use this rich text section", "Add an article", "Add columns", "Your page text appears here"];
+const SAMPLES = ["Describe your value.", "An incredible independent shop.", "Sample question?", "Use this rich text section", "Add an article", "Your newest post shows here", "Add columns", "Your page text appears here"];
 const TYPES = ["FeatureGridSection", "TestimonialsSection", "FAQSection", "RichTextSection", "BlogPostsSection", "RowSection", "PageContentSection"];
 
 const render = async (search: string) => {

@@ -4,7 +4,9 @@ import { orderAccessHeaders, savedOrderAccess } from "./orderAccessClient";
 import { defaultSettings } from "../admin/defaultSettings";
 import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
+import type { JournalPost } from "../../shared/journalPosts";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectsFromStore, type Redirect } from "../features/site/redirects";
+import { withoutNotMade } from "../../shared/productOptions";
 
 /**
  * The shopper-side reads the storefront needs to render. Kept apart from `admin/api.ts` so the public
@@ -19,7 +21,8 @@ export const publicApi = {
     const { collection, documentId, getDocs, limit, orderBy, query, startAfter, where, liteDb } = await lite();
     const constraints = [where("status", "==", "published"), orderBy(documentId()), ...(lastVisible ? [startAfter(lastVisible)] : []), limit(limitCount)];
     const snap = await getDocs(query(collection(liteDb, "books"), ...constraints));
-    return snap.docs.map(d => ({ ...d.data(), id: d.id, _lastDoc: d }));
+    // "Not made" combinations never reach shoppers (shared productOptions `withoutNotMade`).
+    return snap.docs.map(d => withoutNotMade({ ...d.data(), id: d.id, _lastDoc: d }));
   },
 
   // A shopper's read of one book: null for a missing book and for one that is not published (the rules refuse
@@ -30,7 +33,7 @@ export const publicApi = {
     try { snap = await getDoc(doc(liteDb, "books", id)); }
     catch (err: any) { if (err?.code === "permission-denied") return null; throw err; }
     if (!snap.exists()) return null;
-    return { id: snap.id, ...snap.data() };
+    return withoutNotMade({ id: snap.id, ...snap.data() });
   },
 
   getShippingProfiles: async () => {
@@ -101,6 +104,24 @@ export const publicApi = {
 
   sortPages: (docs: any[]): Page[] => {
     return [...docs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  },
+
+  getPublishedPosts: async (): Promise<JournalPost[]> => {
+    const { collection, getDocs, query, where, liteDb } = await lite();
+    const q = query(collection(liteDb, "posts"), where("status", "==", "published"));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as JournalPost)
+      .sort((a, b) => Date.parse(String(b.publishedAt || 0)) - Date.parse(String(a.publishedAt || 0)));
+  },
+
+  getPublishedPostBySlug: async (slug: string): Promise<JournalPost | null> => {
+    const { collection, getDocs, query, where, liteDb } = await lite();
+    const q = query(collection(liteDb, "posts"), where("status", "==", "published"), where("slug", "==", slug));
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    return { id: d.id, ...d.data() } as JournalPost;
   },
 
   // Storefront (thank-you page, /track): the order record only. Guests may read an

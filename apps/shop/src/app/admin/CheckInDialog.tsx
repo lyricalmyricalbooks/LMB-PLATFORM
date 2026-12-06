@@ -15,12 +15,14 @@ import "./bookings.css";
 const ZONE = shopTimeZone();
 
 /** The "Check in" button and its dialog. `code` opens it straight away with that code (scanned into the till's box). */
-export function CheckInButton({ code = "", onCodeUsed, onTakePayment }: { code?: string; onCodeUsed?: () => void; onTakePayment?: (id: string) => void }) {
+export function CheckInButton({ code = "", onCodeUsed, onTakePayment, primary }: { code?: string; onCodeUsed?: () => void; onTakePayment?: (id: string) => void; primary?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { if (code) setOpen(true); }, [code]);
   return (
     <>
-      <SecondaryButton onClick={() => setOpen(true)}><CalendarCheck2 size={15} aria-hidden /> Check in</SecondaryButton>
+      {primary
+        ? <PrimaryButton onClick={() => setOpen(true)}><CalendarCheck2 size={15} aria-hidden /> Check in</PrimaryButton>
+        : <SecondaryButton onClick={() => setOpen(true)}><CalendarCheck2 size={15} aria-hidden /> Check in</SecondaryButton>}
       {open && <CheckInDialog first={code} onClose={() => { setOpen(false); onCodeUsed?.(); }} onTakePayment={onTakePayment} />}
     </>
   );

@@ -13,9 +13,7 @@ import { adminWordsFor } from "./sells";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { RecordsGate } from "./stockroom/RecordsGate";
 import { TaxCenterView } from "./stockroom/TaxCenterPage";
-import { ReceiptsVaultCard } from "./stockroom/ReceiptsVault";
-import { sourcesOf, taxCenterModel } from "./stockroom/moneyReports";
-import { stockroomApi, type StockroomRecords } from "./stockroom/stockroomData";
+import { stockroomApi } from "./stockroom/stockroomData";
 import { PERIOD_WORDS, bookkeeperOrdersCsv, bookkeeperSalesCsv, paidInRange, periodRange, periodTotals, type BooksPeriod } from "./bookkeeping";
 import { MONEY_SIGN, MONEY_NAME } from "./moneySign";
 
@@ -36,17 +34,17 @@ function download(name: string, text: string) {
 // receipts, artist payouts), plus the period's sales, tax and shipping collected and the payout status. Read only: the
 // money pages are drawn without their save handlers, so they offer no change, and the shop's and the stockroom's rules
 // refuse the role every write. The Tax centre comes from its key-free copy (stockroomData.ts loadForBookkeeper).
-type DeskTab = "overview" | "sales" | "transactions" | "expenses" | "receipts" | "artists" | "reports";
+type DeskTab = "overview" | "transactions" | "expenses" | "tax" | "artists" | "reports";
 
 export function BookkeeperDesk({ email, appearance }: { email: string | null; appearance: "light" | "dark" }) {
   const sells = shopProfile.sells ?? null;
   const [tab, setTab] = useState<DeskTab>("overview");
+  // Tax & Bookkeeping (plan v3, 5 December 2026): the owner's six tabs, read only, in place of the old desk's own tabs.
   const tabs: Array<{ id: DeskTab; label: string }> = [
-    { id: "overview", label: "Overview" }, { id: "sales", label: "Sales and tax" }, { id: "transactions", label: "Transactions" },
-    { id: "expenses", label: "Expenses" }, { id: "receipts", label: "Receipts" },
-    ...(hasPublisherTools(sells) ? [{ id: "artists" as const, label: "Artist payouts" }] : []),
-    // Bookkeeping › Reports' copy (balance sheet, cash forecast, profit and loss), saved by the owner's Reports page.
-    ...(hasStockroom(shopProfile) ? [{ id: "reports" as const, label: "Reports" }] : []),
+    { id: "overview", label: "Overview" }, { id: "transactions", label: "Money in and out" },
+    { id: "expenses", label: "Expenses and receipts" }, { id: "tax", label: "Tax centre" },
+    ...(hasPublisherTools(sells) ? [{ id: "artists" as const, label: "Shares and royalties" }] : []),
+    { id: "reports", label: "Reports" },
   ];
   return (
     <ShopWordsContext.Provider value={adminWordsFor(sells)}>
@@ -54,16 +52,19 @@ export function BookkeeperDesk({ email, appearance }: { email: string | null; ap
     <div className="rp" data-rp-appearance={appearance}>
       <main className="rp-main" style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 16px" }}>
         <PageHeader
-          title="Bookkeeping"
+          title="Tax & Bookkeeping"
           description={`Signed in as ${email || "your accountant account"}. Read and download everything; nothing can be changed here.`}
           actions={<SecondaryButton icon={<LogOut size={16} aria-hidden />} onClick={() => { void adminApi.logout(); }}>Log out</SecondaryButton>}
         />
         <div className="rp-stack" style={{ gap: 16 }}>
-          <Tabs variant="page" label="Bookkeeping" idPrefix="desk-" value={tab} onChange={setTab} tabs={tabs} />
+          <Tabs variant="page" label="Tax & Bookkeeping" idPrefix="desk-" value={tab} onChange={setTab} tabs={tabs} />
           {tabs.map((t) => (
             <TabPanel key={t.id} tabId={`desk-${t.id}`} active={tab === t.id}>
-              {tab === t.id && (t.id === "sales" ? <SalesAndTax />
-                : t.id === "reports" ? <Suspense fallback={<LoadingState label="Reading the reports…" />}><div className="rp-stack" style={{ gap: 16 }}><BookkeeperReportsCard /></div></Suspense>
+              {tab === t.id && (t.id === "reports" ? <div className="rp-stack" style={{ gap: 16 }}>
+                  <SalesAndTax />
+                  {/* Bookkeeping › Reports' copy (balance sheet, cash forecast, profit and loss), saved by the owner's Reports page. */}
+                  {hasStockroom(shopProfile) && <Suspense fallback={<LoadingState label="Reading the reports…" />}><BookkeeperReportsCard /></Suspense>}
+                </div>
                 : <BooksPart part={t.id} />)}
             </TabPanel>
           ))}
@@ -75,21 +76,13 @@ export function BookkeeperDesk({ email, appearance }: { email: string | null; ap
   );
 }
 
-/** One of the owner's Bookkeeping pages, drawn read-only from what the accountant may read. */
-function BooksPart({ part }: { part: Exclude<DeskTab, "sales" | "reports"> }) {
+/** One of the owner's Tax & Bookkeeping tabs, drawn read-only from what the accountant may read. */
+function BooksPart({ part }: { part: Exclude<DeskTab, "reports"> }) {
   return (
     <RecordsGate what="the books" load={stockroomApi.loadForBookkeeper}>
-      {(records) => (part === "receipts" ? <ReceiptsReadOnly records={records} /> : <TaxCenterView part={part} records={records} />)}
+      {(records) => <TaxCenterView part={part} records={records} />}
     </RecordsGate>
   );
-}
-
-/** Every receipt kept and every expense still missing one, with the receipt links to open. */
-function ReceiptsReadOnly({ records }: { records: StockroomRecords }) {
-  const model = useMemo(() => taxCenterModel(sourcesOf(records), "all"), [records]);
-  const cur = model.baseCurrency;
-  const money = (n: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: cur }).format(n);
-  return <ReceiptsVaultCard rows={model.rows} money={money} taxCenter={records.taxCenter} />;
 }
 
 function SalesAndTax(): ReactNode {

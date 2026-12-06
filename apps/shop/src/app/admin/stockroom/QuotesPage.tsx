@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { DataTable, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, Tabs, useConfirm, type Column } from "../riso/components";
+import { ActionMenu, DataTable, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, Tabs, useConfirm, type Column } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { InvoiceEditor, invoiceSettingsOf, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
 import { newInvoiceId, stockistNames, todayText, type InvoiceForm } from "./invoiceMake";
@@ -152,14 +152,17 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
       {confirmNode}
       {current && (
         <Dialog open size="lg" onClose={acting ? () => undefined : () => setOpen(null)} title={current.num || "Quote"} description={`${current.billedTo} · ${fmt(current.total, current.code)} · ${STATUS[current.status].word}`}
+          // Calmer admin (pop-up review): the next step as the main button, the rest in More.
           footer={<>
-            {current.status !== "accepted" && <SecondaryButton onClick={() => setOpen({ kind: "edit", form: formFromQuote(records, current) })} disabled={!!acting}>Edit</SecondaryButton>}
-            {(current.status === "draft" || current.status === "sent" || current.status === "expired") && <SecondaryButton onClick={() => email(current)} disabled={!!acting}>Email it</SecondaryButton>}
-            {(current.status === "sent" || current.status === "expired" || current.status === "draft") && <SecondaryButton onClick={() => run(current, declineQuoteChange(current.id, Date.now()), `${current.num || "Quote"} is marked declined.`)} disabled={!!acting}>They said no</SecondaryButton>}
-            {current.status === "declined" && <SecondaryButton onClick={() => run(current, reopenQuoteChange(current.id, Date.now()), `${current.num || "Quote"} is open again.`)} disabled={!!acting}>Open it again</SecondaryButton>}
-            {current.status === "accepted" && onOpen && <SecondaryButton onClick={() => onOpen("invoices")}>Go to invoices</SecondaryButton>}
-            <SecondaryButton onClick={() => printInvoice(current.quote, settings, todayText(), { quote: true })} disabled={!!acting}>Print or save PDF</SecondaryButton>
-            {current.status !== "accepted" && current.status !== "declined" && <PrimaryButton onClick={() => accept(current)} busy={acting === current.id}>Accepted: make invoice</PrimaryButton>}
+            <ActionMenu label="More" text="More" actions={[
+              ...(current.status !== "accepted" ? [{ label: "Edit", onSelect: () => setOpen({ kind: "edit", form: formFromQuote(records, current) }) }] : []),
+              ...(current.status === "draft" || current.status === "sent" || current.status === "expired" ? [{ label: "Email it", onSelect: () => email(current) }] : []),
+              ...(current.status === "sent" || current.status === "expired" || current.status === "draft" ? [{ label: "They said no", onSelect: () => run(current, declineQuoteChange(current.id, Date.now()), `${current.num || "Quote"} is marked declined.`) }] : []),
+              { label: "Print or save PDF", onSelect: () => printInvoice(current.quote, settings, todayText(), { quote: true }) },
+            ]} />
+            {current.status === "declined" ? <PrimaryButton onClick={() => run(current, reopenQuoteChange(current.id, Date.now()), `${current.num || "Quote"} is open again.`)} disabled={!!acting}>Open it again</PrimaryButton>
+              : current.status === "accepted" ? (onOpen ? <PrimaryButton onClick={() => onOpen("invoices")}>Go to invoices</PrimaryButton> : null)
+              : <PrimaryButton onClick={() => accept(current)} busy={acting === current.id}>Accepted: make invoice</PrimaryButton>}
           </>}>
           {notice && <Note notice={notice} />}
           {current.status === "accepted" && <p className="rp-hint">Accepted{current.quote.acceptedAt ? ` on ${fmtD(new Date(current.quote.acceptedAt).toLocaleDateString("en-CA"))}` : ""}. It became invoice {current.invoiceNum || "—"}.</p>}

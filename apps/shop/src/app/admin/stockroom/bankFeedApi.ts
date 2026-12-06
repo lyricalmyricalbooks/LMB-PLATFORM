@@ -13,7 +13,7 @@ export type BankLine = {
 };
 export type ConnectedBank = { id: string; name: string; accounts: string[]; connectedAt: string; /** The bank wants the owner to sign in again. */ needsSignIn?: boolean };
 /** What a bank line was matched to. `ref` is the payout's or the expense's id; empty for a skipped line. */
-export type BankMatch = { lineId: string; kind: "payout" | "expense" | "added" | "skipped"; ref: string };
+export type BankMatch = { lineId: string; kind: "payout" | "expense" | "added" | "skipped" | "taxReturn"; ref: string };
 export type BankAddOn = {
   on: boolean; /** "CA$4" */ price: string; /** "CA$1.50" */ extraPrice: string; /** Banks the price covers. */ included: number;
   /** Set when the add-on was turned off and the banks were disconnected. */ offSince?: string;

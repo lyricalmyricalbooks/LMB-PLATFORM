@@ -2,7 +2,9 @@
 // sample orders and books. Every other admin call answers with nothing, as an offline shop would, so the check sees
 // each screen's real empty and error states too. Nothing here reaches Firestore.
 import { duplicateBookData } from "../app/admin/catalogList";
+import { shopCollections } from "../app/features/site/categoryMembership.mjs";
 import { adminApi } from "../app/admin/api";
+import { ratesFromSetup } from "../shared/salesTaxSetup";
 import { teamApi } from "../app/admin/teamApi";
 import { rememberShopOwner } from "../app/lib/ownerDevice";
 import { A11Y_BOOKS, A11Y_GOODS } from "../a11yFixture/books";
@@ -51,6 +53,8 @@ import { cleanFundraiser, dayAfter } from "../shared/fundraiserRules";
 import { refundMinorFor } from "../shared/eventTickets";
 import { waysIn } from "../shared/waysToSell";
 import { emailSenderData } from "../app/admin/emailSenderApi";
+import { reviewQueueData } from "../app/admin/reviewQueue";
+import { reviewsApi } from "../app/lib/reviews";
 
 // Stockroom › To-do: two titles, one nearly sold out and one with nothing waiting (`?stock=empty`: nothing at all).
 // Read at load: the fixture puts the address back to the page it opens, so later reads would miss it.
@@ -571,7 +575,10 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
       ],
     } : {}) } as BookingSettings;
   if (TEAM) services = services.map((s) => (s.id === "riso" ? { ...s, roomId: "printroom" } : s));
-  const at = (days: number, hour: number, minute = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, minute, 0, 0); return d.toISOString(); };
+  // Times on the shop's own days (its time zone), as the pages read them: on the computer's date, "today" went missing on
+  // the evening runs when the computer had already moved to tomorrow (7 PM to midnight in Toronto).
+  const at = (days: number, hour: number, minute = 0) =>
+    new Date(zonedTime(addDays(dayOf(Date.now(), shopTimeZone()), days), `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`, shopTimeZone())).toISOString();
   // A weekday (0 Sunday … 6 Saturday) of the week that holds today, Monday first.
   const thisWeek = (weekday: number, hour: number, minute = 0) => at(((weekday + 6) % 7) - ((new Date().getDay() + 6) % 7), hour, minute);
   const plus = (iso: string, minutes: number) => new Date(Date.parse(iso) + minutes * 60_000).toISOString();
@@ -1376,6 +1383,11 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "d3", method: "automatic", title: "Two zines for $12", type: "fixed", value: 4, minQuantity: 2, isActive: true },
     { id: "d4", code: "FRIENDS", method: "code", type: "fixed", value: 5, isActive: false },
   ],
+  // Settings › Shipping › Profiles (`?page=settings/shipping`): the General profile with two zones, so "New profile" opens.
+  getShippingProfiles: async () => [{ id: "general-profile", name: "General", zones: [
+    { id: "z-ca", name: "Canada", countries: ["CA"], rates: [{ id: "r1", name: "Standard", firstItem: 8, additionalItem: 3, deliveryDays: "3–5" }] },
+    { id: "z-us", name: "United States", countries: ["US"], rates: [{ id: "r2", name: "Standard", firstItem: 12, additionalItem: 4, deliveryDays: "" }] },
+  ] }],
   // Marketing › Gift cards as in the mockup: an unspent card, a part-spent one and one you turned off.
   getGiftCards: async () => [
     { id: "g1", last4: "4F2A", balanceMinor: 2500, initialMinor: 2500, source: "order", orderId: "o1", recipientName: "Cleo Example", createdAt: "2026-11-09T10:00:00.000Z" },
@@ -1389,6 +1401,14 @@ const known: Record<string, (...a: any[]) => any> = {
   getFulfillmentOrders: async () => ORDERS,
   getRecentFulfillmentOrders: async () => ORDERS,
   getBooks: async () => A11Y_BOOKS,
+  // Books › edit › More details: own details, one only for books, a yes or no, a photo and a file (phase 4 shots).
+  getBookFields: async () => [
+    { key: "series", label: "Series", kind: "text", details: true },
+    { key: "signed", label: "Signed by the author", kind: "yesno", groups: ["books"], details: true },
+    { key: "size_chart", label: "Size chart", kind: "image", groups: ["clothing"], details: true },
+    { key: "reading_guide", label: "Reading guide", kind: "file", details: true },
+  ],
+  saveBookFields: async (fields: any[]) => fields,
   // A screenshot of the post composer sets __fixtureWebPhotos: the composer only offers web (https) photos, which the
   // check's own page.route answers; every other check keeps the offline pictures.
   getAllBooks: async () => ((window as any).__fixtureWebPhotos
@@ -1404,6 +1424,7 @@ const known: Record<string, (...a: any[]) => any> = {
         sources: { instagram: Math.round(visits * 0.4), direct: Math.round(visits * 0.3), "google com": Math.round(visits * 0.2), newsletter: Math.round(visits * 0.1) },
         devices: { phone: Math.round(visits * 0.7), computer: Math.round(visits * 0.25), tablet: Math.round(visits * 0.05) },
         bookViews: { b1: Math.round(visits * 0.3), b2: Math.round(visits * 0.2), b3: Math.round(visits * 0.1) },
+        bookAdds: { b1: Math.round(visits * 0.04), b2: Math.round(visits * 0.03) },
         funnel: { view: Math.round(visits * 0.6), add_to_cart: Math.round(visits * 0.12), checkout_start: Math.round(visits * 0.06), purchase: i % 5 === 0 ? 1 : 0 },
         searches: { poetry: 2, riso: 1, ...(i % 3 === 0 ? { "night songs": 1 } : {}) }, noResults: i % 4 === 0 ? { "cook book": 1 } : {} });
     }
@@ -1514,6 +1535,10 @@ inventoryLinkApi.catalog = async () => ({ books: [
 // The shop's own product types (product types plan, change 4): one to start with, kept in memory.
 {
   let ownTypes: any[] = [{ id: "own-pillar-candles", name: "Pillar candles", base: "candles" }];
+  let detailNames: Record<string, string> = {};
+  (adminApi as any).getDetailNames = async () => ({ ...detailNames });
+  (adminApi as any).saveDetailNames = async (names: Record<string, string>) => { detailNames = { ...names }; };
+  (adminApi as any).relabelProductDetails = async () => 0;
   (adminApi as any).getOwnTypes = async () => ownTypes.map((t) => ({ ...t }));
   (adminApi as any).saveOwnTypes = async (own: any[]) => { ownTypes = own.map((t) => ({ ...t })); };
   // A new product saves into memory too (Saved · Add another), unless a mode below keeps its own shelf.
@@ -1534,7 +1559,29 @@ inventoryLinkApi.catalog = async () => ({ books: [
   // Products made here (Add several, Make a copy) join the list after the sample ones.
   const listed = (adminApi as any).getAllBooks;
   const goods = new URLSearchParams(location.search).get("books") === "goods";
-  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()];
+  // `&tags=1` (products round two, step 11): sample private tags, to see the Tag filter and the tag pickers.
+  const TAGS: Record<string, string[]> = new URLSearchParams(location.search).get("tags") === "1"
+    ? { b1: ["Summer", "staff pick"], b2: ["summer"], b3: ["gift"], b4: ["Gift", "summer"] } : {};
+  const TAGS_ON = (b: any) => (TAGS[b.id] ? { ...b, tags: TAGS[b.id] } : b);
+  // `&low=1` (products round two, step 16): stock tracked, with one size of Night Songs running low and a low point of 2.
+  const LOW = new URLSearchParams(location.search).get("low") === "1";
+  const lowStock = (b: any) => (!LOW ? b : b.id === "b2"
+    ? { ...b, trackInventory: true, lowStockAt: 2, variants: (b.variants || []).map((v: any) => ({ ...v, stockLevel: v.id === "v2" ? 1 : 9 })) }
+    : { ...b, trackInventory: true });
+  const tagged = (b: any) => lowStock(TAGS_ON(b));
+  (adminApi as any).getAllBooks = async () => [...(goods ? [...A11Y_BOOKS, ...A11Y_GOODS] : await listed()), ...kept.values()].map(tagged);
+}
+
+// Products › Collections (products round two, step 9): two sample collections in memory (`?collections=empty`: none yet).
+{
+  const empty = new URLSearchParams(location.search).get("collections") === "empty";
+  let cols: any[] = empty ? [] : [
+    { id: "col-staff", name: "Staff picks", description: "The ones we keep pressing into people's hands.", productIds: ["b2", "b1", "b3"], seoTitle: "Staff picks: books we love" },
+    { id: "col-gifts", name: "Gifts under $40", productIds: ["b1"] },
+    { id: "col-sale", name: "On sale now", productIds: [], rules: { match: "any", conditions: [{ field: "onSale" }, { field: "priceUnder", value: "20" }], sort: "price_asc" } },
+  ];
+  (adminApi as any).getCollections = async () => shopCollections(cols);
+  (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };
 }
 
 // Settings › Team: the fixture signs in as the owner, with three people on the Team.
@@ -1639,6 +1686,34 @@ if (new URLSearchParams(location.search).get("move")) {
 
 // ?guide=1 (Set up your shop screenshots): a private shop that finished Get started, with books and a logo, so Home
 // shows the setup guide part way through.
+// Tax centre › Returns (`?tax=ca`, `quick`, `us` or `none`): the Sales tax answers and a few months of taxed orders,
+// so each return has figures (Sales tax plan, 5 December 2026). `notyet`: answered "not yet" (only the $30,000 watch).
+{
+  const tax = new URLSearchParams(location.search).get("tax");
+  if (tax) {
+    const us = tax === "us";
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const line = (name: string, cents: number) => [{ name, cents }];
+    const sale = (n: number, days: number, sub: number, taxLines: { name: string; cents: number }[], state = "ON", country = "Canada") => ({
+      ...order(n, "shipped", "Dee Example"), id: `t${n}`, orderId: `TAX-${n}`, createdAt: ago(days), paidAt: ago(days), subtotal: sub, total: sub,
+      tax: taxLines.reduce((t, l) => t + l.cents, 0) / 100, taxLines, customer: { name: "Dee Example", email: `t${n}@example.com`, address: { state, country } },
+    });
+    const extra = us ? [
+      sale(11, 70, 120, line("Sales tax Texas", 750), "TX", "United States"), sale(12, 100, 80, line("Sales tax California", 580), "CA", "United States"),
+      sale(13, 40, 60, line("Sales tax Texas", 375), "TX", "United States"), sale(14, 90, 82_000, [], "WA", "United States"),
+    ] : [
+      sale(11, 70, 120, line("HST ON", 1560)), sale(12, 100, 80, line("GST", 400), "AB"), sale(13, 40, 60, line("HST ON", 780)),
+      sale(14, 160, 200, line("HST NS", 2800), "NS"), sale(15, 20, 45, line("GST + QST", 674), "QC"),
+    ];
+    ORDERS.push(...(extra as any[]));
+    const setup = tax === "none" ? null : tax === "notyet" ? { country: "CA", registered: false } : us
+      ? { country: "US", registered: true, homeState: "TX", permits: [{ code: "TX", frequency: "monthly" }, { code: "CA", frequency: "quarterly" }, { code: "WA", frequency: "quarterly" }], ratesChecked: "2026-12-05", doneAt: ago(120) }
+      : { country: "CA", registered: true, method: tax === "quick" ? "quick" : "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: ago(170) };
+    const publicSettings = { location: us ? { country: "United States", state: "TX" } : { country: "Canada", state: "ON" }, taxes: { collect: !!setup, ...(setup ? { setup } : {}), rates: ratesFromSetup(setup as any) } };
+    (adminApi as any).getPublicSettings = async () => structuredClone(publicSettings);
+    if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
+  }
+}
 if (new URLSearchParams(location.search).get("guide")) {
   const at = "2026-11-01T10:00:00.000Z";
   const week: any = { plan: "both", sellingToday: "starting", publishes: "books", details: { at }, bring: { at, skipped: true },
@@ -1940,6 +2015,41 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+if (new URLSearchParams(location.search).get("page") === "search-check") {
+  // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos
+  // still named by the camera, a page with no description, a hidden product). `&search=ready` shows a shop with none,
+  // `&ai=off` one that asked AI tools to stay away. Writes stay in memory.
+  const q = new URLSearchParams(location.search);
+  const api = adminApi as any;
+  const ready = q.get("search") === "ready";
+  const calls: any[] = [];
+  (window as any).__adminFixture.calls = calls;
+  const record = (name: string, answer: (...a: any[]) => any) => async (...a: any[]) => { calls.push([name, ...a]); return answer(...a); };
+  const art = (fill: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${fill}"/></svg>`)}`;
+  const LONG = "<p>Songs for the late shift, set in two colours on recycled paper. Thirty-two pages, stapled by hand in our studio.</p>";
+  const books: any[] = [
+    { id: "s1", slug: "salt-hours", title: "Salt Hours", status: "published", description: LONG, photos: [{ url: art("#7a8b99"), altText: "Salt Hours cover, blue risograph print" }] },
+    { id: "s2", slug: "night-songs", title: "Night Songs", status: "published", description: ready ? LONG : "<p>Poems for the late shift, the night bus and the last train home, printed in two colours.</p>",
+      photos: [{ url: art("#4b3b5c"), altText: ready ? "Night Songs cover" : "IMG_2041.jpg" }, { url: art("#2f2a3a"), altText: ready ? "Night Songs inside pages" : "" }] },
+    { id: "s3", slug: "paper-weather", title: "Paper Weather", status: "published", description: ready ? LONG : "", photos: ready ? [{ url: art("#c9b28a"), altText: "Paper Weather cover" }] : [] },
+    { id: "s4", slug: "linen-tote", title: "Linen Tote", status: "published", description: LONG, seoNoindex: !ready, photos: [{ url: art("#b8a98f"), altText: "Linen tote bag" }] },
+    { id: "s5", slug: "draft-zine", title: "Draft zine", status: "draft", description: "" },
+  ];
+  const pages: any[] = [
+    { id: "pg1", title: "About the press", slug: "about", status: "published", order: 1, ...(ready ? { seoTitle: "About the press", metaDescription: "A small press in Toronto printing poetry and zines on a risograph since 2019, by hand in our own studio." } : {}),
+      body: "<p>We are a small press in Toronto printing poetry and zines on a risograph since 2019. Everything is printed and bound by hand in our studio.</p>" },
+    { id: "pg2", title: "Stockists", slug: "stockists", status: "published", order: 2, body: ready ? "<p>Find our books at independent shops across Canada, from Montreal to Vancouver, and at every fair we go to.</p>" : "", ...(ready ? { metaDescription: "Independent bookshops across Canada that carry our poetry and zines, from Montreal to Vancouver." } : {}) },
+    { id: "pg3", title: "Studio notes: printing in two colours", slug: "two-colours", kind: "post", status: "published", order: 3, publishedOn: "2026-11-20", metaDescription: "How we print our covers in two colours on the risograph, and why the second colour always goes down first." },
+  ];
+  api.getAllBooks = async () => books.map((b) => ({ ...b }));
+  api.getPages = async () => pages.map((p) => ({ ...p }));
+  api.updateBook = record("updateBook", (id: string, patch: any) => { Object.assign(books.find((b) => b.id === id) || {}, patch); });
+  api.updatePage = record("updatePage", (id: string, patch: any) => { Object.assign(pages.find((p) => p.id === id) || {}, patch); return { id, ...patch }; });
+  api.setAiCrawlers = record("setAiCrawlers", () => undefined);
+  api.recordAuditLog = async () => undefined;
+  api.getSettings = async () => ({ info: { name: "Moth Press" }, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
+}
+
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
   // days ago that can be switched back. Every starter is offered, two of them marked New.
@@ -2095,12 +2205,14 @@ if (new URLSearchParams(location.search).get("accountant") === "1") {
     const kept = ((r.taxCenter as Record<string, any> | null)?.businessExpenses || []) as Record<string, unknown>[];
     const taxCenter = { ...(r.taxCenter || {}), settings: { baseCurrency: "CAD", geminiKey: "never-shown" }, businessExpenses: [...kept,
       { id: "a1", date: "2026-10-04", desc: "Risograph paper", vendor: "Mill Example", cat: "Printing", currency: "CAD", amount: 180, baseAmount: 180, receipt: "https://files.example/paper.pdf" },
-      { id: "a2", date: "2026-10-12", desc: "Fair table", vendor: "Harbour Fair", cat: "Fairs & events", currency: "CAD", amount: 60, baseAmount: 60 }] };
+      { id: "a2", date: "2026-10-12", desc: "Fair table", vendor: "Harbour Fair", cat: "Fairs & events", currency: "CAD", amount: 60, baseAmount: 60 }],
+      bookkeeperQuestions: [{ id: "tax:fair-1", title: "Fair sales have no tax recorded", detail: "Before you file Q4", askedAt: "2026-12-04" }] };
     return { ...r, taxCenter: taxCenterFromCopy(bookkeeperTaxCopy(taxCenter)), invoiceSettings: null, submissions: {} };
   };
   const { createElement } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { BookkeeperDesk } = await import("../app/admin/BookkeeperDesk");
+  (await import("../app/admin/riso/adminLook")).applyAdminLook();
   await import("../styles/index.css");
   createRoot(document.getElementById("root")!).render(createElement(BookkeeperDesk, { email: "ben.example@example.com", appearance: "light" }));
   helperShown = true;
@@ -2118,6 +2230,34 @@ if (new URLSearchParams(location.search).has("desk")) {
   await import("../styles/index.css");
   createRoot(document.getElementById("root")!).render(createElement(TeamDesk, { email: role === "provider" ? "ben@example.com" : "sam@example.com", role, appearance: "light" }));
   helperShown = true;
+}
+
+// Reviews: a few waiting, published and hidden, so the page carries its busiest top (calmer admin plan, part 1).
+{
+  const ids = A11Y_BOOKS.map((b: any) => b.id);
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  let kept: any[] = [
+    { id: "r1", bookId: ids[0], authorName: "Ada Example", rating: 5, title: "Beautifully made", body: "The paper and the binding are lovely. Read it in one sitting.", status: "pending", createdAt: day(0) },
+    { id: "r2", bookId: ids[1 % ids.length], authorName: "Ben Example", rating: 4, body: "Arrived quickly and well packed.", status: "pending", createdAt: day(1) },
+    { id: "r3", bookId: ids[0], authorName: "Cleo Example", rating: 5, title: "A gift that landed", body: "Bought two, one for a friend.", status: "approved", createdAt: day(3), verified: true },
+    { id: "r4", bookId: ids[2 % ids.length], authorName: "Dev Example", rating: 4, body: "Good value.", status: "approved", createdAt: day(6) },
+    { id: "r5", bookId: ids[1 % ids.length], authorName: "Eve Example", rating: 5, body: "My new favourite.", status: "approved", createdAt: day(9), featured: true },
+    { id: "r6", bookId: ids[0], authorName: "Spam Example", rating: 1, body: "Buy cheap watches here.", status: "rejected", createdAt: day(12) },
+  ];
+  const asDoc = (r: any) => ({ id: r.id, data: () => { const { id: _id, ...rest } = r; return rest; } });
+  reviewQueueData.load = async () => {
+    const pending = kept.filter((r) => r.status === "pending");
+    return { recent: kept.map(asDoc), pending: pending.map(asDoc), pendingTotal: pending.length, cursor: null } as any;
+  };
+  reviewQueueData.loadMore = async () => ({ docs: [], cursor: null });
+  const change = (id: string, patch: any) => { kept = kept.map((r) => (r.id === id ? { ...r, ...patch } : r)); };
+  Object.assign(reviewsApi, {
+    setStatus: async (id: string, status: string) => change(id, { status }),
+    remove: async (id: string) => { kept = kept.filter((r) => r.id !== id); },
+    setReply: async (id: string, body: string) => change(id, { reply: body ? { body, at: new Date().toISOString() } : undefined }),
+    setFeatured: async (id: string, featured: boolean) => change(id, { featured }),
+    contactsFor: async () => ({}),
+  });
 }
 
 if (!helperShown) {
@@ -2138,3 +2278,4 @@ if (!helperShown) {
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
 }
+

@@ -49,6 +49,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "How we work", title: "Small runs, made near the shop", body: "Every candle, throw and mug comes from a maker we know by name. When a run is gone, it's gone until the next one.", photo: "/starters/slow-season/still-life.jpg", alt: "A mug, a candle and a folded throw on a wooden table", ctaText: "See the collection", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "Questions about an order, a piece or a gift: we reply within a day.", buttonLabel: "Send message" },
+    // Figma's footer (2 December 2026): a "Visit" column and the shop's line in the bottom bar.
+    shopWords: { footerExploreHeading: "Visit", footerConnectHeading: "Help", footerAbout: "Made for taking it slow.", footerCopyright: "\u00a9 {year} {name}" },
   },
   "juniper-catalogue": {
     words: {
@@ -58,6 +60,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Catalogue No. 14", title: "Chosen slowly, sent quickly", body: "Every piece in this catalogue is in stock and ships within two days, wrapped by hand.", photo: "/starters/catalogue/clay-vase.jpg", alt: "A clay vase on a pale table", ctaText: "Browse the catalogue", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply within a day, Monday to Friday.", buttonLabel: "Send message" },
+    // Figma's footer (2 December 2026): when the shop is open, then the links, then one line in the serif.
+    shopWords: { footerLocation: "Toronto \u00b7 Open Saturdays, 11 to 5", footerAbout: "Things worth keeping, chosen one at a time." },
   },
   "aurel-editorial": {
     words: {
@@ -76,6 +80,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "The studio", title: "Thrown, glazed and fired by hand", body: "We make in small batches, so no two plates are quite alike. That's the point.", photo: "/starters/gallery/breakfast.jpg", alt: "A breakfast table set with handmade plates and cups", ctaText: "See the latest firing", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We reply within two working days.", buttonLabel: "Send message", map: { title: "Visit the studio", address: "Leslieville, Toronto" } },
+    // Gallery's quiet shop page (2 December 2026): the first category chip in sentence case like the rest.
+    shopWords: { catalogAllCategories: "All", cartUpsellHeading: "Goes well with it" },
   },
   "starter-warehouse": {
     words: {
@@ -85,6 +91,8 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "Our knits", title: "Better wool, fewer pieces", body: "One run a season, folded and shipped from our own warehouse the day you order.", photo: "/starters/warehouse/shelves.jpg", alt: "Shelves of folded sweaters in neat stacks", ctaText: "Shop everything", ctaUrl: "/collections/all" },
     contact: { title: "Send us a message", subtitle: "We answer within a day, seven days a week.", buttonLabel: "Send message" },
+    // Pure White Index (2 December 2026): the footer's sign-up reads like Figma's.
+    shopWords: { newsletterHeading: "New in every Thursday", newsletterText: "", newsletterPlaceholder: "Your email address", newsletterButton: "Sign up" },
   },
   "starter-larder": {
     words: {
@@ -129,11 +137,17 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     about: { eyebrow: "The studio", title: "Good hair, no rush", body: "Cuts, colour and care in a bright studio. Every visit starts with a chat.", photo: "/starters/salon/about.jpg", alt: "Calm apothecary treatment room with linen drape and ceramic bowls", ctaText: "Book a time", ctaUrl: "/book" },
     contact: { title: "Send us a message", subtitle: "We reply within a day.", buttonLabel: "Send message", map: { title: "Find the studio", address: "Dundas Street West, Toronto" } },
     services: [
-      { name: "Cut and finish", minutes: 60, price: 72, description: "A consultation, wash, cut and blow-dry. Bring a photo if you have one in mind.", group: "Cuts", photo: "/starters/salon/cut.jpg" },
-      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour with a gloss, then a cut-in finish. Longer or thicker hair takes more time and colour.", group: "Colour", photo: "/starters/salon/colour.jpg", priceShown: "from", longer: true },
+      { name: "Cut & finish", minutes: 60, price: 95, description: "Wash, cut and blow-dry with your stylist.", group: "Hair", photo: "/starters/salon/cut.jpg" },
+      { name: "Restyle", minutes: 90, price: 130, description: "A bigger change, with time to talk it through first.", group: "Hair", photo: "/starters/salon/opening.jpg" },
+      { name: "Curl cut", minutes: 75, price: 115, description: "Cut dry, curl by curl, then styled.", group: "Hair", photo: "/starters/salon/cut.jpg" },
+      { name: "Blow-dry", minutes: 45, price: 55, description: "Wash and a smooth or bouncy finish.", group: "Hair", photo: "/starters/salon/opening.jpg" },
+      { name: "Children's cut", minutes: 30, price: 45, description: "Ages 5 to 12, with a lot of patience.", group: "Hair", photo: "/starters/salon/cut.jpg" },
+      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour with a gloss, then a cut-in finish. Longer or thicker hair takes more time.", group: "Colour", photo: "/starters/salon/colour.jpg", priceShown: "from", longer: true },
       { name: "Gloss and tone", minutes: 45, price: 70, description: "Refreshes colour and shine between full colour visits.", group: "Colour", photo: "/starters/salon/colour.jpg" },
-      { name: "Calming facial", minutes: 45, price: 85, description: "Cleanse, mask and a slow massage, with products chosen for your skin.", group: "Care", photo: "/starters/salon/facial.jpg" },
-      { name: "Gel manicure", minutes: 40, price: 45, description: "Shape, cuticle care and a gel colour that lasts two weeks.", group: "Care", photo: "/starters/salon/manicure.jpg" },
+      { name: "Scalp ritual", minutes: 45, price: 75, description: "A slow scalp massage, a mask and a rinse, then a simple finish.", group: "Skin & scalp", photo: "/starters/salon/about.jpg" },
+      { name: "Calming facial", minutes: 45, price: 85, description: "Cleanse, mask and a slow massage, with products chosen for your skin.", group: "Skin & scalp", photo: "/starters/salon/facial.jpg" },
+      { name: "Gel manicure", minutes: 40, price: 45, description: "Shape, cuticle care and a gel colour that lasts two weeks.", group: "Nails", photo: "/starters/salon/manicure.jpg" },
+      { name: "Hand ritual", minutes: 30, price: 35, description: "Soak, scrub and a warm hand massage, with or without polish.", group: "Nails", photo: "/starters/salon/manicure.jpg" },
     ],
     team: [
       { name: "Mara", bio: "Owner and colourist. Twenty years behind the chair and still loves a big change." },

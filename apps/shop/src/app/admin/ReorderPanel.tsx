@@ -7,7 +7,7 @@ import { inventoryApi } from "./inventoryApi";
 import { lowStockThreshold } from "./inventoryInsights";
 import { getOrdersCached } from "./ordersCache";
 import { buildReorder, reorderCsv, weeksText, type ReorderRow } from "./reorderList";
-import { DataTable, EmptyState, ErrorState, LoadingState, PageActions, SecondaryButton, StatusBadge, type Column } from "./riso/components";
+import { ActionMenu, DataTable, EmptyState, ErrorState, LoadingState, PageActions, StatusBadge, type Column } from "./riso/components";
 import { useShopWords } from "./shopWords";
 import { stockroomApi, type StockroomRecords } from "./stockroom/stockroomData";
 import { saveTable } from "./xlsxWriter";
@@ -57,8 +57,10 @@ export function ReorderList() {
     <div className="rp-sr">
       {rows.length > 0 && (
         <PageActions>
-          <SecondaryButton onClick={() => save("xlsx")}>Download Excel</SecondaryButton>
-          <SecondaryButton onClick={() => save("csv")}>Download CSV</SecondaryButton>
+          <ActionMenu label="Download the reorder list" text="Download" actions={[
+            { label: "Excel", onSelect: () => save("xlsx") },
+            { label: "CSV", onSelect: () => save("csv") },
+          ]} />
         </PageActions>
       )}
       {data.stockroomMissed && <p className="rp-sr-status" role="status">Stockroom counts didn't load; showing website stock.</p>}

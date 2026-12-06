@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import { PrimaryButton, SecondaryButton, SectionCard, StatusBadge, useConfirm } from "../riso/components";
+import "./carrierSettings.css";
 import { shippoReturn, shippoReturnWords } from "./shippoReturn";
 
 type Props = {
@@ -80,29 +81,25 @@ export function ShippoConnectCard({ connected, onChanged, children, openSignIn =
 
   const soon = available === false && !connected;
   return (
-    <SectionCard title="Live rates and labels"
-      description={soon ? "Opens soon." : "Carriers' live prices at checkout, and labels."}
-      actions={connected ? <StatusBadge tone="success">Connected</StatusBadge> : soon ? <StatusBadge>Opens soon</StatusBadge> : undefined}>
-      {confirmNode}
-      {busy === "finish" && <p role="status" className="rp-hint" style={{ margin: 0 }}>Finishing the connection…</p>}
-      {problem && <p role="alert" style={{ margin: 0, color: "var(--rp-danger)", fontWeight: 600 }}>{problem}</p>}
-      {connected ? (
-        <div className="rp-stack" style={{ gap: 16 }}>
-          {children}
-          <div className="rp-card-actions">
-            <SecondaryButton onClick={disconnect} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</SecondaryButton>
+      <SectionCard title="Live rates and labels" description="Carriers' live prices at checkout, and labels."
+        actions={connected ? <StatusBadge tone="success">✓ Connected to Shippo</StatusBadge> : <StatusBadge tone="warning">{soon ? "Opens soon" : "Not connected"}</StatusBadge>}>
+        {confirmNode}
+        {busy === "finish" && <p role="status" className="car-note">Finishing the connection…</p>}
+        {problem && <p role="alert" className="car-note warn">{problem}</p>}
+        {connected ? (
+          <div className="car-live">
+            {children}
+            <div className="car-extra-row car-foot">
+              <p className="car-hint">Postage is paid to Shippo, at its carrier discounts.</p>
+              <SecondaryButton size="sm" onClick={disconnect} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</SecondaryButton>
+            </div>
           </div>
-        </div>
-      ) : soon ? (
-        <p className="rp-hint" style={{ margin: 0 }}>Until then, shoppers pay the prices in your profiles.</p>
-      ) : (
-        <div className="rp-stack" style={{ gap: 12 }}>
-          <p className="rp-hint" style={{ margin: 0 }}>Connect your own free Shippo account. You pay postage to Shippo at its carrier discounts.</p>
-          <div className="rp-card-actions">
-            <PrimaryButton onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>
+        ) : (
+          <div className="car-extra-row">
+            <p className="car-hint">{soon ? "Opens soon. Until then, shoppers pay the prices in your profiles." : "Connect your own free Shippo account. Until then, shoppers pay the prices in your profiles."}</p>
+            {!soon && <PrimaryButton size="sm" onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>}
           </div>
-        </div>
-      )}
+        )}
     </SectionCard>
   );
 }

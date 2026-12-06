@@ -443,6 +443,16 @@ Rich text with pictures/videos/dividers/alignment is rewritten words-only: `prot
 `[[keep-N]]` / `[[line-N]]` markers (server `TOKEN_RE` requires them back; each once, in order); links keep target/rel by address; coloured words are still refused. Studio › Pages
 bodies have the button too, with a local Undo (`localUndo`). Pictures (incl. pasted `data:` ones) never go to Google.
 
+**Whole pages and versions (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6):** the draft panel
+(`studio/StudioAiDraft.tsx`, now "Draft with AI") has One section / A whole page. **Show 3 versions** sends `sectionDraft`
+three times with `angle` 0-2 (`DRAFT_ANGLES` in `functions/aiWriter.js`) and lets the owner try each on the page. Task
+`pageDraft` plans 2 to `PAGE_DRAFT_MAX` (5) sections from `DRAFT_TYPES` (`cleanDraft` keeps each kind's own fields;
+unknown kinds and untitled sections are dropped; `sectionsFromPageDraft` in `aiStudio.ts`). Studio previews several
+candidates at once (`withCandidate` takes a list: ids `__studio-candidate`, `-1`, `-2`…) and `addDraftedSection` adds them
+in one undoable change. Studio's AI now shows on Colophon shops too: the server writes through the shop's own project
+(`platformAi`, under the `ai-writing` spending gate); the "Open AI settings" link stays hidden there. The section prompt
+no longer assumes a poetry publisher.
+
 ## URL redirects (11 October 2026)
 
 Settings › General › **URL redirects** (`admin/RedirectsCard.tsx`) maps an old shop address to a new path or `https://` link,
@@ -1751,3 +1761,53 @@ in `websiteChoice.ts` (tests in `websiteChoice.test.ts`).
   "Online store" to the `design` page; `help/help.test.js` accepts menu item labels). Studio's ⋯ menu is named
   "Studio actions" (was "Theme actions"; "More actions" clashed with Version history's "More actions for …").
   Studio labels say "website" for "theme". The older looks stay in the code for shops on them, but no owner list shows them.
+
+## Marketing › Search (3 December 2026, search helpers plan, approved without the AI visibility report)
+
+- `SearchPage.tsx` (tab `searchCheck`, `#search-check`) shows how many live products and published pages are ready for
+  Google, what's missing with a way to fix each, and the AI tools switch. Rules are pure in `searchCheck.ts` (tested).
+- "Fill in the missing text" uses only the shop's own words (`autoBookSeo`, `missingSeo`, `startingAlt`): no AI, no
+  running cost. A description is filled only from 50+ characters of the shop's text; otherwise the row says "Needs a few
+  words from you". Never replaces words the owner wrote. Asks first, writes changed fields only, one audit entry, Undo
+  puts the earlier values back.
+- AI tools switch: `settings/website.aiCrawlers` (missing = on), written only by `adminApi.setAiCrawlers` (mergeFields;
+  `updateSettings` drops it so old forms never overwrite it). The list of AI readers and the robots.txt block live in
+  `src/shared/aiCrawlers.ts`. The publish run (`generate-sitemap.mjs`) and the front door (`functions/frontDoor.js`, via
+  the 5-minute cached `routeCheck.aiCrawlersAllowed`) both follow it: off adds the block to robots.txt and answers
+  llms.txt with 404. Google Search and Shopping are never blocked.
+- The monthly check-up email counts photos with no description (`services/checkup`), and the control room shows the
+  switch per shop and across shops (`control-room/shopFeatures.js`).
+
+## Admin loading screen (3 December 2026)
+
+Julian: "redesign the loading page in colophon bento style". `/admin` used to open behind the website's splash
+(`BootSplash`, the shop's own riso look) and then a plain "Opening your admin…" screen.
+- `admin/AdminBootScreen.tsx` is the one loading screen: the Colophon shell in outline (dark rail, search pill, bento
+  tiles; phone: top bar, stacked tiles, bottom pills) with the words in the mint tile. States: opening (dots), slow
+  (after 8 s: "Reload"), failed (alert tile, "Try again"); offline changes the line. Night look follows `adminThemeReso`.
+- It paints before the admin's stylesheet, so it carries its own `<style>`; `BOOT_COLOURS` copies the Colophon tokens
+  and `AdminBootScreen.test.tsx` fails when they drift from `riso/adminThemes.css`.
+- `admin/AdminOpening.tsx` (lazy from App.tsx, so the shop's pages carry none of it) shows it while `Dashboard`
+  downloads; a failed download renders the failed state. App's `PageLoading` returns nothing on `/admin`, and
+  `index.html` paints the page Colophon paper (day/night) from the first frame on `/admin` paths.
+- `Dashboard.tsx` shows the same screen while the sign-in is checked, so there is no jump between the two.
+## Top bar tools (3 December 2026, sidebar options artifact https://claude.ai/artifact/Dr8GK1tApz7Swpfb5bAjT6, Julian picked B)
+- The rail's foot holds only `DrawerAccount`. Fair mode (`.rp-topbar-fair`, combined admin, not services), the What's new
+  bell (`WhatsNew`, `.rp-news-bell` + `.rp-news-dot`) and Help (`.rp-topbar-help`, `data-tour="help"`) sit first in
+  `.rp-topbar-actions`. Night look lives in the account menu (`accountActions` key `theme`, labelled Night look / Day look).
+- Phones (≤767px) hide all three; `PhoneNav`'s More page lists fair mode, What's new (`onNews`), Help and Night look.
+  `WhatsNew` takes optional `open`/`onOpenChange` so More can open the same window; opening marks the latest note seen.
+- The walkthrough's fair and help stops point at the top bar (`AdminTour.tsx` `TARGETS`).
+## Fields you can always see (4 December 2026, UX polish plan step 1)
+- A field or chip that uses `--rp-surface` must sit on `--rp-canvas` or carry a hairline border: the dialog body is surface too. New profile's zone cards (`.spw-wizcard`) are canvas, `.spw-field input` has a `--rp-border-strong` hairline, and unchosen `.spw-step` / `.spw-filter` take canvas inside `.spw-wiz`.
+- The fixture serves one General shipping profile (`getShippingProfiles`), so `?page=settings/shipping` › Profiles › + New profile opens.
+
+## Polish pass (4 December 2026)
+- Settings' page pills (`PageTabs column`) are one sideways-scrolling row below 1024px, headings hidden, groups split by a hairline; the open page's pill is scrolled into view by the row only.
+- The path line (breadcrumbs) shows whenever the trail has two or more steps, so an item's first page (Books, Orders) matches its other pages.
+- `--rp-radius-md`, `--rp-ink`, `--rp-on-ink`, `--rp-bg`, `--rp-surface-muted` were used but never defined; they are aliases in `adminThemes.css` (`:is(.rp, .admin-reso)`). Use the real tokens in new code.
+- Connections tiles (`connections.css`): auto-fill grid (a grid can't container-query itself), white buttons via the nested-button rule in `riso.css`.
+
+## Money years run from today (5 December 2026)
+- `moneyYears` (`stockroom/YearSwitch.tsx`) offers the earliest record year (at least last year) through **next year**, plus any later year a record falls in; never a fixed list. `useMoneyYear(years, now)` still opens on this year (`defaultMoneyYear`).
+- `yearPeriods` gives a future year its own quarters (Q1 first) and the whole year; only this year gets the open quarter and year to date. Tests: `bookkeeping.test.ts` › "the money year across New Year".

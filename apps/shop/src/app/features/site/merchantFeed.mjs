@@ -77,6 +77,18 @@ export function unitPrice(book, variant, now = new Date()) {
   return saleActive(book, now) ? Number(book.salePrice) : Number(book?.retailPrice);
 }
 
+/** A combination's own sale price while the product's sale is on, below its price (shared/promotions variantSalePrice). */
+export function variantSalePrice(book, variant, now = new Date()) {
+  if (!book?.isOnSale || !variant) return null;
+  const today = shopDate(now);
+  const start = String(book.saleStartsAt || '').slice(0, 10);
+  const end = String(book.saleEndsAt || '').slice(0, 10);
+  if ((DATE_ONLY.test(start) && start > today) || (DATE_ONLY.test(end) && end < today)) return null;
+  if (variant.salePrice === '' || variant.salePrice == null) return null;
+  const sale = Number(variant.salePrice), own = Number(variant.price);
+  return sale > 0 && Number.isFinite(own) && sale < own ? sale : null;
+}
+
 export function preorderDate(book, now = new Date()) {
   if (!book || book.preorder !== true) return null;
   const date = String(book.publishDate || '').slice(0, 10);
@@ -178,10 +190,54 @@ export function variantAttributes(variant) {
 
 const GENDERS = ['male', 'female', 'unisex'];
 const AGE_GROUPS = ['newborn', 'infant', 'toddler', 'kids', 'adult'];
+// Ready-made details (products round two, step 3): the product's saved `kindFacets` give Google its material, pattern,
+// gender and age group when the owner set them. The value handles are Shopify's (target-gender, age-group).
+const facetValues = (book, handle) => {
+  const f = book?.kindFacets?.[handle];
+  return Array.isArray(f?.values) ? f.values.filter(v => Array.isArray(v) && typeof v[1] === 'string' && v[1].trim()) : [];
+};
+const AGE_FROM_DETAIL = {
+  newborn: 'newborn', preemie: 'newborn', babies: 'infant', toddlers: 'toddler', kids: 'kids', 'big-kid': 'kids',
+  'little-kid': 'kids', 'small-child': 'kids', tweens: 'kids', youth: 'kids', junior: 'kids', 'grade-school': 'kids',
+  preschool: 'kids', 'child-6-15-years': 'kids', adults: 'adult', teens: 'adult', 'young-adult': 'adult', senior: 'adult',
+};
+/** Colour, material, pattern, gender and age group from the product's details; '' where none is set. */
+export function detailAttributes(book) {
+  const labels = handle => facetValues(book, handle).map(v => v[1].trim());
+  const gender = facetValues(book, 'target-gender').map(v => v[0]).find(v => ['female', 'male', 'unisex'].includes(v)) || '';
+  const ageGroup = facetValues(book, 'age-group').map(v => AGE_FROM_DETAIL[v[0]]).find(Boolean) || '';
+  return {
+    color: cut(labels('color').slice(0, 3).join('/'), 100), material: cut([...labels('material'), ...labels('fabric')].slice(0, 3).join('/'), 200),
+    pattern: cut(labels('pattern').join('/'), 100), gender, ageGroup,
+  };
+}
+
+/** A product's size, colour, material, pattern, gender and age group: a combination's own picks first, then the
+ *  product's own boxes, then its details. Clothing and shoes always carry a gender and an age group. */
+function productAttributes(book, kind, variant) {
+  const picks = variantAttributes(variant);
+  const details = detailAttributes(book);
+  const out = { ...picks, color: picks.color || details.color, material: picks.material || cut(plain(book.material), 200) || details.material, pattern: details.pattern };
+  if (kind === 'clothing' || kind === 'shoes') return { ...out, ...apparelAudience(book) };
+  return { ...out, ...(details.gender ? { gender: details.gender } : {}), ...(details.ageGroup ? { ageGroup: details.ageGroup } : {}) };
+}
+
+/** Google's category for a product kind, from public/product-kinds/google.json (`map` lists a kind only where it differs
+ *  from its parent, so walk up). '' for no kind or Uncategorized. */
+export function kindCategoryFrom(file) {
+  const map = file && typeof file.map === 'object' ? file.map : {};
+  return (id) => {
+    for (let at = typeof id === 'string' ? id : ''; at; at = at.includes('-') ? at.slice(0, at.lastIndexOf('-')) : '') {
+      if (map[at]) return map[at];
+    }
+    return '';
+  };
+}
+
 /** Clothing and shoes need a gender and an age group once per product; unset means unisex adult. */
 export function apparelAudience(book) {
-  const gender = String(book?.googleGender || '').toLowerCase();
-  const age = String(book?.googleAgeGroup || '').toLowerCase();
+  const gender = String(book?.googleGender || detailAttributes(book).gender || '').toLowerCase();
+  const age = String(book?.googleAgeGroup || detailAttributes(book).ageGroup || '').toLowerCase();
   return { gender: GENDERS.includes(gender) ? gender : 'unisex', ageGroup: AGE_GROUPS.includes(age) ? age : 'adult' };
 }
 
@@ -211,7 +267,7 @@ const moneyIn = currency => n => `${n.toFixed(2)} ${currency === 'USD' ? 'USD' :
  * The feed's items, plus the published books left out and why (shown in the admin panel).
  * `books` = the whole catalog; only books shoppers can buy today are listed.
  */
-export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now = new Date(), productBase = 'books', currency = 'CAD', typeCategory = () => '' } = {}) {
+export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now = new Date(), productBase = 'books', currency = 'CAD', typeCategory = () => '', kindCategory = () => '' } = {}) {
   // Every price is in the shop's own currency (the profile's `currency`: CAD unless the shop sells in US dollars).
   const money = moneyIn(currency);
   const base = siteUrl.replace(/\/$/, '');
@@ -234,16 +290,21 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
     const bundle = bundleParts(book).length > 0;
     const common = {
       description, link, brand: plain(book.publisher) || shopName, condition: 'new',
-      kind, googleCategory: googleCategory(book.format, kind, book.googleCategory || (book.typeId ? typeCategory(book.typeId) : '')), productType: (book.categories || book.genres || [])[0] || '',
+      kind, googleCategory: googleCategory(book.format, kind, kindCategory(book.standardKind?.id) || book.googleCategory || (book.typeId ? typeCategory(book.typeId) : '')), productType: (book.categories || book.genres || [])[0] || '',
       bundle, creators,
     };
-    const variants = Array.isArray(book.variants) ? book.variants.filter(v => v && v.id) : [];
+    // Combinations marked not made are never sent (sizes and colours plan step 15).
+    const variants = Array.isArray(book.variants) ? book.variants.filter(v => v && v.id && v.notMade !== true) : [];
     const editions = variants.length ? variants : [null];
+    const photoList = (Array.isArray(book.photos) ? book.photos : []).filter(p => p && p.url && !p.videoUrl);
     for (const variant of editions) {
       const listed = titleWithCreators(title, creators);
       const name = variant ? `${listed} – ${String(variant.name || '').trim() || 'Edition'}` : listed;
       const price = unitPrice(book, variant, now);
-      const image = (variant && httpsUrl(variant.photoUrl, base + '/')) || photos[0] || '';
+      // A combination's own photo, else its colour's (photos tied to a choice), else the first.
+      const picked = variant && variant.options && typeof variant.options === 'object' ? Object.values(variant.options).map(String) : [];
+      const choicePhoto = picked.length ? photoList.find(p => typeof p.choice === 'string' && picked.includes(p.choice)) : null;
+      const image = (variant && httpsUrl(variant.photoUrl, base + '/')) || (choicePhoto && httpsUrl(choicePhoto.url, base + '/')) || photos[0] || '';
       if (!(price > 0)) { skipped.push({ id: book.id, title: name, reason: variant ? 'This edition has no price' : 'No price' }); continue; }
       if (!image) { skipped.push({ id: book.id, title: name, reason: 'No photo (Google requires one)' }); continue; }
       const stock = bundle ? bundleStock(book, id => byId.get(id)) : stockOf(book, variant?.id);
@@ -252,10 +313,13 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         : stock > 0 ? (tracked && book.allowBackorder === true && !(Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel) > 0) ? 'backorder' : 'in_stock')
         : 'out_of_stock';
       const was = variant ? price : wasPrice(book, now);
+      const variantSale = variant ? variantSalePrice(book, variant, now) : null;
       const item = {
         ...common,
         id: variant ? `${book.id}_${variant.id}`.slice(0, 50) : String(book.id).slice(0, 50),
         groupId: variant ? String(book.id).slice(0, 50) : '',
+        // Each combination opens on itself (BookDetail reads ?variant=).
+        ...(variant ? { link: `${link}?variant=${encodeURIComponent(variant.id)}` } : {}),
         title: cut(name, 150),
         image,
         additionalImages: photos.filter(p => p !== image).slice(0, 10),
@@ -266,10 +330,11 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         availabilityDate: pre ? `${pre}T00:00${torontoOffset(pre)}` : '',
         gtin: isBook(kind) ? isbn13(variant?.isbn) || isbn13(book.isbn)
           : gtinOf(variant?.barcode) || gtinOf(variant?.isbn) || gtinOf(book.barcode) || gtinOf(book.isbn),
-        ...(isBook(kind) ? {} : { ...variantAttributes(variant), ...(variantAttributes(variant).material ? {} : { material: cut(plain(book.material), 200) }), ...(kind === 'clothing' || kind === 'shoes' ? apparelAudience(book) : {}) }),
+        ...(isBook(kind) ? {} : productAttributes(book, kind, variant)),
       };
-      if (!variant && saleActive(book, now) && was > price) {
-        item.salePrice = money(price);
+      if (variantSale !== null) item.salePrice = money(variantSale);
+      if ((variantSale !== null) || (!variant && saleActive(book, now) && was > price)) {
+        if (!variant) item.salePrice = money(price);
         const start = String(book.saleStartsAt || '').slice(0, 10);
         const end = String(book.saleEndsAt || '').slice(0, 10);
         if (DATE_ONLY.test(end)) {
@@ -296,7 +361,7 @@ export function merchantFeedXml(siteUrl, items, { shopName = UNNAMED_SHOP } = {}
     + tag('g:price', item.price) + tag('g:sale_price', item.salePrice) + tag('g:sale_price_effective_date', item.saleDates)
     + tag('g:brand', item.brand) + (item.gtin ? tag('g:gtin', item.gtin) : tag('g:identifier_exists', 'no'))
     + tag('g:condition', item.condition) + tag('g:google_product_category', item.googleCategory) + tag('g:product_type', item.productType)
-    + tag('g:size', item.size) + tag('g:color', item.color) + tag('g:material', item.material)
+    + tag('g:size', item.size) + tag('g:color', item.color) + tag('g:material', item.material) + tag('g:pattern', item.pattern)
     + tag('g:gender', item.gender) + tag('g:age_group', item.ageGroup)
     + (item.bundle ? tag('g:is_bundle', 'yes') : '')
     + (item.creators || []).map(person => `\n      <g:product_detail><g:section_name>Book</g:section_name><g:attribute_name>Author</g:attribute_name><g:attribute_value>${xml(person)}</g:attribute_value></g:product_detail>`).join('')
@@ -318,7 +383,7 @@ const SOCIAL_COLUMNS = [
   ['price', i => i.price], ['sale_price', i => i.salePrice], ['sale_price_effective_date', i => i.saleDates],
   ['link', i => i.link], ['image_link', i => i.image], ['additional_image_link', i => (i.additionalImages || []).join(',')],
   ['brand', i => i.brand], ['gtin', i => i.gtin], ['google_product_category', i => i.googleCategory], ['product_type', i => i.productType],
-  ['size', i => i.size], ['color', i => i.color], ['material', i => i.material], ['gender', i => i.gender], ['age_group', i => i.ageGroup],
+  ['size', i => i.size], ['color', i => i.color], ['material', i => i.material], ['pattern', i => i.pattern], ['gender', i => i.gender], ['age_group', i => i.ageGroup],
 ];
 
 // One line per item: line breaks become spaces, control characters go, and a field with a comma or quote is quoted.

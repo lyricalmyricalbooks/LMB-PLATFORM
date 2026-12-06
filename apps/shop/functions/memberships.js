@@ -178,11 +178,21 @@ function membershipActions({
   escapeHtml, risoLayout, risoButton, now = () => new Date(),
   // Box plans (M3b): the shop's clock, and index.js's maker of one paid box order (returns its id; safe to call again).
   zone = shopTimeZone, makeBoxOrder = null,
+  // Sales tax (Sales tax + Tax centre plan, step 3): index.js's serviceTax, the shop's rate for where it is, or null when
+  // it collects none. A member pays the plan plus that tax each time, in one line the card provider repeats.
+  shopTax = async () => null,
   randomId = () => crypto.randomBytes(12).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 16).padEnd(8, "0"),
 }) {
   const plans = () => db.collection("membershipPlans");
   const members = () => db.collection("memberships");
   const accountUrl = (query = "") => siteLink(`/account/membership${query}`);
+  /** The tax on one payment of `amountMinor`: what to add, the fields to keep on the record and words for the card page. */
+  async function taxOn(amountMinor) {
+    const tax = await Promise.resolve().then(shopTax).catch(() => null);
+    const out = tax ? tax(amountMinor) : null;
+    if (!out || !(out.taxMinor > 0)) return { taxMinor: 0, fields: {}, words: "" };
+    return { taxMinor: out.taxMinor, fields: { taxMinor: out.taxMinor, taxLines: out.taxLines }, words: " (includes sales tax)" };
+  }
 
   async function featureOn() {
     const [features, start] = await Promise.all([
@@ -584,7 +594,7 @@ function membershipActions({
         planId: g.planId, plan: g.plan, customer: { email: g.to.email, name: g.to.name || "", uid: "" }, state: "active", mode: g.mode,
         gift: { id, months: g.months, from: g.buyer.name || "" }, sessions: [], cardSessions: [], locale: g.locale || "en",
         // The one payment, so Bookkeeping counts it with the other membership payments (test ones are left out there).
-        payments: [{ id: `gift-${id}`, amountMinor: g.priceMinor, currency: String(g.currency || "").toUpperCase(), paidAt: at, periodEnd }],
+        payments: [{ id: `gift-${id}`, amountMinor: g.priceMinor + (Number(g.taxMinor) || 0), currency: String(g.currency || "").toUpperCase(), paidAt: at, periodEnd }],
         startedAt: at, periodEnd, createdAt: at, updatedAt: at, checkAfter: new Date(Date.parse(periodEnd) + MINUTE).toISOString(),
       };
       await members().doc(memberId).set(m);
@@ -666,7 +676,9 @@ function membershipActions({
       if (action === "membershipInfo") {
         if (!(await featureOn())) return res.status(200).json({ on: false });
         const acc = await account(await currentMode());
-        return res.status(200).json({ on: true, currency: currency(), ready: !!acc.subscriptions, plans: (await listPlans()).map((p) => publicPlan(p.id, p.data, currency())) });
+        // plusTax: the shop collects sales tax, so the card page adds it to every payment (tax plan step 3).
+        const plusTax = (await taxOn(10000)).taxMinor > 0;
+        return res.status(200).json({ on: true, currency: currency(), ready: !!acc.subscriptions, ...(plusTax ? { plusTax } : {}), plans: (await listPlans()).map((p) => publicPlan(p.id, p.data, currency())) });
       }
       if (action === "membershipPage") {
         // A members-only page (M2b): status "members", which no rule lets a shopper read. Anyone learns its title (for
@@ -720,15 +732,16 @@ function membershipActions({
         if (!acc.subscriptions) return fail(res, 409, "This shop can't take membership payments yet. Please contact the shop.", "not_available");
         const id = randomId();
         const at = new Date(nowMs).toISOString();
+        const taxed = await taxOn(plan.priceMinor);
         const record = {
-          planId, plan: { name: plan.name, interval: plan.interval, priceMinor: plan.priceMinor, trialDays: plan.trialDays || 0, currency: currency() },
+          planId, plan: { name: plan.name, interval: plan.interval, priceMinor: plan.priceMinor, trialDays: plan.trialDays || 0, currency: currency(), ...taxed.fields },
           customer: { email: who.email, name: String(who.name || "").slice(0, 100), uid: who.uid || "" }, state: "pending", mode, sessions: [], cardSessions: [],
           locale: french(req.body?.locale) ? "fr" : "en", createdAt: at, updatedAt: at, checkAfter: nextCheck("pending", "", nowMs),
           ...(plan.box ? { box: true } : {}),
         };
         await members().doc(id).set(record);
         const shop = shopName();
-        const name = `${shop ? `${shop}: ` : ""}${plan.name}`.slice(0, 250);
+        const name = `${shop ? `${shop}: ` : ""}${plan.name}${taxed.words}`.slice(0, 250);
         const metadata = { membership: id };
         let session;
         try {
@@ -737,7 +750,7 @@ function membershipActions({
             mode: "subscription", customer_email: who.email, metadata,
             expires_at: Math.floor(nowMs / 1000) + PAGE_MINUTES * 60,
             success_url: accountUrl(`?joined=${encodeURIComponent(id)}`), cancel_url: siteLink("/membership"),
-            line_items: [{ quantity: 1, price_data: { currency: currency().toLowerCase(), unit_amount: plan.priceMinor, recurring: { interval: plan.interval }, product_data: { name } } }],
+            line_items: [{ quantity: 1, price_data: { currency: currency().toLowerCase(), unit_amount: plan.priceMinor + taxed.taxMinor, recurring: { interval: plan.interval }, product_data: { name } } }],
             subscription_data: { description: name, metadata, ...(plan.trialDays ? { trial_period_days: plan.trialDays } : {}) },
             // A plan that ships a box asks where to send it, on the provider's own page (M3a).
             ...(plan.box ? { shipping_address_collection: { allowed_countries: [...BOX_COUNTRIES] } } : {}),
@@ -782,20 +795,21 @@ function membershipActions({
         if (!acc.checkout) return fail(res, 409, "This shop can't take card payments for gifts yet. Please contact the shop.", "not_available");
         const id = randomId();
         const at = new Date(nowMs).toISOString();
+        const taxed = await taxOn(priceMinor);
         await gifts().doc(id).set({
-          planId, plan: { name: plan.name, interval: plan.interval, priceMinor: plan.priceMinor, trialDays: 0, currency: currency() }, months, priceMinor, currency: currency(),
+          planId, plan: { name: plan.name, interval: plan.interval, priceMinor: plan.priceMinor, trialDays: 0, currency: currency() }, months, priceMinor, currency: currency(), ...taxed.fields,
           buyer: { email: who.email, name: String(who.name || "").slice(0, 100), uid: who.uid || "" }, to, message, state: "pending", mode, sessions: [],
           locale: french(req.body?.locale) ? "fr" : "en", createdAt: at, updatedAt: at, checkAfter: new Date(nowMs + 5 * MINUTE).toISOString(),
         });
         const shop = shopName();
-        const name = `${shop ? `${shop}: ` : ""}Gift membership, ${plan.name} (${months} months)`.slice(0, 250);
+        const name = `${shop ? `${shop}: ` : ""}Gift membership, ${plan.name} (${months} months)${taxed.words}`.slice(0, 250);
         const metadata = { gift_membership: id };
         let session;
         try {
           session = await acc.checkout.open({
             mode: "payment", customer_email: who.email, metadata, expires_at: Math.floor(nowMs / 1000) + PAGE_MINUTES * 60,
             success_url: siteLink(`/membership?gift=${encodeURIComponent(id)}`), cancel_url: siteLink("/membership"),
-            line_items: [{ quantity: 1, price_data: { currency: currency().toLowerCase(), unit_amount: priceMinor, product_data: { name } } }],
+            line_items: [{ quantity: 1, price_data: { currency: currency().toLowerCase(), unit_amount: priceMinor + taxed.taxMinor, product_data: { name } } }],
             payment_intent_data: { description: name, metadata },
           }, `membership-gift-${id}`);
         } catch (err) {

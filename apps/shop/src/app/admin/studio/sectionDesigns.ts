@@ -13,8 +13,9 @@ export const SECTION_KINDS = [
   { id: "pictures", label: "Pictures and video", blurb: "Galleries, collages, video and a map." },
   { id: "trust", label: "Reviews and trust", blurb: "Quotes, reviews, logos and numbers." },
   { id: "offers", label: "Offers and announcements", blurb: "Moving lines, slim strips and countdowns." },
-  { id: "signups", label: "Sign-ups and contact", blurb: "Newsletter, contact form and social links." },
+  { id: "signups", label: "Sign-ups and contact", blurb: "Newsletter, contact form, your own forms and social links." },
   { id: "bookings", label: "Bookings", blurb: "Times, services, your team and opening hours." },
+  { id: "apps", label: "Apps", blurb: "Blocks from apps you added in Settings › Apps." },
   { id: "build", label: "Build your own", blurb: "Free layouts and your own code." },
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number]["id"];
@@ -28,11 +29,12 @@ const KIND_OF: Record<string, SectionKind> = {
   PageContentSection: "words", TextContentSection: "words", RichTextSection: "words", ImageWithTextSection: "words", SplitOpeningSection: "opening", PhotoOpeningSection: "opening", BigIntroSection: "words", FeatureDuoSection: "words", StoryOrbitSection: "words",
   MulticolumnSection: "words", FeatureGridSection: "words", FAQSection: "words", CollapsibleSection: "words", BlogPostsSection: "words",
   GallerySection: "pictures", ImageCollageSection: "pictures", VideoSection: "pictures", MapSection: "pictures",
-  TestimonialsSection: "trust", PraiseQuotesSection: "trust", ClientReviewsSection: "trust", LogoListSection: "trust", StatsCounterSection: "trust",
+  TestimonialsSection: "trust", PraiseQuotesSection: "trust", TeamSection: "trust", StockistsSection: "trust", ClientReviewsSection: "trust", LogoListSection: "trust", StatsCounterSection: "trust",
   MarqueeSection: "offers", PromoStripSection: "offers", CountdownSection: "offers", EphemeraRowSection: "offers",
-  NewsletterSection: "signups", NewsletterPopupSection: "signups", ContactFormSection: "signups", FollowUsSection: "signups",
+  NewsletterSection: "signups", NewsletterPopupSection: "signups", ContactFormSection: "signups", FormSection: "signups", FollowUsSection: "signups",
   BookTimeSection: "bookings", ServiceMenuSection: "bookings", BookingTeamSection: "bookings", BookCallSection: "bookings", BookingHoursSection: "bookings",
   CompositionSection: "build", RowSection: "build", CustomHTMLSection: "build",
+  AppBlockSection: "apps",
 };
 
 /** The kind a section type belongs to. A type missing here shows under Build your own (the test lists every type). */
@@ -95,6 +97,17 @@ const EXTRA: Extra[] = [
   { type: "NewsletterSection", key: "dark", label: "Dark sign-up band", description: "The sign-up box on a dark band.", settings: { align: "center", colorSchemeId: "scheme-inverse" } },
   { type: "FollowUsSection", key: "names", label: "Icons with names", description: "Bigger icons with each account's name.", settings: { showNames: true, iconSize: 32 } },
   { type: "ContactFormSection", key: "full", label: "Full contact form", description: "Asks for a phone number and a subject too.", settings: { showPhone: true, showSubject: true } },
+  { type: "FormSection", key: "order", label: "Custom order request", description: "What they'd like, how many, by when, and a budget.", settings: { title: "Ask for a custom order", subtitle: "Tell us what you have in mind and we'll reply with a price.", formName: "Custom order", items: [
+    { id: "q-what", label: "What would you like?", kind: "long", required: "yes", options: "", hint: "Size, colours, words: anything that helps." },
+    { id: "q-many", label: "How many?", kind: "number", required: "yes", options: "", hint: "" },
+    { id: "q-when", label: "When do you need it by?", kind: "date", required: "no", options: "", hint: "" },
+    { id: "q-budget", label: "Budget", kind: "choice", required: "no", options: "Under $100\n$100 to $300\nOver $300", hint: "" },
+  ] } },
+  { type: "FormSection", key: "signup", label: "Workshop or event sign-up", description: "Which date, how they heard of you, and a yes to the rules.", settings: { title: "Save your place", subtitle: "We'll confirm your place by email.", formName: "Workshop sign-up", items: [
+    { id: "q-date", label: "Which date suits you?", kind: "choice", required: "yes", options: "Saturday morning\nSaturday afternoon\nSunday morning", hint: "" },
+    { id: "q-heard", label: "How did you hear about us?", kind: "choices", required: "no", options: "A friend\nSocial media\nIn the shop", hint: "" },
+    { id: "q-ok", label: "I've read the workshop details", kind: "tick", required: "yes", options: "", hint: "" },
+  ] } },
   { type: "ServiceMenuSection", key: "left", label: "Price list on the left", description: "Your services lined up with your text.", settings: { align: "left" } },
   { type: "BookingHoursSection", key: "map", label: "Hours with a map", description: "Opening hours beside a map to find you.", settings: { showMap: true } },
   { type: "ClientReviewsSection", key: "three", label: "Three reviews", description: "Your three newest client reviews.", settings: { maxReviews: 3 } },
@@ -115,9 +128,22 @@ export function sectionDesigns(registry: { type: string; label: string; descript
   return out;
 }
 
+/**
+ * Add section's own list: the app block's plain design gives way to one card per app block the shop has (Settings ›
+ * Apps, plan phase 4.5), and goes when it has none, so the Apps kind lists only what can be placed.
+ */
+export function withAppDesigns(designs: SectionDesign[], apps: { appId: string; appName: string; name: string }[]): SectionDesign[] {
+  const out = designs.filter(d => d.type !== "AppBlockSection");
+  for (const app of apps) {
+    out.push({ id: `AppBlockSection~${app.appId}`, type: "AppBlockSection", kind: "apps", label: app.name, description: `From ${app.appName}. Shows the app's own block on your page.`, settings: { appId: app.appId } });
+  }
+  return out;
+}
+
 /** The type and settings a design adds. An id that is a plain type (older links, tests) is that type's plain design. */
 export function designParts(id: string): { type: string; settings: Record<string, any> } {
   const [type, key] = id.split("~");
+  if (type === "AppBlockSection" && key && /^app_[a-f0-9]{12,32}$/.test(key)) return { type, settings: { appId: key } };
   const extra = key ? EXTRA.find(e => e.type === type && e.key === key) : undefined;
   return { type, settings: extra?.settings || {} };
 }
@@ -175,7 +201,35 @@ export function designsToTry(section: AnySection, registry: Meta[]): SectionDesi
  * starts from its defaults and takes over the owner's content by role. Values still equal to the old type's defaults
  * are placeholders, so the new design shows its own. Blocks stay when both types use the same kind of block.
  */
-export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items"): AnySection {
+/** What a card's field does, so cards keep their words, photo and link when a design changes the kind of card. */
+const CARD_ROLES: string[][] = [
+  ["title", "heading", "question", "planName", "label"],
+  ["body", "description", "answer", "excerpt", "subtitle", "caption", "quote"],
+  ["imageUrl", "logoUrl"],
+  ["imageAlt", "alt"],
+  ["linkText", "text", "ctaText", "buttonText"],
+  ["linkUrl", "url", "ctaUrl", "ctaLink", "buttonUrl"],
+];
+
+/** Cards moved into another kind of card, field by role; null when the new kind can't hold their words. */
+function carryCards(oldCards: any[], fromKeys: string[], toKeys: string[], toDefaults: any[]): any[] | null {
+  const pairs = CARD_ROLES.map(names => [names.find(n => fromKeys.includes(n)), names.find(n => toKeys.includes(n))] as const)
+    .filter((pair): pair is readonly [string, string] => !!pair[0] && !!pair[1]);
+  if (!pairs.some(([, to]) => CARD_ROLES[0].includes(to) || CARD_ROLES[1].includes(to))) return null;
+  const roleKeys = new Set(CARD_ROLES.flat());
+  const cards = oldCards.map((card, i) => {
+    const base = toDefaults.length ? toDefaults[i % toDefaults.length] || {} : {};
+    // Keep the new kind's own extras (an icon, a number, a switch), never its sample words.
+    const next: Record<string, any> = Object.fromEntries(Object.entries(base)
+      .filter(([k, v]) => !roleKeys.has(k) && k !== "id" && (k === "icon" || typeof v !== "string")));
+    if (card?.id) next.id = card.id;
+    for (const [from, to] of pairs) if (filled(card?.[from])) next[to] = card[from];
+    return next;
+  });
+  return cards.some(c => pairs.some(([, to]) => filled(c[to]))) ? cards : null;
+}
+
+export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items", blockFields: (type: string) => string[] = () => []): AnySection {
   const { type, settings } = designParts(designId);
   const { sample: _sample, ...rest } = section as AnySection & { sample?: boolean };
   if (type === section.type) {
@@ -199,6 +253,11 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
   for (const key of SAME_NAME) { const v = own(key); if (v !== undefined && key in toDefaults) next[key] = v; }
   const oldBlocks = section.settings?.[blocksKey(section.type)];
   if (from?.blockType && from.blockType === to?.blockType && Array.isArray(oldBlocks)) next[blocksKey(type)] = oldBlocks;
+  else if (to?.blockType && Array.isArray(oldBlocks) && oldBlocks.length) {
+    const defaults = toDefaults[blocksKey(type)];
+    const carried = carryCards(oldBlocks, blockFields(section.type), blockFields(type), Array.isArray(defaults) ? defaults : []);
+    if (carried) next[blocksKey(type)] = carried;
+  }
   const { label: _label, ...base } = rest;
   return { ...base, type, settings: next };
 }

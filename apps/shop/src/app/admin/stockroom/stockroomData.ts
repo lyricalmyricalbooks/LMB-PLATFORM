@@ -174,6 +174,7 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
   return {
     settings: { baseCurrency: homeCurrency(c.baseCurrency), rates },
     businessExpenses: Array.isArray(c.businessExpenses) ? c.businessExpenses : [],
+    bookkeeperQuestions: Array.isArray(c.questions) ? c.questions : [],
   };
 }
 

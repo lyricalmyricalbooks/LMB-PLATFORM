@@ -13,7 +13,7 @@ import { regionProps } from "./storefrontRegions";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle } from "../../components/LogoMark";
-import { footerDesign, footerDesignCss, footerLinksAlign, footerStyleCss, giantNameSize } from "./footerStyle";
+import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss, giantNameSize } from "./footerStyle";
 import { pageInFooter } from "./footerNavigation";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
@@ -61,11 +61,15 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const badges = d?.showPaymentBadges !== false ? resolveFooterBadges(d, settings) : [];
   // Style › Footer & social links › Footer design (frame designs): empty draws the footer as it always has.
   const design = footerDesign(d);
+  // The newsletter sign-up in place of the name and about words: always in the Card design, and in any design with
+  // Style › Footer › "Newsletter sign-up in the footer" (Warehouse's Pure White Index, 2 December 2026).
+  const signupHere = footerSignup(d);
   const giantName = shopName(d);
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
       data-footer-design={design}
+      data-footer-signup={signupHere && design !== "card" ? "" : undefined}
       className="border-t-2 border-white/30 bg-black/40"
       style={elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : d?.footerBg ? { backgroundColor: d.footerBg } : undefined}
     >
@@ -100,7 +104,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
             />
           )}
           {/* Footer design › Card: the newsletter sign-up takes the place of the name and about words. */}
-          {design === "card" && !d.hideNewsletter ? <NewsletterBox design={d} inFooter /> : <>
+          {signupHere ? <NewsletterBox design={d} inFooter footerLook={design !== "card"} /> : <>
           {footerLogoSrc && footerLogoMode === "image" ? null : d?.wordmarkStyle === "two-part" ? (
             <p className="fm-footer-name text-white text-xl" style={{ fontFamily: wordmarkFontFamily, fontWeight: d?.wordmarkWeight ?? 600, letterSpacing: "-0.01em" }}>
               <span data-studio-style-text="wordmarkPrimary">{d.wordmarkPrimary ?? nameWords.first}</span> <span data-studio-style-text="wordmarkSecondary" style={wordmarkSecondaryStyle(d)}>{d.wordmarkSecondary ?? nameWords.rest}</span>
@@ -181,7 +185,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
       {/* Big name: the shop's name set huge across the bottom (decoration: the name is already in the footer's links). */}
       {design === "wordmark" && (
-        <p className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ fontSize: giantNameSize(giantName), fontFamily: wordmarkFontFamily }}>{giantName}</p>
+        <p className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ fontSize: giantNameSize(giantName, d.footerGiantSize), fontFamily: wordmarkFontFamily }}>{giantName}</p>
       )}
 
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
@@ -189,8 +193,9 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
         <p className="fm-footer-copy text-[9px] tracking-widest text-white/55 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
-          {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer. */}
-          {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-text text-white/80 uppercase tracking-widest underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
+          {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
+              It is set in the copyright line's own small type, so the bottom bar reads as one line. */}
+          {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-cookie text-[1em] font-[inherit] leading-[inherit] text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
             <span data-studio-copy="footerCookieSettings">{getCopy(d, "footerCookieSettings")}</span>
           </button></>}
         </p>
@@ -215,13 +220,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
           <div className="flex items-center gap-2.5">
             {!socialInBrand && socialIcons}
-            <a
+            {/* A shop without an email keeps no envelope that opens an empty message. */}
+            {email && <a
               href={`mailto:${email}`}
               aria-label={getCopy(d, "footerEmailAria")}
               className="fm-footer-icon fm-footer-icon-box text-white/55 hover:text-white transition-colors"
             >
               <Mail size={14} aria-hidden="true" />
-            </a>
+            </a>}
           </div>
 
           {/* Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer. */}

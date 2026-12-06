@@ -1,0 +1,164 @@
+{
+ "analytics phone": {
+  "buttons": 0,
+  "rows": 2,
+  "notes": 0,
+  "repeats": 0
+ },
+ "bookings laptop": {
+  "buttons": 0,
+  "rows": 16,
+  "notes": 2,
+  "repeats": 0
+ },
+ "bookings phone": {
+  "buttons": 0,
+  "rows": 12,
+  "notes": 2,
+  "repeats": 0
+ },
+ "catalog phone": {
+  "buttons": 0,
+  "rows": 1,
+  "notes": 0,
+  "repeats": 0
+ },
+ "classes laptop": {
+  "buttons": 0,
+  "rows": 2,
+  "notes": 0,
+  "repeats": 0
+ },
+ "classes phone": {
+  "buttons": 0,
+  "rows": 1,
+  "notes": 0,
+  "repeats": 0
+ },
+ "events laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 1,
+  "repeats": 0
+ },
+ "events phone": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 1,
+  "repeats": 0
+ },
+ "giving laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "giving phone": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "inventory phone": {
+  "buttons": 0,
+  "rows": 2,
+  "notes": 0,
+  "repeats": 0
+ },
+ "memberships laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 3,
+  "repeats": 0
+ },
+ "memberships phone": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 3,
+  "repeats": 0
+ },
+ "orders/o1 laptop": {
+  "buttons": 1,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "orders/o1 phone": {
+  "buttons": 1,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "rentals laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "rentals phone": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "sales phone": {
+  "buttons": 0,
+  "rows": 1,
+  "notes": 0,
+  "repeats": 0
+ },
+ "stockroom/artists laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "stockroom/artists phone": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 2,
+  "repeats": 0
+ },
+ "stockroom/bkreports laptop": {
+  "buttons": 4,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "stockroom/bkreports phone": {
+  "buttons": 4,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "stockroom/qrcodes laptop": {
+  "buttons": 2,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "stockroom/qrcodes phone": {
+  "buttons": 2,
+  "rows": 0,
+  "notes": 0,
+  "repeats": 0
+ },
+ "stockroom/reconcile laptop": {
+  "buttons": 0,
+  "rows": 1,
+  "notes": 0,
+  "repeats": 0
+ },
+ "takePayment laptop": {
+  "buttons": 0,
+  "rows": 0,
+  "notes": 1,
+  "repeats": 0
+ },
+ "takePayment phone": {
+  "buttons": 0,
+  "rows": 3,
+  "notes": 1,
+  "repeats": 0
+ }
+}

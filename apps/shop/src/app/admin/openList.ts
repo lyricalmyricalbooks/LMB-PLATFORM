@@ -3,10 +3,17 @@
 // file only names the rows). The first two rows are always done: the account and the name were made at sign-up.
 // The contact step and shipping read as one row, "Delivery and policies" (the policies come filled in at the contact step, pressDetailsPatch).
 
-import type { RunStep } from "./startRun";
+import { RUN_LABELS, type RunDoc, type RunStep } from "./startRun";
 
-export type OpenRowId = "account" | "name" | "offer" | "look" | "bring" | "services" | "payments" | "delivery";
+export type OpenRowId = "account" | "name" | "offer" | "look" | "bring" | "services" | "payments" | "details" | "shipping";
 export type OpenRowState = "done" | "now" | "next";
+export type WizardStepState = "done" | "skipped" | "todo";
+
+export interface WizardStepItem {
+  id: RunStep;
+  label: string;
+  state: WizardStepState;
+}
 
 export interface OpenRow {
   id: OpenRowId;
@@ -33,8 +40,7 @@ export function lookName(id?: string | null): string {
   return last ? last[0].toUpperCase() + last.slice(1) : "";
 }
 
-const rowOf = (step: RunStep): OpenRowId | null =>
-  step === "details" || step === "shipping" ? "delivery" : step === "final" ? null : step;
+const rowOf = (step: RunStep): OpenRowId | null => (step === "final" ? null : step);
 
 /** The rows in order, each done, the one to do now, or still to come. `step` null means the run is over. */
 export function openRows(steps: RunStep[], step: RunStep | null, facts: OpenFacts = {}): OpenRow[] {
@@ -46,7 +52,6 @@ export function openRows(steps: RunStep[], step: RunStep | null, facts: OpenFact
     if (members.some(({ i }) => i === at)) return "now";
     return members.every(({ i }) => i < at) ? "done" : "next";
   };
-  const shipping = steps.includes("shipping");
   const look = lookName(facts.look);
   const style = lookName(facts.lookStyle);
   const words: Record<OpenRowId, (state: OpenRowState) => [string, string]> = {
@@ -60,18 +65,19 @@ export function openRows(steps: RunStep[], step: RunStep | null, facts: OpenFact
       : ["Choose your website", "Pick one of the websites made for your shop, in the colours you like. You can change it anytime."],
     bring: (s) => s === "done"
       ? ["Added your books", "Add more anytime from Books."]
-      : ["Add your books", "Bring them from a file or start with one. The sample books step aside when yours arrive."],
+      : ["Add your books", "Add your first book, bring them from a file, or start fresh."],
     services: (s) => s === "done"
       ? ["Added your services", "Add more anytime from Bookings."]
       : ["Add your services", "What clients can book, how long it takes and the price."],
     payments: (s) => s === "done"
       ? ["Set up getting paid", "Card payments go to your bank."]
       : ["Get paid", `Connect ${facts.provider === "square" ? "Square" : "Stripe"} so card payments reach your bank. About 5 minutes.`],
-    delivery: (s) => s === "done"
-      ? [shipping ? "Delivery and policies" : "Contact and policies", "Customers know how to reach you and what to expect."]
-      : shipping
-        ? ["Delivery and policies", "Where customers reach you and how orders get to them. Rates and policies come filled in: check them and carry on."]
-        : ["Contact and policies", "Where clients reach you. Your privacy and terms pages come filled in for you to check."],
+    details: (s) => s === "done"
+      ? ["Contact and policies", "Customers know how to reach you and what to expect."]
+      : ["Contact and policies", "Where customers reach you. Your privacy and terms pages come filled in for you to check."],
+    shipping: (s) => s === "done"
+      ? ["Shipping", "Rates and delivery areas are set."]
+      : ["Shipping", "How orders get to customers. Rates come filled in: check them and carry on."],
   };
   const all: OpenRowId[] = ["account", "name", ...ids];
   return all.map((id) => {
@@ -79,6 +85,34 @@ export function openRows(steps: RunStep[], step: RunStep | null, facts: OpenFact
     const [title, detail] = words[id](state);
     return { id, state, title, detail };
   });
+}
+
+/** Independent status for each step in the onboarding wizard rail (including "final"). */
+export function wizardStepStates(
+  steps: RunStep[],
+  doc: RunDoc,
+  settings: any,
+): WizardStepItem[] {
+  const stepState = (id: RunStep): WizardStepState => {
+    if (!doc) return "todo";
+    if (id === "offer") return doc.offer ? "done" : "todo";
+    if (id === "look") return doc.welcome ? ((doc.welcome as { skipped?: boolean }).skipped ? "skipped" : "done") : "todo";
+    if (id === "bring" || id === "services") return doc.bring ? ((doc.bring as { skipped?: boolean }).skipped ? "skipped" : "done") : "todo";
+    if (id === "payments") return doc.payments ? ((doc.payments as { skipped?: boolean }).skipped ? "skipped" : "done") : "todo";
+    if (id === "details") return doc.details ? "done" : "todo";
+    if (id === "shipping") return doc.shipping ? ((doc.shipping as { skipped?: boolean }).skipped ? "skipped" : "done") : "todo";
+    if (id === "final") return (doc.finalCheck || settings?.design?.showUnderConstruction === false) ? "done" : "todo";
+    return "todo";
+  };
+  const labels: Partial<Record<RunStep, string>> = {
+    details: "Contact & policies",
+    bring: "Your books",
+  };
+  return steps.map((id) => ({
+    id,
+    label: labels[id] ?? RUN_LABELS[id],
+    state: stepState(id),
+  }));
 }
 
 /** How many rows are left, the one being done now included: the header's "N steps to open" and the top bar's count. */

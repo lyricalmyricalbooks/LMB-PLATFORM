@@ -17,7 +17,7 @@ export const STARTER_STRENGTHS: Record<string, { size: CatalogueSize; strengths:
   "juniper-slow-season": { size: "few", strengths: ["Big photos that tell a seasonal story", "Two featured products side by side", "A story band about how things are made"] },
   "juniper-catalogue": { size: "either", strengths: ["A bold headline beside the opening photo", "A moving line for news and offers", "Everything in one clear, even grid"] },
   "aurel-editorial": { size: "few", strengths: ["A magazine-style opening", "Large product photos with room to breathe", "A story about your workshop"] },
-  "starter-gallery": { size: "few", strengths: ["Each product shown like a piece on a wall", "Quiet type that lets photos lead", "A photo shoppers can buy straight from"] },
+  "starter-gallery": { size: "few", strengths: ["Products hung like pieces on a gallery wall", "One wide photo, your words in three columns", "Your story beside a photo with three short facts"] },
   "starter-warehouse": { size: "range", strengths: ["Shop by category right under the opening", "New arrivals in a dense, framed grid", "Categories two to a row on phones"] },
   "starter-larder": { size: "either", strengths: ["Four photos beside your opening words", "Three steps that explain how ordering works", "Questions answered beside a photo"] },
   "starter-salon": { size: "services", strengths: ["A price list people can book from", "Your team with their own photos", "Opening hours and where to find you"] },

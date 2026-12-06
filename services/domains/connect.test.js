@@ -334,3 +334,13 @@ test("the fallback guess for a domain reads two-part endings, so yourpress.co.uk
   assert.equal(zoneGuess("www.mothpress.ca"), "mothpress.ca");
   assert.equal(zoneGuess("co.uk"), "co.uk");
 });
+
+test("a live address whose shop has no owner email isn't checked again every sweep", async () => {
+  const t = await world();
+  await t.call("domains.connect", { domain: "shop.mothpress.example" });
+  await t.registry.updateShop(SHOP, { ownerEmail: "" });
+  t.hosting.set(SHOP, "shop.mothpress.example", "live");
+  assert.deepEqual((await t.service.checkAll()).map((r) => r.state), ["live"]);
+  assert.deepEqual(await t.service.checkAll(), [], "nothing left to wait for");
+  assert.equal(t.emails.list().length, 0);
+});

@@ -9,9 +9,13 @@ import { StudioEditor } from "../StudioEditor";
 import { TOUR_KEY } from "../StudioTour";
 import { createStudioFixture, installFakeStudioApi } from "./fakeStudioApi";
 import { parseStudioLocation } from "../../../lib/studioLocation";
+import { setFreePhotoTransport } from "../freePhotos";
 import { setAiTransport } from "../../aiWriter";
 import { applyAdminLook } from "../../riso/adminLook";
 import { startersData } from "../../platformStarters";
+import { THEME_LIBRARY } from "../themeLibrary";
+import { applyStarter } from "../starterDesign";
+import { getSectionMeta } from "../../ThemeEditorExtensions";
 import { STARTER_SITES } from "../../lookGallery";
 import { ShopSellsContext, ShopWordsContext } from "../../shopWords";
 import { wordsFor } from "../../../../shared/shopSells";
@@ -24,11 +28,16 @@ if (!new URLSearchParams(location.search).has("tour")) { try { localStorage.setI
 // `?live=1` loads a snapshot of the published design (features/site/__fixtures__/liveDesign.json).
 const live = new URLSearchParams(location.search).has("live")
   ? (await import("../../../features/site/__fixtures__/liveDesign.json")).default as any : null;
+// `?starter=aurel-editorial` opens Studio on that starter website as a new shop gets it (sample sections and all).
+const starterId = new URLSearchParams(location.search).get("starter");
+const starterTheme = starterId ? (THEME_LIBRARY as any[]).find((t) => t.id === starterId) : null;
+const starterBuilt = starterTheme ? applyStarter({}, starterTheme, getSectionMeta, undefined, undefined, { sample: true }) : null;
 const fixture = createStudioFixture({
   ...(live ? { settings: { design: live.design, draftDesign: live.design } } : {}),
   // `?media=denied` behaves as if the media library's Firestore rules weren't deployed yet.
   mediaDenied: new URLSearchParams(location.search).get("media") === "denied",
 });
+if (starterBuilt) { fixture.settings.design = starterBuilt; fixture.settings.draftDesign = JSON.parse(JSON.stringify(starterBuilt)); }
 // `?bookings=1` shows Studio as a shop that takes bookings sees it (the Book a time links in the header and footer).
 // ── Starter websites (platform/starters, control-room/starterSites.js): `?starters=aurel-editorial*,juniper-catalogue`
 // offers those starters in that order, a trailing * marks one New; the rest are hidden. None without it (every starter). ──
@@ -86,6 +95,54 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     }
   }
 }
+// `?blog=1`: a shop with a blog (three posts with cover photos, the first taking comments, and a Journal page that lists them).
+if (new URLSearchParams(location.search).has("blog")) {
+  const post = (n: number, slug: string, title: string, day: string, photo: string, text: string, tags: string[], author = "") => ({
+    id: `post${n}`, kind: "post", slug, title, publishedOn: day, coverImage: `/samples/books/${photo}.webp`, status: "published",
+    showInNav: false, showInFooter: false, order: 20 + n, tags, author, body: `<p>${text}</p>`, createdAt: `${day}T12:00:00.000Z`, updatedAt: `${day}T12:00:00.000Z`,
+  });
+  fixture.pages.push(
+    { id: "journal", slug: "journal", title: "Journal", body: "<p>News from the studio, new work and where to find us.</p>", status: "published", showInNav: true, listsPosts: true, order: 9 },
+    // Takes comments (comments on posts, 2 December 2026).
+    { ...post(1, "spring-titles", "Three new titles this spring", "2026-11-28", "poetry", "Poems, essays and a first novel arrive in March. Here is how each one came together.", ["New books"], "Mara Lin"), commentsOn: true },
+    post(2, "open-studio", "Open studio on Saturday", "2026-11-14", "opening", "Come by the studio, see the press running and take home a print.", ["Events"]),
+    post(3, "paper-notes", "Notes on paper", "2026-10-30", "paperbacks", "Why we print on uncoated stock, and what it changes about reading.", ["Notes", "New books"]),
+    // Dated ahead: scheduled, so only Studio's preview lists it.
+    post(4, "winter-fair", "Winter fair table", "2027-01-15", "cards", "Find us at the winter fair.", ["Events"]),
+  );
+}
+// `?lists=1`: the home page ends with a Team section, a Where to find us section and an FAQ whose questions are a
+// reusable list ("Shipping questions") that a second FAQ also shows (reusable lists, 2 December 2026).
+if (new URLSearchParams(location.search).has("lists")) {
+  const questions = [
+    { id: "q1", question: "Do you ship outside Canada?", answer: "Yes, to most countries. Shipping is worked out at checkout." },
+    { id: "q2", question: "How long does delivery take?", answer: "Three to seven working days in Canada, two weeks elsewhere." },
+    { id: "q3", question: "Can I return something?", answer: "Within 30 days, unused and in its wrapping." },
+  ];
+  const added = [
+    { id: "lists-team", type: "TeamSection", settings: { eyebrow: "THE STUDIO", title: "Meet the team", subtitle: "Four people, one small room and a very old press.", columns: 4, align: "left", items: [
+      { id: "m1", name: "Mara Lin", role: "Editor", bio: "Reads every manuscript twice and argues for the comma.", imageUrl: "/samples/studio/hand-building.webp" },
+      { id: "m2", name: "Theo Grant", role: "Printer", bio: "Runs the press and mixes the inks.", imageUrl: "/samples/studio/wheel-lesson.webp" },
+      { id: "m3", name: "Ana Ruiz", role: "Designer", bio: "Covers, type and the odd poster.", imageUrl: "/samples/studio/glazing.webp" },
+      { id: "m4", name: "Sam Okafor", role: "Shop and orders", bio: "Packs every parcel by hand.", imageUrl: "/samples/studio/story.webp" },
+    ] } },
+    { id: "lists-stockists", type: "StockistsSection", settings: { eyebrow: "STOCKISTS", title: "Where to find us", align: "left", layout: "grid", items: [
+      { id: "s1", name: "Our studio shop", address: "12 Dundas St W", town: "Toronto", note: "Saturdays, 11 to 5" },
+      { id: "s2", name: "Type Books", region: "Ontario", address: "883 Queen St W", town: "Toronto", linkUrl: "https://example.com/type" },
+      { id: "s3", name: "Bookshelf", region: "Ontario", address: "41 Quebec St", town: "Guelph" },
+      { id: "s4", name: "Bookmark", region: "Nova Scotia", address: "5686 Spring Garden Rd", town: "Halifax" },
+    ] } },
+    { id: "lists-faq", type: "FAQSection", settings: { title: "Shipping questions", showSearch: false, align: "left", sharedListId: "list-shipping", items: questions } },
+  ];
+  const design = fixture.settings.draftDesign || fixture.settings.design || {};
+  const home = design.heroPage || {};
+  fixture.settings.draftDesign = { ...design, sharedLists: [{ id: "list-shipping", name: "Shipping questions", kind: "faq", items: questions, updatedAt: "2026-12-02T12:00:00.000Z" }],
+    heroPage: { ...home, sections: [...(home.sections || []), ...added] } };
+}
+// `?apps=1`: an app added in Settings › Apps offers a website block (plan phase 4.5); the platform keeps the list.
+if (new URLSearchParams(location.search).has("apps")) {
+  fixture.settings.appBlocks = [{ appId: "app_0123456789abcdef", appName: "Kind Words", name: "Reviews", address: "https://apps.example/reviews", height: 360 }];
+}
 // `?sells=` is also the shop's own answer, so the preview reads it as the storefront does (admin/sells.ts withShopStartFor:
 // a shop that sells no books shows no books menu).
 const sellsAnswer = new URLSearchParams(location.search).get("sells");
@@ -98,6 +155,24 @@ setAiTransport(async body => {
   fixture.calls.push({ method: "aiWrite", args: [body] } as any);
   const answer = (fixture as any).aiAnswer?.(body);
   return answer || { status: 412, data: { error: "Add an AI key first: Settings › General › AI writing assistant (a free Google AI key, or an OpenRouter key).", needsKey: true } };
+});
+
+// Free photos (plan phase 6): browser checks get three sample public-domain photos; `__studioFixture.freePhotos(body)`
+// may answer instead. Every request is recorded like a save.
+const samplePhoto = (() => {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 480;
+  const g = c.getContext("2d"); if (g) { g.fillStyle = "#c8a46e"; g.fillRect(0, 0, 640, 480); g.fillStyle = "#5a3b1f"; g.beginPath(); g.arc(320, 240, 140, 0, Math.PI * 2); g.fill(); }
+  return c.toDataURL("image/png");
+})();
+setFreePhotoTransport(async body => {
+  fixture.calls.push({ method: "photoSearch", args: [body] } as any);
+  const own = (fixture as any).freePhotos?.(body);
+  if (own) return own;
+  // The photo editor asks for a library picture when the browser won't let it read the stored one directly.
+  if (body.op === "library") return { status: 200, data: { type: "image/png", data: samplePhoto.split(",")[1] } };
+  if (body.op === "fetch") return { status: 200, data: { name: "bread-on-a-board.png", type: "image/png", data: samplePhoto.split(",")[1] } };
+  const photos = ["Bread on a board", "Coffee and beans", "Linen in the sun"].map((title, i) => ({ id: `0000000${i}-0000-4000-8000-000000000000`, title, thumb: samplePhoto, width: 640, height: 480, creator: "", source: "sample", page: "" }));
+  return { status: 200, data: { photos, more: false } };
 });
 
 // `?sells=clothing` shows Studio as a shop that doesn't sell books sees it (the admin's words, shopWords.tsx).

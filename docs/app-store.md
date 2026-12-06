@@ -140,6 +140,21 @@ The permission page (`accounts/install.html`) uses the same category picture, na
 and lists the permissions with the same "Personal details" tag. An app already added shows "Added" and the button reads
 "Update access".
 
+## Website blocks (built 2 December 2026, Studio plan phase 4.5)
+
+An app may offer one block for a press's website, like the big platforms' app blocks: `blockName` (what Studio's
+Add section lists, up to 40 characters), `blockAddress` (a public https page of the app's own) and `blockHeight` (80 to
+1200 pixels, 320 if left out). The block is part of the details an admin approves (the control room's review lists it).
+
+- `services/apps/websiteBlocks.js` writes the blocks of a shop's active installs to its `settings/website.appBlocks`
+  after every install, removal (or revoked key) and approval of an app that shop has. Nothing else writes that field;
+  the shop's `updateSettings` drops it. A removed app's block leaves the website at once.
+- In Studio the blocks show under Add section › Apps, one card per block (`AppBlockSection`, setting `appId`), with
+  the section's usual title, words, width and colours around it.
+- On the website the block is a closed-off frame (`sandbox` without same-origin, no referrer beyond the shop's address)
+  of `blockAddress?shop=<shopId>` plus `&product=<slug>` on a product page. Studio's preview shows a placeholder card
+  instead of loading the app, so the preview never runs an app's page.
+
 ## 26.4 (built): alerts to apps
 
 `services/apps/alerts.js`, run by the `app-alerts` job every minute. An app lists `alertTopics` when it registers, each

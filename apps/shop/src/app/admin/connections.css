@@ -1,0 +1,85 @@
+/* Unified Connections hub (ConnectionsCard.tsx), using Colophon --rp-* tokens only.
+   Polish pass (4 December 2026): the tiles were square-cornered (an undefined radius), their buttons and grey tags
+   vanished into the tile's own colour, and on a phone three squeezed columns clipped every name. Now: rounded cream
+   tiles, the name and its tag on one line, the button a white pill at the foot, one tile per row on a phone. */
+
+.rp-conn-grid {
+  display: grid;
+  /* Three across on a wide card, fewer as it narrows, one per row on a phone. The grid can't query its own width,
+     so the tile size decides the count. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.rp-conn-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: var(--rp-radius);
+  background: var(--rp-surface-2);
+}
+
+.rp-conn-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rp-conn-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+}
+
+.rp-conn-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rp-conn-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* A grey tag on a cream tile needs the white behind it to show as a tag. */
+.rp-conn-titles .rp-badge[data-tone="neutral"] {
+  background: var(--rp-surface);
+}
+
+.rp-conn-detail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--rp-text-muted);
+  text-wrap: pretty;
+}
+
+.rp-conn-foot {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.rp .rp-conn-foot .rp-btn {
+  min-height: 40px;
+  padding-inline: 18px;
+}
+
+@media (max-width: 767px) {
+  .rp .rp-conn-foot .rp-btn {
+    min-height: 44px;
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECTION_REGISTRY, getBlocksKey } from "../ThemeEditorExtensions";
+import { SECTION_REGISTRY, getBlockFields, getBlocksKey } from "../ThemeEditorExtensions";
 import { currentDesignId, designsToTry, kindOf, withDesign } from "./sectionDesigns";
 
 const reg = SECTION_REGISTRY as any[];
@@ -26,6 +26,23 @@ describe("Try another design", () => {
     expect(video.settings.headline).toBe("Autumn pottery");
     expect(video.settings.subheadline).toBe("Small batches, fired by hand.");
     expect(video.settings.ctaLink).toBe("/collections/mugs");
+  });
+  it("keeps each card's words, photo and link when the new design uses another kind of card", () => {
+    const keys = (type: string) => getBlockFields(type).map(f => f.key);
+    const cards = [
+      { id: "c1", title: "Pick your bread", body: "Baked the night before.", imageUrl: "https://example.com/bread.jpg", imageAlt: "A loaf", linkText: "Breads", linkUrl: "/collections/bread" },
+      { id: "c2", title: "Add the pantry", body: "Oils, jams and coffee." },
+    ];
+    const before = section("MulticolumnSection", { title: "How it works", [getBlocksKey("MulticolumnSection")]: cards });
+    const after = withDesign(before, "FeatureGridSection", reg, getBlocksKey, keys);
+    const moved = after.settings[getBlocksKey("FeatureGridSection")];
+    expect(moved.map((c: any) => [c.id, c.title, c.description])).toEqual([["c1", "Pick your bread", "Baked the night before."], ["c2", "Add the pantry", "Oils, jams and coffee."]]);
+    expect(after.settings.title).toBe("How it works");
+    const faq = withDesign(before, "FAQSection", reg, getBlocksKey, keys).settings[getBlocksKey("FAQSection")];
+    expect(faq[0]).toMatchObject({ question: "Pick your bread", answer: "Baked the night before." });
+    // Without the card fields, the new design's own cards stay (as before).
+    const plain = withDesign(before, "FeatureGridSection", reg, getBlocksKey);
+    expect(plain.settings[getBlocksKey("FeatureGridSection")]).toEqual(meta("FeatureGridSection").defaults[getBlocksKey("FeatureGridSection")]);
   });
   it("leaves placeholders behind so the new design shows its own", () => {
     const after = withDesign(section("ImageBannerSection"), "SplitOpeningSection", reg, getBlocksKey);

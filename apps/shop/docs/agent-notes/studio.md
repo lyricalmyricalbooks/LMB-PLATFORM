@@ -1519,3 +1519,255 @@ over the shipping rules, and drops the line when there is none).
 - Empty parts: MainSite drops the lone All chip (category chips and the shop filter bar) when there is no category to
   pick; the filter bar shows only when it has categories or In stock. Server `bookings.js` `tellWebsite` sets
   `bookingsLive` only while bookings are on and at least one service is active.
+
+## Warehouse A, Pure White Index (2 December 2026, Figma "9 Starter Storefronts" Warehouse option A)
+- Warehouse v21 follows Figma frame 37:2 / 37:221. Heading font is **Unbounded** (added to `fonts.ts`): Figma's Syne is
+  Slow Season's and `starterFrames.test.ts` forbids two starters sharing a heading font. Accent `#c8401f` (Figma's
+  `#d94826` fails contrast with white words).
+- New generic section choices: SplitOpening `buttonShape: "site"` and `badgeText`/`badgeSubtext` (round sticker, computers
+  only); CollectionList `design: "bar"` with `countLabel` ("one|many", `{count}` from `book.categories`); ProductShowcase
+  `gridStyle: "ruled"` + `showSizes` (the product's Size option); ImageWithText `design: "panel"` + `phoneHidePhoto`;
+  Multicolumn `cardStyle: "ruled"` (its own section, numbers in the accent colour).
+- New Style controls: `footerSignup` (sign-up inside the footer, `footerSignupCss`, no forced rules: repeated attributes
+  plus `:not(#fm-x)` outrank the footer designs; `NewsletterBox footerLook` drops the inline button colours),
+  `footerGiantSize` (30–100% of the big footer name), `phoneHeaderBagOnly`, `phoneLogoFirstWord` (needs
+  `LOGO_DESIGN_FIELDS` in `selectors.ts`).
+
+## Slow Season, Catalogue and Aurel through the starter playbook (2 December 2026)
+
+- The three Figma Make starters (`juniper-slow-season`, `juniper-catalogue`, `aurel-editorial`) are now in
+  `FULLY_CHECKED_STARTERS`. Their sample shops gained a sold-out product and products with options, so the sold-out and
+  option screens are walked.
+- **Quiet utility pages:** `utilityPagesDesign: "quiet"` (Studio › Style › Design scales › Corners & page style) is a
+  second calm look next to "soft": square hairline cards and fields, the shop's own button colours, plain sentence
+  labels. `softPagesStyle.ts` builds both from one kit (`pickKit`); `checkoutSlipStyle.ts` treats quiet as calm fields
+  but keeps them square. All three starters use it.
+- **Screens that don't apply:** a screen in `starterScreens.ts` may carry `unless: { key: value }`; `screensFor` drops it
+  when the starter's global has that value (the shop-menu screen is skipped for `headerLayout: "minimal"`, which has only
+  a Menu button).
+- **Fonts in sheet pictures:** `STARTER_FONTS=1` lets `scripts/starter-check.mjs` load Google Fonts, so side-by-side
+  sheets show the real type. CI leaves it off (no outside requests).
+- Feature pair panels (`FeatureDuoSection`) pick white or near-black words from the panel colour (`wantsLightText` in
+  `colorSchemes.ts`); colour dots on cards are `role="img"` so their label is read out.
+
+## Salon C, Sage Ritual (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 46:2 / 46:142)
+
+- `starter-salon` v17: ImageBanner `wordsOnCard` hero, ServiceMenu `design: "tabs"` (groups as tabs, a photo on the left
+  on computers, two-column photo cards on phones), ImageWithText `design: "band"` (edge to edge, half photo, half accent,
+  line breaks kept; `layout: "text-left"` puts the words on the left), Multicolumn `cardStyle: "lead"` (first card filled
+  with `--accent-2`, its `links` as chips, its link as a filled button). All generic, defaults unchanged.
+- New Style control `headerFloating` (Header layout): the one-bar headers become a rounded card with a shadow on computers;
+  never the Classic masthead or a see-through header. Audit baseline is `none` for that reason (the fixture uses Classic).
+- Fonts Marcellus and Outfit added to `FONT_CHOICES`. "Book a visit" is now a kept verb in `shopSells.ts` (never
+  "Product a visit").
+- Not copied from Figma on purpose: the "4.9 from 380 reviews" cards (made-up reviews) became two honest "First visit" and
+  "Changing a time" cards; the gift card chips ($50/$100/$150) became links, because a sample product can't price by
+  amount (one $50 Gift card sample product instead); "Next opening: today, 3:30 pm" left out (no live data there).
+- Salon uses `utilityPagesDesign: "soft"` and `risoCardRadius: 16`, so Book a time and the team cards are rounded too.
+
+## Commission C, Walnut Portfolio (2 December 2026, Figma l0HEt5t74TzcWV6rDFFLVI frames 50:2 / 50:122)
+
+- New generic section designs (each off by default, so every other shop draws as before):
+  - ImageCollage `layout: "opening"`: eyebrow, centred headline (`lines()`), up to two buttons, then the photos in one
+    edge-to-edge row, every second one taller. Phones show only the first photo, above the words. CSS `.fm-cl-open*`.
+  - Multicolumn `cardStyle: "split"`: photo beside words per card; the first card's words sit on the accent with the
+    button-text colour, the rest on the surface. Item field `eyebrow` is the small label. CSS `.fm-mc-split*`.
+  - Gallery `design: "portfolio"`: title left, filter chips right (All + each item's `group`, `showFilters`, `allLabel`,
+    fallback `GallerySection.allLabel`), rounded photos with an italic `caption` and a small `meta` line. CSS `.fm-folio*`.
+  - ImageWithText `design: "quote"` (title as an italic quote, eyebrow as who said it) and `design: "cta"` (accent box,
+    no photo, the button in button-text colour). CSS `.fm-iwt-q*`, `.fm-iwt-cta*`.
+- Fonts: EB Garamond (with real italics: `FontChoice.italic` makes `googleFontHref` ask for `ital,wght`) and Schibsted Grotesk.
+- The starter: light walnut palette (Walnut is now the first style, Espresso the dark one), header `split`, pdp `open`,
+  cards `centred` (title 21px, no tracking), drawer `left`, footer default with accent headings. The `commission`
+  template is now rounded photos and round sentence-case buttons. A Ready to order product row sits between the
+  portfolio and the quote (Figma had none) so Services and Both shops get their price list there; the quote carries a
+  "Meet the makers" link because every picture-and-words block needs a real button (`starterPages.test.ts`).
+
+## Edit on the page (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 1)
+
+Plan: https://claude.ai/artifact/9vao18sjDWMRfyttDjxtbj (all six phases approved 2 December 2026; every step must keep the starter websites working).
+- **Section toolbar** (`canvasBridge.ts`): one white pill bar in the Colophon look (ink `#1f1e1b`, icon buttons with the same `aria-label`s as before, so checks that click "Move up", "+ Section above" etc. still work). Order: Edit, Layout, Colours, grip, move, duplicate, hide, delete, Block, Above, Below, Spacing.
+- **Layout** shows only when the section has more than one design (`designsToTry`); a row sends `SECTION_DESIGN`, which `StudioEditor` checks against the same list and applies with `withDesign` (words and photos come along; the type may change, e.g. Hero → Split opening). **Colours** lists "Same as the page" plus the shop's colour sets (`DEFAULT_COLOR_SCHEMES` when it has none) and sends `SECTION_SCHEME` (sets or clears `settings.colorSchemeId`). Both are named edits with Undo.
+- The pop-over is built once per choice list (`popSig`) and only moved on redraw; rebuilding it on every scroll detached its rows.
+- **+ Add section** (`previewBridge.ts`): within 18px (or a quarter of a short section) of the top or bottom of the outermost section, a line and an ink pill appear; the click sends `INSERT_AT`. It hides on the page's own scroll and then re-checks under the still pointer (scrolls inside a slider don't hide it). It sits above the selection outline (z 99998 vs 99990) and below the toolbar (100000), so where the chosen section's toolbar covers the edge, its own Above is the way in.
+- Pressing on words inside a draggable section turns dragging off until the pointer is up, so dragging across words selects them; the grip button drags the section or block.
+- The mode switch is two labelled halves, Editing and Trying links (old "Edit mode / Browse mode"; search still finds "browse mode").
+- **Photos on the page** (`photoBridge.ts`, `canvasPhoto.ts`): Studio sends `SET_PHOTO_MAP` (every section and card image field with a value, its description field and focus). The preview finds a photo by its address (`img[src]` or an inline background) under the click point, looking through words laid over it (`elementsFromPoint`); product photos are never listed, so they get no bar. Bar: Replace (media library `choose`, written with `pickPatch`), Focus point (only on an `img` drawn by `StyledImage`, i.e. inline `object-fit: cover`, which reads `<key>__focalX/Y`), Description (the field's `imageAlt`/`alt`/`<key>Alt`). Double-click replaces. `photoTarget` checks every message against the section's own image fields; `applyPhotoPatch` writes only the field and its `__` companions. Writes go through `patchPart` (`inlineText.ts`), shared with typed text, so shared blocks are written at their source.
+- Studio fixture: `?starter=<id>` opens Studio on that starter as a new shop gets it.
+- **Typing hints everywhere**: words found by their text (no `data-theme-field`) were already typeable by double-click but got no dashed hint; a hover listener now marks them like marked fields, and `refreshTextHints` also clears them when trying links. Audit (8 starters, 199 shown words): every card title, body, link label, caption and collection title types on the page; only form placeholders and filter-button labels stay panel-only.
+
+## Editing on a phone (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
+
+- Tapping a part in the preview on a phone keeps the Preview tab (`SECTION_SELECT` moves to Edit only when Studio is not on Preview, or when the message says `open: true`); the canvas toolbar docks at the bottom. The toolbar's Edit sends `open: true` and opens the settings sheet.
+- On a coarse pointer (`coarse()` in `previewBridge.ts`), tapping words inside the part already chosen starts typing (desktop keeps double-click); the hover label says "tap again to type", and the field scrolls clear of the Done bar.
+- `textAtPoint(e)`: a click or tap between the parts of a two-part heading (title + accent line) picks the nearest `data-theme-field` part within 24px.
+- Phone (max-width 767px) hides the zoom picker, the "Preview connected" line (`.studio-preview-status`, kept when it is an error) and the "Editing…" notice. Browser checks on a phone wait with `previewReady`, not `expectText("Preview connected")`; `check(..., { width, height, touch: true })` gives a finger (taps, coarse pointer).
+- Calmer section panel (`StudioInspector.tsx`): the Content tab starts with the fields; the Design card sits after them (the canvas Layout button is the quick way); the screen-size note shows only on tablet/phone preview; the content search shows only with more than 6 fields (Style always). `ConnectableField` puts Rewrite with AI and Connect to a detail in one `.studio-field-tools` row.
+- Site styles live sample (`StudioSiteStyles.tsx` `SiteSample`, `[data-site-sample]`): page colour, words, accent link, heading and body fonts, and a button from `buttonColor`/`buttonTextColor`/`buttonRadius`/`buttonStyle`; sticky at the top of the list. A site-wide button shape choice was tried and left out: most section buttons draw their own corners (e.g. `.fm-split-btn` 999px) and only follow `--btn-radius` in their "site buttons" mode, so it would not change what shoppers see.
+- `styles/adminCompat.css` old poster heading rule (Anton, weight 400 !important) no longer reaches `.studio-editor` headings. Font notes in `FONT_CHOICES` read Poster display / Plain sans / Typewriter labels (no "Riso").
+- Plain names: section descriptions in `ThemeEditorExtensions.tsx` say what a section does without jargon (no hero, CTA, viewport, carousel, HTML); "Custom HTML / Liquid" is now "Your own code". Labels that browser checks select by (Hero Banner, Image with Text) were kept.
+
+## Blog posts (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- A post is a custom page with `kind: "post"` (`features/site/types.ts`), so it keeps every page feature: its address
+  `/page/<slug>`, search listing, sitemap, prerender, llms.txt, per-page sections and Studio's page editor. Extra fields:
+  `publishedOn` (YYYY-MM-DD), `excerpt`, `coverImage`. Posts save with `showInNav: false`, so they stay out of menus.
+- Pure helpers in `features/site/blogPosts.ts` (`latestPosts`, `postCard`, `postDate`, `postExcerpt`, `postCover`):
+  published only for shoppers, newest first; Studio's preview also lists drafts.
+- `features/site/sitePages.ts` holds the open page's page list (useSiteData shares it), so the Blog posts section reads
+  posts without its own request or a router (tests render sections without one).
+- Blog posts section: `blogSource(settings)` in SectionComponents. "What it shows" (`source`) picks posts or typed cards;
+  unset means typed cards when the section has any (so every saved section and starter keeps its look), else posts.
+  `postLimit` (default 3), `emptyText` (fallback `BlogPostsSection.emptyText`). Library defaults no longer carry sample cards.
+- A page with `listsPosts` (Studio › Pages › "List your blog posts on this page"; the Journal starter and "Make a blog page"
+  set it) renders a Blog posts section after its words through `SectionList`, so it takes the starter's scheme and look.
+  Its words are Text & labels › Custom pages & 404 › Blog page (`blogReadMore`, `blogEmpty`, with French twins).
+- Page content section shows a post's date and cover (`CurrentPageContext.postDate/postCover`; toggles `showPostDate`,
+  `showPostCover`).
+- Studio fixture `?blog=1` seeds three posts with sample photos and a Journal page. Browser check "blog: a new post saves…".
+  Tried on aurel-editorial, starter-larder and starter-salon, desktop and phone (`studio-plan/phase3/` shots).
+- Part two (same day): `author` and `tags` on a post (`postTags` trims, drops repeats in any case; Studio cleans them on
+  blur and save). A post dated after today in Toronto (`shopToday`, `postScheduled`) is Scheduled: listed only in Studio's
+  preview, left out of the shop, sitemap, llms and prerender (`pageLive` in `scripts/publicStorefrontData.mjs`, which also
+  makes the fingerprint change that day so the nightly publish adds it). Blog page: tag buttons (`showTagFilter`, `?tag=`,
+  words `blogAllTags`, `allTagsText`, `tagNavLabel`); Page content shows author (`postByText` "By {author}") and tags.
+  Feed `blog.xml` (`scripts/blogFeed.mjs`, RSS 2.0, newest 50) written by generate-sitemap, removed when there are no
+  posts; it is in `SITE_FILES`, `PER_SHOP_FILES` and `FRONT_DOOR_PATHS`, and a blog page links it as `alternate`.
+  Browser check "blog page: tag buttons show…"; tag filter rendering is proven in `blogPostsSection.test.tsx` (Studio's
+  preview drops query strings). Shots in `studio-plan/phase3b/`.
+
+## Reusable lists (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- `design.sharedLists` (`{ id, name, kind, items, updatedAt }`, root-only key in `designModel.ts`, `themeCheck.ts`,
+  `designDiff.ts`). Kinds by section (`LIST_KIND_OF` in `studio/sharedLists.ts`): FAQ → faq, Team → team, Testimonials and
+  Praise quotes → quotes (who said it is kept as both `author` and `source`), Where to find us → stockists.
+- A linked section keeps `settings.sharedListId` **and its own copy of `items`**, so the storefront, prerender and catalog
+  read sections exactly as before (no shopper code changed). `syncSharedLists(prev, next)` runs inside Studio's `change()`
+  on every edit: a linked section whose items changed becomes the list, then every linked section gets the list's items;
+  a link to a missing list (or another kind) is dropped. It returns `next` itself when nothing changes.
+- Studio: Content tab card `StudioListCard.tsx` (Save these … as a list / Show a saved list here / Rename / Stop using it
+  here / Delete list; deleting or stopping keeps each section's items). Handlers in `StudioEditor.tsx` (`listProps`).
+- New sections `TeamSection` (photo, name, role, bio, link; 2 to 4 a row, two a row on phones, tall or round photos) and
+  `StockistsSection` (name, region, address, town, note, link; grouped by region, places without one first).
+- Fixture `?lists=1` adds Team, Where to find us and a linked FAQ to the home page. Browser check "reusable list: …".
+  Shots on aurel-editorial and starter-salon in `studio-plan/phase3c/`.
+
+
+## Blog comments (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 3)
+
+- A post takes comments when its page has `commentsOn: true` (Studio › Pages › the post › "Let readers comment", `data-post-comments-switch`).
+- Readers' comments live in `shops/<shopId>/comments` (`app/lib/comments.ts`). The rules accept a create only with status `pending`, exactly `pageId, authorName, body, status, createdAt`, a name of 1–80 and words of 1–2000 characters, on a page that is published, `kind: "post"` and `commentsOn` (`commentablePost` in `firestore.rules`). The public reads approved comments only; the owner approves (update) and deletes. Rules emulator block "blog comments" covers each refusal and the two-shop checks. Index: pageId, status, createdAt.
+- `features/site/PostComments.tsx` renders under the post body inside the post's own column: `PageView` passes it as `after` in `CurrentPageContext` and `PageContentSection` draws `page.after` after the body. Token colours only (`rgba(var(--fg-rgb), x)`: `--fg-rgb` is a comma list, so the `rgb(… / x)` form is invalid), field corners `min(var(--rp-card-radius), 12px)`. A hidden trap box thanks robots and sends nothing. In Studio's preview `commentsApi.create` saves nothing.
+- Words: Text & labels › Custom pages & 404 › Blog comments (`blogComment*`, French twins). That group is now split into sub-sections in `settingsMap.ts`.
+- Moderation: `admin/BlogComments.tsx` on the Reviews page (Waiting / Published tabs, Approve, Delete), hidden until a post takes comments or one arrives.
+- Fixture `?blog=1`: "Three new titles this spring" takes comments. E2E check "blog comments: …" (Trying links mode, the thanks line, nothing written, the switch saves `commentsOn`).
+
+## Studio opens faster (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 2)
+
+- Measured on a built fixture (4× slower CPU, 10 Mbit/s): Studio's own chunk was 741 KB, of which the French words (`frenchCopy.ts`, via `shopLanguageSwitch.ts`) were 97 KB. `setShopLanguage` in StudioEditor now imports `./shopLanguageSwitch` on demand, so the chunk is 642 KB. CPU at open is small (about 200 ms of script unthrottled); opening time is mostly download, so the next wins are bytes, not code paths. Keep `shopLanguageSwitch` out of static imports.
+- E2E check "shop language: …" switches to French and back.
+
+## Your own product details (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4)
+
+Built on the custom book fields of Studio 2.7 (`features/site/bookFields.ts`, Books › edit › More details):
+- Two new kinds, `yesno` (saved `"yes"`/`"no"`) and `file` (a link); `image` is now "Photo" and both are uploaded in the
+  editor (`BookCustomFields.tsx` `FieldUpload`: photos through `uploadStudioImage`, files up to 20 MB to
+  `products/fields/<time>-<name>`, never overwritten).
+- `groups` (TYPE_GROUPS ids of `shared/productTypes`, empty = every product): the editor asks a field only on products of
+  those groups (`fieldsForGroup(defs, productGroup(form))`). The shop page does not load productTypes: it shows any answer
+  a product has.
+- `details: true` adds the field as a row of the product page's Details tab (`detailFieldRows`), after the built-in rows.
+  New fields start with it on; fields saved before keep it off, so no live page changes by itself.
+- `fieldShown` is the one way an answer reads to shoppers (Details rows and the Book detail buy-box block): yes/no in
+  Text & labels › Product page › Description, details & tabs (`fieldYes`, `fieldNo`, `fieldOpenFile`, French twins),
+  photos as a lazy `<img>`, files and links as links.
+- The shop page reads the definitions from `settings/website.bookFields`, which only `saveBookFields` writes (mergeFields;
+  `updateSettings` drops the key), so the catalog file carries them; a shop that saved fields before falls back to one read
+  of `settings/bookFields` (`useBookFieldDefs`). Studio sends its loaded fields with the preview snapshot.
+- Control room: shop drawer › "Own product details" lists each field, its kind, where it shows and how many products answer
+  it (`control-room/shopFeatures.js` `productFieldsSummary`).
+- Badges (phase 4 step 4): a `yesno` field can carry `badge: true` ("Show its name as a badge on products that say yes");
+  `fieldBadges` lists them. Shop cards (MainSite, with the other status badges, badge colours) and the product page (beside
+  the category tag, `fm-pdp-badge`) show them; Style › Badges & shop labels › `showDetailBadges` (on by default; nothing
+  changes until a field is marked). New, low stock, sale, pre-order and coming soon badges already existed.
+- Different page designs per product and per collection were already built (Studio 2.8, `templateAlternates.ts`): a
+  product picks one in its editor (Book page layout), a collection in Studio › Pages › Menus.
+
+## App blocks (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 4.5)
+
+- An app may offer one website block (maker details `blockName`, `blockAddress`, `blockHeight`; LMB-PLATFORM
+  `docs/app-store.md` › Website blocks). The platform writes the blocks of a shop's active installs to
+  `settings/website.appBlocks` after every install, removal and approval (`services/apps/websiteBlocks.js`); nothing in
+  the shop writes it (`updateSettings` drops it).
+- `features/site/appBlocks.ts` checks the list again (`cleanAppBlocks`: app id, name, https address, height 80–1200) and
+  shares it like the custom pages (`shareAppBlocks` from `useSiteData`, `useAppBlocks`).
+- `AppBlockSection` (kind "apps", field `appId` with the `app` picker): a sandboxed frame (scripts, forms, pop-ups; never
+  same-origin) of the address with `shop` and, on a product page, `product`, loaded after mount at the app's height.
+  Studio's preview shows a card instead of loading the app. A removed app's section shows nothing to shoppers.
+- Add section lists one card per block under Apps (`withAppDesigns`, design id `AppBlockSection~<appId>`); with no
+  blocks the Apps kind is gone. Settings › Apps' details say when an app adds a block. Fixture `?apps=1`.
+
+## Forms (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 5)
+
+- **Form section** (`FormSection`, kind Sign-ups and contact): asks for a name and an email first, then the owner's question blocks
+  (`blockType: "question"`: label, kind, choices one per line, must be answered, help line). Kinds: short, long, choice
+  (pick one), choices (pick any), tick, date, number. Every choice list ends in Other with a box for the person's own
+  words (Julian's rule); a choice question with no choices reads as a short answer. An optional message box follows
+  (`showMessage`, always shown when there are no questions).
+- **Pure rules** in `features/site/formBuilder.ts` (`questionsOf`, `answerOf`, `missingAnswers`, `formMessage`): at most 30
+  questions (the inbox keeps 30 answers), hidden blocks skipped, picks not on the list ignored.
+- **Where answers go:** an ordinary `contactMessages` record through `submitContactMessage`, with `form` (form name, else
+  the title; also the subject) and `answers` [{label, value}] in order. The rules allow both (`form` ≤80, `answers` a
+  list ≤30; emulator checks). When nothing was typed the message is the answers as "Label: value" lines, so older readers
+  still show everything. Messages shows a Form badge and the answers as a list when opened (`formAnswers`); the shop's
+  email (`functions/shopEmails.js`) lists them as rows, escaped, and skips the message when it only repeats them. The
+  privacy export already covers `contactMessages`.
+- **Preview never sends** (thank-you shows; `?form=error` shows the error words), honeypot as in the contact form.
+- **Designs:** Custom order request and Workshop or event sign-up bring their own questions; `sectionDesigns.test.ts`
+  checks a design's `items` against the block's controls.
+- **Control room:** shop drawer line "Forms on the website: name (questions), answers in the newest messages"
+  (`control-room/shopFeatures.js` `formsSummary`).
+- Browser check: "a form: the Custom order design …" in `scripts/studio-e2e.mjs`.
+
+## Free photos (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6.2)
+
+Studio › Media › Free photos searches Openverse (`functions/photoSearch.js`, action `photoSearch`, admin only, rate limit
+`photo-search` 60 per 10 minutes). Only CC0 and public-domain photographs (`license=cc0,pdm`, `category=photograph`,
+jpg/png/webp, `mature=false`) are asked for, 20 a page (Openverse refuses more from anonymous callers). `op:"fetch"`
+re-reads the image by id and re-checks the licence before downloading it (image types only, 12 MB cap), so the page
+never chooses the address the server fetches. The browser (`studio/freePhotos.ts`) turns the answer into a File and
+the normal Media upload saves it, with the title as its description. The fixture answers from three drawn samples
+(`setFreePhotoTransport`; `__studioFixture.freePhotos` overrides). Never add photos that need credit or forbid
+selling uses.
+
+## Photo editor (2 December 2026, plan "Studio to Shopify/Squarespace level", phase 6.3)
+
+Studio › Media › a picture › Edit photo (`StudioPhotoEditor.tsx`, sums in `photoEdit.ts`): quarter turns, mirror, crop
+shapes (As it is, Square, Portrait 4:5, Landscape 3:2, Wide 16:9, Other with your own width:height) and brightness,
+contrast and colour sliders (−50…50, a canvas `filter`). One drawing (`drawEdit`) makes both the preview (720 px) and the
+saved file, so the preview never lies. Crops are the biggest box of the shape centred on the focal point (`cropBox`),
+and the focal point is carried through the turn, mirror and crop (`focalAfter`). The largest copy is opened with
+`crossOrigin`; when the browser won't let the page read its pixels (storage without CORS), the picture comes through
+the shop's server instead (`photoSearch` action `op: "library"`, admin only, `assets/media/…` image files only, 12 MB
+cap). Save changes goes through the library's Replace (`lib.upload(file, item)`, old files kept in `previous`) and one
+undoable draft change; Save as a copy uploads a new picture with the same description.
+
+## Slow Season, Catalogue and Aurel footers (2 December 2026)
+
+Julian: "you need to redesign the footers on these ones". Each footer now follows its Figma Make design (sources in the
+`figma/` renders under `starter-playbook/juniper-aurel/` in the project files), drawn by the template CSS in
+`features/site/templateStyles.ts` over the existing footer designs, so no new Studio choice was added:
+- **Slow Season** (`footerDesign: "contact"`, as Catalogue; `""` clashed with Salon and Commission in `starterFrames.test.ts`): the inner column is one grid with `.fm-footer-main` and the brand `display:contents` (contact band under the name, left; brand
+  `display:contents`): the name spans the top row in huge capitals with a hairline under it, the brand's line sits left
+  and the link groups take three equal columns on the right (a third left empty like Figma). Starter words: Visit / Help
+  headings, "Made for taking it slow." and a short copyright (`STARTER_PAGES` `shopWords`).
+- **Catalogue** (`footerDesign: "contact"`, kept for `starterFrames.test.ts`: Gallery already shares its product page and
+  cards): the footer's inner column is the grid and both `.fm-footer-main` and the brand are `display:contents`, so the
+  contact band becomes column two (contact link or email, then the location) between the name and the links; the note in
+  the serif is the fourth column. Padding follows Studio through `--fm-footer-pad`, a variable `footerStyleCss` now writes
+  beside the old padding rule.
+- **Aurel** (`footerDesign: "line"`): one slim row on the page's own paper (`footerBg` = background in every style), the
+  name in the serif at 23px, links on the right.
+- Every shop: the Cookie settings button inherits the copyright line's size (the base `button` font size made it larger),
+  and the envelope icon only shows when the shop has an email. Previews and the demo use the starter's own `footerAbout`
+  word when it has one, instead of the shop page's intro line.

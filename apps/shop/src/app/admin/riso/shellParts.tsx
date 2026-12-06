@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
-import { ChevronDown, Construction, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Construction, Copy, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { matchCustomers, matchOrders } from "../globalSearch";
@@ -26,7 +26,7 @@ export type SearchTarget = { key: string; label: string; kind: string; run: () =
 const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(window, url)) window.open(url, "_blank", "noopener"); };
 
 export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, waysOffered = false }: {
-  destinations: Array<{ id: string; label: string; run: () => void }>;
+  destinations: Array<{ id: string; label: string; kind?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
   onOpenCustomer?: (email: string) => void;
@@ -99,12 +99,14 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     const term = q.trim().toLowerCase();
     if (!term) return [];
     const nav = destinations
-      .filter((d) => d.label.toLowerCase().includes(term))
-      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", run: d.run }));
+      .filter((d) => d.label.toLowerCase().includes(term) || d.keywords?.some((k) => k.toLowerCase().includes(term)))
+      .slice(0, 8)
+      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: d.kind || "Go to", run: d.run }));
+    const productKind = w("Book");
     const bk = (books || [])
       .filter((b) => [b.title, b.author, b.isbn, b.sku].some((v) => String(v || "").toLowerCase().includes(term)))
       .slice(0, 6)
-      .map((b) => ({ key: `book-${b.id}`, label: b.title || "Untitled book", kind: "Book", run: () => onOpenBook(b) }));
+      .map((b) => ({ key: `book-${b.id}`, label: b.title || w("Untitled book"), kind: productKind, run: () => onOpenBook(b) }));
     const ord = onOpenOrder ? matchOrders(orders || [], term).map((o) => ({
       key: `order-${o.id}`, label: `${o.orderId || o.id}${o.customer?.name ? ` · ${o.customer.name}` : ""}`, kind: "Order", run: () => onOpenOrder(o.id),
     })) : [];
@@ -180,15 +182,21 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
               {booksState === "loading" || booksState === "idle" ? "Loading…"
                 : booksState === "error" ? "Couldn't load books — keep typing to try again" : `Nothing on the website matches “${q.trim()}”`}</li>
           )}
-          {results.map((r, i) => (
+          {results.map((r, i) => {
+              const groupHeading = r.kind === w("Book") ? w("Books") : (GROUP_LABEL[r.kind] || r.kind);
+              const prevHeading = results[i - 1]
+                ? (results[i - 1].kind === w("Book") ? w("Books") : (GROUP_LABEL[results[i - 1].kind] || results[i - 1].kind))
+                : undefined;
+              return (
               <Fragment key={r.key}>
-                {r.kind !== results[i - 1]?.kind && <li role="presentation" className="rp-search-group">{GROUP_LABEL[r.kind] || r.kind}</li>}
+                {groupHeading !== prevHeading && <li role="presentation" className="rp-search-group">{groupHeading}</li>}
                 <li id={`${listId}-${i}`} role="option" aria-selected={i === active}
                   onMouseEnter={() => setActive(i)} onMouseDown={(e) => { e.preventDefault(); choose(r); }}>
                   <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.kind}</span>
                 </li>
               </Fragment>
-            ))}
+              );
+            })}
         </ul>
       )}
     </div>
@@ -196,7 +204,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 }
 
 const APP_KIND = "Inventory app";
-const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", [APP_KIND]: "In the inventory app" };
+const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Settings: "Settings & tools", Help: "Help", Account: "Account", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
 
 /* ── Activity logs ───────────────────────────────────────────────────── */
 
@@ -270,9 +278,11 @@ export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean
  * that closes or opens the shop (the under-construction wall; the caller asks to confirm) and
  * links to Settings › General › Store status.
  */
-export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWall, onOpenSettings }: {
+export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWall, onOpenSettings, onCopyLink }: {
   wallOn: boolean; checkoutPaused: boolean; busy?: boolean; disabled?: boolean;
   onSetWall: (on: boolean) => void; onOpenSettings: () => void;
+  /** Copies the shop's web address (it moved here from Home's quick buttons, calmer admin plan choice G). */
+  onCopyLink?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -323,6 +333,11 @@ export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWa
             : <button type="button" role="menuitem" className="rp-menu-item" data-tone="danger" disabled={busy} onClick={() => pick(() => onSetWall(true))}>
               <Construction size={16} aria-hidden /> Close the shop (under construction)
             </button>}
+          {onCopyLink && (
+            <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onCopyLink)}>
+              <Copy size={16} aria-hidden /> Copy shop link
+            </button>
+          )}
           <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onOpenSettings)}>
             <SlidersHorizontal size={16} aria-hidden /> Store status settings
           </button>

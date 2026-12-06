@@ -6,6 +6,7 @@
 // the vm-based handler tests' fakes still apply.
 const { openedPage } = require("./paymentPages");
 const { formatAmount } = require("./shared/soldByAmount");
+const { shouldUseStripeAutomaticTax } = require("./shared/taxMode");
 const { idOf, loadStockist, invoiceRecord } = require("./stockists");
 const { DIGITAL_CONSENT_NOTE } = require("./sellerDetails");
 
@@ -423,6 +424,7 @@ function checkoutPaymentActions({
         mode: "payment",
         client_reference_id: orderId,
         customer_email: order.customer.email,
+        ...(shouldUseStripeAutomaticTax(settings) ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } } : {}),
         // Only a provider whose page shows it (Square) is ever given a gift card's share; it is refused above otherwise.
         ...(giftCardMinor > 0 ? { gift_card_minor: giftCardMinor } : {}),
         // Let Stripe select eligible methods from Dashboard configuration.

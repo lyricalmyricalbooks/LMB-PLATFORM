@@ -116,5 +116,20 @@ describe("readCatalog", () => {
     expect(out.redirects.get("/books/old")).toBe("/books/a");
     expect(seen.every(path => path.startsWith("shops/press-a/"))).toBe(true);
     expect(seen).toContain("shops/press-a/books select slug,title,status");
+    expect(out.aiCrawlers).toBe(true);
+  });
+});
+
+describe("the AI crawler switch (Marketing › Search)", () => {
+  it("reads the shop's own choice from the same cached read, and stays on when the read fails", async () => {
+    let reads = 0;
+    const off = routeChecker({ db: () => null, read: async () => { reads++; return { ...CATALOG, aiCrawlers: false }; }, now: () => 0, log: { error() {} } });
+    expect(await off.aiCrawlersAllowed({ id: "press-a" })).toBe(false);
+    await off({ id: "press-a" }, "/books/night-buses");
+    expect(reads).toBe(1);
+    const on = routeChecker({ db: () => null, read: async () => CATALOG, now: () => 0, log: { error() {} } });
+    expect(await on.aiCrawlersAllowed({ id: "press-a" })).toBe(true);
+    const broken = routeChecker({ db: () => null, read: async () => { throw new Error("offline"); }, now: () => 0, log: { error() {} } });
+    expect(await broken.aiCrawlersAllowed({ id: "press-a" })).toBe(true);
   });
 });

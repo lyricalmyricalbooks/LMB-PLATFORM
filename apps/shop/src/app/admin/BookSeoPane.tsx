@@ -11,6 +11,7 @@ import { askAi, aiWriterAvailable, bookAiInput } from './aiWriter';
 import { runsOnColophon } from '../../lib/shopProfile';
 import { useShopWords } from "./shopWords";
 import { productSegment } from "../lib/productHref";
+import { isBookKind, productKind } from "../../shared/productOptions";
 
 // Settings + whole catalog, shared by every opening of this pane for a minute (it used to reload both each time).
 let seoCache: { at: number; promise: Promise<[any, Book[]]> } | null = null;
@@ -20,6 +21,18 @@ function loadSeoData(): Promise<[any, Book[]]> {
   seoCache = { at: Date.now(), promise };
   promise.catch(() => { if (seoCache?.promise === promise) seoCache = null; });
   return promise;
+}
+
+const TITLE_MAX = 60;
+const SUMMARY_MAX = 160;
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
+/** "42 / 60": turns amber past the length Google shows, and says so to screen readers. */
+function Counter({ count, max, label }: { count: number; max: number; label: string }) {
+  const over = count > max;
+  return <p className="be-count" data-over={over ? 'true' : undefined} aria-live="polite">
+    {count} / {max}{over ? ` · Google may cut the ${label} short` : ''}
+  </p>;
 }
 
 export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange: (key: string, value: unknown) => void }) {
@@ -42,6 +55,9 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   const url = resolved ? new URL(`${import.meta.env.BASE_URL}${productSegment()}/${encodeURIComponent(resolved.slug)}`, window.location.origin).href : '';
   const image = meta.image || design?.shareImageUrl || '';
   const checks = seoChecks(book, title);
+  // Before the first save there is no checked address yet: show the one the product will get.
+  const productLink = new URL(`${import.meta.env.BASE_URL}${productSegment()}/${encodeURIComponent(book.slug || 'your-product')}`, window.location.origin).href;
+  const host = (() => { try { return new URL(url || productLink).host; } catch { return ''; } })();
   // Fills blank search boxes from the book's own catalog facts; asks before replacing written ones.
   const autoFill = async () => {
     const auto = autoBookSeo(book, getCopy(design, 'siteName'));
@@ -80,29 +96,45 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   };
   return <>
     {confirmNode}
-    <SectionCard title="Search engine listing" description={w("Edit this book’s search and sharing details. Google may rewrite titles and snippets; rankings are not guaranteed.")}>
+    <SectionCard title="Search and sharing" description={w("How this product looks on Google and when someone shares its link. Google may rewrite titles and summaries.")}>
       <div><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={autoFill}
-        title={w("Write the search title and description from this book's title, author and description")}>{w("Auto-fill from book")}</button>
+        title={w("Write the search title and summary again from the name and description")}>{w("Write again from the product")}</button>
         {aiWriterAvailable() && <>{' '}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void writeWithAi()} disabled={aiBusy}
           title="Draft the search title and description with AI (Settings › Apps › AI writing assistant)">{aiBusy ? 'Writing…' : '✦ Write with AI'}</button></>}</div>
-      <label className="rp-hint"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Exclude this listing from search engines</label>
-      <p className="rp-hint">{w("Useful for test and duplicate listings. The book stays available in the shop; Google receives noindex and the sitemap omits it.")}</p>
+      <label className="rp-hint"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Keep this product off Google</label>
+      <p className="rp-hint">{w("For test and duplicate products. It stays in your shop, but Google is asked to leave it out.")}</p>
       <div className="be-grid">
-        <div className="be-span-2"><TextField label="Search title" value={book.metaTitle || ''} onChange={e => onChange('metaTitle', e.target.value)} placeholder={getCopy(design, 'siteTitleFormat', { title: book.title || '' })} hint={`${title.length} characters in the effective title. A custom title is used exactly as written.`} /></div>
-        <div className="be-span-2"><TextArea label="Search description" value={book.metaDescription || ''} onChange={e => onChange('metaDescription', e.target.value)} rows={3} placeholder={meta.description} hint={`${description.length} characters. Leave blank to use a plain-text summary of the book description.`} /></div>
-        <div className="be-span-2"><TextField label="Sharing image URL" type="url" value={book.seoImage || ''} onChange={e => onChange('seoImage', e.target.value)} placeholder={book.photos?.[0]?.url || design?.shareImageUrl || ''} hint="Optional HTTPS image. Leave blank to use the cover, then the Studio sharing image." /></div>
+        <div className="be-span-2"><TextField label="Search title" value={book.metaTitle || ''} onChange={e => onChange('metaTitle', e.target.value)} placeholder={getCopy(design, 'siteTitleFormat', { title: book.title || '' })}
+          hint={w("Written for you from the name as you type. Change it and it stays as you wrote it.")} />
+          <Counter count={title.length} max={TITLE_MAX} label="search title" /></div>
+        <div className="be-span-2"><TextArea label="Search summary" value={book.metaDescription || ''} onChange={e => onChange('metaDescription', e.target.value)} rows={3} placeholder={meta.description}
+          hint={w("Written for you from the description as you type. Change it and it stays as you wrote it.")} />
+          <Counter count={description.length} max={SUMMARY_MAX} label="search summary" /></div>
+        <div className="be-span-2"><TextField label="Sharing image address" type="url" value={book.seoImage || ''} onChange={e => onChange('seoImage', e.target.value)} placeholder={w("Uses the first photo")} hint={w("Optional. Paste a picture's web address to share a different one.")} /></div>
       </div>
-      <div className="be-serp" aria-label="Search listing preview" aria-live="polite">
-        <span className="be-label-xs">Search preview · approximate</span>
-        <p className="be-serp-url">{url || (book.id ? 'Loading canonical book URL…' : 'Save the book to establish its public URL.')}</p>
-        <p className="be-serp-title">{title || 'Your book title'}</p>
-        <p className="be-serp-desc">{description || 'Add a useful description of this book.'}</p>
+      <div className="be-previews">
+        <div className="be-serp" aria-label="Google preview" aria-live="polite">
+          <span className="be-label-xs">On Google · approximate</span>
+          <p className="be-serp-url">{url || productLink}</p>
+          <p className="be-serp-title">{cut(title, TITLE_MAX) || w('Your product name')}</p>
+          <p className="be-serp-desc">{cut(description, SUMMARY_MAX) || w('Add a description and the summary appears here.')}</p>
+        </div>
+        <div className="be-share" aria-label="Sharing preview">
+          <span className="be-label-xs">When someone shares the link</span>
+          <div className="be-share-card">
+            {image ? <img src={image} alt="" /> : <div className="be-share-blank">{w('Add a photo to show a picture here')}</div>}
+            <div className="be-share-text">
+              <p className="be-share-host">{host}</p>
+              <p className="be-share-title">{title || w('Your product name')}</p>
+              <p className="be-share-desc">{description}</p>
+            </div>
+          </div>
+        </div>
       </div>
-      {image && <div className="be-serp"><span className="be-label-xs">Sharing image preview</span><img src={image} alt="Sharing preview" style={{ display: 'block', maxWidth: '100%', maxHeight: 180, marginTop: 12 }} /></div>}
       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => { onChange('metaTitle', ''); onChange('metaDescription', ''); onChange('seoImage', ''); }}>Use catalog defaults</button>
     </SectionCard>
-    <ArtistLinks book={book} onChange={onChange} />
-    <SectionCard title={`SEO checks · ${checks.filter(c => c.ok).length}/${checks.length}`} description={w("Content checks are guidance, not a Google ranking score. Changes save with the book.")}>
+    {isBookKind(productKind(book)) && <ArtistLinks book={book} onChange={onChange} />}
+    <SectionCard title={`What would help · ${checks.filter(c => c.ok).length} of ${checks.length} done`} description={w("Guidance, not a Google score. Changes save with the product.")}>
       <ul className="be-check">{checks.map(c => <li key={c.id} className={c.ok ? 'is-ok' : ''}><span aria-hidden>{c.ok ? '✓' : '○'}</span> {c.label}<span className="rp-sr-only">{c.ok ? ' Complete.' : ' Needs attention.'}</span></li>)}</ul>
       {/* A shop run by Colophon sets up its search listing on its own: there is no sitemap or tool for the press to use (code plan 6.16). */}
       {runsOnColophon()

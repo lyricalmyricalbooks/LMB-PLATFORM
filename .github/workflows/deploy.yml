@@ -12,6 +12,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Once a month, so the US sales tax rate files the shops read (services/tax-rates) follow the states' new quarter files.
+  schedule:
+    - cron: "17 9 3 * *"
 
 permissions:
   contents: read
@@ -134,6 +137,22 @@ jobs:
         if: steps.already.outputs.cache-hit == 'true'
         run: echo "The server didn't change since it was last put live, so it stays as it is." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Keep this month's downloaded US tax files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/tax-rates/.raw
+          key: tax-rates-raw-${{ github.run_id }}
+          restore-keys: tax-rates-raw-
+      - name: Build the US sales tax rate files
+        id: taxrates
+        continue-on-error: true
+        run: |
+          # Files more than 40 days old are fetched again: the states publish new ones each quarter.
+          find services/tax-rates/.raw -type f -mtime +40 -delete 2>/dev/null || true
+          node services/tax-rates/build.mjs
+      - name: Say when the tax files couldn't be built
+        if: steps.taxrates.outcome == 'failure'
+        run: echo "The US sales tax rate files couldn't be built this time, so shops charge the statewide rate until the next run. See the step above." >> "$GITHUB_STEP_SUMMARY"
       - name: Build the pages
         run: |
           if gcloud run services describe platform-api --project="$PROJECT" --region="$REGION" > /dev/null 2>&1; then

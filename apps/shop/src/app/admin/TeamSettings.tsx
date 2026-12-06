@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { UserPlus } from "lucide-react";
 import { useShopWords } from "./shopWords";
-import { ActionMenu, Checkbox, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField, TextField, useConfirm, type MenuAction } from "./riso/components";
+import { ActionMenu, Checkbox, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField, TextField, useConfirm, type MenuAction } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
 import { shopOwnerEmail } from "../lib/ownerDevice";
 import { auth } from "../../lib/firebase";
 import { adminApi } from "./api";
@@ -79,6 +80,8 @@ export function TeamSettings() {
   const [busy, setBusy] = useState("");
   // A friend minding the table for one fair: removed by itself tonight (functions/roles.js removeExpiredMembers).
   const [todayOnly, setTodayOnly] = useState(true);
+  // Calmer admin (settings): Invite person opens the form in a window instead of a second card under the list.
+  const [inviting, setInviting] = useState(false);
   const emailBox = useRef<HTMLDivElement>(null);
 
   const load = () => teamApi.list().then(list => { setMembers(list); setLoadError(""); }, () => setLoadError("Couldn't load the Team. Check your connection, then try again."));
@@ -124,7 +127,7 @@ export function TeamSettings() {
     const ends = role === "fairHelper" && todayOnly;
     const ok = await run("add", () => teamApi.add(id, role, { name, ...(ends ? { until: endOfToday() } : {}) }),
       `Invite sent to ${id}${ends ? ". They're on the Team until tonight" : ""}.`);
-    if (ok) { setEmail(""); setName(""); setTried(false); }
+    if (ok) { setEmail(""); setName(""); setTried(false); setInviting(false); }
   };
 
   const changeRole = async (m: TeamMember, next: TeamRole) => {
@@ -158,18 +161,22 @@ export function TeamSettings() {
     { label: m.email === me ? "Leave the Team" : "Remove from the Team", tone: "danger" as const, onSelect: () => void remove(m) },
   ];
 
-  const focusInvite = () => {
-    emailBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    emailBox.current?.querySelector("input")?.focus({ preventScroll: true });
+  const openInvite = (pick?: TeamRole) => {
+    if (pick) setRole(pick);
+    setTried(false);
+    setInviting(true);
+    window.setTimeout(() => emailBox.current?.querySelector("input")?.focus(), 0);
   };
-  // An accountant is the person most shops add after staff: one press picks the role and puts the cursor in the email box.
+  // An accountant is the person most shops add after staff: one press opens the invite with that role picked.
   const hasAccountant = list.some(m => m.role === "bookkeeper");
-  const inviteAccountant = () => { setRole("bookkeeper"); focusInvite(); };
 
   return (
     <>
-      <PageActions><PrimaryButton icon={<UserPlus size={16} aria-hidden />} onClick={focusInvite}>Invite person</PrimaryButton></PageActions>
-      <SectionCard title="People" description="Each person signs in with Google, using the email shown.">
+      <PageActions>
+        {members && !hasAccountant && <MoreMenu actions={[{ label: "Invite your accountant", onSelect: () => openInvite("bookkeeper") }]} />}
+        <PrimaryButton icon={<UserPlus size={16} aria-hidden />} onClick={() => openInvite()}>Invite person</PrimaryButton>
+      </PageActions>
+      <SectionCard title="People" description="Each person signs in with Google, using the email shown." collapsible={false}>
         {loadError
           ? <EmptyState inline title="Team not loaded" description={loadError} action={<PrimaryButton size="sm" onClick={() => void load()}>Try again</PrimaryButton>} />
           : !members ? <EmptyState inline title="Loading the Team…" />
@@ -198,14 +205,17 @@ export function TeamSettings() {
                 </li>
               ))}
               {!list.length && (
-                <li className="rp-team-row rp-team-empty"><span className="rp-team-who">Just you so far.<small>Invite staff, your accountant or a co-owner below.</small></span></li>
+                <li className="rp-team-row rp-team-empty"><span className="rp-team-who">Just you so far.<small>Invite staff, your accountant or a co-owner with Invite person.</small></span></li>
               )}
             </ul>
           )}
       </SectionCard>
-      <SectionCard title="Invite someone" description="They get an email with a link and sign in with Google."
-        actions={members && !hasAccountant && role !== "bookkeeper" ? <SecondaryButton size="sm" onClick={inviteAccountant}>Invite your accountant</SecondaryButton> : undefined}>
-        <form className="rp-team-invite" onSubmit={e => { e.preventDefault(); void add(); }} noValidate>
+      <Dialog open={inviting} onClose={() => setInviting(false)} title="Invite someone" description="They get an email with a link and sign in with Google."
+        footer={<>
+          <SecondaryButton onClick={() => setInviting(false)}>Cancel</SecondaryButton>
+          <PrimaryButton type="submit" form="rp-team-invite" busy={busy === "add"}>Send invite</PrimaryButton>
+        </>}>
+        <form id="rp-team-invite" className="rp-team-invite" onSubmit={e => { e.preventDefault(); void add(); }} noValidate>
           <div ref={emailBox} className="rp-team-invite-email">
             <TextField label="Google email" type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)}
               error={tried ? problem || undefined : undefined} placeholder="name@example.com" />
@@ -218,9 +228,8 @@ export function TeamSettings() {
           {role === "fairHelper" && (
             <Checkbox label="Just for today: remove them automatically tonight" checked={todayOnly} onChange={e => setTodayOnly(e.target.checked)} />
           )}
-          <div><PrimaryButton type="submit" busy={busy === "add"}>Send invite</PrimaryButton></div>
         </form>
-      </SectionCard>
+      </Dialog>
       {confirmNode}
     </>
   );

@@ -16,6 +16,13 @@
 // way (timestamps, references, bytes, geo points, NaN) stops the file from being written, so the browser falls back.
 
 /** Path of the file inside the built site (and on Hosting). Mirrors STOREFRONT_DATA_FILE in the browser. */
+/** The book without the combinations it doesn't make (src/shared/productOptions.ts `withoutNotMade`; parity-tested). */
+export function withoutNotMade(book) {
+  const variants = book?.variants;
+  if (!Array.isArray(variants) || !variants.some(v => v && v.notMade === true)) return book;
+  return { ...book, variants: variants.filter(v => !(v && v.notMade === true)) };
+}
+
 export const STOREFRONT_DATA_FILE = 'storefront-data.json';
 export const STOREFRONT_DATA_VERSION = 1;
 
@@ -88,7 +95,8 @@ export async function readStorefrontData(base, project, fetchImpl = fetch, pageS
     });
     const docs = (Array.isArray(rows) ? rows : []).filter(r => r && r.document).map(r => r.document);
     // Same shape as publicApi.getStorefrontBooks after loadCatalog: the document's fields, then its id.
-    books.push(...docs.map(d => ({ ...fieldsOf(d), id: docId(d) })));
+    // "Not made" combinations never reach shoppers (same rule as src/shared/productOptions.ts `withoutNotMade`).
+    books.push(...docs.map(d => withoutNotMade({ ...fieldsOf(d), id: docId(d) })));
     if (docs.length < pageSize) break;
     after = docs.at(-1).name;
   }

@@ -28,6 +28,14 @@ export function shopFilterBarCategories(categories: any[]): any[] {
     typeof c === "string" || !visible.some((o: any) => typeof o !== "string" && o.parentId && o.parentId === c.id));
 }
 
+const shopControlsPlainCss = `${S} .fm-cat-chips{gap:8px 24px;}`
+  + `${S} .fm-cat-chip{border:0;border-radius:0;padding:6px 0;background:transparent;color:inherit;font-size:14px;font-weight:400;letter-spacing:0;text-transform:none;opacity:.6;transition:opacity .15s;}`
+  + `${S} .fm-cat-chip:hover,${S} .fm-cat-chip[aria-pressed="true"]{opacity:1;}`
+  + `${S} .fm-cat-chip[aria-pressed="true"]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}`
+  + `${S} [data-filter-layout] :is(button,select,p,span){text-transform:none;letter-spacing:0;}`
+  + `${S} [data-filter-layout] :is(button,select,p){font-size:13px;font-weight:400;}`
+  + `${S} [data-filter-layout] select{border-radius:0;border-width:0;background:transparent;padding-left:0;padding-right:0;color:inherit;}`;
+
 /** CSS for the bar (only while it is shown) and the catalog heading look (only for controls that are set). */
 export function shopFilterBarCss(design: any): string {
   const d = design || {};
@@ -40,6 +48,8 @@ export function shopFilterBarCss(design: any): string {
   if (hFont || hCase || hColor) css += `${S} .fm-catalog-heading{${hFont}${hCase}${hColor}}`;
   if (hSize) css += `@media (min-width:768px){${S} .fm-catalog-heading{font-size:${hSize}px;line-height:1;}}`;
   if (hSizeM) css += `@media (max-width:767px){${S} .fm-catalog-heading{font-size:${hSizeM}px;line-height:1;}}`;
+  // …› Category chips, Filter, sort and count words: "plain" sets them as quiet sentence-case words (Gallery, 2 December 2026).
+  if (d.shopControlsStyle === "plain") css += shopControlsPlainCss;
   if (!showShopFilterBar(d)) return css;
   const border = d.shopFilterBarBorderColor ? clean(d.shopFilterBarBorderColor) : "rgba(var(--border-rgb, 255, 255, 255), 0.22)";
   const active = d.shopFilterBarActiveColor ? clean(d.shopFilterBarActiveColor) : "rgb(var(--fg-rgb, 237, 237, 237))";

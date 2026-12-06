@@ -1,0 +1,57 @@
+// Plain-word keyword index for Settings › "Find a setting…" (Round 3):
+// lets shop owners search by what they want to do ("refund", "domain", "Stripe", "tax", "backup")
+// without guessing which Settings page holds it. Pure; no React, no side effects.
+
+export const SETTINGS_KEYWORDS: Record<string, string[]> = {
+  "settings/general": [
+    "name", "logo", "address", "location", "hours", "phone", "email", "domain", "web address",
+    "url", "pause", "open", "close", "under construction", "stock holds", "downloads", "ai", "french",
+  ],
+  "settings/shipping": [
+    "rates", "postage", "parcel", "shippo", "carrier", "labels", "pickup", "local delivery",
+    "zones", "free shipping", "returns", "customs", "weight",
+  ],
+  "settings/payments": [
+    "stripe", "paypal", "cards", "apple pay", "google pay", "manual", "etransfer", "e-transfer",
+    "cash", "currency", "cad", "usd", "eur", "refund", "test mode", "payouts",
+  ],
+  "settings/taxes": [
+    "gst", "hst", "pst", "qst", "vat", "sales tax", "tax number", "rates", "nexus", "tax inclusive",
+  ],
+  "settings/notifications": [
+    "emails", "gmail", "smtp", "sender", "reply-to", "order confirmation", "templates", "alerts",
+    "receipt", "delivery log", "newsletter",
+  ],
+  "settings/google": [
+    "analytics", "ga4", "search console", "merchant center", "google", "sign in", "visitors", "sitemap",
+  ],
+  "stockroom/sheets": [
+    "google sheet", "spreadsheet", "export", "sales log", "sync",
+  ],
+  "settings/apps": [
+    "quickbooks", "mailchimp", "chit chats", "integrations", "connected apps", "webhooks",
+  ],
+  "settings/data": [
+    "export", "csv", "json", "privacy", "gdpr", "casl", "data request", "delete customer", "backups",
+  ],
+  "settings/team": [
+    "staff", "members", "invite", "permissions", "roles", "owner", "access",
+  ],
+  "settings/security": [
+    "password", "two-step", "2fa", "authenticator", "mfa", "sessions", "sign in",
+  ],
+  "settings/plan": [
+    "billing", "subscription", "trial", "card", "invoices", "bills", "upgrade", "downgrade", "plan",
+  ],
+  "settings/close": [
+    "cancel", "close shop", "delete shop", "shut down", "leave", "pause",
+  ],
+};
+
+export function matchesSettingsQuery(page: { id: string; label: string }, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  if (page.label.toLowerCase().includes(q)) return true;
+  const keywords = SETTINGS_KEYWORDS[page.id] || [];
+  return keywords.some((k) => k.includes(q));
+}
