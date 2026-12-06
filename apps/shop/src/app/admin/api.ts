@@ -83,6 +83,7 @@ import { appendCategory, categoryBookPatch, directlyAssigned, type CategoryActio
 import { normalizeCategories } from "../features/site/navItems";
 import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
+import { cleanPost, type JournalPost } from "../../shared/journalPosts";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
 import { returnSettingsProblem, type ReturnSettings } from "../../shared/returnRequests";
 import type { LocalFulfillmentConfig } from "../features/site/types";
@@ -2425,6 +2426,37 @@ export const adminApi = {
     } catch (err) {
       await deleteDoc(doc(db, "pages", id));
     }
+  },
+
+  // JOURNAL POSTS
+  getPosts: async (): Promise<JournalPost[]> => {
+    const snap = await getDocs(collection(db, "posts"));
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as JournalPost)
+      .sort((a, b) => Date.parse(String(b.publishedAt || b.createdAt || 0)) - Date.parse(String(a.publishedAt || a.createdAt || 0)));
+  },
+
+  createPost: async (data: Partial<JournalPost>): Promise<JournalPost> => {
+    const now = new Date().toISOString();
+    const cleaned = cleanPost(data, now);
+    const docRef = await addDoc(collection(db, "posts"), { ...cleaned, createdAt: now, updatedAt: now });
+    await adminApi.recordAuditLog("settings", `Created journal post: ${cleaned.title}`);
+    return { id: docRef.id, ...cleaned, createdAt: now, updatedAt: now };
+  },
+
+  updatePost: async (id: string, data: Partial<JournalPost>): Promise<JournalPost> => {
+    const now = new Date().toISOString();
+    const cleaned = cleanPost(data, now);
+    await updateDoc(doc(db, "posts", id), { ...cleaned, updatedAt: now });
+    await adminApi.recordAuditLog("settings", `Updated journal post: ${cleaned.title}`);
+    return { id, ...cleaned, updatedAt: now };
+  },
+
+  deletePost: async (id: string) => {
+    const snap = await getDoc(doc(db, "posts", id));
+    const title = snap.exists() ? snap.data().title : id;
+    await deleteDoc(doc(db, "posts", id));
+    await adminApi.recordAuditLog("settings", `Deleted journal post: ${title}`);
   },
 
   recordAuditLog: (type: string, message: string) => auditLog.record(type, message),

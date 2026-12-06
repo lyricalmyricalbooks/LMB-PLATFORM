@@ -83,17 +83,32 @@ function bookAddOns(book) {
         if (!label || !Number.isFinite(price) || price < 0 || raw.enabled === false)
             continue;
         seen.add(raw.id);
-        const kind = raw.kind === "text" ? "text" : "option";
+        const kind = raw.kind === "text" ? "text" : raw.kind === "file" ? "file" : "option";
         const maxLength = Math.max(1, Math.min(300, Math.floor(Number(raw.maxLength) || 120)));
-        out.push({ id: raw.id.slice(0, 60), label, price: Math.round(price * 100) / 100, kind, ...(kind === "text" ? { maxLength } : {}) });
+        const accept = raw.accept === "images" || raw.accept === "pdf" ? raw.accept : "both";
+        const maxMb = Math.max(1, Math.min(20, Math.floor(Number(raw.maxMb) || 10)));
+        out.push({
+            id: raw.id.slice(0, 60),
+            label,
+            price: Math.round(price * 100) / 100,
+            kind,
+            ...(kind === "text" ? { maxLength } : {}),
+            ...(kind === "file" ? { accept, maxMb, required: raw.required !== false } : {}),
+        });
         if (out.length >= exports.MAX_ADD_ONS)
             break;
     }
     return out;
 }
+const ALLOWED_ADDON_FILE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+function validUploadPath(path) {
+    if (!path || path.length > 300 || path.includes("..") || path.includes("\\"))
+        return false;
+    return /^(?:shops\/[A-Za-z0-9_-]+\/)?order-uploads\/[A-Za-z0-9._/-]+$/.test(path);
+}
 /**
  * The add-ons picked for one line, checked against the catalog (same rule as the server).
- * Throws for an add-on that no longer exists or a missing inscription. `price` is per copy.
+ * Throws for an add-on that no longer exists, a missing inscription, or a missing/invalid file. `price` is per copy.
  */
 function addOnSelection(book, requested) {
     const picked = Array.isArray(requested) ? requested : [];
@@ -115,6 +130,24 @@ function addOnSelection(book, requested) {
             if (!text)
                 throw new PromotionProblem("addon_text_missing", `Add the wording for "${addOn.label}" on "${(book && book.title) || "this book"}".`, { id, label: addOn.label });
             addOns.push({ id, label: addOn.label, price: addOn.price, text });
+        }
+        else if (addOn.kind === "file") {
+            const rawFile = choice && choice.file && typeof choice.file === "object" ? choice.file : null;
+            const path = rawFile ? String(rawFile.path || "").trim() : "";
+            const name = rawFile ? String(rawFile.name || "").trim().slice(0, 120) : "";
+            const contentType = rawFile ? String(rawFile.contentType || "").trim().toLowerCase() : "";
+            const size = rawFile ? Number(rawFile.size) : 0;
+            if (!path || !name) {
+                if (addOn.required !== false) {
+                    throw new PromotionProblem("addon_file_missing", `Upload a file for "${addOn.label}" on "${(book && book.title) || "this book"}".`, { id, label: addOn.label });
+                }
+                continue;
+            }
+            const maxBytes = (addOn.maxMb || 10) * 1024 * 1024;
+            if (!validUploadPath(path) || !ALLOWED_ADDON_FILE_TYPES.has(contentType) || !Number.isFinite(size) || size <= 0 || size > maxBytes) {
+                throw new PromotionProblem("addon_file_invalid", `The file uploaded for "${addOn.label}" isn't a supported format or size.`, { id, label: addOn.label });
+            }
+            addOns.push({ id, label: addOn.label, price: addOn.price, file: { path, name, contentType, size: Math.round(size) } });
         }
         else {
             addOns.push({ id, label: addOn.label, price: addOn.price });

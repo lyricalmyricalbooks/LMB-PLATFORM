@@ -203,6 +203,53 @@ export function createAppConnection({
       if (!EMAIL.test(email)) throw new SignupError(400, "Give the email address.");
       return ask(install, "newsletter.unsubscribe", { email }, headers);
     }
+    if (what === "products" && id === undefined && action === undefined && !rest.length) {
+      need(install, "write_products");
+      const title = short(body?.title, 200);
+      const retailPrice = Number(body?.retailPrice ?? body?.price);
+      if (!title) throw new SignupError(400, "Give the product's title.");
+      if (!Number.isFinite(retailPrice) || retailPrice < 0) throw new SignupError(400, "Give a valid price.");
+      return ask(install, "product.create", {
+        title,
+        ...(body?.slug ? { slug: short(body.slug, 120) } : {}),
+        ...(body?.description !== undefined ? { description: short(body.description, 10000) } : {}),
+        retailPrice,
+        ...(body?.stockLevel !== undefined ? { stockLevel: Math.max(0, Math.floor(Number(body.stockLevel) || 0)) } : {}),
+        ...(body?.status ? { status: short(body.status, 20) } : {}),
+      }, headers);
+    }
+    if (what === "products" && ID.test(id ?? "") && action === undefined && !rest.length) {
+      need(install, "write_products");
+      return ask(install, "product.update", {
+        productId: id,
+        ...(body?.title !== undefined ? { title: short(body.title, 200) } : {}),
+        ...(body?.description !== undefined ? { description: short(body.description, 10000) } : {}),
+        ...(body?.retailPrice !== undefined || body?.price !== undefined ? { retailPrice: Number(body.retailPrice ?? body.price) } : {}),
+        ...(body?.status ? { status: short(body.status, 20) } : {}),
+      }, headers);
+    }
+    if (what === "discounts" && id === undefined && action === undefined && !rest.length) {
+      need(install, "write_discounts");
+      const code = short(body?.code, 40).toUpperCase();
+      const value = Number(body?.value);
+      if (!code) throw new SignupError(400, "Give a discount code.");
+      if (!Number.isFinite(value) || value <= 0) throw new SignupError(400, "Give a valid discount amount.");
+      return ask(install, "discount.create", {
+        code,
+        title: short(body?.title, 120) || code,
+        type: body?.type === "fixed" ? "fixed" : "percentage",
+        value,
+        active: body?.active !== false,
+      }, headers);
+    }
+    if (what === "customers" && id === "tag" && action === undefined && !rest.length) {
+      need(install, "write_customers");
+      const email = short(body?.email, 254).toLowerCase();
+      const tag = short(body?.tag, 60);
+      if (!EMAIL.test(email)) throw new SignupError(400, "Give the customer's email address.");
+      if (!tag) throw new SignupError(400, "Give a tag name.");
+      return ask(install, "customer.tag", { email, tag }, headers);
+    }
     throw new SignupError(404, "There's nothing here.");
   }
 

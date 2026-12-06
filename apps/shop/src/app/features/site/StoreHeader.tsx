@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { CalendarDays, GraduationCap, Heart, HeartHandshake, Search, ShoppingCart, Ticket, User as UserIcon, X } from "lucide-react";
 import { useCart } from "../../CartContext";
 import { CurrencySelector, useCurrency } from "../../CurrencyContext";
+import { activeLanguageFromPath, isBilingual, localizedPath, shopLanguageOf } from "./shopLanguage";
 import { LogoMark } from "../../components/LogoMark";
 import { StoreMenu } from "../../components/StoreMenu";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
@@ -441,8 +442,23 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
           <UserIcon size={14} />
         </Link>
       )}
-      {(!flags?.hideCurrencySelector || (shop && !flags?.hideThemeToggle)) && (
+      {(!flags?.hideCurrencySelector || (shop && !flags?.hideThemeToggle) || isBilingual(copyDesign)) && (
         <div className="hidden items-center justify-center gap-2 sm:flex">
+          {isBilingual(copyDesign) && (() => {
+            const currentLang = activeLanguageFromPath(location.pathname, copyDesign);
+            const nextLang = currentLang === "fr" ? "en" : "fr";
+            const target = localizedPath(location.pathname, nextLang, shopLanguageOf(copyDesign));
+            return (
+              <Link
+                to={`${target}${location.search}`}
+                style={tint}
+                aria-label={nextLang === "fr" ? "Passer au français" : "Switch to English"}
+                className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-75 hover:opacity-100 border border-current/20 rounded"
+              >
+                {nextLang.toUpperCase()}
+              </Link>
+            );
+          })()}
           {!flags?.hideCurrencySelector && <CurrencySelector label={getCopy(copyDesign, "currencyLabel")} ariaLabel={getCopy(copyDesign, "ariaCurrency")} />}
           {shop && !flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
         </div>

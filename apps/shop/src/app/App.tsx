@@ -49,6 +49,8 @@ const ClassesPage = lazy(() => import("./features/site/ClassesPage"));
 const SupportPage = lazy(() => import("./features/site/SupportPage"));
 const MembershipPage = lazy(() => import("./features/site/MembershipPage"));
 const RentalsPage = lazy(() => import("./features/site/RentalsPage"));
+const JournalPage = lazy(() => import("./features/site/JournalPage"));
+const JournalPostPage = lazy(() => import("./features/site/JournalPostPage"));
 // The bag drawer is closed when a page opens: its code (and the shipping estimate's country list) loads next to
 // the page instead of inside the first download. It still mounts on every page as soon as it arrives.
 // If its code can't load (a dropped connection, a page open across a deploy) the page carries on without the bag
@@ -212,6 +214,34 @@ export default function App() {
                   <Route path="/support" element={<SupportPage />} />
                   <Route path="/membership" element={<MembershipPage />} />
                   <Route path="/rentals" element={<RentalsPage />} />
+                  <Route path="/journal" element={<JournalPage />} />
+                  <Route path="/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/journal/:slug" element={<JournalPostPage />} />
+                  {/* Bilingual storefront routes (/fr/* and /en/*) */}
+                  <Route path="/fr" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/fr/books/:slug" element={<BookDetail />} />
+                  <Route path="/fr/products/:slug" element={<BookDetail />} />
+                  <Route path="/fr/collections/:slug" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/fr/page/:slug" element={<PageView />} />
+                  <Route path="/fr/journal" element={<JournalPage />} />
+                  <Route path="/fr/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/fr/journal/:slug" element={<JournalPostPage />} />
+                  <Route path="/en" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/en/books/:slug" element={<BookDetail />} />
+                  <Route path="/en/products/:slug" element={<BookDetail />} />
+                  <Route path="/en/collections/:slug" element={
+                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
+                  } />
+                  <Route path="/en/page/:slug" element={<PageView />} />
+                  <Route path="/en/journal" element={<JournalPage />} />
+                  <Route path="/en/journal/tag/:tag" element={<JournalPage />} />
+                  <Route path="/en/journal/:slug" element={<JournalPostPage />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
           </Suspense>

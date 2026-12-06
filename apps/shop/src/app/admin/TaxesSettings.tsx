@@ -10,6 +10,7 @@ import {
 } from "./riso/components";
 import { cleanBookName, cleanTaxRate, taxRateProblem, type TaxRate } from "./taxRatesEdit";
 import { TAX_BOOK_NAMES, TAX_BOOK_NAME_MAX, suggestedTaxBookName } from "../../shared/taxBooks";
+export { isTaxRegistered, taxModeOf, shouldUseStripeAutomaticTax } from "../../shared/taxMode";
 import { useSettingsDirty } from "./settingsDirty";
 import { SettingsAnchor, jumpTo } from "./settingsLayout";
 import { SalesTaxSetup } from "./SalesTaxSetup";

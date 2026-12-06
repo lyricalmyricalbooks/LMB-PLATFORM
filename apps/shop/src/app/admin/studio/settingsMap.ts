@@ -431,6 +431,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Description, details & tabs", match: /^(tab|spec|field(Yes|No|OpenFile)$|productDescriptionLabel|pdpDescription|noDescription|pdpDetailsAria|pdpPolicy)/ },
     { title: "Back-in-stock alert", match: /^alert/ },
     { title: "Related books & bundles", match: /^(related|bundle)/ },
+    { title: "Journal", match: /^journal/ },
   ],
   Header: [
     { title: "Menu links", match: /^(nav\w*|\w+NavLink|secondaryNavigationAria|ariaMainNavigation)$/ },

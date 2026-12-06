@@ -36,6 +36,8 @@ await env.withSecurityRulesDisabled(async ctx => {
   const db = folder(ctx.firestore());
   await setDoc(doc(db, "pages/pub"), { status: "published", title: "About" });
   await setDoc(doc(db, "pages/draft"), { status: "draft", title: "Secret" });
+  await setDoc(doc(db, "posts/pub"), { status: "published", title: "Launch Note", slug: "launch-note" });
+  await setDoc(doc(db, "posts/draft"), { status: "draft", title: "Early Draft", slug: "early-draft" });
   await setDoc(doc(db, "pages/locked-page"), { status: "password", title: "Trade prices", body: "Secret list" });
   await setDoc(doc(db, "reviews/existing"), { status: "approved", createdAt: "x" });
   // Blog comments: one post open to comments, one closed, one plain page, and one comment already approved.
@@ -59,6 +61,13 @@ await check("anon reads published page", assertSucceeds(getDoc(doc(anon, "pages/
 await check("anon can't read draft page", assertFails(getDoc(doc(anon, "pages/draft"))));
 await check("anon published query", assertSucceeds(getDocs(query(collection(anon, "pages"), where("status", "==", "published")))));
 await check("anon unfiltered list refused", assertFails(getDocs(collection(anon, "pages"))));
+
+// posts (journal)
+await check("anon reads published post", assertSucceeds(getDoc(doc(anon, "posts/pub"))));
+await check("anon can't read draft post", assertFails(getDoc(doc(anon, "posts/draft"))));
+await check("anon published posts query", assertSucceeds(getDocs(query(collection(anon, "posts"), where("status", "==", "published")))));
+await check("anon unfiltered posts list refused", assertFails(getDocs(collection(anon, "posts"))));
+await check("anon can't write post", assertFails(setDoc(doc(anon, "posts/x"), { status: "published", title: "Hack", slug: "hack" })));
 
 // analytics
 await check("visit today", assertSucceeds(setDoc(doc(anon, "analytics", today), { date: today, visits: increment(1) }, { merge: true })));

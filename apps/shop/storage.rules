@@ -60,6 +60,12 @@ service firebase.storage {
         // Digital D1: one file is at most 5 GB (src/shared/digitalFiles.ts MAX_DIGITAL_FILE_BYTES); deleting is allowed.
         allow write: if isAdmin() && (request.resource == null || request.resource.size <= 5 * 1024 * 1024 * 1024);
       }
+      // Customer file uploads for custom/commissioned products: written only by the server after magic-byte check;
+      // readable and removable only by this shop's admins.
+      match /order-uploads/{allPaths=**} {
+        allow read, delete: if isAdmin();
+        allow write: if false;
+      }
     }
   }
 }
