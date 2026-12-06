@@ -17,18 +17,19 @@ const { shopCurrencyOf } = require("./shared/shopCurrency");
 const RATES_COLLECTION = "settings";
 const RATES_DOC = "exchangeRates";
 /** Per shop currency: where today's rates come from, the fixed last resort, and the bounds a real rate stays inside. */
+const OPTIONAL_CODES = new Set(["gbp", "aud", "jpy"]);
 const BASES = Object.freeze({
   CAD: Object.freeze({
     feed: "https://open.er-api.com/v6/latest/CAD",
     fallback: Object.freeze({ cad: 1.0, usd: 0.73, eur: 0.67 }),
     /** One Canadian dollar has stayed well inside these for decades; anything outside is a broken answer. */
-    sane: Object.freeze({ usd: [0.4, 1.2], eur: [0.3, 1.1] }),
+    sane: Object.freeze({ usd: [0.4, 1.2], eur: [0.3, 1.1], gbp: [0.25, 1.0], aud: [0.6, 1.8], jpy: [50, 220] }),
   }),
   USD: Object.freeze({
     feed: "https://open.er-api.com/v6/latest/USD",
     fallback: Object.freeze({ usd: 1.0, cad: 1.37, eur: 0.92 }),
     /** The same history seen from one US dollar. */
-    sane: Object.freeze({ cad: [0.83, 2.5], eur: [0.5, 1.5] }),
+    sane: Object.freeze({ cad: [0.83, 2.5], eur: [0.5, 1.5], gbp: [0.4, 1.3], aud: [0.8, 2.5], jpy: [70, 280] }),
   }),
 });
 const FEED_URL = BASES.CAD.feed;
@@ -47,7 +48,14 @@ const fallbackRatesFor = base => BASES[baseOf(base)].fallback;
 function saneRates(base, read) {
   const out = {};
   for (const [code, [lo, hi]] of Object.entries(BASES[base].sane)) {
-    const n = Number(read(code));
+    const raw = read(code);
+    const n = Number(raw);
+    if (OPTIONAL_CODES.has(code)) {
+      if (raw !== undefined && raw !== null && raw !== "" && Number.isFinite(n) && n >= lo && n <= hi) {
+        out[code] = n;
+      }
+      continue;
+    }
     if (!(Number.isFinite(n) && n >= lo && n <= hi)) return null;
     out[code] = n;
   }

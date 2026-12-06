@@ -110,13 +110,16 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
   };
 
   async function deployedRules(projectId) {
-    let release;
-    try {
-      release = await call("GET", `${RULES}/projects/${projectId}/releases/cloud.firestore`);
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
+    let release = null;
+    for (const releaseName of ["cloud.firestore", "cloud.firestore/stockroom"]) {
+      try {
+        release = await call("GET", `${RULES}/projects/${projectId}/releases/${releaseName}`);
+        break;
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
     }
+    if (!release) return null;
     const ruleset = await call("GET", `${RULES}/${release.rulesetName}`);
     for (const file of ruleset.source?.files ?? []) {
       const stamp = RULES_STAMP.exec(file.content ?? "");

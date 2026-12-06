@@ -35,6 +35,7 @@ export const JOBS = Object.freeze([
   { name: "shop-maker", words: "Make the shops waiting in the sign-up line", every: 5, code: "signup/shopMaker.js sweep" },
   { name: "web-addresses", words: "Check web addresses: new ones until they work, and each one once a day (still working, and when it runs out)", every: 10, code: "services/domains/domains.js checkAll" },
   { name: "nightly-backups", words: "Nightly backups of every shop and the stockroom", every: DAY, code: "services/health/run.js nightly" },
+  { name: "bot-check", words: "Watch for sudden bot traffic on live shops", every: DAY, code: "services/health/run.js botcheck" },
   { name: "keep-times", words: "Remove records past the time they are kept", every: DAY, code: "services/retention/run.js" },
   { name: "self-checks", words: "Self-checks of every live shop", every: DAY, code: "control-room/self-check.js" },
   { name: "closing", words: "Close unpaid or ended shops on their dates", every: DAY, code: "services/billing/closing.js sweep" },

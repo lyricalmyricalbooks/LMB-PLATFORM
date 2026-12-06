@@ -117,6 +117,8 @@ test("Stripe's webhook signature is checked like Stripe does: right secret, unch
   assert.equal(verifySignature("whsec_a", body.replace("1", "2"), header, { now: NOW }), false);
   assert.equal(verifySignature("whsec_a", body, header, { now: NOW + 301_000 }), false);
   assert.equal(verifySignature("whsec_a", body, `t=${t},v1=bad,${header.split(",")[1]}`, { now: NOW }), true, "any v1 may match");
+  assert.equal(verifySignature(["whsec_new", "whsec_a"], body, header, { now: NOW }), true, "rotating array accepts old or new secret");
+  assert.equal(verifySignature(["whsec_new", "whsec_other"], body, header, { now: NOW }), false);
   assert.equal(verifySignature("whsec_a", body, undefined, { now: NOW }), false);
 });
 

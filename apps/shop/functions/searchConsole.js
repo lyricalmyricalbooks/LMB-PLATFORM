@@ -176,4 +176,35 @@ async function handleSearchConsole(body, deps) {
   };
 }
 
-module.exports = { SCOPE, cleanSite, pickSite, scErrorMessage, shapeRows, handleSearchConsole, inSite, shapeInspection };
+/** Automatically resubmits `sitemapUrl` to Google Search Console. Never throws. */
+async function submitSitemapToGoogle({ siteUrl, sitemapUrl, headers = {}, fetchImpl = fetch }) {
+  const site = cleanSite(siteUrl);
+  const feed = String(sitemapUrl || "").trim();
+  if (!site || !/^https?:\/\//i.test(feed)) {
+    return { ok: false, status: 0, error: "Valid siteUrl and sitemapUrl are required." };
+  }
+  const url = `${API}sites/${encodeURIComponent(site)}/sitemaps/${encodeURIComponent(feed)}`;
+  try {
+    const res = await fetchImpl(url, { method: "PUT", headers });
+    return { ok: Boolean(res?.ok), status: Number(res?.status || 0), ...(res?.ok ? {} : { error: `HTTP ${res?.status || 0}` }) };
+  } catch (err) {
+    return { ok: false, status: 0, error: err?.message || "network_error" };
+  }
+}
+
+/** Filters Search Console query rows for "striking distance" Page 1 opportunities (#5-#20, high impressions, low CTR). */
+function findStrikingDistanceQueries(rows = [], { minImpressions = 20, minPos = 4.5, maxPos = 20.5, maxCtr = 0.05 } = {}) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter(r => r && Number(r.impressions) >= minImpressions && Number(r.position) >= minPos && Number(r.position) <= maxPos && Number(r.ctr) <= maxCtr)
+    .map(r => ({
+      query: String(r.key || r.query || ""),
+      clicks: Number(r.clicks) || 0,
+      impressions: Number(r.impressions) || 0,
+      ctr: Number(r.ctr) || 0,
+      position: Math.round((Number(r.position) || 0) * 10) / 10,
+      potentialClicks: Math.round((Number(r.impressions) || 0) * 0.08 - (Number(r.clicks) || 0)),
+    }))
+    .sort((a, b) => b.impressions - a.impressions);
+}
+
+module.exports = { SCOPE, cleanSite, pickSite, scErrorMessage, shapeRows, handleSearchConsole, inSite, shapeInspection, submitSitemapToGoogle, findStrikingDistanceQueries };

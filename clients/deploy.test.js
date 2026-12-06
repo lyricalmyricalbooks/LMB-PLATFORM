@@ -37,11 +37,16 @@ test("the live rules' release and apps are read from the stamp in the ruleset", 
     { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore`, json: { name: "x", rulesetName: `projects/${P}/rulesets/r1` } },
     { method: "GET", url: `${RULES}/projects/${P}/rulesets/r1`, json: { source: { files: [{ name: "firestore.rules", content: `${rulesStamp({ version: "1.2.3", apps: ["shop", "stockroom"] })}\nrules_version = '2';` }] } } },
     { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore`, ...notFound },
+    { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore/stockroom`, ...notFound },
+    { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore`, ...notFound },
+    { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore/stockroom`, json: { name: "s", rulesetName: `projects/${P}/rulesets/rs1` } },
+    { method: "GET", url: `${RULES}/projects/${P}/rulesets/rs1`, json: { source: { files: [{ name: "firestore.rules", content: `${rulesStamp({ version: "1.2.4", apps: ["stockroom"] })}\nrules_version = '2';` }] } } },
     { method: "GET", url: `${RULES}/projects/${P}/releases/cloud.firestore`, json: { rulesetName: `projects/${P}/rulesets/r2` } },
     { method: "GET", url: `${RULES}/projects/${P}/rulesets/r2`, json: { source: { files: [{ name: "firestore.rules", content: "rules_version = '2';" }] } } },
   ]);
   assert.deepEqual(await deploy.deployed(P, "rules"), { version: "1.2.3", apps: ["shop", "stockroom"] });
   assert.equal(await deploy.deployed(P, "rules"), null);
+  assert.deepEqual(await deploy.deployed(P, "rules"), { version: "1.2.4", apps: ["stockroom"] }, "stockroom-only shops read from the stockroom database release");
   assert.deepEqual(await deploy.deployed(P, "rules"), { version: "unknown", apps: [] }, "rules with no stamp stop the step for a person");
   fetch.done();
 });

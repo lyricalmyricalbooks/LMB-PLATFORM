@@ -144,3 +144,41 @@ test("the Firestore stores keep the outbox and each shop's last look", async () 
   // 1 listActive + 1 get state + 2 shopData.find (fake) — 0 writes to appAlertState.
   assert.equal(writes, 2);
 });
+
+test("circuit breaker trips after 5 failures and replay re-queues failed alerts", async () => {
+  const w = world({ answer: () => ({ status: 500 }) });
+  for (let i = 1; i <= 5; i += 1) {
+    await w.stores.outbox.put(`a${i}`, {
+      id: `a${i}`, installId: "moth-press~app_1", appId: "app_1", shopId: "moth-press",
+      topic: "orders/paid", data: {}, createdAt: w.iso(), status: "waiting", tries: 0, nextAt: w.iso(),
+    });
+  }
+  const first = await w.alerts.deliver();
+  assert.equal(first.retry, 5);
+  assert.equal(w.sent.length, 5);
+
+  await w.stores.outbox.put("a6", {
+    id: "a6", installId: "moth-press~app_1", appId: "app_1", shopId: "moth-press",
+    topic: "orders/paid", data: {}, createdAt: w.iso(), status: "waiting", tries: 0, nextAt: w.iso(),
+  });
+  const second = await w.alerts.deliver();
+  assert.equal(second.retry, 1);
+  // Circuit is open: 6th alert was deferred without any network call.
+  assert.equal(w.sent.length, 5);
+
+  await w.stores.outbox.put("dead1", {
+    id: "dead1", installId: "moth-press~app_1", appId: "app_1", shopId: "moth-press",
+    topic: "orders/paid", data: {}, createdAt: w.iso(), status: "failed", tries: 8, nextAt: null,
+  });
+  const replayed = await w.alerts.replay("dead1");
+  assert.equal(replayed.status, "waiting");
+  assert.equal(replayed.tries, 0);
+
+  await w.alerts.redactShopper(w.installs.rows.get("moth-press~app_1"), { shopperEmailHash: "abc123" });
+  await w.alerts.redactShop(w.installs.rows.get("moth-press~app_1"));
+  const sentBefore = w.sent.length;
+  await w.alerts.deliver();
+  const topics = w.sent.slice(sentBefore).map((m) => m.headers["X-Colophon-Topic"]);
+  assert.ok(topics.includes("shopper/redact"));
+  assert.ok(topics.includes("shop/redact"));
+});

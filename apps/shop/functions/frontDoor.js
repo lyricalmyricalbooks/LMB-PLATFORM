@@ -25,7 +25,7 @@ const { withAiCrawlersBlocked } = require("./shared/aiCrawlers");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
-  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv", "blog.xml",
+  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv", "blog.xml",
   "seo-published-fingerprint.txt",
 ]);
 /** Google's Search Console proof file, which the platform's Connect Google puts in the shop's site folder. */

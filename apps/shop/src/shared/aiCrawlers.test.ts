@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AI_CRAWLERS, aiCrawlersAllowed, robotsFor, withAiCrawlersBlocked } from "./aiCrawlers";
+import { AI_CRAWLERS, AI_SEARCH_CRAWLERS, AI_TRAINING_CRAWLERS, aiCrawlersAllowed, aiSearchAllowed, aiTrainingAllowed, robotsFor, withAiCrawlersBlocked } from "./aiCrawlers";
 
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\n\nSitemap: https://shop.example/sitemap.xml\n";
 
@@ -37,5 +37,13 @@ describe("AI crawler switch", () => {
     const bare = withAiCrawlersBlocked("User-agent: *\nAllow: /");
     expect(bare.startsWith("User-agent: *\nAllow: /\n\n# AI tools")).toBe(true);
     expect(bare).toContain("User-agent: GPTBot\nDisallow: /\n");
+  });
+
+  it("supports splitting AI search engines (allowed) from AI training scrapers (blocked)", () => {
+    expect(aiSearchAllowed({ aiSearchCrawlers: true, aiTrainingCrawlers: false })).toBe(true);
+    expect(aiTrainingAllowed({ aiSearchCrawlers: true, aiTrainingCrawlers: false })).toBe(false);
+    const out = robotsFor(ROBOTS, { aiSearchCrawlers: true, aiTrainingCrawlers: false });
+    for (const bot of AI_TRAINING_CRAWLERS) expect(out).toContain(`User-agent: ${bot}\nDisallow: /\n`);
+    for (const bot of AI_SEARCH_CRAWLERS) expect(out).not.toContain(`User-agent: ${bot}\nDisallow: /\n`);
   });
 });

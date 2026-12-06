@@ -17,6 +17,7 @@
 // is refused with 413 before it is read in full; a door that throws answers 500 in plain words.
 import { createServer } from "node:http";
 import { safetyHeaders } from "../security/headers.js";
+import { createLogger, parseTraceContext } from "./logger.js";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -99,23 +100,60 @@ export function writeAnswer(res, answer) {
  * A Node web server around one `handle(request) -> answer`. It never shows an error's own words: a door that throws
  * is logged and answers 500.
  */
-export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = console.error } = {}) {
+export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = console.error, metrics = null, projectId = null, logger = null } = {}) {
+  const emitLog = logger ?? createLogger({ write: (line) => log(line), projectId });
   const server = createServer(async (req, res) => {
+    const startedAt = Date.now();
+    const traceCtx = parseTraceContext(req.headers, projectId);
+    let requestPath = "/";
     let answer;
     try {
-      answer = await handle(await readRequest(req, { maxBytes }));
+      const request = await readRequest(req, { maxBytes });
+      requestPath = request.path;
+      request.requestId = traceCtx.requestId;
+      request.trace = traceCtx;
+      answer = await handle(request);
     } catch (error) {
       if (error instanceof TooLarge) answer = { status: 413, body: { ok: false, message: error.message }, headers: { Connection: "close" } };
       else {
         try {
-          log(`${req.method} ${req.url} failed: ${error?.stack ?? error}`);
+          emitLog.error(`${req.method} ${req.url} failed`, {
+            requestId: traceCtx.requestId,
+            traceId: traceCtx.traceId,
+            spanId: traceCtx.spanId,
+            method: req.method,
+            route: requestPath,
+            status: 500,
+            error: String(error?.stack ?? error),
+          });
         } catch {
           // A broken log never stops the answer.
         }
         answer = { status: 500, body: { ok: false, message: "Something went wrong on our side. Try again in a minute." } };
       }
     }
-    writeAnswer(res, answer);
+    const status = Number.isInteger(answer?.status) && answer.status >= 100 && answer.status < 600 ? answer.status : 500;
+    const durationMs = Math.max(0, Date.now() - startedAt);
+    if (metrics) metrics.record({ route: requestPath, status, durationMs });
+    if (requestPath !== "/healthz" && requestPath !== "/readyz") {
+      emitLog.info(`${req.method ?? "GET"} ${requestPath}`, {
+        requestId: traceCtx.requestId,
+        traceId: traceCtx.traceId,
+        spanId: traceCtx.spanId,
+        method: req.method ?? "GET",
+        route: requestPath,
+        status,
+        durationMs,
+      });
+    }
+    writeAnswer(res, {
+      ...answer,
+      status,
+      headers: {
+        "X-Request-Id": traceCtx.requestId,
+        ...(answer?.headers ?? {}),
+      },
+    });
   });
   // A slow sender can't hold a connection open for long.
   server.headersTimeout = 20_000;

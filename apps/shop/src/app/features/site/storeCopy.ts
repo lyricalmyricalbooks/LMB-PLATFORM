@@ -2,6 +2,7 @@ import { AppVerificationError } from "../../../lib/appVerification";
 import { withFeatureCopy } from "./extras/featureKit";
 import { STOREFRONT_FEATURES } from "./extras/registry";
 import { DEFAULT_SHOP_NAME } from "./shopIdentity";
+import { FRENCH_COPY } from "./frenchCopy";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Store copy — single source of truth for shopper-facing text.
@@ -57,6 +58,9 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "seoCheckoutTitle", label: "Checkout page title", default: "Checkout" },
       { key: "seoCheckoutDescription", label: "Checkout page description", default: "Secure checkout for {name}.", hint: "Use {name} for the site name." },
       { key: "seoAccountTitle", label: "Account page title", default: "Your Account" },
+      { key: "siteLangSwitcherAria", label: "Language switcher label (screen readers)", default: "Language switcher" },
+      { key: "siteLangEn", label: "English language button", default: "EN" },
+      { key: "siteLangFr", label: "French language button", default: "FR" },
       { key: "seoAccountDescription", label: "Account page description", default: "Manage your account, orders and saved addresses." },
       { key: "seoBookLoadingTitle", label: "Browser tab title while a book page is still loading", default: "Publication" },
       { key: "seoBookTitleByline", label: "Book page title with author (when a book has no search title)", default: "{title} by {author}", hint: "Use {title} for the book title and {author} for the names in Author / contributors. Used only while it stays under about 50 characters; group credits like \"Various artists\" are left out." },
@@ -108,6 +112,9 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "cartEmpty", label: "Empty cart message", default: "Your bag is empty." },
       { key: "cartTotalLabel", label: "Total label", default: "Estimated total" },
       { key: "cartCheckoutButton", label: "Checkout button", default: "Proceed to checkout" },
+      { key: "expressCheckoutLabel", label: "Express checkout button (Apple Pay / Google Pay)", default: "Express checkout" },
+      { key: "expressCheckoutBuyNow", label: "Product page 1-click express checkout button", default: "1-Click Express Checkout" },
+      { key: "expressCheckoutDivider", label: "Checkout page express divider", default: "Or pay with card below" },
       {
         key: "cartDeliveryNote",
         label: "Delivery note",
@@ -1468,6 +1475,16 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     group: "Customer account",
     fields: [
       { key: "accountTitle", label: "Sign-in / dashboard title", default: "Your account" },
+      { key: "loyaltyHubHeading", label: "Loyalty & rewards heading", default: "Rewards & Store Credit" },
+      { key: "loyaltyBonusMultiplier", label: "Bonus points multiplier badge", default: "{times}x points today", hint: "Use {times} for the multiplier." },
+      { key: "loyaltyPointsLabel", label: "Points balance label", default: "Points balance" },
+      { key: "loyaltyRewardsReady", label: "Rewards ready message", default: "{count} reward ready to claim", hint: "Use {count} for reward count." },
+      { key: "loyaltyPointsRemaining", label: "Points remaining to next reward", default: "{points} points to your next reward", hint: "Use {points} for remaining points." },
+      { key: "storeCreditLabel", label: "Store credit label", default: "Instant Store Credit" },
+      { key: "storeCreditHelp", label: "Store credit helper note", default: "Applies automatically at checkout or instant exchanges." },
+      { key: "referralHeading", label: "Referral share heading", default: "Refer a friend" },
+      { key: "referralCopyLink", label: "Copy referral link button", default: "Copy invite link" },
+      { key: "referralCopied", label: "Referral link copied feedback", default: "Copied!" },
       { key: "accountSubtitle", label: "Sign-in subtitle", default: "Sign in to track your orders, download your e-books and check out faster." },
       { key: "accountSignInLabel", label: "Sign-in field label", default: "Email address" },
       { key: "accountEmailPlaceholder", label: "Email placeholder", default: "name@example.com" },
@@ -1953,6 +1970,37 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "reviewsBody", label: "Body placeholder", default: "What did you think?" },
       { key: "reviewsSubmit", label: "Submit button", default: "Submit Review" },
       { key: "reviewsModerated", label: "Moderation note", default: "Reviews are moderated before appearing." },
+      { key: "reviewsFilterAllStars", label: "All star ratings filter", default: "All ratings" },
+      { key: "reviewsFilterVerifiedOnly", label: "Verified buyers filter", default: "Verified buyers only" },
+      { key: "reviewsSortFeatured", label: "Sort option: featured", default: "Featured" },
+      { key: "reviewsSortNewest", label: "Sort option: newest", default: "Newest" },
+      { key: "reviewsSortHighest", label: "Sort option: highest rated", default: "Highest rated" },
+      { key: "reviewsSortLowest", label: "Sort option: lowest rated", default: "Lowest rated" },
+      { key: "reviewsSortHelpful", label: "Sort option: most helpful", default: "Most helpful" },
+      { key: "reviewsSortLabel", label: "Sort reviews dropdown label (screen readers)", default: "Sort reviews" },
+      { key: "reviewsHelpfulButton", label: "Helpful vote button", default: "Helpful" },
+      { key: "qaHeading", label: "Questions & Answers heading", default: "Questions & Answers" },
+      { key: "qaEmpty", label: "No questions yet message", default: "No questions yet. Ask about editions, paper, or shipping." },
+      { key: "qaAskHeading", label: "Ask a question heading", default: "Ask a question" },
+      { key: "qaQuestionPlaceholder", label: "Question input placeholder", default: "Ask about format, bindings, or delivery…" },
+      { key: "qaSubmit", label: "Submit question button", default: "Submit question" },
+      { key: "qaThanks", label: "Question submitted message", default: "Thank you — your question will appear once answered." },
+      { key: "qaStoreReply", label: "Shop answer label", default: "Shop answer" },
+      { key: "qaErrRequired", label: "Missing name/question error", default: "Please enter your name and question." },
+      { key: "qaError", label: "Question submit error", default: "Could not submit question." },
+      { key: "buyBoxInstantDigital", label: "Digital stock badge", default: "Instant digital delivery" },
+      { key: "buyBoxPreorderDate", label: "Pre-order badge with date", default: "Pre-order · Releases {date}", hint: "Use {date} for the release date." },
+      { key: "buyBoxPreorderTba", label: "Pre-order badge without date", default: "Pre-order" },
+      { key: "buyBoxOutOfStock", label: "Out of stock badge", default: "Currently sold out" },
+      { key: "buyBoxLowStock", label: "Low stock urgency badge", default: "Only {count} left in stock", hint: "Use {count} for remaining copies." },
+      { key: "buyBoxInStock", label: "In stock badge", default: "In stock & ready to ship" },
+      { key: "buyBoxShipsInstant", label: "Instant download shipping line", default: "Download link emailed right after checkout" },
+      { key: "buyBoxShipsPreorder", label: "Pre-order shipping line", default: "Ships on release ({date})", hint: "Use {date} for the release date." },
+      { key: "buyBoxShipsDays", label: "Standard dispatch time", default: "Usually ships within {days} business days", hint: "Use {days} for dispatch days." },
+      { key: "buyBoxFreeShipQualified", label: "Free shipping qualified line", default: "Qualifies for free shipping" },
+      { key: "buyBoxFreeShipAway", label: "Free shipping threshold line", default: "Free shipping on orders over ${threshold}", hint: "Use {threshold} for amount." },
+      { key: "buyBoxReturnsWindow", label: "Return window line", default: "{days}-day returns", hint: "Use {days} for return window." },
+      { key: "buyBoxFinalSale", label: "Final sale line", default: "Final sale once shipped" },
       { key: "reviewsError", label: "Submit error", default: "Could not submit review." },
       { key: "reviewsErrRequired", label: "Missing name/review error", default: "Name and review body are required." },
       { key: "reviewsStarOne", label: "Star rating — screen-reader label (1)", default: "{n} star", hint: "Use {n} for the rating." },
@@ -1996,7 +2044,10 @@ export function getCopyTemplate(design: any, key: string): string {
   const override = design?.copy?.[key];
   if (typeof override === "string") return override;
   const legacy = design?.[key];
-  return (typeof legacy === "string" && legacy ? legacy : DEFAULT_COPY[key]) || "";
+  if (typeof legacy === "string" && legacy) return legacy;
+  const lang = design?.__shopperLang ?? (design?.language === "fr" ? "fr" : "en");
+  if (lang === "fr" && typeof FRENCH_COPY[key] === "string") return FRENCH_COPY[key];
+  return DEFAULT_COPY[key] || "";
 }
 
 /**

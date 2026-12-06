@@ -41,6 +41,9 @@ import { useWishlist } from "../../lib/wishlist";
 import { shopOrigin } from "../../lib/canonicalUrl";
 import { bookMetadata, bookStructuredData, breadcrumbData, canonicalUrl, creatorLinks, defaultBookTitle, returnPolicyData, shippingDetailsData } from "../../lib/bookSeo";
 import { findCountry } from "./shippingZones";
+import { ExpressCheckoutBar } from "../../components/ExpressCheckoutBar";
+import { buildBuyBoxTrust } from "./buyBoxTransparency";
+import { editionSummary } from "../../../shared/specialEditions";
 import { parseWeightGrams, quoteShipping } from "./shippingEngine";
 import { catalogFulfillmentItems } from "./checkoutFulfillment";
 import { loadShippingProfiles } from "./shippingProfilesLoad";
@@ -1453,6 +1456,31 @@ export default function BookDetail() {
                       {getCopy(settings?.design, "pdpBuyNow")}
                     </button>
                   )}
+                  {storefrontDesign.pdpShowExpressCheckout === true && !isOutOfStock && !isComingSoon && (
+                    <ExpressCheckoutBar
+                      design={settings?.design}
+                      stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
+                      hostedSquare={Boolean((settings as any)?.payments?.square?.enabled)}
+                      walletSwitches={(settings as any)?.payments?.stripe}
+                      items={[book]}
+                      totalCents={Math.round((Number(catalogUnitPrice(book, selectedVariant || undefined)) || 0) * 100)}
+                      source="pdp"
+                      onExpressCheckout={() => {
+                        if (book.variants?.length && !selectedVariant) {
+                          setEditionError(missingChoiceMessage());
+                          document.getElementById("pdp-edition-select")?.focus();
+                          return;
+                        }
+                        const options = lineOptions();
+                        if (!options) return;
+                        const ok = addToCart(book, selectedVariant || undefined, qtyStepper ? Math.max(qty, qtyMin) : 1, options);
+                        if (!ok && inBag <= 0) { toast.error(getCopy(settings?.design, "addToBagFailed")); return; }
+                        if (ok) funnelApi.track("add_to_cart");
+                        setIsCartOpen(false);
+                        navigate("/checkout?express=1");
+                      }}
+                    />
+                  )}
                   {/* Payment icons (off by default): the footer's card and wallet logos, while the book can be bought. */}
                   {showPdpPaymentIcons && !isOutOfStock && !isComingSoon && regionVisible(regionDesign, "productPaymentIcons") && (
                     <PdpPaymentIcons badges={resolveFooterBadges(settings?.design, settings)} design={settings?.design} />
@@ -1464,6 +1492,31 @@ export default function BookDetail() {
                   {showPdpFreeShipping && !isOutOfStock && !isComingSoon && regionVisible(regionDesign, "productFreeShipping") && (
                     <PdpFreeShipping info={freeShipInfo} design={settings?.design} formatPrice={formatPrice} />
                   )}
+                  {storefrontDesign.pdpShowBuyBoxTrust === true && (() => {
+                    const trust = buildBuyBoxTrust({
+                      price: Number(catalogUnitPrice(book, selectedVariant || undefined)) || 0,
+                      stock: stockLevel,
+                      lowStockThreshold: 5,
+                      freeShipThreshold: null,
+                      returnDays: Number(getCopy(settings?.design, "seoReturnDays") || 0),
+                      isDigital: !isGiftCard && !isPickupItem(book, selectedVariant),
+                      isPreorder,
+                      releaseDate: releaseDateOf(book) || null,
+                    });
+                    return (
+                      <div className="mt-3 pt-3 border-t border-white/10 space-y-1.5 text-xs opacity-80" data-testid="pdp-buybox-trust">
+                        {(() => {
+                          const edition = editionSummary(book, selectedVariant, (settings as any)?.sells);
+                          return edition ? (
+                            <p className="font-semibold text-[var(--accent)]" data-testid="pdp-special-edition">{edition.label}</p>
+                          ) : null;
+                        })()}
+                        <p className="font-semibold">{getCopy(settings?.design, trust.stockBadge.key, trust.stockBadge.vars)}</p>
+                        <p>{getCopy(settings?.design, trust.shippingLine.key, trust.shippingLine.vars)}</p>
+                        {trust.returnLine && <p>{getCopy(settings?.design, trust.returnLine.key, trust.returnLine.vars)}</p>}
+                      </div>
+                    );
+                  })()}
                   {/* Ships-by line (off by default): printed copies in stock now only (not pre-orders or backorders). */}
                   {showPdpShipBy && !isOutOfStock && !isComingSoon && !isPreorder && !isBackorder && !madeTime && stockLevel > 0 && book && isPickupItem(book, selectedVariant) && regionVisible(regionDesign, "productShipBy") && (
                     <PdpShipBy design={settings?.design} look={storefrontDesign} />

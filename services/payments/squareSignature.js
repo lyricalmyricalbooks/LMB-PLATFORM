@@ -11,9 +11,13 @@ export function squareSignature(signatureKey, notificationUrl, rawBody) {
   return createHmac("sha256", signatureKey).update(`${notificationUrl}${rawBody}`, "utf8").digest("base64");
 }
 
-/** Does the header match one of the subscription's keys? Constant-time comparison, as Square asks. */
-export function verifySquareSignature(signatureKeys, notificationUrl, rawBody, header) {
+/** Does the header match one of the subscription's keys (and optional timestamp replay window)? */
+export function verifySquareSignature(signatureKeys, notificationUrl, rawBody, header, { timestamp, now = Date.now(), toleranceSeconds = 300 } = {}) {
   if (typeof header !== "string" || !header || typeof notificationUrl !== "string" || !notificationUrl) return false;
+  if (timestamp !== undefined && timestamp !== null) {
+    const parsedMs = typeof timestamp === "number" ? timestamp : Date.parse(String(timestamp));
+    if (!Number.isFinite(parsedMs) || Math.abs(now - parsedMs) > toleranceSeconds * 1000) return false;
+  }
   const given = Buffer.from(header, "utf8");
   return signatureKeys.some((key) => {
     const expected = Buffer.from(squareSignature(key, notificationUrl, rawBody), "utf8");

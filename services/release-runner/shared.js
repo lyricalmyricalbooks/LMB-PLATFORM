@@ -110,6 +110,7 @@ export function sharedProjectProfile(projectId, { region = REGION } = {}) {
  */
 export async function runSharedRelease({
   version, projects = [], registry, auditLog, builder, deploy, siteCheck, releaseCheck, publishShop, migrations = 0,
+  migrationList = [], runMigration = null,
   platformUrl, region = REGION, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(),
   lockMinutes = LOCK_MINUTES, paused = async () => null, keepOnFailedCheck = false,
 }) {
@@ -118,7 +119,7 @@ export async function runSharedRelease({
   if (new Set(projects.map((p) => p.projectId)).size !== projects.length) throw new Error("a shared project is named twice");
   if (keepOnFailedCheck && projects.length !== 1) throw new Error("only a release to the shared test project alone may keep a version whose release check failed");
   for (const { projectId } of projects) if (!PROJECT.test(projectId ?? "")) throw new Error(`"${projectId}" isn't a Firebase project id`);
-  if (migrations > 0) {
+  if (migrations > 0 && typeof runMigration !== "function") {
     const error = `the release has ${migrations} data change(s), which still run per project; teach them to run in each shop's folder first`;
     print(`Release ${version} can't start: ${error}.`);
     return { ok: false, version, error, projects: [] };
@@ -159,7 +160,7 @@ export async function runSharedRelease({
       print(`${error}. Nothing was deployed.`);
       return { ok: false, version, error, projects: results };
     }
-    const ctx = { deploy, siteCheck, releaseCheck, builder, envFile, region, print, now, runId, registry, auditLog, publishShop, keepOnFailedCheck, drawn: new Set() };
+    const ctx = { deploy, siteCheck, releaseCheck, builder, envFile, region, print, now, runId, registry, auditLog, publishShop, keepOnFailedCheck, migrations, migrationList, runMigration, drawn: new Set() };
     for (const [index, given] of projects.entries()) {
       const project = given.test ? { ...given, extraSites: extraSites(given.projectId, testShops) } : given;
       if (!(await registry.takeLock(SHARED_RELEASE_LOCK, lockFor())).taken) {
@@ -170,6 +171,15 @@ export async function runSharedRelease({
       if (pausedNow) {
         error = `releases were paused by ${pausedNow.by} (${pausedNow.reason}) before ${project.projectId}`;
         break;
+      }
+      if (migrations > 0 && typeof runMigration === "function") {
+        const list = migrationList.length ? migrationList : [version];
+        for (const shop of shopsOf(project.projectId)) {
+          for (const migration of list) {
+            await runMigration(shop, migration);
+            if (auditLog?.record) await auditLog.record(shop.shopId, { action: "migration", version, migration, at: now().toISOString() }).catch(() => {});
+          }
+        }
       }
       const samples = project.test ? testShops : shopsOf(project.projectId).slice(0, 1);
       const result = await releaseProject(ctx, project, samples, version);

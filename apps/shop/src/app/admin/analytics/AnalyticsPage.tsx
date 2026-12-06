@@ -11,6 +11,7 @@ import { resolveRange, trafficShift, trafficWindow, type Preset } from "../overv
 import { ActionMenu, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
 import { MoreMenu, NotesLine } from "../riso/calm";
 import { analyticsModel, change, type Bar, type Pair, type Row } from "./analyticsModel";
+import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv } from "./analyticsCohorts";
 import { useShopWords } from "../shopWords";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
@@ -146,6 +147,38 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
           </div>
 
           <VisitorBars bars={model.bars} grain={model.grain} recorded={!!model.visitors && model.visitors.cur > 0} />
+
+          {Array.isArray(orders) && (() => {
+            const cohorts = buildRetentionCohorts(orders);
+            const ltv = computeLtvMetrics(orders);
+            const booksById = Object.fromEntries((books || []).map((b: any) => [b.id, b]));
+            const margins = computeMarginAnalytics(orders, booksById);
+            const downloadCsv = (filename: string, content: string) => {
+              const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = filename;
+              a.click();
+              URL.revokeObjectURL(url);
+            };
+            return (
+              <div className="rp-tablecard" data-testid="analytics-cohorts-panel">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 className="rp-tablecard-title">Customer Lifetime Value &amp; Margins</h3>
+                  <div className="flex gap-2">
+                    <SecondaryButton size="sm" onClick={() => downloadCsv("cohorts.csv", cohortsToCsv(cohorts))}>Export cohorts CSV</SecondaryButton>
+                    <SecondaryButton size="sm" onClick={() => downloadCsv("margins.csv", marginsToCsv(margins))}>Export margins CSV</SecondaryButton>
+                  </div>
+                </div>
+                <div className="rp-tiles">
+                  <Tile tone="mint" label="Average LTV" value={`$${ltv.avgLtv.toFixed(2)}`} sub={`${ltv.uniqueCustomers} customers`} />
+                  <Tile tone="sky" label="Repeat rate" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} repeat buyers`} />
+                  <Tile tone="lilac" label="Gross margin" value={`${margins.grossMarginPct}%`} sub={`Profit $${margins.grossProfit.toFixed(2)}`} />
+                </div>
+              </div>
+            );
+          })()}
           </>}
 
           {on("an-traffic") && <div className="rp-an-grid">

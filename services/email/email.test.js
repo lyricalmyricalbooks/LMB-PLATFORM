@@ -355,3 +355,44 @@ test("email body: links can be tapped, references keep their dash, typed breaks 
   assert.match(parts.html, /border:2px solid #1f1e1b;color:#1f1e1b[^>]*>Other</);
   assert.equal(parts.text.includes("<"), true); // the plain part is the words as written, untouched
 });
+
+test("retryable Gmail failures queue into outbox and drainOutbox delivers them later", async () => {
+  let clock = Date.parse("2026-12-06T12:00:00Z");
+  let failSend = true;
+  const outboxMap = new Map();
+  const outbox = {
+    async put(id, item) { outboxMap.set(id, item); },
+    async listDue(nowIso, limit) { return [...outboxMap.values()].filter((x) => x.status === "waiting" && x.nextAt <= nowIso).slice(0, limit); },
+    async remove(id) { outboxMap.delete(id); },
+  };
+  const sentLogMap = new Map();
+  const sentLog = {
+    async get(k) { return sentLogMap.get(k) ?? null; },
+    async put(k, v) { sentLogMap.set(k, v); },
+    async findSent() { return null; },
+  };
+  const fetch = async (url) => {
+    if (url.includes("iamcredentials")) return { ok: true, status: 200, json: async () => ({ signedJwt: "jwt" }) };
+    if (url.includes("oauth2.googleapis.com")) return { ok: true, status: 200, json: async () => ({ access_token: "tok", expires_in: 3600 }) };
+    if (failSend) return { ok: false, status: 503, json: async () => ({ error: { status: "UNAVAILABLE", message: "busy" } }) };
+    return { ok: true, status: 200, json: async () => ({ id: "gmail-ok" }) };
+  };
+  const emailSvc = createEmailService({
+    env: { GMAIL_SENDING: "on", PLATFORM_PROJECT: "lmb-platform-test", PLATFORM_MAILING_ADDRESS: "123 Example Street, Toronto, ON" },
+    fetch,
+    token: async () => "meta",
+    registry: { getShop: async () => ({ shopId: "moth-press", pressName: "Moth Press", ownerEmail: "owner@example.com" }) },
+    sentLog,
+    outbox,
+    now: () => new Date(clock),
+    sleep: async () => {},
+  });
+  await assert.rejects(() => emailSvc.sendPlatform({ kind: "payment-failed", to: "owner@example.com", idempotencyKey: "k-outbox-1", data: { price: "$5", nextTry: "tomorrow", link: "https://platform.example" } }));
+  assert.equal(outboxMap.size, 1);
+
+  failSend = false;
+  clock += 6 * 60_000;
+  const drained = await emailSvc.drainOutbox();
+  assert.deepEqual(drained, { sent: 1, retry: 0, failed: 0 });
+  assert.equal(outboxMap.size, 0);
+});

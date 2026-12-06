@@ -5,6 +5,7 @@
 export const PARTS = Object.freeze([
   { id: "pages", name: "Shop and stockroom pages" },
   { id: "checkout", name: "Checkout" },
+  { id: "errors", name: "Checkout stability" },
   { id: "webhook", name: "Payments" },
   { id: "backup", name: "Backups" },
 ]);
@@ -24,16 +25,22 @@ function partState(failing, total) {
  * `statusSummary(rows, { now })` -> { updatedAt, overall, parts: [{ id, name, state, affected, total }] }.
  * `overall`: "working", "some" (a part has trouble for some shops) or "most" (a part has trouble for half or more).
  */
-export function statusSummary(rows, { now = () => new Date() } = {}) {
+export function statusSummary(rows, { now = () => new Date(), platformChecks = null } = {}) {
   const live = rows.filter((row) => row?.status === "live" && row.health?.checks);
   const parts = PARTS.map(({ id, name }) => {
     const states = live.map((row) => row.health.checks[id]).filter(Boolean);
     const affected = states.filter((state) => !state.ok).length;
     return { id, name, state: partState(affected, states.length), affected, total: states.length };
   });
+  if (platformChecks?.platformApi) {
+    parts.push({ id: "platformApi", name: "Platform web door", state: platformChecks.platformApi.ok ? "working" : "most", affected: platformChecks.platformApi.ok ? 0 : 1, total: 1 });
+  }
+  if (platformChecks?.email) {
+    parts.push({ id: "email", name: "Email sending", state: platformChecks.email.ok ? "working" : "most", affected: platformChecks.email.ok ? 0 : 1, total: 1 });
+  }
   const rank = { none: 0, working: 0, some: 1, most: 2 };
   const worst = Math.max(0, ...parts.map((part) => rank[part.state]));
-  const checkedAt = live.map((row) => row.health.checkedAt).filter(Boolean).sort().at(-1) ?? null;
+  const checkedAt = live.map((row) => row.health.checkedAt).filter(Boolean).sort()[0] ?? null;
   return { updatedAt: now().toISOString(), checkedAt, overall: ["working", "some", "most"][worst], parts };
 }
 

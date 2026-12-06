@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { createRequire } from "node:module";
-const { clientIpOf, ipKey } = createRequire(import.meta.url)("./rateLimit");
+const { clientIpOf, ipKey, hitLimit } = createRequire(import.meta.url)("./rateLimit");
 const req = xff => ({ headers: { "x-forwarded-for": xff } });
 
 test("a client-typed X-Forwarded-For can't choose the rate-limit key", () => {
@@ -19,4 +19,24 @@ test("#44 IPv6 clients are limited by their /64; IPv4 and mapped addresses by th
   expect(ipKey("203.0.113.9")).toBe("203.0.113.9");
   expect(ipKey("::ffff:203.0.113.9")).toBe("203.0.113.9");
   expect(ipKey("unknown")).toBe("unknown");
+});
+
+test("hitLimit absorbs single-instance bursts and does not fail open on contention past max", async () => {
+  let txCalls = 0;
+  const contendedDb = {
+    collection: () => ({ doc: () => ({}) }),
+    async runTransaction() {
+      txCalls += 1;
+      const err = new Error("10 ABORTED: too much contention");
+      err.code = 10;
+      throw err;
+    },
+  };
+  const opts = { max: 2, windowMs: 60_000 };
+  const r = req("198.51.100.42");
+  expect(await hitLimit(contendedDb, "burst_test", r, opts)).toBe(true);
+  expect(await hitLimit(contendedDb, "burst_test", r, opts)).toBe(true);
+  // 3rd call hits local burst cap without even invoking Firestore transaction.
+  expect(await hitLimit(contendedDb, "burst_test", r, opts)).toBe(false);
+  expect(txCalls).toBe(2);
 });

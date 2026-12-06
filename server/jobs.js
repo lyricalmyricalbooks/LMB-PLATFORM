@@ -37,6 +37,7 @@ export const RUNNERS = Object.freeze({
   "shop-maker": ({ shopMaker, parts }) => (parts?.sharedShops ? () => shopMaker.sweep() : notConnectedFn(NOT_CONNECTED.shopMaking)),
   "web-addresses": ({ parts }) => (parts?.domains ? () => parts.domains.checkAll() : notConnectedFn(NOT_CONNECTED.domains)),
   "nightly-backups": ({ parts }) => () => health(parts, "nightly"),
+  "bot-check": ({ parts }) => () => health(parts, "botcheck"),
   "keep-times": ({ parts }) => () => realRetention({ fetch: parts.fetch, token: parts.token, projectId: parts.projectId, print: quiet }),
   "self-checks": () => notConnectedFn(NOT_CONNECTED.selfChecks),
   closing: ({ closing }) => () => closing.sweep(),
@@ -113,8 +114,23 @@ export function runnerFor(world, name) {
   return make(world);
 }
 
+export const JOB_LOCK_TTL_MS = 10 * 60_000;
+
 /** The jobs server's door. */
-export function jobsHandler(world, { log = console.error } = {}) {
+export function jobsHandler(world, { log = console.error, locks = null, fetch = globalThis.fetch } = {}) {
+  const activeLocks = new Map();
+  const acquireLock = async (name, nowMs) => {
+    if (locks?.acquire) return locks.acquire(name, JOB_LOCK_TTL_MS, nowMs);
+    const prev = activeLocks.get(name);
+    if (prev && prev > nowMs) return false;
+    activeLocks.set(name, nowMs + JOB_LOCK_TTL_MS);
+    return true;
+  };
+  const releaseLock = async (name) => {
+    if (locks?.release) return locks.release(name);
+    activeLocks.delete(name);
+  };
+
   return async function handle(request) {
     const path = String(request?.path ?? "");
     if (/^\/jobs\/_tick\/?$/.test(path)) {
@@ -132,12 +148,24 @@ export function jobsHandler(world, { log = console.error } = {}) {
       const worker = async () => {
         while (next < due.length) {
           const job = due[next++];
-          const run = await world.jobs.runJob(job.name, runnerFor(world, job.name));
-          if (!run.ok) log(`job ${job.name} failed: ${run.error}`);
-          ran.push({ name: job.name, ok: run.ok, ms: run.ms });
+          if (!(await acquireLock(job.name, nowMs))) {
+            ran.push({ name: job.name, ok: true, skipped: true, reason: "already_running" });
+            continue;
+          }
+          try {
+            const run = await world.jobs.runJob(job.name, runnerFor(world, job.name));
+            if (!run.ok) log(`job ${job.name} failed: ${run.error}`);
+            ran.push({ name: job.name, ok: run.ok, ms: run.ms });
+          } finally {
+            await releaseLock(job.name);
+          }
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, due.length) }, worker));
+      const heartbeatUrl = String(world.parts?.env?.HEARTBEAT_URL ?? "").trim();
+      if (heartbeatUrl && typeof fetch === "function") {
+        await fetch(heartbeatUrl, { method: "POST", signal: AbortSignal.timeout(5000) }).catch(() => {});
+      }
       return { status: 200, body: { ok: ran.every((r) => r.ok), ran } };
     }
     const match = /^\/jobs\/([a-z0-9-]+)\/?$/.exec(path);

@@ -118,8 +118,12 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
   const muted = design?.mutedTextColor || "#94a3b8";
   const fgTriplet = hexToRgbTriplet(fg, "255, 255, 255");
 
+  const candidateFocus = design?.focusRingColor || accent;
+  const focusRing = (contrastRatio(candidateFocus, bg) ?? 0) >= 3 ? candidateFocus : fg;
+
   return [
     `--fg-rgb: ${fgTriplet};`,
+    `--focus-ring: ${focusRing};`,
     `--fg-faint: ${faintFloor(fg, bg)};`,
     // Border tint: follows the dedicated "Border" color when set, else the
     // foreground. Alpha gradation of each border utility is preserved.
@@ -372,7 +376,7 @@ ${RISO_TEXT_FLOOR}
 [data-fm-store] :is(button,a,input,select,label).rounded-full:not([style*="border-radius"]){border-radius:0 !important;}
 [data-fm-store] .glass-card,[data-fm-store] [class*="rounded-[2"],[data-fm-store] [class*="rounded-[3"]{border-radius:var(--rp-card-radius) !important;}
 [data-fm-store] [class*="shadow-"]:not([class*="shadow-none"]):not(.custom-btn){box-shadow:var(--rp-shadow-x) var(--rp-shadow-x) 0 var(--rp-shadow-color) !important;}
-[data-fm-store] :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px;}
+[data-fm-store] :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--focus-ring,var(--rp-focus));outline-offset:2px;}
 [data-fm-store] .fm-accent-bg,[data-fm-store] .fm-success-solid{color:var(--on-accent);}
 [data-fm-store] ::selection{background:var(--accent);color:var(--on-accent);}
 @media (pointer:coarse){[data-fm-store] .custom-btn{min-height:44px;}}

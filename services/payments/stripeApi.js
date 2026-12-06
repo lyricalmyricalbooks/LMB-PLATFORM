@@ -29,14 +29,26 @@ export const isStripeApiVersion = (value) => typeof value === "string" && /^\d{4
 
 /** A refusal from Stripe, with Stripe's own type, code and HTTP status kept for the caller. */
 export class StripeApiError extends Error {
-  constructor({ message, type, code, param, statusCode }) {
+  constructor({ message, type, code, param, statusCode, retryAfterMs = null, shouldRetry = null }) {
     super(message || "Stripe refused the request.");
     this.name = "StripeApiError";
     this.type = type || "api_error";
     this.code = code || null;
     this.param = param || null;
     this.statusCode = statusCode || 500;
+    this.retryAfterMs = retryAfterMs;
+    this.shouldRetry = shouldRetry;
   }
+}
+
+function parseRetryHeaders(headers) {
+  const get = (name) => (typeof headers?.get === "function" ? headers.get(name) : headers?.[name] ?? headers?.[name.toLowerCase()]);
+  const rawAfter = get("retry-after");
+  const sec = rawAfter !== undefined && rawAfter !== null && rawAfter !== "" ? Number(rawAfter) : NaN;
+  const retryAfterMs = Number.isFinite(sec) && sec >= 0 ? Math.min(30_000, Math.round(sec * 1000)) : null;
+  const rawShould = get("stripe-should-retry");
+  const shouldRetry = rawShould === "true" ? true : rawShould === "false" ? false : null;
+  return { retryAfterMs, shouldRetry };
 }
 
 /** Stripe's form encoding: nested objects as `a[b]`, arrays as `a[0]` (or `a[]` for plain values like expand). */
@@ -98,7 +110,7 @@ export function createStripeApi({ fetch, keys, apiVersion = DEFAULT_STRIPE_API_V
       try { data = await response.json(); } catch { data = null; }
       if (!response.ok) {
         const error = data?.error ?? {};
-        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status });
+        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status, ...parseRetryHeaders(response.headers) });
       }
       return data;
     },
@@ -125,7 +137,7 @@ export function createStripeApi({ fetch, keys, apiVersion = DEFAULT_STRIPE_API_V
       try { data = await response.json(); } catch { data = null; }
       if (!response.ok) {
         const error = data?.error ?? {};
-        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status });
+        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status, ...parseRetryHeaders(response.headers) });
       }
       return data;
     },

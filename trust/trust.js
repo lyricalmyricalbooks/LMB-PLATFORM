@@ -60,6 +60,12 @@ export const COMPANIES = Object.freeze([
   { name: "Our email sender", handles: "Order and account emails sent in your press's name: the recipient's address and the message." },
   { name: "Twilio (only if you turn on text reminders)", handles: "The client's mobile number and the reminder text." },
   { name: "Shippo (only if you turn on shipping labels)", handles: "The delivery address of the order being shipped." },
+  { name: "Chit Chats (only if you turn on Chit Chats shipping)", handles: "The recipient's name, delivery address and parcel details." },
+  { name: "Plaid (only if you turn on bank feed)", handles: "Read-only bank account transactions you choose to connect for bookkeeping." },
+  { name: "Intuit QuickBooks (only if you turn on bookkeeping sync)", handles: "Daily sales, refunds, card fees and payout totals." },
+  { name: "Mailchimp (only if you turn on newsletter sync)", handles: "Subscribers' email addresses and opt-out changes." },
+  { name: "Meta, Pinterest or TikTok (only if you turn on social channels)", handles: "Your public product catalogue and posts you choose to publish." },
+  { name: "Zapier (only if you connect Zapier)", handles: "Order and product updates you choose to send to your own workflows." },
 ]);
 
 export const CONTACT = PRIVACY_CONTACT;

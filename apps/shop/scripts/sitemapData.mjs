@@ -15,7 +15,14 @@ const slugify = (value = '') => String(value || '').toLowerCase().replace(/[^a-z
 // type) lists no products: the ones it had as a product shop stay out of sight until it sells things again.
 export const listedProducts = (books, settings) => (settings?.shopKind === 'services' ? [] : books);
 // productBase: "books" or "products", what the shop sells decides (src/shared/shopSells.ts productBase).
-export function sitemapArtifacts(siteUrl, books, pages, collections, settings = {}, { includeEmptyCollections = false, productBase = 'books' } = {}) {
+export function sitemapArtifacts(
+  siteUrl,
+  books,
+  pages,
+  collections,
+  settings = {},
+  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], events = [], classes = [], bilingual = false, includeVideos = false } = {},
+) {
   const base = siteUrl.replace(/\/$/, '');
   const urls = [{ loc: base + '/' }];
   // Same live-book set (and so the same collision-safe slugs) as the storefront's useSiteData / isLiveBook.
@@ -27,7 +34,24 @@ export function sitemapArtifacts(siteUrl, books, pages, collections, settings = 
     if (!safeSlug(book.slug)) { console.warn(`::warning::Book "${book.id}" has an unsafe URL slug and is left out of the sitemap: ${book.slug}`); continue; }
     // Google Images is a main way people find photo and art books: list each listing's photos.
     const images = [...new Set((Array.isArray(book.photos) ? book.photos : []).map(photo => absoluteUrl(photo?.url, base + '/')).filter(Boolean))].slice(0, 10);
-    urls.push({ loc: `${base}/${productBase}/${encodeURIComponent(book.slug)}`, lastmod: book.updatedAt || book._updateTime, images });
+    const videoUrl = includeVideos ? absoluteUrl(book.videoUrl, base + '/') : '';
+    const videoThumb = includeVideos ? (images[0] || absoluteUrl(book.thumbnailUrl, base + '/')) : '';
+    urls.push({
+      loc: `${base}/${productBase}/${encodeURIComponent(book.slug)}`,
+      lastmod: book.updatedAt || book._updateTime,
+      images,
+      ...(videoUrl && videoThumb ? { video: { title: book.title || 'Product video', thumbnail: videoThumb, content: videoUrl } } : {}),
+    });
+  }
+  for (const post of Array.isArray(journalPosts) ? journalPosts : []) {
+    if (!post || (post.status && post.status !== 'published') || !post.slug || !safeSlug(post.slug)) continue;
+    urls.push({ loc: `${base}/journal/${encodeURIComponent(post.slug)}`, lastmod: post.updatedAt || post.publishedAt });
+  }
+  if (Array.isArray(events) && events.some(e => e && (!e.status || e.status === 'published'))) {
+    urls.push({ loc: `${base}/events` });
+  }
+  if (Array.isArray(classes) && classes.some(c => c && (!c.status || c.status === 'published'))) {
+    urls.push({ loc: `${base}/classes` });
   }
   for (const page of pages) {
     if (page.status !== 'published' || !page.slug) continue;
@@ -70,15 +94,43 @@ export function sitemapArtifacts(siteUrl, books, pages, collections, settings = 
   // The home page lists every book and page, so it changes whenever they do.
   const newest = unique.map(url => typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '').filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort().pop();
   if (newest) unique[0] = { ...unique[0], lastmod: newest };
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + unique.map(url => {
+  const xhtmlNs = bilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
+  const videoNs = includeVideos && unique.some(u => u.video) ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '';
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"${xhtmlNs}${videoNs}>\n` + unique.map(url => {
     const date = typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '';
     const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `\n    <lastmod>${date}</lastmod>` : '';
     const images = (url.images || []).map(image => `\n    <image:image>\n      <image:loc>${escapeXml(image)}</image:loc>\n    </image:image>`).join('');
-    return `  <url>\n    <loc>${escapeXml(url.loc)}</loc>${lastmod}${images}\n  </url>`;
+    const video = url.video
+      ? `\n    <video:video>\n      <video:thumbnail_loc>${escapeXml(url.video.thumbnail)}</video:thumbnail_loc>\n      <video:title>${escapeXml(url.video.title)}</video:title>\n      <video:content_loc>${escapeXml(url.video.content)}</video:content_loc>\n    </video:video>`
+      : '';
+    const hreflangs = bilingual
+      ? `\n    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(url.loc)}" />\n    <xhtml:link rel="alternate" hreflang="fr-CA" href="${escapeXml(url.loc + (url.loc.includes('?') ? '&' : '?') + 'lang=fr')}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(url.loc)}" />`
+      : '';
+    return `  <url>\n    <loc>${escapeXml(url.loc)}</loc>${lastmod}${images}${video}${hreflangs}\n  </url>`;
   }).join('\n') + '\n</urlset>\n';
   const path = new URL(base).pathname.replace(/\/$/, '');
   // /cart is left crawlable on purpose: it answers with noindex (header + meta), which Google can only see
   // on a URL robots.txt lets it fetch.
   const robots = 'User-agent: *\nAllow: /\n' + ['admin', 'checkout', 'account', 'wishlist', 'track'].map(route => `Disallow: ${path}/${route}\n`).join('') + `\nSitemap: ${base}/sitemap.xml\n`;
   return { xml, robots, count: unique.length };
+}
+
+/** Splits large URL lists into sharded sitemaps + a standard <sitemapindex> XML. */
+export function splitSitemapIndex(locs, siteUrl, maxPerShard = 1000) {
+  const base = siteUrl.replace(/\/$/, '');
+  const list = [...new Set(locs || [])];
+  const size = Math.max(1, Math.floor(Number(maxPerShard) || 1000));
+  const shards = [];
+  for (let i = 0; i < list.length; i += size) {
+    const slice = list.slice(i, i + size);
+    const filename = `sitemap-${shards.length + 1}.xml`;
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + slice.map(loc => `  <url>\n    <loc>${escapeXml(loc)}</loc>\n  </url>`).join('\n')
+      + '\n</urlset>\n';
+    shards.push({ filename, xml, count: slice.length });
+  }
+  const indexXml = '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + shards.map(s => `  <sitemap>\n    <loc>${escapeXml(`${base}/${s.filename}`)}</loc>\n  </sitemap>`).join('\n')
+    + '\n</sitemapindex>\n';
+  return { indexXml, shards };
 }

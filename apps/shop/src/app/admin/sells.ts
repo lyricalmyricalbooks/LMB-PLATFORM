@@ -88,6 +88,7 @@ const WRITTEN: Record<string, string> = {
   coErrEmailFormat: "Check your email address — we send your receipt there.",
   coErrFieldEmail: "Enter your email address — we send your receipt there.",
   reviewsEmpty: "Be the first to share your thoughts on this product.",
+  qaEmpty: "No questions yet. Ask about options, materials, or shipping.",
   // Counting and choosing words (4 November 2026): copies, titles and editions are a book shop's.
   pdpInBagOne: "1 already in your bag",
   pdpInBagMany: "{count} already in your bag",

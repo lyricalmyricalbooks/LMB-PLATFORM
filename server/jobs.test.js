@@ -98,3 +98,20 @@ test("POST /jobs/_tick runs only due non-waiting jobs and skips waiting ones", a
   const second = await handle({ method: "POST", path: "/jobs/_tick", headers: {} });
   assert.ok(!second.body.ran.some((r) => r.name === "health-checks"));
 });
+
+test("POST /jobs/_tick skips locked jobs and pings HEARTBEAT_URL", async () => {
+  const outside = fakeOutside();
+  const world = hostedWorld({ env: { ...TEST_ENV, HEARTBEAT_URL: "https://heartbeat.example/ping" }, fetch: outside.fetch, token: outside.token });
+  const pings = [];
+  const handle = jobsHandler(world, {
+    log: () => {},
+    locks: { acquire: async (name) => name !== "health-checks", release: async () => {} },
+    fetch: async (url) => { pings.push(url); return { ok: true, status: 200 }; },
+  });
+  const answer = await handle({ method: "POST", path: "/jobs/_tick", headers: {} });
+  assert.equal(answer.status, 200);
+  const hc = answer.body.ran.find((r) => r.name === "health-checks");
+  assert.equal(hc?.skipped, true);
+  assert.equal(hc?.reason, "already_running");
+  assert.deepEqual(pings, ["https://heartbeat.example/ping"]);
+});

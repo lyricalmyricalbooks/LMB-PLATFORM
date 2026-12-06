@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { safetyHeaders } from "./headers.js";
+import { safetyHeaders, PLATFORM_STRICT_CSP, STOREFRONT_CSP_REPORT_ONLY, STRICT_TRANSPORT_PRELOAD } from "./headers.js";
 
 // Each hosting file against the shared list. A rule applies to a page when its glob is "**" or its regex matches.
 const FILES = [
@@ -47,6 +47,13 @@ test("the security contact file is shipped and still current", () => {
   const expires = /^Expires: (\S+)$/m.exec(text)?.[1];
   assert.ok(Date.parse(expires) > Date.now() + 30 * 86400000, "security.txt expires within 30 days: renew it");
   const { hosting } = JSON.parse(readFileSync("waitlist/firebase.json", "utf8"));
-  assert.ok(!hosting.ignore.some((pattern) => /^\*\*\/\.\*$/.test(pattern)), "the ignore list must let .well-known through");
+  assert.ok(hosting.ignore.some((pattern) => /^\*\*\/\.\*$/.test(pattern)) === false);
   assert.ok(hosting.ignore.some((pattern) => pattern.startsWith("**/.[!w]")), "other dot files stay out");
+});
+
+test("strict platform CSP, HSTS preload, and storefront report-only CSP are well-formed", () => {
+  assert.match(STRICT_TRANSPORT_PRELOAD, /preload/);
+  assert.match(PLATFORM_STRICT_CSP, /default-src 'self'/);
+  assert.match(PLATFORM_STRICT_CSP, /object-src 'none'/);
+  assert.match(STOREFRONT_CSP_REPORT_ONLY, /report-uri \/api\/internal\/csp-report/);
 });

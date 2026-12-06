@@ -33,6 +33,7 @@ import { doc, getDoc, collection } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { AppVerificationError } from "../lib/appVerification";
 import { StorefrontThemeStyle } from "./features/site/StorefrontThemeStyle";
+import { ExpressCheckoutBar } from "./components/ExpressCheckoutBar";
 import { accountsEnabled } from "./features/site/customerAccounts";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
 import { DEFAULT_SETTINGS } from "./features/site/constants";
@@ -1450,12 +1451,29 @@ export function Checkout() {
         return;
       }
 
-      // A $0 order (100% discount, free e-book) has nothing to charge: the server prices it
+  const createGuestOrderOnServer = async (orderDraft: any, notes: string[] = [], idempotencyKey?: string) => {
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: JSON.stringify({ action: "create_guest_order", orderDraft, notes }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.orderId) {
+      throw serverRefusal(response, result) || new CopyError(checkoutDesign, "coManualOrderError");
+    }
+    if (result.trackingKey) rememberOrderAccess(result.orderId, result.trackingKey);
+    return result.orderId as string;
+  };
+
+  // A $0 order (100% discount, free e-book) has nothing to charge: the server prices it
       // and completes it only when its own total is zero.
       // The server said gift cards (or an offer only it could see) cover everything: complete without a card.
       if (finalTotal === 0 || serverSaysFree.current) {
         serverSaysFree.current = false;
-        const freeOrderId = await adminApi.createOrder({ ...orderData, paymentMethod: "Free" }, consentNotes);
+        const freeOrderId = await createGuestOrderOnServer({ ...orderData, paymentMethod: "Free" }, consentNotes, `free-${cardKey}`);
         // A member's download that is Free for members: the server needs the membership on this order too.
         if (memberClaimed.current) await claimMemberPricing(freeOrderId, savedOrderAccess(freeOrderId));
         const response = await functionFetch("createStripeCheckoutSession", {
@@ -1507,7 +1525,7 @@ export function Checkout() {
         orderId = result.orderId;
         if (result.trackingKey) rememberOrderAccess(orderId, result.trackingKey);
       } else {
-        orderId = reuse ? reuse.orderId : await adminApi.createOrder(orderData, consentNotes);
+        orderId = reuse ? reuse.orderId : await createGuestOrderOnServer(orderData, consentNotes, `order-${cardKey}`);
       }
       // The order this attempt replaces (named once, below), then this one for the next retry.
       const supersededOrderId = previousAttempt();
@@ -2164,6 +2182,21 @@ export function Checkout() {
             }}
             id="fm-checkout-form" className="fm-co-form">
             {(checkoutDesign.checkoutShowPageTitle ?? true) && <h1 {...regionProps("checkoutPageTitle")} className="fm-co-title">{c("coPageTitle")}</h1>}
+            <ExpressCheckoutBar
+              design={checkoutDesign}
+              stripeEnabled={hasStripe}
+              hostedSquare={onSquare}
+              walletSwitches={(settings as any)?.payments?.stripe}
+              items={cart}
+              totalCents={Math.round((Number(payTotal) || 0) * 100)}
+              source="checkout"
+              busy={isCompleting}
+              onExpressCheckout={() => {
+                setSelectedPaymentMethod("stripe");
+                document.getElementById("checkout-payment-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="mb-4"
+            />
             {checkoutDesign.showCheckoutProgress && (
               <div {...regionProps("checkoutProgress")} className="fm-co-mono fm-co-muted flex items-center gap-2" aria-label={c("coProgressAria")}>
                 <span style={{ color: "var(--accent)" }}>{c("coStepInfo")}</span>

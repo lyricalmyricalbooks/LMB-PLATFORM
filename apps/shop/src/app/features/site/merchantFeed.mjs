@@ -352,11 +352,25 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
 const xml = value => String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '')
   .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 
+export function productHighlightsFor(item) {
+  const out = [];
+  if (Array.isArray(item?.highlights)) {
+    for (const h of item.highlights) {
+      const clean = String(h || '').trim().slice(0, 150);
+      if (clean) out.push(clean);
+    }
+  }
+  if (item?.format) out.push(`Format: ${String(item.format).trim()}`);
+  if (item?.material) out.push(`Material: ${String(item.material).trim()}`);
+  return [...new Set(out)].slice(0, 6);
+}
+
 export function merchantFeedXml(siteUrl, items, { shopName = UNNAMED_SHOP } = {}) {
   const tag = (name, value) => (value === '' || value === undefined || value === null ? '' : `\n      <${name}>${xml(value)}</${name}>`);
   const body = items.map(item => '    <item>'
     + tag('g:id', item.id) + tag('g:item_group_id', item.groupId) + tag('title', item.title) + tag('description', item.description)
     + tag('link', item.link) + tag('g:image_link', item.image) + item.additionalImages.map(u => tag('g:additional_image_link', u)).join('')
+    + (typeof item.videoLink === 'string' && /^https:\/\//i.test(item.videoLink) ? tag('g:video_link', item.videoLink) : '')
     + tag('g:availability', item.availability) + tag('g:availability_date', item.availabilityDate)
     + tag('g:price', item.price) + tag('g:sale_price', item.salePrice) + tag('g:sale_price_effective_date', item.saleDates)
     + tag('g:brand', item.brand) + (item.gtin ? tag('g:gtin', item.gtin) : tag('g:identifier_exists', 'no'))
@@ -364,6 +378,7 @@ export function merchantFeedXml(siteUrl, items, { shopName = UNNAMED_SHOP } = {}
     + tag('g:size', item.size) + tag('g:color', item.color) + tag('g:material', item.material) + tag('g:pattern', item.pattern)
     + tag('g:gender', item.gender) + tag('g:age_group', item.ageGroup)
     + (item.bundle ? tag('g:is_bundle', 'yes') : '')
+    + productHighlightsFor(item).map(h => tag('g:product_highlight', h)).join('')
     + (item.creators || []).map(person => `\n      <g:product_detail><g:section_name>Book</g:section_name><g:attribute_name>Author</g:attribute_name><g:attribute_value>${xml(person)}</g:attribute_value></g:product_detail>`).join('')
     + '\n    </item>').join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>${xml(shopName)}</title>\n    <link>${xml(siteUrl.replace(/\/$/, '') + '/')}</link>\n    <description>${xml(`${shopName} ${items.length && items.every(i => i.kind && !isBook(i.kind)) ? 'products' : 'books'}`)}</description>\n${body}${body ? '\n' : ''}  </channel>\n</rss>\n`;

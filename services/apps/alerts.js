@@ -31,6 +31,9 @@ import { order, product, stockOf } from "./connection.js";
 /** Minutes to wait before each new try. After the last, the alert is given up (a little over a day in all). */
 export const RETRY_MINUTES = Object.freeze([1, 5, 15, 60, 180, 360, 720]);
 export const TIMEOUT_MS = 10_000;
+export const CIRCUIT_THRESHOLD = 5;
+export const CIRCUIT_COOLDOWN_MS = 15 * 60_000;
+export const CONCURRENCY = 10;
 const BATCH = 200;
 const KEEP_MARKS_DAYS = 45;
 
@@ -70,6 +73,7 @@ function orderMarks(data) {
 
 export function createAppAlerts({ apps, installs, outbox, state, shopData, fetch, now = () => new Date() }) {
   const at = () => now().toISOString();
+  const circuits = new Map(); // appId -> { failures, openUntilMs }
 
   /** The copy of the app's details that applies to this install, and the app record. */
   async function detailsFor(install) {
@@ -161,6 +165,13 @@ export function createAppAlerts({ apps, installs, outbox, state, shopData, fetch
   }
 
   async function sendOne(alert) {
+    const nowMs = now().getTime();
+    const circuit = circuits.get(alert.appId);
+    if (!alert.resentBy && circuit && circuit.openUntilMs > nowMs) {
+      const next = new Date(circuit.openUntilMs).toISOString();
+      await outbox.put(alert.id, { ...alert, status: "waiting", nextAt: next, lastError: "circuit open: endpoint paused briefly after repeated failures" });
+      return "retry";
+    }
     const install = await installs.get(alert.installId);
     const { app, details } = install ? await detailsFor(install) : { app: null, details: null };
     // An app removed since the alert was queued gets only its app/uninstalled message.
@@ -185,9 +196,16 @@ export function createAppAlerts({ apps, installs, outbox, state, shopData, fetch
     }
     const tries = alert.tries + 1;
     if (!problem) {
+      circuits.delete(alert.appId);
       await outbox.put(alert.id, { ...alert, status: "sent", tries, sentAt: at(), nextAt: null, lastError: null });
       return "sent";
     }
+    const latestCircuit = circuits.get(alert.appId);
+    const prevFailures = (latestCircuit?.failures ?? 0) + 1;
+    circuits.set(alert.appId, {
+      failures: prevFailures,
+      openUntilMs: prevFailures >= CIRCUIT_THRESHOLD ? nowMs + CIRCUIT_COOLDOWN_MS : 0,
+    });
     if (tries > RETRY_MINUTES.length) {
       await outbox.put(alert.id, { ...alert, status: "failed", tries, nextAt: null, lastError: problem, failedAt: at() });
       return "failed";
@@ -221,13 +239,40 @@ export function createAppAlerts({ apps, installs, outbox, state, shopData, fetch
     async deliver() {
       const due = await outbox.listDue(at(), BATCH);
       const counts = { sent: 0, retry: 0, failed: 0, dropped: 0 };
-      for (const alert of due) counts[await sendOne(alert)] += 1;
+      let idx = 0;
+      const worker = async () => {
+        while (idx < due.length) {
+          const alert = due[idx++];
+          counts[await sendOne(alert)] += 1;
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
       return counts;
+    },
+
+    /** Re-queues a failed dead-lettered alert so it can be delivered again. */
+    async replay(alertId) {
+      const alert = await outbox.get(alertId);
+      if (!alert) return null;
+      circuits.delete(alert.appId);
+      const updated = { ...alert, status: "waiting", tries: 0, nextAt: at(), lastError: null };
+      await outbox.put(alert.id, updated);
+      return updated;
     },
 
     /** The app was removed: tell it now (it is the one alert a removed app still gets). */
     async removed(install) {
       await queue({ ...install, status: "active" }, "app/uninstalled", `${install.removedAt ?? at()}`, { shopId: install.shopId, removedAt: install.removedAt ?? at() });
+    },
+
+    /** Mandatory privacy webhook: asks an app to erase a shopper's personal records. */
+    async redactShopper(install, { shopperEmailHash, requestedAt = at() } = {}) {
+      await queue({ ...install, status: "active" }, "shopper/redact", `${shopperEmailHash ?? ""}-${requestedAt}`, { shopId: install.shopId, shopperEmailHash, requestedAt });
+    },
+
+    /** Mandatory privacy webhook (48h post-uninstall): asks an app to erase all records for a shop. */
+    async redactShop(install, { requestedAt = at() } = {}) {
+      await queue({ ...install, status: "active" }, "shop/redact", requestedAt, { shopId: install.shopId, requestedAt });
     },
 
     async sweep() {

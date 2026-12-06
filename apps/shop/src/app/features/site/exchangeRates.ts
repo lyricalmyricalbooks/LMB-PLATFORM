@@ -9,7 +9,7 @@ import { signalWithTimeout } from "./latestRequest";
 import { shopCurrency } from "../../../lib/shopProfile";
 import type { ShopCurrency } from "../../../shared/shopCurrency";
 
-export type RateCurrency = "CAD" | "USD" | "EUR";
+export type RateCurrency = "CAD" | "USD" | "EUR" | "GBP" | "AUD" | "JPY";
 export type Rates = Record<RateCurrency, number>;
 /** live = today's rates (the shop's saved copy or the feed) · cached = remembered earlier in this browser (within the
  *  hour) or an older saved copy while the feed is down · fallback = fixed numbers (nothing reachable). */
@@ -18,9 +18,18 @@ export type RatesSource = "live" | "cached" | "fallback";
 type Bounds = Partial<Record<RateCurrency, [number, number]>>;
 /** Per shop currency, the same as the server's (functions/exchangeRates.js BASES): the feed, the fixed last resort and
  *  the bounds a real rate stays inside (anything outside is a broken answer). */
+const OPTIONAL_CURRENCIES: RateCurrency[] = ["GBP", "AUD", "JPY"];
 const BASES: Record<ShopCurrency, { url: string; fallback: Rates; sane: Bounds }> = {
-  CAD: { url: "https://open.er-api.com/v6/latest/CAD", fallback: { CAD: 1.0, USD: 0.73, EUR: 0.67 }, sane: { USD: [0.4, 1.2], EUR: [0.3, 1.1] } },
-  USD: { url: "https://open.er-api.com/v6/latest/USD", fallback: { USD: 1.0, CAD: 1.37, EUR: 0.92 }, sane: { CAD: [0.83, 2.5], EUR: [0.5, 1.5] } },
+  CAD: {
+    url: "https://open.er-api.com/v6/latest/CAD",
+    fallback: { CAD: 1.0, USD: 0.73, EUR: 0.67, GBP: 0.58, AUD: 1.12, JPY: 110 },
+    sane: { USD: [0.4, 1.2], EUR: [0.3, 1.1], GBP: [0.25, 1.0], AUD: [0.6, 1.8], JPY: [50, 220] },
+  },
+  USD: {
+    url: "https://open.er-api.com/v6/latest/USD",
+    fallback: { USD: 1.0, CAD: 1.37, EUR: 0.92, GBP: 0.79, AUD: 1.53, JPY: 150 },
+    sane: { CAD: [0.83, 2.5], EUR: [0.5, 1.5], GBP: [0.4, 1.3], AUD: [0.8, 2.5], JPY: [70, 280] },
+  },
 };
 export const FALLBACK_RATES: Rates = BASES.CAD.fallback;
 export const RATES_URL = BASES.CAD.url;
@@ -41,7 +50,14 @@ type Pair = Partial<Record<RateCurrency, number>>;
 function sanePair(base: ShopCurrency, read: (code: RateCurrency) => unknown): Pair | null {
   const out: Pair = {};
   for (const [code, [lo, hi]] of Object.entries(BASES[base].sane) as [RateCurrency, [number, number]][]) {
-    const n = Number(read(code));
+    const raw = read(code);
+    const n = Number(raw);
+    if (OPTIONAL_CURRENCIES.includes(code)) {
+      if (raw !== undefined && raw !== null && raw !== "" && Number.isFinite(n) && n >= lo && n <= hi) {
+        out[code] = n;
+      }
+      continue;
+    }
     if (!(Number.isFinite(n) && n >= lo && n <= hi)) return null;
     out[code] = n;
   }

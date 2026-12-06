@@ -12,17 +12,21 @@ export function signatureHeader(secret, payload, timestamp) {
   return `t=${timestamp},v1=${hmac(secret, `${timestamp}.${payload}`)}`;
 }
 
-/** Does `header` sign `payload` with `secret`, within the time allowed? */
-export function verifySignature(secret, payload, header, { now = Date.now(), toleranceSeconds = TOLERANCE_SECONDS } = {}) {
-  if (typeof header !== "string" || typeof payload !== "string" || !secret) return false;
+/** Does `header` sign `payload` with `secret` (or any key in a rotating array), within the time allowed? */
+export function verifySignature(secretOrSecrets, payload, header, { now = Date.now(), toleranceSeconds = TOLERANCE_SECONDS } = {}) {
+  const secrets = (Array.isArray(secretOrSecrets) ? secretOrSecrets : [secretOrSecrets])
+    .filter((s) => typeof s === "string" && s.length > 0);
+  if (typeof header !== "string" || typeof payload !== "string" || !secrets.length) return false;
   const parts = header.split(",").map((part) => part.trim().split("="));
   const timestamp = Number(parts.find(([name]) => name === "t")?.[1]);
   const signatures = parts.filter(([name]) => name === "v1").map(([, value]) => value ?? "");
   if (!Number.isInteger(timestamp) || !signatures.length) return false;
   if (Math.abs(Math.floor(now / 1000) - timestamp) > toleranceSeconds) return false;
-  const expected = Buffer.from(hmac(secret, `${timestamp}.${payload}`), "utf8");
-  return signatures.some((signature) => {
-    const given = Buffer.from(signature, "utf8");
-    return given.length === expected.length && timingSafeEqual(given, expected);
+  return secrets.some((secret) => {
+    const expected = Buffer.from(hmac(secret, `${timestamp}.${payload}`), "utf8");
+    return signatures.some((signature) => {
+      const given = Buffer.from(signature, "utf8");
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    });
   });
 }

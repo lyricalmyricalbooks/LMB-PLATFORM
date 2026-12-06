@@ -32,7 +32,7 @@ export function countsMatch(restored, live) {
 /** Where a shop's backup and data are: its own project, or its folder in the shared project. */
 export const placeOf = (row) => (row.shared === true ? { project: row.projectId, parent: `shops/${row.shopId}` } : { project: row.shopId, parent: null });
 
-export async function runRestoreDrill({ registry, backups, firestore, notify, config = {}, now = () => new Date(), print = () => {}, collections = DRILL_COLLECTIONS }) {
+export async function runRestoreDrill({ registry, backups, firestore, notify, config = {}, now = () => new Date(), print = () => {}, collections = DRILL_COLLECTIONS, sampleCheck = null, platformProjectId = null }) {
   if (!config.alertTo) throw new Error("the restore drill needs an address to send alerts to (HEALTH_ALERT_TO)");
   const rows = (await registry.listShops()).filter((row) => !notLive(row));
   const last = Math.max(0, ...rows.map((row) => Date.parse(row.restoreDrill?.at ?? 0) || 0));
@@ -60,6 +60,24 @@ export async function runRestoreDrill({ registry, backups, firestore, notify, co
     }
     const wrong = Object.entries(counts).filter(([, c]) => !countsMatch(c.restored, c.live));
     if (wrong.length) detail = wrong.map(([name, c]) => `${name}: ${c.restored} restored, ${c.live} live`).join("; ");
+    if (!detail && typeof sampleCheck === "function") {
+      const check = await sampleCheck(project, scratch, "(default)", collections, where);
+      if (check && check.ok === false) detail = check.detail || "restored sample fields did not match live";
+    }
+    if (!detail && platformProjectId) {
+      const platLatest = await backups.latest(platformProjectId).catch(() => null);
+      if (platLatest) {
+        let platScratch = null;
+        try {
+          platScratch = (await backups.restoreScratch(platformProjectId, { folder: platLatest.name })).database;
+          const restoredShops = await firestore.count(platformProjectId, platScratch, "shops", {});
+          const liveShops = await firestore.count(platformProjectId, "(default)", "shops", {});
+          if (!countsMatch(restoredShops, liveShops)) detail = `platform shops: ${restoredShops} restored, ${liveShops} live`;
+        } finally {
+          if (platScratch) await backups.removeScratch(platformProjectId, platScratch).catch(() => {});
+        }
+      }
+    }
   } catch (error) {
     detail = `couldn't restore: ${message(error)}`;
   } finally {

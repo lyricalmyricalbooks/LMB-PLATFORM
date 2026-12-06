@@ -16,6 +16,12 @@ export const RULES = [
   { name: "Slack token", pattern: /\bxox[abprs]-[0-9A-Za-z-]{20,}/ },
   { name: "Resend API key", pattern: /\bre_[0-9A-Za-z]{8,}_[0-9A-Za-z]{16,}/ },
   { name: "Square access token", pattern: /\bEAAA[0-9A-Za-z_-]{40,}/ },
+  { name: "Twilio API key", pattern: /\bSK[0-9a-f]{32}\b/ },
+  { name: "Plaid secret", pattern: /\bplaid[_-](?:secret|sandbox|production)[=: ]+[0-9a-f]{24,}\b/i },
+  { name: "Intuit OAuth secret", pattern: /\bAB11[0-9A-Za-z]{36,}\b/ },
+  { name: "Mailchimp API key", pattern: /\b[0-9a-f]{32}-us\d{1,2}\b/ },
+  { name: "Shippo live token", pattern: /\bshippo_live_[0-9a-f]{32,}\b/ },
+  { name: "Meta access token", pattern: /\bEAAG[0-9A-Za-z]{40,}\b/ },
   { name: "service account file", pattern: /"type"\s*:\s*"service_account"[\s\S]{0,400}"private_key"/ },
 ];
 

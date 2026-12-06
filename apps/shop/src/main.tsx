@@ -12,6 +12,7 @@
   import { watchPageSpeed } from "./app/lib/pageSpeed";
   import { installErrorReporting } from "./app/lib/errorReport";
   import { installStaleBuildReload } from "./app/lib/staleBuild";
+  import { registerStoreSw } from "./app/lib/pwaRegister";
 
   // A shopper's browser that hits an error tells the shop (Settings › General › Tools & records › Shop errors).
   installErrorReporting();
@@ -32,6 +33,7 @@
   watchPageSpeed();
   // Admin › Discounts › Copy share link: remember ?discount=CODE for checkout and tidy the address.
   captureSharedDiscount();
+  void registerStoreSw();
 
   // Landing on a server-rendered page: keep showing it while the app loads, and start reading the shop data now.
   keepPrerenderedPage(document.getElementById("root"));

@@ -120,11 +120,31 @@ export function serviceEnv(role, settings, project) {
 
 const secretsFor = (role, present) => SECRETS.filter((s) => s[role] && present.has(s.secret)).map((s) => `${s.env}=${s.secret}:latest`).join(",");
 
+export const canaryDeployArgs = (name, { project = DEFAULT_PROJECT, region = REGION, image, envFile, secrets = "" }) => [
+  "run", "deploy", name, `--project=${project}`, `--region=${region}`, `--image=${image}`,
+  `--service-account=${accountOf(name, project)}`, "--cpu=1", "--memory=256Mi", "--min-instances=0",
+  "--allow-unauthenticated", "--max-instances=4", "--concurrency=40", "--timeout=60",
+  "--no-traffic", "--tag=canary",
+  `--env-vars-file=${envFile}`, `--set-secrets=${secrets}`,
+];
+
+export const shiftTrafficArgs = (name, { project = DEFAULT_PROJECT, region = REGION, percent = 10 }) => [
+  "run", "services", "update-traffic", name, `--project=${project}`, `--region=${region}`, `--to-tags=canary=${percent}`,
+];
+
+export const promoteArgs = (name, { project = DEFAULT_PROJECT, region = REGION }) => [
+  "run", "services", "update-traffic", name, `--project=${project}`, `--region=${region}`, "--to-latest",
+];
+
+export const rollbackArgs = (name, { project = DEFAULT_PROJECT, region = REGION, revision }) => [
+  "run", "services", "update-traffic", name, `--project=${project}`, `--region=${region}`, `--to-revisions=${revision}=100`,
+];
+
 /**
  * The plan: [{ title, command, args, cwd?, unless? }]. `unless` is a read-only command that, when it works, means the
  * step is already done (an account or image store that is there).
  */
-export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, present = new Set(SECRETS.map((s) => s.secret)) }) {
+export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, present = new Set(SECRETS.map((s) => s.secret)), canary = false }) {
   if (!/^[0-9a-f]{7,40}$/.test(version ?? "")) throw new Error("the version must be a commit id");
   const image = `${region}-docker.pkg.dev/${project}/${IMAGE_STORE}/server:${version}`;
   const at = [`--project=${project}`];
@@ -166,11 +186,29 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
   // fails when it fails (its log is in the console).
   steps.push({ title: "Build the image", command: "gcloud", args: ["builds", "submit", ...at, `--region=${region}`, "--config=server/cloudbuild.yaml", "--ignore-file=server/.gcloudignore", "--suppress-logs", `--substitutions=_IMAGE=${image}`, "."] });
   const common = (name) => ["run", "deploy", name, ...at, `--region=${region}`, `--image=${image}`, `--service-account=${accountOf(name, project)}`, "--cpu=1", "--memory=256Mi", "--min-instances=0"];
-  steps.push({
-    title: "Put the web door live (platform-api)",
-    command: "gcloud",
-    args: [...common(API_SERVICE), "--allow-unauthenticated", "--max-instances=4", "--concurrency=40", "--timeout=60", `--env-vars-file=${envFiles.api}`, `--set-secrets=${secretsFor("api", present)}`],
-  });
+  if (canary) {
+    steps.push({
+      title: "Stage the web door as a canary (platform-api, 0% traffic)",
+      command: "gcloud",
+      args: canaryDeployArgs(API_SERVICE, { project, region, image, envFile: envFiles.api, secrets: secretsFor("api", present) }),
+    });
+    steps.push({
+      title: "Send 10% of traffic to the canary (platform-api)",
+      command: "gcloud",
+      args: shiftTrafficArgs(API_SERVICE, { project, region, percent: 10 }),
+    });
+    steps.push({
+      title: "Promote the web door to 100% traffic (platform-api)",
+      command: "gcloud",
+      args: promoteArgs(API_SERVICE, { project, region }),
+    });
+  } else {
+    steps.push({
+      title: "Put the web door live (platform-api)",
+      command: "gcloud",
+      args: [...common(API_SERVICE), "--allow-unauthenticated", "--max-instances=4", "--concurrency=40", "--timeout=60", `--env-vars-file=${envFiles.api}`, `--set-secrets=${secretsFor("api", present)}`],
+    });
+  }
   steps.push({
     title: "Put the jobs server live (platform-jobs, private)",
     command: "gcloud",
@@ -206,7 +244,7 @@ export const commandRunner = () => async (command, args, { cwd } = {}) => {
 /**
  * Prints the plan, or with `apply` runs it. `settingsText` is server/env.yaml's text. Returns { ok, image, done }.
  */
-export async function deploy({ project = DEFAULT_PROJECT, region = REGION, version, settingsText, apply = false, run = commandRunner(), print = console.log, writeEnv }) {
+export async function deploy({ project = DEFAULT_PROJECT, region = REGION, version, settingsText, apply = false, canary = false, run = commandRunner(), print = console.log, writeEnv }) {
   const settings = readEnvFile(settingsText ?? "");
   for (const needed of ["PLATFORM_ADMIN_EMAILS", "HEALTH_ALERT_TO", "PLATFORM_URL"]) {
     if (!settings[needed]) throw new Error(`server/env.yaml needs ${needed} (see server/env.example.yaml)`);
@@ -229,7 +267,7 @@ export async function deploy({ project = DEFAULT_PROJECT, region = REGION, versi
   }
   const missing = [...OPTIONAL_SECRETS].filter((s) => !present.has(s));
   if (missing.length) print(`Not connected yet (no secret): ${missing.join(", ")}. The server starts without them.`);
-  const { image, steps } = deployPlan({ project, region, version, envFiles, present });
+  const { image, steps } = deployPlan({ project, region, version, envFiles, present, canary });
   print(`${apply ? "Putting" : "Plan: put"} the platform's server live in ${project} (${region}), image ${image}`);
   for (const role of ["api", "jobs"]) print(`  ${role} settings: ${Object.keys(envs[role]).sort().join(", ")}; keys from Secret Manager: ${SECRETS.filter((s) => s[role] && present.has(s.secret)).map((s) => s.secret).join(", ")}`);
   const done = [];
@@ -258,6 +296,7 @@ export async function deploy({ project = DEFAULT_PROJECT, region = REGION, versi
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const apply = process.argv.includes("--apply");
+  const canary = process.argv.includes("--canary");
   const run = commandRunner();
   try {
     let file = new URL("./env.yaml", import.meta.url);
@@ -268,7 +307,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     const head = await run("git", ["rev-parse", "--short=12", "HEAD"]);
     if (!head.ok) throw new Error("Run this from the platform's repository (git couldn't say which commit this is).");
-    const result = await deploy({ project: process.env.PLATFORM_PROJECT || DEFAULT_PROJECT, version: head.output.trim(), settingsText: readFileSync(file, "utf8"), apply, run });
+    const result = await deploy({ project: process.env.PLATFORM_PROJECT || DEFAULT_PROJECT, version: head.output.trim(), settingsText: readFileSync(file, "utf8"), apply, canary, run });
     process.exitCode = result.ok ? 0 : 1;
   } catch (error) {
     console.error(error.message);

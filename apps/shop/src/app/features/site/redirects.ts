@@ -177,3 +177,58 @@ export function withProductMove(list: Redirect[], from: string, to: string): Red
   }
   return [...out, { from: oldPath, to: target }];
 }
+
+/** Auto-creates a chain-free 301 redirect when any slug (product, collection, page, journal) changes. */
+export function autoRedirectOnSlugChange(input: {
+  oldSlug: string;
+  newSlug: string;
+  prefix: "books" | "products" | "collections" | "page" | "journal";
+  existingRedirects?: Redirect[];
+}): Redirect[] {
+  const oldClean = String(input.oldSlug || "").trim();
+  const newClean = String(input.newSlug || "").trim();
+  const existing = Array.isArray(input.existingRedirects) ? input.existingRedirects : [];
+  if (!oldClean || !newClean) return existing;
+  return withProductMove(existing, `/${input.prefix}/${oldClean}`, `/${input.prefix}/${newClean}`);
+}
+
+/** Collapses multi-hop redirect chains (A -> B -> C becomes A -> C) and removes loops. */
+export function flattenRedirectChains(list: Redirect[]): {
+  flattened: Redirect[];
+  collapsedCount: number;
+  loopsRemoved: number;
+} {
+  const index = redirectIndex(Array.isArray(list) ? list : []);
+  const flattened: Redirect[] = [];
+  let collapsedCount = 0;
+  let loopsRemoved = 0;
+
+  for (const [from, initialTo] of index.entries()) {
+    let cur = initialTo;
+    let hops = 0;
+    const seen = new Set<string>([from]);
+    let isLoop = false;
+
+    while (!isExternalTarget(cur) && hops < MAX_REDIRECT_HOPS) {
+      const nextKey = normalizePath(cur);
+      if (seen.has(nextKey)) {
+        isLoop = true;
+        break;
+      }
+      const nextTarget = index.get(nextKey);
+      if (!nextTarget) break;
+      seen.add(nextKey);
+      cur = nextTarget;
+      hops += 1;
+    }
+
+    if (isLoop) {
+      loopsRemoved += 1;
+      continue;
+    }
+    if (hops > 0) collapsedCount += 1;
+    flattened.push({ from, to: cur });
+  }
+
+  return { flattened, collapsedCount, loopsRemoved };
+}

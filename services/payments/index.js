@@ -72,3 +72,11 @@ export function refuseLiveKeys(env = {}) {
     throw new Error("The hosted server must not hold live Stripe settings yet (code plan 15.6): remove the live key and the live events secret.");
   }
 }
+
+/** Lists any live Stripe platform key or Connect webhook secret missing from this environment. */
+export function liveKeysMissing(env = {}) {
+  const missing = [];
+  if (!String(env.STRIPE_PLATFORM_LIVE_KEY ?? "").trim()) missing.push("STRIPE_PLATFORM_LIVE_KEY");
+  if (!String(env.STRIPE_CONNECT_WEBHOOK_SECRET_LIVE ?? "").trim()) missing.push("STRIPE_CONNECT_WEBHOOK_SECRET_LIVE");
+  return missing;
+}

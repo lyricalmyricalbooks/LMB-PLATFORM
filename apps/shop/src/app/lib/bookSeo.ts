@@ -252,18 +252,84 @@ export function profileLinks(raw: unknown): string[] {
   return [...new Set(String(raw ?? '').split(/[\s,]+/).map(v => v.trim()).filter(v => /^https:\/\/[^/\s]+\.[^/\s]+/i.test(v)))].slice(0, 20);
 }
 
-export function siteStructuredData(options: { name: string; url: string; description?: string; logo?: string; sameAs?: unknown[]; topics?: string[]; email?: string; area?: { city?: string; region?: string; country?: string } }) {
+const SHOP_SCHEMA_BY_SELLS: Record<string, string> = {
+  books: 'BookStore',
+  zines: 'BookStore',
+  comics: 'BookStore',
+  mix: 'BookStore',
+  clothing: 'ClothingStore',
+  shoes: 'ShoeStore',
+  jewelry: 'JewelryStore',
+  music: 'MusicStore',
+  hair: 'HairSalon',
+  wellness: 'HealthAndBeautyBusiness',
+  fitness: 'ExerciseGym',
+  lessons: 'LocalBusiness',
+  studio: 'LocalBusiness',
+  services: 'LocalBusiness',
+  prints: 'Store',
+  mixed: 'Store',
+  other: 'Store',
+};
+
+/** Maps `settings.sells` to the most specific Schema.org LocalBusiness/Store subtype (defaults to BookStore). */
+export function schemaTypeForShop(sells?: unknown): string {
+  const key = String(sells ?? '').trim().toLowerCase();
+  return SHOP_SCHEMA_BY_SELLS[key] || 'BookStore';
+}
+
+export function siteStructuredData(options: {
+  name: string;
+  url: string;
+  description?: string;
+  logo?: string;
+  sameAs?: unknown[];
+  topics?: string[];
+  email?: string;
+  area?: { city?: string; region?: string; country?: string };
+  sells?: unknown;
+  telephone?: string;
+  priceRange?: string;
+  geo?: { lat?: number; lng?: number };
+  openingHours?: Array<{ days: string[]; opens: string; closes: string }>;
+  services?: Array<{ name: string; price?: number; currency?: string }>;
+  searchUrlTemplate?: string;
+}) {
   const url = canonicalUrl(options.url);
   const sameAs = [...new Set((options.sameAs || []).filter((v): v is string => typeof v === 'string' && /^https:\/\//i.test(v.trim())).map(v => v.trim()))];
   const logo = options.logo ? absolute(options.logo, url) : '';
   const email = searchText(options.email);
+  const telephone = searchText(options.telephone);
+  const priceRange = searchText(options.priceRange);
   // Town, province and country only: the shop's street address is not published to search engines.
   const area = { addressLocality: searchText(options.area?.city), addressRegion: searchText(options.area?.region), addressCountry: searchText(options.area?.country) };
   const hasArea = Object.values(area).some(Boolean);
+  const lat = Number(options.geo?.lat);
+  const lng = Number(options.geo?.lng);
+  const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  const hours = (options.openingHours || [])
+    .filter(h => h && Array.isArray(h.days) && h.days.length && h.opens && h.closes)
+    .map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: h.days, opens: h.opens, closes: h.closes }));
+  const offerCatalog = options.services?.length
+    ? {
+        '@type': 'OfferCatalog',
+        name: `${options.name} Services`,
+        itemListElement: options.services.slice(0, 30).map(s => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name: searchText(s.name) },
+          ...(Number.isFinite(Number(s.price)) && Number(s.price) >= 0
+            ? { price: Number(s.price).toFixed(2), priceCurrency: String(s.currency || 'CAD').toUpperCase() }
+            : {}),
+        })),
+      }
+    : null;
+  const searchTarget = typeof options.searchUrlTemplate === 'string' && /^https?:\/\//i.test(options.searchUrlTemplate)
+    ? options.searchUrlTemplate
+    : '';
   return [
     {
       '@context': 'https://schema.org',
-      '@type': 'BookStore',
+      '@type': schemaTypeForShop(options.sells),
       '@id': url + '#organization',
       name: options.name,
       url,
@@ -272,7 +338,12 @@ export function siteStructuredData(options: { name: string; url: string; descrip
       ...(sameAs.length ? { sameAs } : {}),
       ...(options.topics?.length ? { knowsAbout: options.topics } : {}),
       ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { email } : {}),
+      ...(telephone ? { telephone } : {}),
+      ...(priceRange ? { priceRange } : {}),
       ...(hasArea ? { address: { '@type': 'PostalAddress', ...Object.fromEntries(Object.entries(area).filter(([, v]) => v)) } } : {}),
+      ...(hasGeo ? { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } } : {}),
+      ...(hours.length ? { openingHoursSpecification: hours } : {}),
+      ...(offerCatalog ? { hasOfferCatalog: offerCatalog } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -281,6 +352,15 @@ export function siteStructuredData(options: { name: string; url: string; descrip
       name: options.name,
       url,
       publisher: { '@id': url + '#organization' },
+      ...(searchTarget
+        ? {
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: searchTarget,
+              'query-input': 'required name=search_term_string',
+            },
+          }
+        : {}),
     },
   ];
 }
@@ -571,4 +651,188 @@ function creatorChecks(book: Partial<Book> & Record<string, any>, listingTitle: 
     { id: 'creator', ok: names.some(name => namesCreator(`${listingTitle} ${description}`, name)), label: `Name the artist (${names[0]}) in the search title or description, so searches for their name can find this book.` },
     { id: 'creatorLink', ok: creatorLinks(book).length > 0, label: 'Add the artist’s official website under Artist links, so Google can connect this book to them.' },
   ];
+}
+
+// ── Pillar 1: Rich Result Schemas (FAQ, Video, Event, Service, Blog, Taxonomy) ──────────
+
+/** FAQPage JSON-LD for FAQ blocks & Product Q&As. Returns null when no answered items exist. */
+export function faqPageData(items: Array<{ question: string; answer: string }>) {
+  const mainEntity = (items || [])
+    .map(item => ({ q: searchText(item?.question), a: searchText(item?.answer) }))
+    .filter(item => item.q && item.a)
+    .slice(0, 30)
+    .map(item => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    }));
+  if (!mainEntity.length) return null;
+  return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity };
+}
+
+/** VideoObject JSON-LD for product demos, trailers, or readings. */
+export function videoObjectData(options: {
+  name: string;
+  description?: string;
+  thumbnailUrl: string;
+  contentUrl?: string;
+  embedUrl?: string;
+  uploadDate?: string;
+  durationIso?: string;
+}) {
+  const name = searchText(options.name);
+  const thumb = options.thumbnailUrl ? canonicalUrl(options.thumbnailUrl) : '';
+  if (!name || !thumb) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name,
+    description: searchText(options.description) || name,
+    thumbnailUrl: thumb,
+    ...(options.contentUrl ? { contentUrl: canonicalUrl(options.contentUrl) } : {}),
+    ...(options.embedUrl ? { embedUrl: canonicalUrl(options.embedUrl) } : {}),
+    ...(options.uploadDate ? { uploadDate: options.uploadDate } : {}),
+    ...(options.durationIso ? { duration: options.durationIso } : {}),
+  };
+}
+
+/** Event JSON-LD for book launches, readings, workshops, and classes. */
+export function eventStructuredData(options: {
+  name: string;
+  description?: string;
+  startDate: string;
+  endDate?: string;
+  url: string;
+  image?: string;
+  locationName?: string;
+  locationAddress?: string;
+  onlineUrl?: string;
+  price?: number;
+  currency?: string;
+  availability?: 'InStock' | 'SoldOut';
+  organizerName?: string;
+  organizerUrl?: string;
+}) {
+  const url = canonicalUrl(options.url);
+  const isOnline = Boolean(options.onlineUrl);
+  const location = isOnline
+    ? { '@type': 'VirtualLocation', url: canonicalUrl(options.onlineUrl!) }
+    : {
+        '@type': 'Place',
+        name: searchText(options.locationName) || searchText(options.organizerName) || 'Shop Venue',
+        ...(options.locationAddress ? { address: searchText(options.locationAddress) } : {}),
+      };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: searchText(options.name),
+    ...(options.description ? { description: searchText(options.description) } : {}),
+    startDate: options.startDate,
+    ...(options.endDate ? { endDate: options.endDate } : {}),
+    eventAttendanceMode: isOnline
+      ? 'https://schema.org/OnlineEventAttendanceMode'
+      : 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location,
+    url,
+    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(options.organizerName ? { organizer: shopRef(options.organizerName, options.organizerUrl) } : {}),
+    ...(Number.isFinite(Number(options.price)) && Number(options.price) >= 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            url,
+            price: Number(options.price).toFixed(2),
+            priceCurrency: String(options.currency || 'CAD').toUpperCase(),
+            availability: `https://schema.org/${options.availability === 'SoldOut' ? 'SoldOut' : 'InStock'}`,
+          },
+        }
+      : {}),
+  };
+}
+
+/** Service JSON-LD for bookings, studio sessions, and appointments. */
+export function serviceStructuredData(options: {
+  name: string;
+  description?: string;
+  url: string;
+  providerName: string;
+  providerUrl?: string;
+  areaServed?: string;
+  price?: number;
+  currency?: string;
+}) {
+  const url = canonicalUrl(options.url);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: searchText(options.name),
+    ...(options.description ? { description: searchText(options.description) } : {}),
+    url,
+    provider: shopRef(options.providerName, options.providerUrl),
+    ...(options.areaServed ? { areaServed: searchText(options.areaServed) } : {}),
+    ...(Number.isFinite(Number(options.price)) && Number(options.price) >= 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: Number(options.price).toFixed(2),
+            priceCurrency: String(options.currency || 'CAD').toUpperCase(),
+          },
+        }
+      : {}),
+  };
+}
+
+/** BlogPosting JSON-LD for Journal posts & press dispatches. */
+export function blogPostingData(options: {
+  headline: string;
+  description?: string;
+  url: string;
+  image?: string;
+  authorName?: string;
+  publisherName: string;
+  publisherUrl?: string;
+  datePublished: string;
+  dateModified?: string;
+  wordCount?: number;
+  language?: string;
+}) {
+  const url = canonicalUrl(options.url);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    headline: searchText(options.headline),
+    ...(options.description ? { description: searchText(options.description) } : {}),
+    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(options.authorName ? { author: { '@type': 'Person', name: searchText(options.authorName) } } : {}),
+    publisher: shopRef(options.publisherName, options.publisherUrl),
+    datePublished: options.datePublished,
+    dateModified: options.dateModified || options.datePublished,
+    ...(Number.isFinite(Number(options.wordCount)) && Number(options.wordCount) > 0
+      ? { wordCount: Math.floor(Number(options.wordCount)) }
+      : {}),
+    ...(options.language ? { inLanguage: options.language } : {}),
+  };
+}
+
+/** Maps book kind & shop vertical to official Google Product Taxonomy categories. */
+export function googleProductCategoryFor(book: Partial<Book> & Record<string, any>, sells?: unknown): string {
+  const explicitKind = String((book as any)?.kind ?? (book as any)?.productType ?? '').trim().toLowerCase();
+  const kind = explicitKind || productKind(book);
+  if (kind === 'music') return 'Media > Music & Sound Recordings';
+  if (kind === 'prints') return 'Arts & Entertainment > Hobbies & Creative Arts > Artwork';
+  if (kind === 'clothing') return 'Apparel & Accessories > Clothing';
+  if (kind === 'shoes') return 'Apparel & Accessories > Shoes';
+  if (kind === 'jewelry') return 'Apparel & Accessories > Jewelry';
+  const shopType = String(sells || '').toLowerCase();
+  if (!explicitKind) {
+    if (shopType === 'clothing') return 'Apparel & Accessories > Clothing';
+    if (shopType === 'shoes') return 'Apparel & Accessories > Shoes';
+    if (shopType === 'jewelry') return 'Apparel & Accessories > Jewelry';
+    if (shopType === 'music') return 'Media > Music & Sound Recordings';
+    if (shopType === 'prints') return 'Arts & Entertainment > Hobbies & Creative Arts > Artwork';
+  }
+  if (isBookKind(productKind(book))) return 'Media > Books';
+  return 'Media > Books';
 }

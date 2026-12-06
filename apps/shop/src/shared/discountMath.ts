@@ -200,3 +200,174 @@ export function pickAutomaticDiscount(discounts: any[], items: DiscountLine[], b
   }
   return null;
 }
+
+// ── Promotion Engine 2.0: Volume Tiers & Discount Stacking ─────────
+
+export type VolumeTier = { minQty: number; type: "percentage" | "fixedUnit"; value: number };
+export type DiscountClass = "product" | "order" | "shipping";
+export type CombinesWith = { productDiscounts?: boolean; orderDiscounts?: boolean; shippingDiscounts?: boolean };
+
+/**
+ * Quantity-based volume tier discount across matching items: picks the highest tier
+ * where total qualifying units >= minQty. Never negative and never exceeds qualifying subtotal.
+ */
+export function computeVolumeTierDiscount(
+  volumeTiers: VolumeTier[] | null | undefined,
+  items: DiscountLine[],
+  keep: (item: DiscountLine) => boolean = () => true,
+): number {
+  if (!Array.isArray(volumeTiers) || !volumeTiers.length) return 0;
+  const matched = (items || []).filter(keep);
+  if (!matched.length) return 0;
+  const totalQty = matched.reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.quantity) || 0)), 0);
+  const qualSubtotal = linesTotal(matched);
+  if (totalQty <= 0 || qualSubtotal <= 0) return 0;
+
+  const sorted = [...volumeTiers]
+    .filter((t) => Number(t?.minQty) >= 1 && Number.isFinite(Number(t?.value)) && Number(t.value) >= 0)
+    .sort((a, b) => Number(b.minQty) - Number(a.minQty));
+  const tier = sorted.find((t) => totalQty >= Number(t.minQty));
+  if (!tier) return 0;
+
+  let raw = 0;
+  if (tier.type === "percentage") {
+    raw = qualSubtotal * (Math.min(100, Math.max(0, Number(tier.value))) / 100);
+  } else if (tier.type === "fixedUnit") {
+    raw = Number(tier.value) * totalQty;
+  }
+  return Math.max(0, Math.min(Math.round(raw * 100) / 100, qualSubtotal));
+}
+
+/** Classifies a discount for bidirectional stacking rules. */
+export function discountClass(discount: any): DiscountClass {
+  if (!discount) return "order";
+  if (discount.type === "freeship") return "shipping";
+  if (
+    discount.type === "bogo" ||
+    discount.appliesTo === "products" ||
+    discount.appliesTo === "categories" ||
+    (Array.isArray(discount.volumeTiers) && discount.volumeTiers.length > 0)
+  ) {
+    return "product";
+  }
+  return "order";
+}
+
+function allowsClass(combines: CombinesWith | undefined, target: DiscountClass): boolean {
+  if (!combines || typeof combines !== "object") return false;
+  if (target === "product") return combines.productDiscounts === true;
+  if (target === "order") return combines.orderDiscounts === true;
+  return combines.shippingDiscounts === true;
+}
+
+/** Bidirectional stacking compatibility: both discounts must opt in to combining with each other's class. */
+export function canCombineDiscounts(a: any, b: any): boolean {
+  if (!a || !b || (a.id && b.id && a.id === b.id)) return false;
+  return allowsClass(a.combinesWith, discountClass(b)) && allowsClass(b.combinesWith, discountClass(a));
+}
+
+export type StackedDiscountApplied = { discount: any; amount: number; freeShipping: boolean; kind: DiscountClass };
+export type StackedDiscountResult = { applied: StackedDiscountApplied[]; totalDiscount: number; freeShipping: boolean };
+
+/**
+ * Evaluates a set of eligible discounts with bidirectional stacking:
+ * applies product/volume discounts first, then order discounts on the remaining subtotal,
+ * plus shipping discounts when compatible with every chosen discount. Order-independent.
+ */
+export function evaluateStackedDiscounts(
+  discounts: any[],
+  items: DiscountLine[],
+  booksById: Record<string, any>,
+  ctx: { giftPriceOf?: (d: any) => number } = {},
+): StackedDiscountResult {
+  const subtotal = linesTotal(items);
+  if (subtotal <= 0 || !Array.isArray(discounts) || !discounts.length) {
+    return { applied: [], totalDiscount: 0, freeShipping: false };
+  }
+
+  const sorted = [...discounts].filter(Boolean).sort((a, b) => String(a.id || "").localeCompare(String(b.id || "")));
+
+  const computeAmount = (d: any, currentItems: DiscountLine[]): { amount: number; freeShipping: boolean } | null => {
+    if (d.type === "freeship") {
+      try {
+        computeRawDiscountAmount(d, currentItems, booksById);
+        return { amount: 0, freeShipping: true };
+      } catch {
+        return null;
+      }
+    }
+    if (Array.isArray(d.volumeTiers) && d.volumeTiers.length > 0) {
+      const keep =
+        d.appliesTo === "categories" || d.appliesTo === "products" || coversByTag(d)
+          ? (i: DiscountLine) => covered(d, booksById, i)
+          : () => true;
+      const vol = computeVolumeTierDiscount(d.volumeTiers, currentItems, keep);
+      if (vol > 0) return { amount: capDiscountAmount(d, vol), freeShipping: false };
+    }
+    try {
+      const gp = d.type === "gift" && ctx.giftPriceOf ? ctx.giftPriceOf(d) : undefined;
+      const amt = discountAmountFor(d, currentItems, booksById, { giftPrice: gp });
+      return amt > 0 ? { amount: Math.round(amt * 100) / 100, freeShipping: false } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const candidates = sorted
+    .map((d) => {
+      const res = computeAmount(d, items);
+      return res ? { discount: d, kind: discountClass(d), ...res } : null;
+    })
+    .filter((x): x is StackedDiscountApplied => x !== null);
+
+  if (!candidates.length) return { applied: [], totalDiscount: 0, freeShipping: false };
+
+  // Build deterministic compatible sets: pick best single or stacked combination.
+  const orderPriority = { product: 0, order: 1, shipping: 2 } as const;
+  let best: StackedDiscountResult = { applied: [], totalDiscount: 0, freeShipping: false };
+
+  for (const seed of candidates) {
+    const picked: StackedDiscountApplied[] = [seed];
+    for (const next of candidates) {
+      if (picked.some((p) => p.discount === next.discount)) continue;
+      if (picked.every((p) => canCombineDiscounts(p.discount, next.discount))) {
+        picked.push(next);
+      }
+    }
+    picked.sort((a, b) => orderPriority[a.kind] - orderPriority[b.kind]);
+
+    let remaining = subtotal;
+    const applied: StackedDiscountApplied[] = [];
+    let freeShipping = false;
+    for (const entry of picked) {
+      if (entry.kind === "shipping") {
+        freeShipping = true;
+        applied.push({ ...entry, amount: 0 });
+        continue;
+      }
+      if (remaining <= 0) continue;
+      let amt = entry.amount;
+      if (entry.kind === "order" && entry.discount.type === "percentage") {
+        amt = Math.min(remaining, Math.round(remaining * (Math.min(100, Math.max(0, Number(entry.discount.value))) / 100) * 100) / 100);
+        amt = capDiscountAmount(entry.discount, amt);
+      } else {
+        amt = Math.min(remaining, amt);
+      }
+      amt = Math.max(0, Math.round(amt * 100) / 100);
+      if (amt > 0) {
+        remaining = Math.max(0, Math.round((remaining - amt) * 100) / 100);
+        applied.push({ ...entry, amount: amt });
+      }
+    }
+
+    const totalDiscount = Math.min(subtotal, Math.round(applied.reduce((s, a) => s + a.amount, 0) * 100) / 100);
+    if (
+      totalDiscount > best.totalDiscount ||
+      (totalDiscount === best.totalDiscount && freeShipping && !best.freeShipping)
+    ) {
+      best = { applied, totalDiscount, freeShipping };
+    }
+  }
+
+  return best;
+}

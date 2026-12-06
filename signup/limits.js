@@ -33,6 +33,8 @@ export const DEFAULT_LIMITS = Object.freeze({
   person: Object.freeze({ max: 120, windowMs: MINUTE }),
   costly: Object.freeze({ max: 10, windowMs: 10 * MINUTE }),
   plans: Object.freeze({ max: 300, windowMs: MINUTE }),
+  apiProxy: Object.freeze({ max: 300, windowMs: MINUTE }),
+  webhook: Object.freeze({ max: 600, windowMs: MINUTE }),
   signinLink: Object.freeze({ max: 20, windowMs: 60 * MINUTE }),
   codeCheck: Object.freeze({ max: 60, windowMs: 60 * MINUTE }),
 });
@@ -122,6 +124,11 @@ export function createLimits({ throttle, admins = [], limits = DEFAULT_LIMITS, c
     async beforeCall(route, request) {
       const kind = NETWORK_ROUTES[route];
       if (kind) await take(kind, `${route} ${networkOf(request, { proxyHops })}`);
+    },
+
+    /** Per-network limit for a named bucket and prefix (for service doors outside `door`). */
+    async network(kind, scope, request) {
+      await take(kind, `${scope} ${networkOf(request, { proxyHops })}`);
     },
 
     /** Once a signed-in call's person is known: their per-minute limit (not for admins), then a costly call's own. */

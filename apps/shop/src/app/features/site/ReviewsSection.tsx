@@ -1,9 +1,11 @@
 import { regionProps } from "./storefrontRegions";
 import { useEffect, useState } from "react";
-import { Star, Loader2, CheckCircle2 } from "lucide-react";
+import { Star, Loader2, CheckCircle2, ThumbsUp, MessageSquare } from "lucide-react";
 import { reviewsApi, type Review } from "../../lib/reviews";
 import { useSiteData } from "./useSiteData";
 import { getCopy } from "./storeCopy";
+import { filterAndSortReviews, ratingHistogram, sortQuestions, type ProductQuestion, type ReviewSort } from "./reviewInsights";
+import { listApprovedQuestions, submitProductQuestion } from "../../lib/productQa";
 
 function Stars({ value, onChange, size = 16, design }: { value: number; onChange?: (v: number) => void; size?: number; design?: any }) {
   const interactive = !!onChange;
@@ -72,15 +74,32 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<ReviewSort>("featured");
+  const [helpfulIds, setHelpfulIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("fm_helpful_reviews") || "[]"); } catch { return []; }
+  });
+  const [questions, setQuestions] = useState<ProductQuestion[]>([]);
+  const [qaName, setQaName] = useState("");
+  const [qaText, setQaText] = useState("");
+  const [qaBusy, setQaBusy] = useState(false);
+  const [qaSent, setQaSent] = useState(false);
+  const [qaError, setQaError] = useState("");
 
   async function load() {
     setLoading(true);
     setLoadError(false);
     setMoreError(false);
     try {
-      const [list, total] = await Promise.all([reviewsApi.listApproved(bookId), reviewsApi.summary(bookId).catch(() => null)]);
+      const [list, total, qaList] = await Promise.all([
+        reviewsApi.listApproved(bookId),
+        reviewsApi.summary(bookId).catch(() => null),
+        listApprovedQuestions(bookId).catch((): ProductQuestion[] => []),
+      ]);
       setReviews(featuredFirst(list));
       setSummary(total);
+      setQuestions(sortQuestions(qaList));
     } catch {
       setReviews([]);
       setSummary(null);
@@ -167,8 +186,65 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
         ) : reviews.length === 0 ? (
           <p {...regionProps("reviewsEmpty")} className="text-white/40 text-sm mb-12">{c("reviewsEmpty")}</p>
         ) : (
-          <ul {...regionProps("reviewsList")} className="space-y-8 mb-16">
-            {reviews.map(r => (
+          <>
+            <div className="mb-8 p-5 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <div className="space-y-1.5">
+                  {ratingHistogram(reviews).buckets.map((b) => (
+                    <button
+                      key={b.star}
+                      type="button"
+                      onClick={() => setStarFilter(starFilter === b.star ? null : b.star)}
+                      className={`w-full flex items-center gap-3 text-left text-xs transition-opacity ${starFilter && starFilter !== b.star ? "opacity-40" : "opacity-100"}`}
+                    >
+                      <span className="w-10 font-mono text-[11px]">{b.star}★</span>
+                      <span className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+                        <span className="block h-full rounded-full" style={{ width: `${b.percent}%`, backgroundColor: "var(--accent, #ffffff)" }} />
+                      </span>
+                      <span className="w-10 text-right font-mono text-[10px] opacity-60">{b.count}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                  {starFilter !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setStarFilter(null)}
+                      className="px-3 py-1.5 rounded-full border border-white/20 text-[10px] uppercase tracking-wider"
+                    >
+                      {c("reviewsFilterAllStars")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setVerifiedOnly(v => !v)}
+                    className={`px-3 py-1.5 rounded-full border text-[10px] uppercase tracking-wider transition-colors ${verifiedOnly ? "border-white text-white" : "border-white/20 text-white/60"}`}
+                  >
+                    {c("reviewsFilterVerifiedOnly")}
+                  </button>
+                  <select
+                    aria-label={c("reviewsSortLabel")}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as ReviewSort)}
+                    className="bg-transparent border border-white/20 rounded-full px-3 py-1.5 text-[10px] uppercase tracking-wider"
+                  >
+                    <option value="featured">{c("reviewsSortFeatured")}</option>
+                    <option value="newest">{c("reviewsSortNewest")}</option>
+                    <option value="highest">{c("reviewsSortHighest")}</option>
+                    <option value="lowest">{c("reviewsSortLowest")}</option>
+                    <option value="helpful">{c("reviewsSortHelpful")}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <ul {...regionProps("reviewsList")} className="space-y-8 mb-16">
+              {filterAndSortReviews(
+                reviews.map((r) => ({
+                  ...r,
+                  helpfulCount: ((r as any).helpfulCount || 0) + (helpfulIds.includes(r.id) ? 1 : 0),
+                })),
+                { star: starFilter, verifiedOnly, sort: sortBy },
+              ).map(r => (
               <li key={r.id} className="border-t border-white/[0.06] pt-8 first:border-t-0 first:pt-0">
                 {r.featured === true && (
                   <p {...regionProps("reviewsFeatured")} className="text-[9px] tracking-widest uppercase mb-2" style={{ color: "var(--accent)" }}>{c("reviewsFeatured")}</p>
@@ -188,7 +264,23 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                 </div>
                 {r.title && <h4 {...regionProps("reviewsTitle")} className="text-sm font-bold text-white mb-2">{r.title}</h4>}
                 <p {...regionProps("reviewsBody")} className="text-white/70 text-sm leading-relaxed mb-3">{r.body}</p>
-                <p {...regionProps("reviewsAuthor")} className="text-[10px] tracking-widest text-white/40 uppercase">{c("reviewsAuthor", { author: r.authorName })}</p>
+                <div className="flex items-center justify-between gap-4">
+                  <p {...regionProps("reviewsAuthor")} className="text-[10px] tracking-widest text-white/40 uppercase">{c("reviewsAuthor", { author: r.authorName })}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = helpfulIds.includes(r.id)
+                        ? helpfulIds.filter((id) => id !== r.id)
+                        : [...helpfulIds, r.id];
+                      setHelpfulIds(next);
+                      try { localStorage.setItem("fm_helpful_reviews", JSON.stringify(next)); } catch { /* ignore */ }
+                    }}
+                    className={`inline-flex items-center gap-1.5 text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border ${helpfulIds.includes(r.id) ? "border-white/40 text-white" : "border-white/15 text-white/50"}`}
+                  >
+                    <ThumbsUp size={11} aria-hidden="true" />
+                    <span>{c("reviewsHelpfulButton")}{r.helpfulCount ? ` (${r.helpfulCount})` : ""}</span>
+                  </button>
+                </div>
                 {r.reply?.body && (
                   <div {...regionProps("reviewsReply")} className="mt-4 border-l-2 border-white/20 pl-3">
                     <p className="text-[10px] tracking-widest text-white/50 uppercase mb-1">{c("reviewsReply")}</p>
@@ -196,8 +288,9 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                   </div>
                 )}
               </li>
-            ))}
-          </ul>
+              ))}
+            </ul>
+          </>
         )}
         {hasMore && (
           <div {...regionProps("reviewsMore")} className="mb-12">
@@ -268,6 +361,81 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
               <p {...regionProps("reviewsGuidance")} className="text-[9px] tracking-widest text-white/30 uppercase">
                 {c("reviewsModerated")}
               </p>
+            </form>
+          )}
+        </div>
+
+        <div className="mt-14 border-t border-white/10 pt-10 space-y-6">
+          <div className="flex items-center gap-2">
+            <MessageSquare size={16} aria-hidden="true" />
+            <h3 className="text-sm font-bold tracking-widest uppercase">{c("qaHeading")}</h3>
+          </div>
+          {questions.length === 0 ? (
+            <p className="text-sm text-white/50">{c("qaEmpty")}</p>
+          ) : (
+            <ul className="space-y-5">
+              {questions.map((q) => (
+                <li key={q.id} className="border border-white/10 rounded-2xl p-4 space-y-2">
+                  <p className="text-sm font-semibold text-white">{q.question}</p>
+                  <p className="text-[10px] tracking-widest uppercase text-white/40">{q.authorName}</p>
+                  {q.answer && (
+                    <div className="border-l-2 border-white/20 pl-3 pt-1">
+                      <p className="text-[10px] tracking-widest uppercase text-white/50">{c("qaStoreReply")}</p>
+                      <p className="text-sm text-white/80">{q.answer}</p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {qaSent ? (
+            <p className="text-sm" style={{ color: "var(--success)" }}>{c("qaThanks")}</p>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setQaBusy(true);
+                setQaError("");
+                try {
+                  await submitProductQuestion({ bookId, authorName: qaName, question: qaText });
+                  setQaSent(true);
+                  setQaName("");
+                  setQaText("");
+                } catch (err: any) {
+                  setQaError(err?.message === "qa_required" ? c("qaErrRequired") : c("qaError"));
+                } finally {
+                  setQaBusy(false);
+                }
+              }}
+              className="space-y-3 border border-white/10 rounded-2xl p-5 bg-white/[0.02]"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider">{c("qaAskHeading")}</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input
+                  required
+                  value={qaName}
+                  onChange={(e) => setQaName(e.target.value)}
+                  maxLength={80}
+                  placeholder={c("reviewsName")}
+                  className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder:text-[var(--muted)] outline-none"
+                />
+                <input
+                  required
+                  value={qaText}
+                  onChange={(e) => setQaText(e.target.value)}
+                  maxLength={600}
+                  placeholder={c("qaQuestionPlaceholder")}
+                  className="md:col-span-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder:text-[var(--muted)] outline-none"
+                />
+              </div>
+              {qaError && <p className="text-xs text-rose-400">{qaError}</p>}
+              <button
+                type="submit"
+                disabled={qaBusy}
+                className="px-5 py-2 rounded-full border border-white/20 text-[10px] tracking-[0.25em] font-bold uppercase disabled:opacity-50"
+              >
+                {c("qaSubmit")}
+              </button>
             </form>
           )}
         </div>

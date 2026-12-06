@@ -118,6 +118,9 @@ import { fakePressMessages } from "../control-room/messagesFakes.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { createCostReader } from "../services/costs/costs.js";
 import { createDataExports, exportRoutes } from "../services/export/export.js";
+import { createSloDesk, sloRoutes } from "../control-room/slo.js";
+import { createSecretsDesk, secretsRoutes } from "../control-room/secrets.js";
+import { createMetrics } from "../server/metrics.js";
 import { fakeExportStorage, fakeExportStore } from "../services/export/fakes.js";
 import { fakeDomainConnectSeller, fakeSellers } from "../services/domains/fakes.js";
 
@@ -395,6 +398,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...messageRoutes(pressMessages),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
+    ...sloRoutes(createSloDesk({ admins, metrics: createMetrics() })),
+    ...secretsRoutes(createSecretsDesk({ admins })),
   };
   const door = createApi({
     signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp) },

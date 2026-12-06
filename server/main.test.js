@@ -16,6 +16,13 @@ test("as the api server it answers the web door over real HTTP", async () => {
     const plans = await fetch(`${base}/api/plans`);
     assert.equal(plans.status, 200);
     assert.equal((await plans.json()).ok, true);
+    assert.ok(plans.headers.get("x-request-id"), "echoes X-Request-Id");
+    const healthz = await fetch(`${base}/healthz`);
+    assert.equal(healthz.status, 200);
+    assert.equal((await healthz.json()).role, "api");
+    const readyz = await fetch(`${base}/readyz`);
+    assert.equal(readyz.status, 200);
+    assert.equal((await readyz.json()).ready, true);
     assert.equal((await fetch(`${base}/api/signup`)).status, 401);
     assert.equal((await fetch(`${base}/jobs/health-checks`, { method: "POST" })).status, 404, "the api server runs no jobs");
     assert.deepEqual(outside.other, []);
@@ -31,6 +38,9 @@ test("as the jobs server it runs a job and answers nothing else", async () => {
     assert.equal(run.status, 200);
     assert.equal((await run.json()).run.name, "press-messages");
     assert.equal((await fetch(`${base}/api/plans`)).status, 404, "the jobs server has no web door");
+    const healthz = await fetch(`${base}/healthz`);
+    assert.equal(healthz.status, 200);
+    assert.equal((await healthz.json()).role, "jobs");
   } finally {
     await stop();
   }

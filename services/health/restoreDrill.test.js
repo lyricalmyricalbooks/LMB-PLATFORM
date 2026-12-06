@@ -129,3 +129,14 @@ test("a shop in the shared system is drilled from the shared project's export, c
   assert.ok(counts.every(([, project, , , parent]) => project === "press-two" && parent === "shops/moth-press"), "never another shop's folder, never the root");
   assert.equal((await w.registry.getShop("moth-press")).restoreDrill.ok, true);
 });
+
+test("sampleCheck failure marks drill failed", async () => {
+  const w = await setup({ rows: [row("press-a")] });
+  const result = await runRestoreDrill({
+    registry: w.registry, backups: w.backups, firestore: w.firestore, notify: w.notify,
+    config: { alertTo: "alerts@example.com" }, now: () => new Date(NOW),
+    sampleCheck: async () => ({ ok: false, detail: "field mismatch in orders" }),
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /field mismatch in orders/);
+});

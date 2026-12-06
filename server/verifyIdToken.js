@@ -46,13 +46,33 @@ export function maxAgeOf(cacheControl) {
  * `createIdTokenVerifier({ projectId, fetch, now })` -> async verifyIdToken(token) -> claims. `now()` gives the time
  * in milliseconds (tests move it); `skewSeconds` is the clock allowance for iat and auth_time.
  */
-export function createIdTokenVerifier({ projectId, fetch, now = () => Date.now(), skewSeconds = 30, keysUrl = SECURETOKEN_KEYS }) {
+export function createIdTokenVerifier({
+  projectId, fetch, now = () => Date.now(), skewSeconds = 30, keysUrl = SECURETOKEN_KEYS,
+  checkRevoked = false, lookupUser = null, revocationCacheMs = 60_000,
+}) {
   if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId ?? "")) throw new Error("the sign-in check needs the platform's project id");
   if (typeof fetch !== "function") throw new Error("the sign-in check needs a fetch");
   let keys = null; // Map kid -> KeyObject
   let expiresAt = 0;
   let fetchedAt = -Infinity;
   let pending = null;
+  const userCache = new Map(); // uid -> { validSinceSeconds, disabled, expiresAt }
+
+  async function userStateFor(uid) {
+    if (typeof lookupUser !== "function") return null;
+    const nowMs = now();
+    const cached = userCache.get(uid);
+    if (cached && cached.expiresAt > nowMs) return cached;
+    if (userCache.size >= 10_000) userCache.clear();
+    const fresh = await lookupUser(uid);
+    const entry = {
+      validSinceSeconds: Number(fresh?.validSinceSeconds) || 0,
+      disabled: fresh?.disabled === true,
+      expiresAt: nowMs + revocationCacheMs,
+    };
+    userCache.set(uid, entry);
+    return entry;
+  }
 
   async function load() {
     const response = await fetch(keysUrl, { method: "GET" });
@@ -81,7 +101,7 @@ export function createIdTokenVerifier({ projectId, fetch, now = () => Date.now()
     return key;
   }
 
-  return async function verifyIdToken(token) {
+  return async function verifyIdToken(token, options = {}) {
     if (typeof token !== "string" || token.length > 8192) throw new TokenError("no sign-in token");
     const pieces = token.split(".");
     if (pieces.length !== 3 || pieces.some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) throw new TokenError("the sign-in isn't a token");
@@ -100,6 +120,12 @@ export function createIdTokenVerifier({ projectId, fetch, now = () => Date.now()
     const verifier = createVerify("RSA-SHA256");
     verifier.update(`${head}.${body}`);
     if (!verifier.verify(await keyFor(header.kid), Buffer.from(signature, "base64url"))) throw new TokenError("the sign-in's signature doesn't match");
+    if (options?.checkRevoked ?? checkRevoked) {
+      const user = await userStateFor(claims.sub);
+      if (user?.disabled || (user?.validSinceSeconds && claims.auth_time < user.validSinceSeconds)) {
+        throw new TokenError("the sign-in was revoked");
+      }
+    }
     return { ...claims, uid: claims.sub };
   };
 }
