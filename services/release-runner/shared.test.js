@@ -202,7 +202,7 @@ test("a re-run leaves a project already on the release alone and only draws its 
   assert.deepEqual(kinds(w, "publish").map(([id]) => id), ["lmb-test-shop", "moth-press", "other"]);
 });
 
-test("it refuses to start without a test shop, with data changes, while paused, or while another runs", async () => {
+test("it refuses to start without a test shop, with data changes without runMigration, while paused, or while another runs", async () => {
   const { run, registry, w } = await setup();
   assert.match((await run("1.1.0", { migrations: 1 })).error, /data change/);
   assert.match((await run("1.1.0", { projects: [{ projectId: LIVE_PROJECT, test: true }] })).error, /no live test shop/);

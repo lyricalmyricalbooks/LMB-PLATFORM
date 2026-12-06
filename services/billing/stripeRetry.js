@@ -14,6 +14,7 @@ export const RETRY_WAITS_MS = Object.freeze([300, 1200]);
 
 /** Should this failure be tried again? Network errors, 409 lock clashes, 429 and (unless `keyed`) 5xx. */
 export function retryable(error, { keyed = false } = {}) {
+  if (error?.shouldRetry === false) return false;
   if (error?.type === "api_connection_error") return true;
   // The platform has no key for this mode: no wait will fix that.
   if (error?.code === "platform_key_missing") return false;
@@ -26,9 +27,9 @@ export const safeToRepeat = (method, options) => method === "GET" || method === 
 
 /**
  * Wraps `call(mode, method, path, options)` so a safe call that failed for a passing reason is tried again after each
- * wait in `waits`. `sleep` is injected so tests don't wait.
+ * wait in `waits` (honoring `Retry-After` and bounded ±25% jitter). `sleep` is injected so tests don't wait.
  */
-export function withRetries(call, { waits = RETRY_WAITS_MS, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+export function withRetries(call, { waits = RETRY_WAITS_MS, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), random = null } = {}) {
   return async (mode, method, path, options) => {
     for (let attempt = 0; ; attempt += 1) {
       try {
@@ -36,7 +37,9 @@ export function withRetries(call, { waits = RETRY_WAITS_MS, sleep = (ms) => new 
       } catch (error) {
         const keyed = method === "POST";
         if (attempt >= waits.length || !safeToRepeat(method, options) || !retryable(error, { keyed })) throw error;
-        await sleep(waits[attempt]);
+        const base = Number.isFinite(error?.retryAfterMs) && error.retryAfterMs > 0 ? error.retryAfterMs : waits[attempt];
+        const jitterFactor = typeof random === "function" ? 0.75 + random() * 0.5 : 1;
+        await sleep(Math.round(base * jitterFactor));
       }
     }
   };

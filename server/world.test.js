@@ -354,3 +354,19 @@ test("a shared-system shop reaches its receipts at the address its server is giv
   assert.equal(status.status, 200, JSON.stringify(status.body));
   assert.deepEqual([status.body.available, status.body.on, status.body.address], [false, false, ""]);
 });
+
+test("internal budget-notice endpoint requires bearer secret and forwards valid notice", async () => {
+  const { world } = build({ BUDGET_NOTICE_SECRET: "budget-secret-0123456789" });
+  const unauth = await world.handle({ method: "POST", path: "/api/internal/budget-notice", headers: {}, body: {} });
+  assert.equal(unauth.status, 401);
+
+  const payload = Buffer.from(JSON.stringify({ budgetDisplayName: "shop:moth-press", costAmount: 15, budgetAmount: 10, currencyCode: "CAD", costIntervalStart: "2026-12-01T00:00:00Z" })).toString("base64");
+  const ok = await world.handle({
+    method: "POST",
+    path: "/api/internal/budget-notice",
+    headers: { authorization: "Bearer budget-secret-0123456789" },
+    body: { message: { attributes: { budgetId: "b1" }, data: payload } },
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.ok, true);
+});

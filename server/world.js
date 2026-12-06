@@ -105,6 +105,7 @@ import { businessRoutes, createBusinessRoom } from "../control-room/business.js"
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
+import { createSloDesk, sloRoutes } from "../control-room/slo.js";
 import { runnerFor } from "./jobs.js";
 import { createShopNotes, notesRoutes } from "../control-room/notes.js";
 import { createSetupDesk, setupRoutes } from "../control-room/setupPresses.js";
@@ -139,7 +140,10 @@ import { createJobs } from "../services/jobs/index.js";
 import { createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
+import { timingSafeEqual } from "node:crypto";
 import { createCostReader } from "../services/costs/costs.js";
+import { createBigQueryCostFetcher } from "../clients/bigqueryCosts.js";
+import { recordBudgetNotice } from "../services/health/spending.js";
 import { createDataExports, exportRoutes } from "../services/export/export.js";
 import { createTrialTips } from "../services/trial-tips/index.js";
 import { createCheckups, makeInspector } from "../services/checkup/index.js";
@@ -204,7 +208,7 @@ function zapierPlace(env) {
 
 const secretOf = (env, name) => (String(env[name] ?? "").length >= 16 ? String(env[name]) : null);
 
-export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token, now = () => new Date(), log = console.error } = {}) {
+export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token, now = () => new Date(), log = console.error, metrics = null } = {}) {
   if (typeof token !== "function") throw new Error("the hosted server needs a token() (server/metadata.js)");
   assertTestMode(env);
   const projectId = String(env.PLATFORM_PROJECT ?? "").trim() || DEFAULT_PROJECT;
@@ -443,7 +447,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const connectionsDesk = createConnectionsDesk({ admins, platform, registry, now });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now });
   // The billing export to BigQuery isn't on yet (19.15): the Costs page shows its "not on yet" state.
-  const costReader = createCostReader({});
+  const billingExportTable = String(env.BILLING_EXPORT_TABLE ?? "").trim();
+  const costReader = billingExportTable
+    ? createCostReader({ fetchRows: createBigQueryCostFetcher({ projectId, table: billingExportTable, fetch, token }) })
+    : createCostReader({});
   const costsDesk = createCostsDesk({ registry, reader: costReader, settings: live, admins, now });
   // Each shop's use in the shared system (services/usage): the daily usage-meters job writes it, running costs bill by it.
   const sharedProject = String(env.SHARED_SHOPS_PROJECT ?? "").trim();
@@ -547,11 +554,14 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...messageRoutes(pressMessages),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
+    ...sloRoutes(createSloDesk({ admins, metrics, now })),
   };
+  const apiLimits = createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log });
+
   const door = createApi({
     signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
-    limits: createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log }),
+    limits: apiLimits,
     log,
   });
 
@@ -582,33 +592,66 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   /** Every address the API server answers. */
   async function handle(request) {
     const path = String(request?.path ?? "").replace(/\/+$/, "") || "/";
+    const limitRoute = async (kind, scope) => {
+      try {
+        await apiLimits.network(kind, scope, request);
+        return null;
+      } catch (err) {
+        if (err?.status === 429) return { status: 429, headers: err.retryAfter ? { "Retry-After": String(err.retryAfter) } : {}, body: { ok: false, message: err.message } };
+        throw err;
+      }
+    };
+    if (path === "/api/internal/budget-notice") {
+      if (request.method !== "POST") return { status: 405, body: { ok: false, message: "Send a POST." } };
+      const expected = secretOf(env, "BUDGET_NOTICE_SECRET");
+      if (!expected) return { status: 503, body: { ok: false, message: "Budget notices are not configured yet." } };
+      const auth = String(request.headers?.authorization ?? "");
+      const given = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      const a = Buffer.from(given, "utf8");
+      const b = Buffer.from(expected, "utf8");
+      if (a.length !== b.length || !timingSafeEqual(a, b)) return { status: 401, body: { ok: false, message: "Unauthorized." } };
+      const result = await recordBudgetNotice(request.body ?? {}, {
+        registry,
+        notify: email,
+        config: { alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || settings.supportEmail },
+        shopDb: shopData,
+        now,
+      });
+      return { status: 200, body: { ok: true, result } };
+    }
     if (path === "/api/billing/events") {
       if (request.method !== "POST") return { status: 405, body: { ok: false, message: "Send a POST." } };
-      return billing.handleEvent({ headers: request.headers, rawBody: request.rawBody ?? "" });
+      return (await limitRoute("webhook", path)) ?? billing.handleEvent({ headers: request.headers, rawBody: request.rawBody ?? "" });
     }
     if (path === "/api/texts/inbound") {
       if (request.method !== "POST") return { status: 405, body: { ok: false, message: "Send a POST." } };
-      return texts.inbound(request);
+      return (await limitRoute("webhook", path)) ?? texts.inbound(request);
     }
     if (path.startsWith(SHOP_BILLING_PREFIX)) return shopBilling(request);
-    if (path === "/api/payments" || path.startsWith("/api/payments/")) return handlePayments({ ...request, path: path.slice("/api/payments".length) || "/" }, { service: payments });
-    if (path === "/api/apps/v1" || path.startsWith("/api/apps/v1/")) return appConnection(request);
-    if (path === "/api/email/shop") return handleShopEmail(request, { service: email, registry, sentLog });
+    if (path === "/api/payments" || path.startsWith("/api/payments/")) return (await limitRoute("apiProxy", "/api/payments")) ?? handlePayments({ ...request, path: path.slice("/api/payments".length) || "/" }, { service: payments });
+    if (path === "/api/apps/v1" || path.startsWith("/api/apps/v1/")) return (await limitRoute("apiProxy", "/api/apps/v1")) ?? appConnection(request);
+    if (path === "/api/email/shop") return (await limitRoute("apiProxy", path)) ?? handleShopEmail(request, { service: email, registry, sentLog });
     if (path === "/api/domains" || path.startsWith("/api/domains/")) {
+      const limited = await limitRoute("apiProxy", "/api/domains");
+      if (limited) return limited;
       if (!domains) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.domains.words } } };
       return handleDomains({ ...request, path: path.slice("/api/domains".length) || "/" }, { service: domains });
     }
     if (path === "/api/social" || path.startsWith("/api/social/")) {
+      const limited = await limitRoute("apiProxy", "/api/social");
+      if (limited) return limited;
       if (!social) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.social.words } } };
       return social.handle({ ...request, path: path.slice("/api/social".length) || "/" });
     }
     if (path === "/api/accounting" || path.startsWith("/api/accounting/")) {
+      const limited = await limitRoute("apiProxy", "/api/accounting");
+      if (limited) return limited;
       if (!accounting) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.bookkeeping.words } } };
       return accounting.handle({ ...request, path: path.slice("/api/accounting".length) || "/" });
     }
     if (path === "/api/shippo/oauth") {
       if (request.method !== "GET") return { status: 405, body: { ok: false, message: "Open the link from Shippo." } };
-      return shippoLink.oauthCallback(request.query ?? {});
+      return (await limitRoute("apiProxy", path)) ?? shippoLink.oauthCallback(request.query ?? {});
     }
     if (path === "/api/google" || path.startsWith("/api/google/")) return googleDoor({ ...request, path: path.slice("/api/google".length) || "/" });
     if (path === "/tips/off" || path === "/checkup/off") {

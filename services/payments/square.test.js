@@ -133,6 +133,9 @@ test("Square's signature: the notification address then the raw body, Base64; ro
   assert.equal(verifySquareSignature(["k2"], HOOK_LIVE, body, header), false);
   assert.equal(verifySquareSignature(["k2"], HOOK_TEST, `${body} `, header), false);
   assert.equal(verifySquareSignature(["k2"], HOOK_TEST, body, ""), false);
+  assert.equal(verifySquareSignature(["k2"], HOOK_TEST, body, header, { timestamp: NOW - 60_000, now: NOW }), true);
+  assert.equal(verifySquareSignature(["k2"], HOOK_TEST, body, header, { timestamp: NOW - 301_000, now: NOW }), false);
+  assert.equal(verifySquareSignature(["k2"], HOOK_TEST, body, header, { timestamp: "not-a-date", now: NOW }), false);
 });
 
 test("sealed tokens open only with the key, for the same shop and mode", () => {

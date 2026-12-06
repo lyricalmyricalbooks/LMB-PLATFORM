@@ -107,3 +107,17 @@ test("the server goes live before Stripe and email are connected: a missing opti
   const required = deployPlan({ version: VERSION, envFiles: files }).steps.filter((s) => s.args[0] === "secrets").map((s) => s.args[2]);
   assert.deepEqual(required, ["trial-tips-secret", "checkup-secret"]);
 });
+
+test("canary deploy stages 0% traffic, shifts 10%, and promotes; rollback targets prior revision", async () => {
+  const { canaryDeployArgs, shiftTrafficArgs, promoteArgs, rollbackArgs } = await import("./deploy.js");
+  const cArgs = canaryDeployArgs("platform-api", { image: "img:1", envFile: "api.yaml", secrets: "A=a:latest" });
+  assert.ok(cArgs.includes("--no-traffic"));
+  assert.ok(cArgs.includes("--tag=canary"));
+  assert.ok(shiftTrafficArgs("platform-api", { percent: 10 }).includes("--to-tags=canary=10"));
+  assert.ok(promoteArgs("platform-api", {}).includes("--to-latest"));
+  assert.ok(rollbackArgs("platform-api", { revision: "rev-001" }).includes("--to-revisions=rev-001=100"));
+
+  const plan = deployPlan({ version: "1234567", envFiles: { api: "api.yaml", jobs: "jobs.yaml" }, canary: true });
+  assert.ok(plan.steps.some((s) => s.title.includes("canary")));
+  assert.ok(plan.steps.some((s) => s.title.includes("Promote")));
+});

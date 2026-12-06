@@ -9,6 +9,7 @@
 // time, and the days to keep.
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const BATCH = 300;
+export const MAX_BATCHES = 20;
 
 export const KEEP = Object.freeze([
   { name: "control room activity", collection: "controlActivity", field: "at", days: 365 },
@@ -22,11 +23,17 @@ export const NEVER = Object.freeze(["orders", "customers", "billing", "invoices"
 
 const message = (error) => (error instanceof Error ? error.message : String(error));
 
-async function pruneOne(firestore, collection, field, cutoff) {
-  const rows = await firestore.query(collection, { where: [[field, "<", cutoff]], orderBy: [[field, "asc"]], limit: BATCH });
-  let removed = 0;
-  for (const row of rows) if (await firestore.remove(row.path)) removed += 1;
-  return removed;
+async function pruneOne(firestore, collection, field, cutoff, { maxBatches = MAX_BATCHES } = {}) {
+  let total = 0;
+  for (let batch = 0; batch < maxBatches; batch += 1) {
+    const rows = await firestore.query(collection, { where: [[field, "<", cutoff]], orderBy: [[field, "asc"]], limit: BATCH });
+    if (!rows.length) break;
+    let removedInBatch = 0;
+    for (const row of rows) if (await firestore.remove(row.path)) removedInBatch += 1;
+    total += removedInBatch;
+    if (rows.length < BATCH || removedInBatch === 0) break;
+  }
+  return total;
 }
 
 export async function runRetention({ firestore, registry, now = () => new Date(), print = () => {}, rules = KEEP }) {

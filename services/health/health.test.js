@@ -291,3 +291,25 @@ test("in the shared system, runHealth checks shared app pages and checkout once 
     "https://press-bravo.shops.example", "https://press-bravo.shops.example/shop-profile.js",
   ]);
 });
+
+test("realHealth checks preserves an active statusNote in platformState", async () => {
+  const { realHealth } = await import("./run.js");
+  let writtenStatus = null;
+  const fetch = async (url, init = {}) => {
+    const method = (init.method ?? "GET").toUpperCase();
+    const reply = (body) => ({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+    if (url.includes("/documents/platformState/statusNote") && method === "GET") {
+      return reply({ name: "projects/demo-lmb-platform/databases/(default)/documents/platformState/statusNote", fields: { text: { stringValue: "Card delays investigated" }, at: { stringValue: "2026-10-28T11:50:00.000Z" } } });
+    }
+    if (url.includes("/documents/publicStatus/current") && method === "PATCH") {
+      writtenStatus = JSON.parse(init.body);
+      return reply({});
+    }
+    if (url.includes(":runQuery") || url.includes("/documents/shops")) {
+      return reply([]);
+    }
+    return reply({});
+  };
+  await realHealth({ job: "checks", env: { HEALTH_ALERT_TO: "alerts@example.com" }, fetch, token: async () => "tok", projectId: "demo-lmb-platform", print: () => {} });
+  assert.equal(writtenStatus?.fields?.note?.mapValue?.fields?.text?.stringValue, "Card delays investigated");
+});

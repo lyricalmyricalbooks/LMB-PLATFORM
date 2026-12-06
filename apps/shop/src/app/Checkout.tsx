@@ -1440,12 +1440,29 @@ export function Checkout() {
         return;
       }
 
-      // A $0 order (100% discount, free e-book) has nothing to charge: the server prices it
+  const createGuestOrderOnServer = async (orderDraft: any, notes: string[] = [], idempotencyKey?: string) => {
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: JSON.stringify({ action: "create_guest_order", orderDraft, notes }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.orderId) {
+      throw serverRefusal(response, result) || new CopyError(checkoutDesign, "coManualOrderError");
+    }
+    if (result.trackingKey) rememberOrderAccess(result.orderId, result.trackingKey);
+    return result.orderId as string;
+  };
+
+  // A $0 order (100% discount, free e-book) has nothing to charge: the server prices it
       // and completes it only when its own total is zero.
       // The server said gift cards (or an offer only it could see) cover everything: complete without a card.
       if (finalTotal === 0 || serverSaysFree.current) {
         serverSaysFree.current = false;
-        const freeOrderId = await adminApi.createOrder({ ...orderData, paymentMethod: "Free" }, consentNotes);
+        const freeOrderId = await createGuestOrderOnServer({ ...orderData, paymentMethod: "Free" }, consentNotes, `free-${cardKey}`);
         // A member's download that is Free for members: the server needs the membership on this order too.
         if (memberClaimed.current) await claimMemberPricing(freeOrderId, savedOrderAccess(freeOrderId));
         const response = await functionFetch("createStripeCheckoutSession", {
@@ -1497,7 +1514,7 @@ export function Checkout() {
         orderId = result.orderId;
         if (result.trackingKey) rememberOrderAccess(orderId, result.trackingKey);
       } else {
-        orderId = reuse ? reuse.orderId : await adminApi.createOrder(orderData, consentNotes);
+        orderId = reuse ? reuse.orderId : await createGuestOrderOnServer(orderData, consentNotes, `order-${cardKey}`);
       }
       // The order this attempt replaces (named once, below), then this one for the next retry.
       const supersededOrderId = previousAttempt();

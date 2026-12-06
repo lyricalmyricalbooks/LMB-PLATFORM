@@ -3348,7 +3348,30 @@ function privateSections(shop) {
 const everyWords = (minutes) => (minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${minutes / 60} h` : minutes % 1440 === 0 && minutes > 1440 ? `${minutes / 1440} days` : "day");
 const tookWords = (ms) => (ms == null ? "" : ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 6000) / 10} min`);
 
+async function loadSlo() {
+  const host = $("#slo-desk");
+  if (!host) return;
+  try {
+    const slo = await api("GET", "/control/slo");
+    const routes = Array.isArray(slo.routes) ? slo.routes : [];
+    const summary = el("p", { class: "rp-muted" }, `Last ${slo.windowMinutes} min: ${slo.availabilityPct}% available · ${slo.total} requests · p95 ${slo.p95Ms} ms · ${slo.errors5xx} server errors`);
+    host.replaceChildren(
+      el("h2", { class: "rp-section-title" }, "Speed and availability"),
+      summary,
+      routes.length
+        ? table({
+            columns: ["Address", "Requests", "p95 (ms)", "Server errors"],
+            rows: routes.slice(0, 10).map((r) => [r.route, String(r.count), String(r.p95Ms), String(r.errors5xx)]),
+          })
+        : el("p", { class: "rp-muted" }, "No requests recorded yet in this window."),
+    );
+  } catch (err) {
+    host.replaceChildren(el("p", { class: "rp-muted" }, err.message));
+  }
+}
+
 async function loadJobs() {
+  loadSlo();
   try {
     const { jobs } = await api("GET", "/control/jobs");
     const lateJobs = jobs.filter((j) => j.late).length;

@@ -52,21 +52,60 @@ function nextWindow(saved, nowMs, { max, windowMs }) {
   return { allowed: count <= max, record: { windowStart: start, count } };
 }
 
-// Returns true when allowed. Fails open if Firestore is unavailable: a broken
-// counter must never stop a real customer from paying.
+// Fast per-instance sliding-window burst guard to absorb DDoS spikes without Firestore contention.
+// Scoped per `db` instance via WeakMap so test harnesses with separate in-memory DBs stay isolated.
+const LOCAL_MAX_KEYS = 10_000;
+const burstMaps = new WeakMap();
+const fallbackBurstMap = new Map();
+
+function burstMapFor(db) {
+  if (!db || typeof db !== "object") return fallbackBurstMap;
+  let map = burstMaps.get(db);
+  if (!map) {
+    map = new Map();
+    burstMaps.set(db, map);
+  }
+  return map;
+}
+
+function checkLocalBurst(db, id, nowMs, { max, windowMs }) {
+  const localBurstMap = burstMapFor(db);
+  if (localBurstMap.size >= LOCAL_MAX_KEYS) localBurstMap.clear();
+  const prev = localBurstMap.get(id);
+  if (!prev || nowMs - prev.windowStart >= windowMs) {
+    localBurstMap.set(id, { windowStart: nowMs, count: 1 });
+    return true;
+  }
+  prev.count += 1;
+  return prev.count <= max;
+}
+
+function isContentionError(err) {
+  return err?.code === 10
+    || err?.code === "aborted"
+    || err?.code === "ABORTED"
+    || /ABORTED|contended/i.test(String(err?.message || ""));
+}
+
+// Returns true when allowed. Absorbs single-instance floods locally and falls back to local
+// burst state on Firestore contention so a flood cannot bypass limits via transaction aborts.
 // `key` limits something other than the connection (a signed-in account's uid).
 async function hitLimit(db, bucket, req, opts, { key = "" } = {}) {
   const id = `${bucket}_${crypto.createHash("sha256").update(key || ipKey(clientIpOf(req))).digest("hex").slice(0, 32)}`;
+  const nowMs = Date.now();
+  const localAllowed = checkLocalBurst(db, id, nowMs, opts);
+  if (!localAllowed) return false;
   const ref = db.collection("rate-limits").doc(id);
   try {
     return await db.runTransaction(async tx => {
       const snap = await tx.get(ref);
-      const { allowed, record } = nextWindow(snap.exists ? snap.data() : null, Date.now(), opts);
+      const { allowed, record } = nextWindow(snap.exists ? snap.data() : null, nowMs, opts);
       tx.set(ref, { ...record, bucket, expiresAt: new Date(record.windowStart + opts.windowMs * 2) });
       return allowed;
     });
   } catch (err) {
     console.warn(`Rate limit check failed (${bucket}):`, err.message);
+    if (isContentionError(err)) return localAllowed;
     return true;
   }
 }

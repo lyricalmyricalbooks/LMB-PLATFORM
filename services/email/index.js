@@ -71,8 +71,9 @@ export function platformWords(kind, data, context, language) {
 /** Platform emails whose words carry a way in: only the subject is kept in the sent log. */
 export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "invite", "waitlist-invite", "data-export-ready", "recovery-approved", "recovery-applied", "support-access-request"]));
 export const MAX_COPY = 8000;
+export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, reputation = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
@@ -120,7 +121,12 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       await sentLog.put(idempotencyKey, { shopId, kind, stream, to, id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}) });
       return { id, alreadySent: false };
     } catch (error) {
-      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable: error.retryable !== false, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}) });
+      const retryable = error.retryable !== false;
+      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}) });
+      if (retryable && outbox?.put) {
+        const nextAt = new Date(now().getTime() + OUTBOX_BACKOFF_MINUTES[0] * 60_000).toISOString();
+        await outbox.put(idempotencyKey, { id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, platform, tries: 0, nextAt, status: "waiting", lastError: error.message }).catch(() => {});
+      }
       throw error;
     }
   };
@@ -201,6 +207,32 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
         shopId: message.shopId ?? null, kind: message.kind, to: message.to.trim(), idempotencyKey: message.idempotencyKey,
         from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts, platform: true,
       });
+    },
+
+    /** Drains due retryable emails from the persistent outbox (up to 5 attempts with exponential backoff). */
+    async drainOutbox(limit = 50) {
+      if (!outbox?.listDue || !outbox?.put) return { sent: 0, retry: 0, failed: 0 };
+      const due = await outbox.listDue(now().toISOString(), limit);
+      const counts = { sent: 0, retry: 0, failed: 0 };
+      for (const item of due) {
+        try {
+          await deliver({ shopId: item.shopId, kind: item.kind, stream: item.stream, to: item.to, idempotencyKey: item.id, from: item.from, replyTo: item.replyTo, parts: item.parts, platform: item.platform });
+          if (outbox.remove) await outbox.remove(item.id);
+          else await outbox.put(item.id, { ...item, status: "sent", nextAt: null });
+          counts.sent += 1;
+        } catch (error) {
+          const tries = (item.tries ?? 0) + 1;
+          if (error?.retryable === false || tries >= OUTBOX_BACKOFF_MINUTES.length) {
+            await outbox.put(item.id, { ...item, status: "failed", tries, nextAt: null, lastError: error?.message ?? String(error) });
+            counts.failed += 1;
+          } else {
+            const nextAt = new Date(now().getTime() + OUTBOX_BACKOFF_MINUTES[tries] * 60_000).toISOString();
+            await outbox.put(item.id, { ...item, status: "waiting", tries, nextAt, lastError: error?.message ?? String(error) });
+            counts.retry += 1;
+          }
+        }
+      }
+      return counts;
     },
   };
 }

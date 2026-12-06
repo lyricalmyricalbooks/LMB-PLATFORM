@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BATCH, KEEP, NEVER, runRetention } from "./retention.js";
+import { BATCH, KEEP, MAX_BATCHES, NEVER, runRetention } from "./retention.js";
 
 const DAY = 864e5;
 const NOW = new Date("2028-06-01T12:00:00Z");
@@ -46,12 +46,17 @@ test("each record is kept for its time and deleted after it", async () => {
   assert.deepEqual(fs.written["platformState/retention"], { at: NOW.toISOString(), removed: result.removed, ok: true });
 });
 
-test("a re-run removes nothing more, and a big backlog goes one batch a night", async () => {
+test("a big backlog paginates across batches in one run and stops cleanly at MAX_BATCHES", async () => {
   const fs = fakeFirestore({ controlActivity: Array.from({ length: BATCH + 5 }, () => ({ at: iso(400) })) });
   const first = await runRetention({ firestore: fs, registry, now: () => NOW });
-  assert.equal(first.removed["control room activity"], BATCH);
-  assert.equal((await runRetention({ firestore: fs, registry, now: () => NOW })).removed["control room activity"], 5);
+  assert.equal(first.removed["control room activity"], BATCH + 5);
   assert.equal((await runRetention({ firestore: fs, registry, now: () => NOW })).removed["control room activity"], 0);
+
+  const huge = fakeFirestore({ controlActivity: Array.from({ length: BATCH * MAX_BATCHES + 3 }, () => ({ at: iso(400) })) });
+  const capped = await runRetention({ firestore: huge, registry, now: () => NOW });
+  assert.equal(capped.removed["control room activity"], BATCH * MAX_BATCHES);
+  const remainder = await runRetention({ firestore: huge, registry, now: () => NOW });
+  assert.equal(remainder.removed["control room activity"], 3);
 });
 
 test("one place failing is reported and the others still run", async () => {

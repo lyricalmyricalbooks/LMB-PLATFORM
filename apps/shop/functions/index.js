@@ -58,6 +58,8 @@ const { addressMissing } = require("./shared/addressRules");
 const { pressName } = require("./shared/shopIdentity");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
+const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
+const { createGuestOrderActions } = require("./guestOrders");
 const { emailDefaultsFor, goodsDownloadNote, productBase, sellsBooks, withShopEmailWords, wordsFor } = require("./shared/shopSells");
 const { discountedPhysicalSubtotal, resolveLocalSelection, isPhysicalItem } = require("./shared/localFulfillment");
 const { taxPartsByKind, discountedLineValues, chargesTax, untaxedValue, productTaxGroup } = require("./shared/taxByKind");
@@ -1902,7 +1904,8 @@ exports.paypalWebhook = onRequest(
       });
       if (verification.verification_status !== "SUCCESS") return res.status(400).send("Invalid PayPal webhook signature");
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
-      if ((await eventRef.get()).exists) return res.json({ received: true, duplicate: true });
+      const { claimed } = await claimWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id });
+      if (!claimed) return res.json({ received: true, duplicate: true });
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         const capture = req.body.resource;
         const orderId = capture.custom_id || capture.invoice_id;
@@ -1938,9 +1941,10 @@ exports.paypalWebhook = onRequest(
           }
         }
       }
-      await eventRef.set({ eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
+      await completeWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
       res.json({ received: true });
     } catch (err) {
+      await releaseWebhookEvent(eventRef);
       console.error("PayPal webhook failed:", err);
       res.status(500).send("Webhook processing failed.");
     }
@@ -2348,7 +2352,10 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
 
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
+const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto });
+
 const CHECKOUT_FUNCTION_ACTIONS = {
+  create_guest_order: handleCreateGuestOrder,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
   status: handleCheckoutStatus,
@@ -2976,9 +2983,10 @@ exports.stripeWebhook = onRequest(
     }
 
     // Event-level idempotency: Stripe can deliver the same event more than once.
-    // Mirror the PayPal webhook's dedupe so each event is processed at most once.
+    // Atomic claim prevents concurrent deliveries from running side effects twice.
     const stripeEventRef = db.collection("payment-webhook-events").doc(`stripe-${event.id}`);
-    if ((await stripeEventRef.get()).exists) {
+    const { claimed } = await claimWebhookEvent(stripeEventRef, { eventType: event.type, stripeEventId: event.id });
+    if (!claimed) {
       res.json({ received: true, duplicate: true });
       return;
     }
@@ -3032,6 +3040,7 @@ exports.stripeWebhook = onRequest(
     } catch (err) {
       console.error(`Failed to record ${event.type}:`, err);
       await recordWebhookProcessingFailure(event, err);
+      await releaseWebhookEvent(stripeEventRef);
           res.status(500).send(`Webhook failure: ${err.message}`);
       return;
     }
@@ -3055,6 +3064,7 @@ exports.stripeWebhook = onRequest(
         } catch (err) {
           console.error("Failed to process order update in transaction:", err);
           await recordWebhookProcessingFailure(event, err);
+          await releaseWebhookEvent(stripeEventRef);
           res.status(500).send(`Transaction failure: ${err.message}`);
           return;
         }
@@ -3073,6 +3083,7 @@ exports.stripeWebhook = onRequest(
         } catch (err) {
           console.error("Failed to sync charge.refund.updated:", err);
           await recordWebhookProcessingFailure(event, err);
+          await releaseWebhookEvent(stripeEventRef);
           res.status(500).send(`Refund sync failure: ${err.message}`);
           return;
         }
@@ -3099,6 +3110,7 @@ exports.stripeWebhook = onRequest(
         } catch (err) {
           console.error("Failed to sync charge.refunded:", err);
           await recordWebhookProcessingFailure(event, err);
+          await releaseWebhookEvent(stripeEventRef);
           res.status(500).send(`Refund sync failure: ${err.message}`);
           return;
         }
@@ -3115,6 +3127,7 @@ exports.stripeWebhook = onRequest(
       } catch (err) {
         console.error("Failed to record payout.paid:", err);
         await recordWebhookProcessingFailure(event, err);
+        await releaseWebhookEvent(stripeEventRef);
         res.status(500).send(`Payout sync failure: ${err.message}`);
         return;
       }
@@ -3127,7 +3140,7 @@ exports.stripeWebhook = onRequest(
     if (/^(invoice|customer\.subscription)\./.test(String(event.type || ""))) await givingDesk.onEvent(event).catch(err => console.warn(`stripeWebhook: monthly gift update for ${event.type} failed:`, err?.message || err));
 
     // Mark this event processed (after successful handling) for idempotency.
-    await stripeEventRef.set({
+    await completeWebhookEvent(stripeEventRef, {
       eventType: event.type,
       stripeEventId: event.id,
       processedAt: new Date().toISOString(),

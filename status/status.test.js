@@ -24,7 +24,7 @@ test("the summary counts shops per part and names none", () => {
   assert.equal(summary.overall, "some");
   assert.equal(summary.checkedAt, "2026-10-28T11:58:00.000Z");
   assert.deepEqual(summary.parts.map((p) => [p.id, p.state, p.affected, p.total]), [
-    ["pages", "working", 0, 3], ["checkout", "some", 1, 3], ["webhook", "working", 0, 1], ["backup", "working", 0, 3],
+    ["pages", "working", 0, 3], ["checkout", "some", 1, 3], ["errors", "none", 0, 0], ["webhook", "working", 0, 1], ["backup", "working", 0, 3],
   ]);
   assert.doesNotMatch(JSON.stringify(summary), /press-|Secret/, "no shop id or press name leaves the platform");
 });
@@ -45,6 +45,13 @@ test("the page's words: all working, checks not started, and checks gone quiet",
   assert.match(statusWords(working, { now: later }).headline, /can't confirm the current status/);
   const trouble = statusWords(statusSummary([shop("a", { checkout: bad }), shop("b", { checkout: ok }), shop("c", { checkout: ok })], { now }), { now });
   assert.equal(trouble.parts[0].words, "Trouble for 1 of 3 shops");
+
+  const staleMasked = statusSummary([
+    shop("old", { pages: ok }, { health: { checkedAt: "2026-10-28T10:00:00.000Z", ok: true, checks: { pages: ok } } }),
+    shop("fresh", { pages: ok }, { health: { checkedAt: "2026-10-28T11:59:00.000Z", ok: true, checks: { pages: ok } } }),
+  ], { now, platformChecks: { platformApi: { ok: true }, email: { ok: true } } });
+  assert.equal(staleMasked.checkedAt, "2026-10-28T10:00:00.000Z", "uses oldest check timestamp");
+  assert.ok(staleMasked.parts.some((p) => p.id === "platformApi" && p.state === "working"));
 });
 
 test("publishing saves the summary to the one public document", async () => {

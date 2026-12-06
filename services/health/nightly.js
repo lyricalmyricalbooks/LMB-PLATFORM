@@ -18,7 +18,7 @@ export const STAND_IN_HOURS = 22;
 
 const message = (error) => (error instanceof Error ? error.message : String(error));
 
-export async function runNightlyBackups({ registry, backups, shopDb, now = () => new Date(), print = () => {}, stockroomDatabase = STOCKROOM_DATABASE }) {
+export async function runNightlyBackups({ registry, backups, shopDb, now = () => new Date(), print = () => {}, stockroomDatabase = STOCKROOM_DATABASE, platformProjectId = null, platformState = null }) {
   const rows = (await registry.listShops()).filter((row) => !notLive(row));
   const results = [];
   // A shop in the shared system has no project of its own: one export of the shared project's database covers every
@@ -61,5 +61,17 @@ export async function runNightlyBackups({ registry, backups, shopDb, now = () =>
     if (Object.keys(done).length) await registry.updateShop(row.shopId, { platformBackup: { ...(row.platformBackup ?? {}), ...done } });
     results.push({ shopId: row.shopId, backedUp: Object.keys(done), failed });
   }
-  return { shops: results, ok: results.every((r) => !r.failed.length) };
+  let platformBackup = null;
+  if (platformProjectId) {
+    const at = now().toISOString();
+    try {
+      const { name } = await backups.run(platformProjectId, { database: "(default)" });
+      platformBackup = { ok: true, at, folder: name };
+    } catch (error) {
+      platformBackup = { ok: false, at, error: message(error) };
+      print(`${platformProjectId}: platform backup failed: ${message(error)}`);
+    }
+    if (platformState?.set) await platformState.set("platformBackup", platformBackup).catch(() => {});
+  }
+  return { shops: results, ok: results.every((r) => !r.failed.length) && (platformBackup ? platformBackup.ok : true), ...(platformBackup ? { platformBackup } : {}) };
 }

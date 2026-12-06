@@ -12,18 +12,30 @@
 import { pathToFileURL } from "node:url";
 import { createHttpServer } from "./http.js";
 import { jobsHandler } from "./jobs.js";
+import { createMetrics } from "./metrics.js";
 import { metadataToken } from "./metadata.js";
 import { hostedWorld } from "./world.js";
 
 export const ROLES = Object.freeze(["api", "jobs"]);
 
 /** Builds the server for one role. `token` defaults to the metadata server's. Doesn't listen. */
-export function buildServer({ env = process.env, fetch = globalThis.fetch, token = metadataToken({ fetch }), log = console.error } = {}) {
+export function buildServer({ env = process.env, fetch = globalThis.fetch, token = metadataToken({ fetch }), log = console.error, metrics = createMetrics() } = {}) {
   const role = String(env.PLATFORM_ROLE ?? "").trim();
   if (!ROLES.includes(role)) throw new Error(`PLATFORM_ROLE must be "api" or "jobs", not "${role}"`);
-  const world = hostedWorld({ env, fetch, token, log });
-  const handle = role === "api" ? world.handle : jobsHandler(world, { log });
-  return { role, world, server: createHttpServer(handle, { log }) };
+  const startedAt = Date.now();
+  const world = hostedWorld({ env, fetch, token, log, metrics });
+  const roleHandle = role === "api" ? world.handle : jobsHandler(world, { log });
+  const handle = async (request) => {
+    const path = String(request?.path ?? "").replace(/\/+$/, "") || "/";
+    if (path === "/healthz") {
+      return { status: 200, body: { ok: true, role, uptimeMs: Math.max(0, Date.now() - startedAt) } };
+    }
+    if (path === "/readyz") {
+      return { status: 200, body: { ok: true, role, ready: Boolean(world?.projectId) } };
+    }
+    return roleHandle(request);
+  };
+  return { role, world, metrics, server: createHttpServer(handle, { log, metrics, projectId: world.projectId }) };
 }
 
 /** Starts listening; stops taking calls on SIGTERM (Cloud Run's notice) and lets the ones under way finish. */
