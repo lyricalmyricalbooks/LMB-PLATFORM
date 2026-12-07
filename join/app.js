@@ -81,7 +81,12 @@ $("#google").addEventListener("click", async () => {
     signedInHere = true;
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code !== "auth/popup-closed-by-user") status.textContent = "Google sign-in didn't finish. Try again, or use your email.";
+    if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment") {
+      status.textContent = "Your browser blocked the Google window. Enter your email above to get a 6-digit code instead.";
+      $("#email-form").email.focus();
+    } else if (error?.code !== "auth/popup-closed-by-user") {
+      status.textContent = "Google sign-in didn't finish. Try again, or use your email.";
+    }
   }
 });
 
@@ -149,7 +154,7 @@ const codeForm = $("#code-form");
 codeForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const error = $("#code-error");
-  const code = codeForm.code.value.replace(/\s+/g, "");
+  const code = codeForm.code.value.replace(/[\s-]+/g, "");
   if (!/^\d{6}$/.test(code)) {
     error.textContent = "Enter the six numbers from the email.";
     error.hidden = false;
@@ -165,7 +170,7 @@ codeForm.addEventListener("submit", (event) => {
 });
 // Six numbers typed or pasted: carry on without a click.
 codeForm.code.addEventListener("input", () => {
-  if (/^\d{6}$/.test(codeForm.code.value.replace(/\s+/g, ""))) codeForm.requestSubmit();
+  if (/^\d{6}$/.test(codeForm.code.value.replace(/[\s-]+/g, ""))) codeForm.requestSubmit();
 });
 $("#code-again").addEventListener("click", () => busy(codeForm, $("#code-error"), async () => {
   await sendCode();
@@ -469,14 +474,24 @@ function drawMaking(view) {
   go.hidden = soon || view.slow;
   $("#making-close").hidden = !soon;
   if (view.openUrl) { go.href = view.openUrl; go.removeAttribute("aria-disabled"); } else { go.removeAttribute("href"); go.setAttribute("aria-disabled", "true"); }
-  $("#making-title").textContent = view.phase === "ready" ? "Your store is ready." : soon ? "Your store is saved." : view.phase === "stuck" ? "Your store is taking a while" : "Setting up your store…";
+  const securing = view.phase === "securing";
+  $("#making-title").textContent = view.phase === "ready"
+    ? "Your store is ready."
+    : soon
+      ? "Your store is saved."
+      : securing
+        ? "Securing your web address…"
+        : view.phase === "stuck"
+          ? "Your store is taking a while"
+          : "Setting up your store…";
   $("#making-hint").textContent = view.phase === "ready" ? "Your setup guide is waiting inside."
     : soon || view.slow ? view.message
-      : view.phase === "stuck" ? ""
-        : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
-          : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
+      : securing ? (view.message || "Your store is built. We're securing its padlock now, and we'll email you the moment it opens.")
+        : view.phase === "stuck" ? ""
+          : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
+            : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
   const error = $("#making-error");
-  // A real stop is an error; a store that is only slow in line is told calmly in the hint above.
+  // A real stop is an error; a store that is only slow in line or securing is told calmly in the hint above.
   error.textContent = view.phase === "stuck" && !view.slow ? view.message : "";
   error.hidden = !error.textContent;
   $("#making-retry").hidden = !view.canRetry;

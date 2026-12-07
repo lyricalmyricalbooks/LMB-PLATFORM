@@ -47,10 +47,18 @@ import { latestByStep } from "../setup/runner.js";
 export const AUTO_TRIES = 3;
 export const BACKOFF_MINUTES = Object.freeze([1, 5, 15]);
 export const RETRY_GAP_SECONDS = 30;
+/** A shop left in "making" this long had its worker crash or restart; sweep() and retry() rescue it. */
+export const MAKING_STALE_MS = 10 * 60_000;
 /** A step that is waiting on something that passes on its own (setup/runner.js StepWaiting) is looked at this often. */
 export const WAIT_MINUTES = 5;
 /** And a person is told once it has waited this long. */
 export const WAIT_FOR_A_PERSON_MS = 24 * 60 * 60_000;
+
+export function isStaleMaking(row, nowMs = Date.now()) {
+  if (row?.status !== "making") return false;
+  const started = Date.parse(row.lastTryAt ?? "");
+  return Number.isFinite(started) && nowMs - started >= MAKING_STALE_MS;
+}
 
 /** What each setup step is doing, in the press's words (setup/steps.js, later-steps.js, payments.js). */
 export const STEP_WORDS = Object.freeze({
@@ -161,7 +169,7 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
 
     if (result.ok) {
       const profile = await registry.getProfile(shopId);
-      row = { ...row, status: "ready", readyAt: at(), siteUrl: profile?.siteUrl ?? `https://${shopId}.web.app`, openUrl: openUrlOf(profile, shopId), builtPlan: plan, failedStep: null, error: null, waitingSince: null, waitReportedAt: null };
+      row = { ...row, status: "ready", readyAt: at(), siteUrl: profile?.siteUrl ?? `https://${shopId}.web.app`, openUrl: openUrlOf(profile, shopId), builtPlan: plan, failedStep: null, error: null, waitingSince: null, waitReportedAt: null, waitingReason: null };
       // Earlier trouble is over; then the self-checks look at the new shop (2.11). Their problems go to the repair
       // queue, never to the press's page, so they can't hold the press up.
       if (repairs?.passed) await repairs.passed(shopId, "shop-maker");
@@ -192,7 +200,7 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
       const waitingSince = row.waitingSince ?? at();
       const tooLong = now().getTime() - Date.parse(waitingSince) >= WAIT_FOR_A_PERSON_MS;
       row = {
-        ...row, status: "waiting", attempts: attempts - 1, waitingSince, failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: false,
+        ...row, status: "waiting", attempts: attempts - 1, waitingSince, waitingReason: "securing-address", failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: false,
         nextTryAt: later(WAIT_MINUTES),
         message: "Your shop is made. Google is now securing its web address, which usually takes a few minutes and at most a few hours. It opens by itself, and we'll email you when it does.",
       };
@@ -204,14 +212,14 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
       const doing = words[result.failedStep] ?? "setting up your shop";
       const auto = attempts < AUTO_TRIES;
       row = {
-        ...row, status: "waiting", failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: true,
+        ...row, status: "waiting", failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: true, waitingReason: null,
         nextTryAt: auto ? later(BACKOFF_MINUTES[Math.min(attempts - 1, BACKOFF_MINUTES.length - 1)]) : null,
         message: `We couldn't finish ${doing}. Nothing is lost: press Try again and we'll carry on from there${auto ? ", or wait and we'll try again ourselves in a few minutes" : ""}.`,
       };
       if (!auto && repairs) await repairs.report({ shopId, check: "shop-maker", problem: `step ${result.failedStep} keeps failing`, detail: result.error });
     } else {
       row = {
-        ...row, status: "needs-help", failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: false, nextTryAt: null,
+        ...row, status: "needs-help", failedStep: result.failedStep ?? null, error: result.error ?? null, canRetry: false, nextTryAt: null, waitingReason: null,
         message: `We couldn't finish ${words[result.failedStep] ?? "setting up your shop"}, and it needs a hand from us. We've been told, and we'll email you when it's done. You don't need to do anything.`,
       };
       if (repairs) await repairs.report({ shopId, check: "shop-maker", problem: `step ${result.failedStep} stopped for a person`, detail: result.error });
@@ -329,14 +337,17 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
     const latest = latestByStep(await Promise.resolve().then(() => registry.readSteps(shopId)).catch(() => []) ?? []);
     const ready = row.status === "ready";
     const next = numbers.find((n) => latest[n]?.status !== "done");
+    const stale = isStaleMaking(row, now().getTime());
     return {
       status: row.status,
       done: ready ? numbers.length : numbers.filter((n) => latest[n]?.status === "done").length,
       total: numbers.length,
       now: ready || !next || row.status !== "making" ? "" : words[next],
       message: row.status === "waiting" || row.status === "needs-help" ? row.message ?? "" : "",
-      // A retryable stop whose automatic tries are used up: the press's Try again (`retry`) carries on.
-      canRetry: row.status === "waiting" && !!row.canRetry,
+      ...(row.waitingReason ? { waitingReason: row.waitingReason } : {}),
+      ...(stale ? { staleMaking: true } : {}),
+      // A retryable stop whose automatic tries are used up (or a stale crashed making run): Try again carries on.
+      canRetry: (row.status === "waiting" && !!row.canRetry) || stale,
       openUrl: ready ? row.openUrl ?? null : null,
       // After which step each row of "Setting up your store" is done (signup/making.js).
       marks: steps.marks,
@@ -354,16 +365,24 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
       // Presses waiting for the day's room go first, so a shop let in now is made in this same run (plan 6.13).
       if (line) await line.admitFromLine();
       const nowIso = at();
-      let queued, waiting, ready;
+      const nowMs = now().getTime();
+      let queued, waiting, makingRows, ready;
       if (typeof signups.listByStatus === "function") {
-        [queued, waiting, ready] = await Promise.all([signups.listByStatus("queued"), signups.listByStatus("waiting"), signups.listByStatus("ready")]);
+        [queued, waiting, makingRows, ready] = await Promise.all([
+          signups.listByStatus("queued"),
+          signups.listByStatus("waiting"),
+          signups.listByStatus("making"),
+          signups.listByStatus("ready"),
+        ]);
       } else {
         const all = await signups.list();
         queued = all.filter((r) => r.status === "queued");
         waiting = all.filter((r) => r.status === "waiting");
+        makingRows = all.filter((r) => r.status === "making");
         ready = all.filter((r) => r.status === "ready");
       }
-      const due = [...queued, ...waiting.filter((row) => row.nextTryAt && row.nextTryAt <= nowIso)];
+      const staleMaking = makingRows.filter((row) => isStaleMaking(row, nowMs));
+      const due = [...queued, ...staleMaking, ...waiting.filter((row) => row.nextTryAt && row.nextTryAt <= nowIso)];
       const done = [];
       for (const row of due) {
         const after = await make(row.shopId);
@@ -403,12 +422,19 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
       const row = typeof shopId === "string" ? await signups.get(shopId) : null;
       if (!row || row.accountId !== person.accountId) throw new SignupError(404, "We can't find that shop on your account.");
       if (row.status === "ready") return { shopId, status: row.status };
-      if (row.status === "queued" || row.status === "making") return { shopId, status: row.status };
-      if (!row.canRetry) throw new SignupError(409, "This one needs a hand from us, and we're on it. You don't need to do anything.");
-      if (row.lastTryAt && now().getTime() - Date.parse(row.lastTryAt) < RETRY_GAP_SECONDS * 1000) {
+      const nowMs = now().getTime();
+      const staleMaking = isStaleMaking(row, nowMs);
+      const stalledQueued = row.status === "queued" && row.createdAt && nowMs - Date.parse(row.createdAt) >= 90_000;
+      if ((row.status === "queued" && !stalledQueued) || (row.status === "making" && !staleMaking)) {
+        return { shopId, status: row.status };
+      }
+      if (!row.canRetry && !staleMaking && !stalledQueued) {
+        throw new SignupError(409, "This one needs a hand from us, and we're on it. You don't need to do anything.");
+      }
+      if (!staleMaking && !stalledQueued && row.lastTryAt && nowMs - Date.parse(row.lastTryAt) < RETRY_GAP_SECONDS * 1000) {
         throw new SignupError(429, "We're still on it. Give it a moment before trying again.");
       }
-      await signups.set(shopId, { ...row, status: "queued", message: null, canRetry: false, nextTryAt: null, attempts: 0 });
+      await signups.set(shopId, { ...row, status: "queued", message: null, canRetry: false, nextTryAt: null, waitingReason: null, attempts: 0 });
       return { shopId, status: "queued" };
     },
   };

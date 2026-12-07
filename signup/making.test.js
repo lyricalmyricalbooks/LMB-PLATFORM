@@ -71,4 +71,22 @@ test("the overlay looks often while the store is made, then less, and stops when
   assert.equal(nextCheckMs({ phase: "stuck" }, 0), 30_000);
   assert.equal(nextCheckMs({ phase: "ready" }, 3), null);
   assert.equal(nextCheckMs({ phase: "soon" }, 3), null);
+  assert.equal(nextCheckMs({ phase: "securing" }, 0), 15_000);
+});
+
+test("securing-address shows calm securing phase and staleMaking triggers retry", () => {
+  const securing = makingView({
+    status: "opening",
+    making: { status: "waiting", waitingReason: "securing-address", done: 8, total: 11, message: "Securing web address." },
+  });
+  assert.equal(securing.phase, "securing");
+  assert.equal(securing.canRetry, false);
+
+  const stale = makingView({
+    status: "opening",
+    making: { status: "making", staleMaking: true, done: 4, total: 11 },
+  });
+  assert.equal(stale.phase, "stuck");
+  assert.equal(stale.slow, true);
+  assert.equal(stale.canRetry, true);
 });

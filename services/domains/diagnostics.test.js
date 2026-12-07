@@ -50,8 +50,8 @@ describe("domain setup diagnostics & helpers (D2, D3, D5, D6)", () => {
 
   it("verifies per-line progress, plans www companion, and estimates propagation", () => {
     const prog = verifyRecordProgress(
-      [{ action: "add", host: "shop.mothpress.ca", type: "CNAME", value: "mothpress.web.app" }],
-      [{ host: "shop.mothpress.ca", type: "CNAME", value: "mothpress.web.app." }],
+      [{ action: "add", host: "shop.mothpress.ca", type: "CNAME", value: "moth-press.web.app" }],
+      [{ host: "shop.mothpress.ca", type: "CNAME", value: "moth-press.web.app." }],
     );
     assert.equal(prog.allMatched, true);
     assert.equal(prog.matchedCount, 1);
