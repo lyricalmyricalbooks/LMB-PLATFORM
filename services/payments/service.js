@@ -58,6 +58,7 @@ import { feeFor, feeForShop, feeSummary, takesFee } from "./fees.js";
 import { activeTerms, createFeeLedger, intentBooksMinor, sessionBooksMinor } from "./payAsYouSell.js";
 import { accountNeeds } from "./requirements.js";
 import { serviceKeyMatches } from "../email/http.js";
+import { samplePaymentsStatus } from "./samplePayments.js";
 
 const PAYOUT_INTERVALS = new Set(["manual", "daily", "weekly", "monthly"]);
 const WEEKDAYS = new Set(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
@@ -533,6 +534,8 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
   }
 
   async function accountStatus(row, fee) {
+    const simulated = samplePaymentsStatus(row, feeSummary(fee));
+    if (simulated) return simulated;
     const account = await stripe.call(row.payments.mode, "GET", `/v1/accounts/${row.payments.accountId}`);
     return {
       accountId: account.id,

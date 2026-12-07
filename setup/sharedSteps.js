@@ -59,8 +59,8 @@ export const SHARED_STEP_WORDS = Object.freeze({
   5: "giving your shop its web address",
   6: "adding your starter pages",
   7: "connecting your payments",
-  8: "emailing you the way in",
-  9: "checking everything works",
+  8: "checking everything works",
+  9: "emailing you the way in",
   10: "linking your shop and stockroom",
   11: "bringing over your look and your books",
 });
@@ -72,12 +72,12 @@ export const SHARED_STEP_WORDS = Object.freeze({
  */
 export const SHARED_STEP_PLAN = Object.freeze({
   words: SHARED_STEP_WORDS,
-  planSteps: Object.freeze([3, 4, 7, 8, 10]),
-  marks: Object.freeze({ address: 5, store: 9 }),
+  planSteps: Object.freeze([3, 4, 7, 9, 10]),
+  marks: Object.freeze({ address: 5, store: 8 }),
 });
 
 // The later steps these reuse, by their number in later-steps.js, and the number each gets here.
-const REUSED = Object.freeze({ 12: 6, 13: 7, 14: 8, 16: 10, 21: 11 });
+const REUSED = Object.freeze({ 12: 6, 13: 7, 14: 9, 16: 10, 21: 11 });
 
 /** The shop's free address: the registry's `freeAddress` (the platform's, e.g. the test shop's) or <id>.<shopDomain>. */
 export function freeHost(shopId, row, shopDomain) {
@@ -277,9 +277,8 @@ export function sharedShopSteps({ google, shared, registry, shopData, stockroom,
     },
     reused(12),
     reused(13),
-    reused(14),
     {
-      number: 9,
+      number: 8,
       name: "Check the shop answers at its address and mark it live",
       async check({ shop }) {
         const row = await rowOf(shop);
@@ -297,15 +296,16 @@ export function sharedShopSteps({ google, shared, registry, shopData, stockroom,
           }
         }
         const url = await siteUrlFor(shop);
-        const failures = [];
-        for (const page of [url, `${url}/admin`, `${url}/shop-profile.js`, `${url}/stockroom/`, `${url}/stockroom/shop-profile.js`]) {
-          const { status, problems = [] } = await siteCheck.get(page);
-          if (status !== 200 || problems.length) failures.push(`${page} answered ${status}${problems.length ? ` (${problems.join("; ")})` : ""}`);
-        }
+        const pages = [url, `${url}/admin`, `${url}/shop-profile.js`, `${url}/stockroom/`, `${url}/stockroom/shop-profile.js`];
+        const results = await Promise.all(pages.map(async (page) => ({ page, ...(await siteCheck.get(page)) })));
+        const failures = results
+          .filter((r) => r.status !== 200 || (r.problems?.length ?? 0) > 0)
+          .map((r) => `${r.page} answered ${r.status}${r.problems?.length ? ` (${r.problems.join("; ")})` : ""}`);
         if (failures.length) throw new Error(`the shop check failed: ${failures.join("; ")}`);
         await registry.updateShop(shop.shopId, { status: "live", liveAt: now().toISOString() });
       },
     },
+    reused(14),
     reused(16),
     reused(21),
   ];

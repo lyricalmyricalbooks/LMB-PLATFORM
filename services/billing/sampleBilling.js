@@ -85,6 +85,12 @@ function defaultSampleState(row, { settings, now, email }) {
     costAlertCents: DEFAULT_ALERT_CENTS,
     emailLanguage: "auto",
     bankFeedOn: false,
+    invoices: [],
+    paymentProblem: null,
+    canPayNow: false,
+    cardRunsOut: null,
+    costAlert: null,
+    requireTwoStep: false,
   };
 }
 
@@ -97,10 +103,183 @@ function resolveSampleState(row, { settings, now, email }) {
     ...base,
     ...saved,
     cards: Array.isArray(saved.cards) ? saved.cards : base.cards,
+    invoices: Array.isArray(saved.invoices) ? saved.invoices : base.invoices,
     details: saved.details && typeof saved.details === "object"
       ? { ...base.details, ...saved.details, address: saved.details.address ? { ...base.details.address, ...saved.details.address } : base.details.address }
       : base.details,
     closing: saved.closing && typeof saved.closing === "object" ? saved.closing : null,
+    paymentProblem: saved.paymentProblem && typeof saved.paymentProblem === "object" ? saved.paymentProblem : null,
+    canPayNow: saved.canPayNow === true,
+    cardRunsOut: saved.cardRunsOut && typeof saved.cardRunsOut === "object" ? saved.cardRunsOut : null,
+    costAlert: saved.costAlert && typeof saved.costAlert === "object" ? saved.costAlert : null,
+    requireTwoStep: saved.requireTwoStep === true,
+  };
+}
+
+/** Realistic past invoices (last `count` months) in the shop's own currency and tax rules, including printable paper. */
+export function sampleInvoices(row, settings, now = new Date(), count = 3) {
+  const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
+  const money = (cents) => moneyWords(cents, currency, settings ?? {});
+  const taxed = currency === "CAD";
+  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
+  const discount = FEE_CENTS - feeAfter;
+  const typical = meterCost(TYPICAL).cents;
+  const addr = sampleAddress(currency);
+  const toAddress = [addr.line1, `${addr.city} ${addr.state} ${addr.postalCode}`, addr.country];
+  const pressName = row?.pressName || row?.shopId || "Test Shop";
+  const toEmail = row?.ownerEmail || "owner@example.com";
+  const list = [];
+  for (let back = 1; back <= count; back += 1) {
+    const date = firstOf(now, back);
+    const prevDate = firstOf(now, back + 1);
+    const month = monthOf(date);
+    const prevMonth = monthOf(prevDate);
+    const usageCents = Math.round(typical * ([0.94, 0.8, 0.62][back - 1] ?? 0.75));
+    const beforeTax = feeAfter + usageCents;
+    const taxCents = taxed ? Math.round(beforeTax * HST.rate) : 0;
+    const totalCents = beforeTax + taxCents;
+    const num = `COL-${month.replace("-", "")}-${String(100 + back)}`;
+    const lines = [
+      { words: `${PLAN_NAMES.both} fee, ${monthWords(month)}`, amount: money(FEE_CENTS) },
+      { words: `Running cost, ${monthWords(prevMonth)}`, amount: money(usageCents) },
+    ];
+    list.push({
+      id: `in_sample_${month.replace("-", "")}`,
+      number: num,
+      date,
+      covers: { from: prevDate, to: date },
+      amount: money(totalCents),
+      tax: taxCents ? money(taxCents) : "",
+      status: "paid",
+      pdfUrl: null,
+      pageUrl: null,
+      paper: {
+        from: { name: "Colophon", address: "Toronto, ON, Canada", taxNumbers: taxed ? ["HST 000000000RT0001"] : [] },
+        to: { name: pressName, email: toEmail, address: toAddress, taxNumbers: [] },
+        currency,
+        lines,
+        subtotal: money(FEE_CENTS + usageCents),
+        discount: money(discount),
+        taxes: taxCents ? [{ words: HST.words, amount: money(taxCents) }] : [],
+        total: money(totalCents),
+        paid: money(totalCents),
+        due: money(0),
+        paidAt: date,
+      },
+    });
+  }
+  return list;
+}
+
+export const SAMPLE_BILLING_PRESETS = Object.freeze([
+  "fresh-trial",
+  "trial-ending",
+  "active-paid",
+  "pay-as-you-sell",
+  "payment-declined",
+  "cancelling",
+  "paused",
+  "closed",
+]);
+
+/** Builds a complete `row.sampleBilling` state for one named billing preset. */
+export function sampleBillingPreset(presetId, row, { settings = null, now = new Date(), email = "" } = {}) {
+  if (!SAMPLE_BILLING_PRESETS.includes(presetId)) throw new BillingError(400, `Unknown billing preset: ${presetId}`);
+  const base = defaultSampleState(row, { settings, now, email });
+  const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
+  const money = (cents) => moneyWords(cents, currency, settings ?? {});
+  const visa = { ...TEST_CARDS(now.getUTCFullYear())[0], primary: true, expired: false };
+  const periodEnd = firstOf(now, -1);
+  const pastThree = sampleInvoices(row, settings, now, 3);
+  const month = monthOf(now.toISOString());
+
+  if (presetId === "fresh-trial") return base;
+  if (presetId === "trial-ending") {
+    return {
+      ...base,
+      trialEnd: new Date(now.getTime() + 2 * DAY).toISOString(),
+      currentPeriodEnd: firstOf(new Date(now.getTime() + 2 * DAY), -1),
+    };
+  }
+  if (presetId === "active-paid") {
+    return {
+      ...base,
+      status: "active",
+      access: "open",
+      trialEnd: new Date(now.getTime() - 45 * DAY).toISOString(),
+      currentPeriodEnd: periodEnd,
+      cards: [visa],
+      invoices: pastThree,
+    };
+  }
+  if (presetId === "pay-as-you-sell") {
+    return {
+      ...base,
+      status: "active",
+      access: "open",
+      paymentWay: "payAsYouSell",
+      trialEnd: new Date(now.getTime() - 30 * DAY).toISOString(),
+      currentPeriodEnd: periodEnd,
+      invoices: pastThree.slice(0, 1),
+    };
+  }
+  if (presetId === "payment-declined") {
+    return {
+      ...base,
+      status: "past_due",
+      access: "open",
+      trialEnd: new Date(now.getTime() - 45 * DAY).toISOString(),
+      currentPeriodEnd: periodEnd,
+      cards: [visa],
+      invoices: pastThree,
+      paymentProblem: {
+        kind: "declined",
+        at: new Date(now.getTime() - 2 * DAY).toISOString(),
+        amount: pastThree[0]?.amount ?? money(500),
+        nextTry: new Date(now.getTime() + 2 * DAY).toISOString(),
+        pageUrl: null,
+      },
+      canPayNow: true,
+      cardRunsOut: { ends: new Date(now.getTime() + 18 * DAY).toISOString(), expired: false },
+      costAlert: {
+        headsUp: { month, projectedCents: 3400, limitCents: 2500, projected: money(3400), limit: money(2500) },
+        storage: { month, amount: money(640), size: "12.8 GB" },
+      },
+    };
+  }
+  if (presetId === "cancelling") {
+    return {
+      ...base,
+      status: "active",
+      access: "open",
+      cancelAtPeriodEnd: true,
+      trialEnd: new Date(now.getTime() - 45 * DAY).toISOString(),
+      currentPeriodEnd: periodEnd,
+      cards: [visa],
+      invoices: pastThree,
+    };
+  }
+  if (presetId === "paused") {
+    return {
+      ...base,
+      status: "paused",
+      access: "paused",
+      trialEnd: new Date(now.getTime() - 15 * DAY).toISOString(),
+      currentPeriodEnd: periodEnd,
+      invoices: pastThree.slice(0, 2),
+    };
+  }
+  // closed
+  const closedAt = new Date(now.getTime() - 3 * DAY).toISOString();
+  const downloadUntil = new Date(now.getTime() + (DOWNLOAD_DAYS - 3) * DAY).toISOString();
+  return {
+    ...base,
+    status: "canceled",
+    access: "closed",
+    trialEnd: new Date(now.getTime() - 45 * DAY).toISOString(),
+    currentPeriodEnd: periodEnd,
+    invoices: pastThree.slice(0, 2),
+    closing: { stage: "closed", closedAt, downloadUntil, deleteAfter: downloadUntil },
   };
 }
 
@@ -139,6 +318,7 @@ export function testShopPlanDocument(row, { platformUrl, now = new Date(), setti
       currentPeriodEnd: state.currentPeriodEnd,
       cancelAtPeriodEnd: state.cancelAtPeriodEnd,
       paymentWay: state.paymentWay,
+      costAlert: state.costAlert,
     },
     { link: `${base}/account/billing?shop=${encodeURIComponent(row.shopId)}`, hub: `${base}/api/shop-billing/`, at: now.toISOString(), closing: state.closing },
   );
@@ -212,7 +392,9 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
           alert: { cents: state.costAlertCents, text: money(state.costAlertCents) },
         },
         founding: { percentOff: FOUNDING_PERCENT, price: money(feeAfter) },
-        paymentProblem: null, canPayNow: false, cardRunsOut: null,
+        paymentProblem: state.paymentProblem ?? null,
+        canPayNow: state.canPayNow === true,
+        cardRunsOut: state.cardRunsOut ?? null,
         emailLanguage: { choice: state.emailLanguage, sends: state.emailLanguage === "fr" ? ["fr"] : ["en"] },
         addOns: { bankFeed: { on: state.bankFeedOn, price: money(BANK_FEED_PRICE_CENTS), extraPrice: money(BANK_FEED_EXTRA_CENTS), included: BANK_FEED_INCLUDED, banks: 0 } },
       },
@@ -347,7 +529,8 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
     const cards = available.length
       ? [...state.cards, { ...available[0], primary: state.cards.length === 0, expired: false }]
       : state.cards;
-    await persist({ ...state, cards });
+    const unpaused = state.access === "paused" ? { status: "active", access: "open" } : {};
+    await persist({ ...state, ...unpaused, cards });
     const url = returnUrl ? `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}card=added` : null;
     return { url, added: true };
   }
@@ -432,8 +615,18 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
   }
 
   if (call === "pay-now") {
-    if (state.status === "past_due") await persist({ ...state, status: "active", access: "open" });
+    if (state.status === "past_due") {
+      const paidNow = sampleInvoices(row, settings, now, 1)[0];
+      const nextInvoices = paidNow ? [{ ...paidNow, id: `in_sample_now_${now.getTime()}`, date: now.toISOString() }, ...state.invoices] : state.invoices;
+      await persist({ ...state, status: "active", access: "open", paymentProblem: null, canPayNow: false, invoices: nextInvoices });
+    }
     return { paid: true };
+  }
+
+  if (call === "toggle-two-step") {
+    const requireTwoStep = typeof body.requireTwoStep === "boolean" ? body.requireTwoStep : !state.requireTwoStep;
+    await persist({ ...state, requireTwoStep });
+    return { requireTwoStep };
   }
 
   throw new BillingError(404, "There's nothing here.");

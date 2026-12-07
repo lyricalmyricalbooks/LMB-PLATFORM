@@ -751,7 +751,7 @@ const money = (cents, currency) => new Intl.NumberFormat(undefined, { style: "cu
 // Your test shops (plan 9.10; two since 12 November 2026): the book shop and the general shop, only for you. Their
 // storefronts are behind the pause page. Each tile opens its shop and admin and puts its sample products back.
 async function loadTestShop() {
-  const { testShops = [] } = await api("GET", "/control/test-shop");
+  const { testShops = [], scenarios = [] } = await api("GET", "/control/test-shop");
   const box = $("#test-shop");
   if (!testShops.length) {
     box.replaceChildren(el("div", { className: "rp-card-body", style: "padding-top: 16px" }, el("p", { className: "rp-hint", textContent: "Your test shops aren't made yet. Until they are, run the demo on your computer to try everything." })));
@@ -766,11 +766,32 @@ async function loadTestShop() {
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   renderToday();
-  box.replaceChildren(el("div", { className: "cr-test-shops" }, ...testShops.map(testShopTile)), await updatesRow(lastUpdate));
+  box.replaceChildren(el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))), await updatesRow(lastUpdate));
 }
 
-/** One test shop's tile: what it sells, its health, version and last check, and its three buttons. */
-function testShopTile(shop) {
+function showEmailPreviewsDialog(shop, emails) {
+  const dialog = el("dialog", { className: "rp-dialog", style: "max-width: 680px; width: 92vw; border-radius: 12px; border: 1px solid var(--rp-divider); padding: 20px;" });
+  const close = button("Close", "secondary");
+  close.addEventListener("click", () => { dialog.close(); dialog.remove(); });
+  dialog.append(
+    el("div", { className: "cr-row", style: "margin-bottom: 12px" },
+      el("h3", { className: "cr-title cr-grow", textContent: `Emails ${shop.pressName} would receive` }),
+      close),
+    el("div", { style: "display: grid; gap: 12px; max-height: 70vh; overflow: auto;" },
+      ...emails.map((mail) => el("div", { style: "border: 1px solid var(--rp-divider); border-radius: 8px; padding: 12px;" },
+        el("div", { className: "cr-row", style: "margin-bottom: 4px" },
+          el("strong", { className: "cr-grow", textContent: mail.subject }),
+          pill("info", mail.timing)),
+        el("p", { className: "rp-hint", textContent: `To: ${mail.to} · ${mail.previewText}`, style: "margin: 0 0 8px" }),
+        ...mail.bodyLines.map((line) => el("p", { textContent: line, style: "margin: 0 0 6px; font-size: 0.92rem;" })),
+        el("p", { className: "rp-hint", textContent: `Button: ${mail.ctaLabel}`, style: "margin: 6px 0 0" })))),
+  );
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+/** One test shop's tile: what it sells, its health, version and last check, scenario switcher, and actions. */
+function testShopTile(shop, scenarios = []) {
   const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const check = shop.lastCheck
     ? `Test purchase ${shop.lastCheck.ok ? "passed" : `failed${shop.lastCheck.failedCheck ? ` at check ${shop.lastCheck.failedCheck}` : ""}`}, ${when(shop.lastCheck.at)}`
@@ -790,10 +811,58 @@ function testShopTile(shop) {
     }
     reset.disabled = false;
   });
+
+  const scenarioOptions = scenarios.length ? scenarios : [{ id: shop.scenario || "live-paying", label: shop.scenario || "Live paying shop" }];
+  const currentScenario = scenarioOptions.find((s) => s.id === (shop.scenario || "live-paying"));
+  const picker = el("select", { className: "rp-input", ariaLabel: `Mode for ${shop.pressName}`, style: "min-width: 165px; height: 32px; font-size: 0.85rem;" },
+    ...scenarioOptions.map((s) => el("option", { value: s.id, textContent: s.label, selected: s.id === (shop.scenario || "live-paying") })));
+  const switchBtn = button("Switch mode", "secondary", { disabled: shop.status !== "live" });
+  switchBtn.addEventListener("click", async () => {
+    switchBtn.disabled = true;
+    try {
+      const res = await api("POST", "/control/test-shop/scenario", { shopId: shop.shopId, scenario: picker.value });
+      status.textContent = `${shop.pressName} switched to ${res.label}.`;
+      await loadTestShop();
+    } catch (failure) {
+      status.textContent = failure.message;
+      switchBtn.disabled = false;
+    }
+  });
+
+  const emailsBtn = button("Preview emails", "ghost", { disabled: shop.status !== "live" });
+  emailsBtn.addEventListener("click", async () => {
+    emailsBtn.disabled = true;
+    try {
+      const { emails = [] } = await api("POST", "/control/test-shop/emails", { shopId: shop.shopId });
+      showEmailPreviewsDialog(shop, emails);
+    } catch (failure) {
+      status.textContent = failure.message;
+    }
+    emailsBtn.disabled = false;
+  });
+
+  const signupBtn = button("Preview sign-up", "ghost", { disabled: shop.status !== "live" });
+  signupBtn.addEventListener("click", async () => {
+    signupBtn.disabled = true;
+    try {
+      const { previewUrl } = await api("POST", "/control/test-shop/signup-preview", { shopId: shop.shopId });
+      if (previewUrl) window.open(previewUrl, "_blank", "noopener");
+      status.textContent = `${shop.pressName} reset to Day-1 mode for sign-up preview.`;
+      await loadTestShop();
+    } catch (failure) {
+      status.textContent = failure.message;
+    }
+    signupBtn.disabled = false;
+  });
+
   return el("div", { className: "rp-card-body", style: "padding-top: 16px", dataset: { testShop: shop.kind } },
-    el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: shop.kindWords }), pill(TONE[shop.health.level], LEVEL[shop.health.level])),
+    el("div", { className: "cr-row" },
+      el("h3", { className: "cr-title cr-grow", textContent: shop.kindWords }),
+      currentScenario ? pill("info", currentScenario.label) : null,
+      pill(TONE[shop.health.level], LEVEL[shop.health.level])),
     meta(shop.pressName, shop.services ? "takes bookings" : shop.kind === "books" ? "sells books" : "sells other things", check, on),
-    el("div", { className: "cr-actions" }, link(shop.storefrontUrl, "Open shop", "primary"), testShopAdminButton(shop), reset));
+    el("div", { className: "cr-actions" }, link(shop.storefrontUrl, "Open shop", "primary"), testShopAdminButton(shop), reset),
+    el("div", { className: "cr-actions", style: "margin-top: 8px; flex-wrap: wrap;" }, picker, switchBtn, emailsBtn, signupBtn));
 }
 
 // Updates to shops (docs/updating.md), on Today: running or paused, the pause button, and the one button on GitHub that
@@ -2407,7 +2476,7 @@ $("#settings-form").addEventListener("submit", async (event) => {
 // ── Activity log (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
   "settings-changed": "changed the platform settings", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
-  "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
+  "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "test-shop-scenario": "switched the test shop's mode", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
   "access-asked": "asked the press for a yes to make changes",

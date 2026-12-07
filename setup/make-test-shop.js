@@ -57,7 +57,7 @@ export const SENDER_EMAIL = "notifications@colophon.example";
 // The release the project is first sent. Later updates go out with the staged update (services/release-runner).
 export const FIRST_RELEASE = "1.0.0";
 // Steps whose part may only be connected after the first run.
-export const LATER_STEPS = Object.freeze({ 7: "payments (the platform payment service)", 8: "the owner's welcome email (the platform email service)" });
+export const LATER_STEPS = Object.freeze({ 7: "payments (the platform payment service)", 9: "the owner's welcome email (the platform email service)" });
 // Looked at on every run, so a test shop made before a part existed gets it on the next run. Each adds only what is
 // missing: 5, the shop's address on the sign-in list (the general shop's own site was never on it, so its owner couldn't
 // sign in); 6, the products and sample records (setup/test-sample-data.js).
@@ -461,7 +461,7 @@ export async function makeTestShop({ apply, ownerEmail, serviceAccount, root = p
       });
     },
     // Payments and email join when the workflow hands this script their keys (platformServices).
-    connected: { 7: Boolean(clients.providers.stripe), 8: Boolean(clients.email) },
+    connected: { 7: Boolean(clients.providers.stripe), 9: Boolean(clients.email) },
   });
 }
 

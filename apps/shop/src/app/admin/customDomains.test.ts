@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { allowLabel, BUY_DOMAIN_URL, guideLineKind, describeDomain, describeEntry, domainActions, guideLineTitle, guideMailto, moveWarning } from "./customDomains";
+import { allowLabel, BUY_DOMAIN_URL, cleanDomainDraft, describeDomain, describeEntry, describeRecordStatus, domainActions, EMAIL_SAFETY_NOTE, guideLineKind, guideLineTitle, guideMailto, moveWarning, summarizeDomainHealth, wwwPartnerOf } from "./customDomains";
 
 describe("Your web address", () => {
   test("each state has a badge and a plain sentence", () => {
@@ -59,5 +59,19 @@ describe("the tracker and the words for a domain brought over", () => {
     expect(guideLineKind({ action: "remove", kind: "Address", pick: "A", name: "@", value: "1.2.3.4" })).toBe("Address line");
     expect(guideLineKind({ action: "add", kind: "Mail", name: "@", value: "mx.example", priority: 10 })).toBe("Mail line · Priority 10");
     expect(BUY_DOMAIN_URL).toMatch(/^https:\/\/www\.godaddy\.com\//);
+  });
+
+  test("cleans pasted URLs, catches typos, detects www partners, and summarizes domain health in plain words", () => {
+    expect(cleanDomainDraft("https://Shop.MothPress.ca/books")).toEqual({ cleaned: "shop.mothpress.ca", suggestion: null });
+    expect(cleanDomainDraft("mothpress,ca").suggestion).toBe("mothpress.ca");
+    expect(cleanDomainDraft("mothpress.con").suggestion).toBe("mothpress.com");
+    expect(wwwPartnerOf("mothpress.ca")).toBe("www.mothpress.ca");
+    expect(wwwPartnerOf("www.mothpress.ca")).toBe("mothpress.ca");
+    expect(wwwPartnerOf("shop.mothpress.ca")).toBeNull();
+    expect(describeRecordStatus("matched")).toEqual({ tone: "success", label: "Done" });
+    expect(EMAIL_SAFETY_NOTE).not.toMatch(/DNS|CNAME|TXT/i);
+    const health = summarizeDomainHealth({ name: "mothpress.ca", state: "live" }, undefined, ["mothpress.ca"]);
+    expect(health.ready).toBe(true);
+    expect(health.partnerMissing).toBe("www.mothpress.ca");
   });
 });

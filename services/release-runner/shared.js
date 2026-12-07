@@ -110,7 +110,7 @@ export function sharedProjectProfile(projectId, { region = REGION } = {}) {
  */
 export async function runSharedRelease({
   version, projects = [], registry, auditLog, builder, deploy, siteCheck, releaseCheck, publishShop, migrations = 0,
-  migrationList = [], runMigration = null,
+  migrationList = [], runMigration = null, prepareTestShops = null,
   platformUrl, region = REGION, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(),
   lockMinutes = LOCK_MINUTES, paused = async () => null, keepOnFailedCheck = false,
 }) {
@@ -182,6 +182,7 @@ export async function runSharedRelease({
         }
       }
       const samples = project.test ? testShops : shopsOf(project.projectId).slice(0, 1);
+      if (project.test && typeof prepareTestShops === "function") await prepareTestShops(testShops);
       const result = await releaseProject(ctx, project, samples, version);
       if (result.status === "shipped" || result.status === "already-on" || result.status === "kept-check-failed") {
         result.pages = await publishAll(ctx, shopsOf(project.projectId), version);

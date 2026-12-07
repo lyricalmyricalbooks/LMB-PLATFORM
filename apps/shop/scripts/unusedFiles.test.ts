@@ -44,6 +44,8 @@ const KEPT: Record<string, string> = {
   "src/app/admin/stockroom/tillCustomer.ts": "tested counter customer lookup and gift card/store credit/loyalty stacking helpers",
   "src/app/admin/stockroom/tillTender.ts": "tested split-tender payment validation, tips, and QR/email/SMS receipt helpers",
   "src/app/admin/stockroom/tillDrawer.ts": "tested end-of-day cash drawer reconciliation and Z-report helpers",
+  "src/app/admin/onboardingTracks.ts": "tested path-aware 5-step onboarding tracks, sample store toggle, and practice order helpers",
+  "src/app/admin/launchGate.ts": "tested country starter defaults, 5-point Go-Live Gate, and practice mode banner helpers",
 };
 
 const isTest = (f: string) => /\.test\.|\.bench\.|\/fixtures?\/|\/testdata\//.test(f) || f.endsWith(".d.ts");

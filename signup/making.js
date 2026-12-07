@@ -42,11 +42,22 @@ export function makingView(press, nowMs = Date.now()) {
     return { id: row.id, label: row.label, state };
   });
   const opened = Date.parse(press?.openedAt ?? "");
-  const slow = status === "queued" && Number.isFinite(opened) && nowMs - opened > SLOW_QUEUE_MS;
-  const phase = ready ? "ready" : status === "soon" ? "soon" : status === "waiting" || status === "needs-help" || slow ? "stuck" : moving ? "making" : "queued";
+  const slow = (status === "queued" && Number.isFinite(opened) && nowMs - opened > SLOW_QUEUE_MS) || making?.staleMaking === true;
+  const securing = status === "waiting" && making?.waitingReason === "securing-address";
+  const phase = ready
+    ? "ready"
+    : status === "soon"
+      ? "soon"
+      : securing
+        ? "securing"
+        : status === "waiting" || status === "needs-help" || slow
+          ? "stuck"
+          : moving
+            ? "making"
+            : "queued";
   const message = ready ? "" : making?.message || press?.shopMessage || (slow ? SLOW_WORDS : "");
   const percent = ready ? 100 : phase === "soon" ? 0 : Math.min(96, Math.max(4, Math.round((Math.min(done, total) / total) * 100)));
-  return { rows, percent, phase, message, slow, canRetry: !ready && (slow || !!making?.canRetry), openUrl: ready ? press?.openUrl ?? "" : "" };
+  return { rows, percent, phase, message, slow, canRetry: !ready && !securing && (slow || !!making?.canRetry), openUrl: ready ? press?.openUrl ?? "" : "" };
 }
 
 /**
@@ -56,6 +67,7 @@ export function makingView(press, nowMs = Date.now()) {
  */
 export function nextCheckMs(view, checks) {
   if (view.phase === "ready" || view.phase === "soon") return null;
+  if (view.phase === "securing") return 15_000;
   if (view.phase === "stuck") return 30_000;
   if (checks < 15) return 2_000;
   if (checks < 40) return 5_000;

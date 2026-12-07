@@ -87,6 +87,7 @@ import { guideFor, sellerName, zoneGuess } from "./sellers.js";
 import { profileScript } from "../../profile/profile.js";
 import { domainOrigins, domainProblem, mainAddress, MAX_DOMAINS, normalDomain, ownAddress, siteUrlOf, withExtraOrigins, withSiteUrl } from "./names.js";
 import { cleanHandle, handleProblem, pickFreeAddress, pickedByAnotherPress } from "./freeAddress.js";
+import { handleSampleDomainAction, isSampleDomain } from "./sampleDomains.js";
 
 export class DomainError extends Error {
   constructor(status, code, message) {
@@ -289,6 +290,9 @@ export function createDomainService({
 
   async function list(shopId) {
     const row = await rowOf(shopId);
+    if (row.testShop === true && ((Array.isArray(row.sampleDomains) && row.sampleDomains.length > 0) || row.sampleMainDomain)) {
+      return handleSampleDomainAction({ action: "list", shopId, row, registry });
+    }
     const main = mainAddress(row);
     return {
       domains: domainsOf(row).map(({ name, state, addedAt, paymentDomainAt, free, former, redirectTo }) => ({ name, state: state ?? "connecting", addedAt, paymentDomainAt: paymentDomainAt ?? null, main: name === main, ...(free ? { free: true } : {}), ...(former ? { former: true } : {}), ...(redirectTo ? { sendsTo: redirectTo } : {}) })),
@@ -301,6 +305,10 @@ export function createDomainService({
   async function check(shopId, domain) {
     const name = normalDomain(domain);
     const row = await rowOf(shopId);
+    if (isSampleDomain(row, name)) {
+      const simulated = await handleSampleDomainAction({ action: "check", shopId, domain: name, row, registry, now });
+      if (simulated) return simulated;
+    }
     const entry = domainsOf(row).find((d) => d.name === name);
     if (!entry) throw new DomainError(404, "unknown_domain", "That address isn't connected to this shop.");
     let found = await hosting.getDomain(projectOf(row), name);
@@ -472,6 +480,9 @@ export function createDomainService({
     const problem = domainProblem(name, { platformDomain });
     if (problem) throw new DomainError(400, "bad_domain", problem);
     const row = await rowOf(shopId);
+    if (isSampleDomain(row, name)) {
+      return handleSampleDomainAction({ action: "add", shopId, domain: name, row, registry, now });
+    }
     if (name === `${projectOf(row)}.web.app` || name === `${projectOf(row)}.firebaseapp.com`) throw new DomainError(400, "bad_domain", "That is already your shop's own address.");
     if (freeAddress && (name === freeAddress.domain || name.endsWith(`.${freeAddress.domain}`))) {
       throw new DomainError(400, "bad_domain", name === row.freeAddress ? "That is already your shop's free address." : "That address belongs to the platform. Use an address you own.");
@@ -505,6 +516,11 @@ export function createDomainService({
   async function makeMain(shopId, domain) {
     const row = await rowOf(shopId);
     let name = normalDomain(domain ?? "");
+    if (isSampleDomain(row, name) || (row.testShop === true && row.sampleMainDomain)) {
+      const simulated = await handleSampleDomainAction({ action: "makeMain", shopId, domain: name, row, registry, now });
+      if (simulated?.error) throw new DomainError(simulated.status ?? 409, simulated.code ?? "not_live", simulated.error);
+      if (simulated) return simulated;
+    }
     if (name === `${projectOf(row)}.firebaseapp.com`) name = ownAddress(row);
     let paymentDomain = null;
     if (name && name !== ownAddress(row)) {
@@ -533,6 +549,11 @@ export function createDomainService({
   async function remove(shopId, domain) {
     const name = normalDomain(domain);
     const row = await rowOf(shopId);
+    if (isSampleDomain(row, name)) {
+      const simulated = await handleSampleDomainAction({ action: "remove", shopId, domain: name, row, registry, now });
+      if (simulated?.error) throw new DomainError(simulated.status ?? 409, simulated.code ?? "is_main", simulated.error);
+      if (simulated) return simulated;
+    }
     if (name === ownAddress(row) || name === `${projectOf(row)}.firebaseapp.com`) throw new DomainError(400, "own_address", "This is the address your shop came with. It always works and can't be removed.");
     const entry = domainsOf(row).find((d) => d.name === name);
     if (!entry) {
@@ -572,6 +593,10 @@ export function createDomainService({
    * `redirectTo`: this address sends visitors on to that one (the `www` partner).
    */
   async function connect(shopId, domain, { main = false, www = false, redirectTo = null } = {}) {
+    const row = await rowOf(shopId);
+    if (isSampleDomain(row, domain)) {
+      return handleSampleDomainAction({ action: "connect", shopId, domain, row, registry, now });
+    }
     const first = await add(shopId, domain, { redirectTo });
     const name = first.name;
     if (main && !redirectTo) {

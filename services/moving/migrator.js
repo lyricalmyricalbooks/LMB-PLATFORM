@@ -77,7 +77,8 @@ function makeColumnReader(headers) {
     }
     return "";
   };
-  return { has, get };
+  const headingMatching = (pattern) => headers.find((h) => pattern.test(normKey(h))) || "";
+  return { has, get, headingMatching };
 }
 
 /**
@@ -90,6 +91,19 @@ export function detectMigrationShape(headers) {
   if (has("Type", "Parent", "Name", "Regular price")) return "parent-rows";
   if (has("handleId", "fieldType", "name", "price")) return "field-type-rows";
   if (has("TITLE", "PRICE", "QUANTITY", "IMAGE1")) return "listing-rows";
+  if (has("Token", "Item Name", "Variation Name", "Price")) return "variation-name-rows";
+  if (has("Item Type", "Product Name", "Price")) return "sku-rows";
+  if (has("Product Name", "Product Handle", "Variant Price")) return "webflow-rows";
+  if (
+    (has("Item", "Name", "SKU", "Options", "Price") || has("Product", "Name", "SKU", "Options", "Price")) ||
+    (has("Name", "SKU", "Price", "Quantity", "Image URL"))
+  ) return "item-rows";
+  if (
+    (has("ISBN", "Title", "List Price") || has("ISBN-13", "Title", "List Price") || has("ISBN", "Title", "Retail Price") || has("EAN", "Title", "Price"))
+  ) return "book-press-rows";
+  if (
+    (has("Product Name", "Permalink", "Price") || has("Title", "Permalink", "Price") || has("Product Name", "URL", "Price", "Thumbnail") || has("Title", "URL", "Price", "Cover Image"))
+  ) return "digital-product-rows";
   if (has("Email") && (has("First Name") || has("Name") || has("Accepts Marketing"))) return "customers";
   if (has("Code", "Balance") || has("Gift Card Code", "Remaining Balance")) return "gift-cards";
   return null;
@@ -140,7 +154,7 @@ export function normalizeProductsCsv(csvText, { origin = "https://example.com" }
     return { shape, products: [], warnings: ["Could not match the product column headings in this file."] };
   }
 
-  const { get } = makeColumnReader(headers);
+  const { get, headingMatching } = makeColumnReader(headers);
   const warnings = [];
   const byKey = new Map();
   let lastKey = "";
@@ -309,6 +323,189 @@ export function normalizeProductsCsv(csvText, { origin = "https://example.com" }
         images: imgs,
         oldPaths: [`/listing/${handle}`],
       });
+    } else if (shape === "variation-name-rows") {
+      const itemName = get(r, "Item Name");
+      const token = get(r, "Token") || toHandle(itemName);
+      if (!token) continue;
+      const handle = toHandle(itemName || token);
+      const qtyCol = headingMatching(/^current quantity/);
+      const stock = qtyCol ? toStock(get(r, qtyCol)) : toStock(get(r, "Quantity", "Stock"));
+      const varName = get(r, "Variation Name");
+      const priceCents = toCents(get(r, "Price"));
+      const sku = get(r, "SKU");
+      let prod = byKey.get(token);
+      if (!prod) {
+        prod = {
+          handle,
+          title: itemName || handle,
+          descriptionHtml: get(r, "Description"),
+          type: get(r, "Categories", "Category"),
+          tags: [],
+          priceCents,
+          compareAtCents: 0,
+          stock,
+          sku,
+          variants: [],
+          images: [],
+          oldPaths: [get(r, "Old Path") || `/item/${handle}`],
+        };
+        byKey.set(token, prod);
+      }
+      if (varName && varName.toLowerCase() !== "regular") {
+        prod.variants.push({ title: varName, sku, priceCents: priceCents || prod.priceCents, stock });
+      }
+    } else if (shape === "sku-rows") {
+      const itemType = get(r, "Item Type").toLowerCase();
+      const name = get(r, "Product Name");
+      const sku = get(r, "Product Code/SKU", "SKU");
+      const priceCents = toCents(get(r, "Price"));
+      const stock = toStock(get(r, "Current Stock Level", "Stock"));
+      if (itemType === "sku" || itemType === "rule") {
+        const prod = lastKey ? byKey.get(lastKey) : null;
+        if (prod) {
+          prod.variants.push({ title: name || sku || "Option", sku, priceCents: priceCents || prod.priceCents, stock });
+        }
+        continue;
+      }
+      const handle = toHandle(name || sku);
+      if (!handle) continue;
+      lastKey = handle;
+      const img = safeImageUrl(get(r, "Product Image File - 1", "Image URL"), origin);
+      const rawUrl = get(r, "Product URL");
+      byKey.set(handle, {
+        handle,
+        title: name || handle,
+        descriptionHtml: get(r, "Product Description", "Description"),
+        type: get(r, "Category"),
+        tags: [],
+        priceCents,
+        compareAtCents: 0,
+        stock,
+        sku,
+        variants: [],
+        images: img ? [img] : [],
+        oldPaths: [rawUrl ? (rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`) : `/products/${handle}`],
+      });
+    } else if (shape === "item-rows") {
+      const name = get(r, "Name", "Item Name");
+      if (!name) continue;
+      const handle = toHandle(name);
+      const img = safeImageUrl(get(r, "Image URL", "Image"), origin);
+      const rawOpts = get(r, "Options");
+      const variants = rawOpts
+        ? rawOpts.split(/[;|]/).map((opt) => opt.trim()).filter(Boolean).map((opt) => ({
+            title: opt,
+            sku: get(r, "SKU"),
+            priceCents: toCents(get(r, "Price")),
+            stock: toStock(get(r, "Quantity", "Stock")),
+          }))
+        : [];
+      byKey.set(`${handle}-${i}`, {
+        handle,
+        title: name,
+        descriptionHtml: get(r, "Description"),
+        type: get(r, "Category", "Categories"),
+        tags: [],
+        priceCents: toCents(get(r, "Price")),
+        compareAtCents: 0,
+        stock: toStock(get(r, "Quantity", "Stock")),
+        sku: get(r, "SKU"),
+        variants,
+        images: img ? [img] : [],
+        oldPaths: [`/product/${handle}`],
+      });
+    } else if (shape === "digital-product-rows") {
+      const title = get(r, "Product Name", "Title");
+      if (!title) continue;
+      const permalink = get(r, "Permalink", "URL");
+      const handle = toHandle(permalink || title);
+      const img = safeImageUrl(get(r, "Thumbnail", "Cover Image", "Image URL"), origin);
+      let oldPath = `/l/${handle}`;
+      if (permalink) {
+        try {
+          oldPath = permalink.startsWith("http") ? new URL(permalink).pathname : (permalink.startsWith("/") ? permalink : `/${permalink}`);
+        } catch {
+          oldPath = `/l/${handle}`;
+        }
+      }
+      byKey.set(`${handle}-${i}`, {
+        handle,
+        title,
+        descriptionHtml: get(r, "Description"),
+        type: get(r, "Category", "Type") || "Digital",
+        tags: get(r, "Tags").split(",").map((t) => t.trim()).filter(Boolean),
+        priceCents: toCents(get(r, "Price")),
+        compareAtCents: 0,
+        stock: null,
+        digital: true,
+        sku: get(r, "SKU"),
+        variants: [],
+        images: img ? [img] : [],
+        oldPaths: [oldPath],
+      });
+    } else if (shape === "book-press-rows") {
+      const title = get(r, "Title");
+      const isbn = get(r, "ISBN-13", "ISBN", "EAN").replace(/[^0-9X]/gi, "");
+      if (!title && !isbn) continue;
+      const handle = toHandle(title || isbn);
+      const img = safeImageUrl(get(r, "Cover Image", "Image URL"), origin);
+      const pageCount = toStock(get(r, "Page Count", "Pages"));
+      byKey.set(`${isbn || handle}-${i}`, {
+        handle,
+        title: title || isbn,
+        descriptionHtml: get(r, "Description", "Blurb"),
+        type: get(r, "Binding", "Format") || "Books",
+        tags: get(r, "Subject", "Tags").split(",").map((t) => t.trim()).filter(Boolean),
+        priceCents: toCents(get(r, "List Price", "Retail Price", "Price")),
+        compareAtCents: 0,
+        stock: toStock(get(r, "Stock", "Quantity")),
+        sku: isbn,
+        isbn,
+        author: get(r, "Author", "Contributor"),
+        binding: get(r, "Binding", "Format"),
+        pubDate: get(r, "Publication Date", "Pub Date"),
+        pageCount,
+        weight: get(r, "Weight"),
+        variants: [],
+        images: img ? [img] : [],
+        oldPaths: [`/books/${handle}`],
+      });
+    } else if (shape === "webflow-rows") {
+      const handle = toHandle(get(r, "Product Handle", "Product Name")) || lastKey;
+      if (!handle) continue;
+      lastKey = handle;
+      let prod = byKey.get(handle);
+      const varPrice = toCents(get(r, "Variant Price"));
+      const vSku = get(r, "Variant SKU");
+      const vStock = toStock(get(r, "Variant Inventory"));
+      const imgs = [
+        safeImageUrl(get(r, "Main Variant Image"), origin),
+        ...get(r, "More Variant Images").split(/[;,]/).map((u) => safeImageUrl(u, origin)),
+      ].filter(Boolean);
+      if (!prod) {
+        prod = {
+          handle,
+          title: get(r, "Product Name") || handle,
+          descriptionHtml: get(r, "Product Description", "Description"),
+          type: get(r, "Product Categories"),
+          tags: [],
+          priceCents: varPrice,
+          compareAtCents: 0,
+          stock: vStock,
+          sku: vSku,
+          variants: [],
+          images: [],
+          oldPaths: [`/product/${handle}`],
+        };
+        byKey.set(handle, prod);
+      }
+      for (const img of imgs) {
+        if (!prod.images.includes(img)) prod.images.push(img);
+      }
+      const varName = get(r, "Variant Name");
+      if (varName) {
+        prod.variants.push({ title: varName, sku: vSku, priceCents: varPrice || prod.priceCents, stock: vStock });
+      }
     }
   }
 
@@ -322,7 +519,7 @@ export function normalizeCustomersCsv(csvText) {
   const rows = parseCsvRows(csvText);
   if (rows.length < 2) return { customers: [], skipped: 0 };
   const headers = rows[0];
-  const { get } = makeColumnReader(headers);
+  const { get, headingMatching } = makeColumnReader(headers);
   const byEmail = new Map();
   let skipped = 0;
 
@@ -358,7 +555,7 @@ export function normalizeGiftCardsCsv(csvText, { defaultCurrency = "CAD" } = {})
   const rows = parseCsvRows(csvText);
   if (rows.length < 2) return { giftCards: [], skipped: 0 };
   const headers = rows[0];
-  const { get } = makeColumnReader(headers);
+  const { get, headingMatching } = makeColumnReader(headers);
   const giftCards = [];
   let skipped = 0;
 

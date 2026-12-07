@@ -58,6 +58,8 @@ import { isPlan, planPrice } from "../services/billing/plans.js";
 import { platformSettings } from "../services/settings.js";
 import { editVisit } from "./accessRequests.js";
 import { deliveryReasons } from "./delivery.js";
+import { TEST_SHOP_SCENARIOS, applyTestShopScenario } from "../services/test-shops/scenarios.js";
+import { buildTestShopEmailPreviews } from "../services/test-shops/emailPreviews.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -509,9 +511,11 @@ export function createControlRoom({
           lastUpdate,
           lastCheck: last ? { ok: last.ok, at: last.finishedAt ?? null, version: last.version ?? null, failedCheck: last.failedCheck ?? null } : null,
           health: shopHealth({ row, profile, checks, repairs: repairs ? await repairs.open(row.shopId) : [] }),
+          scenario: row.testScenario?.id ?? "live-paying",
+          samplePaymentsState: row.samplePaymentsState ?? "live",
         });
       }
-      return { testShop: testShops[0], testShops };
+      return { testShop: testShops[0], testShops, scenarios: TEST_SHOP_SCENARIOS };
     },
 
     /**
@@ -569,6 +573,66 @@ export function createControlRoom({
         samples.push(SAMPLE_PLAN_DOC, SAMPLE_STATUS_DOC);
       }
       return { shopId, reset: docs.length, samples: samples.length, stockroom: Boolean(stockroom) };
+    },
+
+    /** Switch one test shop between lifecycle scenarios (Day-1, Trial ending, Live paying, Payment declined, Paused, Closed). */
+    async setTestShopScenario(claims, { shopId, scenario, options = {} } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (row.testShop !== true) throw new ControlError(409, "Only the platform's own test shops can switch scenarios.");
+      const currentSettings = settings ? await settings() : platformSettings({});
+      const result = await applyTestShopScenario({
+        shopId,
+        scenario,
+        options,
+        by,
+        registry,
+        shopData,
+        stockroomData,
+        settings: currentSettings,
+        now,
+      });
+      await log(shopId, "test-shop-scenario", { by, scenario });
+      return result;
+    },
+
+    /** Read-only preview of the 6 lifecycle emails a test shop would receive. */
+    async testShopEmails(claims, { shopId } = {}) {
+      adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (row.testShop !== true) throw new ControlError(409, "Only the platform's own test shops have email previews.");
+      const currentSettings = settings ? await settings() : platformSettings({});
+      return { shopId, emails: buildTestShopEmailPreviews(row, { settings: currentSettings, now: now() }) };
+    },
+
+    /** Prepare a test shop in Day-1 mode and return the safe /join/?preview=<shopId> URL. */
+    async testShopSignupPreview(claims, { shopId } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (row.testShop !== true) throw new ControlError(409, "Only the platform's own test shops can preview sign-up.");
+      const currentSettings = settings ? await settings() : platformSettings({});
+      await applyTestShopScenario({
+        shopId,
+        scenario: "day-1",
+        options: { withHandover: true },
+        by,
+        registry,
+        shopData,
+        stockroomData,
+        settings: currentSettings,
+        now,
+      });
+      await log(shopId, "test-shop-scenario", { by, scenario: "day-1", previewSignup: true });
+      const base = String(currentSettings.platformUrl || "https://lmb-platform-prod.web.app").replace(/\/+$/, "");
+      let adminUrl = null;
+      if (shopAccess?.testOwnerSignIn) {
+        try { adminUrl = (await shopAccess.testOwnerSignIn(shopId)).url; } catch { adminUrl = null; }
+      }
+      return {
+        shopId,
+        previewUrl: `${base}/join/?preview=${encodeURIComponent(shopId)}`,
+        adminUrl,
+      };
     },
 
     /**

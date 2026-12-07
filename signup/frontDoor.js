@@ -164,7 +164,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
     if (!isMakingOn()) return { ...shown(record), making: { status: "soon", done: 0, total: 1, now: "", message: SOON_SAVED_WORDS, canRetry: false } };
     const progress = await Promise.resolve().then(() => making(record.shopId)).catch(() => null);
     if (!progress) return shown(record);
-    const live = { status: progress.status, done: progress.done, total: progress.total, now: progress.now ?? "", message: progress.message ?? "", canRetry: !!progress.canRetry, ...(progress.marks ? { marks: progress.marks } : {}) };
+    const live = { status: progress.status, done: progress.done, total: progress.total, now: progress.now ?? "", message: progress.message ?? "", canRetry: !!progress.canRetry, ...(progress.waitingReason ? { waitingReason: progress.waitingReason } : {}), ...(progress.staleMaking ? { staleMaking: true } : {}), ...(progress.marks ? { marks: progress.marks } : {}) };
     if (progress.status !== "ready") return { ...shown(record), making: live };
     const opened = await presses.update(record.pressId, (current) => {
       if (!current || current.ownerUid !== claims.uid || current.status !== "opening" || current.shopId !== record.shopId) return { row: null, result: current };

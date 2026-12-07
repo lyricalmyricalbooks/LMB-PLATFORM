@@ -106,3 +106,73 @@ export const BUY_DOMAIN_URL = "https://www.godaddy.com/domains";
 export function guideMailto(guide: DomainGuide): string {
   return `mailto:?subject=${encodeURIComponent(guide.message.subject)}&body=${encodeURIComponent(guide.message.body)}`;
 }
+
+export const EMAIL_SAFETY_NOTE =
+  "Your email keeps working — only change the lines below, and leave any Mail lines untouched.";
+
+const TLD_TYPOS: Record<string, string> = {
+  con: "com",
+  cmo: "com",
+  ocm: "com",
+  ogr: "org",
+  rog: "org",
+  nte: "net",
+  ent: "net",
+};
+
+/** Cleans pasted addresses (https://, paths, spaces) and suggests fixes for common typos. */
+export function cleanDomainDraft(raw: string): { cleaned: string; suggestion: string | null } {
+  let cleaned = String(raw || "").trim().toLowerCase();
+  cleaned = cleaned.replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").replace(/\.+$/, "").replace(/\s+/g, "");
+  if (!cleaned) return { cleaned: "", suggestion: null };
+  if (cleaned.includes(",")) {
+    return { cleaned, suggestion: cleaned.replace(/,/g, ".") };
+  }
+  const parts = cleaned.split(".");
+  const last = parts[parts.length - 1] || "";
+  if (parts.length >= 2 && Object.prototype.hasOwnProperty.call(TLD_TYPOS, last)) {
+    return { cleaned, suggestion: [...parts.slice(0, -1), TLD_TYPOS[last]].join(".") };
+  }
+  return { cleaned, suggestion: null };
+}
+
+/** Companion www <-> bare address for a top-level address; null for subdomains like shop.yourpress.com. */
+export function wwwPartnerOf(domain: string): string | null {
+  const clean = String(domain || "").trim().toLowerCase().replace(/\.$/, "");
+  const parts = clean.split(".");
+  if (clean.startsWith("www.") && parts.length >= 3) return clean.slice(4);
+  if (parts.length === 2 || (parts.length === 3 && /^(co|com|org|net|qc|on|bc|ab)$/i.test(parts[1] || ""))) {
+    return `www.${clean}`;
+  }
+  return null;
+}
+
+/** Badge tone and plain label for a single guide line's live verification state. */
+export function describeRecordStatus(status: "matched" | "missing" | "conflict"): { tone: Tone; label: string } {
+  if (status === "matched") return { tone: "success", label: "Done" };
+  if (status === "conflict") return { tone: "danger", label: "Needs removal" };
+  return { tone: "warning", label: "Still needed" };
+}
+
+/** Plain-English health summary for one connected address card. */
+export function summarizeDomainHealth(
+  entry: DomainEntry,
+  check?: DomainCheck,
+  connectedNames: string[] = [],
+): { ready: boolean; padlockReady: boolean; walletsReady: boolean; partnerMissing: string | null; summary: string } {
+  const state = check?.state ?? entry.state;
+  const ready = state === "live";
+  const padlockReady = state === "live";
+  const walletsReady = ready && check?.paymentDomain !== "failed";
+  const partner = entry.free || entry.sendsTo ? null : wwwPartnerOf(entry.name);
+  const partnerMissing =
+    partner && !connectedNames.some((n) => n.trim().toLowerCase() === partner) ? partner : null;
+
+  const summary = ready
+    ? walletsReady
+      ? "Live with padlock and instant wallets ready."
+      : "Live with padlock; instant wallets turn on at the next check."
+    : describeEntry(entry, state).text;
+
+  return { ready, padlockReady, walletsReady, partnerMissing, summary };
+}

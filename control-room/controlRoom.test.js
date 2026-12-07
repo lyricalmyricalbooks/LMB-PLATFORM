@@ -915,3 +915,32 @@ test("tiered control-room RBAC and required audit reasons", async () => {
   assert.equal(isNotificationOverdue({ foundOn: "2026-12-01", reportedToCommissioner: false }, () => new Date("2026-12-05T00:00:00Z")), true);
   assert.equal(isNotificationOverdue({ foundOn: "2026-12-01", reportedToCommissioner: true }, () => new Date("2026-12-05T00:00:00Z")), false);
 });
+
+test("test-shop scenario switcher, email previews, and signup preview work for test shops and refuse real shops", async () => {
+  const w = await world({ withStockroom: true });
+  const list = await w.ask(ADMIN, "GET", "/api/control/test-shop");
+  assert.equal(list.status, 200);
+  assert.ok(list.body.scenarios.length >= 7);
+
+  const switched = await w.ask(ADMIN, "POST", "/api/control/test-shop/scenario", { shopId: ID, scenario: "day-1" });
+  assert.equal(switched.status, 200);
+  assert.equal(switched.body.scenario, "day-1");
+  assert.equal(switched.body.privateWall, true);
+  assert.equal((await w.services.shopData.get(ID, "settings/website")).design.showUnderConstruction, true);
+  assert.ok(w.events().some((e) => e.what === "test-shop-scenario" && e.scenario === "day-1"));
+
+  const emails = await w.ask(ADMIN, "POST", "/api/control/test-shop/emails", { shopId: ID });
+  assert.equal(emails.status, 200);
+  assert.equal(emails.body.emails.length, 6);
+
+  const preview = await w.ask(ADMIN, "POST", "/api/control/test-shop/signup-preview", { shopId: ID });
+  assert.equal(preview.status, 200);
+  assert.match(preview.body.previewUrl, /\/join\/\?preview=/);
+
+  // Non-test shops are always refused (409)
+  const realShop = { shopId: "moth-press", pressName: "Moth Press", ownerEmail: "owner@example.com", testShop: false, status: "live" };
+  await w.registry.createShop("moth-press", realShop);
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/scenario", { shopId: "moth-press", scenario: "day-1" })).status, 409);
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/emails", { shopId: "moth-press" })).status, 409);
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/signup-preview", { shopId: "moth-press" })).status, 409);
+});

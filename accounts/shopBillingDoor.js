@@ -103,10 +103,17 @@ export function createShopBillingDoor({ billing, paymentWay = null, exports = nu
     // One of the platform's own test shops with no real plan (they are never billed): its billing pages behave like a
     // regular new shop (services/billing/sampleBilling.js) and persist state without touching Stripe. A real plan wins.
     if (row.testShop === true && !(await billing.status(shopId))) {
+      if (row.sampleBilling?.requireTwoStep === true && needsSecondStep(entry, body)) {
+        const problem = ownerTwoStepProblem(claims, { ...row, billing: row.billing ?? { status: "active" } });
+        if (problem) {
+          await record(shopId, call, email, "refused: needs two-step sign-in");
+          throw new DoorError(problem.status, "Your plan is paid, so this change needs two-step sign-in. Turn it on under Settings › Security, then sign in again with your code.", { twoStep: true, accountPage });
+        }
+      }
       const sample = await handleSampleBillingCall({ call, body, row, settings, now: now(), email, returnUrl: hubPage(row), registry, shopData, stockroomData });
       if (sample !== undefined) {
         await record(shopId, call, email, "sample");
-        return call === "status" ? { ...sample, accountPage, changesNeedTwoStep: false } : sample;
+        return call === "status" ? { ...sample, accountPage, changesNeedTwoStep: row.sampleBilling?.requireTwoStep === true } : sample;
       }
     }
     const problem = needsSecondStep(entry, body) ? ownerTwoStepProblem(claims, row) : null;

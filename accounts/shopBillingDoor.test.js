@@ -203,6 +203,28 @@ test("a test shop with no real plan behaves like a new shop in its own currency,
   assert.equal(docs.get("test-press-us:platform/status").access, "open");
 });
 
+test("a test shop with requireTwoStep=true enforces two-step sign-in on mutating calls", async () => {
+  const { door, registry } = await world();
+  await registry.createShop("test-press-us", {
+    shopId: "test-press-us", projectId: "lmb-test-shop", pressName: "Test Press US", plan: "both", status: "live",
+    ownerEmail: "owner@example.com", testShop: true, currency: "USD", sampleBilling: { status: "active", access: "open", requireTwoStep: true },
+  });
+  const owner = { ...OWNER, aud: "lmb-test-shop" };
+  const ask = (call, body = {}, claims = owner) => door({ method: "POST", path: `/api/shop-billing/${call}`, body: { shopId: "test-press-us", ...body }, headers: { authorization: `Bearer ${pass(claims)}` } });
+  const status = await ask("status");
+  assert.equal(status.status, 200);
+  assert.equal(status.body.changesNeedTwoStep, true);
+
+  const blocked = await ask("cancel");
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.twoStep, true);
+
+  const with2fa = { ...owner, firebase: { sign_in_second_factor: "totp" } };
+  const allowed = await ask("cancel", {}, with2fa);
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.body.cancelAtPeriodEnd, true);
+});
+
 test("a press's own shop never gets the sample, even with no plan", async () => {
   const { door } = await world();
   const two = { aud: "press-two", uid: "uid-2", email: "two@example.com", email_verified: true };

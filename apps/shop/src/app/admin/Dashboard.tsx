@@ -114,6 +114,7 @@ const ReorderList = lazy(() => import("./ReorderPanel").then(m => ({ default: m.
 const BookkeeperDesk = lazy(() => import("./BookkeeperDesk").then(m => ({ default: m.BookkeeperDesk })));
 const TeamDesk = lazy(() => import("./TeamDesk").then(m => ({ default: m.TeamDesk })));
 const PlanDesk = lazy(() => import("./PlanParts").then(m => ({ default: m.PlanDesk })));
+import { TestShopBar } from "./TestShopBar";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
 const AnalyticsPage = lazy(() => import("./analytics/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
@@ -1323,6 +1324,7 @@ export function Dashboard() {
         onGo={(tab) => { setLaunchOpen(false); void goTo(tab); }}
         onOpenShop={() => { void toggleUnderConstruction(false).then((ok) => { if (ok) setLaunchOpen(false); }); }} />
       <ActivityLogDialog open={showLogs} onClose={() => setShowLogs(false)} appearance={appearance} />
+      <TestShopBar plan={platformPlan} />
 
       {/* Theme Editor Takeover */}
       <AnimatePresence>

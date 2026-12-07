@@ -355,3 +355,39 @@ test("with free addresses off, a ready shop's sweep doesn't look for one", async
   assert.equal(freeAsked, 0);
   assert.equal(pressReads, before, "a shop with its own-domain step done reads no press again");
 });
+
+test("a crashed making run older than 10 minutes is rescued by sweep() and retry(), and waiting sets waitingReason", async () => {
+  const stores = fakeSignupStores();
+  const registry = fakeRegistry();
+  let clock = Date.parse("2026-12-06T12:00:00Z");
+  const maker = createShopMaker({
+    signups: stores.signups,
+    registry,
+    now: () => new Date(clock),
+    run: async (shop) => (shop.shopId === "ssl-shop" ? { ok: false, waiting: true, failedStep: 8, error: "securing" } : { ok: true }),
+  });
+
+  await registry.createShop("ssl-shop", { shopId: "ssl-shop", plan: "both" });
+  await stores.signups.set("ssl-shop", { shopId: "ssl-shop", accountId: "acc-1", plan: "both", status: "queued" });
+  await maker.sweep();
+  assert.equal((await stores.signups.get("ssl-shop")).waitingReason, "securing-address");
+  assert.equal((await maker.progress("ssl-shop")).waitingReason, "securing-address");
+
+  await registry.createShop("crashed-shop", { shopId: "crashed-shop", plan: "both" });
+  await stores.signups.set("crashed-shop", {
+    shopId: "crashed-shop",
+    accountId: "acc-1",
+    plan: "both",
+    status: "making",
+    lastTryAt: new Date(clock - 11 * 60_000).toISOString(),
+  });
+  const prog = await maker.progress("crashed-shop");
+  assert.equal(prog.staleMaking, true);
+  assert.equal(prog.canRetry, true);
+
+  const retried = await maker.retry({ uid: "acc-1", email: "owner@example.com", email_verified: true }, "crashed-shop");
+  assert.equal(retried.status, "queued");
+
+  const done = await maker.sweep();
+  assert.ok(done.some((d) => d.shopId === "crashed-shop" && d.status === "ready"));
+});

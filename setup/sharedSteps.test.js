@@ -78,7 +78,7 @@ test("safe to run twice, and a run that stopped carries on where it stopped", as
   const { run, registry, shared, google } = world({ pageStatus: () => (up ? 200 : 503) });
   const first = await run(PRESS);
   assert.equal(first.ok, false);
-  assert.equal(first.failedStep, 9);
+  assert.equal(first.failedStep, 8);
   assert.match(first.error, /shop check failed/);
   up = true;
   const second = await run(PRESS);
@@ -175,7 +175,7 @@ test("sign-up makes a shop in the shared system: no queue for a project, the pre
   // The shared site isn't answering yet: the shop waits at the check, in these steps' words, its address already done.
   const [first] = await maker.sweep();
   assert.equal(first.status, "waiting");
-  assert.match((await stores.signups.get(shopId)).message, new RegExp(SHARED_STEP_WORDS[9]));
+  assert.match((await stores.signups.get(shopId)).message, new RegExp(SHARED_STEP_WORDS[8]));
   const progress = await maker.progress(shopId);
   assert.equal(progress.total, 11);
   assert.deepEqual(progress.marks, SHARED_STEP_PLAN.marks);
@@ -237,14 +237,16 @@ test("step 9 puts the free address on the shared site, waits while Google secure
   const first = await run();
   assert.equal(first.ok, false);
   assert.equal(first.waiting, true);
-  assert.equal(first.failedStep, 9);
+  assert.equal(first.failedStep, 8);
   assert.match(first.error, /still being secured/);
   assert.equal((await registry.getShop(PRESS.shopId)).status, "creating", "not live before its address works");
+  assert.equal(services.world.sent.size, 0, "welcome email is NOT sent before the shop is live");
 
   state = "live";
   assert.equal((await run()).ok, true);
   assert.deepEqual(asked, [PRESS.shopId, PRESS.shopId]);
   assert.equal((await registry.getShop(PRESS.shopId)).status, "live");
+  assert.ok(services.world.sent.has(`${PRESS.shopId} owner-welcome`), "welcome email is sent once the shop is live");
 });
 
 test("an address another Firebase project holds stops step 9 for a person", async () => {

@@ -20,7 +20,7 @@ const HEADERS = { "Metadata-Flavor": "Google" };
 /** Cloud Run's address for a service: https://<service>-<project number>.<region>.run.app */
 export const runUrl = (service, projectNumber, region) => `https://${service}-${projectNumber}.${region}.run.app`;
 
-export function jobsNudge({ fetch, region = REGION, service = JOBS_SERVICE, waitMs = 2000, log = console.error }) {
+export function jobsNudge({ fetch, region = REGION, service = JOBS_SERVICE, waitMs = 4000, log = console.error }) {
   let base = null;
   const metadata = async (path) => {
     const response = await fetch(`${METADATA}${path}`, { method: "GET", headers: HEADERS });
@@ -28,16 +28,22 @@ export function jobsNudge({ fetch, region = REGION, service = JOBS_SERVICE, wait
     return (await response.text()).trim();
   };
   return async function nudge(job) {
-    try {
-      base ??= runUrl(service, await metadata("/project/numeric-project-id"), region);
-      const token = await metadata(`/instance/service-accounts/default/identity?audience=${encodeURIComponent(base)}`);
-      const answer = await fetch(`${base}/jobs/${job}`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(waitMs) });
-      return answer.ok;
-    } catch (error) {
-      // A wait that ran out means the job is running: the jobs server carries on without us.
-      if (error?.name === "TimeoutError") return true;
-      log(`couldn't start ${job} now (the schedule will): ${error?.message ?? error}`);
-      return false;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        base ??= runUrl(service, await metadata("/project/numeric-project-id"), region);
+        const token = await metadata(`/instance/service-accounts/default/identity?audience=${encodeURIComponent(base)}`);
+        const answer = await fetch(`${base}/jobs/${job}`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(waitMs) });
+        if (answer.ok) return true;
+        if (attempt === 0 && answer.status >= 500) continue;
+        return false;
+      } catch (error) {
+        // A wait that ran out means the job is running: the jobs server carries on without us.
+        if (error?.name === "TimeoutError") return true;
+        if (attempt === 0 && !/ENOTFOUND/.test(String(error?.message ?? ""))) continue;
+        log(`couldn't start ${job} now (the schedule will): ${error?.message ?? error}`);
+        return false;
+      }
     }
+    return false;
   };
 }

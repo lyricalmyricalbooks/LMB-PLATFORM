@@ -52,3 +52,14 @@ test("a jobs server still working when the wait runs out counts as started", asy
   ]);
   assert.equal(await jobsNudge({ fetch, log: () => {} })("shop-maker"), true);
 });
+
+test("retries once on a transient 503 response from the jobs server", async () => {
+  let calls = 0;
+  const { fetch } = fakeFetch([
+    [/numeric-project-id$/, () => text("1")],
+    [/identity/, () => text("t")],
+    [/\/jobs\//, () => { calls += 1; return calls === 1 ? text("busy", 503) : text("{}"); }],
+  ]);
+  assert.equal(await jobsNudge({ fetch, log: () => {} })("shop-maker"), true);
+  assert.equal(calls, 2);
+});
