@@ -103,7 +103,7 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
     { key: "amount", header: "Amount", numeric: true, render: ({ bill }) => fmt(bill.amount, bill.currency) },
     { key: "status", header: "Status", render: ({ due }) => <StatusBadge tone={TONE[due.state]} glyph={due.state === "overdue" ? undefined : false}>{due.label}</StatusBadge> },
     { key: "file", header: "Bill", render: ({ bill }) => bill.file ? <a href={bill.file} target="_blank" rel="noreferrer">Open</a> : <span className="rp-hint">No file</span> },
-    { key: "action", header: "Action", render: ({ bill }) => bill.status === "paid" ? <span className="rp-sk-uptodate">In your expenses</span>
+    { key: "action", header: "", render: ({ bill }) => bill.status === "paid" ? <span className="rp-sk-uptodate">In your expenses</span>
       : <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton> },
   ];
   const notes = pendingList(taxCenter);

@@ -535,7 +535,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
     { key: "due", header: "Due", render: (r) => r.dueDate ? fmtD(r.dueDate) : "—" },
     { key: "total", header: "Amount", numeric: true, render: (r) => fmt(r.total, r.code) },
     { key: "status", header: "Status", render: statusBadge },
-    { key: "action", header: "Action", render: (r) => !writable || r.status === "paid" || r.status === "cancelled" ? <span className="rp-sk-uptodate">—</span>
+    { key: "action", header: "", render: (r) => !writable || r.status === "paid" || r.status === "cancelled" ? <span className="rp-sk-uptodate">—</span>
       : r.status === "draft"
         ? <SecondaryButton size="sm" onClick={() => act(r, false)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} sent`}>Mark sent</SecondaryButton>
         : <SecondaryButton size="sm" onClick={() => act(r, true)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} paid`}>Mark paid</SecondaryButton> },

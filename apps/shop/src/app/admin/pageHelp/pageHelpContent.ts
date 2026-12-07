@@ -399,7 +399,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/shipping": {
-    intro: "Postage and labels for parcels that aren't website orders, such as copies for stockists.",
+    intro: "Parcels waiting to go out, oldest first, and labels to buy.",
     parts: [
       { title: "Parcels", text: "Each parcel, who it's to and whether it's gone.", at: [TABLE] },
       { title: "Buy label", text: "Print a label for a parcel that's ready.", at: ["Buy label"] },

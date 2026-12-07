@@ -8,6 +8,7 @@ import { adminApi } from "../api";
 import { DataTable, EmptyState, PrimaryButton, StatusBadge } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
+import { NotesLine } from "../riso/calm";
 import { RecordsGate } from "./RecordsGate";
 import { ShipLabelDialog } from "./ShipLabelDialog";
 import { buildShipping, joinShopOrders, LOSS_WITHIN_DAYS, shopOrderId, type ShippingView, type WaitingWithOrder } from "./shipping";
@@ -46,6 +47,9 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
   const view = { ...base, waiting };
   return (
     <div className="rp-sk">
+      <NotesLine notes={[view.losses.length > 0 && <>
+        {view.losses.length === 1 ? "1 parcel" : `${view.losses.length} parcels`} cost {fmt(view.lossTotal, SHOP_CURRENCY)} more to post than customers paid in the last {LOSS_WITHIN_DAYS} days ({view.losses.map((l) => hash(l.num)).join(", ")})
+      </>]} />
       {view.waiting.length ? (
         <DataTable<WaitingWithOrder> stackOnPhone caption="Parcels waiting to be sent, oldest first" rows={view.waiting} rowKey={(o) => o.key}
           columns={[
@@ -60,12 +64,6 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
       {labelFor?.shopOrderId && (
         <ShipLabelDialog orderId={labelFor.shopOrderId} title={labelFor.num ? hash(labelFor.num) : "this order"} onClose={() => setLabelFor(null)}
           onBought={() => { const key = labelFor.key; setFound((f) => ({ ...f, [key]: { ...(f[key] || {}), labelUrl: "bought" } })); }} />
-      )}
-      {view.losses.length > 0 && (
-        <p className="rp-sr-status" role="status">
-          {view.losses.length === 1 ? "1 parcel" : `${view.losses.length} parcels`} cost {fmt(view.lossTotal, SHOP_CURRENCY)} more to post than customers paid in the last {LOSS_WITHIN_DAYS} days
-          ({view.losses.map((l) => hash(l.num)).join(", ")}).
-        </p>
       )}
     </div>
   );

@@ -104,7 +104,8 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
   const best = useMemo(() => {
     const by = new Map<string, number>();
     rows.forEach((r) => { if (r.kind === "sale" && !r.voided) by.set(r.channel, (by.get(r.channel) || 0) + r.qty); });
-    return [...by.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "–";
+    const [name, copies] = [...by.entries()].sort((a, b) => b[1] - a[1])[0] || ["–", 0];
+    return { name, copies };
   }, [rows]);
   const download = () => {
     const head = ["Date", "Order", w("Book"), "Channel", w("Copies"), "Total", "Currency", "Voided"];
@@ -139,7 +140,8 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
         </div>
         <div className="rp-tile">
           <span className="rp-tile-label">Best channel</span>
-          <span className="rp-tile-value">{best}</span>
+          <span className="rp-tile-value">{best.name}</span>
+          {best.copies ? <span className="rp-tile-sub">{best.copies} {w(best.copies === 1 ? "copy" : "copies")}</span> : null}
         </div>
       </div>
       {(all.length > PAGE || channels.length > 1) && (

@@ -108,8 +108,7 @@ export function WebsiteOrdersCard() {
   if (quiet) return (
     <NotesLine notes={[
       <span key="state" className="rp-wl-state">{view.running ? "Bringing in website orders…" : "Website orders up to date"}</span>,
-      `brought in ${ago(view.lastImportAt).toLowerCase()}${run ? ` (${run})` : ""}`,
-      `${websiteOrders.toLocaleString("en-US")} ${websiteOrders === 1 ? "website order" : "website orders"}`,
+      `checked ${ago(view.lastImportAt).toLowerCase()}`,
       `stock sent to the website ${ago(view.lastFeedAt).toLowerCase()}`,
     ]} />
   );

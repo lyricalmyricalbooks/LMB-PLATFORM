@@ -241,7 +241,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
     { key: "sold", header: "Sold", numeric: true, render: (s) => s.sold },
     { key: "owed", header: "Owed", numeric: true, render: (s) => s.owed.length ? moneyText(s.owed) : "—" },
     { key: "settled", header: "Last settled", render: (s) => summary.lastSettled[s.key] ? fmtD(new Date(summary.lastSettled[s.key]!).toISOString().slice(0, 10)) : "—" },
-    ...(onSaved ? [{ key: "act", header: "Action", render: (s: Stockist) => <span onClick={(e) => e.stopPropagation()}>{action(s)}</span> } satisfies Column<Stockist>] : []),
+    ...(onSaved ? [{ key: "act", header: "", render: (s: Stockist) => <span onClick={(e) => e.stopPropagation()}>{action(s)}</span> } satisfies Column<Stockist>] : []),
   ];
   // v4: Add a stockist and Edit details are their own page (Back returns to the list).
   if (details && onSaved && books && (details === "add" || current)) return (

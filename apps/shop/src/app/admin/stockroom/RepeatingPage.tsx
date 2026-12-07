@@ -84,7 +84,7 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
     { key: "amount", header: "Amount", numeric: true, render: repeatAmount },
     { key: "last", header: "Last made", render: (r) => r.lastMade ? <><span style={{ whiteSpace: "nowrap" }}>{r.lastMade.num || "—"}</span><div className="rp-hint">{fmtD(r.lastMade.date)}</div></> : "Not yet" },
     { key: "status", header: "Status", render: (r) => <>{statusCell(r)}{r.problem && <div className="rp-hint">{r.problem}</div>}</> },
-    { key: "action", header: "Action", render: (r) => <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
+    { key: "action", header: "", render: (r) => <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
       {r.status !== "ended" && <SecondaryButton size="sm" busy={acting === r.id} disabled={!!acting} onClick={() => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${fmtD(r.nextDate < todayText() ? todayText() : r.nextDate)}.`)}>{r.status === "active" ? "Pause" : "Start again"}</SecondaryButton>}
       <SecondaryButton size="sm" disabled={!!acting} onClick={() => remove(r)} aria-label={`Delete the repeating invoice for ${r.billedTo}`}>Delete</SecondaryButton>
     </div> },

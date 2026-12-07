@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { shopProfile } from "../../../lib/shopProfile";
 import { DestructiveButton, Dialog, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
+import { MoreMenu, NotesLine } from "../riso/calm";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { booksWithoutLink, newCodeProblem, newOwnCode, qrCodeList, type OwnCode, type QrCode } from "./qrCodes";
@@ -87,15 +88,18 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
   return (
     <div className="rp-sr">
       <PageActions>
+        <MoreMenu actions={[records.books.length > 0 && { label: "Tally sheet", onSelect: () => setTally(true) }, records.books.length > 0 && { label: "Hang tags", onSelect: () => setTags(true) }]} />
         <PrimaryButton onClick={() => { setDraft({ name: "", url: "" }); setErrors({}); setNote(null); setAdding(true); }} disabled={own === null || own === "failed"}>New code</PrimaryButton>
-        <SecondaryButton onClick={() => setTally(true)} disabled={!records.books.length}>Tally sheet</SecondaryButton>
-        <SecondaryButton onClick={() => setTags(true)} disabled={!records.books.length}>Hang tags</SecondaryButton>
       </PageActions>
       {tally && <TallySheetDialog records={records} onClose={() => setTally(false)} />}
       {tags && <HangTagsDialog records={records} onClose={() => setTags(false)} />}
       <SaveNoteLine note={note} />
       {own === "failed" && <SaveNoteLine note={{ tone: "error", text: "Your own codes didn't load.", retry: read }} />}
 
+      <NotesLine notes={[missing > 0 && <>
+        {missing} {w(missing === 1 ? "book has" : "books have")} no card payment link yet, so no payment code.
+        {onOpen && <> <button type="button" className="rp-sr-open" onClick={() => onOpen("dashboard")}>{w("Open Stock and sales")}</button></>}
+      </>]} />
       {codes.length ? (
         <section className="rp-cardbox" aria-labelledby="qr-codes">
           <h2 id="qr-codes" className="rp-cardbox-title">Codes</h2>
@@ -114,13 +118,6 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
       ) : (
         <EmptyState inline icon="▦" title="No codes yet" description={w("Make one with New code, or add a card payment link to a book.")} />
       )}
-      {missing > 0 && (
-        <p className="rp-sr-status">
-          {missing} {w(missing === 1 ? "book has" : "books have")} no card payment link yet, so no payment code.
-          {onOpen && <> <button type="button" className="rp-sr-open" onClick={() => onOpen("dashboard")}>{w("Open Stock and sales")}</button></>}
-        </p>
-      )}
-
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.name || "Code"} description={open?.sub}
         footerStart={open?.own ? <DestructiveButton onClick={() => open && void remove(open)} busy={busy}>Remove</DestructiveButton> : undefined}
         footer={open ? <><SecondaryButton onClick={() => void download(open)}>Download</SecondaryButton><PrimaryButton onClick={() => void print(open)}>Print</PrimaryButton></> : undefined}>

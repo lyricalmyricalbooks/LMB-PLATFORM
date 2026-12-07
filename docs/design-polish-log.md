@@ -362,3 +362,32 @@ on most of these since the calmer-admin rebuild (4–5 December).
 - Stockists: shop names are 16px in a table whose other rows are 14px; an "Action" column heading over Settle buttons.
 - Analytics: the "Google Analytics couldn't be read just now" note sits beside the period picker in one line of grey.
 - Count: the "Count correction" reason pick-list sits in the search toolbar, where it reads like a filter.
+
+## 7 December 2026 (desktop only, Stockroom side)
+
+**Screens reviewed** (shop admin fixture, desktop 1440, phone glanced at): Stockroom › Stock and sales, Count, Reorder,
+Sales history, Parcels, Stockists, QR codes, Backups, Sales spreadsheet, and Tax & Bookkeeping's Overview, Money in and
+out, Expenses and receipts, Shares and royalties (looked at only: that area was rebuilt on 5–6 December).
+
+**Fixed** (one PR)
+- Parcels and QR codes: the page's one notice floated under the list in body type; it is the notes line above the list,
+  as on Stockists.
+- QR codes: three buttons beside the title (New code, Tally sheet, Hang tags); New code stays, the other two are under More.
+- Parcels: the description said "parcels that aren't website orders" over a list of website orders, on two lines; it
+  reads "Parcels waiting to go out, oldest first, and labels to buy." (Help says the same).
+- Sales history: Best channel was the only tile with no small line, so it read emptier than its neighbours; it shows
+  the copies that channel sold.
+- Stock and sales: the website line listed system details ("brought in just now (1 added) · 1 website order"); it reads
+  "Website orders up to date · checked just now · stock sent to the website just now".
+- Stockists: shop names were 16px in a 14px table (noted 6 December); same size as the rest. The shared look's lead-cell
+  rule now sets this for every list whose names open a panel.
+- Stockists, Invoices, Quotes, Repeating and Bills: an "Action" column heading sat over the row buttons (noted 6
+  December); the column has no heading, like Parcels and Orders.
+
+**Noticed, left for later**
+- Expenses and receipts: the receipt email address breaks mid-word in the narrow Drop a receipt tile; the Overview's
+  Revenue tile reads "▲ 26530% vs 2025" when last year had almost no sales (tax threads active there).
+- Money in and out: bank line names and amounts are in typewriter type; a line's detail leaves "sales" alone on a line.
+- Stock and sales: the Revenue column mixes "$1,000.00" and "CA$2,160.00" for books sold in different currencies.
+- Sales spreadsheet: the path line says Stockroom while the menu shows it under Website › Settings.
+- Sales history: "CA$4,990.00 + US$25.00" has an uneven gap before the plus.

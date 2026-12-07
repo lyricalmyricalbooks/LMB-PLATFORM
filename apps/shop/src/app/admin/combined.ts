@@ -48,7 +48,7 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "history", label: "Sales history", description: "Look up, change or void a sale the till, a fair or you recorded." },
   { id: "manual", label: "Record a sale", description: "Add a sale made somewhere else, so stock and totals stay right." },
   { id: "pos", label: "Till", description: "Sell at a fair, a market or your counter. Keeps selling when the signal drops." },
-  { id: "shipping", label: "Parcels", description: "Shipping costs and labels for parcels that aren't website orders, such as copies for stockists." },
+  { id: "shipping", label: "Parcels", description: "Parcels waiting to go out, oldest first, and labels to buy." },
   { id: "consignment", label: "Stockists", description: "Shops holding your copies: what they have, sold and owe you." },
   { id: "invoices", label: "Invoices", description: "Invoices for stockists and buyers: make, send, chase and mark paid." },
   // Quotes and repeating invoices (13 November 2026): tabs under the Invoices title; the menu names each (riso/nav.ts).

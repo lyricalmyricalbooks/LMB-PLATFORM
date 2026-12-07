@@ -118,7 +118,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
     { key: "until", header: "Valid until", render: (r) => r.validUntil ? fmtD(r.validUntil) : "—" },
     { key: "total", header: "Amount", numeric: true, render: (r) => fmt(r.total, r.code) },
     { key: "status", header: "Status", render: badge },
-    { key: "action", header: "Action", render: action },
+    { key: "action", header: "", render: action },
   ];
 
   if (open?.kind === "edit") {
