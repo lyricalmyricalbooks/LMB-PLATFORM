@@ -75,4 +75,59 @@ describe("1-click storefront migrator (BB 13.1)", () => {
     assert.equal("code" in gc.giftCards[0], false);
     assert.equal(gc.skipped, 1);
   });
+
+  it("normalizes all 6 additional platform catalog shapes (11 total)", () => {
+    const posCsv = [
+      "Token,Item Name,Variation Name,SKU,Price,Current Quantity Shop,Categories",
+      "TOK-1,Risograph Tote,Natural,TOTE-N,28.00,15,Bags",
+      "TOK-1,Risograph Tote,Black,TOTE-B,30.00,8,Bags",
+    ].join("\n");
+    const pos = normalizeProductsCsv(posCsv);
+    assert.equal(pos.shape, "variation-name-rows");
+    assert.equal(pos.products[0].variants.length, 2);
+
+    const skuCsv = [
+      "Item Type,Product Name,Product Code/SKU,Price,Current Stock Level,Category",
+      "Product,Letterpress Card,LC-01,6.00,50,Stationery",
+      "SKU,Letterpress Card Pack,LC-06,24.00,10,Stationery",
+    ].join("\n");
+    const sku = normalizeProductsCsv(skuCsv);
+    assert.equal(sku.shape, "sku-rows");
+    assert.equal(sku.products[0].variants.length, 1);
+
+    const itemCsv = [
+      "Item,Name,SKU,Options,Price,Quantity,Image URL",
+      "item,Monograph Zine,MZ-1,First Printing;Signed,16.00,20,https://cdn.example.com/mz.jpg",
+    ].join("\n");
+    const item = normalizeProductsCsv(itemCsv);
+    assert.equal(item.shape, "item-rows");
+    assert.equal(item.products[0].variants.length, 2);
+
+    const digitalCsv = [
+      "Product Name,Permalink,Price,Thumbnail,Category",
+      "Type Specimen PDF,type-specimen,14.00,https://cdn.example.com/spec.jpg,Zines",
+    ].join("\n");
+    const dig = normalizeProductsCsv(digitalCsv);
+    assert.equal(dig.shape, "digital-product-rows");
+    assert.equal(dig.products[0].digital, true);
+    assert.equal(dig.products[0].stock, null);
+
+    const bookCsv = [
+      "ISBN-13,Title,Author,Binding,List Price,Page Count,Weight,Cover Image",
+      "978-1-999999-01-2,Field Notes on Paper,Nadia Chen,Paperback,26.00,192,310g,https://cdn.example.com/fn.jpg",
+    ].join("\n");
+    const book = normalizeProductsCsv(bookCsv);
+    assert.equal(book.shape, "book-press-rows");
+    assert.equal(book.products[0].isbn, "9781999999012");
+    assert.equal(book.products[0].author, "Nadia Chen");
+    assert.equal(book.products[0].pageCount, 192);
+
+    const wfCsv = [
+      "Product Name,Product Handle,Variant Name,Variant SKU,Variant Price,Variant Inventory,Main Variant Image",
+      "Studio Poster,studio-poster,A2 Print,SP-A2,40.00,10,https://cdn.example.com/sp.jpg",
+    ].join("\n");
+    const wf = normalizeProductsCsv(wfCsv);
+    assert.equal(wf.shape, "webflow-rows");
+    assert.equal(wf.products[0].variants.length, 1);
+  });
 });

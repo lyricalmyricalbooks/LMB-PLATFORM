@@ -3,7 +3,7 @@ import { adminApi } from "./api";
 import { BrandLogo, isBrandId } from "../components/brand/BrandLogo";
 import { DestructiveButton, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
 import { friendlyError } from "./settingsLayout";
-import { allowLabel, BUY_DOMAIN_URL, describeEntry, domainActions, domainStages, freeNameOf, guideLineKind, guideLineTitle, guideMailto, moveWarning, RECHECK_MS, type DomainCheck, type DomainEntry, type DomainList } from "./customDomains";
+import { allowLabel, BUY_DOMAIN_URL, cleanDomainDraft, describeEntry, domainActions, domainStages, EMAIL_SAFETY_NOTE, freeNameOf, guideLineKind, guideLineTitle, guideMailto, moveWarning, RECHECK_MS, type DomainCheck, type DomainEntry, type DomainList } from "./customDomains";
 import { copyText } from "./clipboard";
 
 /** The domain seller's own logo on its Connect button, when the brand kit has it (GoDaddy today). */
@@ -95,7 +95,7 @@ export function CustomDomainCard({ fallback, bare }: { fallback: ReactNode; bare
   }, [waiting]);
 
   const add = async () => {
-    const name = draft.trim();
+    const name = cleanDomainDraft(draft).cleaned || draft.trim();
     if (!name || busy) return;
     setBusy("add");
     setError(null);
@@ -244,6 +244,7 @@ export function CustomDomainCard({ fallback, bare }: { fallback: ReactNode; bare
                       {/* The partner address is added in the same place as the one above: only its lines are new. */}
                       {!d.sendsTo && <>
                         <p className="rp-hint" style={{ margin: "8px 0 0" }}>Your old site stops showing here once these are in. Your shop's own address keeps working.</p>
+                        <p className="rp-hint" style={{ margin: "4px 0 0" }}>{EMAIL_SAFETY_NOTE}</p>
                         <ol style={{ margin: "8px 0", paddingLeft: 22, listStyle: "decimal" }}>
                           {guide.steps.map((step, i) => <li key={i} style={{ marginBottom: 4 }}>{step}</li>)}
                         </ol>
@@ -315,6 +316,20 @@ export function CustomDomainCard({ fallback, bare }: { fallback: ReactNode; bare
                 <TextField label="Use a domain you own" placeholder="shop.yourpress.com" spellCheck={false} autoCapitalize="none" value={draft}
                   hint="It stays where you bought it, and your email there keeps working."
                   onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
+                {(() => {
+                  const typo = cleanDomainDraft(draft).suggestion;
+                  return typo ? (
+                    <p className="rp-hint" style={{ margin: 0 }} data-domain-suggestion>
+                      <button
+                        type="button"
+                        onClick={() => setDraft(typo)}
+                        style={{ background: "none", border: 0, padding: 0, color: "var(--rp-text)", textDecoration: "underline", cursor: "pointer", font: "inherit" }}
+                      >
+                        Did you mean {typo}?
+                      </button>
+                    </p>
+                  ) : null;
+                })()}
                 <div className="rp-card-actions" style={{ alignItems: "center" }}>
                   <PrimaryButton disabled={!draft.trim() || !!busy} onClick={add}>{busy === "add" ? "Connecting…" : "Connect"}</PrimaryButton>
                   {domains.filter((d) => !d.free).length === 0 && (

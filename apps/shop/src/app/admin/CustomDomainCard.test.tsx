@@ -291,5 +291,29 @@ describe("Your web address: a domain brought over", () => {
     expect(lines[1]).toContain("in the Type box choose A");
     // Once a domain is being connected, the buy link goes.
     expect(el.querySelector("[data-buy-domain]")).toBeNull();
+    expect(card.textContent).toContain("Your email keeps working");
+  });
+
+  it("offers a 1-click typo suggestion and cleans pasted URLs before connecting", async () => {
+    state.domains = [{ name: "moth-press.shops.example", state: "live", free: true }];
+    state.main = "moth-press.shops.example";
+    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
+      if (step === "list") return listOf();
+      if (step === "connect") { state.domains = [...state.domains, { name: domain, state: "waiting_dns" }]; return { name: domain, state: "waiting_dns", records: [] }; }
+      if (step === "check") return { name: domain, state: "waiting_dns", records: [] };
+      throw new Error(`unexpected ${step}`);
+    });
+    const el = await mount();
+    const input = el.querySelector("input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "mothpress.con");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const suggestionBtn = el.querySelector("[data-domain-suggestion] button") as HTMLButtonElement;
+    expect(suggestionBtn.textContent).toBe("Did you mean mothpress.com?");
+    await act(async () => suggestionBtn.click());
+    expect(input.value).toBe("mothpress.com");
+    await act(async () => button(el, "Connect")!.click());
+    expect(api.customDomains).toHaveBeenCalledWith("connect", "mothpress.com");
   });
 });

@@ -157,7 +157,10 @@ test("the guide per seller uses no technical names, and a rival seller reads as 
   assert.equal(sellerName("Squarespace Domains II LLC"), null);
   assert.equal(sellerName("Acme Domains, Inc."), "Acme Domains");
   const records = [{ action: "add", host: "mothpress.example", type: "A", value: "199.36.158.100" }, { action: "add", host: "mothpress.example", type: "TXT", value: "hosting-site=moth-press" }, { action: "add", type: "CNAME", host: "www.mothpress.example", value: "mothpress.example" }];
-  for (const seller of ["GoDaddy", "Namecheap", "Cloudflare", "Porkbun", "Hover", "Gandi", "IONOS", "Name.com", "Dynadot", null]) {
+  for (const seller of [
+    "GoDaddy", "Namecheap", "Cloudflare", "Porkbun", "Hover", "Gandi", "IONOS", "Name.com", "Dynadot",
+    "WHC.ca", "Rebel.ca", "CanSpace", "OVHcloud", "123-reg", "DreamHost", "NameSilo", "Amazon Route 53", null,
+  ]) {
     const guide = guideFor({ seller, zone: "mothpress.example", domain: "mothpress.example", records });
     // The word to pick in the seller's own Type box is the one technical name a press is shown (`pick`).
     const words = [...guide.steps, guide.message.subject, guide.message.body.replace(/ \(type [A-Z]+\)/g, "")].join(" ");
@@ -166,6 +169,7 @@ test("the guide per seller uses no technical names, and a rival seller reads as 
     assert.deepEqual(guide.lines.map((l) => [l.kind, l.pick, l.name]), [["Address", "A", "@"], ["Text", "TXT", "@"], ["Alias", "CNAME", "www"]]);
     assert.match(guide.message.body, /Kind: Alias \(type CNAME\)/);
     assert.ok(guide.steps.length >= 4 && guide.steps.some((s) => s.includes("mothpress.example")));
+    if (seller) assert.ok(guide.openUrl && guide.openUrl.startsWith("https://"), `${seller} should have openUrl`);
   }
 });
 
