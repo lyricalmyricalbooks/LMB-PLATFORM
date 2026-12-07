@@ -40,6 +40,10 @@ const KEPT: Record<string, string> = {
   "src/app/lib/aiReferrals.ts": "tested AI search referrer classifier & revenue attribution aggregator",
   "src/app/features/site/geoAnswerBlocks.ts": "tested Answer-First GEO summary & 90-day freshness helpers",
   "src/app/admin/seoCoach.ts": "tested plain-English SEO health audit, SERP preview, OG SVG card & zero-result search helpers",
+  "src/app/admin/stockroom/tillOffline.ts": "tested offline IndexedDB/localStorage fair queue and stock reconciliation helpers",
+  "src/app/admin/stockroom/tillCustomer.ts": "tested counter customer lookup and gift card/store credit/loyalty stacking helpers",
+  "src/app/admin/stockroom/tillTender.ts": "tested split-tender payment validation, tips, and QR/email/SMS receipt helpers",
+  "src/app/admin/stockroom/tillDrawer.ts": "tested end-of-day cash drawer reconciliation and Z-report helpers",
 };
 
 const isTest = (f: string) => /\.test\.|\.bench\.|\/fixtures?\/|\/testdata\//.test(f) || f.endsWith(".d.ts");
