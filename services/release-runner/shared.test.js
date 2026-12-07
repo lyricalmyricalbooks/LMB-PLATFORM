@@ -374,3 +374,19 @@ test("a merge's own update keeps a version the general test shop refused on both
   assert.equal(result.projects[0].status, "kept-check-failed");
   assert.equal(w.live.get(TEST_PROJECT)["site:lmb-test-goods"], "1.1.0");
 });
+
+test("prepareTestShops runs before releaseProject on the test project only", async () => {
+  const prepared = [];
+  const { w, run } = await setup({ rows: TWO_TEST_SHOPS });
+  const result = await run("1.1.0", {
+    prepareTestShops: async (shops) => {
+      prepared.push(...shops.map((s) => s.shopId));
+      w.calls.push(["prepareTestShops", shops.length]);
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(prepared, ["test-goods", "test-press"]);
+  const prepIndex = w.calls.findIndex(([k]) => k === "prepareTestShops");
+  const checkIndex = w.calls.findIndex(([k]) => k === "release-check");
+  assert.ok(prepIndex >= 0 && prepIndex < checkIndex);
+});

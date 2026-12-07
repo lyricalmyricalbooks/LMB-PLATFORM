@@ -3,9 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  SAMPLE_BILLING_PRESETS,
   SAMPLE_READS,
   handleSampleBillingCall,
   sampleBillingAnswer,
+  sampleBillingPreset,
   testShopPlanDocument,
   testShopStatusDocument,
 } from "./sampleBilling.js";
@@ -178,4 +180,42 @@ test("closing while paying as you sell schedules end-of-period cancel and keep u
   const kept = await w.call("keep");
   assert.equal(kept.cancelAtPeriodEnd, false);
   assert.equal((await w.call("status")).billing.cancelAtPeriodEnd, false);
+});
+
+test("billing presets cover all 8 lifecycle states, invoices, alerts, pay-now recovery, and card unpause", async () => {
+  for (const id of SAMPLE_BILLING_PRESETS) {
+    const sampleBilling = sampleBillingPreset(id, CA, { settings, now, email: "owner@example.com" });
+    const row = { ...CA, sampleBilling };
+    const { billing } = ask("status", row);
+    assert.ok(billing.status, `${id} has a status`);
+    const planDoc = testShopPlanDocument(row, { platformUrl: "https://platform.example", now, settings });
+    if (id === "payment-declined") {
+      assert.equal(planDoc.state, "payment-problem");
+      assert.ok(planDoc.headsUp);
+      assert.ok(planDoc.storageNote);
+      assert.equal(billing.canPayNow, true);
+      assert.equal(billing.paymentProblem.kind, "declined");
+      assert.ok(billing.cardRunsOut);
+    }
+    if (id === "active-paid") {
+      assert.equal(ask("invoices", row).invoices.length, 3);
+      assert.ok(ask("invoices", row).invoices[0].paper);
+    }
+    if (id === "paused") assert.equal(planDoc.state, "paused");
+    if (id === "closed") assert.equal(planDoc.state, "closed");
+  }
+
+  // pay-now recovers a payment-declined shop and records a new paid invoice
+  const declined = makeStores({ ...CA, sampleBilling: sampleBillingPreset("payment-declined", CA, { settings, now, email: "owner@example.com" }) });
+  const paid = await declined.call("pay-now");
+  assert.equal(paid.paid, true);
+  assert.equal((await declined.call("status")).billing.status, "active");
+  assert.equal((await declined.call("status")).billing.canPayNow, false);
+  assert.equal((await declined.call("invoices")).invoices.length, 4);
+
+  // adding a card unpauses a paused shop
+  const paused = makeStores({ ...CA, sampleBilling: sampleBillingPreset("paused", CA, { settings, now, email: "owner@example.com" }) });
+  await paused.call("card");
+  assert.equal((await paused.call("status")).billing.access, "open");
+  assert.equal(paused.docs.get("test-press:platform/status").access, "open");
 });

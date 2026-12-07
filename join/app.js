@@ -25,6 +25,20 @@ let press = null;
 // Whether the person signed in on this visit. Coming back already signed in, the page doesn't move focus on its own.
 let signedInHere = false;
 
+// Pillar T4: Test-shop sign-up preview mode (?preview=<testShopId>).
+// Walks through brand questions and "Setting up your store…" safely without calling /api/signup or creating a real shop.
+const PREVIEW_SHOP = (() => {
+  const raw = new URLSearchParams(window.location.search).get("preview");
+  return raw && /^[a-z0-9-]+$/.test(raw) ? raw : null;
+})();
+if (PREVIEW_SHOP) {
+  const banner = document.createElement("div");
+  banner.setAttribute("role", "status");
+  banner.style.cssText = "background: var(--rp-accent-soft, #eef2ff); color: var(--rp-ink, #111); padding: 10px 16px; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--rp-divider, #ddd);";
+  banner.textContent = `Test shop preview (${PREVIEW_SHOP}) — no new shop or charge will be created.`;
+  document.body.prepend(banner);
+}
+
 /** Shows one screen. Focus moves to its heading when the person moved there, not when the page first opens. */
 function show(view, { focus = true } = {}) {
   for (const section of document.querySelectorAll("main section[id^='view-']")) section.hidden = section.id !== `view-${view}`;
@@ -392,6 +406,40 @@ startForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const answers = readAnswers();
   if (!checkAnswers(answers)) return;
+  if (PREVIEW_SHOP) {
+    press = { pressId: "preview", shopId: PREVIEW_SHOP, pressName: answers.pressName, status: "opening" };
+    overlay.hidden = false;
+    drawMaking({
+      phase: "working",
+      percent: 45,
+      message: "Previewing store setup…",
+      slow: false,
+      canRetry: false,
+      openUrl: null,
+      rows: [
+        { label: "Saving your shop's name", state: "done" },
+        { label: "Giving your shop its web address", state: "working" },
+        { label: "Adding your starter pages", state: "waiting" },
+      ],
+    });
+    $("#making-title").focus();
+    setTimeout(() => {
+      drawMaking({
+        phase: "ready",
+        percent: 100,
+        message: "Preview ready.",
+        slow: false,
+        canRetry: false,
+        openUrl: `${ACCOUNT_PAGE}?shop=${encodeURIComponent(PREVIEW_SHOP)}`,
+        rows: [
+          { label: "Saving your shop's name", state: "done" },
+          { label: "Giving your shop its web address", state: "done" },
+          { label: "Adding your starter pages", state: "done" },
+        ],
+      });
+    }, 900);
+    return;
+  }
   busy(startForm, $("#start-error"), async () => {
     const { termsAccepted, shopType: _type, ...change } = answers;
     const { press: saved } = await api("POST", "/press/setup", { pressId: press.pressId, plan: TRIAL_PLAN, ...starterChange(), ...change });
@@ -566,6 +614,7 @@ const OPEN_SHOP = /^[a-z][a-z0-9-]{2,62}$/.test(new URLSearchParams(location.sea
 if (OPEN_SHOP) $("#email-title").textContent = "Sign in to your shop";
 
 async function arrive() {
+  if (PREVIEW_SHOP) return carryOn({ pressId: "preview", shopId: PREVIEW_SHOP, status: "setup", pressName: PREVIEW_SHOP, country: "CA" });
   if (OPEN_SHOP) return goInside(OPEN_SHOP, ACCOUNT_PAGE);
   // "Start another shop" on the account page: a fresh press, once, then the address forgets the ask.
   if (new URLSearchParams(location.search).get("another") === "1") {

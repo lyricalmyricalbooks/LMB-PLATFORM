@@ -133,7 +133,27 @@ in a real Chromium against stand-in pages on the CI machine (`release-check/loca
 `release-check-browser`). The stand-in pages use the shop's own class names and field ids, but they are not the real
 shop, Stripe's real card form or Firebase's real sign-in.
 
+## Real-shop parity & lifecycle scenarios
+
+All 4 test shops (`test-press`, `test-goods`, `test-press-us`, `test-studio`) can be switched in one click from Control Room (`#test-shop`) between 7 customer lifecycle scenarios (`services/test-shops/scenarios.js`), while keeping real Stripe, DNS, and real customer shops completely untouched:
+
+1. **Day-1 new shop (`day-1`)** — private wall ON, clean `firstWeek/start`, 14-day free trial with no card.
+2. **Mid-setup shop (`mid-setup`)** — private wall ON, half-completed setup guide ready for practice orders and opening.
+3. **Trial ending soon (`trial-ending`)** — open shop, day 12 of 14 free trial, amber trial banner.
+4. **Live paying shop (`live-paying`)** — open shop, active paid plan, Visa 4242, 3 past printable invoices, full sample data (release-check ready).
+5. **Payment declined (`payment-declined`)** — open shop, red declined-payment banner with working **Pay now** recovery, expiring card warning, and usage heads-up.
+6. **Paused shop (`paused`)** — admin locked to `PlanDesk`, storefront shows the short-break page (adding a card unlocks it).
+7. **Closed shop (`closed`)** — admin locked to `PlanDesk` with 90-day download notice, storefront shows the closed page.
+
+Additional test-shop parity tools:
+- **`.example` domain sandbox (`services/domains/sampleDomains.js`)**: connecting any `*.example` domain in a test shop's **Settings › General › Your web address** walks through registrar guides, `waiting_dns` → `securing` → `live`, **Make main**, and **Remove** without touching Firebase Hosting or DNS.
+- **Email previews (`services/test-shops/emailPreviews.js`)**: **Preview emails** in Control Room renders all 6 plain-English lifecycle emails without sending mail.
+- **Sign-up preview (`join/app.js?preview=<shopId>`)**: **Preview sign-up** resets the test shop to Day-1 mode and walks through `/join/` without creating a new shop.
+- **In-admin `TestShopBar`**: a collapsible `"Test shop"` pill appears only when `platform/plan.sample === true`.
+- **Automatic release-check restore (`prepareTestShopsForRelease`)**: before automated release checks run on the test project, any test shop left in a private, paused, or closed scenario is automatically restored to `live-paying`.
+
 ## Running it for real: what Julian does
+
 
 These steps need Julian's Google account. Nothing here touches his own shop, stockroom or Stripe account.
 

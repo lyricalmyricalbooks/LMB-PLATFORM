@@ -5,6 +5,7 @@ import { CloseShopCard } from "./CloseShopCard";
 import { hubReady, planFacts, type PlatformPlan } from "./platformPlan";
 import { BillingLink, PlanBannerBar } from "./PlanBanner";
 import { BillingPage, HubNotReady, PlanPage } from "./BillingHub";
+import { TestShopBar } from "./TestShopBar";
 import { usePlatformPlan } from "./platformPlanApi";
 import { EmptyState, ErrorState, LoadingState, PageHeader, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 
@@ -108,6 +109,7 @@ export function PlanDesk({ plan, email, appearance }: { plan: PlatformPlan; emai
           <BackupsExportCard />
           {email && <p className="rp-hint" style={{ margin: 0 }}>Signed in as {email}.</p>}
         </div>
+        <TestShopBar plan={plan} />
       </main>
     </div>
   );

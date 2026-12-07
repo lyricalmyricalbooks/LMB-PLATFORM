@@ -33,6 +33,8 @@ export type PlatformPlan = {
   headsUp: { month: string; projected: string; limit: string } | null;
   /** This month's "your files cost more than $5" note (Digital D3b), from the platform's daily check. */
   storageNote?: { month: string; amount: string; size: string } | null;
+  /** True only on the platform's own test shops (services/billing/sampleBilling.js). */
+  sample?: boolean;
 };
 
 export type PlanApp = "shop" | "stockroom";
@@ -72,6 +74,7 @@ export function parsePlatformPlan(raw: any): PlatformPlan | null {
     changing: parseChanging(raw.changing),
     headsUp: parseHeadsUp(raw.headsUp),
     storageNote: parseStorageNote(raw.storageNote),
+    sample: raw.sample === true,
   };
 }
 
