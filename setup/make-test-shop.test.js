@@ -50,12 +50,13 @@ test("the general test shop is test-goods, sells other things and answers at a s
   assert.equal(testShop("owner@example.com").publishes, "books");
 });
 
-test("steps 7 and 8 wait until their services are connected", () => {
+test("steps 7 and 9 wait until their services are connected", () => {
   const { stepClients } = setup();
   const steps = testShopSteps({ clients: stepClients, config: CONFIG, connected: {} });
   for (const number of Object.keys(LATER_STEPS).map(Number)) assert.match(steps[number - 1].name, /waits for/);
-  const connected = testShopSteps({ clients: stepClients, config: CONFIG, connected: { 7: true, 8: true } });
+  const connected = testShopSteps({ clients: stepClients, config: CONFIG, connected: { 7: true, 9: true } });
   assert.doesNotMatch(connected[6].name, /waits for/);
+  assert.doesNotMatch(connected[8].name, /waits for/);
 });
 
 test("a dry run changes nothing anywhere", async () => {

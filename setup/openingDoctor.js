@@ -48,7 +48,7 @@ export function diagnoseShopOpening({
     fix: "Check Cloud Run invoker permission on the jobs server for shop-maker.",
   });
 
-  const hasEmail = Boolean(String(env.SENDER_EMAIL || env.RESEND_API_KEY || "").trim());
+  const hasEmail = Boolean(String(env.SENDER_EMAIL || env.PLATFORM_EMAIL_URL || "").trim());
   checks.push({
     id: "platform-email",
     ok: hasEmail,
