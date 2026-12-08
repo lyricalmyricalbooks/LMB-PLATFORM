@@ -172,6 +172,7 @@ function rentalActions({
       const layout = { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop };
       await sendEmail({
         to,
+        kind: "rental",
         subject: cancelled ? say.cancelSubject(r.itemName) : say.subject(r.itemName),
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">${cancelled ? say.cancelHeading : say.heading}</h4>
@@ -189,6 +190,7 @@ function rentalActions({
       if (owner) {
         await sendEmail({
           to: owner,
+          kind: "new-rental",
           subject: `[RENTAL] ${r.customer?.name || "A customer"}: ${r.itemName}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(r.customer?.name || "")}: ${escapeHtml(r.itemName)} (unit ${r.unit})</h2>
             <p style="margin:0 0 4px;">${escapeHtml(r.customer?.email || "")} · ${escapeHtml(whenWords(r, zone()))} · ${escapeHtml(moneyWords(r.chargedMinor, r.currency))}</p>
@@ -215,6 +217,7 @@ function rentalActions({
       const layout = { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop };
       await sendEmail({
         to,
+        kind: "rental-fee",
         subject: kind === "fee" ? say.feeSubject(r.itemName) : say.linkSubject(r.itemName),
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">${kind === "fee" ? say.feeHeading : say.linkHeading}</h4>

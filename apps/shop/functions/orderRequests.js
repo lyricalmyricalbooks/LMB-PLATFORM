@@ -203,7 +203,7 @@ function orderRequestActions({
         const settings = (await db.collection("settings").doc("website").get()).data() || {};
         const copy = settings.design?.copy || {};
         const url = siteLink(`/track?orderId=${encodeURIComponent(orderId)}&key=${order.trackingKey}`);
-        await sendEmail({ to: order.customer.email, secret: RESEND_API_KEY.value(),
+        await sendEmail({ to: order.customer.email, secret: RESEND_API_KEY.value(), kind: "order-link",
           subject: String(copy.trackLinkEmailSubject ?? "Your secure order link"),
           html: `<p>${escapeHtml(copy.trackLinkEmailIntro ?? "Use this private link to view your order and delivery updates.")}</p><p><a href="${escapeHtml(url)}">${escapeHtml(copy.trackLinkEmailButton ?? "View my order")}</a></p>` });
       }

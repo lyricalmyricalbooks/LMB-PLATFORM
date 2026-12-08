@@ -38,6 +38,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - Every anonymous-triggered email claims the shop-wide budget (`claimEmailSend`; new path = `CONTACT_LIMITS` purpose). One plain recipient per send.
 - Bulk mail (newsletters, fundraiser updates, digital updates, yearly summaries) uses `bulk: true` with a `kind`, never Gmail and never the outbox `queue`; claim each address in a `sent/{id}` doc first, skip `marketing-optout`, add the signed unsubscribe link, run under a lease from `unpaidPaymentSweep`. Mail/count only `mayMail` subscribers.
 - Don't queue sends that already retry themselves. Order emails go once via `sendOrderEmailOnce`.
+- Every send names its email: `queue` or `kind` (logged in `emailLog` as `kind`), one of the names in the platform's `services/email/shopCatalog.js`, so the control room's Emails page can count it (`services/email/catalog.test.js` fails on a name with no catalog line). Test sends stay unnamed.
 
 ### Module layout and jobs
 - New `createStripeCheckoutSession` actions: one line in `CHECKOUT_FUNCTION_ACTIONS`; groups live in factory modules taking index.js's guards; keep `exports.<name> =` lines in index.js. Pass function declarations and late-reassigned names (`lateSendEmail`).

@@ -557,11 +557,13 @@ health moved here from Messages; Messages keeps Messages to brands and the Launc
 - **Pausing**: only `PAUSABLE_KINDS` (setup tip, first-sale tips, quiet-shop check-in, monthly check-up, weekly summary)
   can pause, after a plain yes. The record is `platformState/emailPauses`; the email service asks `paused(kind)` before
   each send (a test still goes). Money, sign-in, safety and terms emails always send.
-- **From shops** (`#shop-emails`): the emails shops send to shoppers and their team (`shopCatalog.js`, 67 entries:
+- **From shops** (`#shop-emails`): the emails shops send to shoppers and their team (`shopCatalog.js`, 75 entries:
   the 18 editable templates, the alert switches and every logged kind in `apps/shop/functions`). Read the first time
   the tab opens: each live shop's `emailLog` (30 days), its `settings/notifications` (turned off, own words) and pending
   `emailOutbox`. Counts only, never an address or what a shop wrote. `DEFAULT_WORDS` is a copy of the shop's
-  `DEFAULT_NOTIFICATIONS` (the server image has no `apps/`); the test fails when they drift.
+  `DEFAULT_NOTIFICATIONS` (the server image has no `apps/`); the test fails when they drift. Every shop send names
+  its `kind` (the shop's email module logs `queue || kind`); `catalog.test.js` fails on a logged name with no line and
+  on a line whose email the shop no longer sends. Test sends stay unnamed so they're never counted.
 - **Today**: when a Colophon email failed in the last day and none has gone out since, a red line and a banner say
   emails have stopped (`stopped` in `summarizePlatformEmails`).
 - Words change through code only (templates.js / templatesFr.js, French too); the control room never edits an email.

@@ -261,7 +261,7 @@ function membershipActions({
     const to = ownerEmail();
     if (!to) return;
     const line = `${m.customer.name || m.customer.email} joined ${m.plan?.name || "a plan"}.`;
-    await sendEmail({ to, subject: `${m.mode === "test" ? "[TEST] " : ""}[MEMBER] New member: ${m.plan?.name || ""}`.trim(), html: risoLayout(`<p>${escapeHtml(line)}</p><p>${risoButton(escapeHtml(siteLink("/admin#memberships")), "Open Members")}</p>`, {}) }).catch(() => {});
+    await sendEmail({ to, kind: "new-member", subject: `${m.mode === "test" ? "[TEST] " : ""}[MEMBER] New member: ${m.plan?.name || ""}`.trim(), html: risoLayout(`<p>${escapeHtml(line)}</p><p>${risoButton(escapeHtml(siteLink("/admin#memberships")), "Open Members")}</p>`, {}) }).catch(() => {});
   }
 
   // ── Reading the provider ───────────────────────────────────────────────────────────────────────────────────────
@@ -466,7 +466,7 @@ function membershipActions({
       await ref.set({ boxWarnedFor: w.month }, { merge: true });
       const rows = w.short.map((l) => `<li>${escapeHtml(l.title)}: ${l.need} needed, ${l.have} on the shelf</li>`).join("");
       const html = `<p>Not enough stock for this month's boxes for ${escapeHtml(w.planName)}. The orders are made on the ${dayOrdinal(w.cutoffDay)} for ${w.members} member${w.members === 1 ? "" : "s"}.</p><ul>${rows}</ul><p>${risoButton(escapeHtml(siteLink("/admin#memberships")), "Open Members")}</p>`;
-      await sendEmail({ to, subject: `[STOCK] Not enough for this month's ${w.planName} boxes`, html: risoLayout(html, {}) }).catch(() => {});
+      await sendEmail({ to, kind: "boxes-short", subject: `[STOCK] Not enough for this month's ${w.planName} boxes`, html: risoLayout(html, {}) }).catch(() => {});
     }
   }
 

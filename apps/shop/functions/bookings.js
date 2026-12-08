@@ -833,14 +833,14 @@ function bookingActions({
         ${review}
         ${calendar}
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to, subject, html });
+      await sendEmail({ to, subject, html, kind: kind === "reminder" ? "booking-reminder" : "booking-reply" });
       const owners = lang === "en" ? mine : details("en");
       const ownerWhen = whenWords(b);
       const runDates = owners.runDates, money = owners.money, held = owners.held;
       const owner = ownerEmail();
       if (owner && toOwner) {
         await sendEmail({
-          to: owner,
+          to: owner, kind: "new-booking",
           subject: `[BOOKING] ${{ booked: "New", requested: "Please answer",  moved: "Moved", notCleared: "Payment didn't clear", restPaid: "Paid in full", tipPaid: `${tipText} tip` }[kind] || "Cancelled"}: ${visitName(b)}, ${ownerWhen}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(b.customer.name)}: ${escapeHtml(visitName(b))}</h2>
             <p style="margin:0 0 4px;">${escapeHtml(ownerWhen)} · ${b.minutes} minutes${b.staffName ? ` · ${escapeHtml(withWhom(b))}` : ""}</p>
@@ -994,7 +994,7 @@ function bookingActions({
           const untilText = new Date(until).toLocaleTimeString("en-CA", { timeZone: zone(), hour: "numeric", minute: "2-digit" });
           const link = `/book?service=${encodeURIComponent(service.id)}&day=${day}&offer=${doc.id}&offerKey=${key}`;
           await sendEmail({
-            to: w.email,
+            to: w.email, kind: "booking-held",
             subject: `A place is held for you: ${service.name}, ${when}`,
             html: risoLayout(`
               <h4 style="margin:0 0 8px;">A place has opened</h4>
@@ -1063,6 +1063,7 @@ function bookingActions({
           const link = siteLink(`/book?earlier=${encodeURIComponent(doc.id)}&ekey=${key}`);
           await sendEmail({
             to: b.customer.email,
+            kind: "booking-earlier",
             subject: `An earlier time is free: ${b.serviceName}, ${when}`,
             html: risoLayout(`
               <h4 style="margin:0 0 8px;">An earlier time has opened</h4>
@@ -1106,7 +1107,8 @@ function bookingActions({
       const when = whenWords({ start: w.offerStart });
       await sendEmail({
         to: w.email,
-        subject: `Your held place has gone: ${w.serviceName}, ${when}`,
+        kind: "booking-held-gone",
+            subject: `Your held place has gone: ${w.serviceName}, ${when}`,
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">Your hold has ended</h4>
           <h2 style="margin:0 0 12px;">${escapeHtml(w.serviceName || "")}</h2>
@@ -2013,6 +2015,7 @@ function bookingActions({
       const layout = { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop };
       await sendEmail({
         to,
+        kind: "booking-pack",
         subject: `Your pack of ${p.visits} visits: ${p.serviceName}`,
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">Your pack is ready</h4>
@@ -2029,7 +2032,8 @@ function bookingActions({
       if (owner) {
         await sendEmail({
           to: owner,
-          subject: `[PACK] New: ${p.customer?.name || "A customer"}, ${p.visits} visits of ${p.serviceName}`,
+          kind: "new-pack",
+        subject: `[PACK] New: ${p.customer?.name || "A customer"}, ${p.visits} visits of ${p.serviceName}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(p.customer?.name || "")}: ${p.visits} visits of ${escapeHtml(p.serviceName)}</h2>
             <p style="margin:0 0 4px;">${escapeHtml(p.customer?.email || "")} · ${escapeHtml(moneyWords(p.priceMinor || 0, p.currency))}${until ? ` · book by ${escapeHtml(until)}` : ""}</p>
             ${risoButton(escapeHtml(siteLink("/admin#bookings")), "Open Bookings", brand.accent, brand.theme)}`, layout),
@@ -3067,7 +3071,7 @@ function bookingActions({
         const owner = ownerEmail();
         if (owner) {
           await sendEmail({
-            to: owner, subject: `[REVIEW] ${"★".repeat(review.rating)} ${b.serviceName}`,
+            to: owner, kind: "new-review", subject: `[REVIEW] ${"★".repeat(review.rating)} ${b.serviceName}`,
             html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(review.authorName)} reviewed ${escapeHtml(b.serviceName)}</h2>
               <p style="margin:0 0 12px;">${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</p>
               <p style="margin:0 0 12px;">“${escapeHtml(review.body)}”</p>
@@ -4909,7 +4913,8 @@ function bookingActions({
     const shop = brand.shopName || shopName() || "the shop";
     await sendEmail({
       to: person.email,
-      subject: `${shop}: link your calendar so clients can't book you when you're busy`,
+      kind: "calendar-nudge",
+          subject: `${shop}: link your calendar so clients can't book you when you're busy`,
       html: risoLayout(`<h4 style="margin:0 0 8px;">${escapeHtml(person.name)}, link your calendar</h4>
           <p style="margin:0 0 12px;">${escapeHtml(shop)} would like clients to book you only when you're free. Sign in with your own Google account and allow Colophon to see when you're busy. Only busy or free is shared, never what your events are.</p>
           ${risoButton(escapeHtml(url), "Link my calendar", brand.accent, brand.theme)}
@@ -4933,6 +4938,7 @@ function bookingActions({
     const count = `${list.length} ${list.length === 1 ? "booking" : "bookings"}`;
     await sendEmail({
       to,
+      kind: "bookings-today",
       subject: owner ? `[BOOKINGS] Today: ${count}, first at ${time(list[0].start)}` : `Your day at ${shop}: ${count}, first at ${time(list[0].start)}`,
       html: risoLayout(`<h4 style="margin:0 0 8px;">${owner ? "Today's bookings" : `${escapeHtml(person)}, your bookings today`}</h4>
           <h2 style="margin:0 0 12px;">${escapeHtml(dayWords)}</h2>
@@ -5186,7 +5192,7 @@ function bookingActions({
         ${risoButton(escapeHtml(link), kind === "birthday" ? T.bookATime : T.bookNext, brand.accent, brand.theme)}
         <p style="margin-top:28px;font-size:11px;color:#888;">${escapeHtml(T.noMoreEmails)} <a href="${escapeHtml(await unsubscribeUrl(email))}">${escapeHtml(T.unsubscribe)}</a>.</p>
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to: email, subject: fill(words.subject), html });
+      await sendEmail({ to: email, subject: fill(words.subject), html, kind: "booking-nudge" });
     } catch (err) {
       console.error(`bookings: ${kind} email failed:`, err?.message || err);
     }
@@ -5349,7 +5355,7 @@ function bookingActions({
         <p style="margin:0 0 16px;font-size:22px;letter-spacing:2px;"><strong>${escapeHtml(code)}</strong></p>
         ${risoButton(escapeHtml(siteLink("/book")), T.bookATime, brand.accent, brand.theme)}
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to: email, subject: fill(words.subject), html });
+      await sendEmail({ to: email, subject: fill(words.subject), html, kind: "loyalty-reward" });
     } catch (err) {
       console.error("bookings: reward email failed:", err?.message || err);
     }
@@ -5567,7 +5573,7 @@ function bookingActions({
         ${stuck.length ? `<p style="margin:0 0 12px;">The refund didn't go through yet for ${stuck.length === 1 ? "this person" : "these people"}. Colophon tries again every few minutes; you can also cancel them yourself in Bookings:</p>${list(stuck)}` : ""}
         ${risoButton(escapeHtml(siteLink("/admin#bookings")), "Open Bookings", brand.accent, brand.theme)}
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to: owner, subject: `[BOOKING] Not enough people: ${service.name}, ${when}`, html });
+      await sendEmail({ to: owner, kind: "booking-too-few", subject: `[BOOKING] Not enough people: ${service.name}, ${when}`, html });
     } catch (err) {
       console.error("bookings: minimum email to the owner failed:", err?.message || err);
     }
@@ -5591,7 +5597,7 @@ function bookingActions({
         ${risoButton(escapeHtml(siteLink(`/book?${query}`)), "Book your next visit", brand.accent, brand.theme)}
         <p style="margin-top:28px;font-size:11px;color:#888;">Don't want reminders like this? <a href="${escapeHtml(await unsubscribeUrl(email))}">Unsubscribe</a>.</p>
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to: email, subject: `Time for your next ${service.name}?`, html });
+      await sendEmail({ to: email, subject: `Time for your next ${service.name}?`, html, kind: "booking-nudge" });
     } catch (err) {
       console.error("bookings: rebook reminder failed:", err?.message || err);
     }
@@ -5680,7 +5686,7 @@ function bookingActions({
         ${t.note ? `<p style="margin:0 0 16px;">“${escapeHtml(t.note)}”</p>` : ""}
         ${risoButton(escapeHtml(siteLink("/admin#bookings")), "Approve or decline", brand.accent, brand.theme)}
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to, subject: `${t.name} asked for time off`, html });
+      await sendEmail({ to, subject: `${t.name} asked for time off`, html, kind: "time-off-request" });
     } catch (err) {
       console.error("bookings: time off email to the owner failed:", err?.message || err);
     }
@@ -5697,7 +5703,7 @@ function bookingActions({
         ${t.answer ? `<p style="margin:0 0 16px;">“${escapeHtml(t.answer)}”</p>` : ""}
         <p style="margin:0 0 16px;">${yes ? "Enjoy it. Clients can't book you then." : `Talk to ${escapeHtml(shop)} if you'd like to ask for other days.`}</p>
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to: t.email, subject: yes ? "Your time off is approved" : "About your time off", html });
+      await sendEmail({ to: t.email, subject: yes ? "Your time off is approved" : "About your time off", html, kind: "time-off-answer" });
     } catch (err) {
       console.error("bookings: time off answer email failed:", err?.message || err);
     }

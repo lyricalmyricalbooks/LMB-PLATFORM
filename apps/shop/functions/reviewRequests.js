@@ -96,7 +96,7 @@ async function runReviewRequests(deps) {
       button_url: books[0].url,
     }, `<p style="margin-top:28px;font-size:11px;color:#888;">${french ? "Vous ne voulez plus recevoir ce genre de courriel?" : "Don't want emails like this?"} <a href="${esc(deps.unsubscribeUrl(email))}">${french ? "Se désabonner" : "Unsubscribe"}</a>.</p>`, { language: french ? "fr" : "en" });
     try {
-      await deps.sendEmail({ to: email, subject: compiled.subject, html: compiled.html });
+      await deps.sendEmail({ to: email, subject: compiled.subject, html: compiled.html, kind: "review-request" });
       sent += 1;
     } catch (err) {
       // Release the claim so a later sweep can try again (bounded by MAX_ATTEMPTS).

@@ -316,6 +316,7 @@ function givingActions({
       const thanks = settings.thanks ? `<p style="margin:0 0 16px;white-space:pre-line;">${escapeHtml(settings.thanks)}</p>` : "";
       await sendEmail({
         to,
+        kind: "gift-thanks",
         subject: say.subject(shop),
         html: risoLayout(`
           <h2 style="margin:0 0 12px;">${say.heading}, ${escapeHtml(g.customer?.name || "")}</h2>
@@ -339,6 +340,7 @@ function givingActions({
         const who = `${g.customer?.name || "Someone"}${g.anonymous ? " (asked to stay anonymous)" : ""}`;
         await sendEmail({
           to: owner,
+          kind: "new-gift",
           subject: `[GIFT] ${who} gave ${moneyWords(g.amountMinor, g.currency)}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(who)} gave ${escapeHtml(moneyWords(g.amountMinor, g.currency))}</h2>
             <p style="margin:0 0 4px;">${escapeHtml(g.customer?.email || "")}${g.honour ? ` · ${g.honour.kind === "memory" ? "In memory of" : "In honour of"} ${escapeHtml(g.honour.name)}` : ""}</p>
@@ -365,6 +367,7 @@ function givingActions({
       const shop = brand.shopName || shopName() || "the shop";
       await sendEmail({
         to,
+        kind: "gift-refund",
         subject: say.refundSubject(shop),
         html: risoLayout(`
           <h2 style="margin:0 0 12px;">${escapeHtml(say.refundSubject(shop))}</h2>

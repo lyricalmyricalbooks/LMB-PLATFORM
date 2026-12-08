@@ -85,13 +85,25 @@ test("every email name the shop's server logs belongs to a line in the shop cata
     for (const m of s.matchAll(/sendOrderEmailOnce\([^,]+,\s*["'`]([A-Za-z_-]+)/g)) logged.add(m[1]);
     for (const m of s.matchAll(/sendEmail\(\{/g)) {
       const call = s.slice(m.index, m.index + 600);
-      const kind = /\bkind:\s*["']([A-Za-z_-]+)["']/.exec(call.slice(0, call.indexOf("})") > 0 ? call.indexOf("})") : 600));
-      if (kind) logged.add(kind[1]);
+      // Every quoted name in the call's `kind:` (a choice like `kind === "reminder" ? "booking-reminder" : "booking-reply"` too).
+      const expression = /\bkind:\s*([^,\n}]+)/.exec(call.slice(0, call.indexOf("})") > 0 ? call.indexOf("})") : 600))?.[1] ?? "";
+      for (const [, compared, name] of expression.matchAll(/(===\s*)?["']([A-Za-z_-]+)["']/g)) if (!compared) logged.add(name);
     }
   }
   assert.ok(logged.size > 20, "the shop's email calls weren't found: update this check");
   const unknown = [...logged].filter((k) => !shopEmailFor(k));
   assert.deepEqual(unknown, [], `add these to a line's kinds in shopCatalog.js: ${unknown.join(", ")}`);
+});
+
+test("every email in the shop catalog is still sent by the shop's server", () => {
+  const files = fs.readdirSync(shopFunctions).filter((f) => f.endsWith(".js") && !f.endsWith(".test.js"));
+  const source = files.map((file) => shopSource(file)).join("\n");
+  const camel = (name) => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const snake = (name) => name.replace(/-/g, "_");
+  const gone = SHOP_EMAILS.flatMap((e) => e.kinds.map((k) => [e.id, k.replace(/_$/, "")]))
+    .filter(([, k]) => ![k, camel(k), snake(k)].some((name) => source.includes(`"${name}`) || source.includes(`'${name}`) || source.includes(`\`${name}`)))
+    .map(([id, k]) => `${id} (${k})`);
+  assert.deepEqual(gone, [], "these catalog lines name emails the shop no longer sends: remove or rename them");
 });
 
 test("the shop catalog's lines are well formed and its previews fill every blank", () => {
