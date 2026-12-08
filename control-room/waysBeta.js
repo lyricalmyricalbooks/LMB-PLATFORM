@@ -239,9 +239,19 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
       };
     },
 
-    /** Turns one way on or off for one shop. Safe to repeat: the same answer writes nothing new. */
-    async set(claims, { shopId, way: id, on } = {}) {
-      const { by, row } = await liveShop(claims, shopId);
+    /** Turns one way on or off for one shop, for a platform admin. Safe to repeat: the same answer writes nothing new. */
+    async set(claims, { shopId, way, on } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      return this.apply({ shopId, way, on, by });
+    },
+
+    /**
+     * The work of `set` with no sign-in check, for the platform's own jobs (the Features & flags rollout, the shop
+     * maker), which say who they are in `by`. Refuses with a ControlError just like `set`.
+     */
+    async apply({ shopId, way: id, on, by } = {}) {
+      const row = typeof shopId === "string" && shopId ? await registry.getShop(shopId) : null;
+      if (!row) throw new ControlError(404, "There's no shop with that id.");
       const way = ways.find((w) => w.id === id);
       if (!way) throw new ControlError(400, "Pick one of the six ways to sell.");
       if (typeof on !== "boolean") throw new ControlError(400, `Say whether ${way.label} should be on or off.`);
@@ -252,16 +262,25 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
       const saved = (await shopData.get(shopId, FEATURES_DOC)) ?? {};
       const before = onIn(saved.ways);
       const listed = (Array.isArray(row.waysBeta) ? row.waysBeta : []).includes(id);
-      if (before.includes(id) === on && listed === on) return { shopId, way: id, on, changed: false };
+      // Turning a way on here switches it on in the shop too (Julian, 8 December 2026: "I don't see these ways of
+      // selling in my test shop when I turn them on"): before, it only offered the way in the shop's Settings, so
+      // nothing showed until the owner found that second switch. The owner can still switch it off there. Turning
+      // it off here leaves the owner's own switch alone; the platform's switch already hides it.
+      const start = on ? ((await shopData.get(shopId, START_DOC)) ?? {}) : null;
+      const ownerOff = on && start?.ways?.[id] !== true;
+      if (before.includes(id) === on && listed === on && !ownerOff) return { shopId, way: id, on, changed: false };
       const stamp = at();
       const next = ids.filter((w) => (w === id ? on : before.includes(w)));
-      await shopData.set(shopId, FEATURES_DOC, {
-        ...saved,
-        ways: Object.fromEntries(next.map((w) => [w, true])),
-        waysChanged: { ...(saved.waysChanged ?? {}), [id]: { at: stamp, by } },
-      });
-      await registry.updateShop(shopId, { waysBeta: next });
-      await log(shopId, "ways-set", { by, way: id, to: on });
+      if (before.includes(id) !== on || listed !== on) {
+        await shopData.set(shopId, FEATURES_DOC, {
+          ...saved,
+          ways: Object.fromEntries(next.map((w) => [w, true])),
+          waysChanged: { ...(saved.waysChanged ?? {}), [id]: { at: stamp, by } },
+        });
+        await registry.updateShop(shopId, { waysBeta: next });
+      }
+      if (ownerOff) await shopData.set(shopId, START_DOC, { ways: { ...(start.ways ?? {}), [id]: true } }, { fields: ["ways"] });
+      await log(shopId, "ways-set", { by, way: id, to: on, ...(ownerOff ? { inShop: true } : {}) });
       return { shopId, way: id, on, changed: true };
     },
   };

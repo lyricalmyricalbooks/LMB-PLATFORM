@@ -84,6 +84,7 @@ import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
+import { useWebsiteLinksFollowWays } from "./waysWebsite";
 
 // Studio is large and only opened from Settings › Design, so it loads in its own chunk.
 const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
@@ -363,6 +364,8 @@ export function Dashboard() {
   // Bookkeeping › Artist payouts is a book shop's (or a mixed one's); other shops never see the tab.
   // Ways to sell (beta): a page shows once the platform turned its way on and the owner switched it on in Settings.
   const waysOn = useWaysOn(!!user);
+  // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
+  useWebsiteLinksFollowWays(!!user);
   // The search's "turn on events" job is offered only when some way to sell can be switched on here.
   const waysOffered = useWaysAllowed().length > 0;
   const eventsOn = waysOn.includes("events");

@@ -1812,6 +1812,17 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
 - `moneyYears` (`stockroom/YearSwitch.tsx`) offers the earliest record year (at least last year) through **next year**, plus any later year a record falls in; never a fixed list. `useMoneyYear(years, now)` still opens on this year (`defaultMoneyYear`).
 - `yearPeriods` gives a future year its own quarters (Q1 first) and the whole year; only this year gets the open quarter and year to date. Tests: `bookkeeping.test.ts` › "the money year across New Year".
 
+## Ways to sell: one switch from the control room (8 December 2026)
+
+Julian turned all six ways on for the test shops in the control room and saw nothing in the shops. Cause: two switches
+(`platform/features.ways`, the platform's, and `firstWeek/start.ways`, the owner's in Settings › General › Ways to sell);
+the control room only offered a way and nobody had flipped the owner's. Now `control-room/waysBeta.js` `set` with `on`
+also switches the owner's on (update mask `ways` only; off leaves it alone), and pressing Turn on again on a way that is
+on but off in the shop finishes the job ("Show it in the shop" button). The website `*Live` hints now run from
+`waysWebsite.ts` (`useWebsiteLinksFollowWays`, mounted in Dashboard) whenever a way's on/off differs from what this
+browser last told the servers, so a control-room change reaches the header and footer links the next time the admin
+opens; `WaysToSellCard` no longer calls `hint` itself.
+
 ## Choose your website refused in Get started (8 December 2026)
 - Get started's look step (`overview/SetupStart.tsx`) records `firstWeek/start.welcome` with `firstRun: true`
   (`startRun.ts` reads it), but the rules' `welcome.keys().hasOnly(...)` never listed `firstRun`, so every pick in the
