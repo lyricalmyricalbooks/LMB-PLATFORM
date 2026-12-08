@@ -50,6 +50,8 @@ export const FIXED_TIMES = Object.freeze({
   // Monday mornings: the week's deletions, while there is still time to act on them.
   "deletion-note": "0 8 * * 1",
   "weekly-summary": "10 8 * * 1",
+  // Monday mornings, after the summary: products that name something from the can't-be-sold list.
+  "banned-scan": "20 8 * * 1",
   // The first of each month, before anyone is up.
   "restore-drill": "0 4 1 * *",
 });

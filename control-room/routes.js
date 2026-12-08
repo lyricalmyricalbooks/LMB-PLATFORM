@@ -33,6 +33,7 @@ export function controlRoutes(room) {
   return {
     "GET /api/control/today": (claims) => room.today(claims),
     "POST /api/control/today-snooze": (claims, request) => room.snoozeNeed(claims, body(request)),
+    "POST /api/control/banned-clear": (claims, request) => room.clearBannedFlag(claims, body(request)),
     "POST /api/control/shop": (claims, request) => room.shop(claims, body(request)),
     "POST /api/control/shop-bills": (claims, request) => room.shopBills(claims, body(request)),
     "POST /api/control/fee": (claims, request) => room.setFee(claims, body(request)),

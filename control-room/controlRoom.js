@@ -77,6 +77,7 @@ import { summarizeBackupRadar } from "./backupRadar.js";
 import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
 import { agreementProof } from "../terms/agreeing.js";
+import { clearFlag } from "./bannedScan.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -721,7 +722,21 @@ export function createControlRoom({
         changes: row.status === "live" && shopData?.find
           ? await shopData.find(shopId, "change-history", { orderBy: [["at", "desc"]], limit: 25 }).then((rows) => rows.map(({ id, data }) => ({ id, ...data })), () => null)
           : null,
+        // The weekly look for things that can't be sold (part 5): products to look at, until cleared.
+        bannedScan: row.bannedScan ? { at: row.bannedScan.at ?? null, flags: row.bannedScan.flags ?? [] } : null,
       };
+    },
+
+    /** Clears one flag from the weekly look after a person has looked: it stays cleared until the product's words change. */
+    async clearBannedFlag(claims, { shopId, key } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = typeof shopId === "string" && shopId ? await registry.getShop(shopId) : null;
+      if (!row) throw new ControlError(404, "There's no shop with that id.");
+      const flag = (row.bannedScan?.flags ?? []).find((f) => f.key === key);
+      if (!flag) throw new ControlError(404, "That flag is already cleared.");
+      await registry.updateShop(shopId, { bannedScan: clearFlag(row.bannedScan, key) });
+      await log(shopId, "banned-flag-cleared", { by, productId: flag.productId, title: flag.title });
+      return { shopId, key };
     },
 
     /**

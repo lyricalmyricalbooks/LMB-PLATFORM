@@ -30,8 +30,21 @@ export function changeWords(change) {
 }
 
 /** The two sections for the shop record. `when` formats a time; `history` makes the record's list. */
-export function renderProof({ el, history, when, agreement, changes }) {
-  const parts = [el("h3", { className: "cr-section", textContent: "Terms agreements" })];
+export function renderProof({ el, history, when, agreement, changes, bannedScan = null, onClear = null }) {
+  const parts = [];
+  // The weekly look for things that can't be sold (part 5): each flagged product with a Fine button.
+  const flags = bannedScan?.flags ?? [];
+  if (flags.length) {
+    parts.push(el("h3", { className: "cr-section", textContent: `Products to look at (${flags.length})` }));
+    parts.push(el("p", { className: "rp-hint", textContent: "Words from the can't-be-sold list. Nothing was hidden: clear a flag that's fine, or write to the press." }));
+    for (const f of flags) {
+      const words = (f.found ?? []).map((g) => `${g.group}: ${g.words.join(", ")}`).join("; ");
+      parts.push(el("div", { className: "cr-flag" },
+        el("span", { textContent: `${f.title} · ${words}` }),
+        ...(onClear ? [el("button", { type: "button", className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "It's fine", onclick: (event) => onClear(f.key, event.currentTarget) })] : [])));
+    }
+  }
+  parts.push(el("h3", { className: "cr-section", textContent: "Terms agreements" }));
   const entries = agreement?.entries ?? [];
   parts.push(entries.length
     ? history(entries.map((e) => `${when(e.at)} · ${e.version ?? "?"} ${HOW[e.how] ?? e.how}${e.by ? ` by ${e.by}` : ""}${e.from ? ` from ${e.from}` : ""}`))

@@ -908,7 +908,16 @@ function recordView(record) {
     feeForm(record),
     el("h3", { className: "cr-section", textContent: "Time zone" }),
     timeZoneForm(record),
-    ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes }),
+    ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes, bannedScan: record.bannedScan, onClear: async (key, button) => {
+      button.disabled = true;
+      try {
+        await api("POST", "/control/banned-clear", { shopId: record.shopId, key });
+        button.closest(".record")?.replaceWith(recordView(await api("POST", "/control/shop", { shopId: record.shopId })));
+      } catch (failure) {
+        button.disabled = false;
+        status.textContent = failure.message;
+      }
+    } }),
     el("h3", { className: "cr-section", textContent: "Control-room history" }),
     record.history.length ? history(record.history.map((e) => `${when(e.at)} · ${e.by ?? "the platform"} ${ACTIVITY_WORDS[e.what] ?? e.what}${e.detail?.reason ? ` (${e.detail.reason})` : ""}`)) : el("p", { className: "rp-hint", textContent: "Nothing yet." }));
 }

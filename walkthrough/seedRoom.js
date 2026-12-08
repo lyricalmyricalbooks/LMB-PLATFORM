@@ -176,6 +176,8 @@ export async function seedRoom(world) {
   const daysAgo = (days) => new Date(world.clock.ms() - days * 86_400_000).toISOString();
   await world.registry.updateShop("lantern-zines", { liveAt: daysAgo(120) });
   await world.registry.updateShop("kestrel", { liveAt: daysAgo(120) });
+  // The weekly look for things that can't be sold (legal protection plan part 5): one product to look at.
+  await world.registry.updateShop("kestrel", { bannedScan: { at: daysAgo(1), read: 12, cleared: [], flags: [{ key: "walk-replica:replica", productId: "walk-replica", title: "Replica letterpress poster", found: [{ group: "Fakes", words: ["replica"] }] }] } });
   for (const [i, days] of [33, 34, 35, 36, 37].entries()) await world.shopData.set("lantern-zines", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 12 });
   for (const [i, days] of [2, 9, 16, 30, 40, 50].entries()) await world.shopData.set("kestrel", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 30 });
   world.shopAccess.lastSignIn.set("lantern-zines lou@example.com", daysAgo(40));

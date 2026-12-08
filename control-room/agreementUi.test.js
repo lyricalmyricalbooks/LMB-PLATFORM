@@ -32,3 +32,16 @@ test("the record shows every agreement and change, and says so when there are no
   assert.equal(empty[1].textContent, "No agreement on record yet.");
   assert.equal(empty[3].textContent, "Shown once the shop is live.");
 });
+
+test("products from the weekly look come first, each with an It's fine button; none, no section", () => {
+  const cleared = [];
+  const parts = renderProof({ el, history, when, agreement: null, changes: [],
+    bannedScan: { flags: [{ key: "p1:replica", title: "Bag", found: [{ group: "Fakes", words: ["replica"] }] }] },
+    onClear: (key) => cleared.push(key) });
+  assert.equal(parts[0].textContent, "Products to look at (1)");
+  const row = parts[2];
+  assert.equal(row.children[0].textContent, "Bag · Fakes: replica");
+  row.children[1].onclick({ currentTarget: null });
+  assert.deepEqual(cleared, ["p1:replica"]);
+  assert.equal(renderProof({ el, history, when, agreement: null, changes: [], bannedScan: { flags: [] } })[0].textContent, "Terms agreements");
+});

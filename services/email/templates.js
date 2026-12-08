@@ -892,6 +892,26 @@ export const TEMPLATES = {
   },
 
   /**
+   * The weekly look for things that can't be sold (control-room/bannedScan.js), to the platform owner. `data.products`:
+   * [{ shopId, pressName, title, groups, words }] newly flagged this week; `more`: how many past the first 100.
+   */
+  "banned-scan": ({ products, more = 0 }, { settings }) => {
+    if (!Array.isArray(products) || !products.length) throw new Error("the weekly look lists no products");
+    const total = products.length + (Number(more) || 0);
+    return layout({
+      subject: `${total} product${total === 1 ? "" : "s"} to look at: words from the can't-be-sold list`,
+      greeting: "",
+      paragraphs: [
+        "This week's look found these words from What can't be sold on Colophon in products shoppers can buy. Many are fine (a novel called The Gun Seller), so nothing was hidden.",
+        ...products.map((p) => `${p.pressName} (${p.shopId}): "${p.title}", ${p.groups} (${p.words}).`),
+        ...(more ? [`And ${more} more.`] : []),
+        "Open the shop in the control room to clear a flag that's fine, or to write to the press and pause the product.",
+      ],
+      footer: `${settings.platformName} control room`,
+    });
+  },
+
+  /**
    * The Monday summary to the platform owner (control-room/weeklySummary.js). `data`: { income (cents), currency, live,
    * started: [name], leaving: [name], waiting, lines: [words] }.
    */
