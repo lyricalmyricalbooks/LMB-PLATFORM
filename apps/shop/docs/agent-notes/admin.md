@@ -1811,3 +1811,12 @@ Julian: "redesign the loading page in colophon bento style". `/admin` used to op
 ## Money years run from today (5 December 2026)
 - `moneyYears` (`stockroom/YearSwitch.tsx`) offers the earliest record year (at least last year) through **next year**, plus any later year a record falls in; never a fixed list. `useMoneyYear(years, now)` still opens on this year (`defaultMoneyYear`).
 - `yearPeriods` gives a future year its own quarters (Q1 first) and the whole year; only this year gets the open quarter and year to date. Tests: `bookkeeping.test.ts` › "the money year across New Year".
+
+## Choose your website refused in Get started (8 December 2026)
+- Get started's look step (`overview/SetupStart.tsx`) records `firstWeek/start.welcome` with `firstRun: true`
+  (`startRun.ts` reads it), but the rules' `welcome.keys().hasOnly(...)` never listed `firstRun`, so every pick in the
+  run was refused after the website was already in the draft. The rules now allow `firstRun` (a bool), with two checks in
+  `scripts/firestore-rules-emulator.mjs`. Any new key written into a `firstWeek` marker needs its rule and a check in the
+  same PR.
+- The picker's failure line is now a notice with Try again (`pickFailedWords` in `ChooseLookWelcome.tsx`): it never
+  says "sign in again" (the owner is signed in), and says when the website is already in the draft.

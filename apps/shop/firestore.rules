@@ -502,7 +502,9 @@ service cloud.firestore {
             && (!("ready" in request.resource.data.payments) || request.resource.data.payments.ready is bool)
             && (!("skipped" in request.resource.data.payments) || request.resource.data.payments.skipped is bool)))
           && (!("welcome" in request.resource.data) || (request.resource.data.welcome is map
-            && request.resource.data.welcome.keys().hasOnly(["theme", "at", "skipped", "adminLook"])
+            && request.resource.data.welcome.keys().hasOnly(["theme", "at", "skipped", "adminLook", "firstRun"])
+            // `firstRun`: the look was chosen in Get started's run (startRun.ts), not an older shop's welcome.
+            && (!("firstRun" in request.resource.data.welcome) || request.resource.data.welcome.firstRun is bool)
             && (!("adminLook" in request.resource.data.welcome) || (request.resource.data.welcome.adminLook is string && request.resource.data.welcome.adminLook in ["riso", "paper", "ledger", "pop", "desk", "bento"]))
             && request.resource.data.welcome.theme is string && request.resource.data.welcome.theme.size() <= 80))
           && (!("progress" in request.resource.data) || (request.resource.data.progress is map

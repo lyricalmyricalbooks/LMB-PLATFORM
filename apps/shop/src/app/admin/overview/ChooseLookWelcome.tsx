@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { libraryLook, newStarters, pressNameOf, type LibraryTheme, type StarterChoice } from "../lookGallery";
 import type { WelcomeDone } from "../firstWeek";
-import { friendlyError } from "../studio/friendlyError";
+import { friendlyReason } from "../studio/friendlyError";
 import { GhostButton, LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
 import { shopKindOf, type LeadSide } from "../servicesSetup";
 import type { StarterKind } from "../studio/starterDesign";
@@ -52,7 +52,8 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   const ids = useMemo(() => startersForKind(kind, starters), [kind, starters]);
   const fresh = useMemo(() => newStarters(starters), [starters]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  // A pick that didn't go through: the words, and the pick itself so Try again repeats it.
+  const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>(() => (chosen?.style ? { [chosen.theme]: chosen.style } : {}));
   const [preview, setPreview] = useState<{ id: string; style: string | null } | null>(null);
   // Fetch the saving code while the press looks, so Use this answers at once (it brings the section list for the starter).
@@ -68,7 +69,8 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
 
   const choose = async (theme: LibraryTheme | null, as: ShowAs = showAs, skipped = false) => {
     if (!theme || busy) return;
-    setBusy(theme.id); setError("");
+    setBusy(theme.id); setFailed(null);
+    let inDraft = false;
     try {
       if (apply) await apply(theme, settings, publishes);
       else {
@@ -77,13 +79,14 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
         await shop.applyChosenLook(theme, settings, publishes, { kind: as.kind, lead: as.lead });
         await shop.followEmailTheme(theme.id);
       }
+      inDraft = true;
       await onDone({ theme: theme.id, at: new Date().toISOString(), ...(skipped ? { skipped: true } : {}) });
       setPreview(null);
       // The website is in the draft: in the shop's own admin, Studio opens on Make it yours (the steps after the pick,
       // studio/makeItYours.ts) beside the real preview. Skip or stayHere keeps the owner in place.
       if (typeof window !== "undefined" && !apply && !skipped && !stayHere) window.location.hash = "designer?yours=1";
     } catch (err) {
-      setError(friendlyError(err, `use “${theme.name}”`));
+      setFailed({ message: pickFailedWords(err, theme.name, inDraft), retry: () => void choose(theme, as, skipped) });
     } finally { setBusy(null); }
   };
   const use = (id: string, style: string | null, as?: ShowAs) => choose(starterTheme(id, style), as);
@@ -115,7 +118,12 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   return (
     <SectionCard title={title} description={intro} collapsible={false} actions={skip || undefined}>
       <div className="rp-stack" data-testid="choose-website">
-        {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
+        {failed && (
+          <div className="rp-website-back" role="alert" data-testid="website-pick-failed">
+            <span>{failed.message}</span>
+            <SecondaryButton size="sm" disabled={!!busy} onClick={failed.retry}>Try again</SecondaryButton>
+          </div>
+        )}
 
         {chosenStarter && (
           <section aria-labelledby="website-chosen" className="rp-website-section">
@@ -151,4 +159,19 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
       )}
     </SectionCard>
   );
+}
+
+/**
+ * What the picker says when a pick doesn't go through (pure). The owner is already signed in, so a refusal is never
+ * "sign in again" here (Julian, 8 December 2026: no needless re-sign-in); when the website did go into the draft and only
+ * ticking the step off failed, it says so, so nobody thinks their pick was lost. The raw error goes to the console.
+ */
+export function pickFailedWords(err: unknown, name: string, inDraft: boolean): string {
+  console.error(`[Choose your website] couldn't use “${name}”`, err);
+  const code = String((err as any)?.code ?? "").toLowerCase(), msg = String((err as any)?.message ?? "").toLowerCase();
+  const refused = /permission|unauthenticated|unauthorized/.test(code) || msg.includes("insufficient permissions");
+  const reason = refused ? "Your shop didn't accept the change." : friendlyReason(err) || "Something went wrong on our side.";
+  return inDraft
+    ? `“${name}” is in your draft, but this step couldn't be ticked off. ${reason} Try again, or carry on: nothing is lost.`
+    : `“${name}” couldn't go into your draft. ${reason} Try again in a moment.`;
 }

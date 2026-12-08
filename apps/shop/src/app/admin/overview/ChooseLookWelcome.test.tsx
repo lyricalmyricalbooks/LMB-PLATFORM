@@ -87,6 +87,21 @@ describe("Choose your website (one website picker, step 4)", () => {
     expect(button("Preview")).toBeUndefined();
   });
 
+  it("a refused pick never asks to sign in again, says the website is in the draft, and Try again repeats it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refused = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+    const onDone = vi.fn().mockRejectedValueOnce(refused).mockResolvedValue(undefined);
+    const { apply } = await mount({ onDone, starters: ALL });
+    await act(async () => { useOn("juniper-catalogue").click(); }); await flush();
+    const alert = document.querySelector("[data-testid='website-pick-failed']")!;
+    expect(alert.textContent).toMatch(/^“Catalogue” is in your draft, but this step couldn't be ticked off\. Your shop didn't accept the change\./);
+    expect(alert.textContent).not.toMatch(/sign in/i);
+    await act(async () => { button("Try again").click(); }); await flush();
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(onDone).toHaveBeenCalledTimes(2);
+    expect(document.querySelector("[data-testid='website-pick-failed']")).toBeNull();
+  });
+
   it("stayHere={true} keeps the owner in place instead of navigating to Studio", async () => {
     window.location.hash = "#overview";
     const { onDone } = await mount({ apply: undefined, stayHere: true });
