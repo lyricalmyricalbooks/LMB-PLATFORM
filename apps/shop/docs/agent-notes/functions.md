@@ -1915,3 +1915,11 @@ again after `RETRY_MINUTES` (5, 30, 120, 360, 1080), then drops it. `PAUSE_AFTER
 (`paused`). Owner op `bookingHooks` (not in `DESK_OPS`): list, add, switch, test (a `booking.test` sample), remove (its
 waiting deliveries go too). Tests in `bookingHooks.test.js`.
 
+
+## Public actions reach their desk (8 December 2026)
+- index.js hands a shopper's request to a desk only when that desk's `PUBLIC_*_ACTIONS` list names the action.
+  `classTimetable` was answered by bookings.js but missing from `PUBLIC_BOOKING_ACTIONS`, so every /classes page failed
+  with "We couldn't load this". `publicActions.test.js` now fails when any desk's handlePublic answers an action its list
+  leaves out (bookings, events, rentals, giving, memberships).
+- `membershipsLive` (the website's Membership link) is now on only while a visible plan exists, and `savePlan` re-runs
+  `tellWebsite`, so the link appears with the first plan and goes with the last hidden one.
