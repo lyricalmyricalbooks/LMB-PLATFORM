@@ -1,0 +1,125 @@
+// The control room's Emails page lists every automatic email (catalog.js, shopCatalog.js). These checks fail the build
+// when an email is added without a line there, so the page never falls behind the app.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PAUSABLE_KINDS, PLATFORM_EMAILS, SECTIONS, TO_WORDS, previewEmail } from "./catalog.js";
+import { DEFAULT_WORDS, SHOP_EMAILS, SHOP_SECTIONS, SHOP_TO_WORDS, kindKey, previewShopEmail, shopEmailChoices, shopEmailFor } from "./shopCatalog.js";
+import { TEMPLATES } from "./templates.js";
+import { TEMPLATES_FR } from "./templatesFr.js";
+import { platformSettings } from "../settings.js";
+
+const settings = platformSettings({});
+const shopFunctions = fileURLToPath(new URL("../../apps/shop/functions/", import.meta.url));
+const shopSource = (file) => fs.readFileSync(shopFunctions + file, "utf8");
+
+test("every platform email has exactly one line in the catalog, and every line an email", () => {
+  const kinds = PLATFORM_EMAILS.map((e) => e.kind);
+  assert.equal(new Set(kinds).size, kinds.length, "a kind is listed twice");
+  assert.deepEqual([...kinds].sort(), Object.keys(TEMPLATES).sort());
+});
+
+test("every catalog line has a name, a known section and recipient, and words for when it goes", () => {
+  const sections = new Set(SECTIONS.map(([id]) => id));
+  for (const e of PLATFORM_EMAILS) {
+    assert.ok(e.name && e.when, `${e.kind} needs a name and when it goes`);
+    assert.ok(sections.has(e.section), `${e.kind} sits in an unknown section`);
+    assert.ok(TO_WORDS[e.to], `${e.kind} goes to an unknown recipient`);
+    assert.equal(e.french, Boolean(TEMPLATES_FR[e.kind]));
+  }
+});
+
+test("every platform email draws with its sample words, in English and in French where it has a twin", () => {
+  for (const e of PLATFORM_EMAILS) {
+    for (const language of e.french ? ["en", "fr"] : ["en"]) {
+      const mail = previewEmail(e.kind, { settings, language });
+      assert.ok(mail.subject && mail.html && mail.text, `${e.kind} (${language}) drew nothing`);
+      assert.doesNotMatch(`${mail.subject}\n${mail.text}`, /\b(undefined|null|NaN)\b/, `${e.kind} (${language}) shows a missing sample`);
+    }
+  }
+  assert.throws(() => previewEmail("no-such-email", { settings }), /no platform email/);
+});
+
+test("only friendly extras can be paused: never money, signing in, safety, notices or terms", () => {
+  assert.deepEqual([...PAUSABLE_KINDS].sort(), ["first-sale-tips", "quiet-shop", "shop-checkup", "trial-tip", "weekly-summary"]);
+  for (const kind of PAUSABLE_KINDS) assert.ok(["tips", "you"].includes(PLATFORM_EMAILS.find((e) => e.kind === kind).section));
+});
+
+test("every editable shop email is in the shop catalog, with the shop's own default words", () => {
+  const source = shopSource("index.js");
+  const start = source.indexOf("const DEFAULT_NOTIFICATIONS = {");
+  assert.ok(start > 0, "the shop's DEFAULT_NOTIFICATIONS moved: update this check");
+  const end = source.indexOf("\n};", start);
+  const { REVIEW_REQUEST_TEMPLATE } = { REVIEW_REQUEST_TEMPLATE: readReviewTemplate() };
+  const defaults = Function("REVIEW_REQUEST_TEMPLATE", `return ${source.slice(start + "const DEFAULT_NOTIFICATIONS = ".length, end + 2)}`)(REVIEW_REQUEST_TEMPLATE);
+  delete defaults.brand;
+  assert.deepEqual(Object.keys(DEFAULT_WORDS).sort(), Object.keys(defaults).sort());
+  for (const [key, words] of Object.entries(defaults)) {
+    assert.equal(DEFAULT_WORDS[key].subject, words.subject, `${key}'s subject changed in the shop: copy it here`);
+    assert.equal(DEFAULT_WORDS[key].body, words.body, `${key}'s words changed in the shop: copy them here`);
+    assert.equal(Boolean(DEFAULT_WORDS[key].off), words.enabled === false, `${key} is on or off by default differently`);
+    assert.ok(SHOP_EMAILS.some((e) => e.template === key), `${key} has no line in the shop catalog`);
+  }
+});
+
+function readReviewTemplate() {
+  const source = shopSource("reviewRequests.js");
+  const start = source.indexOf("const REVIEW_REQUEST_TEMPLATE = ");
+  const end = source.indexOf("\n};", start);
+  return Function(`return ${source.slice(start + "const REVIEW_REQUEST_TEMPLATE = ".length, end + 2)}`)();
+}
+
+test("every shop alert switch is in the shop catalog", () => {
+  const editor = fs.readFileSync(fileURLToPath(new URL("../../apps/shop/src/app/admin/NotificationEditor.tsx", import.meta.url)), "utf8");
+  const switches = /shopAlerts: \{([^}]*)\}/.exec(editor)[1].match(/\b[a-zA-Z]+(?=\??:)/g);
+  assert.deepEqual([...new Set(switches)].sort(), SHOP_EMAILS.filter((e) => e.alert).map((e) => e.alert).sort());
+});
+
+test("every email name the shop's server logs belongs to a line in the shop catalog", () => {
+  const files = fs.readdirSync(shopFunctions).filter((f) => f.endsWith(".js") && !f.endsWith(".test.js"));
+  const logged = new Set();
+  for (const file of files) {
+    const s = shopSource(file);
+    for (const m of s.matchAll(/queue:\s*["']([A-Za-z_-]+)["']/g)) logged.add(m[1]);
+    for (const m of s.matchAll(/sendOrderEmailOnce\([^,]+,\s*["'`]([A-Za-z_-]+)/g)) logged.add(m[1]);
+    for (const m of s.matchAll(/sendEmail\(\{/g)) {
+      const call = s.slice(m.index, m.index + 600);
+      const kind = /\bkind:\s*["']([A-Za-z_-]+)["']/.exec(call.slice(0, call.indexOf("})") > 0 ? call.indexOf("})") : 600));
+      if (kind) logged.add(kind[1]);
+    }
+  }
+  assert.ok(logged.size > 20, "the shop's email calls weren't found: update this check");
+  const unknown = [...logged].filter((k) => !shopEmailFor(k));
+  assert.deepEqual(unknown, [], `add these to a line's kinds in shopCatalog.js: ${unknown.join(", ")}`);
+});
+
+test("the shop catalog's lines are well formed and its previews fill every blank", () => {
+  const ids = SHOP_EMAILS.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const sections = new Set(SHOP_SECTIONS.map(([id]) => id));
+  const kinds = SHOP_EMAILS.flatMap((e) => e.kinds.map(kindKey));
+  assert.equal(new Set(kinds).size, kinds.length, "a logged name belongs to two lines");
+  for (const e of SHOP_EMAILS) {
+    assert.ok(e.name && e.when && sections.has(e.section) && SHOP_TO_WORDS[e.to], `${e.id} is incomplete`);
+    if (!e.template) continue;
+    const mail = previewShopEmail(e.id);
+    assert.ok(mail.subject && mail.body);
+    assert.doesNotMatch(`${mail.subject} ${mail.body}`, /\{\{/, `${e.id} left a blank unfilled`);
+  }
+  assert.equal(previewShopEmail("new-order"), null);
+});
+
+test("a shop's choices read as ids only: off, and written in its own words", () => {
+  assert.deepEqual(shopEmailChoices(null), { off: ["carrier-delivery-update", "review-request"], own: [] });
+  const choices = shopEmailChoices({
+    order_confirmation: { subject: "Thanks! {{order_id}}", enabled: false },
+    shipping_confirmation: { subject: DEFAULT_WORDS.shipping_confirmation.subject },
+    review_request: { enabled: true },
+    shopAlerts: { lowStock: false },
+    new_order_admin: { enabled: false },
+  });
+  assert.deepEqual(choices.off, ["order-confirmed", "carrier-delivery-update", "new-order", "low-stock"]);
+  assert.deepEqual(choices.own, ["order-confirmed"]);
+  assert.ok(!shopEmailChoices({ shopAlerts: { newOrder: true }, new_order_admin: { enabled: false } }).off.includes("new-order"));
+});

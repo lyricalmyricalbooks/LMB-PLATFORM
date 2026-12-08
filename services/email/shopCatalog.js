@@ -1,0 +1,252 @@
+// Every automatic email a shop sends (control room › Emails › From shops, plan of 8 December 2026): to its shoppers and
+// to its own team. The control room shows counts only, never a shopper's name or address, and never changes a shop's
+// emails: each owner turns theirs on and off in Settings › Notifications.
+//
+// `template`: the shop's editable email of that name (Settings › Notifications; DEFAULT_WORDS are the shop's own
+// defaults, apps/shop/functions/index.js DEFAULT_NOTIFICATIONS, kept equal by shopCatalog.test.js). `alert`: the
+// shopAlerts switch of a team email. `kinds`: the names the shop's server logs the email under (its `queue` or `kind`),
+// lowercase with dashes, for the sent counts. `offUntilOn`: a template that is off until the owner turns it on.
+
+export const SHOP_SECTIONS = Object.freeze([
+  ["orders", "Orders"],
+  ["payments", "Payments & gift cards"],
+  ["bookings", "Bookings"],
+  ["ways", "Ways to sell"],
+  ["customers", "Customers & news"],
+  ["team", "To the shop's team"],
+]);
+
+export const SHOP_TO_WORDS = Object.freeze({ shopper: "Shopper", client: "Client", member: "Customer", stockist: "Stockist", team: "Shop's team" });
+
+/** The shop's own default words for each editable email (English). */
+export const DEFAULT_WORDS = Object.freeze({
+  "review_request": {
+    "subject": "How are you finding your book?",
+    "body": "Hi {{customer_name}},\n\nWe hope your books from order {{order_id}} arrived safely. If you have a moment, we'd love to hear what you think — a short review helps other readers find their next book. Each title below opens its page, where the review form is.",
+    "buttonText": "Write a review",
+    "off": true
+  },
+  "order_confirmation": {
+    "subject": "Order confirmed: {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nThank you for your purchase! We've received your order and are preparing it for shipment. We will send you another email when it has shipped.",
+    "buttonText": "View your order"
+  },
+  "shipping_confirmation": {
+    "subject": "Your order is on the way!",
+    "body": "Hi {{customer_name}},\n\nGood news! Your order {{order_id}} has shipped with {{tracking_carrier}} and is on its way.\n\nTracking number: {{tracking_number}}\n\nUse the button below to follow your parcel on the carrier's website.",
+    "buttonText": "Track your shipment"
+  },
+  "abandoned_cart": {
+    "subject": "Did you forget something?",
+    "body": "Hi {{customer_name}},\n\nWe noticed you left some items in your cart. We've saved them for you, so you can easily complete your purchase whenever you're ready!",
+    "buttonText": "Resume purchase"
+  },
+  "order_cancelled": {
+    "subject": "Order cancelled: {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
+    "buttonText": ""
+  },
+  "order_pending_payment": {
+    "subject": "Order received — payment needed: {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nThank you for your order! It is reserved for you, but it is not paid yet. Please pay {{total_price}} by {{payment_method}} using the instructions below. We'll confirm by email as soon as your payment arrives and then prepare your order.",
+    "buttonText": "View your order"
+  },
+  "order_refunded": {
+    "subject": "Order refunded: {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for your order. The funds should return to your original payment method in 5-10 business days.",
+    "buttonText": ""
+  },
+  "customer_welcome": {
+    "subject": "Welcome to {{shop_name}}!",
+    "body": "Hi {{customer_name}},\n\nThank you for creating an account with {{shop_name}}! You can now log in to view your orders, save shipping addresses, and download digital library books.",
+    "buttonText": "Go to your account"
+  },
+  "contact_reply": {
+    "subject": "We got your message",
+    "body": "Hi {{customer_name}},\n\nThanks for getting in touch with {{shop_name}}! We've received your message and will reply as soon as we can.",
+    "buttonText": ""
+  },
+  "gift_card": {
+    "subject": "You've received a {{amount}} gift card",
+    "body": "Hi {{recipient_name}},\n\n{{sender_name}} sent you a {{amount}} gift card for {{shop_name}}.\n\n{{message}}\n\nYour gift card code: {{code}}\n\nEnter it in the Gift card box at checkout. {{expires}}",
+    "buttonText": "Shop now"
+  },
+  "payment_link": {
+    "subject": "Your order {{order_id}} from {{shop_name}} is ready to pay",
+    "body": "Hi {{customer_name}},\n\nYour order from {{shop_name}} is ready. The total is {{total_price}}, and you can pay by card until {{expires_on}}.\n\n{{note}}",
+    "buttonText": "Pay now"
+  },
+  "payment_link_reminder": {
+    "subject": "Reminder: your order {{order_id}} is ready to pay",
+    "body": "Hi {{customer_name}},\n\nJust a reminder that your order from {{shop_name}} is waiting for payment. The total is {{total_price}}, and the payment link stays open until {{expires_on}}.",
+    "buttonText": "Pay now"
+  },
+  "part_shipped": {
+    "subject": "Part of your order {{order_id}} is on the way",
+    "body": "Hi {{customer_name}},\n\nPart of your order {{order_id}} has shipped with {{tracking_carrier}}:\n\n{{items_list}}\n\nTracking number: {{tracking_number}}\n\nThe rest of your order will follow in another parcel, and we'll email you when it ships.",
+    "buttonText": "Track this parcel"
+  },
+  "carrier_delivery_update": {
+    "subject": "Your order {{order_id}} is {{status}}",
+    "body": "Hi {{customer_name}},\n\nYour order {{order_id}} is {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking number: {{tracking_number}}",
+    "buttonText": "Track your parcel",
+    "off": true
+  },
+  "request_received": {
+    "subject": "We got your request for order {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nThanks for letting us know. We received your request to {{request}} order {{order_id}}, and we'll reply by email soon with the next steps.",
+    "buttonText": "View your order"
+  },
+  "payment_failed": {
+    "subject": "Your payment for order {{order_id}} didn't go through",
+    "body": "Hi {{customer_name}},\n\nYour bank let us know that the {{total_price}} payment for order {{order_id}} didn't go through, so the order isn't paid yet.\n\nIf you'd still like it, reply to this email and we'll help you pay another way.",
+    "buttonText": "View your order"
+  },
+  "delivery_update": {
+    "subject": "Delivery Update: Your order is {{status}}",
+    "body": "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
+    "buttonText": "Track shipment"
+  },
+  "order_picked_up": {
+    "subject": "Thanks for picking up order {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nYou've picked up order {{order_id}}. Thank you for shopping with {{shop_name}}! Keep this email as your receipt.",
+    "buttonText": "View your order"
+  }
+});
+
+/** [id, name, section, when it goes, to, { template?, alert?, kinds? }] */
+const ROWS = [
+  ["order-confirmed", "Order confirmed", "orders", "A shopper pays", "shopper", { template: "order_confirmation", kinds: ["order-confirmed", "orderConfirmedResend_"] }],
+  ["order-pending-payment", "Waiting for payment", "orders", "A shopper orders and pays later, by transfer or in person", "shopper", { template: "order_pending_payment", kinds: ["order-pending-payment"] }],
+  ["payment-failed", "Payment didn't go through", "orders", "A bank payment fails after checkout", "shopper", { template: "payment_failed", kinds: ["payment-failed"] }],
+  ["shipped", "Order shipped", "orders", "The shop marks an order sent", "shopper", { template: "shipping_confirmation", kinds: ["shipped", "shippedResend_"] }],
+  ["part-shipped", "Part of the order shipped", "orders", "Part of an order goes in its own parcel", "shopper", { template: "part_shipped", kinds: ["part-shipped", "shippedPart_"] }],
+  ["delivery-update", "Delivery update", "orders", "The shop changes a parcel's status", "shopper", { template: "delivery_update", kinds: ["delivery-update", "local_"] }],
+  ["carrier-delivery-update", "Delivery updates from the carrier", "orders", "The carrier says a parcel is out or delivered", "shopper", { template: "carrier_delivery_update", kinds: ["carrier-delivery-update", "carrier_"] }],
+  ["picked-up", "Picked up", "orders", "The shop marks a pick-up order collected", "shopper", { template: "order_picked_up", kinds: ["picked-up"] }],
+  ["cancelled", "Order cancelled", "orders", "The shop cancels an order", "shopper", { template: "order_cancelled", kinds: ["cancelled"] }],
+  ["refunded", "Refund", "orders", "The shop refunds an order", "shopper", { template: "order_refunded", kinds: ["refunded", "partialRefund_", "latePaymentRefund_"] }],
+  ["request-received", "Return or cancel request received", "orders", "A shopper asks to return or cancel", "shopper", { template: "request_received", kinds: ["request-received", "request_"] }],
+  ["order-link", "Secure link to an order", "orders", "A shopper asks for a link to follow their order", "shopper", { kinds: ["order-link"] }],
+  ["review-request", "Asking for a review", "orders", "Some days after shipping, once the shop turns it on", "shopper", { template: "review_request", kinds: ["review-request"] }],
+  ["stockist-receipt", "Stockist receipt", "orders", "A stockist's order is recorded", "stockist", { kinds: ["stockist-receipt"] }],
+
+  ["payment-link", "Payment link", "payments", "The shop sends an order to pay by email", "shopper", { template: "payment_link", kinds: ["payment-link"] }],
+  ["payment-link-reminder", "Payment link reminder", "payments", "Two days before an unpaid payment link closes", "shopper", { template: "payment_link_reminder", kinds: ["payment-link-reminder"] }],
+  ["gift-card", "Gift card", "payments", "Someone buys a gift card, or the shop issues one", "shopper", { template: "gift_card", kinds: ["gift-card"] }],
+  ["licence-keys", "Licence keys", "payments", "A shopper buys something that comes with a key", "shopper", { kinds: ["licence-keys"] }],
+  ["download-update", "A new version of a download", "payments", "The shop uploads a new version of a digital product", "shopper", { kinds: ["download-update"] }],
+
+  ["booking-reply", "Booking confirmed or changed", "bookings", "A client books, or the shop changes the booking", "client", { kinds: ["booking-reply"] }],
+  ["booking-reminder", "Booking reminder", "bookings", "Before the appointment", "client", { kinds: ["booking-reminder"] }],
+  ["booking-held", "A place is held for you", "bookings", "A client on the waiting list gets a place", "client", { kinds: ["booking-held"] }],
+  ["booking-earlier", "An earlier time is free", "bookings", "An earlier time opens up for a waiting client", "client", { kinds: ["booking-earlier"] }],
+  ["booking-held-gone", "Your held place has gone", "bookings", "A held place runs out", "client", { kinds: ["booking-held-gone"] }],
+  ["booking-pack", "Your pack of visits", "bookings", "A client buys a pack of visits", "client", { kinds: ["booking-pack"] }],
+
+  ["event-tickets", "Event tickets", "ways", "Someone buys tickets", "member", { kinds: ["event-tickets"] }],
+  ["event-moved", "Event moved", "ways", "The shop moves an event", "member", { kinds: ["event-moved"] }],
+  ["event-refund", "Event called off, refund", "ways", "The shop calls off an event or refunds tickets", "member", { kinds: ["event-refund"] }],
+  ["membership", "Membership welcome and renewals", "ways", "Someone joins, renews or leaves", "member", { kinds: ["membership"] }],
+  ["membership-post", "Members' post", "ways", "The shop posts to its members", "member", { kinds: ["membership-post"] }],
+  ["rental", "Rental confirmed or cancelled", "ways", "Someone books or cancels a rental", "member", { kinds: ["rental"] }],
+  ["rental-fee", "Rental fee or payment link", "ways", "The shop charges a fee or sends a link for a rental", "member", { kinds: ["rental-fee"] }],
+  ["gift-thanks", "Thank you for your gift", "ways", "Someone gives to the shop", "member", { kinds: ["gift-thanks"] }],
+  ["gift-refund", "Gift refunded", "ways", "The shop refunds a gift", "member", { kinds: ["gift-refund"] }],
+  ["giving-yearly", "Yearly giving summary", "ways", "Each January, for last year's gifts", "member", { kinds: ["giving-yearly-summary"] }],
+  ["fundraiser-update", "Fundraiser updates", "ways", "The shop posts an update to a fundraiser's backers", "member", { kinds: ["campaign-fundraiser-update"] }],
+
+  ["welcome", "Welcome to your account", "customers", "A shopper makes an account", "shopper", { template: "customer_welcome", kinds: ["welcome"] }],
+  ["contact-reply", "Reply to a contact message", "customers", "A shopper writes through the contact form", "shopper", { template: "contact_reply", kinds: ["contact-reply"] }],
+  ["away-reply", "Away reply", "customers", "A shopper writes while the shop is away", "shopper", { kinds: ["away-reply"] }],
+  ["newsletter-confirm", "Confirm your newsletter sign-up", "customers", "A shopper signs up for the newsletter", "shopper", { kinds: ["newsletter-confirm"] }],
+  ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
+  ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
+  ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],
+  ["privacy-answer", "Privacy request answer", "customers", "The shop answers a request for a copy or deletion of data", "shopper", { kinds: ["privacy-answer"] }],
+
+  ["new-order", "New order", "team", "A shopper pays, or orders to pay later", "team", { alert: "newOrder", kinds: ["shop-new-order", "shop-pending-order"] }],
+  ["order-shipped-copy", "Order shipped (copy)", "team", "An order is marked sent", "team", { alert: "shipped", kinds: ["shop-shipped"] }],
+  ["daily-orders", "Daily orders", "team", "Each morning, yesterday's orders", "team", { alert: "dailyOrderDigest", kinds: ["daily-orders"] }],
+  ["weekly-summary", "Weekly summary", "team", "Each week", "team", { alert: "weeklySummary", kinds: ["weekly-summary"] }],
+  ["fair-day", "Fair day summary", "team", "After a day of selling in person", "team", { alert: "fairDaySummary", kinds: ["fair-day"] }],
+  ["low-stock", "Low stock", "team", "A product drops under its alert", "team", { alert: "lowStock", kinds: ["inventory-alert"] }],
+  ["tax-permit", "Sales tax permit", "team", "Sales in a place pass the point where a tax number is needed", "team", { alert: "salesTaxPermit", kinds: ["tax-permit"] }],
+  ["social-post-failed", "A social post didn't go out", "team", "A scheduled post fails", "team", { alert: "socialPostFailed", kinds: ["social-post-failed"] }],
+  ["return-request", "Return or cancel request", "team", "A shopper asks to return or cancel an order", "team", { kinds: ["order-request"] }],
+  ["paid-twice", "A shopper paid twice", "team", "One order is paid twice", "team", { kinds: ["paid-twice-alert"] }],
+  ["contact-message", "New contact message", "team", "A shopper writes through the contact form", "team", { kinds: ["contact-notify"] }],
+  ["new-booking", "New booking", "team", "A client books", "team", { kinds: ["new-booking"] }],
+  ["new-pack", "New pack of visits", "team", "A client buys a pack", "team", { kinds: ["new-pack"] }],
+  ["new-tickets", "New tickets", "team", "Someone buys tickets", "team", { kinds: ["new-tickets"] }],
+  ["new-member", "New member", "team", "Someone joins a membership", "team", { kinds: ["new-member"] }],
+  ["boxes-short", "Not enough stock for the boxes", "team", "A month's membership boxes need more stock than there is", "team", { kinds: ["boxes-short"] }],
+  ["new-rental", "New rental", "team", "Someone books a rental", "team", { kinds: ["new-rental"] }],
+  ["new-gift", "New gift", "team", "Someone gives to the shop", "team", { kinds: ["new-gift"] }],
+  ["privacy-request", "New privacy request", "team", "A shopper asks for a copy or deletion of their data", "team", { kinds: ["privacy-request"] }],
+  ["calendar-nudge", "Link your calendar", "team", "A shop takes bookings with no calendar linked", "team", { kinds: ["calendar-nudge"] }],
+  ["two-step-changed", "Two-step sign-in changed", "team", "Someone turns two-step sign-in on or off", "team", { kinds: ["two-step-changed"] }],
+  ["backup-code-used", "Backup code used", "team", "Someone signs in with a backup code", "team", { kinds: ["two-step-backup-used"] }],
+  ["moving", "Bringing your shop over", "team", "While a shop moves in from its old one, and when it's done", "team", { kinds: ["move-reminder", "move-finished"] }],
+];
+
+export const SHOP_EMAILS = Object.freeze(ROWS.map(([id, name, section, when, to, extra]) => Object.freeze({
+  id, name, section, when, to, template: extra.template ?? null, alert: extra.alert ?? null, kinds: Object.freeze(extra.kinds ?? []),
+  offUntilOn: Boolean(extra.template && DEFAULT_WORDS[extra.template]?.off),
+})));
+
+/**
+ * A logged name as the catalog writes it: orderConfirmed, order_confirmed and order-confirmed are one. A catalog name
+ * ending in "_" is the start of names the shop makes unique with a stamp (shippedPart_<parcel>), and is kept as written.
+ */
+export const kindKey = (kind) => (String(kind ?? "").endsWith("_") ? String(kind)
+  : String(kind ?? "").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""));
+
+const EXACT = new Map(SHOP_EMAILS.flatMap((e) => e.kinds.filter((k) => !k.endsWith("_")).map((k) => [kindKey(k), e.id])));
+const STARTS = SHOP_EMAILS.flatMap((e) => e.kinds.filter((k) => k.endsWith("_")).map((k) => [k, e.id]));
+/** Which catalog email a logged name belongs to, or null. */
+export function shopEmailFor(kind) {
+  const raw = String(kind ?? "");
+  return STARTS.find(([start]) => raw.startsWith(start))?.[1] ?? EXACT.get(kindKey(raw)) ?? null;
+}
+
+const SAMPLE = {
+  customer_name: "Ada", order_id: "#1042", shop_name: "Moth Press", total_price: "$32.00", tracking_carrier: "Canada Post",
+  tracking_number: "7023 4410 1192", status: "out for delivery", items_list: "1 × The Night Garden", payment_method: "bank transfer",
+  expires_on: "15 December", note: "", amount: "$25", recipient_name: "Sam", sender_name: "Ada", message: "Happy birthday!",
+  code: "GIFT-7KQ2", expires: "", request: "return",
+};
+
+/** One shop email in the shop's default words, filled with sample words: { subject, body, buttonText } or null. */
+export function previewShopEmail(id) {
+  const entry = SHOP_EMAILS.find((e) => e.id === id);
+  const words = entry?.template ? DEFAULT_WORDS[entry.template] : null;
+  if (!words) return null;
+  const fill = (text) => String(text ?? "").replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, key) => SAMPLE[key] ?? "");
+  return { subject: fill(words.subject), body: fill(words.body).replace(/\n{3,}/g, "\n\n").trim(), buttonText: fill(words.buttonText) };
+}
+
+/**
+ * One shop's Settings › Notifications, read for the control room: which emails it turned off and which it wrote in its
+ * own words. Only ids; never the words themselves.
+ */
+export function shopEmailChoices(notifications) {
+  const saved = notifications && typeof notifications === "object" ? notifications : {};
+  const off = [];
+  const own = [];
+  for (const e of SHOP_EMAILS) {
+    if (e.template) {
+      const t = saved[e.template];
+      const on = e.offUntilOn ? t?.enabled === true : t?.enabled !== false;
+      if (!on) off.push(e.id);
+      const d = DEFAULT_WORDS[e.template];
+      if (t && typeof t === "object" && ((typeof t.subject === "string" && t.subject.trim() && t.subject.trim() !== d.subject.trim())
+        || (typeof t.body === "string" && t.body.trim() && t.body.trim() !== d.body.trim()))) own.push(e.id);
+    } else if (e.alert) {
+      const alerts = saved.shopAlerts && typeof saved.shopAlerts === "object" ? saved.shopAlerts : {};
+      const legacy = e.alert === "newOrder" && alerts.newOrder === undefined && saved.new_order_admin?.enabled === false;
+      if (alerts[e.alert] === false || legacy) off.push(e.id);
+    }
+  }
+  return { off, own };
+}

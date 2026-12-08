@@ -93,6 +93,7 @@ import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
+import { createEmailsDesk, emailsDeskRoutes } from "../control-room/emailsDesk.js";
 import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
 import { createSearchWatch, searchWatchRoutes } from "../control-room/searchWatch.js";
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
@@ -316,6 +317,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const shopLooks = createShopLooks({ admins, registry, shopData, now: clock.date });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now: clock.date });
+  // The Emails page: the practice inbox stands in for the mailbox, so "Send a test to me" lands there.
+  const emailsDesk = createEmailsDesk({ admins, sentLog: email.emailLog, email, sending: () => true, state: platformState, registry, auditLog, shopData, activity, now: clock.date });
   // No Google here: the walkthrough seeds a week's scores (seedRoom.js) instead of testing the sample shops.
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch: async () => { throw new Error("Google isn't reached in the walkthrough."); }, now: clock.date });
   // No shop websites here either: the walkthrough seeds a night's findings (seedRoom.js); Check again finds nothing to read.
@@ -391,6 +394,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),
     ...starterSitesRoutes(starterSites),
+    ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...shopEmailsRoutes(shopEmails),

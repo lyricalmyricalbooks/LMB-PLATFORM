@@ -41,6 +41,11 @@ export function firestoreSentLog(firestore) {
       // Only what the platform sent for the shop: not the press's own Gmail, not the platform's emails about the shop.
       return rows.filter((row) => String(row.data.at ?? "").slice(0, 7) === month && row.data.via !== "gmail" && row.data.platform !== true).length;
     },
+    // Every email logged since a time (control room › Emails: each kind's sends over 30 days). One range filter on `at`,
+    // which needs no extra index.
+    async listSince(since, { limit = 20000 } = {}) {
+      return (await firestore.query("emailSent", { where: [["at", ">=", since]], limit })).map((row) => row.data);
+    },
     // The platform's own emails about one shop, newest first (control-room/timeline.js, plan 19.10). Equality filters
     // only; the date order is put here.
     async listForShop(shopId, { limit = 200 } = {}) {

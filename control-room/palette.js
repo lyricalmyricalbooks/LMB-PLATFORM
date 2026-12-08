@@ -1,9 +1,9 @@
-// The control room's 13 destinations across 4 chapters (Daily, Customers, Business, Operations; mockup of 8 December 2026) and its find bar (Ctrl K or ⌘K): every page and place,
+// The control room's 14 destinations across 4 chapters (Daily, Customers, Business, Operations; mockup of 8 December 2026) and its find bar (Ctrl K or ⌘K): every page and place,
 // recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
 /**
- * The menu's 12 direct destinations across 4 chapters: every page of the room belongs to one, so nothing is hidden
+ * The menu's 14 direct destinations across 4 chapters: every page of the room belongs to one, so nothing is hidden
  * behind vague buckets. `tabs` are the pills across the top of a multi-page destination.
  */
 export const GROUPS = [
@@ -18,12 +18,14 @@ export const GROUPS = [
   { id: "features", chapter: "Business", name: "Features & flags", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps"], ["flags", "Flags & rollouts"]] },
   { id: "pricing", chapter: "Business", name: "Pricing & rules", pages: ["settings"] },
   { id: "health", chapter: "Operations", name: "Health & jobs", pages: ["jobs", "repairs", "domains-watch", "backups"], tabs: [["jobs", "Overview"], ["repairs", "Repairs"], ["domains-watch", "Domains & SSL"], ["backups", "Backups"]] },
-  { id: "comms", chapter: "Operations", name: "Messages", pages: ["messages", "deliverability", "launch"], tabs: [["messages", "Messages to brands"], ["deliverability", "Email health"], ["launch", "Launch checklist"]] },
+  // Emails (control room Emails plan, 8 December 2026): every automatic email, Colophon's and the shops', and their health.
+  { id: "emails", chapter: "Operations", name: "Emails", pages: ["emails", "shop-emails", "deliverability"], tabs: [["emails", "From Colophon"], ["shop-emails", "From shops"], ["deliverability", "Email health"]] },
+  { id: "comms", chapter: "Operations", name: "Messages", pages: ["messages", "launch"], tabs: [["messages", "Messages to brands"], ["launch", "Launch checklist"]] },
   { id: "security", chapter: "Operations", name: "Security", pages: ["runbook", "breaches", "activity", "payments"], tabs: [["runbook", "Emergency"], ["breaches", "Breach register"], ["activity", "Activity log"], ["payments", "Emergency payments"]] },
   { id: "test-lab", chapter: "Operations", name: "Test lab", pages: ["test-lab"] },
 ];
 
-/** Every page of the 13 destinations, and the places on a page worth jumping to. `go` is the address's #. */
+/** Every page of the 14 destinations, and the places on a page worth jumping to. `go` is the address's #. */
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue verdict" },
   { words: "Shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
@@ -57,7 +59,9 @@ export const PLACES = Object.freeze([
   { words: "Domains & SSL watch", go: "domains-watch", group: "Health & jobs", keywords: "dns domain ssl certificate expiry registrar custom address" },
   { words: "Backups & restore drills", go: "backups", group: "Health & jobs", keywords: "backup restore drill disaster recovery compliance export" },
   { words: "Messages to brands", go: "messages", group: "Messages", keywords: "announcement banner email notice 30 days terms" },
-  { words: "Email deliverability & reputation", go: "deliverability", group: "Messages", keywords: "email bounce spam complaint newsletter paused reputation gmail" },
+  { words: "Emails from Colophon", go: "emails", group: "Emails", keywords: "automatic emails templates welcome trial bill receipt sign-in code preview test send pause tips weekly summary french" },
+  { words: "Emails from shops", go: "shop-emails", group: "Emails", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
+  { words: "Email health", go: "deliverability", group: "Emails", keywords: "email deliverability reputation bounce spam complaint newsletter paused gmail" },
   { words: "Emergency & Run book", go: "runbook", group: "Security", keywords: "outage rollback pause status page incident emergency" },
   { words: "Breach register", go: "breaches", group: "Security", keywords: "breach pipeda gdpr 72h privacy commissioner" },
   { words: "Activity log", go: "activity", group: "Security", keywords: "audit log history who changed what" },

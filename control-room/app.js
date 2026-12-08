@@ -247,6 +247,7 @@ async function load() {
     await loadSetup();
     loadStarters();
     loadSearch();
+    loadEmails();
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
@@ -1327,8 +1328,10 @@ async function loadTaxWatch() {
 // ── Today: a verdict first, then what needs you with its next step, then the numbers. ──
 let lastToday = null;
 const todayExtras = {};
-const DANGER_KINDS = new Set(["shop", "payment", "payouts", "update"]);
-const NEED_ACTION = { repairs: "Fix", support: "Answer", recovery: "Check", signup: "See sign-ups", opening: "See setting up", parcels: "Open", update: "See the update", search: "See what Google sees" };
+// Whether Emails › From shops has been read (route() reads it the first time its tab opens).
+let shopEmailsRead = false;
+const DANGER_KINDS = new Set(["shop", "payment", "payouts", "update", "emails"]);
+const NEED_ACTION = { repairs: "Fix", support: "Answer", recovery: "Check", signup: "See sign-ups", opening: "See setting up", parcels: "Open", update: "See the update", search: "See what Google sees", emails: "See emails" };
 
 let todayNotes = {};
 async function loadToday() {
@@ -1435,7 +1438,7 @@ const NEED_TAGS = {
   recovery: ["Request", "lilac"], approval: ["Request", "lilac"], access: ["Request", "lilac"], app: ["Request", "lilac"],
   signup: ["Stuck", "apricot"], opening: ["Stuck", "apricot"], google: ["Stuck", "apricot"], move: ["Stuck", "apricot"],
   drift: ["At risk", "apricot"], parcels: ["Parcels", "sky"], newsletter: ["Email", "sky"],
-  search: ["Google", "problem"],
+  search: ["Google", "problem"], emails: ["Email", "problem"],
 };
 const needTag = (need) => {
   const [words, tint] = NEED_TAGS[need.kind] ?? (DANGER_KINDS.has(need.kind) ? ["Problem", "problem"] : ["Look", "apricot"]);
@@ -1563,7 +1566,7 @@ function renderToday() {
   const other = Object.entries(otherIncome).filter(([, cents]) => cents > 0).map(([code, cents]) => `${new Intl.NumberFormat(undefined, { style: "currency", currency: code, currencyDisplay: "symbol" }).format(cents / 100).replace(/\.00$/, "")}`);
   // The test shop's update failing is the platform's own problem: it goes first, so it is never folded away.
   // Most urgent first: the red lines (a shop or a payment in trouble) above the rest, each kept in its own order.
-  const needs = [...(todayExtras.update ? [todayExtras.update] : []), ...(todayExtras.checks ?? []), ...lastToday.needs, ...(todayExtras.approvals ?? [])]
+  const needs = [...(todayExtras.update ? [todayExtras.update] : []), ...(todayExtras.checks ?? []), ...(todayExtras.emails ?? []), ...lastToday.needs, ...(todayExtras.approvals ?? [])]
     .sort((a, b) => Number(DANGER_KINDS.has(b.kind)) - Number(DANGER_KINDS.has(a.kind)));
   const now = new Date();
   const health = { ok: 0, watch: 0, problem: 0 };
@@ -3011,7 +3014,7 @@ $("#activity-form").addEventListener("submit", (event) => {
   loadActivity();
 });
 
-// ── The shell: 12 direct destinations across 4 chapters, one page at a time, by the address's #. ──
+// ── The shell: 14 direct destinations across 4 chapters, one page at a time, by the address's #. ──
 // Every old address still works: a group's id (#onboarding), a page's own name (#support), or an element id (#test-shop).
 const ALIASES = {
   inbox: "support",
@@ -3022,6 +3025,7 @@ const ALIASES = {
   features: "shop-types",
   pricing: "settings",
   health: "jobs",
+  emails: "emails",
   comms: "messages",
   security: "runbook",
   platform: "jobs",
@@ -3090,6 +3094,8 @@ function route() {
   $("#topbar-title").textContent = `Colophon · ${page.querySelector(".rp-page-title")?.textContent ?? group.name}`;
   setMenu(false);
   closePalette();
+  // From shops reads every live shop's log, so only once its tab is opened.
+  if (page.dataset.page === "shop-emails" && !shopEmailsRead) loadShopEmails();
   // A shared link to one shop (#shop/<id>) opens its record beside the list.
   const id = decodeURIComponent(location.hash.slice(1));
   if (id.startsWith("shop/")) {
@@ -4851,6 +4857,283 @@ async function loadStarters() {
   } catch (failure) {
     $("#starters-numbers").replaceChildren();
     slot.replaceChildren(emptyState("Couldn't read the starters.", failure.message));
+  }
+}
+
+// ── Emails › From Colophon and From shops (control-room/emailsDesk.js; control room Emails plan, 8 December 2026): every
+// automatic email, with when it goes, who gets it, how many went out in 30 days, and the real email drawn with sample
+// words. Only the friendly extras can pause; the words change through code. Shops' emails are counts only. ──
+/** Filter chips: one per section, then Other for anything not listed (shown only when something is). */
+const EMAIL_CHIPS = { colophon: [["signing-up", "Signing up"], ["bills", "Trial & bills"], ["address", "Web address"], ["safety", "Account safety"], ["notices", "Notices"], ["tips", "Tips"], ["you", "To you"]],
+  shops: [["orders", "Orders"], ["payments", "Payments & gift cards"], ["bookings", "Bookings"], ["ways", "Ways to sell"], ["customers", "Customers & news"], ["team", "To the shop's team"]] };
+const SHOP_CHANGE = {
+  wording: "Shops can turn it off and write their own words (Settings › Notifications).",
+  alert: "Shops can switch it off (Settings › Notifications › Alerts). The words are Colophon's.",
+  fixed: "Always sends, in Colophon's words: shops can't turn it off.",
+};
+
+/** The figure tiles of a page: label, number, a short line under it, and a tint for the one that needs you. */
+const emailFigure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric", dataset: tone ? { tile: tone } : {} },
+  el("div", { className: "rp-metric-label", textContent: label }),
+  el("div", { className: "rp-metric-value", textContent: String(value) }),
+  foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
+
+/**
+ * The list of emails: chips by section (with Other), a search, then one table with a heading row per section. Clicking
+ * a row opens it beside the list. `columns` as for table(), with an optional shorter `label` for phone cards; `words(row)`
+ * is what the search looks through.
+ */
+function emailList({ caption, sections, chips, rows, columns, words, open, empty }) {
+  let pick = "all";
+  let typed = "";
+  const listed = new Set(chips.map(([id]) => id));
+  const inPick = (row, id) => (id === "all" ? true : id === "other" ? !listed.has(row.section) : row.section === id);
+  const allChips = [["all", "All"], ...chips, ...(rows.some((r) => !listed.has(r.section)) ? [["other", "Other"]] : [])];
+  const chipRow = el("div", { className: "cr-chips cr-email-chips", role: "group", ariaLabel: `${caption} by kind` });
+  const search = el("input", { className: "rp-input", type: "search", placeholder: "Search emails…", ariaLabel: `Search ${caption.toLowerCase()}`, autocomplete: "off" });
+  const slot = el("div");
+  const draw = () => {
+    fill(chipRow, ...allChips.map(([id, label]) => {
+      const n = rows.filter((r) => inPick(r, id)).length;
+      return el("button", { type: "button", className: "cr-chip-btn", ariaPressed: String(pick === id), onclick: () => { pick = id; draw(); } },
+        label, el("span", { className: "cr-chip-n", textContent: String(n) }));
+    }));
+    const needle = typed.trim().toLowerCase();
+    const shown = rows.filter((r) => inPick(r, pick) && (!needle || words(r).toLowerCase().includes(needle)));
+    if (!shown.length) return fill(slot, emptyState(needle ? `No email matches “${typed.trim()}”.` : empty, needle ? "Try another word: the list looks through names, subjects and when each goes." : null));
+    const head = el("tr", {}, ...columns.map((c) => el("th", { scope: "col", textContent: c.header, className: c.end ? "cr-end" : "" })));
+    const groups = sections.map((s) => [s, shown.filter((r) => r.section === s.id)]).filter(([, list]) => list.length);
+    const bodies = groups.map(([section, list]) => el("tbody", {},
+      el("tr", { className: "cr-email-group" }, el("th", { scope: "rowgroup", colSpan: columns.length, textContent: `${section.words} · ${list.length}` })),
+      ...list.map((row) => {
+        const tr = el("tr", { dataset: { clickable: "true" }, tabIndex: 0, ariaLabel: `${row.name}: open` },
+          ...columns.map((c) => el("td", { className: [c.lead && "rp-lead", c.end && "cr-end"].filter(Boolean).join(" "), dataset: c.header ? { label: c.label ?? c.header } : {} }, c.render(row))));
+        tr.addEventListener("click", (event) => { if (!event.target.closest("a,button,input,select,textarea,label")) open(row); });
+        tr.addEventListener("keydown", (event) => { if (event.key === "Enter" && event.target === tr) open(row); });
+        return tr;
+      })));
+    fill(slot, el("div", { className: "rp-table-wrap cr-email-table", tabIndex: 0, role: "region", ariaLabel: caption, dataset: { stack: "phone" } },
+      el("table", { className: "rp-table" }, el("caption", { className: "rp-sr-only", textContent: caption }), el("thead", {}, head), ...bodies)));
+  };
+  search.addEventListener("input", () => { typed = search.value; draw(); });
+  draw();
+  return el("div", { className: "cr-email-list" },
+    el("div", { className: "cr-toolbar cr-shop-toolbar cr-email-toolbar" }, chipRow, el("label", { className: "cr-search" }, search)),
+    slot);
+}
+
+/** Two or three choices side by side (Desktop | Phone, English | French): the pressed one is the current one. */
+function emailToggle(label, options, current, onPick) {
+  const group = el("div", { className: "cr-email-seg", role: "group", ariaLabel: label });
+  const draw = (value) => fill(group, ...options.map(([id, words]) => el("button", { type: "button", ariaPressed: String(id === value), textContent: words,
+    onclick: () => { draw(id); onPick(id); } })));
+  draw(current);
+  return group;
+}
+
+/** The real email in a frame of its own: no scripts run in it, and its height follows the email. */
+function emailFrame(html, width) {
+  const frame = el("iframe", { className: "cr-email-frame", title: "The email, as owners see it", srcdoc: html });
+  frame.setAttribute("sandbox", "allow-same-origin");
+  frame.dataset.width = width;
+  frame.addEventListener("load", () => {
+    const doc = frame.contentDocument;
+    if (doc?.documentElement) frame.style.height = `${Math.min(Math.max(doc.documentElement.scrollHeight, 240), 1600)}px`;
+  });
+  return frame;
+}
+
+const emailFact = (label, value) => el("div", { className: "cr-email-fact" }, el("dt", { textContent: label }), el("dd", {}, value));
+
+function colophonEmailState(row, sending) {
+  if (row.paused) return pill("warning", "Paused by you");
+  if (!sending) return pill("neutral", "Waiting on mailbox");
+  if (row.failed) return pill("danger", `${row.failed} didn't go out`);
+  return pill("success", "Sending");
+}
+
+/** One Colophon email beside the list: what it is, the real email in sample words, a test to yourself, and its pause. */
+function openColophonEmail(row, page) {
+  const me = auth.currentUser?.email ?? "you";
+  let language = "en";
+  let width = "desktop";
+  const view = el("div", { className: "cr-email-preview" }, el("p", { className: "rp-hint", textContent: "Drawing the email…" }));
+  const subject = el("span", { textContent: row.subject ?? "" });
+  const drawPreview = async () => {
+    try {
+      const mail = await api("POST", "/control/emails/preview", { kind: row.kind, language });
+      subject.textContent = mail.subject;
+      fill(view, emailFrame(mail.html, width));
+    } catch (failure) {
+      fill(view, emptyState("Couldn't draw this email.", failure.message));
+    }
+  };
+  const note = el("p", { className: "rp-hint", role: "status" });
+  const test = button("Send a test to me", "primary", { disabled: !page.sending });
+  test.addEventListener("click", async () => {
+    test.disabled = true;
+    note.textContent = "Sending…";
+    try {
+      const { sentTo } = await api("POST", "/control/emails/test", { kind: row.kind, language });
+      note.textContent = `Sent to ${sentTo}, marked [Test]. It isn't counted with the real ones.`;
+    } catch (failure) {
+      note.textContent = failure.message;
+    }
+    test.disabled = false;
+  });
+  const pause = row.pausable ? button(row.paused ? "Start sending again" : "Pause this email", "secondary") : null;
+  pause?.addEventListener("click", async () => {
+    const yes = row.paused || await askYes(`Pause “${row.name}”? Owners stop getting it until you start it again. Nothing else changes.`, { yes: "Pause it" });
+    if (!yes) return;
+    pause.disabled = true;
+    try {
+      await api("POST", "/control/emails/pause", { kind: row.kind, paused: !row.paused });
+      const fresh = await loadEmails();
+      const again = fresh?.emails.find((e) => e.kind === row.kind);
+      if (again) openColophonEmail(again, fresh);
+    } catch (failure) {
+      pause.disabled = false;
+      note.textContent = failure.message;
+    }
+  });
+  openDrawer(row.name, [page.sections.find((s) => s.id === row.section)?.words, row.pausable ? "can pause" : "always sends"].filter(Boolean).join(" · "), [
+    el("div", { className: "cr-row" }, colophonEmailState(row, page.sending)),
+    el("dl", { className: "cr-email-facts" },
+      emailFact("When it goes", row.when),
+      emailFact("To", row.toWords),
+      emailFact("Subject", subject),
+      emailFact(`Sent · ${page.days} days`, `${row.sent}${row.failed ? `, ${row.failed} didn't go out` : ""}`),
+      emailFact("Last sent", row.lastAt ? when(row.lastAt) : "Never")),
+    el("div", { className: "cr-email-controls" },
+      emailToggle("Width", [["desktop", "Desktop"], ["phone", "Phone"]], width, (value) => { width = value; const frame = view.querySelector("iframe"); if (frame) frame.dataset.width = value; }),
+      row.french ? emailToggle("Language", [["en", "English"], ["fr", "French"]], language, (value) => { language = value; drawPreview(); }) : el("span", { className: "rp-hint", textContent: "English only" })),
+    view,
+    el("p", { className: "rp-hint", textContent: "Filled with sample words for a made-up shop, Moth Press. The words change through the code, French too." }),
+    el("div", { className: "cr-mail-test" },
+      el("div", { className: "cr-actions" }, test, pause),
+      el("p", { className: "rp-hint", textContent: page.sending ? `Goes to ${me}, marked [Test].` : "Tests go out once the notifications mailbox is switched on." }),
+      row.pausable ? null : el("p", { className: "rp-hint", textContent: "Money, sign-in, safety and terms emails always send. Only tips, check-ins and the weekly summary can pause." }),
+      note),
+  ], "From Colophon");
+  drawPreview();
+}
+
+/** Emails › From Colophon. Returns what it read, for the drawer to reopen with. */
+async function loadEmails() {
+  const slot = $("#emails-list");
+  if (!slot) return null;
+  if (!slot.childElementCount) slot.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading Colophon's emails…" }));
+  try {
+    const page = await api("GET", "/control/emails");
+    const french = page.emails.filter((e) => e.french).length;
+    fill($("#emails-banner"), page.sending ? (page.stopped ? el("div", { className: "cr-banner cr-release-stop", role: "status" },
+      el("div", { className: "cr-grow" },
+        el("p", { className: "cr-banner-title", textContent: "Colophon's emails have stopped going out" }),
+        el("p", { className: "cr-banner-words", textContent: `${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}, and none has gone out since. They're tried again by themselves.` })),
+      el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#deliverability", textContent: "See email health" })) : null)
+      : el("div", { className: "cr-banner cr-email-off", role: "status" },
+        el("div", { className: "cr-grow" },
+          el("p", { className: "cr-banner-title", textContent: "Colophon's emails aren't going out yet" }),
+          el("p", { className: "cr-banner-words", textContent: "Switch on the notifications mailbox. Sign-in codes and bills wait until then." })),
+        el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: "#launch", textContent: "How to switch it on" })));
+    const failedKinds = page.emails.filter((e) => e.failed).length;
+    const pausable = page.emails.filter((e) => e.pausable).length;
+    fill($("#emails-numbers"),
+      emailFigure("Automatic emails", page.totals.kinds, `${french} also in French`, "mint"),
+      emailFigure(`Sent · ${page.days} days`, page.totals.sent.toLocaleString(), page.sending ? `${plural(page.emails.filter((e) => e.sent).length, "kind")} of email` : "none until the mailbox is on"),
+      emailFigure("Didn't go out", page.totals.failed.toLocaleString(), page.totals.failed ? `${plural(failedKinds, "kind")}, tried again by themselves` : "nothing failed", page.totals.failed ? "apricot" : null),
+      emailFigure("Paused by you", `${page.totals.paused} of ${pausable}`, "only friendly extras can pause", page.totals.paused ? "apricot" : null));
+    todayExtras.emails = page.stopped ? [{ kind: "emails", words: `Colophon's emails have stopped going out: ${plural(page.stopped.failed, "email")} didn't go out since ${when(page.stopped.since)}`, go: "#emails" }] : [];
+    renderToday();
+    setBadge("emails", page.stopped ? 1 : 0);
+    fill(slot, emailList({
+      caption: "Colophon's emails",
+      sections: page.sections,
+      chips: EMAIL_CHIPS.colophon,
+      rows: page.emails,
+      words: (r) => `${r.name} ${r.subject ?? ""} ${r.when} ${r.toWords}`,
+      open: (r) => openColophonEmail(r, page),
+      empty: "No emails here.",
+      columns: [
+        { header: "Email", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: r.name }), r.subject ? meta(r.subject) : null) },
+        { header: "When it goes", render: (r) => el("span", { className: "cr-email-when", textContent: r.when }) },
+        { header: "To", render: (r) => el("span", { textContent: r.toWords }) },
+        { header: `${page.days} days`, render: (r) => el("span", { className: "rp-mono", textContent: r.sent.toLocaleString() }) },
+        { header: "Status", end: true, render: (r) => colophonEmailState(r, page.sending) },
+      ],
+    }));
+    return page;
+  } catch (failure) {
+    $("#emails-numbers").replaceChildren();
+    slot.replaceChildren(emptyState("Couldn't read Colophon's emails.", failure.message));
+    return null;
+  }
+}
+
+/** One shop email beside the list: when it goes, how shops change it, and the shop's default words. */
+async function openShopEmail(row, page) {
+  const how = row.wording ? SHOP_CHANGE.wording : row.editable ? SHOP_CHANGE.alert : SHOP_CHANGE.fixed;
+  const words = el("div", { className: "cr-email-preview" }, el("p", { className: "rp-hint", textContent: row.wording ? "Reading the default words…" : "" }));
+  openDrawer(row.name, [page.sections.find((s) => s.id === row.section)?.words, row.toWords].filter(Boolean).join(" · "), [
+    el("dl", { className: "cr-email-facts" },
+      emailFact("When it goes", row.when),
+      emailFact("To", row.toWords),
+      emailFact(`Sent · ${page.days} days`, `${row.sent.toLocaleString()}${row.failed ? `, ${row.failed} didn't go out` : ""}`),
+      emailFact("Turned off", row.editable ? `${plural(row.off, "shop")}${row.offUntilOn ? " (off until a shop turns it on)" : ""}` : "Can't be"),
+      row.wording ? emailFact("Own words", plural(row.own, "shop")) : null),
+    el("p", { className: "rp-hint", textContent: how }),
+    row.wording ? el("h3", { className: "cr-section", textContent: "The default words" }) : null,
+    row.wording ? words : null,
+    el("p", { className: "rp-hint", textContent: "The control room never changes a shop's emails, and never shows what a shop wrote or who it went to." }),
+  ], "From shops");
+  if (!row.wording) return;
+  try {
+    const { preview } = await api("POST", "/control/emails/shop-preview", { id: row.id });
+    fill(words, preview ? el("article", { className: "cr-email-plain" },
+      el("p", { className: "cr-email-plain-subject", textContent: preview.subject }),
+      ...preview.body.split(/\n{2,}/).map((para) => el("p", { textContent: para })),
+      preview.buttonText ? el("span", { className: "cr-email-plain-button", textContent: preview.buttonText }) : null) : emptyState("No default words.", null));
+  } catch (failure) {
+    fill(words, emptyState("Couldn't read the words.", failure.message));
+  }
+}
+
+/** Emails › From shops: read the first time its tab opens (route()), since it reads every live shop's own log. */
+async function loadShopEmails() {
+  shopEmailsRead = true;
+  const slot = $("#shop-emails-list");
+  slot.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading every live shop's emails…" }));
+  try {
+    const page = await api("GET", "/control/emails/shops");
+    const t = page.totals;
+    fill($("#shop-emails-numbers"),
+      emailFigure("Automatic emails", t.kinds, `${page.emails.filter((e) => e.editable).length} that shops can turn off`, "mint"),
+      emailFigure(`Sent · ${page.days} days`, t.sent.toLocaleString(), `across ${plural(page.shops, "live shop")}`),
+      emailFigure("Waiting to retry", t.waiting.toLocaleString(), t.waiting ? `in ${plural(t.waitingShops, "shop")}, tried again by themselves` : "nothing waiting", t.waiting ? "apricot" : null),
+      emailFigure("Words changed", t.own.toLocaleString(), t.own ? `emails, in ${plural(t.ownShops, "shop")}` : "every shop uses the default words"));
+    fill(slot, emailList({
+      caption: "Shops' emails",
+      sections: page.sections,
+      chips: EMAIL_CHIPS.shops,
+      rows: page.emails,
+      words: (r) => `${r.name} ${r.subject ?? ""} ${r.when} ${r.toWords}`,
+      open: (r) => openShopEmail(r, page),
+      empty: "No emails here.",
+      columns: [
+        { header: "Email", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: r.name }), r.subject ? meta(r.subject) : null) },
+        { header: "When it goes", render: (r) => el("span", { className: "cr-email-when", textContent: r.when }) },
+        { header: "To", render: (r) => el("span", { textContent: r.toWords }) },
+        { header: `${page.days} days`, render: (r) => el("span", { className: "rp-mono", textContent: r.sent.toLocaleString() }) },
+        { header: "Turned off", label: "Off", render: (r) => el("span", { className: r.editable && r.off ? "rp-mono" : "rp-hint", textContent: r.editable ? (r.off ? String(r.off) : "–") : "Always" }) },
+        { header: "Own words", label: "Own", end: true, render: (r) => el("span", { className: r.wording && r.own ? "rp-mono" : "rp-hint", textContent: r.wording ? (r.own ? String(r.own) : "–") : "Fixed" }) },
+      ],
+    }),
+    el("p", { className: "rp-hint cr-email-foot", textContent: "Counts come from each shop's own email log. Some older kinds of shop email aren't logged by name yet, so their counts start at zero." }),
+    page.unread?.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${page.unread.map((u) => u.pressName).join(", ")}; not counted.` }) : null);
+  } catch (failure) {
+    shopEmailsRead = false;
+    $("#shop-emails-numbers").replaceChildren();
+    slot.replaceChildren(emptyState("Couldn't read the shops' emails.", failure.message));
   }
 }
 
