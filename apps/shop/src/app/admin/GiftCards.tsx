@@ -107,7 +107,7 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
         )}
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
           <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} max={10000} step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} data-autofocus hint={`Between ${MONEY_SIGN}1 and ${MONEY_SIGN}10,000.`} />
-          <TextField label="Expiry date (optional)" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} hint="Leave blank so it never expires. Check your province's gift card rules first." />
+          <TextField label="Expiry date (optional)" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} hint="Most provinces and US states don't let gift cards expire. Leave this blank unless you're sure." />
           <TextField label="Recipient's name (optional)" value={form.recipientName} maxLength={100} onChange={(e) => set("recipientName", e.target.value)} />
           <TextField label="Recipient's email (optional)" type="email" value={form.recipientEmail} maxLength={320} onChange={(e) => set("recipientEmail", e.target.value)} />
         </div>

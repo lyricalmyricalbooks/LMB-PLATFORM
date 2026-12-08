@@ -11,6 +11,8 @@ export type StarterFacts = {
   name: string; address: string; email: string; returnDays: number; sells?: string | null;
   /** Who takes the shop's card payments (shopProfile providerName): the policies name it. Stripe when not given. */
   cards?: "Stripe" | "Square";
+  /** The province or state the shop is based in (Settings › Your shop), for the law its terms of sale follow. */
+  law?: string;
 };
 
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -22,7 +24,7 @@ export function starterFacts(settings: any, sells?: string | null, cards?: "Stri
   const address = [clean(loc.street), clean(loc.city), region, clean(loc.country)].filter(Boolean).join(", ");
   // The returns window is the one book pages already tell search engines (Text & labels › seoReturnDays): 0 = none.
   const days = Math.floor(Number(getCopy(settings?.design, "seoReturnDays")));
-  return { name: clean(settings?.info?.legalName) || clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 0, sells, ...(cards ? { cards } : {}) };
+  return { name: clean(settings?.info?.legalName) || clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 0, sells, ...(cards ? { cards } : {}), ...(clean(loc.state) ? { law: clean(loc.state) } : {}) };
 }
 
 const contact = (f: StarterFacts) => (f.email ? `write to us at ${f.email}` : "contact us");
@@ -74,6 +76,9 @@ function bookPolicy(key: PolicyKey, f: StarterFacts): string {
         "Prices are shown at checkout in the currency you pay in. We may cancel and refund an order if a title is unavailable or a pricing error occurred.",
         sentences(`${f.name || "This shop"} is the seller of everything ordered here, and is responsible for it.`,
           "Our online shop runs on Colophon, which provides the software only and is not part of your purchase."),
+        sentences("As far as the law allows, our responsibility for an order is limited to what you paid for it.",
+          "None of this limits the rights consumer law gives you where you live."),
+        `These terms follow the law of ${f.law || "the province or state where we are based"}.`,
         sentences(`Questions about an order? ${contact(f).replace(/^./, (c) => c.toUpperCase())}.`, f.address && `Our address is ${f.address}.`),
       ].join("\n\n");
     case "accessibility":

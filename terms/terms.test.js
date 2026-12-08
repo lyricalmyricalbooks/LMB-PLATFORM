@@ -13,9 +13,9 @@ import { DOWNLOAD_DAYS as CLOSING_DOWNLOAD_DAYS, PAUSED_DAYS as CLOSING_PAUSED_D
 // version's line (never change an old one) so a stored acceptance always names the words the press saw.
 const FINGERPRINTS = { "2026-10-28-draft": "646ebc6599507d9f", "2026-10-28-draft.2": "55b1600cfb4bed2d", "2026-11-03-draft": "d24470c450ff75b7", "2026-11-03-draft.2": "7bb1fcbcadafff47",
   "2026-11-03-draft.3": "04dcb865d6843efc", "2026-11-10-draft": "1ce24128fb9616a5", "2026-11-10-draft.2": "493114853d48e35a", "2026-11-10-draft.3": "cc73b9bb17e01e02",
-  "2026-11-10-draft.4": "274b05d1325f8052", "2026-11-10-draft.5": "e970c3a93440e3bd", "2026-11-12": "b3fe1f3d879ce01e", "2026-11-12.2": "470137bb7048ee0c", "2026-11-24": "727db23f97bb4cc2", "2026-12-08": "f92c3225e4c02c39" };
+  "2026-11-10-draft.4": "274b05d1325f8052", "2026-11-10-draft.5": "e970c3a93440e3bd", "2026-11-12": "b3fe1f3d879ce01e", "2026-11-12.2": "470137bb7048ee0c", "2026-11-24": "727db23f97bb4cc2", "2026-12-08": "f92c3225e4c02c39", "2026-12-08.2": "405894e5dfb9e258" };
 // The French words (termsFr.js), from the version that first had them. Same rule: new words, new version.
-const FINGERPRINTS_FR = { "2026-11-03-draft.2": "4744335b4ee3a2ca", "2026-11-03-draft.3": "574ba843f7eba85d", "2026-11-10-draft": "af16ec68088f677e", "2026-11-10-draft.2": "fa32499e0449ddc2", "2026-11-10-draft.3": "c9a414ff8210f469", "2026-11-10-draft.4": "77f60696305326f6", "2026-11-10-draft.5": "068f6bef1ff56db4", "2026-11-12": "da29380ebc636e7d", "2026-11-12.2": "10d52f119dddc31f", "2026-11-24": "2961754736be31bb", "2026-12-08": "dfd451a297f6e5ed" };
+const FINGERPRINTS_FR = { "2026-11-03-draft.2": "4744335b4ee3a2ca", "2026-11-03-draft.3": "574ba843f7eba85d", "2026-11-10-draft": "af16ec68088f677e", "2026-11-10-draft.2": "fa32499e0449ddc2", "2026-11-10-draft.3": "c9a414ff8210f469", "2026-11-10-draft.4": "77f60696305326f6", "2026-11-10-draft.5": "068f6bef1ff56db4", "2026-11-12": "da29380ebc636e7d", "2026-11-12.2": "10d52f119dddc31f", "2026-11-24": "2961754736be31bb", "2026-12-08": "dfd451a297f6e5ed", "2026-12-08.2": "d39c7cb2ab7c6c2a" };
 
 const text = SECTIONS.flatMap((s) => [s.title, ...s.paragraphs]).join(" ");
 
@@ -206,4 +206,24 @@ test("disagreements: talk first, one arbitrator in Toronto, one press at a time,
 test("United States copyright notices have an address and a counter-notice", () => {
   assert.match(part("reports"), /United States copyright law go to the same address/);
   assert.match(part("reports"), /counter-notice/);
+});
+
+test("version 3 (8 Dec 2026 legal review): not a marketplace, team, our own work, cap floor, opt-out, ending a plan", () => {
+  const all = (id) => part(id);
+  assert.match(all("limits"), /Colophon is not a marketplace/);
+  assert.match(all("limits"), /doesn't collect, file or pay sales tax for any shop/);
+  assert.match(all("limits"), /or CA\$100, whichever is more/);
+  assert.match(all("limits"), /what its team does, or about the press breaking these terms or a law/);
+  assert.match(all("limits"), /accessibility laws that apply to it/);
+  assert.match(all("terms"), /at least 18 and allowed to bind the press/);
+  assert.match(all("terms"), /answers for everyone it lets into its admin/);
+  assert.match(all("terms"), /stay ours\. Use them only for your own shop/);
+  assert.match(all("terms"), /don't use your shop's words to train AI/);
+  assert.match(all("terms"), /anti-spam laws/);
+  assert.match(all("terms"), /end any plan for another reason, with 30 days' notice/);
+  assert.match(all("use"), /fake or paid-for reviews/);
+  assert.match(all("use"), /children under 13/);
+  assert.match(all("use"), /sanctions/);
+  assert.match(all("disputes"), /opt out of arbitration .* within 30 days/);
+  assert.match(all("paying"), /within 60 days if a bill looks wrong/);
 });
