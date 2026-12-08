@@ -9,7 +9,7 @@
 // Clients passed in: state (clients/stores.js firestorePlatformState: get(name), set(name, value)), registry
 // (listShops, for the status page), platform (the platform project's Firestore client, where the status page reads),
 // rollBack({ shopId, version, by, reason }) (rollBackShop with the release runner's real clients), now.
-import { publishStatus } from "../status/publish.js";
+import { republishStatus } from "../status/publish.js";
 
 export const NOTE_MAX = 500;
 
@@ -45,7 +45,7 @@ export function runBook({ state, registry, platform, rollBack, now = () => new D
       const words = typeof text === "string" ? text.trim().slice(0, NOTE_MAX) : "";
       const note = { text: words, by, at: at() };
       await state.set("statusNote", note);
-      await publishStatus({ registry, platform, now, note });
+      await republishStatus({ registry, platform, state, now });
       return { statusNote: words ? note : null };
     },
   };

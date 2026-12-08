@@ -4065,15 +4065,15 @@ async function loadIncidents() {
         el, pill, button, data,
         onOpen: async (payload) => {
           try {
-            await api("POST", "/control/incidents/open", payload);
-            status.textContent = "Incident opened.";
+            const opened = await api("POST", "/control/incidents/open", payload);
+            status.textContent = opened.told ? `Incident opened. ${opened.told} ${opened.told === 1 ? "shop" : "shops"} emailed; it's on the status page.` : "Incident opened. It's on the status page.";
             await loadIncidents();
           } catch (failure) { status.textContent = failure.message; }
         },
         onUpdate: async (id, state, note) => {
           try {
-            await api("POST", "/control/incidents/update", { id, state, note });
-            status.textContent = state === "resolved" ? "Incident resolved." : `Incident marked ${state}.`;
+            const updated = await api("POST", "/control/incidents/update", { id, state, note });
+            status.textContent = state === "resolved" ? `Incident resolved.${updated.told ? ` ${updated.told} ${updated.told === 1 ? "shop" : "shops"} told it's fixed.` : ""}` : `Incident marked ${state}.`;
             await loadIncidents();
           } catch (failure) { status.textContent = failure.message; }
         },

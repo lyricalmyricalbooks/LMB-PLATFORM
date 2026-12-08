@@ -17,7 +17,7 @@ import { siteCheckClient } from "../../clients/shop.js";
 import { firestorePlatformState, firestoreSentLog } from "../../clients/stores.js";
 import { gcloudToken } from "../../release-check/run.js";
 import { PLATFORM_PROJECT } from "../../setup/real.js";
-import { publishStatus } from "../../status/publish.js";
+import { republishStatus } from "../../status/publish.js";
 import { createEmailService } from "../email/index.js";
 import { withAlertFallback } from "./alertSink.js";
 import { healthChecks } from "./checks.js";
@@ -66,8 +66,7 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   });
   const result = await runHealth({ registry, checks: healthChecks({ siteCheck: siteCheckClient({ fetch }), fetch, shopDb }), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
   // The public status page's summary, from the rows this run just updated (status/), keeping any active team note.
-  const note = await firestorePlatformState(platform).get("statusNote").catch(() => null);
-  await publishStatus({ registry, platform, note });
+  await republishStatus({ registry, platform, state: firestorePlatformState(platform) });
   return result;
 }
 
