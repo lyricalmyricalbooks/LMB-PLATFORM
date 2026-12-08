@@ -49,9 +49,9 @@ export function describeBackup(record: BackupRecord, now = Date.now()): BackupVi
   if (age > 2 * DAY) return { ...base, tone: "warning", label: "Backup is overdue", detail: `Last good backup: ${last}. Press Back up now, or check the nightlyFirestoreBackup function's logs.` };
 
   const copy = record.copy;
-  const copied = copy?.ok ? `${(copy.documents ?? 0).toLocaleString()} documents copied to ${copy.folder || "backups/"}` : "";
+  const copied = copy?.ok ? `${(copy.documents ?? 0).toLocaleString()} records copied` : "";
   if (record.export?.ok && copy?.ok) {
-    return { ...base, tone: "success", label: "Backed up", detail: `Last backup ${last}: full Firestore export started, and ${copied}.` };
+    return { ...base, tone: "success", label: "Backed up", detail: `Last backup ${last}: ${copied}, plus a full copy.` };
   }
   if (copy?.ok) {
     if (needsRole) base.notes.unshift(`${ROLE_SENTENCE} Your data is still safe: the document copy covers every collection. Granting the role adds the faster full export as a second copy.`);
@@ -72,8 +72,8 @@ export type BackupDay = { day: string; createdAt: string; documents: number | nu
 /** How one day's backup reads in the list. */
 export function describeBackupDay(row: BackupDay): { tone: BackupView["tone"]; label: string; detail: string } {
   const parts: string[] = [];
-  if (row.documents !== null) parts.push(`${row.documents.toLocaleString()} documents`);
-  if (row.hasExport) parts.push("plus full Firestore export");
+  if (row.documents !== null) parts.push(`${row.documents.toLocaleString()} records`);
+  if (row.hasExport) parts.push("plus a full copy");
   const detail = parts.join(" · ");
   if (row.complete === true) return { tone: "success", label: "Complete", detail };
   if (row.complete === false) return { tone: "warning", label: "Incomplete", detail: detail || "Some collections weren't copied" };

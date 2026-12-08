@@ -1831,3 +1831,12 @@ opens; `WaysToSellCard` no longer calls `hint` itself.
   same PR.
 - The picker's failure line is now a notice with Try again (`pickFailedWords` in `ChooseLookWelcome.tsx`): it never
   says "sign in again" (the owner is signed in), and says when the website is already in the draft.
+
+## Bring back from a backup (legal protection plan part 6, 8 December 2026)
+
+Backups › Nightly backups › a night's ⋯ menu › Bring back… opens `BackupRestoreDialog.tsx`: Products, Customers or Orders,
+then Only ones that are gone (default) or Also put changed ones back (not for orders), a preview, then Bring them back.
+The server (`functions/backupRestore.js`, action `backups` op `restore`) reads that night's per-collection files, never
+deletes, keeps today's stock counts on products and sizes, never touches an order that still exists, saves replaced
+copies to `restores/<stamp>-<part>/before.ndjson.gz`, and writes one audit-log line. Applying is owner-only
+(`requireOwner`); a preview is any admin. Over 5,000 documents asks the shop to write to us.
