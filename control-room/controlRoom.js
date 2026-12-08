@@ -64,6 +64,12 @@ import { diagnoseShopOpening } from "../setup/openingDoctor.js";
 import { createOpeningRescue } from "./openingRescue.js";
 import { diagnoseDomainSetup } from "../services/domains/diagnostics.js";
 import { deadlineAt, isNotificationOverdue } from "./breaches.js";
+import { computeShopHealthScore } from "./healthScore.js";
+import { readFeatureFlags, updateFeatureFlag } from "./featureFlags.js";
+import { createIncident, readIncidents, updateIncident } from "./incidents.js";
+import { readRingOverrides, saveShopRing, summarizeFleet } from "./fleetRelease.js";
+import { computeRevenueIntel } from "./revenueMetrics.js";
+import { runBulk } from "./bulkActions.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -410,17 +416,18 @@ export function createControlRoom({
     async shops(claims) {
       adminOf(claims, admins, now().getTime());
       const rows = await registry.listShops();
-      const facts = await shopFacts(rows);
+      const [facts, ringOverrides] = await Promise.all([shopFacts(rows), readRingOverrides(platformState)]);
       const shops = [];
       for (const row of rows) {
         const { profile, checks, open } = facts.get(row.shopId);
-        shops.push({
+        const item = {
           shopId: row.shopId,
           pressName: row.pressName ?? row.shopId,
           plan: row.plan ?? null,
           status: row.status ?? null,
           testShop: row.testShop === true,
           version: row.release?.version ?? null,
+          ring: row.testShop === true ? "test" : (ringOverrides[row.shopId]?.ring ?? "general"),
           access: row.billing?.access ?? null,
           lastCheck: checks.at(-1) ? { ok: checks.at(-1).ok, at: checks.at(-1).finishedAt ?? null, version: checks.at(-1).version ?? null } : null,
           health: shopHealth({ row, profile, checks, repairs: open }),
@@ -454,7 +461,9 @@ export function createControlRoom({
           // Stripe paused its payouts (the same rule as Today), for the Cards filter.
           payoutsPaused: payoutsPaused(row),
           addresses: [row.freeAddress, ...(row.domains ?? []).map((d) => d?.name)].filter((a) => typeof a === "string" && a),
-        });
+        };
+        item.healthScore = computeShopHealthScore(item);
+        shops.push(item);
       }
       const order = { problem: 0, watch: 1, ok: 2 };
       return { shops: shops.sort((a, b) => order[a.health.level] - order[b.health.level] || a.pressName.localeCompare(b.pressName)) };
@@ -1059,6 +1068,133 @@ export function createControlRoom({
         summary: `Checked ${target.name} (${target.state ?? "connecting"}).`,
         findings,
       };
+    },
+
+    /** Fleet version distribution, release rings, and release window (E2). */
+    async fleet(claims) {
+      adminOf(claims, admins, now().getTime());
+      const [rows, ringOverrides] = await Promise.all([registry.listShops(), readRingOverrides(platformState)]);
+      return summarizeFleet({ rows, ringOverrides, now: now() });
+    },
+
+    /** Assigns a shop's release ring ("canary" | "general" | "pinned") (E2). */
+    async setReleaseRing(claims, { shopId, ring } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (row.testShop === true) throw new ControlError(400, "Test shops always stay in the test ring.");
+      const out = await saveShopRing(platformState, { shopId, ring, by, at: at() });
+      await log(shopId, "release-ring-set", { by, ring });
+      return out;
+    },
+
+    /** Executive SaaS revenue metrics, unit economics, and weekly digest summary (E3). */
+    async revenueIntel(claims) {
+      adminOf(claims, admins, now().getTime());
+      const [rows, currentSettings] = await Promise.all([registry.listShops(), settings ? settings() : {}]);
+      return computeRevenueIntel({ rows, settings: currentSettings, now: now() });
+    },
+
+    /** Platform feature flags and emergency kill switches (E4). */
+    async flags(claims) {
+      adminOf(claims, admins, now().getTime());
+      const rows = await registry.listShops();
+      return readFeatureFlags(platformState, rows);
+    },
+
+    /** Updates one feature flag rollout scope or kill switch (E4). */
+    async setFlag(claims, { id, scope, paused } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const out = await updateFeatureFlag(platformState, { id, scope, paused, by, at: at() });
+      if (activity) await activity.record(activityEntry({ at: at(), by, what: "flag-changed", detail: { id, scope: scope ?? null, paused: paused ?? null } }));
+      return out;
+    },
+
+    /** Safe audited bulk operation across up to 50 shops ("check" | "ring" | "retry-signups") (E1). */
+    async bulk(claims, { action, shopIds, ring } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      if (!["check", "ring", "retry-signups"].includes(action)) throw new ControlError(400, "Pick check, ring, or retry-signups.");
+      const rescue = signups ? createOpeningRescue({ signups, registry, email, now }) : null;
+      const result = await runBulk({
+        shopIds,
+        action,
+        handler: async (shopId) => {
+          if (action === "check") {
+            if (!selfCheck) throw new ControlError(503, "Self-checks aren't set up here.");
+            await shopOr404(shopId);
+            const results = await selfCheck.check(shopId, { why: `control-room bulk by ${by}` });
+            return { okCount: results.filter((r) => r.ok).length, failCount: results.filter((r) => !r.ok).length };
+          }
+          if (action === "ring") {
+            const row = await shopOr404(shopId);
+            if (row.testShop === true) throw new ControlError(400, "Test shops stay in test ring.");
+            return saveShopRing(platformState, { shopId, ring, by, at: at() });
+          }
+          if (!rescue) throw new ControlError(503, "Sign-ups aren't reachable here.");
+          return rescue.forceResume(shopId);
+        },
+      });
+      if (activity) {
+        await activity.record(activityEntry({
+          at: at(), by, what: `bulk-${action}`,
+          detail: { batchId: result.batchId, total: result.total, succeeded: result.succeeded, failed: result.failed },
+        }));
+      }
+      return result;
+    },
+
+    /** Read-only Control Room team & effective role matrix (E6). */
+    async team(claims) {
+      adminOf(claims, admins, now().getTime());
+      const envRoles = controlRoomRoles(process.env);
+      for (const emailAddr of admins ?? []) {
+        const clean = String(emailAddr ?? "").trim().toLowerCase();
+        if (clean && !envRoles.has(clean)) envRoles.set(clean, "super-admin");
+      }
+      const entries = activity ? await activity.list({ limit: 500 }) : [];
+      const lastByEmail = new Map();
+      for (const e of entries) {
+        const who = String(e.by ?? "").trim().toLowerCase();
+        if (who && (!lastByEmail.has(who) || e.at > lastByEmail.get(who))) lastByEmail.set(who, e.at);
+      }
+      const PERMS = {
+        "super-admin": "All controls, billing, flags, incidents, emergency",
+        support: "Support inbox, act-as, repairs, account recovery",
+        billing: "Money, fees, failed payments, costs",
+        viewer: "Read-only across dashboards",
+      };
+      const members = [...envRoles.entries()].map(([emailAddr, role]) => ({
+        email: emailAddr,
+        role,
+        permissions: PERMS[role] ?? "Platform admin",
+        lastActiveAt: lastByEmail.get(emailAddr) ?? null,
+      }));
+      const backup = people?.backupPerson?.();
+      if (backup?.email) {
+        members.push({ email: backup.email, role: "backup", permissions: "Emergency & Run book only", lastActiveAt: lastByEmail.get(backup.email.toLowerCase()) ?? null });
+      }
+      return { members };
+    },
+
+    /** Active incidents and recent resolved history (E6). */
+    async incidents(claims) {
+      adminOf(claims, admins, now().getTime());
+      return readIncidents(platformState);
+    },
+
+    /** Opens an active incident (E6). */
+    async openIncident(claims, { title, severity, area, note } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const out = await createIncident(platformState, { title, severity, area, note, by, at: at() });
+      if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-opened", detail: { id: out.incident.id, severity: out.incident.severity, title: out.incident.title } }));
+      return out;
+    },
+
+    /** Updates or resolves an active incident (E6). */
+    async updateIncident(claims, { id, state, note } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const out = await updateIncident(platformState, { id, state, note, by, at: at() });
+      if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-updated", detail: { id, state } }));
+      return out;
     },
   };
 }

@@ -239,12 +239,19 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       return { notes: kept };
     },
 
-    /** The activity log, newest first; one shop's only with `shopId`. Read only. */
-    async activity(claims, { shopId, limit = 200 } = {}) {
+    /** The activity log, newest first; supports filtering by shopId, admin (`by`), action (`what`), and `since` ISO date. Read only. */
+    async activity(claims, { shopId, by, what, since, limit = 200 } = {}) {
       adminOf(claims, admins, now().getTime());
       if (!activity) return { entries: [] };
       const n = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 200;
-      return { entries: await activity.list({ shopId: typeof shopId === "string" && shopId ? shopId : null, limit: n }) };
+      let entries = await activity.list({ shopId: typeof shopId === "string" && shopId ? shopId : null, limit: n });
+      const who = typeof by === "string" ? by.trim().toLowerCase() : "";
+      const action = typeof what === "string" ? what.trim().toLowerCase() : "";
+      const sinceMs = typeof since === "string" && since ? Date.parse(since) : NaN;
+      if (who) entries = entries.filter((e) => String(e.by ?? "").toLowerCase().includes(who));
+      if (action) entries = entries.filter((e) => String(e.what ?? "").toLowerCase().includes(action));
+      if (Number.isFinite(sinceMs)) entries = entries.filter((e) => Date.parse(e.at ?? "") >= sinceMs);
+      return { entries };
     },
   };
 }
