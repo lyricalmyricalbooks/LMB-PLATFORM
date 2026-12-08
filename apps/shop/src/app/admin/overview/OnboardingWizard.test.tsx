@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OnboardingWizard } from "./OnboardingWizard";
 import { WizardCelebration } from "./WizardCelebration";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 import { isTourSuppressedForVisit, isWizardPaused, pauseWizard, resumeWizard } from "./firstStep";
 import type { WizardStepItem } from "../openList";
 
@@ -33,6 +34,8 @@ describe("OnboardingWizard and WizardCelebration", () => {
     root = createRoot(host);
     const onSelectStep = vi.fn();
     const onBack = vi.fn();
+    const onContinue = vi.fn();
+    const onLater = vi.fn();
     const onPause = vi.fn();
 
     act(() => {
@@ -48,14 +51,15 @@ describe("OnboardingWizard and WizardCelebration", () => {
             onBack,
             onPause,
           },
-          h("div", null, "Payments stage body"),
+          h("div", null, "Payments stage body", h(WizardActions, { primary: { label: "Continue", onClick: onContinue }, later: { label: LATER_LABEL, onClick: onLater } })),
         ),
       );
     });
 
     const text = document.body.textContent || "";
     expect(text).toContain("Open Moth Press");
-    expect(text).toContain("2 of 5 done");
+    // One count only (calmer opener): the rail's ticks, never a "2 of 5 done" pill beside them.
+    expect(text).not.toContain("of 5 done");
     expect(text).toContain("Later");
     expect(text).toContain("Payments stage body");
     const previewLink = document.querySelector<HTMLAnchorElement>(".rp-wizard-head a.rp-wizard-preview");
@@ -72,9 +76,17 @@ describe("OnboardingWizard and WizardCelebration", () => {
     act(() => backBtn.click());
     expect(onBack).toHaveBeenCalledTimes(1);
 
-    // Pause button calls onPause
-    const pauseBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Pause for now")!;
-    act(() => pauseBtn.click());
+    // The step's buttons sit in the footer's one action bar, beside Back
+    const foot = document.querySelector(".rp-wizard-foot")!;
+    expect([...foot.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Back", "Do this later", "Continue"]);
+    act(() => [...foot.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Continue")!.click());
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    act(() => [...foot.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Do this later")!.click());
+    expect(onLater).toHaveBeenCalledTimes(1);
+
+    // The ✕ closes and keeps the owner's place (no separate Pause button)
+    expect([...document.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Pause for now")).toBe(false);
+    act(() => document.querySelector<HTMLButtonElement>("[aria-label='Close, we keep your place']")!.click());
     expect(onPause).toHaveBeenCalledTimes(1);
   });
 

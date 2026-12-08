@@ -26,8 +26,8 @@ async function mount(props: any) {
 describe("Get started, step 8: the final check and open (plan 17.13)", () => {
   it("names what is still missing in plain words, and does not open", async () => {
     await mount({ readiness: [item({ label: "Get paid", detail: "Connect your card account" }), item({ id: "y", label: "Shipping", status: "ok" })] });
-    expect(text()).toContain("Open your shop");
-    expect(text()).toContain("Still to do before you open");
+    expect(text()).toContain("Almost there");
+    expect(text()).toContain("One thing before shoppers can buy");
     expect(text()).toContain("Get paid");
     expect(button("Open my shop")!.disabled).toBe(true);
     expect(text()).not.toContain("Shipping");
@@ -35,8 +35,9 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
 
   it("recommends a practice order, and never requires one", async () => {
     await mount({ readiness: [] });
-    expect(text()).toContain("We recommend placing a practice order first");
-    expect(text()).toContain("It isn't required.");
+    expect(text()).toContain("Open your shop");
+    expect(text()).toContain("Tip: try a practice order first. No money moves.");
+    expect(button("Open my shop")!.disabled).toBe(false);
   });
 
   it("with nothing missing, opening the shop records the step as opened", async () => {
@@ -70,7 +71,7 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
 
   it("finish later records nothing and hands back to the setup guide", async () => {
     const props = await mount({ readiness: [item({})] });
-    await act(async () => { button("Finish later")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(props.onFinishLater).toHaveBeenCalledTimes(1);
     expect(props.onDone).not.toHaveBeenCalled();
@@ -78,11 +79,29 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
 
   it("recommends two-step sign-in and backup codes first, without stopping the shop opening", async () => {
     const props = await mount({ readiness: [item({ id: "sign-in", label: "No backup codes saved", detail: "Make them in Settings › Security.", status: "warn", tab: "security", action: "Open Security" })], onOpen: vi.fn() });
-    expect(text()).toContain("Recommended before you open");
+    expect(text()).toContain("Worth doing first");
     expect(text()).toContain("No backup codes saved");
     expect(button("Open my shop")!.disabled).toBe(false);
     act(() => button("Open Security")!.click());
     expect(props.onOpen).toHaveBeenCalledWith("security");
+  });
+
+  it("names the common blockers in plain words, with Go to step N buttons that stay in the opener", async () => {
+    const onJumpStep = vi.fn();
+    await mount({
+      readiness: [
+        item({ id: "payments", label: "No payment method is enabled", detail: "Customers cannot complete checkout" }),
+        item({ id: "shipping", label: "No shipping profile exists", tab: "shipping", action: "Open Shipping" }),
+      ],
+      onJumpStep, platform: "stripe",
+      stepNumber: (s: string) => ({ payments: 4, shipping: 6 } as Record<string, number>)[s] ?? null,
+    });
+    expect(text()).toContain("Turn on card payments");
+    expect(text()).toContain("Set your delivery prices");
+    expect(text()).not.toContain("No payment method is enabled");
+    expect(text()).toContain("2 things before shoppers can buy");
+    act(() => button("Go to step 6")!.click());
+    expect(onJumpStep).toHaveBeenCalledWith("shipping");
   });
 
   it("jumps directly to the matching wizard step for wizard-covered blockers, and falls back to onOpen for others", async () => {

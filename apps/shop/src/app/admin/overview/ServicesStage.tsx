@@ -3,6 +3,7 @@ import type { BringMarker } from "../bringShop";
 import { bookable, type BookingsFacts } from "../servicesSetup";
 import { friendlyError } from "../studio/friendlyError";
 import { LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 import { useShopWords } from "../shopWords";
 
 /**
@@ -45,17 +46,15 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
         </ul>
       )}
       {error && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: ready.length ? 16 : 4 }}>
+      <div style={{ marginTop: ready.length ? 16 : 4 }}>
         {ready.length > 0
-          ? <>
-            <PrimaryButton disabled={busy} onClick={() => finish()}>{busy ? "Saving…" : "Continue"}</PrimaryButton>
-            <SecondaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</SecondaryButton>
-          </>
-          : <>
-            <PrimaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add your first service</PrimaryButton>
-            <SecondaryButton disabled={busy} onClick={() => finish()}>{busy ? "Saving…" : "I'll add them later"}</SecondaryButton>
-          </>}
+          ? <SecondaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</SecondaryButton>
+          : <PrimaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add your first service</PrimaryButton>}
       </div>
+      <WizardActions
+        primary={ready.length > 0 ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish() } : null}
+        later={ready.length > 0 ? null : { label: LATER_LABEL, busy, onClick: () => void finish() }}
+      />
     </SectionCard>
   );
 }

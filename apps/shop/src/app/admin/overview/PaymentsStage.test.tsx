@@ -32,7 +32,7 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     expect(text()).toContain("Get paid");
     expect(text()).toContain("Stripe isn't connected yet");
     expect(button("Continue with Stripe")).toBeTruthy();
-    await act(async () => { button("Set up later")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), skipped: true });
   });
@@ -89,7 +89,7 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     act(() => root!.render(h(PaymentsStage, { provider: "stripe", onDone })));
     await flush();
     expect(text()).toContain("Your Stripe account couldn't be checked");
-    await act(async () => { button("Set up later")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), skipped: true });
   });

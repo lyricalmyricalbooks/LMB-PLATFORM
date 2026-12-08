@@ -19,6 +19,8 @@
   border-radius: var(--rp-radius-lg);
   box-shadow: var(--rp-shadow-lg, 0 24px 64px var(--rp-overlay));
   display: grid;
+  /* minmax(0, 1fr): without it a long title or a row of choices widens the sheet past a phone's edge. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
 }
@@ -51,6 +53,11 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
+  flex: 1;
+}
+
+.rp-wizard-head-left > div {
+  min-width: 0;
 }
 
 .rp-wizard-kicker {
@@ -58,6 +65,13 @@
   font-size: var(--rp-text-xs);
   color: var(--rp-text-muted);
   letter-spacing: 0.02em;
+}
+
+/* The title takes focus only so screen readers start at the top; it is not a control, so no ring. */
+.rp .rp-wizard-title:focus,
+.rp .rp-wizard-title:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .rp-wizard-title {
@@ -83,22 +97,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  text-decoration: none;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
-}
-
-.rp-wizard-preview:active {
-  transform: scale(0.975);
-}
-
-.rp-wizard-progress-pill {
-  font-size: var(--rp-text-xs);
+  padding: 0 8px;
+  border-radius: var(--rp-radius-md);
+  color: var(--rp-text-muted);
+  font-size: var(--rp-text-sm);
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--rp-surface);
-  border: 1px solid var(--rp-border);
-  white-space: nowrap;
+  text-decoration: none;
+}
+
+.rp-wizard-preview:hover {
+  color: var(--rp-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .rp-wizard-body {
@@ -188,13 +198,16 @@
   min-width: 0;
 }
 
-.rp-wizard-rail-tag {
-  font-size: 11px;
-  font-weight: 600;
+/* A step put off: a dashed circle and a quiet "Later", never a second pill. */
+.rp-wizard-rail-btn[data-state="skipped"] .rp-wizard-rail-mark {
+  border-style: dashed;
+  border-color: var(--rp-text-subtle);
   color: var(--rp-text-muted);
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--rp-surface-2);
+}
+
+.rp-wizard-rail-tag {
+  font-size: var(--rp-text-xs);
+  color: var(--rp-text-subtle);
 }
 
 .rp-wizard-stage {
@@ -213,6 +226,15 @@
   padding: 14px 24px;
   background: var(--rp-surface);
   border-top: 1px solid var(--rp-border);
+}
+
+.rp-wizard-foot-slot,
+.rp-wizard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
 }
 
 .rp-wizard-foot::before {
@@ -400,7 +422,50 @@
   }
 
   .rp-wizard-foot {
-    padding: 12px 16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+
+  .rp-wizard-preview-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rp-wizard-mobile-now {
+    flex: 1;
+    text-align: left;
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+  }
+
+  .rp-wizard-mobile-now > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rp-wizard-mobile-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--rp-surface-2);
+    overflow: hidden;
+  }
+
+  .rp-wizard-mobile-bar i {
+    display: block;
+    height: 100%;
+    background: var(--rp-inverse);
+  }
+
+  .rp-wizard-mobile-all {
+    flex: none;
+    font-weight: 500;
+    color: var(--rp-text-muted);
   }
 
   .rp-quick-product-grid {
@@ -409,13 +474,130 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-wizard-preview,
   .rp-wizard-rail-btn {
     transition: none;
   }
 
-  .rp-wizard-preview:active,
   .rp-wizard-rail-btn:active {
     transform: none;
   }
+}
+
+/* Calmer opener (8 December 2026): What do you sell as an even grid of tick tiles, never ragged pill rows. */
+.rp-offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  gap: 8px;
+}
+
+.rp-offer-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-md);
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font: inherit;
+  font-size: var(--rp-text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.rp-offer-tile:hover {
+  border-color: var(--rp-border-strong);
+}
+
+.rp-offer-tile[aria-pressed="true"],
+.rp-offer-tile[aria-checked="true"] {
+  border-color: var(--rp-border-strong);
+  background: var(--rp-tile-mint, var(--rp-success-tint));
+  color: var(--rp-on-tile, var(--rp-text));
+}
+
+.rp-offer-tile:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.rp-offer-tick {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--rp-border-strong);
+  border-radius: 5px;
+  background: var(--rp-surface);
+}
+
+.rp-offer-tick[data-round] {
+  border-radius: 999px;
+}
+
+.rp-offer-tile[aria-pressed="true"] .rp-offer-tick,
+.rp-offer-tile[aria-checked="true"] .rp-offer-tick {
+  background: var(--rp-inverse);
+  border-color: var(--rp-inverse);
+  color: var(--rp-on-inverse);
+}
+
+.rp-offer-tile-text {
+  min-width: 0;
+  display: grid;
+}
+
+.rp-offer-tile-text small {
+  font-size: var(--rp-text-xs);
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Shipping step: the starting prices as a small table. */
+.rp-run-prices {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--rp-text-sm);
+}
+
+.rp-run-prices th,
+.rp-run-prices td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rp-border);
+  text-align: left;
+}
+
+.rp-run-prices th {
+  font-weight: 600;
+  color: var(--rp-text-subtle);
+  font-size: var(--rp-text-xs);
+}
+
+.rp-run-prices td.num,
+.rp-run-prices th.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-run-prices tr:last-child td {
+  border-bottom: 0;
+}
+
+.rp-link-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--rp-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 24px;
 }

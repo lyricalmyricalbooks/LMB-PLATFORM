@@ -35,7 +35,7 @@ export const TYPE_GROUPS: readonly TypeGroup[] = [
   { id: "craft", name: "Craft supplies", blurb: "Yarn, fabric, patterns, beads and kits" },
   { id: "pets", name: "Pets", blurb: "Treats, toys, beds, collars and leads" },
   { id: "tech", name: "Tech and gadgets", blurb: "Phone cases, accessories and small electronics" },
-  { id: "not-parcel", name: "Not a parcel", blurb: "Downloads, gift cards, bundles and made-to-order" },
+  { id: "not-parcel", name: "Downloads and gift cards", blurb: "Also bundles and made-to-order" },
 ];
 
 /** A tax group a shop can give its own rate (round 2). Types without one use the shop's normal rate. */

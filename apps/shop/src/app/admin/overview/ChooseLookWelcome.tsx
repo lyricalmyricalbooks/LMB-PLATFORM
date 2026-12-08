@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useContext, useEffect, useMemo, useState } from "react";
 import { libraryLook, newStarters, pressNameOf, type LibraryTheme, type StarterChoice } from "../lookGallery";
 import type { WelcomeDone } from "../firstWeek";
 import { friendlyReason } from "../studio/friendlyError";
@@ -8,6 +8,7 @@ import type { StarterKind } from "../studio/starterDesign";
 import { styledName } from "../studio/starterStyles";
 import { firstColour, StarterCard } from "../StarterCards";
 import { startersForKind, starterTheme, type ShowAs } from "../websiteChoice";
+import { LATER_LABEL, WizardActions, WizardFootSlot } from "./WizardActions";
 
 // The full-screen preview carries the section list and the storefront hand-over: it loads on the first Preview.
 const StarterPreview = lazy(() => import("../StarterPreview").then((m) => ({ default: m.StarterPreview })));
@@ -52,6 +53,7 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   const ids = useMemo(() => startersForKind(kind, starters), [kind, starters]);
   const fresh = useMemo(() => newStarters(starters), [starters]);
   const [busy, setBusy] = useState<string | null>(null);
+  const footSlot = useContext(WizardFootSlot);
   // A pick that didn't go through: the words, and the pick itself so Try again repeats it.
   const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>(() => (chosen?.style ? { [chosen.theme]: chosen.style } : {}));
@@ -111,12 +113,16 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
       isNew={fresh.includes(id)} busy={busy} onUse={own && settled ? undefined : (s) => void use(id, s)}
       onPreview={apply ? undefined : (s) => setPreview({ id, style: s })} />
   );
-  const skip = keep
+  // Inside the opener, putting the look off is the footer's "Do this later", like every other step.
+  const skipNow = skipTo ? () => void choose(starterTheme(skipTo, styleOf(skipTo)), showAs, true) : null;
+  const inOpener = !keep && !!skipNow && !!footSlot;
+  const skip = inOpener ? null : keep
     ? <GhostButton size="sm" disabled={!!busy} onClick={keep.onKeep}>{keep.label}</GhostButton>
     : skipTo && <GhostButton size="sm" disabled={!!busy} onClick={() => void choose(starterTheme(skipTo, styleOf(skipTo)), showAs, true)}>Skip for now</GhostButton>;
 
   return (
     <SectionCard title={title} description={intro} collapsible={false} actions={skip || undefined}>
+      {inOpener && <WizardActions later={{ label: LATER_LABEL, onClick: skipNow!, disabled: !!busy }} />}
       <div className="rp-stack" data-testid="choose-website">
         {failed && (
           <div className="rp-website-back" role="alert" data-testid="website-pick-failed">

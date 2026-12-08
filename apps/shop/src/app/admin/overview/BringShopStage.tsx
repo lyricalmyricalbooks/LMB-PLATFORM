@@ -2,11 +2,12 @@ import { useState } from "react";
 import { BookImportDialog } from "../BookImportDialog";
 import { BRING_ANSWERS, bringHelp, bringMarker, type BringAnswer, type BringMarker } from "../bringShop";
 import { friendlyError } from "../studio/friendlyError";
-import { GhostButton, LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { keptFileLine, type KeptFile } from "../setupHandover";
 import { useKeptFile } from "./KeptFileCard";
 import { QuickFirstProduct } from "./QuickFirstProduct";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 /**
  * Get started, step 2 (plan 17.3): Add your first product directly, bring products from another shop or file,
@@ -64,7 +65,6 @@ export function BringShopStage({
         title={w("Your books")}
         description={w("Add your first book now so your shop is ready to open, or bring your catalog from a file.")}
         collapsible={false}
-        actions={<GhostButton size="sm" disabled={busy} onClick={() => finish(true, "")}>Skip for now</GhostButton>}
       >
         <div className="rp-bring-modes" role="tablist" aria-label="How to add products">
           <button
@@ -92,10 +92,7 @@ export function BringShopStage({
             <div className="rp-quick-done" role="status">
               <p className="rp-quick-done-title">{createdBook.title} is published and ready to sell.</p>
               <p className="rp-hint" style={{ margin: 0 }}>{w("You can add more books anytime from Books.")}</p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14 }}>
-                <PrimaryButton disabled={busy} onClick={() => finish(false, "")}>
-                  {busy ? "Saving…" : "Continue"}
-                </PrimaryButton>
+              <div style={{ marginTop: 14 }}>
                 <SecondaryButton disabled={busy} onClick={() => setCreatedBook(null)}>
                   {w("Add another book")}
                 </SecondaryButton>
@@ -143,17 +140,21 @@ export function BringShopStage({
               </p>
             )}
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
-              {imported === null
-                ? (kept
+            {imported === null && (
+              <div style={{ marginTop: 16 }}>
+                {kept
                   ? <SecondaryButton disabled={busy || opening} onClick={() => setImporting(true)}>Choose a different file</SecondaryButton>
-                  : <PrimaryButton disabled={busy} onClick={() => setImporting(true)}>Choose my product file</PrimaryButton>)
-                : <PrimaryButton disabled={busy} onClick={() => finish(false)}>{busy ? "Saving…" : "Continue"}</PrimaryButton>}
-              <SecondaryButton disabled={busy} onClick={() => finish(true)}>Start fresh</SecondaryButton>
-            </div>
+                  : <PrimaryButton disabled={busy} onClick={() => setImporting(true)}>Choose my product file</PrimaryButton>}
+              </div>
+            )}
           </>
         )}
 
+        {/* One action bar (calmer opener): Continue once something came in, Do this later always. */}
+        <WizardActions
+          primary={(mode === "quick" ? createdBook : imported !== null) ? { label: "Continue", busy, onClick: () => void finish(false, mode === "quick" ? "" : answer) } : null}
+          later={{ label: LATER_LABEL, disabled: busy, onClick: () => void finish(true, mode === "quick" ? "" : answer) }}
+        />
         {(error || keptFile.error) && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error || keptFile.error}</p>}
       </SectionCard>
 
