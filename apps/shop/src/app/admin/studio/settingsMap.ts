@@ -346,7 +346,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Order slip", match: /^co(Summary|ShowSummary|HideSummary|ItemCount|LineQty|Slip)/ },
     { title: "Contact & address fields", match: /^co(SignedIn|Google|Email|Name|Address|Country|City|State|Zip|Phone|Bill|EnterAddress)/ },
     { title: "Shipping, pickup & delivery", match: /^co(Ship|Fulfillment|Rates|ArrivesBy|FreeShip|Packed|Pickup|Carrier|Estimated|Free$|NoShipping|Perishable|Preorder|TaxLater|Duties)/ },
-    { title: "Payment & the Pay button", match: /^co(Payment|Card|Pay|PayPal|Paypal|PlaceOrder|Processing|Stripe|Square|Trust|Guarantee|TestMode|PracticeMode|NoPayment|PrivacyNote|Policy|Terms|OnlyLeft|Express|OrderNote|Rates|DigitalConsent|NewsletterTick)/ },
+    { title: "Payment & the Pay button", match: /^co(Payment|Card|Pay|PayPal|Paypal|PlaceOrder|Processing|Stripe|Square|Trust|Guarantee|TestMode|PracticeMode|NoPayment|PrivacyNote|Policy|Terms|OnlyLeft|Express|OrderNote|Rates|DigitalConsent|NewsletterTick|SoldBy)/ },
     { title: "Discount codes", match: /^co(HaveCode|Discount|Apply)/ },
     { title: "Tip at checkout", match: /^coTip/ },
     { title: "Gift cards, automatic offers & free gifts", match: /^co(GiftCard|Auto|FreeGift|Line|MemberPrice)/ },
@@ -440,7 +440,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Icons & buttons (read aloud)", match: /^(aria\w+|cartLabel|currencyLabel|logoAlt)$/ },
   ],
   Footer: [
-    { title: "Headings, about & copyright", match: /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading|LocationHeading|Location|Copyright)$/ },
+    { title: "Headings, about, copyright & seller", match: /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading|LocationHeading|Location|Copyright|SoldBy)$/ },
     { title: "Footer links & icons", match: /^footer(Link\w+|\w+Aria|Admin)$/ },
     { title: "Policy link titles", match: /^policyTitle/ },
     { title: "Currency picker & Back to top", match: /^(footerCurrency|backToTop)/ },

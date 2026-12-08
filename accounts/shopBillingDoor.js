@@ -3,6 +3,7 @@
 //
 //   POST /api/shop-billing/<call>   { shopId, ... }   the same calls as /api/billing/<call> (billingRoutes.js billingCalls)
 //   POST /api/shop-billing/download  { shopId }  the owner's copy of everything (given `exports`; services/export)
+//   POST /api/shop-billing/terms, /agree-terms        agreeing to the terms before opening (given `signups`; terms/agreeing.js)
 //   OPTIONS /api/shop-billing/<call>                  the browser's "may I?" before a call from the shop's address
 //
 // Who is asking: the admin is signed in to the **shop's own** Firebase project, not the platform's, so the sign-in pass
@@ -24,6 +25,8 @@ import { ownerTwoStepProblem } from "./twoStep.js";
 import { errorRef, isOurError } from "../signup/api.js";
 import { siteUrlOf } from "../services/domains/names.js";
 import { handleSampleBillingCall } from "../services/billing/sampleBilling.js";
+import { termsCalls } from "../terms/agreeing.js";
+import { networkOf } from "../signup/limits.js";
 
 export const SHOP_BILLING_PREFIX = "/api/shop-billing/";
 
@@ -60,8 +63,9 @@ class DoorError extends Error {
  * `verifierFor(projectId)` -> async verify(token) -> claims (server/verifyIdToken.js createIdTokenVerifier, one per
  * shop project). `limits` is the platform door's fair-use limits (optional).
  */
-export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, shopData = null, stockroomData = null, accounts, registry, auditLog, settings, verifierFor, limits = null, now = () => new Date(), log = console.error }) {
-  const calls = billingCalls({ billing, paymentWay, settings, exports, bankFeed, meters, texts, closing, openBookings });
+export function createShopBillingDoor({ billing, paymentWay = null, exports = null, bankFeed = null, meters = null, texts = null, closing = null, openBookings = null, shopData = null, stockroomData = null, signups = null, proxyHops = 0, accounts, registry, auditLog, settings, verifierFor, limits = null, now = () => new Date(), log = console.error }) {
+  // Agreeing to the terms before opening (terms/agreeing.js, legal protection plan part 3): only with the sign-up rows.
+  const calls = { ...billingCalls({ billing, paymentWay, settings, exports, bankFeed, meters, texts, closing, openBookings }), ...(signups ? termsCalls({ signups, registry, auditLog, now }) : {}) };
   const record = billingCallLog({ registry, auditLog, now, source: "shop-billing-door" });
 
   async function signedIn(request, row) {
@@ -123,7 +127,7 @@ export function createShopBillingDoor({ billing, paymentWay = null, exports = nu
     }
     try {
       // The shop's own sign-in names the person by email only: its user ids are the shop project's, not the platform's.
-      const answer = await entry.run(shopId, body, { returnUrl: hubPage(row), claims, payer: { email } });
+      const answer = await entry.run(shopId, body, { returnUrl: hubPage(row), claims, payer: { email }, network: networkOf(request, { proxyHops }) });
       await record(shopId, call, email, "done");
       // The status says up front which changes will need the account page, so the hub can say so on the button.
       if (call === "status") return { ...answer, accountPage, changesNeedTwoStep: Boolean(ownerTwoStepProblem(claims, row)) };

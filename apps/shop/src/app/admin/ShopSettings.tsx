@@ -220,6 +220,9 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
                   {(a) => <input {...a} type="email" value={email} placeholder="hello@example.com" onChange={(e) => set("info", { email: e.target.value })} />}
                 </FormField>
               </FormRow>
+              <FormField label="Legal business name" hint="Only if it differs from your shop name. Shoppers see it as the seller.">
+                {(a) => <input {...a} value={settings.info?.legalName || ""} maxLength={120} placeholder={name.trim() || "Optional"} autoComplete="organization" onChange={(e) => set("info", { legalName: e.target.value })} />}
+              </FormField>
               <FormField label="Phone" hint="On shipping labels, for the carrier.">
                 {(a) => <input {...a} type="tel" value={settings.location?.phone || ""} placeholder="Optional" autoComplete="tel" onChange={(e) => set("location", { phone: e.target.value })} />}
               </FormField>

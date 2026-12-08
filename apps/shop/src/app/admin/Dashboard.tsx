@@ -39,6 +39,8 @@ import {
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
 import { blockedMessage, blockersBeforeOpening, openButtonLabel } from "./launchCheck";
+import { TermsAgreeDialog } from "./TermsAgreeDialog";
+import { AGREE_TERMS_TAB, TERMS_AGREED_EVENT } from "./termsAgreement";
 import { WhatsNew } from "./WhatsNew";
 import { applyAdminLook } from "./riso/adminLook";
 import { SupportBanner } from "./SupportBanner";
@@ -601,12 +603,22 @@ export function Dashboard() {
   // The one list on Home's count, when the shop is still on its first run (sign-up to open shop plan, move 4).
   const runLeft = useRunLeft();
   const [launchOpen, setLaunchOpen] = useState(false);
+  const [termsAgreed, setTermsAgreed] = useState(0);
   useEffect(() => {
     if (!user || !wallUp) return;
     let live = true;
     void blockersBeforeOpening().then((b) => { if (live) setOpenBlockersList(b); });
     return () => { live = false; };
-  }, [user, wallUp, activeTab]);
+  }, [user, wallUp, activeTab, termsAgreed]);
+  // Agreeing to Colophon's terms (legal protection plan part 3): Ready to sell's row opens the page id AGREE_TERMS_TAB
+  // from wherever it shows; it opens the agreement over the page the owner was on instead of a page of its own.
+  const [termsOpen, setTermsOpen] = useState(false);
+  const pageBeforeTerms = useRef<string>("overview");
+  useEffect(() => {
+    if (activeTab !== AGREE_TERMS_TAB) { pageBeforeTerms.current = activeTab; return; }
+    setActiveTab(pageBeforeTerms.current);
+    setTermsOpen(true);
+  }, [activeTab]);
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirm, confirmNode] = useConfirm();
   // Settings sections register their unsaved edits (settingsDirty.ts); the tab can't close on them silently.
@@ -1329,6 +1341,8 @@ export function Dashboard() {
       <LaunchChecklist appearance={appearance} open={launchOpen} blockers={openBlockersList || []} busy={ucSaving} onClose={() => setLaunchOpen(false)}
         onGo={(tab) => { setLaunchOpen(false); void goTo(tab); }}
         onOpenShop={() => { void toggleUnderConstruction(false).then((ok) => { if (ok) setLaunchOpen(false); }); }} />
+      <TermsAgreeDialog open={termsOpen} plan={platformPlan} appearance={appearance} onClose={() => setTermsOpen(false)}
+        onAgreed={() => { setTermsAgreed((n) => n + 1); window.dispatchEvent(new Event(TERMS_AGREED_EVENT)); toast.success("You've agreed to Colophon's terms."); }} />
       <ActivityLogDialog open={showLogs} onClose={() => setShowLogs(false)} appearance={appearance} />
       <TestShopBar plan={platformPlan} />
 

@@ -40,7 +40,7 @@ const HST = Object.freeze({ words: "HST (13%), Ontario", rate: 0.13 });
 export { PLAN_DOC as SAMPLE_PLAN_DOC, STATUS_DOC as SAMPLE_STATUS_DOC } from "./shopPlan.js";
 /** The read calls answered from the sample; `download` and `open-bookings` pass through to the real handlers. */
 export const SAMPLE_READS = Object.freeze(["status", "costs", "upcoming", "payment-methods", "invoices", "details", "payment-way"]);
-const NOT_BILLING = new Set(["download", "open-bookings"]);
+const NOT_BILLING = new Set(["download", "open-bookings", "terms", "agree-terms"]);
 
 /** The first of the month `back` months before `now`'s, as an ISO time. */
 const firstOf = (now, back = 0) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1, 12)).toISOString();

@@ -685,3 +685,16 @@ describe("members' posts (M5b)", () => {
     expect((await t.admin({ op: "posts" })).body.posts).toHaveLength(1);
   });
 });
+
+describe("the website's Membership link", () => {
+  test("shows only once there is a plan to join, and goes when the last plan is hidden", async () => {
+    const t = setup();
+    t.db.store.set("settings/website", { shopName: "Test" });
+    await t.admin({ op: "hint" });
+    expect(t.db.store.get("settings/website").membershipsLive).not.toBe(true);
+    const planId = await withPlan(t);
+    expect(t.db.store.get("settings/website").membershipsLive).toBe(true);
+    await t.admin({ op: "savePlan", id: planId, plan: { ...PLAN, hidden: true } });
+    expect(t.db.store.get("settings/website").membershipsLive).toBe(false);
+  });
+});

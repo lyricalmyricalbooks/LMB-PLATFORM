@@ -220,7 +220,7 @@ function Review({ setup, differing, replace, setReplace }: { setup: Setup; diffe
             options={[{ value: "correct", label: "Use the correct rates" }, { value: "mine", label: "Keep mine" }]} />
         </div>
       )}
-      {setup.registered && <p className="tx-why">Rates checked 5 December 2026. You can change any rate later, and say why.</p>}
+      {setup.registered && <p className="tx-why">Rates checked 5 December 2026. You collect and file the tax, so check each rate fits your shop. You can change any rate later.</p>}
     </section>
   );
 }

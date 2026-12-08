@@ -212,6 +212,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "policyTitleAccessibility", label: "Policy link & page title: Accessibility statement", default: "Accessibility" },
       { key: "footerLocationHeading", label: "Location heading (4-column footer)", default: "Location" },
       { key: "footerLocation", label: "Location line", default: "", hint: "Your town or city, as you want it in the footer." },
+      { key: "footerSoldBy", label: "Seller line (bottom bar)", default: "Sold by {seller}", hint: "{seller} is your legal business name and town, from Settings › Your shop. It tells shoppers who they buy from." },
       {
         key: "footerCopyright",
         label: "Copyright line",
@@ -1818,6 +1819,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "coNoPayment", label: "No payment method message", multiline: true, default: "No payment method is currently available. Please contact the store before placing your order." },
       { key: "coSquareNote", label: "Card payment on Square's page (Square shops)", multiline: true, default: "You’ll enter your card on Square’s secure checkout page, in the shop’s own currency, then come back here for your receipt." },
       { key: "coStripeConfigError", label: "Card payment configuration error", multiline: true, default: "Card payments are temporarily unavailable. Please contact the store or choose another payment method." },
+      { key: "coSoldBy", label: "Who sells, under Pay", default: "You’re buying from {seller}.", hint: "{seller} is your legal business name, from Settings › Your shop." },
       { key: "coPrivacyNote", label: "Payment privacy note", multiline: true, default: "Card details go straight to the payment provider" },
       { key: "coPackedNote", label: "Reassurance text", default: "You’ll receive an order confirmation and shipping updates by email." },
       { key: "coTestMode", label: "Test-mode banner", default: "Test mode is active. No real charges will be made." },

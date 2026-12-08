@@ -156,7 +156,7 @@ export function LabelBuyer({
             <SecondaryButton disabled={locked || !valid} onClick={onFindRates}>{finding ? "Finding rates…" : "Find rates again"}</SecondaryButton>
             {onDispatch && <SecondaryButton disabled={locked} onClick={onDispatch}>Ship without a label</SecondaryButton>}
           </div>
-          <p className="rp-hint" style={{ margin: 0 }}>Buying charges your Shippo account. The customer is emailed only when you mark the parcel shipped.</p>
+          <p className="rp-hint" style={{ margin: 0 }}>Buying charges your Shippo account, so check the address, weight and size first. The customer is emailed only when you mark the parcel shipped.</p>
         </fieldset>
       )}
     </div>

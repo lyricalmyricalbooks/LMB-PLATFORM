@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminApi } from "../api";
 import { getOrdersCached, peekOrders } from "../ordersCache";
-import { readBookingsFacts, readSignIn } from "../launchCheck";
+import { readBookingsFacts, readSignIn, readTerms } from "../launchCheck";
+import { TERMS_AGREED_EVENT } from "../termsAgreement";
 import { launchReadiness } from "../launchReadiness";
 import { platformCardsProvider } from "../../../lib/shopProfile";
 import { mergeNewestPage } from "../ordersDesk";
@@ -96,9 +97,15 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
       readSignIn(),
       // A services shop's services and hours stand in for products and shipping (undefined for every other shop).
       readBookingsFacts(),
-    ]).then(([settings, shippingProfiles, emailLog, platformAccount, signIn, bookings]) => setLaunch({ parts: { settings, shippingProfiles, emailLog, platformAccount, signIn, bookings }, error: false }))
+      readTerms(),
+    ]).then(([settings, shippingProfiles, emailLog, platformAccount, signIn, bookings, terms]) => setLaunch({ parts: { settings, shippingProfiles, emailLog, platformAccount, signIn, bookings, terms }, error: false }))
       .catch(() => setLaunch({ parts: null, error: true }));
   }, []);
+  // Agreeing to Colophon's terms (TermsAgreeDialog, opened over this page) clears its Ready to sell row at once.
+  useEffect(() => {
+    window.addEventListener(TERMS_AGREED_EVENT, loadLaunch);
+    return () => window.removeEventListener(TERMS_AGREED_EVENT, loadLaunch);
+  }, [loadLaunch]);
   useEffect(() => {
     loadLaunch();
     getOrdersCached({ force: reloadKey > 0 }).then((o: any[]) => { seenShared.current = o; setAllOrders({ orders: o, error: false }); })

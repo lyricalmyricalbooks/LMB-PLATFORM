@@ -45,6 +45,12 @@ describe("one setup list: needed tasks, optional ones, then Open your shop (one 
       expect(steps.find(s => s.id === step)).toMatchObject({ group: "ready" });
     }
     expect(firstWeekSteps({}, { ...none, readiness: [ok("policies"), block("mailing-address")] }).find(s => s.id === "policies")!.done).toBe(false);
+    // Agreeing to Colophon's terms is part of the policies task too.
+    const terms = firstWeekSteps({}, { ...none, readiness: [ok("policies"), ok("mailing-address"), block("colophon-terms")] }).find(s => s.id === "policies")!;
+    expect(terms.done).toBe(false);
+    // With only the terms left, the task opens the agreement instead of the details page.
+    expect(terms).toMatchObject({ tab: "agree-terms", action: "Read and agree" });
+    expect(terms.hash).toBeUndefined();
   });
   it("the first product task follows the answer: bring your shop, import the spreadsheet, or add one", () => {
     expect(ids({ sellingToday: "online" })[0]).toBe("bring-books");

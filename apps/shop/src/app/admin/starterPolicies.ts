@@ -22,7 +22,7 @@ export function starterFacts(settings: any, sells?: string | null, cards?: "Stri
   const address = [clean(loc.street), clean(loc.city), region, clean(loc.country)].filter(Boolean).join(", ");
   // The returns window is the one book pages already tell search engines (Text & labels › seoReturnDays): 0 = none.
   const days = Math.floor(Number(getCopy(settings?.design, "seoReturnDays")));
-  return { name: clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 0, sells, ...(cards ? { cards } : {}) };
+  return { name: clean(settings?.info?.legalName) || clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 0, sells, ...(cards ? { cards } : {}) };
 }
 
 const contact = (f: StarterFacts) => (f.email ? `write to us at ${f.email}` : "contact us");
@@ -72,6 +72,8 @@ function bookPolicy(key: PolicyKey, f: StarterFacts): string {
         sentences(`These terms apply to every order placed with ${f.name || "this shop"}.`,
           "By placing an order you agree that the details you provide are accurate and that you are authorised to use the payment method."),
         "Prices are shown at checkout in the currency you pay in. We may cancel and refund an order if a title is unavailable or a pricing error occurred.",
+        sentences(`${f.name || "This shop"} is the seller of everything ordered here, and is responsible for it.`,
+          "Our online shop runs on Colophon, which provides the software only and is not part of your purchase."),
         sentences(`Questions about an order? ${contact(f).replace(/^./, (c) => c.toUpperCase())}.`, f.address && `Our address is ${f.address}.`),
       ].join("\n\n");
     case "accessibility":
