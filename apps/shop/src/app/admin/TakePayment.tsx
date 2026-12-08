@@ -92,7 +92,7 @@ export function TakePayment() {
           onClose={() => setPaying(null)} />
       )}
       {checkingOut && (
-        <Dialog open onClose={() => setCheckingOut(null)} title="Check out" description={`${checkingOut.customer.name} · ${checkingOut.serviceName}`}>
+        <Dialog open onClose={() => setCheckingOut(null)} title="Check out" size="lg" description={`${checkingOut.customer.name} · ${checkingOut.serviceName}`}>
           <BookingCheckoutDialog
             booking={(rows || []).find((r) => r.id === checkingOut.id) || checkingOut}
             service={setup.services.find((s) => s.id === checkingOut.serviceId)}

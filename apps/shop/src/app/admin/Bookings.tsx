@@ -2131,7 +2131,7 @@ function BookingDrawer({ booking: b, services, settings, onClose, onRebook }: { 
           }} />
       )}
       {checkingOut && (
-        <Dialog open onClose={() => setCheckingOut(false)} title="Check out" description={`${b.customer.name} · ${visitName(b)}`}>
+        <Dialog open onClose={() => setCheckingOut(false)} title="Check out" size="lg" description={`${b.customer.name} · ${visitName(b)}`}>
           <BookingCheckoutDialog
             booking={b}
             service={service}
