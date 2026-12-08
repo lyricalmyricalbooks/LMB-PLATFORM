@@ -121,6 +121,8 @@ import { createShopFeatures, shopFeaturesRoutes } from "../control-room/shopFeat
 import { bookingsBetaRoutes, createBookingsBeta } from "../control-room/bookingsBeta.js";
 import { createProductApproval, productApprovalRoutes } from "../control-room/productApproval.js";
 import { createWaysBeta, waysBetaRoutes } from "../control-room/waysBeta.js";
+import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
+import { createRollout } from "../services/featureRollout.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
@@ -245,6 +247,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const { shared, shopDb, stockroomDb, recordsFor, storesOf } = shopStores({ env, fetch, token, rowOf: (shopId) => registry.getShop(shopId) });
   const platformState = firestorePlatformState(platform);
   const live = () => liveSettings({ env, store: platformState });
+  // The control room's Features & flags (services/featureRollout.js): each reader below asks it, one read a minute.
+  const rollout = createRollout({ platformState });
+  const offeredBy = (id) => (row) => rollout.offered(id, row);
+  // Made further down, once the Bookings and Ways desks exist; the shop maker calls it only after a shop is made.
+  let flagDesk = null;
 
   const auditLog = firestoreAuditLog(shopDb);
   const profileFiles = registryFiles(platform, "shop-profile.js");
@@ -255,15 +262,15 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The platform's emails, through Google (the platform's Workspace mailbox), from their real templates.
   const sentLog = firestoreSentLog(platform);
   // shopStart: the shop's own Settings answer to "What do you sell?", so platform emails follow a later change (plan 12.18).
-  const email = createEmailService({ env, fetch, token, registry, sentLog, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), now });
+  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
-  const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, now });
+  const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
   // Bank feed (beta, a paid add-on): each shop's banks through Plaid, read-only (services/bankfeed).
-  const bankFeed = createBankFeed({ env, fetch, registry, auditLog, plusTax: readBillingConfig(env).tax, now });
+  const bankFeed = createBankFeed({ env, fetch, registry, auditLog, plusTax: readBillingConfig(env).tax, offered: offeredBy("bank-feed"), pullsPaused: () => rollout.paused("plaid-sync"), now });
   // Text-message reminders: shops' booking reminders by text, billed at cost (services/texts).
   // Replies by text (Y, C, M) come back to POST /api/texts/inbound, the address Twilio's number is set to post to.
-  const texts = createTexts({ env, fetch, registry, log: firestoreTextLog(platform), replies: firestoreTextReplies(platform), inboundUrl: `${settings.platformUrl}/api/texts/inbound`, now });
+  const texts = createTexts({ env, fetch, registry, log: firestoreTextLog(platform), replies: firestoreTextReplies(platform), inboundUrl: `${settings.platformUrl}/api/texts/inbound`, offered: offeredBy("sms-reminders"), now });
 
   // Billing on Stripe's test mode (services/payments alone reads the key).
   const billingStores = firestoreBillingStores(platform);
@@ -321,11 +328,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const presses = firestoreFrontDoorStores(platform).presses;
   // A press's own domain works for every shop in a shared project, the test shops' and the live one: each shop's
   // address goes in the address book of the project it lives in (`storesOf`). Only free addresses wait for the settings.
-  const domains = sharedDomainService({ env, fetch, token, shared: storesOf, registry, auditLog, payments, email, presses, sellers: domainLookup, settings, now });
+  const domains = sharedDomainService({ env, fetch, token, shared: storesOf, registry, auditLog, payments, email, presses, sellers: domainLookup, settings, ownDomainsOffered: offeredBy("custom-domains"), now });
   const sharedRun = sharedShopRun({ env, fetch, token, payments: setupClient(payments), email, settings, registryFirestore: platform, addresses: domains });
   const shopMaker = sharedRun
-    ? createShopMaker({ signups: stores.signups, run: sharedRun, registry, repairs, line: signup, billing, steps: SHARED_STEP_PLAN, presses, domains, now })
-    : createShopMaker({ signups: stores.signups, run: notConnectedFn(NOT_CONNECTED.shopMaking), registry, repairs, line: signup, billing, now });
+    ? createShopMaker({ signups: stores.signups, run: sharedRun, registry, repairs, line: signup, billing, steps: SHARED_STEP_PLAN, presses, domains, paused: () => rollout.paused("shop-provisioning"), afterMade: (shopId) => flagDesk?.applyToNewShop(shopId) ?? null, now })
+    : createShopMaker({ signups: stores.signups, run: notConnectedFn(NOT_CONNECTED.shopMaking), registry, repairs, line: signup, billing, paused: () => rollout.paused("shop-provisioning"), now });
 
   // Accounts, and the control room.
   const accountStores = firestoreAccountStores(platform);
@@ -458,6 +465,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const driftDesk = createDriftDesk({ admins, registry, settings, activity, now });
   const shopFeatures = createShopFeatures({ admins, registry, shopData, now });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, texts, now });
+  const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now });
+  // Features & flags: a rollout switches Bookings and Ways to sell on in the shops it covers (and in each new shop).
+  flagDesk = createFlagDesk({ admins, platformState, registry, activity, bookings: bookingsBeta, ways: waysBeta, rollout, now });
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now });
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
@@ -571,7 +581,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopFeaturesRoutes(shopFeatures),
     ...bookingsBetaRoutes(bookingsBeta),
     ...productApprovalRoutes(productApproval),
-    ...waysBetaRoutes(createWaysBeta({ admins, registry, auditLog, shopData, activity, now })),
+    ...waysBetaRoutes(waysBeta),
+    ...flagRoutes(flagDesk),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),

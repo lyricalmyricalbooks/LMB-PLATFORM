@@ -10,7 +10,7 @@ const ENV = { RECEIPT_MAIL: "on", GMAIL_ACCOUNT: "platform-mail@lmb-platform-pro
 const KEY = { moth: "moth-press-service-key-0123456789abcdef", fern: "fern-goods-service-key-0123456789abcdef" };
 const PDF = { name: "invoice-118.pdf", type: "application/pdf", bytes: Buffer.from("%PDF-1.4 pretend invoice") };
 
-async function build({ env = ENV, messages = [] } = {}) {
+async function build({ env = ENV, messages = [], extra = {} } = {}) {
   const registry = fakeRegistry();
   await registry.createShop("moth-press", { shopId: "moth-press", status: "live", serviceKeyHash: hashServiceKey(KEY.moth) });
   await registry.createShop("fern-goods", { shopId: "fern-goods", status: "live", serviceKeyHash: hashServiceKey(KEY.fern) });
@@ -18,7 +18,7 @@ async function build({ env = ENV, messages = [] } = {}) {
   const written = [];
   const auditLog = { ready: async () => true, write: async (shopId, id, entry) => void written.push({ shopId, ...entry }) };
   let n = 0;
-  const receipts = createReceiptMail({ env, fetch: google.fetch, token: async () => "server-token", registry, auditLog, random: (max) => (n++ * 7) % max, now: () => new Date("2026-11-12T16:00:00Z") });
+  const receipts = createReceiptMail({ env, fetch: google.fetch, token: async () => "server-token", registry, auditLog, random: (max) => (n++ * 7) % max, now: () => new Date("2026-11-12T16:00:00Z"), ...extra });
   const call = (shop, op, args = {}, key = KEY[shop === "moth-press" ? "moth" : "fern"]) =>
     receipts.shopCall({ headers: { "X-Shop-Id": shop, Authorization: `Bearer ${key}` }, body: { op, args } });
   return { registry, google, receipts, call, written };
@@ -151,4 +151,14 @@ test("the receipt's file: a PDF before a photo, and a small logo is never taken 
   assert.equal(bestFile([logo, photo]), photo);
   assert.equal(bestFile([photo, { name: "bill.pdf", type: "application/pdf", size: 30_000 }]).name, "bill.pdf");
   assert.equal(receiptAddress("receipts@colophon.example", "moth-press", "not a code"), "");
+});
+
+test("the control room's rollout: a shop outside it sees Receipts by email as not open; one already on keeps it", async () => {
+  const covered = new Set(["moth-press"]);
+  const { call } = await build({ extra: { offered: async (row) => covered.has(row.shopId) } });
+  assert.deepEqual(await call("fern-goods", "receipts.status"), { available: false, on: false, address: "" });
+  await assert.rejects(call("fern-goods", "receipts.start", {}), /isn't open yet/);
+  assert.equal((await call("moth-press", "receipts.start", {})).on, true);
+  covered.delete("moth-press");
+  assert.equal((await call("moth-press", "receipts.status")).on, true);
 });

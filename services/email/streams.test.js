@@ -14,7 +14,7 @@ import { platformSettings } from "../settings.js";
 const SHOP_KEY = "shop-service-key-0123456789abcdef0123456789";
 const NOW = Date.parse("2026-10-28T12:00:00Z");
 
-async function make({ env = {} } = {}) {
+async function make({ env = {}, bulkPaused = null } = {}) {
   let clock = NOW;
   const now = () => new Date(clock);
   const registry = fakeRegistry();
@@ -29,7 +29,7 @@ async function make({ env = {} } = {}) {
   let service;
   const email = { sendPlatform: (message) => service.sendPlatform(message) };
   const guard = createReputationGuard({ store, sentLog, registry, email, repairs, now });
-  service = createEmailService({ env: { ...pretendEmailEnv(), ...env }, fetch: mail.fetch, registry, sentLog, reputation: guard, now, sleep: async () => {} });
+  service = createEmailService({ env: { ...pretendEmailEnv(), ...env }, fetch: mail.fetch, registry, sentLog, reputation: guard, bulkPaused, now, sleep: async () => {} });
   return { registry, mail, sentLog, store, reported, guard, service, tick: (ms) => (clock += ms), now };
 }
 
@@ -166,3 +166,16 @@ test("the owner's note is in plain words and names no rival", () => {
   assert.match(parts.text, /reply to this email and we'll turn it back on/);
 });
 
+
+test("the control room's Bulk emails switch holds every shop's newsletter-stream email (to be tried again) and lets receipts go", async () => {
+  let held = true;
+  const w = await make({ bulkPaused: async () => held });
+  await assert.rejects(w.service.send("moth-press", newsletter(1)), { code: "bulk-email-held", retryable: true });
+  await assert.rejects(w.service.send("owl-books", newsletter(1, "owl-books")), { code: "bulk-email-held" });
+  const before = w.mail.delivered.length;
+  await w.service.send("moth-press", receipt(1));
+  assert.equal(w.mail.delivered.length, before + 1, "the receipt still went");
+  held = false;
+  await w.service.send("moth-press", newsletter(1));
+  assert.equal(w.mail.delivered.length, before + 2, "it goes once resumed");
+});

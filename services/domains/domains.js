@@ -158,6 +158,10 @@ export function createDomainService({
   registry, auditLog, hosting, envFiles, profileFiles, deploy, payments = null, platformDomain,
   sellers = null, publicLines = null, domainConnect = null, email = null, freeAddress = null, platformZone = null, presses = null,
   shared = null, publishSite = null, sharedOnly = false, signIn = null,
+  // Optional: async (row) => whether the control room's "Own web addresses" rollout covers the shop
+  // (services/featureRollout.js). Outside it, the shop's admin can't add or connect a web address bought elsewhere;
+  // its free address and any address already connected keep working.
+  ownDomainsOffered = null,
   newState = () => randomBytes(12).toString("hex"), now = () => Date.now(),
 }) {
   const iso = () => new Date(now()).toISOString();
@@ -884,20 +888,30 @@ export function createDomainService({
     return results;
   }
 
+  /** Whether the shop may bring a web address of its own now (the control room's rollout). */
+  async function ownDomainsOpen(shopId) {
+    if (!ownDomainsOffered) return true;
+    return (await ownDomainsOffered(await registry.getShop(shopId))) === true;
+  }
+  async function needOwnDomains(shopId) {
+    if (!(await ownDomainsOpen(shopId))) throw new DomainError(409, "not_open", "Connecting a web address you bought elsewhere isn't open for your shop yet.");
+  }
+
   const OPS = {
     "domains.list": (shopId) => list(shopId),
-    "domains.add": (shopId, args) => add(shopId, args.domain),
+    "domains.add": async (shopId, args) => (await needOwnDomains(shopId), add(shopId, args.domain)),
     "domains.check": (shopId, args) => check(shopId, args.domain),
     "domains.makeMain": (shopId, args) => makeMain(shopId, args.domain),
     "domains.remove": (shopId, args) => remove(shopId, args.domain),
     // From the shop's own admin: the press chooses main itself, but www comes along, as in setup.
-    "domains.connect": (shopId, args) => connect(shopId, args.domain, { www: args.www !== false }),
+    "domains.connect": async (shopId, args) => (await needOwnDomains(shopId), connect(shopId, args.domain, { www: args.www !== false })),
     // A new name for the shop's free address (Settings › General); the one before keeps working.
     "domains.renameFree": (shopId, args) => renameFreeAddress(shopId, args.name),
   };
 
   return {
     list,
+    ownDomainsOpen,
     // Whether free addresses can be given now (a shop domain and its zone are set); callers skip their reads when not.
     freeAddressesOn: () => Boolean(freeAddress && platformZone),
     connectFreeAddress,

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeShopHealthScore, ticketSla } from "./healthScore.js";
-import { readFeatureFlags, updateFeatureFlag } from "./featureFlags.js";
+import { createFlagDesk, flagRoutes, readFeatureFlags, updateFeatureFlag } from "./featureFlags.js";
 import { createIncident, readIncidents, updateIncident } from "./incidents.js";
 import { saveShopRing, summarizeFleet } from "./fleetRelease.js";
 import { computeRevenueIntel } from "./revenueMetrics.js";
@@ -70,20 +70,22 @@ test("E5: computeShopHealthScore and ticketSla return deterministic scores and S
   assert.equal(ticketSla({ status: "closed", updatedAt: "2026-12-01T12:00:00Z" }, now).state, "ok");
 });
 
-test("E4: featureFlags reads defaults, persists rollout scopes, and toggles kill switches", async () => {
+test("E4: featureFlags reads defaults, persists rollout scopes, and toggles emergency switches", async () => {
   const state = fakePlatformState();
   const initial = await readFeatureFlags(state, [
-    { status: "live", testShop: false, publishes: { services: true } },
-    { status: "live", testShop: true, publishes: { services: true } },
+    { shopId: "a", status: "live", testShop: false, bookingsBeta: true },
+    { shopId: "t", status: "live", testShop: true, bookingsBeta: true },
   ]);
-  assert.equal(initial.flags.find((f) => f.id === "bookings").adoptedCount, 1);
-  assert.equal(initial.flags.find((f) => f.id === "bookings").scope, "test");
+  const bookings = initial.flags.find((f) => f.id === "bookings");
+  assert.equal(bookings.adoptedCount, 1);
+  assert.equal(bookings.scope, "test");
+  assert.equal(bookings.inRollout, 1);
 
-  const updated = await updateFeatureFlag(state, { id: "bookings", scope: "canary", by: ADMIN.email, at: "2026-12-07T12:00:00Z" });
-  assert.equal(updated.flags.find((f) => f.id === "bookings").scope, "canary");
+  await updateFeatureFlag(state, { id: "bookings", scope: "canary", by: ADMIN.email, at: "2026-12-07T12:00:00Z" });
+  assert.equal((await readFeatureFlags(state)).flags.find((f) => f.id === "bookings").scope, "canary");
 
-  const killed = await updateFeatureFlag(state, { id: "plaid-sync", paused: true, by: ADMIN.email, at: "2026-12-07T12:05:00Z" });
-  assert.equal(killed.killSwitches.find((k) => k.id === "plaid-sync").paused, true);
+  await updateFeatureFlag(state, { id: "plaid-sync", paused: true, by: ADMIN.email, at: "2026-12-07T12:05:00Z" });
+  assert.equal((await readFeatureFlags(state)).killSwitches.find((k) => k.id === "plaid-sync").paused, true);
 });
 
 test("E6: incidents lifecycle tracks active, timeline updates, and resolved history", async () => {
@@ -198,7 +200,7 @@ test("HTTP integration: enterprise control routes, activity filters, and support
     signup: {},
     verifyIdToken: fakeVerifyIdToken({ admin: ADMIN, press: SHOP_USER }),
     settings: () => ({}),
-    routes: { ...controlRoutes(room), ...platformRoutes(controls), ...supportRoutes(support) },
+    routes: { ...controlRoutes(room), ...platformRoutes(controls), ...supportRoutes(support), ...flagRoutes(createFlagDesk({ admins, platformState, registry, activity })) },
   });
   const call = (who, method, path, body) => api({ method, path, headers: { authorization: `Bearer ${who}` }, body });
 

@@ -95,7 +95,9 @@ const header = (headers, name) => {
   return typeof found?.[1] === "string" ? found[1] : "";
 };
 
-export function createTexts({ env = process.env, fetch = globalThis.fetch, registry, log, replies = null, inboundUrl = "", twilio = null, dailyLimit = DAILY_LIMIT, now = () => new Date() } = {}) {
+// `offered` (optional): async (row) => whether the control room's "Text-message reminders" rollout covers this shop
+// (services/featureRollout.js). A shop outside it is told texts aren't open yet, and sends none.
+export function createTexts({ env = process.env, fetch = globalThis.fetch, registry, log, replies = null, inboundUrl = "", twilio = null, dailyLimit = DAILY_LIMIT, offered = null, now = () => new Date() } = {}) {
   if (!registry?.getShop || !registry?.listShops) throw new Error("Text reminders need the shop registry");
   if (!log?.get || !log?.put || !log?.countSince || !log?.listMonth) throw new Error("Text reminders need the sent log");
   const config = readTextConfig(env);
@@ -222,6 +224,10 @@ export function createTexts({ env = process.env, fetch = globalThis.fetch, regis
       const op = Object.hasOwn(OPS, body.op) ? OPS[body.op] : null;
       if (!op) throw new SignupError(400, "Unknown call.");
       const args = body.args && typeof body.args === "object" && !Array.isArray(body.args) ? body.args : {};
+      if (available && offered && (await offered(row)) !== true) {
+        if (body.op === "texts.status") return { available: false, price: "", replies: false };
+        if (body.op === "texts.send") return { ok: false, retryable: false, message: "Text reminders aren't open yet." };
+      }
       return op(shopId, args, row);
     },
   };

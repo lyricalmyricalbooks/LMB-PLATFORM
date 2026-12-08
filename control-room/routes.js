@@ -69,8 +69,6 @@ export function controlRoutes(room) {
     "GET /api/control/fleet": (claims) => room.fleet(claims),
     "POST /api/control/fleet/ring": (claims, request) => room.setReleaseRing(claims, body(request)),
     "GET /api/control/revenue-intel": (claims) => room.revenueIntel(claims),
-    "GET /api/control/flags": (claims) => room.flags(claims),
-    "POST /api/control/flags/set": (claims, request) => room.setFlag(claims, body(request)),
     "POST /api/control/bulk": (claims, request) => room.bulk(claims, body(request)),
     "GET /api/control/team": (claims) => room.team(claims),
     "GET /api/control/incidents": (claims) => room.incidents(claims),
