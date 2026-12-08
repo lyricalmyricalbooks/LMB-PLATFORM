@@ -18,6 +18,7 @@ import { runRelease } from "./runner.js";
 import { firestoreClient } from "../../clients/firestore.js";
 import { firestorePlatformState } from "../../clients/stores.js";
 import { releasesPaused } from "../../control-room/runbook.js";
+import { readRings } from "../featureRollout.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -53,6 +54,8 @@ export async function realRelease({ version, dryRun = false, securityFix = false
     config: { folder: env.RELEASE_FOLDER, exclude: (env.RELEASE_HOLD_BACK ?? "").split(",").filter(Boolean) },
     // The run book's pause (control room, plan 8.7): a paused release doesn't start or stops before its next shop.
     paused: () => releasesPaused(firestorePlatformState(firestoreClient({ fetch, token, projectId: PLATFORM_PROJECT }))),
+    // Each shop's ring from the control room (canary first, pinned held back).
+    rings: () => readRings(firestorePlatformState(firestoreClient({ fetch, token, projectId: PLATFORM_PROJECT }))),
   });
 }
 

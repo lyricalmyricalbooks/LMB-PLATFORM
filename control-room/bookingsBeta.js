@@ -216,7 +216,17 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
 
     /** Turns Bookings on or off for one shop. Safe to repeat: the same answer writes nothing new. */
     async set(claims, { shopId, on } = {}) {
-      const { by, row } = await liveShop(claims, shopId);
+      const { by } = await liveShop(claims, shopId);
+      return this.apply({ shopId, on, by });
+    },
+
+    /**
+     * The same without a person's sign-in: for the control room's rollout (featureFlags.js) and the shop maker, which
+     * pass `by` themselves ("rollout" for a new shop).
+     */
+    async apply({ shopId, on, by } = {}) {
+      const row = typeof shopId === "string" && shopId ? await registry.getShop(shopId) : null;
+      if (!row) throw new ControlError(404, "There's no shop with that id.");
       if (typeof on !== "boolean") throw new ControlError(400, "Say whether Bookings should be on or off.");
       const words = notHere(row);
       if (words) throw new ControlError(409, words);

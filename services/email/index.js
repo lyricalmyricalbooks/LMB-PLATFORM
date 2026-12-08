@@ -21,6 +21,9 @@
 //   fetch      the network (tests pass a fake)
 //   reputation optional: isPaused(shopId) (reputation.js). A paused shop's newsletter-stream emails are refused;
 //              its orders-stream emails (receipts, notices) always go.
+//   bulkPaused optional: async () => whether the control room's "Bulk emails" emergency switch is on
+//              (services/featureRollout.js). While it is, every newsletter-stream email is held (refused as retryable,
+//              so the shop's outbox sends it once resumed); orders-stream emails always go.
 //   shopStart  optional: (shopId) -> the shop's own firstWeek/start record (clients/shop.js shopData), where the shop's
 //              admin keeps a later Settings answer to "What do you sell?" (`sells`)
 //
@@ -61,6 +64,15 @@ const tag = (name, value) => ({ name, value: String(value).replace(/[^A-Za-z0-9_
  * A platform template's words in `language` (templatesFr.js mailLanguage): its French twin, French then English, or
  * English (a kind with no twin). What sendPlatform sends, and what the control room shows as a shop's sample email.
  */
+/** The "Bulk emails" emergency switch is on: the email waits and is tried again later. */
+export class BulkEmailHeldError extends Error {
+  constructor() {
+    super("Bulk emails are paused for a moment across Colophon. This one waits and goes out once they resume. Receipts and order emails still go.");
+    this.code = "bulk-email-held";
+    this.retryable = true;
+  }
+}
+
 export function platformWords(kind, data, context, language) {
   const french = ["fr", "fr+en"].includes(language) ? TEMPLATES_FR[kind] : null;
   const english = () => TEMPLATES[kind](data, context);
@@ -73,7 +85,7 @@ export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "i
 export const MAX_COPY = 8000;
 export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
@@ -156,6 +168,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       if (!shop) throw new Error(`The registry has no shop ${shopId}`);
       if (shop.status === "abandoned") throw new Error(`${shopId} is marked abandoned; its email is off`);
       const stream = streamOf(message.kind);
+      if (stream === "newsletter" && bulkPaused && (await bulkPaused())) throw new BulkEmailHeldError();
       if (stream === "newsletter" && reputation && (await reputation.isPaused(shopId))) throw new NewsletterPausedError(shopId);
       const replyTo = (shop.replyTo || shop.ownerEmail || "").trim().toLowerCase();
       if (!EMAIL.test(replyTo)) throw new Error(`${shopId} has no reply-to address in the registry`);

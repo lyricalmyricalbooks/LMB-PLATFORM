@@ -40,7 +40,7 @@ const refuse = (what) => async () => { throw new Error(`${what} isn't used in th
  * or null when there is no way to reach a shared project's stores. `shared` is one project's stores
  * (clients/shared.js sharedStores) or `storesOf(row)`, which finds the shared project each shop lives in.
  */
-export function sharedDomainService({ env = {}, fetch, token, shared, registry, auditLog, payments = null, email = null, presses = null, sellers = null, settings = {}, google = null, resolver = dns, now }) {
+export function sharedDomainService({ env = {}, fetch, token, shared, registry, auditLog, payments = null, email = null, presses = null, sellers = null, settings = {}, google = null, resolver = dns, ownDomainsOffered = null, now }) {
   if (!shared) return null;
   const platformDomain = settings.domain ?? "";
   const freeAddress = sharedFreeAddressConfig(env, { platformDomain });
@@ -57,6 +57,7 @@ export function sharedDomainService({ env = {}, fetch, token, shared, registry, 
     domainConnect: readDomainConnectConfig(env),
     freeAddress,
     platformZone: freeAddress ? platformZoneClient({ fetch, token, project: freeAddress.project, zone: freeAddress.zone, shopDomain: freeAddress.domain }) : null,
+    ownDomainsOffered,
     ...(now ? { now: () => now().getTime() } : {}),
   });
 }

@@ -8,6 +8,8 @@
 //
 // - `paused()` (optional) resolves to the run book's release pause ({ by, reason, at }, control-room/runbook.js) or
 //   null. A paused release doesn't start, and a running one stops before its next shop.
+// - `rings()` (optional) resolves to each shop's ring from the control room (services/featureRollout.js readRings):
+//   pinned shops are held back, canary shops go first in ring 2 (rings.js planRings).
 //
 // - `builder.build(version)` builds the shop and stockroom once, into the folder `deploy` reads (builder.js). A build
 //   that fails stops the release before anything is deployed. A rollback builds the previous release the same way;
@@ -41,7 +43,7 @@ const message = (error) => (error instanceof Error ? error.message : String(erro
 
 export async function runRelease({
   version, registry, auditLog, builder, deploy, envFiles, profileFiles, siteCheck, projects, releaseCheck,
-  config = {}, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(), lockMinutes = LOCK_MINUTES, paused = async () => null, securityFix = false,
+  config = {}, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(), lockMinutes = LOCK_MINUTES, paused = async () => null, rings = async () => ({}), securityFix = false,
 }) {
   if (!VERSION.test(version ?? "")) throw new Error(`"${version}" isn't a release version (like 1.4.0)`);
   if (!config.folder) throw new Error("the release runner needs the shops folder, to make sure every shop it touches is the platform's");
@@ -54,7 +56,7 @@ export async function runRelease({
   }
   if (!dryRun && securityFix && window.closedNow) print(`Release ${version} goes out in a closed window because it is a security fix.`);
 
-  const plan = planRings(await registry.listShops(), { exclude: config.exclude ?? [] });
+  const plan = planRings(await registry.listShops(), { exclude: config.exclude ?? [], rings: (await rings()) ?? {} });
   for (const { shopId, reason } of plan.skipped) print(`Left out ${shopId ?? "a row"}: ${reason}.`);
   if (plan.problem) {
     print(`Release ${version} can't start: ${plan.problem}.`);

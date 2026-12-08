@@ -53,7 +53,10 @@ export function bankLine(tx, bank) {
   };
 }
 
-export function createBankFeed({ env = process.env, fetch = globalThis.fetch, registry, auditLog = null, plaid = null, plusTax = false, random = randomBytes, now = () => new Date() } = {}) {
+// `offered` (optional): async (row) => whether the control room's "Bank feed add-on" rollout covers this shop
+// (services/featureRollout.js). A shop outside it isn't offered the add-on; one that already has it keeps it.
+// `pullsPaused` (optional): async () => whether the "Bank updates" emergency switch is on: no bank lines are fetched.
+export function createBankFeed({ env = process.env, fetch = globalThis.fetch, registry, auditLog = null, plaid = null, plusTax = false, offered = null, pullsPaused = null, random = randomBytes, now = () => new Date() } = {}) {
   if (!registry?.getShop || !registry?.updateShop || !registry?.listShops) throw new Error("The bank feed needs the shop registry");
   const config = readBankFeedConfig(env);
   const settings = platformSettings(env);
@@ -126,6 +129,9 @@ export function createBankFeed({ env = process.env, fetch = globalThis.fetch, re
     return { removed, left: only ? kept.filter((b) => b.id === only).length : kept.length };
   }
 
+  /** Whether this shop may have the bank feed: open for everyone, and in the rollout or already on. */
+  const openFor = async (row) => available && (stateOf(row).on === true || !offered || (await offered(row)) === true);
+
   const needOpen = (row) => {
     if (!available) throw new SignupError(409, "The bank feed isn't open yet.");
     if (stopped(row)) throw new SignupError(403, "This shop is paused, so its banks are disconnected.");
@@ -175,6 +181,7 @@ export function createBankFeed({ env = process.env, fetch = globalThis.fetch, re
     },
     "bank.pull": async (shopId, args, row) => {
       needOpen(row);
+      if (pullsPaused && (await pullsPaused())) return { banks: [], needsSignIn: [], failed: [], paused: true };
       const state = stateOf(row);
       const cursors = args.cursors && typeof args.cursors === "object" ? args.cursors : {};
       const banks = [], asked = [], failed = [];
@@ -214,7 +221,8 @@ export function createBankFeed({ env = process.env, fetch = globalThis.fetch, re
     disconnectAll,
     /** The add-on as the Plan page shows it, or null while the bank feed isn't open. */
     async addOnView(shopId) {
-      return addOn(await fresh(shopId));
+      const row = await fresh(shopId);
+      return (await openFor(row)) ? addOn(row) : null;
     },
     /** Turns the add-on on or off for a shop. Off disconnects every bank first, so nothing more is billed. */
     async setAddOn(shopId, on, by = "") {
@@ -222,7 +230,7 @@ export function createBankFeed({ env = process.env, fetch = globalThis.fetch, re
       if (!row) throw new SignupError(404, "No such shop.");
       const state = stateOf(row);
       if (on) {
-        if (!available) throw new SignupError(409, "The bank feed isn't open yet.");
+        if (!(await openFor(row))) throw new SignupError(409, "The bank feed isn't open yet.");
         if (stopped(row)) throw new SignupError(403, "This shop is paused. Bring the plan back first.");
         if (state.on !== true) {
           const { offAt: _off, ...rest } = state;
@@ -292,6 +300,11 @@ export function createBankFeed({ env = process.env, fetch = globalThis.fetch, re
       const op = Object.hasOwn(OPS, body.op) ? OPS[body.op] : null;
       if (!op) throw new SignupError(400, "Unknown call.");
       const args = body.args && typeof body.args === "object" && !Array.isArray(body.args) ? body.args : {};
+      // Outside the rollout: shown as not open, like before its keys were in.
+      if (!(await openFor(row))) {
+        if (body.op === "bank.status") return { available: false, addOn: { on: false, price: "", extraPrice: "", included: config.included }, banks: [] };
+        if (body.op !== "bank.disconnect") throw new SignupError(409, "The bank feed isn't open yet.");
+      }
       return op(shopId, args, row);
     },
   };

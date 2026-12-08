@@ -53,6 +53,8 @@ export const MAKING_STALE_MS = 10 * 60_000;
 export const WAIT_MINUTES = 5;
 /** And a person is told once it has waited this long. */
 export const WAIT_FOR_A_PERSON_MS = 24 * 60 * 60_000;
+/** How long a sign-up waits while "Making new shops" is paused in the control room, before it looks again. */
+export const PAUSED_MINUTES = 5;
 
 export function isStaleMaking(row, nowMs = Date.now()) {
   if (row?.status !== "making") return false;
@@ -138,7 +140,11 @@ export const PLAN_SYNC_BACKOFF_MINUTES = Object.freeze([15, 60, 240]);
  */
 export const OWN_STEP_PLAN = Object.freeze({ words: STEP_WORDS, planSteps: PLAN_STEPS, marks: Object.freeze({ address: 9, store: 15 }) });
 
-export function createShopMaker({ signups, run, registry, repairs = null, selfCheck = null, line = null, billing = null, presses = null, domains = null, testMode = true, steps = OWN_STEP_PLAN, now = () => new Date() }) {
+// `paused` (optional): async () => whether the control room's "Making new shops" emergency switch is on. While it is,
+// a sign-up waits in line (nothing is counted as a failure) and carries on by itself once it is off.
+// `afterMade` (optional): async (shopId) => called once a shop is made, to switch on the features whose control room
+// rollout covers it (control-room/featureFlags.js applyToNewShop). Its trouble never holds the press up.
+export function createShopMaker({ signups, run, registry, repairs = null, selfCheck = null, line = null, billing = null, presses = null, domains = null, paused = null, afterMade = null, testMode = true, steps = OWN_STEP_PLAN, now = () => new Date() }) {
   const words = steps.words;
   const at = () => now().toISOString();
   const later = (minutes) => new Date(now().getTime() + minutes * 60_000).toISOString();
@@ -154,6 +160,11 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
   async function make(shopId) {
     let row = await signups.get(shopId);
     if (!row || row.status === "ready" || row.status === "needs-help") return row;
+    if (paused && (await paused())) {
+      row = { ...row, status: "waiting", nextTryAt: later(PAUSED_MINUTES), canRetry: false, message: "We're a little busy. Your shop is next in line, and we'll carry on in a few minutes. You don't need to do anything." };
+      await signups.set(shopId, row);
+      return row;
+    }
     const plan = await planFor(row);
     const attempts = (row.attempts ?? 0) + 1;
     row = { ...row, status: "making", attempts, lastTryAt: at(), message: null, canRetry: false, nextTryAt: null };
@@ -182,6 +193,14 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
           if (repairs?.passed) await repairs.passed(shopId, "shop-plan");
         } catch (error) {
           if (repairs) await repairs.report({ shopId, check: "shop-plan", problem: "the shop could not be given its plan", detail: error?.message ?? String(error) });
+        }
+      }
+      if (afterMade) {
+        try {
+          const out = await afterMade(shopId);
+          if (out?.problems?.length && repairs) await repairs.report({ shopId, check: "feature-rollout", problem: "a feature the control room rolls out couldn't be switched on", detail: out.problems.map((p) => `${p.id}: ${p.problem}`).join("; ") });
+        } catch (error) {
+          if (repairs) await repairs.report({ shopId, check: "feature-rollout", problem: "a feature the control room rolls out couldn't be switched on", detail: error?.message ?? String(error) });
         }
       }
       if (selfCheck) {
@@ -274,6 +293,8 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
       const domain = typeof press?.domain === "string" ? press.domain : "";
       // None brought: done for good (setup is over, so none can be added there now).
       if (!domain) return { name: null };
+      // The control room's "Own web addresses" rollout doesn't cover the shop yet: try again later, untouched.
+      if (typeof domains.ownDomainsOpen === "function" && !(await domains.ownDomainsOpen(shopId))) return null;
       return { name: domain, ...(await domains.connect(shopId, domain, { main: true, www: true })) };
     }) : null;
     return own ?? free;
