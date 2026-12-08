@@ -1,7 +1,7 @@
 // Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): tiles that are the filters (need a
 // receipt, filed, over $50, all), the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { EmptyState, GhostButton } from "../riso/components";
@@ -47,6 +47,19 @@ function MissingButtons({ line, onSaved, onNote, upload }: { line: ExpenseLine; 
 }
 
 /** "Drop receipts here": a receipt photo dropped or picked opens Log expense with the photo read (receiptRead.ts). */
+/** "2026-04-01" reads "Apr 1, 2026", like the dates in Waiting for you beside it (8 December 2026 polish). */
+function receiptDate(d: unknown): string {
+  if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+  return fmtD(d);
+}
+
+/** A long receipts address may wrap after "@" or a dot, never in the middle of a word. */
+function breakableAddress(address: string) {
+  return address.split(/(?<=[@.+])/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>);
+}
+
 function DropZone({ onPhoto, address }: { onPhoto: (file: File) => void; address?: string }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -56,7 +69,7 @@ function DropZone({ onPhoto, address }: { onPhoto: (file: File) => void; address
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}>
       <strong>Drop a receipt photo</strong>
-      {address ? <span>or forward it to <span className="rp-rc-address">{address}</span></span> : <span>We read the shop, date and amount for you.</span>}
+      {address ? <span>or forward it to <span className="rp-rc-address">{breakableAddress(address)}</span></span> : <span>We read the shop, date and amount for you.</span>}
       <input ref={picker} type="file" accept="image/*" hidden aria-label="Receipt photo" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
     </button>
   );
@@ -104,7 +117,7 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
                   <span className="rp-rc-amount">{fmt(l.amount, l.currency)}</span>
                 </div>
                 <div className="rp-rc-foot">
-                  <span className="rp-rc-meta" title={[l.cat, l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}>{[l.date ? fmtD(l.date) : "", l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}</span>
+                  <span className="rp-rc-meta" title={[l.cat, l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}>{[l.date ? receiptDate(l.date) : "", l.scope === "item" ? l.itemTitle : ""].filter(Boolean).join(" · ")}</span>
                   <span className="rp-rc-tag" data-tone={tone}>{word}</span>
                 </div>
                 {l.receipt === "missing" && l.scope === "business" && onSaved && <MissingButtons line={l} onSaved={onSaved} onNote={setNote} upload={upload} />}

@@ -41,7 +41,7 @@ export const COMBINED_RENAMED: StockroomPage[] = [
  * sees one of each. Its Shipping page (parcels and labels outside website orders) stays, beside the website's rates.
  */
 export const STOCKROOM_PAGES: StockroomPage[] = [
-  { id: "todo", label: "To-do", description: "Everything waiting for you in the stockroom: sales to check, stock to count, payments due." },
+  { id: "todo", label: "To-do", description: "Everything waiting for you: sales to check, stock to count, payments due." },
   { id: "dashboard", label: "Stock and sales", description: "Each book's copies on hand, sales everywhere and where its copies are." },
   // All sales (SALES_TAB) lists every sale; this page (off the menu since choice B) is where a sale the stockroom
   // recorded is looked up, changed or voided. A sale on All sales opens it here.

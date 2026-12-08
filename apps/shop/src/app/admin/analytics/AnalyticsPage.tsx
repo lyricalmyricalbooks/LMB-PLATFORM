@@ -165,16 +165,16 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
             return (
               <div className="rp-tablecard" data-testid="analytics-cohorts-panel">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="rp-tablecard-title">Customer Lifetime Value &amp; Margins</h3>
+                  <h3 className="rp-tablecard-title">Customers and profit</h3>
                   <div className="flex gap-2">
-                    <SecondaryButton size="sm" onClick={() => downloadCsv("cohorts.csv", cohortsToCsv(cohorts))}>Export cohorts CSV</SecondaryButton>
-                    <SecondaryButton size="sm" onClick={() => downloadCsv("margins.csv", marginsToCsv(margins))}>Export margins CSV</SecondaryButton>
+                    <SecondaryButton size="sm" onClick={() => downloadCsv("cohorts.csv", cohortsToCsv(cohorts))}>Download who came back</SecondaryButton>
+                    <SecondaryButton size="sm" onClick={() => downloadCsv("margins.csv", marginsToCsv(margins))}>Download profit by product</SecondaryButton>
                   </div>
                 </div>
                 <div className="rp-tiles">
-                  <Tile tone="mint" label="Average LTV" value={`$${ltv.avgLtv.toFixed(2)}`} sub={`${ltv.uniqueCustomers} customers`} />
-                  <Tile tone="sky" label="Repeat rate" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} repeat buyers`} />
-                  <Tile tone="lilac" label="Gross margin" value={`${margins.grossMarginPct}%`} sub={`Profit $${margins.grossProfit.toFixed(2)}`} />
+                  <Tile tone="mint" label="Average spend per customer" value={`$${ltv.avgLtv.toFixed(2)}`} sub={`${ltv.uniqueCustomers} customers`} />
+                  <Tile tone="sky" label="Came back" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} bought again`} />
+                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit $${margins.grossProfit.toFixed(2)}`} />
                 </div>
               </div>
             );

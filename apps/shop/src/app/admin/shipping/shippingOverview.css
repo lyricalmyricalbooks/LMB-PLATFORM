@@ -32,3 +32,9 @@
   .shp-tiles[data-swipe]::-webkit-scrollbar { display: none; }
   .shp-tiles[data-swipe] > * { flex: 0 0 auto; min-width: 140px; max-width: 70%; scroll-snap-align: start; }
 }
+
+/* Shipping's own tabs sit where other pages' sub-page pills sit, so on a laptop they take those pills' size
+   (31px, 13px type, 16px sides) instead of the larger in-page tabs (8 December 2026 polish). Touch screens keep 44px. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings-own-tabs .rp-tabs .rp-tab { min-height: 31px; padding: 0 16px; font-size: 13px; }
+}
