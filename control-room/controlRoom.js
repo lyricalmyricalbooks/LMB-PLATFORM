@@ -750,6 +750,7 @@ export function createControlRoom({
           ? await shopData.find(shopId, "change-history", { orderBy: [["at", "desc"]], limit: 25 }).then((rows) => rows.map(({ id, data }) => ({ id, ...data })), () => null)
           : null,
         // The weekly look for things that can't be sold (part 5): products to look at, until cleared.
+        paidNoOrder: row.paidNoOrder?.count ? { at: row.paidNoOrder.at ?? null, count: row.paidNoOrder.count, orders: row.paidNoOrder.orders ?? [] } : null,
         bannedScan: row.bannedScan ? { at: row.bannedScan.at ?? null, flags: row.bannedScan.flags ?? [] } : null,
       };
     },

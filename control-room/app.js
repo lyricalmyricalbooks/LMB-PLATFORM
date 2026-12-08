@@ -893,6 +893,8 @@ function recordView(record) {
     ["Version", record.version ?? "none yet"],
     // Colophon's terms (legal protection plan part 4): agreed to the words in force now, and the opening promise.
     ["Terms", termsFact(record.agreement)],
+    // The daily paid-but-no-order check (services/health/paidNoOrder.js): only shown when there is one.
+    ["Paid, order unpaid", record.paidNoOrder ? `${plural(record.paidNoOrder.count, "card")} charged with the order still unpaid: ${record.paidNoOrder.orders.map((o) => o.orderId).join(", ")} (checked ${dateOnly(record.paidNoOrder.at)})` : ""],
   ].filter(([, value]) => value);
   return el("div", { className: "record" },
     el("dl", { className: "cr-facts" }, ...facts.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])),

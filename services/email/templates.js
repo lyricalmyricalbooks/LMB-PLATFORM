@@ -258,6 +258,19 @@ export const TEMPLATES = {
     });
   },
 
+  /** The daily paid-but-no-order check (services/health/paidNoOrder.js): cards charged, orders still unpaid. */
+  "paid-no-order": ({ orders = [], more = 0 }, { settings }) => layout({
+    subject: `${orders.length + more} paid ${orders.length + more === 1 ? "card" : "cards"} with no finished order`,
+    greeting: "",
+    paragraphs: [
+      "The card company says these were paid, but the shop's order is still unpaid an hour later. Each shop was emailed by its own check too.",
+      ...orders.map((o) => `${o.pressName} (${o.shopId}): order ${o.orderId}, flagged ${o.at}.`),
+      ...(more ? [`And ${more} more.`] : []),
+      "Usually the shop's payment events stopped arriving. Open the shop in the control room, check its payments, and settle each order from Orders once it's confirmed.",
+    ],
+    footer: `${settings.platformName} health checks`,
+  }),
+
   /** Updates were paused by themselves (services/health/releaseGuard.js): shops started failing right after one. */
   "release-stopped": ({ version, reason, shops = [] }, { settings }) => layout({
     subject: `Updates paused: ${version} looks like it hurt shops`,
