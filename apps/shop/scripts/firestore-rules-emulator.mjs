@@ -377,6 +377,8 @@ await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-
   await check("admin saves the guide's progress", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { progress: { steps: ["logo", "look"], done: ["look"], at: "now" } }, { merge: true })));
   await check("welcome records the admin look", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "press-zine", at: "now", adminLook: "paper" } }, { merge: true })));
   await check("welcome with an unknown admin look refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "press-zine", at: "now", adminLook: "neon" } }, { merge: true })));
+  await check("Get started's look step records the welcome (firstRun)", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "catalogue", at: "now", firstRun: true } }, { merge: true })));
+  await check("welcome with a firstRun that isn't yes/no refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "catalogue", at: "now", firstRun: "yes" } }, { merge: true })));
   await check("welcome with an extra key refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "x", at: "now", junk: 1 } }, { merge: true })));
   await check("admin changes what the shop sells", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { sells: "mixed" }, { merge: true })));
   await check("admin changes the kinds of things the shop sells", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { productGroups: ["home", "beauty"] }, { merge: true })));
