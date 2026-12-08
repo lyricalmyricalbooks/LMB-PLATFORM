@@ -596,47 +596,68 @@ function showShops() {
   showShopChips();
   refreshBulkBar(shown);
   $("#shop-count").textContent = plural(allShops.length, "shop");
-  $("#summary").textContent = `${allShops.length} shop${allShops.length === 1 ? "" : "s"} · ${problems} with a problem${cardsCount(allShops)}${chitChatsCount()}${languageCount(allShops)}${shown.length !== allShops.length ? ` · showing ${shown.length}` : ""}`;
+  // The counts are on the views above; the line under the table keeps what they don't say (cards, Chit Chats, emails).
+  $("#summary").textContent = `${shown.length !== allShops.length ? `Showing ${shown.length} of ${allShops.length}` : `${plural(allShops.length, "shop")}`}${problems ? ` · ${problems} with a problem` : ""}${cardsCount(allShops)}${chitChatsCount()}${languageCount(allShops)}`;
   if (!shown.length) {
     $("#shops").replaceChildren(allShops.length ? emptyState("No shop matches.", "Clear the search or the filters to see every shop.") : emptyState("No shops yet.", "A press's shop shows here as soon as it is made."));
     return;
   }
-  const scoreTone = { healthy: "success", watch: "warning", critical: "danger" };
+  // Mockup 1d: Shop, Plan, Billing, Health, Cost this month; Open and Act as appear on the row you point at (or tab to).
   $("#shops").replaceChildren(table({
     caption: "Shops",
     rows: shown,
     open: (shop) => openShop(shop),
     columns: [
       { header: "", render: (shop) => {
-        const box = el("input", { type: "checkbox", checked: selectedShopIds.has(shop.shopId), ariaLabel: `Select ${shop.pressName ?? shop.shopId}` });
+        const box = el("input", { type: "checkbox", className: "cr-row-check", checked: selectedShopIds.has(shop.shopId), ariaLabel: `Select ${shop.pressName ?? shop.shopId}` });
         box.addEventListener("change", () => {
           if (box.checked) selectedShopIds.add(shop.shopId);
           else selectedShopIds.delete(shop.shopId);
           refreshBulkBar(shown);
+          $("#shops").dataset.selecting = String(selectedShopIds.size > 0);
         });
         return box;
       } },
-      { header: "Brand", lead: true, render: (shop) => el("div", {}, el("p", { className: "cr-title", textContent: shop.pressName ?? shop.shopId }), meta(shop.shopId, shop.ownerEmail, shop.testShop ? (shop.sells?.books === false ? "test shop · general" : "test shop · books") : null, shop.sells?.answer ? `sells ${shop.sells.words.toLowerCase()}` : null), tagPills(shopTags[shop.shopId]), riskPill(shop), leavingPill(shop), shop.sells?.mismatch ? pill("warning", "Stripe category doesn't match") : null) },
-      { header: "Plan", render: (shop) => el("div", {}, el("span", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }), shop.cards ? meta(`cards by ${CARD_WORDS[shop.cards]}`) : null) },
-      { header: "Billing", render: (shop) => (shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : el("span", { className: "rp-hint", textContent: shop.access ?? "none" })) },
-      { header: "Cost this month", render: (shop) => costCell(shop.costThisMonth) },
-      { header: "Health", render: (shop) => el("div", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.healthScore ? pill(scoreTone[shop.healthScore.grade] ?? "neutral", `${shop.healthScore.score}/100`) : null, shop.health.reasons[0] ? meta(shop.health.reasons[0]) : null) },
-      { header: "Version", render: (shop) => el("div", {}, el("span", { className: "rp-mono", style: "white-space: nowrap", textContent: shop.version ?? "none yet" }), shop.ring && shop.ring !== "general" ? meta(`ring: ${shop.ring}`) : null) },
-      { header: "", end: true, render: (shop) => { const open = button("Open", "secondary"); open.addEventListener("click", () => openShop(shop)); return open; } },
+      { header: "Shop", lead: true, render: (shop) => el("div", {},
+        el("p", { className: "cr-title", textContent: shop.pressName ?? shop.shopId }),
+        meta(shop.ownerEmail ?? shop.shopId, shop.testShop ? (shop.sells?.books === false ? "test shop · general" : "test shop · books") : null),
+        tagPills(shopTags[shop.shopId]), riskPill(shop), leavingPill(shop), shop.sells?.mismatch ? pill("warning", "Stripe category doesn't match") : null) },
+      { header: "Plan", render: (shop) => el("span", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }) },
+      { header: "Billing", render: (shop) => (shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_SHORT[shop.billingStatus] ?? BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : el("span", { className: "rp-hint", textContent: shop.access ?? "none" })) },
+      { header: "Health", render: (shop) => el("div", { className: "cr-health-cell", title: shop.health.reasons[0] ?? "" },
+        el("span", { className: "cr-dot", dataset: { tone: { ok: "good", watch: "warn", problem: "bad" }[shop.health.level] }, ariaHidden: "true" }),
+        el("span", { textContent: LEVEL[shop.health.level] }),
+        shop.healthScore ? el("span", { className: "cr-mono cr-faint", textContent: `${shop.healthScore.score}` }) : null) },
+      { header: "Cost this month", end: true, render: (shop) => costCell(shop.costThisMonth) },
+      { header: "", end: true, render: (shop) => {
+        const open = button("Open", "primary");
+        open.addEventListener("click", () => openShop(shop));
+        const act = button("Act as", "ghost", { disabled: shop.status !== "live" });
+        act.setAttribute("aria-label", `Act as ${shop.pressName ?? shop.shopId}, looking only`);
+        act.addEventListener("click", (event) => (shop.testShop ? null : actAsShop(shop, "view", event.currentTarget)));
+        return el("div", { className: "cr-row-actions" }, open, shop.testShop ? testShopAdminButton(shop, "ghost", "Act as") : act);
+      } },
     ],
   }));
 }
 $("#shop-filters").addEventListener("input", showShops);
 
+// The Shops page's notes (selling without policies or tax, not selling, stopped connections) fold into one line,
+// "3 things to look at on shops ▾", so the views, the search and the table come first (page budget: one notes line).
+function paintShopNotes() {
+  const n = document.querySelectorAll("#shop-notes .rp-alert").length;
+  $("#shop-notes").hidden = !n;
+  $("#shop-notes-words").textContent = `${plural(n, "thing")} to look at on shops`;
+}
+new MutationObserver(paintShopNotes).observe($("#shop-notes .cr-notes-body"), { childList: true, subtree: true });
+
 // The quick filters above the list: shortcuts that set the full filters under "More filters".
 const SHOP_CHIPS = [
   { id: "all", words: "All", set: {}, test: () => true },
-  { id: "look", words: "Needs a look", set: { health: "attention" }, test: (s) => s.health.level !== "ok", tone: "apricot" },
-  { id: "trial", words: "Free trial", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
-  { id: "paying", words: "Paying", set: { billing: "active" }, test: (s) => s.billingStatus === "active" },
+  { id: "look", words: "Needs attention", set: { health: "attention" }, test: (s) => s.health.level !== "ok" },
+  { id: "trial", words: "Trials", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
   { id: "failing", words: "Payment failing", set: { billing: "past_due" }, test: (s) => s.billingStatus === "past_due" },
-  { id: "risk", words: "At risk", set: { risk: "at-risk" }, test: (s) => riskMatches(s, "at-risk") },
-  { id: "leaving", words: "Closing or closed", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
+  { id: "leaving", words: "Closing", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
   { id: "test", words: "Test shops", set: { test: "test" }, test: (s) => s.testShop === true },
 ];
 const FILTER_NAMES = ["health", "billing", "sells", "risk", "cards", "leaving", "chitchats", "test"];
@@ -654,8 +675,11 @@ function showShopChips() {
     });
     return b;
   }));
-  const extra = current.filter((name) => !SHOP_CHIPS.some((c) => Object.keys(c.set).includes(name))).length;
-  $("#more-filters-btn").textContent = `More filters${extra ? ` (${extra})` : ""} ${$("#more-filters").hidden ? "▾" : "▴"}`;
+  // "Filters: Sells, Cards ▾": the filters set beyond the view picked, by name.
+  const chipKeys = SHOP_CHIPS.find((c) => { const k = Object.keys(c.set); return current.length === k.length && k.every((n) => form[n].value === c.set[n]); })?.set ?? {};
+  const extra = current.filter((name) => !(name in chipKeys)).map((name) => form[name].closest(".rp-field")?.querySelector(".rp-label")?.textContent ?? name);
+  $("#more-filters-btn").textContent = `Filters${extra.length ? `: ${extra.join(", ")}` : ""} ${$("#more-filters").hidden ? "▾" : "▴"}`;
+  $("#more-filters-btn").dataset.on = String(extra.length > 0);
 }
 $("#more-filters-btn").addEventListener("click", () => {
   const box = $("#more-filters");
@@ -666,6 +690,8 @@ $("#more-filters-btn").addEventListener("click", () => {
 $("#shop-filters").addEventListener("submit", (event) => event.preventDefault());
 
 // ── One shop's record (plan 9.3) and its per-order fee (plan 9.6). ──
+// Short billing words for the Shops table's pills (mockup 1d); the record keeps the long ones.
+const BILLING_SHORT = { trialing: "Trial", active: "Paying", past_due: "Payment failing", paused: "Paused", unpaid: "Paused", incomplete: "Waiting", canceled: "Ended", incomplete_expired: "Ended" };
 const BILLING_WORDS = { trialing: "free trial", active: "paying", past_due: "payment failing, being retried", paused: "paused", unpaid: "paused, unpaid", incomplete: "waiting for a first payment", canceled: "ended", incomplete_expired: "ended" };
 const percent = (basisPoints) => `${basisPoints / 100}%`;
 const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
@@ -1332,6 +1358,17 @@ function moreMenu(label, items) {
   return menu;
 }
 
+/** A "More" menu of buttons that already do their own thing (a shop's Check now, Email the press its data). */
+function elementMenu(label, items) {
+  const menu = el("details", { className: "cr-menu" },
+    el("summary", { className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "More", ariaLabel: `More for ${label}` }),
+    el("div", { className: "cr-menu-list", role: "menu" }, ...items.filter(Boolean)));
+  for (const item of items.filter(Boolean)) { item.setAttribute("role", "menuitem"); item.addEventListener("click", () => { menu.open = false; }); }
+  document.addEventListener("click", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  return menu;
+}
+
 /** The tag on a Today line (mockup 1a): what kind of thing it is, in a tint. */
 const NEED_TAGS = {
   shop: ["Problem", "problem"], update: ["Problem", "problem"], repairs: ["Problem", "problem"], domain: ["Problem", "problem"],
@@ -1620,32 +1657,36 @@ function setBadge(page, n) {
 }
 
 function openShop(shop, { fromRoute = false } = {}) {
-  const panel = openDrawer(shop.pressName ?? shop.shopId, [shop.ownerEmail, shop.shopId].filter(Boolean).join(" · "), card(shop), "Selected shop");
+  const since = shop.createdAt ? `since ${new Date(shop.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : null;
+  const billing = shop.billingStatus ? BILLING_SHORT[shop.billingStatus] ?? shop.billingStatus : shop.access;
+  const panel = openDrawer(shop.pressName ?? shop.shopId, [billing, PLAN_WORDS[shop.plan] ?? shop.plan, since].filter(Boolean).join(" · "), card(shop));
   panel.dataset.shop = shop.shopId;
   drawer.shopId = shop.shopId;
   // On the shop list the address keeps the shop, so it can be shared and the back button closes it.
   if (!fromRoute && !document.querySelector('[data-page="shops"]').hidden) window.history.replaceState(null, "", `#shop/${encodeURIComponent(shop.shopId)}`);
 }
 
+// "Act as" a shop: its admin for 30 minutes, looking only (plan 9.8); "edit" asks a second time, because it can change
+// the press's real shop.
+async function actAsShop(shop, mode, clicked) {
+  const what = mode === "edit"
+    ? `Open ${shop.pressName}'s admin for 30 minutes WITH the power to change their shop.`
+    : `Open ${shop.pressName}'s admin for 30 minutes, looking only.`;
+  if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
+  clicked.disabled = true;
+  try {
+    const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode });
+    window.open(url, "_blank", "noopener");
+    status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+  clicked.disabled = false;
+}
+
 // Everything you can do for one shop, in its drawer.
 function card(shop) {
-  // "View this shop" looks only (plan 9.8); "Make changes" asks a second time, because it can change the press's shop.
-  const actAs = (mode) => async (event) => {
-    const clicked = event.currentTarget;
-    const what = mode === "edit"
-      ? `Open ${shop.pressName}'s admin for 30 minutes WITH the power to change their shop.`
-      : `Open ${shop.pressName}'s admin for 30 minutes, looking only.`;
-    if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
-    clicked.disabled = true;
-    try {
-      const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode });
-      window.open(url, "_blank", "noopener");
-      status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
-    } catch (failure) {
-      status.textContent = failure.message;
-    }
-    clicked.disabled = false;
-  };
+  const actAs = (mode) => (event) => actAsShop(shop, mode, event.currentTarget);
   const act = button("View this shop", shop.testShop ? "secondary" : "primary", { disabled: shop.status !== "live" });
   act.addEventListener("click", actAs("view"));
   // Making changes waits for the press's yes (19.6): "Ask the press" emails them; once they approve, "Open their admin".
@@ -1737,23 +1778,34 @@ function card(shop) {
     domainDiagBtn.disabled = false;
   });
 
-  // What's wrong comes first, in a soft red box; then the pinned facts & 5 clean tabs.
+  // Mockup 1f: what's waiting on you first (soft red), then one row of actions (Act as the one primary, the rare ones
+  // under More), then the tabs; the facts open the Overview tab as a card.
   const trouble = shop.health.level !== "ok" && shop.health.reasons.length;
+  for (const b of [check]) b.className = "cr-menu-item";
+  const exportItem = exportButton(shop);
+  exportItem.className = "cr-menu-item";
+  act.textContent = "Act as this shop";
+  act.className = "rp-btn rp-btn-primary rp-btn-sm";
   const headerNodes = [
     trouble ? el("div", { className: "cr-alert-box", dataset: { tone: shop.health.level === "problem" ? "bad" : "warn" } },
-      ...shop.health.reasons.map((reason, i) => el("p", {}, i === 0 ? el("strong", { textContent: reason }) : reason))) : null,
-    el("dl", { className: "cr-facts" },
-      el("dt", { textContent: "Plan" }), el("dd", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }),
-      el("dt", { textContent: "Billing" }), el("dd", {}, shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : (shop.access ?? "none")),
-      el("dt", { textContent: "Health" }), el("dd", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.testShop ? pill("info", "test shop") : null, shop.closed ? pill("danger", `closed by ${shop.closed.by}`) : null),
-      el("dt", { textContent: "Version" }), el("dd", { className: "rp-mono", textContent: shop.version ?? "none yet" }),
-      el("dt", { textContent: "Status" }), el("dd", { textContent: shop.status ?? "?" }),
-      shop.paymentsMoved ? el("dt", { textContent: "Cards" }) : null, shop.paymentsMoved ? el("dd", { textContent: PAYMENT_WORDS[shop.paymentsMoved.to] }) : null),
-    shopTodayNotes(shop),
-    shop.testShop ? el("div", { className: "cr-do" }, testShopAdminButton(shop, "primary"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null) : null,
-    el("div", { className: "cr-do" }, act, change, check, exportButton(shop)),
+      ...shop.health.reasons.map((reason, i) => el("p", {}, i === 0 ? el("strong", { textContent: "Waiting on you: " }) : null, reason))) : null,
+    shop.testShop
+      ? el("div", { className: "cr-drawer-actions" }, testShopAdminButton(shop, "primary", "Act as this shop"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, change, elementMenu(shop.pressName, [check, exportItem]))
+      : el("div", { className: "cr-drawer-actions" }, act, change, shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, elementMenu(shop.pressName, [check, exportItem])),
     accessSlot,
+    shopTodayNotes(shop),
   ];
+  const factsCard = el("dl", { className: "cr-facts cr-facts-card" },
+    ...[
+      ["Owner", shop.ownerEmail ?? ""],
+      ["Shop id", shop.shopId],
+      ["Plan", PLAN_WORDS[shop.plan] ?? shop.plan ?? "?"],
+      ["Billing", shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : (shop.access ?? "none")],
+      ["Health", el("span", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.testShop ? pill("info", "test shop") : null, shop.closed ? pill("danger", `closed by ${shop.closed.by}`) : null)],
+      ["Version", shop.version ?? "none yet"],
+      ["Status", shop.status ?? "?"],
+      shop.paymentsMoved ? ["Cards", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
+    ].filter(Boolean).flatMap(([label, value]) => [el("dt", { textContent: label }), typeof value === "string" ? el("dd", { textContent: value }) : el("dd", {}, value)]));
 
   return [
     buildTabbedShopDrawer({
@@ -1763,7 +1815,7 @@ function card(shop) {
         {
           id: "overview",
           label: "Overview",
-          render: () => [...privateSections(shop)],
+          render: () => [factsCard, ...privateSections(shop)],
         },
         {
           id: "billing",
@@ -1783,7 +1835,7 @@ function card(shop) {
         },
         {
           id: "setup",
-          label: "Setup & Domain",
+          label: "Setup",
           render: () => [
             el("h3", { className: "cr-section", textContent: "Custom domain check" }),
             el("div", { className: "cr-do" }, domainDiagBtn),
@@ -1798,7 +1850,7 @@ function card(shop) {
         },
         {
           id: "features",
-          label: "Features & Apps",
+          label: "Apps & features",
           render: () => [
             shop.plan !== "stockroom" ? el("h3", { className: "cr-section", textContent: "Apps" }) : null,
             shop.plan !== "stockroom" ? shopAppsSection(shop) : null,
@@ -1821,7 +1873,7 @@ function card(shop) {
         },
         {
           id: "security",
-          label: "Security",
+          label: "Security & danger zone",
           render: () => [
             shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Sign-in safety" }) : null,
             shop.status === "live" ? signInSafetySection(shop) : null,

@@ -788,3 +788,100 @@
 .rp.cl #health-bar .cr-key .cr-dot { display: none; }
 .rp.cl #health-bar .cr-key b { order: -1; margin: 0; font: 400 12px/1 var(--rp-font-mono); color: var(--rp-text-muted); }
 @media (pointer: coarse), (max-width: 767px) { .rp.cl #health-bar .cr-key a { min-height: 44px; } }
+
+/* Shops (mockup 1d): views as pills, then the search and one Filters button, then the table; Open and Act as show on
+   the row you point at or tab into. Selecting is quiet until you tick one. */
+.rp.cl .cr-shop-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 12px; margin-bottom: 16px; }
+.rp.cl .cr-shop-toolbar .cr-chips { flex: 1 1 100%; }
+.rp.cl .cr-shop-toolbar .cr-search { flex: 1 1 320px; margin: 0; }
+.rp.cl .cr-shop-toolbar .cr-search .rp-input { min-height: 40px; height: 40px; border-radius: 14px; }
+.rp.cl .cr-chip-btn { min-height: 32px; box-shadow: none; background: var(--rp-surface); font-weight: 600; font-size: 13px; }
+.rp.cl .cr-chip-btn[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp.cl .cr-chip-n { opacity: 0.7; font: 400 12px/1 var(--rp-font-mono); }
+.rp.cl .cr-filters-btn { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-filters-btn[data-on="true"] { box-shadow: inset 0 0 0 1px var(--rp-text); }
+.rp.cl .cr-filters-btn:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp.cl .cr-more-filters { border-radius: 18px; }
+.rp.cl .cr-saved-in-filters { flex: 1 1 100%; }
+.rp.cl .cr-saved-in-filters:empty { display: none; }
+.rp.cl .cr-notes { margin: 0 0 16px; border-radius: 18px; background: var(--rp-surface); }
+.rp.cl .cr-notes > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; color: var(--rp-text); font: 600 14px/1 var(--rp-font-body); list-style: none; cursor: pointer; }
+.rp.cl .cr-notes > summary::-webkit-details-marker { display: none; }
+.rp.cl .cr-notes > summary::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cl-dot-warn); }
+.rp.cl .cr-notes > summary::after { content: "▾"; margin-left: auto; color: var(--rp-text-subtle); }
+.rp.cl .cr-notes[open] > summary::after { content: "▴"; }
+.rp.cl .cr-notes-body { display: grid; gap: 8px; padding: 0 12px 12px; }
+.rp.cl .cr-notes-body .rp-alert { background: var(--rp-canvas); }
+.rp.cl .cr-foot-note { margin: 12px 0 0; font: 400 12px/1.5 var(--rp-font-mono); color: var(--rp-text-subtle); }
+@media (min-width: 768px) { .rp.cl #shops .rp-table td { height: 54px; } }
+.rp.cl #shops .rp-table .cr-meta { margin: 2px 0 0; }
+.rp.cl #shops .rp-table .cr-title { font-size: 15px; font-weight: 600; }
+.rp.cl .cr-health-cell { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+.rp.cl .cr-health-cell .cr-dot { width: 8px; height: 8px; }
+.rp.cl .cr-faint { color: var(--rp-text-subtle); }
+.rp.cl .cr-row-actions { display: inline-flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); }
+.rp.cl .cr-row-actions .rp-btn-ghost { color: var(--rp-text); }
+@media (hover: hover) and (pointer: fine) {
+  .rp.cl #shops tbody tr:not(:hover):not(:focus-within) .cr-row-actions { opacity: 0; }
+  .rp.cl #shops:not([data-selecting="true"]) tbody tr:not(:hover):not(:focus-within) .cr-row-check { opacity: 0; }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .rp.cl :is(.cr-chip-btn, .cr-filters-btn, .cr-notes > summary) { min-height: 44px; }
+  .rp.cl .cr-shop-toolbar .cr-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rp.cl .cr-chip-btn { flex: none; }
+  .rp.cl .cr-row-actions { box-shadow: none; padding: 0; }
+}
+.rp.cl .cr-chip-btn { font-family: var(--rp-font-body); }
+@media (min-width: 768px) {
+  .rp.cl #shops .rp-table :is(th, td):first-child { width: 1px; padding: 0 0 0 20px; }
+  .rp.cl #shops .rp-table :is(th, td):nth-child(2) { padding-left: 12px; }
+  .rp.cl #shops .rp-table td:nth-child(3) { white-space: nowrap; }
+}
+@media (max-width: 767px) { .rp.cl #shops .rp-table td:first-child { display: none; } }
+
+/* One shop's record (mockup 1f): a 600px drawer on the paper; the trouble, one row of actions, underlined tabs, white cards. */
+.rp.cl .rp-dialog-root[data-variant="drawer"] > .rp-dialog { width: min(100%, 600px); border-radius: 0; background: var(--rp-canvas); }
+.rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-head { padding: 28px 28px 0; border: 0; }
+.rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-title { font: 700 28px/1.15 var(--rp-font-body); letter-spacing: -0.02em; }
+.rp.cl .rp-dialog-root[data-variant="drawer"] .rp-card-desc.cr-mono { margin-top: 6px; color: var(--rp-text-muted); }
+.rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-body { padding: 16px 28px 28px; }
+.rp.cl .cr-drawer-pin { display: grid; gap: 14px; }
+.rp.cl .cr-drawer-pin .cr-alert-box { margin: 0; padding: 14px 16px; border-radius: 14px; }
+.rp.cl .cr-drawer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp.cl .cr-drawer-actions .rp-btn, .rp.cl .cr-drawer-actions .cr-menu > summary { min-height: 36px; padding: 0 16px; }
+.rp.cl .cr-drawer-actions .rp-btn:not(.rp-btn-primary) { background: var(--rp-surface); box-shadow: none; }
+.rp.cl .cr-drawer-pin .cr-access:empty { display: none; }
+.rp.cl .cr-drawer-pin .cr-access .rp-hint { margin: 0 !important; }
+.rp.cl .cr-drawer-tabs { gap: 20px; margin: 18px -28px 16px; padding: 0 28px; border-radius: 0; background: none; border-bottom: 1px solid var(--rp-border); overflow-x: auto; }
+.rp.cl .cr-drawer-tab { min-height: 40px; padding: 0; border-radius: 0; background: none; color: var(--rp-text-muted); font: 500 14px/1 var(--rp-font-body); box-shadow: inset 0 -2px 0 transparent; }
+.rp.cl .cr-drawer-tab.is-active { background: none; color: var(--rp-text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--rp-text); }
+.rp.cl .cr-drawer-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 20px 20px; border-radius: 18px; background: var(--rp-surface); }
+.rp.cl .cr-drawer-panel[hidden] { display: none; }
+.rp.cl .cr-drawer-panel > .cr-section:first-child { margin-top: 14px; }
+.rp.cl .cr-facts-card { grid-template-columns: max-content minmax(0, 1fr); gap: 0; width: 100%; margin: 0 0 8px; }
+.rp.cl .cr-facts-card dt { padding-right: 16px; white-space: nowrap; }
+.rp.cl .cr-facts-card :is(dt, dd) { padding: 12px 0; border-bottom: 1px solid var(--rp-divider); }
+.rp.cl .cr-facts-card dd { text-align: right; }
+.rp.cl .cr-facts-card dt:last-of-type, .rp.cl .cr-facts-card dd:last-of-type { border-bottom: 0; }
+@media (max-width: 767px) {
+  .rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-head { padding: 20px 16px 0; }
+  .rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-body { padding: 12px 16px 24px; }
+  .rp.cl .cr-drawer-tabs { margin-inline: -16px; padding: 0 16px; }
+  .rp.cl .cr-drawer-tab, .rp.cl .cr-drawer-actions .rp-btn, .rp.cl .cr-drawer-actions .cr-menu > summary { min-height: 44px; }
+  .rp.cl .cr-drawer-panel { padding: 4px 14px 16px; }
+  .rp.cl .cr-facts-card { grid-template-columns: max-content 1fr; }
+  .rp.cl .cr-facts-card dd { margin: 0; }
+}
+.rp.cl .rp-dialog .cr-facts-card :is(dt, dd) { display: flex; align-items: center; align-self: stretch; margin: 0; }
+.rp.cl .rp-dialog .cr-facts-card dd { justify-content: flex-end; gap: 6px; }
+.rp.cl .cr-drawer-tabs { margin-top: 8px; }
+
+/* Phones and touch screens: everything you press in the redesign is at least 44px tall (the phone check measures it). */
+@media (pointer: coarse), (max-width: 767px) {
+  .rp.cl .rp-btn, .rp.cl .cr-tabs a, .rp.cl .rp-tabs.cr-toolbar .rp-tab, .rp.cl .cr-chip-btn, .rp.cl .cr-menu > summary, .rp.cl .cr-menu-item,
+  .rp.cl .cr-need-actions .rp-btn, .rp.cl .cr-need-actions .cr-menu > summary, .rp.cl .cr-filters-btn, .rp.cl .cr-key a,
+  .rp.cl .cr-journey-step, .rp.cl .cr-sandbox-select, .rp.cl .cr-drawer-tabs [role=tab], .rp.cl .cr-notes > summary, .rp.cl .cr-scenario-pill,
+  .rp.cl .cr-toolbar .rp-input, .rp.cl .cr-toolbar .rp-select, .rp.cl .cr-toolbar input { min-height: 44px; }
+  .rp.cl .rp-brand-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .rp.cl .cr-shop-toolbar .cr-search .rp-input, .rp.cl .cr-filters-btn { height: 44px; }
+}

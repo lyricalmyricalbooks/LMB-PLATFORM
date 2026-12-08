@@ -334,15 +334,15 @@
 
             <section data-page="shops" aria-labelledby="h-shops" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-shops">Shops <span class="cr-cap" id="shop-count"></span></h1></div>
+                <div><h1 class="rp-page-title" id="h-shops">Shops</h1><p class="rp-page-desc">Every brand on Colophon. Pick a view, or search by brand, owner, or address. <span class="rp-sr-only" id="shop-count"></span></p></div>
                 <div class="rp-page-actions"><button type="button" id="shops-export" class="rp-btn rp-btn-secondary">Export CSV</button><a class="rp-btn rp-btn-primary" href="#invite-form" data-quick="invite">Invite a brand</a></div>
               </div>
-              <div id="saved-views"></div>
-              <form id="shop-filters" class="cr-toolbar" role="search">
+              <form id="shop-filters" class="cr-toolbar cr-shop-toolbar" role="search">
+                <div class="cr-chips" id="shop-chips" role="group" aria-label="Views"></div>
                 <div class="rp-field cr-grow cr-search"><label class="rp-sr-only" for="shop-q">Search shops</label><input id="shop-q" class="rp-input" type="search" name="q" autocomplete="off" placeholder="Search brand, owner email, web address or tag…"></div>
-                <div class="cr-chips" id="shop-chips" role="group" aria-label="Quick filters"></div>
-                <button type="button" class="cr-chip-btn" id="more-filters-btn" aria-expanded="false" aria-controls="more-filters">More filters ▾</button>
+                <button type="button" class="cr-filters-btn" id="more-filters-btn" aria-expanded="false" aria-controls="more-filters">Filters ▾</button>
                 <div class="cr-more-filters" id="more-filters" hidden>
+                <div id="saved-views" class="cr-saved-in-filters"></div>
                 <div class="rp-field"><label class="rp-label" for="shop-health">Health</label><select id="shop-health" class="rp-select" name="health"><option value="">All</option><option value="attention">Problem or look</option><option value="problem">Problem</option><option value="watch">Look</option><option value="ok">OK</option></select></div>
                 
                 <div class="rp-field"><label class="rp-label" for="shop-billing">Billing</label><select id="shop-billing" class="rp-select" name="billing"><option value="">All</option><option value="trialing">Free trial</option><option value="active">Paying</option><option value="past_due">Payment failing</option><option value="paused">Paused</option><option value="canceled">Ended</option></select></div>
@@ -354,12 +354,17 @@
                 <div class="rp-field"><label class="rp-label" for="shop-chitchats">Chit Chats</label><select id="shop-chitchats" class="rp-select" name="chitchats"><option value="">All</option><option value="connected">Connected</option><option value="trouble">Needs a look</option></select></div>
                 </div>
               </form>
-              <div id="sell-gaps"></div>
-              <div id="not-selling"></div>
-              <div id="connections-stopped"></div>
-              <p class="rp-hint" id="summary"></p>
+              <details class="cr-notes" id="shop-notes" hidden>
+                <summary id="shop-notes-words">Things to look at</summary>
+                <div class="cr-notes-body">
+                  <div id="sell-gaps"></div>
+                  <div id="not-selling"></div>
+                  <div id="connections-stopped"></div>
+                </div>
+              </details>
               <div id="bulk-bar"></div>
               <div id="shops"></div>
+              <p class="cr-foot-note" id="summary"></p>
             </section>
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>
