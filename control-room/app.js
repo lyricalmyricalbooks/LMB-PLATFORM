@@ -696,7 +696,7 @@ const BILLING_WORDS = { trialing: "free trial", active: "paying", past_due: "pay
 const percent = (basisPoints) => `${basisPoints / 100}%`;
 const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
 // A calendar day kept as "2026-12-04" reads "Dec 4, 2026", on that day wherever the reader is (not UTC midnight).
-const dayOnly = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? dateOnly(`${day}T12:00:00`) : day ?? "");
+const dayOnly = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? dateOnly(`${day}T12:00:00`) : /^\d{4}-\d{2}-\d{2}T/.test(day ?? "") ? dateOnly(day) : day ?? "");
 
 function feeForm(record) {
   const form = el("form", { className: "cr-form" },
@@ -2615,7 +2615,7 @@ function breachCard(entry) {
     metaParts: [`people: ${entry.people}`, `shops: ${entry.shops.join(", ") || "none"}`,
       deadlineNote,
       entry.reportedToCommissioner ? `reported ${when(entry.reportedAt)}` : "not reported to the Commissioner",
-      entry.peopleTold ? `people told ${when(entry.toldAt)}` : "people not told", `kept until at least ${dayOnly(entry.keepUntil)}`, entry.id].filter(Boolean),
+      entry.peopleTold ? `people told ${when(entry.toldAt)}` : "people not told", `kept until at least ${dayOnly(entry.keepUntil)}`].filter(Boolean),
     body: [el("p", { className: "cr-body", textContent: entry.what }), history(entry.history.map((h) => `${when(h.at)} · ${h.what} · ${h.by}${h.note ? ` · ${h.note}` : ""}`))].filter(Boolean),
     actions: el("div", { className: "cr-actions" },
       entry.reportedToCommissioner ? null : mark("Mark reported to the Commissioner", "reportedToCommissioner"),
