@@ -581,3 +581,6 @@
 .rp.cl .cr-incident-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--cl-alert); color: var(--cl-on-tile); font: 600 12px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
 .rp.cl .cr-incident-pill:hover { opacity: 0.9; }
 
+
+/* Phone: every pill and segment button is a full 44px target (the walkthrough phone check). */
+@media (pointer: coarse), (max-width: 767px) { .rp.cl .cr-scenario-pill, .rp.cl .cr-seg-btn, .rp.cl .cr-version-row { min-height: 44px; } .rp.cl .cr-seg-btn { min-width: 44px; } }
