@@ -48,7 +48,7 @@ export function fakeShopData() {
     remove: async (projectId, path) => void docs.delete(`${projectId} ${path}`),
     /** The documents directly in one collection: [{ id, data }]. */
     list: async (projectId, collection) => childrenOf(docs, projectId, collection),
-    find: async (projectId, collection, { where = [], limit } = {}) => childrenOf(docs, projectId, collection, where).slice(0, limit ?? Infinity),
+    find: async (projectId, collection, { where = [], orderBy = [], limit } = {}) => sortedBy(orderBy, childrenOf(docs, projectId, collection, where)).slice(0, limit ?? Infinity),
   };
 }
 
@@ -83,4 +83,17 @@ export function fakeRecoveryStore() {
     listByOld: async (email) => all().filter((r) => r.oldEmail === email).sort(newestFirst),
     countSince: async (email, since) => all().filter((r) => r.requesterEmail === email && r.askedAt >= since).length,
   };
+}
+
+/** `find`'s order, as clients/firestore.js query gives it: by each [field, "asc" | "desc"] in turn. */
+function sortedBy(orderBy, rows) {
+  if (!orderBy.length) return rows;
+  return [...rows].sort((a, b) => {
+    for (const [field, direction = "asc"] of orderBy) {
+      const x = a.data?.[field], y = b.data?.[field];
+      if (x === y) continue;
+      return (x < y ? -1 : 1) * (direction === "desc" ? -1 : 1);
+    }
+    return 0;
+  });
 }

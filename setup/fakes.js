@@ -424,7 +424,7 @@ export function fakeServices({ failOnce = [], pageStatus = () => 200 } = {}) {
     },
     shopData: {
       get: async (projectId, path) => structuredClone(world.docs.get(key(projectId, path)) ?? null),
-      find: async (projectId, collection, { where = [], limit } = {}) => childrenOf(world.docs, projectId, collection, where).slice(0, limit ?? Infinity),
+      find: async (projectId, collection, { where = [], orderBy = [], limit } = {}) => sortedBy(orderBy, childrenOf(world.docs, projectId, collection, where)).slice(0, limit ?? Infinity),
       async set(projectId, path, data, { fields } = {}) {
         change("shopData.set", projectId, path);
         // `fields`: only those fields change, as Firestore's update mask does (clients/firestore.js set).
@@ -582,4 +582,17 @@ export function fakeShared() {
       async create(host, data) { if (addresses.has(host)) return false; addresses.set(host, structuredClone(data)); return true; },
     },
   };
+}
+
+/** `find`'s order, as clients/firestore.js query gives it: by each [field, "asc" | "desc"] in turn. */
+function sortedBy(orderBy, rows) {
+  if (!orderBy.length) return rows;
+  return [...rows].sort((a, b) => {
+    for (const [field, direction = "asc"] of orderBy) {
+      const x = a.data?.[field], y = b.data?.[field];
+      if (x === y) continue;
+      return (x < y ? -1 : 1) * (direction === "desc" ? -1 : 1);
+    }
+    return 0;
+  });
 }

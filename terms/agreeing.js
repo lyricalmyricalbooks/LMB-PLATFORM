@@ -81,3 +81,22 @@ export function termsCalls({ signups, registry, auditLog = null, now = () => new
     },
   };
 }
+
+/**
+ * The proof of agreement for the control room (part 4): where the shop stands now, and every agreement on record,
+ * newest first: at sign-up, from the admin, and by notice (a press told 30 days ahead that didn't leave).
+ */
+export function agreementProof({ signup = null, shop = null } = {}) {
+  const entries = [];
+  const fromAdmin = Array.isArray(shop?.termsAgreements) ? shop.termsAgreements : [];
+  for (const record of fromAdmin) entries.push({ version: record.version ?? null, at: record.at ?? null, by: record.by ?? null, from: record.from ?? null, how: record.how ?? "admin" });
+  if (signup?.termsAcceptedAt && signup.termsAgreedBy !== "admin") {
+    entries.push({ version: signup.termsVersion ?? null, at: signup.termsAcceptedAt, by: signup.termsAgreedBy === "notice" ? null : signup.ownerEmail ?? null, from: null, how: signup.termsAgreedBy === "notice" ? "notice" : "signup" });
+  }
+  for (const earlier of Array.isArray(signup?.termsEarlier) ? signup.termsEarlier : []) {
+    if (!earlier?.termsAcceptedAt || entries.some((e) => e.version === earlier.termsVersion && e.at === earlier.termsAcceptedAt)) continue;
+    entries.push({ version: earlier.termsVersion ?? null, at: earlier.termsAcceptedAt, by: signup?.ownerEmail ?? null, from: null, how: "signup" });
+  }
+  entries.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+  return { ...termsStanding({ signup, shop }), promise: shop?.openingPromise ?? null, entries };
+}

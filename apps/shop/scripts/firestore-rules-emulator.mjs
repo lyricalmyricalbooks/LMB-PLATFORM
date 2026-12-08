@@ -581,6 +581,14 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't rewrite an audit line", assertFails(setDoc(doc(auditOwner, "audit-log/support-visit"), { ...line, message: "nothing" })));
   await check("an audit line keeps its shape", assertFails(setDoc(doc(collection(auditStaff, "audit-log")), { ...line, by: "someone" })));
   await check("a view visit adds no audit line", assertFails(setDoc(doc(collection(viewer, "audit-log")), line)));
+  // The change history (legal protection plan part 4) is the server's: the owner reads it, no browser writes or removes it.
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(folder(ctx.firestore()), "change-history/c1"), { kind: "policy", key: "returns", before: "30 days.", after: "14 days.", at: "2026-12-08T10:00:00.000Z" }));
+  await check("the owner reads the change history", assertSucceeds(getDoc(doc(auditOwner, "change-history/c1"))));
+  await check("the owner can't rewrite the change history", assertFails(setDoc(doc(auditOwner, "change-history/c1"), { kind: "policy", key: "returns", before: "", after: "" })));
+  await check("the owner can't delete the change history", assertFails(deleteDoc(doc(auditOwner, "change-history/c1"))));
+  await check("the owner can't add to the change history", assertFails(setDoc(doc(collection(auditOwner, "change-history")), { kind: "price" })));
+  await check("a shopper can't read the change history", assertFails(getDoc(doc(folder(env.unauthenticatedContext().firestore()), "change-history/c1"))));
+  await check("this shop's owner can't read another shop's change history", assertFails(getDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "change-history/c1"))));
   await check("a view visit can't change a book", assertFails(setDoc(doc(viewer, "books/draft"), { status: "published" })));
   await check("a view visit can't change settings", assertFails(setDoc(doc(viewer, "settings/website"), { storeName: "Mine" })));
   await check("a view visit can't delete a page", assertFails(deleteDoc(doc(viewer, "pages/draft"))));

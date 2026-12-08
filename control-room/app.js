@@ -20,6 +20,7 @@ import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
 import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
+import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
@@ -890,6 +891,8 @@ function recordView(record) {
     // The bank feed add-on (beta, services/bankfeed): shown once the shop has ever added it.
     ["Bank feed add-on", connections.bankFeed ? (connections.bankFeed.on ? `on since ${dateOnly(connections.bankFeed.since)} · ${connections.bankFeed.banks.length ? connections.bankFeed.banks.join(", ") : "no bank connected yet"}` : `off${connections.bankFeed.offAt ? ` since ${dateOnly(connections.bankFeed.offAt)}` : ""}, banks disconnected`) : ""],
     ["Version", record.version ?? "none yet"],
+    // Colophon's terms (legal protection plan part 4): agreed to the words in force now, and the opening promise.
+    ["Terms", termsFact(record.agreement)],
   ].filter(([, value]) => value);
   return el("div", { className: "record" },
     el("dl", { className: "cr-facts" }, ...facts.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])),
@@ -905,6 +908,7 @@ function recordView(record) {
     feeForm(record),
     el("h3", { className: "cr-section", textContent: "Time zone" }),
     timeZoneForm(record),
+    ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes }),
     el("h3", { className: "cr-section", textContent: "Control-room history" }),
     record.history.length ? history(record.history.map((e) => `${when(e.at)} · ${e.by ?? "the platform"} ${ACTIVITY_WORDS[e.what] ?? e.what}${e.detail?.reason ? ` (${e.detail.reason})` : ""}`)) : el("p", { className: "rp-hint", textContent: "Nothing yet." }));
 }

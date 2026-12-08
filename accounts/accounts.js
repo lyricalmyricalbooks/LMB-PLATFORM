@@ -25,6 +25,7 @@ import { ownerTwoStepProblem } from "./twoStep.js";
 import { checkMyShop } from "./checkMyShop.js";
 import { PLAN_APPS } from "../services/billing/plans.js";
 import { downloadHolds } from "../services/billing/closedApps.js";
+import { TERMS_VERSION } from "../terms/terms.js";
 
 export { ROLES, ROLE_WORDS };
 export const INVITE_DAYS = 7;
@@ -217,9 +218,11 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
 
       // The shop's own team list first (its rules decide access), then the platform's copy.
       await shopData.set(invite.shopId, `members/${invite.email}`, { role: invite.role, addedBy: "invite", invitedBy: invite.invitedBy, addedAt: at() });
-      await memberships.set(invite.shopId, invite.email, { shopId: invite.shopId, email: invite.email, accountId: person.accountId, role: invite.role, addedBy: invite.invitedBy, addedAt: at() });
+      // Joining agrees to Colophon's terms (the invite page says so, legal protection plan part 4): kept with the member.
+      const agreed = { termsVersion: TERMS_VERSION, termsAgreedAt: at() };
+      await memberships.set(invite.shopId, invite.email, { shopId: invite.shopId, email: invite.email, accountId: person.accountId, role: invite.role, addedBy: invite.invitedBy, addedAt: at(), ...agreed });
       await invites.set(invite.id, { ...invite, acceptedAt: at(), acceptedBy: person.accountId });
-      await log(invite.shopId, "invite-accepted", { email: invite.email, role: invite.role });
+      await log(invite.shopId, "invite-accepted", { email: invite.email, role: invite.role, ...agreed });
       return { shopId: invite.shopId, role: invite.role };
     },
 

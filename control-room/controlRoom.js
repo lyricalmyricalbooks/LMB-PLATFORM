@@ -76,6 +76,7 @@ import { summarizeDomainsFleet } from "./domainsFleet.js";
 import { summarizeBackupRadar } from "./backupRadar.js";
 import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
+import { agreementProof } from "../terms/agreeing.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -714,6 +715,12 @@ export function createControlRoom({
         google: googleSteps ? await googleSteps.googleStatus(shopId).catch(() => null) : null,
         history: activity ? await activity.list({ shopId, limit: 50 }) : [],
         delivery: counts ? { payments: counts.payments, email: counts.email } : null,
+        // Proof of agreement to the terms (legal protection plan part 4): who agreed to which words, when and from where.
+        agreement: agreementProof({ signup: signups ? await signups.get(shopId).catch(() => null) : null, shop: row }),
+        // What the shop's policies, sales tax and prices said and when they changed (the shop's server keeps it).
+        changes: row.status === "live" && shopData?.find
+          ? await shopData.find(shopId, "change-history", { orderBy: [["at", "desc"]], limit: 25 }).then((rows) => rows.map(({ id, data }) => ({ id, ...data })), () => null)
+          : null,
       };
     },
 
