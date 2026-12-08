@@ -118,6 +118,20 @@
 .rp.cl .cr-chart .cr-chart-line { stroke: var(--rp-text); }
 .rp.cl .cr-chart .cr-chart-dot { stroke: var(--rp-text); }
 .rp.cl .cr-chart .cr-chart-last { fill: var(--rp-text); }
+
+/* ── Control Room Redesign: Role chip, 5-tab Shop Drawer, Test Lab pills, Opening Doctor ───────────────────────── */
+.rp.cl .cr-role-chip { display: inline-block; margin: 4px 0 6px; padding: 2px 8px; border-radius: 999px; background: var(--cl-dark-tile); color: var(--cl-on-dark-tile-2); font: 500 11px/1.4 var(--rp-font-mono); }
+.rp.cl .cr-drawer-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rp-divider); }
+.rp.cl .cr-drawer-tab { min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text-muted); font: 600 13px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-drawer-tab:hover { background: var(--rp-surface-inset); color: var(--rp-text); }
+.rp.cl .cr-drawer-tab.is-active { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp.cl .cr-scenario-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.rp.cl .cr-scenario-pill { min-height: 32px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 12px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-scenario-pill:hover:not(:disabled) { background: var(--cl-hover); }
+.rp.cl .cr-scenario-pill.is-active { background: var(--rp-primary); border-color: var(--rp-primary); color: var(--rp-on-primary); font-weight: 600; }
+.rp.cl .cr-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
+.rp.cl .cr-doctor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rp.cl .cr-doctor-item { padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
 .rp.cl .cr-chart .cr-chart-grid { stroke: var(--rp-divider); }
 .rp.cl .cr-status { border-radius: 999px; padding: 12px 20px; }
 .rp.cl .rp-dialog { border: 0; border-radius: var(--cl-radius-tile); box-shadow: var(--rp-shadow-float); }

@@ -212,6 +212,8 @@
         <ul class="rp-nav-list" id="nav">
           <li data-admin><a class="rp-nav-item" href="#today" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Today<span class="rp-nav-badge" data-badge="today" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#shops" data-nav="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 5 4h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg>Shops<span class="rp-nav-badge" data-badge="shops" hidden></span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#features" data-nav="features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>Features<span class="rp-nav-badge" data-badge="features" hidden></span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#test-lab" data-nav="test-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5l-4.5 9a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>Test Lab<span class="rp-nav-badge" data-badge="test-lab" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#inbox" data-nav="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg>Inbox<span class="rp-nav-badge" data-badge="inbox" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#money" data-nav="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Money<span class="rp-nav-badge" data-badge="money" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#platform" data-nav="platform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="2.5"/></svg>Platform<span class="rp-nav-badge" data-badge="platform" hidden></span></a></li>
@@ -219,7 +221,7 @@
         </ul>
       </nav>
       <div class="rp-sidebar-foot">
-        <div class="cr-who"><strong id="who"></strong><span class="cr-two-step"><span class="rp-status-dot" aria-hidden="true"></span>Two-step on</span><button type="button" class="cr-signout" id="sign-out">Sign out</button></div>
+        <div class="cr-who"><strong id="who"></strong><span id="who-role" class="cr-role-chip" hidden></span><span class="cr-two-step"><span class="rp-status-dot" aria-hidden="true"></span>Two-step on</span><button type="button" class="cr-signout" id="sign-out">Sign out</button></div>
       </div>
     </aside>
     <div class="rp-app-body">
@@ -267,15 +269,7 @@
                 </div>
               </div>
               <details class="cr-more" id="more-today">
-                <summary>More on Today<span class="cr-cap">Test shops, tax lines, brands at risk</span></summary>
-                <div class="cr-head"><h2>Your test shops</h2></div>
-                <div id="test-shop" class="rp-card"></div>
-                <div class="cr-head"><h2>Brands at risk</h2></div>
-                <p class="rp-hint">Paying brands whose orders dropped or whose team stopped signing in. Snooze one you've spoken to: no check-in email until it ends.</p>
-                <div id="at-risk"></div>
-                <div class="cr-head"><h2>Still time to talk</h2></div>
-                <p class="rp-hint">Plans set to end, or paused for a missing card, soonest first.</p>
-                <div id="save-list"></div>
+                <summary>More on Today<span class="cr-cap">Tax lines and plan moves</span></summary>
                 <div class="cr-head"><h2>Tax lines</h2></div>
                 <p class="rp-hint">Plan sales over 12 months against the points where registering for tax is due. Not tax advice.</p>
                 <div id="tax-watch" class="cr-grid"></div>
@@ -283,6 +277,13 @@
                 <p class="rp-hint">Shops on an older plan move overnight at the same fee and get an email. Older closed apps keep their 90-day download.</p>
                 <div id="apps-closing"></div>
               </details>
+            </section>
+
+            <section data-page="test-lab" aria-labelledby="h-test-lab" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-test-lab">Test Lab</h1><p class="rp-page-desc">Your 4 test shops. Switch any test shop between Day-1 onboarding, trial, paid, declined, paused, or closed without touching real shops.</p></div>
+              </div>
+              <div id="test-shop" class="rp-card"></div>
             </section>
 
             <section data-page="money" aria-labelledby="h-money" hidden>
@@ -300,12 +301,20 @@
             </section>
 
             <section data-page="brands-leaving" aria-labelledby="h-leaving" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Why brands leave</h1><p class="rp-page-desc">The reason each brand picked when it stopped its plan, and anything it wrote.</p></div></div>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Churn &amp; At-risk</h1><p class="rp-page-desc">Paying brands drifting away, plans ending soon, and why brands left.</p></div></div>
+              <div class="cr-head"><h2>Brands at risk</h2></div>
+              <p class="rp-hint">Paying brands whose orders dropped or whose team stopped signing in. Snooze one you've spoken to: no check-in email until it ends.</p>
+              <div id="at-risk"></div>
+              <div class="cr-head"><h2>Still time to talk</h2></div>
+              <p class="rp-hint">Plans set to end, or paused for a missing card, soonest first.</p>
+              <div id="save-list"></div>
+              <div class="cr-head"><h2>Why brands leave</h2></div>
               <div id="leaving" class="cr-grid"></div>
             </section>
 
             <section data-page="platform" aria-labelledby="h-platform" hidden>
               <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-platform">Platform</h1></div></div>
+              <div id="platform-slo-summary" class="cr-list" style="margin-bottom: 16px;"></div>
               <div class="cr-tools">
                 <a class="cr-tool" href="#launch"><span class="cr-tool-head"><b>Launch</b><span class="cr-chip" data-tool="launch"></span></span><span>Checks before brands sign up, then the sign-up tried as a brand.</span></a>
                 <a class="cr-tool" href="#jobs"><span class="cr-tool-head"><b>Jobs and releases</b><span class="cr-chip" data-tool="jobs"></span></span><span>Scheduled jobs, their last run, and release history.</span></a>
@@ -365,8 +374,11 @@
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-signups">Sign-ups</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
+                <div><h1 class="rp-page-title" id="h-signups">Sign-ups &amp; Opening</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
               </div>
+              <div class="cr-head"><h2>Opening Doctor</h2></div>
+              <div id="opening-doctor" class="cr-list"></div>
+              <div id="opening-rescue" class="cr-list" style="margin-top: 12px;"></div>
               <div class="cr-head"><h2>Shops being made</h2></div>
               <div id="making" class="cr-list" tabindex="-1"></div>
               <div class="cr-head"><h2>The waitlist</h2></div>
@@ -598,8 +610,8 @@
       <nav class="cr-tabbar" id="tabbar" aria-label="Control room sections">
         <a href="#today" data-nav="today">Today</a>
         <a href="#shops" data-nav="shops">Shops<span class="cr-tabbar-badge" data-badge="shops" hidden></span></a>
+        <a href="#test-lab" data-nav="test-lab">Test Lab</a>
         <a href="#inbox" data-nav="inbox">Inbox<span class="cr-tabbar-badge" data-badge="inbox" hidden></span></a>
-        <a href="#money" data-nav="money">Money</a>
         <a href="#platform" data-nav="platform">Platform<span class="cr-tabbar-badge" data-badge="platform" hidden></span></a>
       </nav>
     </div>
