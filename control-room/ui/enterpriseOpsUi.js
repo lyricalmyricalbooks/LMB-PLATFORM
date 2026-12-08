@@ -24,7 +24,7 @@ export function renderIncidentConsole({ el, pill, button, data, onOpen, onUpdate
   const sevTone = { critical: "danger", major: "warning", minor: "info" };
 
   const activeCards = active.map((inc) => {
-    const noteInput = el("input", { className: "rp-input", type: "text", placeholder: "Short timeline update note (optional)…", maxLength: 500 });
+    const noteInput = el("input", { className: "rp-input", type: "text", placeholder: "Update for the status page (optional)…", maxLength: 500 });
     const stepBtns = ["identified", "monitoring", "resolved"]
       .filter((st) => st !== inc.state)
       .map((st) => {
@@ -38,7 +38,7 @@ export function renderIncidentConsole({ el, pill, button, data, onOpen, onUpdate
           el("h3", { className: "cr-title cr-grow", textContent: inc.title }),
           pill(sevTone[inc.severity] ?? "warning", inc.severity),
           pill("neutral", inc.state)),
-        el("p", { className: "cr-meta", textContent: `Area: ${inc.area} · Opened ${new Date(inc.openedAt).toLocaleString()} by ${inc.openedBy ?? "admin"}` }),
+        el("p", { className: "cr-meta", textContent: `Area: ${inc.area} · Opened ${new Date(inc.openedAt).toLocaleString()} by ${inc.openedBy ?? "admin"}${inc.told?.length ? ` · ${inc.told.length} ${inc.told.length === 1 ? "shop" : "shops"} emailed` : ""}` }),
         el("ul", { className: "cr-history" }, ...(inc.timeline ?? []).map((t) => el("li", { textContent: `${new Date(t.at).toLocaleTimeString()} · ${t.state}: ${t.note}` }))),
         el("div", { className: "cr-actions" }, noteInput, ...stepBtns)));
   });
@@ -49,17 +49,23 @@ export function renderIncidentConsole({ el, pill, button, data, onOpen, onUpdate
     el("option", { value: "minor", textContent: "Minor" }),
     el("option", { value: "major", textContent: "Major" }),
     el("option", { value: "critical", textContent: "Critical" }));
+  const tellSelect = el("select", { className: "rp-select", name: "tell" },
+    el("option", { value: "trouble", textContent: "Shops failing their checks now" }),
+    el("option", { value: "all", textContent: "Every live shop" }),
+    el("option", { value: "none", textContent: "Nobody" }));
   const form = el("form", { className: "rp-card" },
     el("div", { className: "rp-card-body cr-form", style: "padding-top: 20px" },
       el("h2", { className: "cr-card-title", textContent: "Open an incident" }),
       el("div", { className: "cr-form-grid" },
         el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Title" }), titleInput),
         el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Area" }), areaInput),
-        el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Severity" }), sevSelect)),
+        el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Severity" }), sevSelect),
+        el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Email" }), tellSelect)),
+      el("p", { className: "rp-hint", textContent: "The title and your notes show on the public status page, so write them for shops. Shops you email now hear again when you resolve it." }),
       el("div", {}, el("button", { type: "submit", className: "rp-btn rp-btn-danger", textContent: "Start incident" }))));
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    onOpen({ title: titleInput.value, area: areaInput.value, severity: sevSelect.value });
+    onOpen({ title: titleInput.value, area: areaInput.value, severity: sevSelect.value, tell: tellSelect.value });
     form.reset();
   });
 

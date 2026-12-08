@@ -2441,7 +2441,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   inventoryLink: handleInventoryLinkAdmin,
   backupNow: handleBackupNow,
   restockRefunded: handleRestockRefunded,
-  ...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),
+  ...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS }),
   // Studio › Media › Free photos and the photo editor (plan phase 6): public-domain photo search and the shop's own
   // library pictures, admin only.
   ...photoSearchActions({ db, requireAdmin, hitLimit, bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`) }),

@@ -177,7 +177,18 @@ export async function seedRoom(world) {
   await world.registry.updateShop("lantern-zines", { liveAt: daysAgo(120) });
   await world.registry.updateShop("kestrel", { liveAt: daysAgo(120) });
   // The weekly look for things that can't be sold (legal protection plan part 5): one product to look at.
+  // A problem fixed last week, so the status page shows its Past problems list (legal plan part 6).
+  await world.platformState.set("controlIncidents", { items: [{
+    id: "walk-incident-1", title: "Checkout was slow for some shops", severity: "minor", area: "Checkout", state: "resolved", tell: "trouble", told: ["kestrel"],
+    openedAt: daysAgoIso(6), openedBy: "admin@example.com", resolvedAt: new Date(Date.parse(daysAgoIso(6)) + 50 * 60_000).toISOString(),
+    timeline: [
+      { state: "investigating", note: "Incident opened.", by: "admin@example.com", at: daysAgoIso(6) },
+      { state: "resolved", note: "A card company answered slowly for 50 minutes. Every order went through, and nothing was charged twice.", by: "admin@example.com", at: new Date(Date.parse(daysAgoIso(6)) + 50 * 60_000).toISOString() },
+    ],
+  }] });
   await world.registry.updateShop("kestrel", { bannedScan: { at: daysAgo(1), read: 12, cleared: [], flags: [{ key: "walk-replica:replica", productId: "walk-replica", title: "Replica letterpress poster", found: [{ group: "Fakes", words: ["replica"] }] }] } });
+  // Protection tile (part 7): Lantern's website doesn't give a street address or a way to reach them yet.
+  await world.registry.updateShop("lantern-zines", { sellerCheck: { at: daysAgo(1), missing: ["address", "contact"] } });
   for (const [i, days] of [33, 34, 35, 36, 37].entries()) await world.shopData.set("lantern-zines", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 12 });
   for (const [i, days] of [2, 9, 16, 30, 40, 50].entries()) await world.shopData.set("kestrel", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 30 });
   world.shopAccess.lastSignIn.set("lantern-zines lou@example.com", daysAgo(40));

@@ -1845,6 +1845,11 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   nightlyBackupApi.list = async () => ({ backups: [0, 1, 2, 3, 4].map((d) => ({ day: night(d).toISOString().slice(0, 10), createdAt: night(d).toISOString(), documents: 1840 - d * 12, complete: true, downloadable: true, hasExport: true })) });
   nightlyBackupApi.backupNow = async () => { await new Promise((r) => setTimeout(r, 1000)); last = new Date().toISOString(); return { ok: true }; };
   nightlyBackupApi.downloadLink = async () => ({ url: "about:blank" });
+  nightlyBackupApi.restore = async ({ part, mode, apply }) => {
+    await new Promise((r) => setTimeout(r, 400));
+    const counts = part === "orders" ? { inBackup: 214, back: 1, replace: 0, same: 213 } : mode === "replace" ? { inBackup: 48, back: 2, replace: 3, same: 43 } : { inBackup: 48, back: 2, replace: 0, same: 46 };
+    return apply ? { restored: counts } : { preview: counts };
+  };
   // The stockroom's own copies, in memory: three daily ones from two sample items.
   const whole = { catalog: { salt: { title: "Salt Almanac" }, moth: { title: "Moth Songs" } } as Record<string, unknown>, states: { salt: { stock: 4 }, moth: { stock: 2 } } as Record<string, any>, settings: {} };
   const copies: Record<string, string> = {};

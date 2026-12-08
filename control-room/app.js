@@ -21,6 +21,7 @@ import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
 import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
+import { PROTECTION_ROWS, renderProtectionList, renderProtectionTile } from "./ui/protectionUi.js";
 import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
@@ -893,6 +894,10 @@ function recordView(record) {
     ["Version", record.version ?? "none yet"],
     // Colophon's terms (legal protection plan part 4): agreed to the words in force now, and the opening promise.
     ["Terms", termsFact(record.agreement)],
+    // The daily paid-but-no-order check (services/health/paidNoOrder.js): only shown when there is one.
+    // The weekly seller check (protection.js): only shown when the website is missing something.
+    ["Who sells", record.sellerCheck?.missing?.length ? `The website doesn't give its ${record.sellerCheck.words} (checked ${dateOnly(record.sellerCheck.at)})` : ""],
+    ["Paid, order unpaid", record.paidNoOrder ? `${plural(record.paidNoOrder.count, "card")} charged with the order still unpaid: ${record.paidNoOrder.orders.map((o) => o.orderId).join(", ")} (checked ${dateOnly(record.paidNoOrder.at)})` : ""],
   ].filter(([, value]) => value);
   return el("div", { className: "record" },
     el("dl", { className: "cr-facts" }, ...facts.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])),
@@ -1335,6 +1340,29 @@ async function loadToday() {
     roleChip.hidden = false;
   }
   renderToday();
+  loadProtection();
+}
+
+// Protection (legal protection plan part 7): four counts on Today, each opening its list in the side panel.
+let lastProtection = null;
+async function loadProtection() {
+  const host = $("#protection");
+  if (!host) return;
+  try {
+    lastProtection = await api("GET", "/control/protection");
+  } catch (error) {
+    fill(host, el("p", { className: "rp-hint", textContent: `Couldn't read it: ${error.message}` }));
+    return;
+  }
+  fill(host, ...renderProtectionTile({ el, data: lastProtection, onOpen: openProtection }));
+}
+function openProtection(key) {
+  const row = PROTECTION_ROWS.find((r) => r.key === key);
+  openDrawer(row.words, null, renderProtectionList({
+    el, data: lastProtection, key, when: dateOnly,
+    openShop: (shopId) => { const shop = allShops.find((s) => s.shopId === shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+    openRunbook: () => { closeDrawer(); window.location.hash = "#runbook"; },
+  }), "Protection");
 }
 const noteKey = (need) => `${need.kind}:${need.shopId ?? need.words}`;
 
@@ -2162,7 +2190,7 @@ function loadChitChats() {
       table({
         caption: "Shops using Chit Chats",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); },
+        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null, s.emailsOff ? "emails off" : null)) },
           { header: "Waiting for tracking", render: (s) => (s.waiting ? el("div", {}, el("p", { textContent: plural(s.waiting, "order") }), s.late ? pill("warning", `oldest over ${waitingDays} days`) : null) : "none") },
@@ -2189,7 +2217,7 @@ function loadMailchimp() {
       table({
         caption: "Shops using Mailchimp",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); },
+        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null)) },
           { header: "Audience", render: (s) => s.audience ?? "none yet" },
@@ -2220,7 +2248,7 @@ function loadQuickBooks() {
       table({
         caption: "Shops using QuickBooks",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); },
+        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null)) },
           { header: "Company", render: (s) => el("div", {}, el("p", { textContent: s.company ?? "unnamed" }), s.sandbox ? meta("test company") : null) },
@@ -3667,7 +3695,7 @@ async function loadPaymentTrouble() {
         { header: "Reminder", render: (s) => el("div", { className: "cr-remind" }, s.remindedAt && !sameDay(s.remindedAt) ? el("p", { className: "cr-meta", textContent: reminderWords(s.remindedAt) }) : null, reminderControl(s)) },
       ],
       rows: shops,
-      open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); },
+      open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
     }));
   } catch (failure) {
     target.replaceChildren(emptyState(failure.message));
@@ -3752,7 +3780,7 @@ async function loadLeaving() {
           { header: "What they said", render: (s) => (s.label ? `${s.label}${s.words ? `: ${s.words}` : ""}` : "Nothing") },
         ],
         rows: answer.saveList,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); },
+        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
       })
       : emptyState("No plan is set to end.", "Nobody has cancelled, and no shop is waiting for a card."));
   } catch (failure) {
@@ -4065,15 +4093,15 @@ async function loadIncidents() {
         el, pill, button, data,
         onOpen: async (payload) => {
           try {
-            await api("POST", "/control/incidents/open", payload);
-            status.textContent = "Incident opened.";
+            const opened = await api("POST", "/control/incidents/open", payload);
+            status.textContent = opened.told ? `Incident opened. ${opened.told} ${opened.told === 1 ? "shop" : "shops"} emailed; it's on the status page.` : "Incident opened. It's on the status page.";
             await loadIncidents();
           } catch (failure) { status.textContent = failure.message; }
         },
         onUpdate: async (id, state, note) => {
           try {
-            await api("POST", "/control/incidents/update", { id, state, note });
-            status.textContent = state === "resolved" ? "Incident resolved." : `Incident marked ${state}.`;
+            const updated = await api("POST", "/control/incidents/update", { id, state, note });
+            status.textContent = state === "resolved" ? `Incident resolved.${updated.told ? ` ${updated.told} ${updated.told === 1 ? "shop" : "shops"} told it's fixed.` : ""}` : `Incident marked ${state}.`;
             await loadIncidents();
           } catch (failure) { status.textContent = failure.message; }
         },
@@ -4457,7 +4485,7 @@ async function loadCosts() {
     const shops = report.shops.length ? table({
       caption: `Costs per shop, ${report.month}`,
       rows: report.shops,
-      open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); },
+      open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
       columns: [
         { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.testShop ? "test shop" : null, row.otherCurrencies ? `also ${Object.entries(row.otherCurrencies).map(([c, n]) => money(n, c)).join(", ")}` : null)) },
         { header: "Google this month", end: true, render: (row) => el("span", { className: "rp-mono", textContent: inPlans(row.googleCents) }) },
@@ -4501,7 +4529,7 @@ async function loadUsage(month) {
       report.shops.length ? table({
         caption: `Each shop's use, ${report.month}`,
         rows: report.shops,
-        open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); },
+        open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
         columns: [
           { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.measured ? null : "nothing measured yet")) },
           { header: "Server work", end: true, render: (row) => el("div", {}, num(row.computeGbSeconds, (n) => `${Number(n.toFixed(1))} GB-s`), meta(row.invocations == null ? null : plural(row.invocations, "request"))) },

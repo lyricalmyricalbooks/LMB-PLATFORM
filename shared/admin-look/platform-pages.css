@@ -179,6 +179,20 @@ html.cp-page { background: var(--rp-canvas); }
 .cp .part:not(.state-working) > span::after { background: var(--cl-dot-warn); }
 .cp .part.state-most > span::after { background: var(--cl-dot-bad); }
 .cp .checked { font: 400 12px/1.5 var(--rp-font-mono); color: var(--rp-text-subtle); margin: 0; }
+/* Status page: problems being worked on now, and the last 90 days of fixed ones (legal plan part 6). */
+.cp .incidents { display: grid; gap: 12px; margin: 0 0 16px; }
+.cp .incident { padding: 22px 24px; border-radius: var(--cl-radius-tile); background: var(--cl-apricot); color: var(--cl-on-tile); }
+.cp .incident h2 { margin: 6px 0 8px; font: 600 22px/1.2 var(--rp-font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.cp .incident p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); text-wrap: pretty; }
+.cp .incident .checked { color: var(--cl-on-tile); opacity: .75; }
+.cp .past { margin: 28px 0 0; padding: 24px; border-radius: var(--cl-radius-tile); background: var(--rp-surface); }
+.cp .past h2 { margin: 0 0 14px; font: 600 20px/1.2 var(--rp-font-display); letter-spacing: -0.02em; }
+.cp .past ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.cp .past li { padding: 14px 0; border-top: 1px solid var(--rp-border); }
+.cp .past li:first-child { border-top: 0; padding-top: 0; }
+.cp .past h3 { margin: 4px 0 4px; font: 600 16px/1.35 var(--rp-font-body); }
+.cp .past li p:not(.checked) { margin: 0; font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text-muted); text-wrap: pretty; }
+.cp .past .hint { margin: 0; }
 .cp-timeline { list-style: none; margin: 0; padding: 0; display: grid; }
 .cp-timeline li { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rp-divider); }
 .cp-timeline time { font: 400 12px/1.5 var(--rp-font-mono); color: var(--rp-text-subtle); }

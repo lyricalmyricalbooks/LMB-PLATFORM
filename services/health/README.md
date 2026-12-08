@@ -103,3 +103,10 @@ node services/health/run.js nightly                                   # once a n
 - Telling the press about its own shop's trouble. Alerts go to the platform only; the status page (plan 4.4) is the
   press's view.
 - Shops on their own domain are checked at their `web.app` address.
+
+## Updates stop by themselves (legal plan part 6, 8 December 2026)
+
+After each health run, `releaseGuard.js` looks at the newest update. If, within two hours of it going out, a fifth of
+the shops on it (at least one, at most five) start failing a check, updates are paused with the run book's own switch
+(`releasePause`, "Paused by the automatic check") and the alert address gets a "release-stopped" email. Nothing more
+goes out until a person rolls back or resumes in the control room's run book; the same update is never paused twice.

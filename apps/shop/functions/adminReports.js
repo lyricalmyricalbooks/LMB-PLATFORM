@@ -14,10 +14,11 @@ const { shopCurrency } = require("./shopMoney");
 const { handleSocialCheck } = require("./socialCheck");
 const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
 
-function adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }) {
+function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS }) {
   /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
   async function handleBackups(req, res) {
-    const adminUser = await requireAdmin(req, res);
+    // Bringing data back writes over the shop's records: the owner only, never staff or a support visit.
+    const adminUser = await (req.body?.op === "restore" && req.body?.apply === true ? requireOwner : requireAdmin)(req, res);
     if (!adminUser) return;
     try {
       const { listBackups, backupDownloadUrl } = require("./backupAdmin");
@@ -25,6 +26,13 @@ function adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit
       const bucket = admin.storage().bucket(admin.app().options.storageBucket || `${projectId}.firebasestorage.app`);
       if (req.body?.op === "download") {
         const { status, body } = await backupDownloadUrl({ bucket, day: req.body.day });
+        return res.status(status).json(body);
+      }
+      // Bring back products, customers or orders from one day's backup (backupRestore.js): a preview first, then apply.
+      if (req.body?.op === "restore") {
+        const { restoreFromBackup } = require("./backupRestore");
+        const types = { Timestamp: admin.firestore.Timestamp, GeoPoint: admin.firestore.GeoPoint, ref: (path) => db.doc(path) };
+        const { status, body } = await restoreFromBackup({ db, bucket, types, day: req.body.day, part: req.body.part, mode: req.body.mode, apply: req.body.apply === true, by: adminUser.email || adminUser.uid || null });
         return res.status(status).json(body);
       }
       res.status(200).json({ backups: await listBackups({ bucket }) });

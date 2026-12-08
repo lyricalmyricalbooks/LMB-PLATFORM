@@ -237,3 +237,39 @@ test("HTTP integration: enterprise control routes, activity filters, and support
   assert.equal(pressMine.body.tickets[0].internalNotes, undefined);
   assert.equal(pressMine.body.tickets[0].assignee, undefined);
 });
+
+test("a problem emails the shops picked, the same shops hear it's fixed, and the status page is published each time", async () => {
+  const registry = fakeRegistry([
+    { shopId: "fable", pressName: "Fable & Ink", ownerEmail: "press@fable.example", status: "live", health: { checks: { checkout: { ok: false } } } },
+    { shopId: "moth", pressName: "Moth Press", ownerEmail: "owner@moth.example", status: "live", health: { checks: { checkout: { ok: true } } } },
+    { shopId: "test", pressName: "Test Press", ownerEmail: "admin@example.com", status: "live", testShop: true, health: { checks: { checkout: { ok: false } } } },
+    { shopId: "new", pressName: "New Press", ownerEmail: "new@example.com", status: "making" },
+  ]);
+  const sent = [];
+  const email = { sendPlatform: async (message) => { sent.push(message); return { sent: true }; } };
+  let published = 0;
+  const room = createControlRoom({
+    registry, auditLog: fakeAuditLog(), profileFiles: fakeProfileFiles(), platformState: fakePlatformState(), activity: fakeActivityStore(),
+    admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN.email }), email, statusPublisher: async () => { published += 1; },
+  });
+
+  const opened = await room.openIncident(ADMIN, { title: "Checkout is slow", area: "Checkout", tell: "trouble" });
+  assert.equal(opened.told, 1, "only the live, non-test shop failing its checks");
+  assert.deepEqual(sent.map((m) => [m.kind, m.to]), [["problem-started", "press@fable.example"]]);
+  assert.match(sent[0].data.link, /\/status\/$/);
+  assert.deepEqual(opened.incident.told, ["fable"]);
+  assert.equal(published, 1);
+
+  await room.updateIncident(ADMIN, { id: opened.incident.id, state: "identified", note: "A card company is slow." });
+  assert.equal(sent.length, 1, "no email for a step along the way");
+  const fixed = await room.updateIncident(ADMIN, { id: opened.incident.id, state: "resolved", note: "Every order went through." });
+  assert.equal(fixed.told, 1);
+  assert.deepEqual(sent.at(-1), { ...sent.at(-1), kind: "problem-fixed", to: "press@fable.example" });
+  assert.equal(sent.at(-1).data.note, "Every order went through.");
+  assert.equal(published, 3);
+
+  const all = await room.openIncident(ADMIN, { title: "Emails are late", tell: "all" });
+  assert.equal(all.told, 2);
+  assert.equal((await room.openIncident(ADMIN, { title: "Tiny thing", tell: "none" })).told, 0);
+  await assert.rejects(room.openIncident(ADMIN, { title: "Who?", tell: "everyone" }), /Pick who to email/);
+});

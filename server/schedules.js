@@ -52,6 +52,7 @@ export const FIXED_TIMES = Object.freeze({
   "weekly-summary": "10 8 * * 1",
   // Monday mornings, after the summary: products that name something from the can't-be-sold list.
   "banned-scan": "20 8 * * 1",
+  "paid-no-order": "40 7 * * *",
   // The first of each month, before anyone is up.
   "restore-drill": "0 4 1 * *",
 });

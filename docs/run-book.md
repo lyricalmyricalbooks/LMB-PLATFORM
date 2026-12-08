@@ -205,10 +205,19 @@ that fails its check, and puts that shop back on the release it had. You step in
 - **Keep one shop out of the next release:** run the release with `RELEASE_HOLD_BACK=<shop id>`
   (`services/release-runner/run.js`).
 
+**It also pauses by itself** (`services/health/releaseGuard.js`): when shops on the newest release start failing a check
+within two hours of it going out (a fifth of them, at least one, at most five), releases are paused as "Paused by the
+automatic check" and a "Updates paused" email comes. Look at the failing shops it names, roll them back if the release
+did it, then **Resume releases**. The same release is never paused by itself twice.
+
 The backup person can do these three things too, after opening the emergency access with a reason. Julian is emailed
 when they do (`control-room/backupPerson.js`).
 
 ## Tell presses about a problem
+
+For a real problem, open an incident in the control room (Security): its title and notes show on the public status
+page, and the shops you pick (failing their checks now, every live shop, or nobody) get an email when it starts and
+again when you resolve it. Write the resolving note as the short write-up shops will read under Past problems.
 
 In the run book, **Post a note** puts a short note on the public status page straight away. An empty note takes it
 down (`POST /api/control/emergency/status-note`). Say what is affected and when you'll write again. Never name a press.

@@ -53,6 +53,49 @@ export const PROMISES = Object.freeze([
   },
 ]);
 
+/**
+ * How we keep shops running (legal protection plan part 6): what we do so a shop keeps selling, each kept somewhere in
+ * the repository like the promises above. A goal, never a promise of money back (terms/terms.js).
+ */
+export const RUNNING = Object.freeze([
+  {
+    id: "target",
+    title: "We aim for 99.5% of the time",
+    words: "That's our goal for every month. The status page shows how we're doing and every past problem, with a short note on what happened.",
+    proof: { file: "terms/terms.js", pattern: "99.5% of the time each month" },
+  },
+  {
+    id: "checks",
+    title: "Every shop is checked every 15 minutes",
+    words: "We check your pages, your checkout, your payments and last night's backup. A failing check reaches a person by email.",
+    proof: { file: "services/health/runner.js", pattern: "CONFIRM_RUNS" },
+  },
+  {
+    id: "updates",
+    title: "Updates go to our test shop first",
+    words: "A new version reaches our own test shop before yours. If shops start having trouble right after an update, updates stop by themselves until a person looks.",
+    proof: { file: "services/health/releaseGuard.js", pattern: "RELEASE_STOPPED" },
+  },
+  {
+    id: "outages",
+    title: "When something breaks, we tell you",
+    words: "If a problem touches your shop, you get an email when we start fixing it and another when it's fixed. The status page says the same.",
+    proof: { file: "services/email/pressTemplates.js", pattern: "\"problem-fixed\"" },
+  },
+  {
+    id: "paid-orders",
+    title: "No paid order slips through",
+    words: "If a card was charged but the order didn't finish, your shop emails you within 15 minutes, and we check every shop again each day.",
+    proof: { file: "services/health/paidNoOrder.js", pattern: "dailyPaidNoOrder" },
+  },
+  {
+    id: "bring-back",
+    title: "You can bring things back yourself",
+    words: "Deleted products, customers or orders by mistake? Pick a night in Backups and bring them back. Nothing you added since is removed.",
+    proof: { file: "apps/shop/functions/backupRestore.js", pattern: "restoreFromBackup" },
+  },
+]);
+
 /** Everyone who handles press data for Colophon, and exactly what they handle. */
 export const COMPANIES = Object.freeze([
   { name: "Google", handles: "Your shop's website, records and photos, and the sign-in you use. Hosted in Montréal." },
