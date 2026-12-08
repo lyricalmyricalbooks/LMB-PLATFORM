@@ -121,14 +121,14 @@
 
 /* ── Control Room Redesign: Role chip, 5-tab Shop Drawer, Test Lab pills, Opening Doctor ───────────────────────── */
 .rp.cl .cr-role-chip { display: inline-block; margin: 4px 0 6px; padding: 2px 8px; border-radius: 999px; background: var(--cl-dark-tile); color: var(--cl-on-dark-tile-2); font: 500 11px/1.4 var(--rp-font-mono); }
-.rp.cl .cr-drawer-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rp-divider); }
-.rp.cl .cr-drawer-tab { min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text-muted); font: 600 13px/1 var(--rp-font-body); cursor: pointer; }
-.rp.cl .cr-drawer-tab:hover { background: var(--rp-surface-inset); color: var(--rp-text); }
-.rp.cl .cr-drawer-tab.is-active { background: var(--rp-inverse); color: var(--rp-on-inverse); }
-.rp.cl .cr-scenario-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-.rp.cl .cr-scenario-pill { min-height: 32px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 12px/1 var(--rp-font-body); cursor: pointer; }
-.rp.cl .cr-scenario-pill:hover:not(:disabled) { background: var(--cl-hover); }
-.rp.cl .cr-scenario-pill.is-active { background: var(--rp-primary); border-color: var(--rp-primary); color: var(--rp-on-primary); font-weight: 600; }
+.rp.cl .cr-drawer-tabs { display: flex; flex-wrap: nowrap; gap: 4px; margin: 16px 0 14px; padding: 4px; border-radius: 999px; background: var(--rp-surface-inset); overflow-x: auto; scrollbar-width: none; border-bottom: 0; }
+.rp.cl .cr-drawer-tab { flex: none; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text-muted); font: 600 13px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.rp.cl .cr-drawer-tab:hover { color: var(--rp-text); }
+.rp.cl .cr-drawer-tab.is-active { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp.cl .cr-scenario-pills { display: flex; flex-wrap: nowrap; gap: 6px; margin: 4px 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rp.cl .cr-scenario-pill { flex: none; white-space: nowrap; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font: 600 12px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-scenario-pill:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.rp.cl .cr-scenario-pill.is-active { background: var(--rp-primary); color: var(--rp-on-primary); }
 .rp.cl .cr-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
 .rp.cl .cr-doctor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rp.cl .cr-doctor-item { padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
@@ -166,13 +166,15 @@
  * Still names no colour: every value is a var(--rp-…) or var(--cl-…) token.
  */
 
-/* The rail: 228px, the brand with CONTROL ROOM below it, active item in paper, counts in apricot pills. */
-.rp.cl .rp-sidebar { width: 228px; padding: 20px 14px 14px; }
-.rp.cl .rp-sidebar-brand { padding: 0 6px 22px; }
+/* The rail: 244px, 4 chapters with 12 direct destinations, active item in paper, counts in apricot pills. */
+.rp.cl .rp-sidebar { width: 244px; padding: 18px 14px 14px; }
+.rp.cl .rp-sidebar-brand { padding: 0 6px 16px; }
 .rp.cl .rp-wordmark { font-size: 20px; letter-spacing: -0.03em; }
 .rp.cl .rp-sidebar .rp-wordmark-sub { margin-top: 4px; padding: 0; background: none; font: 400 11px/1 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rp-rail-faint); }
-.rp.cl .rp-nav-item { min-height: 40px; padding: 0 12px; font-weight: 400; }
-@media (pointer: coarse), (max-width: 1023px) { .rp.cl .rp-nav-item { min-height: 44px; } }
+.rp.cl .rp-nav-section { margin: 14px 12px 4px; padding: 0; border: 0; font: 500 10px/1 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rp-rail-faint); }
+.rp.cl .rp-nav-section:first-child { margin-top: 2px; }
+.rp.cl .rp-nav-item { min-height: 36px; padding: 0 12px; font-size: 13.5px; font-weight: 400; }
+@media (pointer: coarse), (max-width: 1023px) { .rp.cl .rp-nav-item { min-height: 44px; font-size: 14px; } }
 .rp.cl .rp-nav-item .rp-nav-badge, .rp.cl .rp-nav-item[aria-current="page"] .rp-nav-badge { margin-left: auto; background: var(--cl-apricot); color: var(--cl-on-tile); }
 .rp.cl .rp-sidebar-foot { margin-top: auto; padding: 14px 0 0; border-top: 1px solid var(--rp-rail-line); }
 .rp.cl .rp-sidebar-foot .cr-who { display: grid; gap: 4px; padding: 4px 6px; border: 0; background: none; }
@@ -208,13 +210,12 @@
 .rp.cl .rp-page-title { font-size: 32px; }
 .rp.cl .rp-page-title .cr-cap { margin-left: 8px; vertical-align: middle; letter-spacing: 0.08em; }
 .rp.cl .rp-page-desc { font-size: 14px; }
-.rp.cl .cr-back { display: inline-flex; min-height: 32px; align-items: center; margin-bottom: 4px; color: var(--rp-text-muted); font: 600 13px/1 var(--rp-font-body); text-decoration: none; }
-.rp.cl .cr-back:hover { color: var(--rp-text); }
+.rp.cl .cr-breadcrumb { margin: 0 0 6px; font: 500 11px/1.2 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rp-text-subtle); }
 .rp.cl .rp-page-header > div:first-child { display: flex; flex-direction: column; align-items: flex-start; }
 
-/* A group's pages as pills on a sunken track (Shops · Sign-ups · Setting up). */
-.rp.cl .cr-tabs { display: flex; width: max-content; max-width: 100%; gap: 2px; margin: 0 0 20px; padding: 4px; border-radius: 999px; background: var(--rp-surface-inset); overflow-x: auto; scrollbar-width: none; }
-.rp.cl .cr-tabs a { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; color: var(--rp-text-muted); font: 500 13px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
+/* A group's pages as pills on a sunken track: single non-wrapping row that scrolls sideways on a phone. */
+.rp.cl .cr-tabs { display: flex; flex-wrap: nowrap; width: max-content; max-width: 100%; gap: 2px; margin: 0 0 20px; padding: 4px; border-radius: 999px; background: var(--rp-surface-inset); overflow-x: auto; scrollbar-width: none; }
+.rp.cl .cr-tabs a { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; color: var(--rp-text-muted); font: 600 13px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
 .rp.cl .cr-tabs a:hover { color: var(--rp-text); }
 .rp.cl .cr-tabs a[aria-current="page"] { background: var(--rp-surface); color: var(--rp-text); font-weight: 600; }
 .rp.cl .cr-tab-count:empty { display: none; }
@@ -296,8 +297,8 @@
 .rp.cl .cr-more-filters .rp-field { flex: 1 1 160px; }
 .rp.cl .cr-more-filters .rp-select { background: var(--rp-input-bg); }
 
-/* One shop's record: a 420px panel beside the list, its trouble in a soft red box, the careful actions last. */
-.rp.cl .rp-dialog-root[data-variant="drawer"] > .rp-dialog { width: min(100%, 440px); border-radius: var(--cl-radius-tile) 0 0 var(--cl-radius-tile); background: var(--rp-surface); }
+/* One shop's record: a 640px panel beside the list, its trouble in a soft red box, the careful actions last. */
+.rp.cl .rp-dialog-root[data-variant="drawer"] > .rp-dialog { width: min(100%, 640px); border-radius: var(--cl-radius-tile) 0 0 var(--cl-radius-tile); background: var(--rp-surface); }
 .rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-title { font: 600 24px/1.15 var(--rp-font-display); letter-spacing: -0.03em; text-transform: none; }
 .rp.cl .rp-dialog-root[data-variant="drawer"] .rp-dialog-head .cr-cap { margin: 0 0 4px; }
 .rp.cl .rp-dialog-root[data-variant="drawer"] .rp-card-desc.cr-mono { margin-top: 4px; color: var(--rp-text-subtle); overflow-wrap: anywhere; }
@@ -377,7 +378,7 @@
 .rp.cl .cr-palette-list { margin: 0; padding: 8px; list-style: none; overflow-y: auto; }
 .rp.cl .cr-palette-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
 .rp.cl .cr-palette-item[aria-selected="true"] { background: var(--rp-surface-2); }
-.rp.cl .cr-palette-kind { flex: none; width: 44px; font: 400 11px/1 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-subtle); }
+.rp.cl .cr-palette-kind { flex: none; width: 56px; font: 400 11px/1 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-subtle); }
 .rp.cl .cr-palette-words { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .rp.cl .cr-palette-detail { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 12px/1 var(--rp-font-mono); color: var(--rp-text-subtle); }
 .rp.cl .cr-palette-none { padding: 16px 12px; color: var(--rp-text-muted); font-size: 14px; }
@@ -465,12 +466,14 @@
 .rp.cl .cr-email-actions { margin-top: 6px; display: flex; justify-content: flex-end; }
 .rp.cl .cr-shop-notes:not(:empty) { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--rp-border); }
 
-/* Your test shops (two since 12 November 2026): the book shop and the general shop side by side, stacked on a phone. */
-.rp.cl .cr-test-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rp.cl .cr-test-shops > .rp-card-body + .rp-card-body { border-left: 1px solid var(--rp-divider); }
+/* Your test shops: standalone borderless Bento tiles in a 2-column grid, stacked on a phone. */
+.rp.cl .cr-test-lab-stack { display: grid; gap: 16px; }
+.rp.cl .cr-test-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.rp.cl .cr-test-tile { border: 0; border-radius: var(--cl-radius-tile); background: var(--rp-surface); box-shadow: none; }
+.rp.cl .cr-test-tile-body { padding: 22px; display: grid; gap: 10px; }
+.rp.cl .cr-test-updates { border: 0; border-radius: var(--cl-radius-tile); background: var(--rp-surface); box-shadow: none; }
 @media (max-width: 767px) {
   .rp.cl .cr-test-shops { grid-template-columns: minmax(0, 1fr); }
-  .rp.cl .cr-test-shops > .rp-card-body + .rp-card-body { border-left: 0; border-top: 1px solid var(--rp-divider); }
   .rp.cl .cr-test-shops .cr-actions .rp-btn { min-height: 44px; }
 }
 

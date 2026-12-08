@@ -264,6 +264,7 @@ let allShops = [];
 
 async function loadShops() {
   allShops = (await api("GET", "/control/shops")).shops;
+  setBadge("brands-leaving", allShops.filter((s) => riskMatches(s, "at-risk")).length);
   showShops();
   renderToday();
   loadStoppedConnections();
@@ -757,7 +758,7 @@ async function loadTestShop() {
   const { testShops = [], scenarios = [] } = await api("GET", "/control/test-shop");
   const box = $("#test-shop");
   if (!testShops.length) {
-    box.replaceChildren(el("div", { className: "rp-card-body", style: "padding-top: 16px" }, el("p", { className: "rp-hint", textContent: "Your test shops aren't made yet. Until they are, run the demo on your computer to try everything." })));
+    box.replaceChildren(emptyState("Your test shops aren't made yet.", "Until they are, run the demo on your computer to try everything."));
     todayExtras.update = null;
     todayExtras.checks = [];
     renderToday();
@@ -769,7 +770,10 @@ async function loadTestShop() {
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   renderToday();
-  box.replaceChildren(el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))), await updatesRow(lastUpdate));
+  const updates = await updatesRow(lastUpdate);
+  fill(box,
+    el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
+    updates ? el("div", { className: "rp-card cr-test-updates" }, updates) : null);
 }
 
 function showEmailPreviewsDialog(shop, emails) {
@@ -874,7 +878,7 @@ async function updatesRow(lastUpdate = null) {
       flip.disabled = false;
     }
   });
-  return el("div", { className: "rp-card-body", style: "border-top: 1px solid var(--rp-divider); padding-top: 16px" },
+  return el("div", { className: "rp-card-body", style: "padding-top: 20px" },
     el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: "Updates to shops" }), paused ? pill("warning", "Paused") : pill("success", "Running")),
     el("p", { className: "rp-hint", textContent: paused ? `Paused by ${paused.by}${paused.reason ? `: ${paused.reason}` : "."}` : "Every merge reaches both test shops by itself. Real shops get it when you send it, once both pass." }),
     failed ? el("div", { className: "cr-row" }, pill("danger", "Last update failed"), el("p", { className: "rp-hint cr-grow", textContent: failedWords })) : null,
@@ -2276,6 +2280,7 @@ async function loadBreaches() {
   try {
     const { breaches, privacyContact } = await api("POST", "/control/breaches");
     $("#privacy-contact").textContent = privacyContact ? `Privacy contact: ${privacyContact}.` : "";
+    setBadge("breaches", breaches.filter((b) => b.overdue).length);
     toolChip("breaches", breaches.length ? plural(breaches.length, "entry", "entries") : "None written", null);
     $("#breaches").replaceChildren(...(breaches.length ? breaches.map(breachCard) : [emptyState("Nothing in the register.", "Write one down below as soon as a breach is found.")]));
   } catch (failure) {
@@ -2604,27 +2609,65 @@ $("#activity-form").addEventListener("submit", (event) => {
   loadActivity();
 });
 
-// ── The shell: five groups (Today, Shops, Inbox, Money, Platform), one page at a time, by the address's #. ──
-// Every old address still works: a page's own name (#support), or an element's id (#test-shop) opens the page it is on.
-const ALIASES = { inbox: "support", features: "shop-types", "test-shop": "test-lab", "at-risk": "brands-leaving", "save-list": "brands-leaving", "opening-doctor": "signups" };
+// ── The shell: 12 direct destinations across 4 chapters, one page at a time, by the address's #. ──
+// Every old address still works: a group's id (#onboarding), a page's own name (#support), or an element id (#test-shop).
+const ALIASES = {
+  inbox: "support",
+  onboarding: "signups",
+  churn: "brands-leaving",
+  features: "shop-types",
+  pricing: "settings",
+  health: "jobs",
+  comms: "launch",
+  security: "breaches",
+  platform: "jobs",
+  "test-shop": "test-lab",
+  "at-risk": "brands-leaving",
+  "save-list": "brands-leaving",
+  "opening-doctor": "signups",
+};
 const groupOf = (pageId) => GROUPS.find((g) => g.pages.includes(pageId)) ?? GROUPS[0];
 const PAGES = [...document.querySelectorAll("[data-page]")];
 let shellRole = null;
 
-// The tabs across the top of a grouped page; a Platform tool gets a way back to the tools instead.
+// Every grouped page gets a subtle chapter breadcrumb and unified single-row tabs across the top.
 for (const page of PAGES) {
   const group = groupOf(page.dataset.page);
   const header = page.querySelector(".rp-page-header");
+  const isRunbook = page.dataset.page === "runbook";
+  if (header && page.dataset.page !== "today" && group.chapter) {
+    (header.querySelector(":scope > div") ?? header).prepend(
+      el("p", { className: "cr-breadcrumb", ...(isRunbook ? { dataset: { admin: "" } } : {}), textContent: `${group.chapter} · ${group.name}` }),
+    );
+  }
   if (group.tabs) {
-    const tabs = el("nav", { className: "cr-tabs", ariaLabel: `${group.name} pages` }, ...group.tabs.map(([id, words]) => el("a", { href: `#${id}`, dataset: { tab: id }, ...(id === page.dataset.page ? { ariaCurrent: "page" } : {}) },
-      words, el("span", { className: "cr-tab-count", dataset: { tabCount: id } }))));
+    const tabs = el("nav", { className: "cr-tabs", ariaLabel: `${group.name} pages`, ...(isRunbook ? { dataset: { admin: "" } } : {}) },
+      ...group.tabs.map(([id, words]) => el("a", { href: `#${id}`, dataset: { tab: id }, ...(id === page.dataset.page ? { ariaCurrent: "page" } : {}) },
+        words, el("span", { className: "cr-tab-count", dataset: { tabCount: id } }))));
     if (header) header.after(tabs);
     else page.prepend(tabs);
-  } else if (group.id === "platform" && page.dataset.page !== "platform") {
-    (header?.querySelector(":scope > div") ?? header)?.prepend(el("a", { className: "cr-back", href: "#platform", dataset: { admin: "" }, textContent: "← Platform" }));
   }
 }
 for (const [id, n] of Object.entries(pageCounts)) setBadge(id, n);
+
+const RECENT_KEY = "cr:recent-pages";
+function readRecentPages() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function recordRecentPage(pageId) {
+  if (!pageId) return;
+  try {
+    const next = [pageId, ...readRecentPages().filter((id) => id !== pageId)].slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // storage blocked
+  }
+}
 
 function pageFor(hash) {
   let id = decodeURIComponent(hash.slice(1));
@@ -2639,6 +2682,7 @@ function route() {
   const fallback = PAGES.find((p) => p.dataset.page === (shellRole === "backup" ? "runbook" : "today"));
   const page = pageFor(location.hash) ?? fallback;
   for (const p of PAGES) p.hidden = p !== page;
+  if (shellRole === "admin") recordRecentPage(page.dataset.page);
   const group = groupOf(page.dataset.page);
   for (const item of document.querySelectorAll("[data-nav]")) {
     if (item.dataset.nav === group.id) item.setAttribute("aria-current", "page");
@@ -2736,20 +2780,21 @@ function openPalette(mode = "all") {
   const opener = palette?.opener ?? document.activeElement;
   closePalette();
   const input = el("input", { className: "cr-palette-input", type: "search", autocomplete: "off", spellcheck: false,
-    placeholder: mode === "shops" ? "Which shop? Its record has View this shop…" : "Find a shop, page or action…" });
+    placeholder: mode === "shops" ? "Which shop? Its record has View this shop…" : "Search shops, DNS, billing, 2FA, jobs, or actions…" });
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-expanded", "true");
   input.setAttribute("aria-controls", "palette-list");
-  input.setAttribute("aria-label", mode === "shops" ? "Find a shop to act as" : "Find a shop, page or action");
+  input.setAttribute("aria-label", mode === "shops" ? "Find a shop to act as" : "Search shops, pages, or tasks");
   const list = el("ul", { className: "cr-palette-list", id: "palette-list", role: "listbox" });
   let found = [];
   let active = 0;
+  const KIND_LABEL = { shop: "Shop", recent: "Recent", action: "Do", place: "Go" };
   const show = () => {
-    found = findResults(input.value, { shops: allShops, tags: shopTags, mode });
+    found = findResults(input.value, { shops: allShops, tags: shopTags, recent: readRecentPages(), mode });
     active = Math.min(active, Math.max(found.length - 1, 0));
     fill(list, ...(found.length ? found.map((item, i) => {
       const option = el("li", { id: `palette-${i}`, role: "option", className: "cr-palette-item", dataset: { kind: item.kind } },
-        el("span", { className: "cr-palette-kind", textContent: item.kind === "shop" ? "Shop" : item.kind === "action" ? "Do" : "Go" }),
+        el("span", { className: "cr-palette-kind", textContent: KIND_LABEL[item.kind] ?? "Go" }),
         el("span", { className: "cr-palette-words", textContent: item.words }),
         item.detail ? el("span", { className: "cr-palette-detail", textContent: item.detail }) : null);
       option.setAttribute("aria-selected", String(i === active));
@@ -3253,6 +3298,7 @@ async function loadPaymentTrouble() {
   const target = $("#payment-trouble");
   try {
     const { shops } = await api("GET", "/control/payment-trouble");
+    setBadge("failed-payments", shops.length);
     if (!shops.length) {
       target.replaceChildren(emptyState("No failed plan payments.", "Every paying shop's card is going through."));
       return;
@@ -3534,19 +3580,24 @@ async function loadSlo() {
       );
     }
     if (!host) return;
-    const summary = el("p", { class: "rp-muted" }, `Last ${slo.windowMinutes} min: ${slo.availabilityPct}% available · ${slo.total} requests · p95 ${slo.p95Ms} ms · ${slo.errors5xx} server errors`);
     host.replaceChildren(
-      el("h2", { class: "rp-section-title" }, "Speed and availability"),
-      summary,
+      el("h2", { className: "cr-section", textContent: "Speed and availability" }),
+      el("p", { className: "rp-hint", textContent: summaryText }),
       routes.length
         ? table({
-            columns: ["Address", "Requests", "p95 (ms)", "Server errors"],
-            rows: routes.slice(0, 10).map((r) => [r.route, String(r.count), String(r.p95Ms), String(r.errors5xx)]),
+            caption: "Speed and availability by address",
+            columns: [
+              { header: "Address", lead: true, render: (r) => el("span", { className: "rp-mono", textContent: r.route }) },
+              { header: "Requests", end: true, render: (r) => String(r.count) },
+              { header: "p95 (ms)", end: true, render: (r) => String(r.p95Ms) },
+              { header: "Server errors", end: true, render: (r) => String(r.errors5xx) },
+            ],
+            rows: routes.slice(0, 10),
           })
-        : el("p", { class: "rp-muted" }, "No requests recorded yet in this window."),
+        : el("p", { className: "rp-hint", textContent: "No requests recorded yet in this window." }),
     );
   } catch (err) {
-    host.replaceChildren(el("p", { class: "rp-muted" }, err.message));
+    if (host) host.replaceChildren(el("p", { className: "rp-hint", textContent: err.message }));
   }
 }
 
