@@ -18,6 +18,7 @@ import { firestorePlatformState, firestoreSentLog } from "../../clients/stores.j
 import { gcloudToken } from "../../release-check/run.js";
 import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { republishStatus } from "../../status/publish.js";
+import { guardRelease } from "./releaseGuard.js";
 import { createEmailService } from "../email/index.js";
 import { withAlertFallback } from "./alertSink.js";
 import { healthChecks } from "./checks.js";
@@ -66,7 +67,11 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   });
   const result = await runHealth({ registry, checks: healthChecks({ siteCheck: siteCheckClient({ fetch }), fetch, shopDb }), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
   // The public status page's summary, from the rows this run just updated (status/), keeping any active team note.
-  await republishStatus({ registry, platform, state: firestorePlatformState(platform) });
+  const state = firestorePlatformState(platform);
+  await republishStatus({ registry, platform, state });
+  // An update that shops started failing right after stops by itself (releaseGuard.js).
+  const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));
+  if (guard?.stopped) print(`Updates paused: ${guard.failing.length} of ${guard.onRelease} shops on ${guard.version} started failing after it.`);
   return result;
 }
 

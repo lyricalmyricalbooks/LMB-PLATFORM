@@ -258,6 +258,18 @@ export const TEMPLATES = {
     });
   },
 
+  /** Updates were paused by themselves (services/health/releaseGuard.js): shops started failing right after one. */
+  "release-stopped": ({ version, reason, shops = [] }, { settings }) => layout({
+    subject: `Updates paused: ${version} looks like it hurt shops`,
+    greeting: "",
+    paragraphs: [
+      reason,
+      ...(shops.length ? [`Failing: ${shops.map((s) => `${s.shopId} (${s.checks.join(", ")})`).join("; ")}.`] : []),
+      "No more updates go out until you look. Roll a shop back or resume updates from the run book in the control room.",
+    ],
+    footer: `${settings.platformName} health checks`,
+  }),
+
   /** An owner invited someone to their shop's team (accounts/accounts.js). */
   "invite": ({ pressName, invitedBy, roleWords, link, days }, { settings }) => layout({
     subject: `You're invited to join ${pressName} on ${settings.platformName}`,
