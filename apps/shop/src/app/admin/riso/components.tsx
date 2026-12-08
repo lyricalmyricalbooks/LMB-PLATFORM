@@ -625,7 +625,7 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
   open: boolean; onClose: () => void; title: string; description?: string; footer?: ReactNode;
   /** Partner companies this dialog is about: their logos sit before the title. */ logo?: BrandId | BrandId[];
   /** A destructive action, alone on the far left of the footer. */ footerStart?: ReactNode;
-  children: ReactNode; size?: "md" | "lg" | "full"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
+  children: ReactNode; size?: "sm" | "md" | "lg" | "full"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
 }) {
   // `appearance` set = mounted outside an AppShell (owns its tokens); unset = inherits the shell's.
   const ref = useRef<HTMLDivElement>(null);
@@ -655,6 +655,12 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
+/** Red only when the button loses something ("Delete", "Remove"...); a safe yes ("Mark paid", "Send it") stays black. */
+export function confirmTone(label?: string): "danger" | "plain" {
+  if (!label) return "danger";
+  return /^(delete|remove|disconnect|unlink|discard|leave|cancel|end\b|stop|turn off|disable|refund|reset|replace|rewrite|close|take it back|undo|clock out|ask them not|mark as not made|switch back|show the wall|make new|get a new|issue new)/i.test(label.trim()) ? "danger" : "plain";
+}
+
 /** Compact confirm dialog for destructive actions. */
 export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, tone = "danger" }: {
   open: boolean; title: string; message: string; confirmLabel?: string;
@@ -663,7 +669,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", o
   tone?: "danger" | "plain";
 }) {
   return (
-    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
+    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance} size="sm"
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
         {tone === "plain"
@@ -962,10 +968,10 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
 
 /** Promise-based replacement for window.confirm: `if (!(await ask({...}))) return;` then render `node`. */
 export function useConfirm() {
-  const [state, setState] = useState<null | { title: string; message: string; confirmLabel?: string; resolve: (v: boolean) => void }>(null);
+  const [state, setState] = useState<null | { title: string; message: string; confirmLabel?: string; tone?: "danger" | "plain"; resolve: (v: boolean) => void }>(null);
   // The question on screen. A new ask() answers the one it replaces with "no", so an earlier await never hangs.
   const pending = useRef<((v: boolean) => void) | null>(null);
-  const ask = useCallback((opts: { title: string; message: string; confirmLabel?: string }) =>
+  const ask = useCallback((opts: { title: string; message: string; confirmLabel?: string; tone?: "danger" | "plain" }) =>
     new Promise<boolean>((resolve) => {
       pending.current?.(false);
       pending.current = resolve;
@@ -979,6 +985,7 @@ export function useConfirm() {
   };
   const node = (
     <ConfirmDialog open={!!state} title={state?.title || ""} message={state?.message || ""} confirmLabel={state?.confirmLabel}
+      tone={state?.tone ?? confirmTone(state?.confirmLabel)}
       onConfirm={() => done(true)} onCancel={() => done(false)} />
   );
   return [ask, node] as const;

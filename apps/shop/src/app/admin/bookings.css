@@ -999,3 +999,25 @@
 .rp .bkg-client-snap { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
 .rp .bkg-client-snap-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--rp-text); }
 .rp .bkg-client-snap-rules { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; border-top: 1px solid var(--rp-border); }
+
+/* Pop-up polish (8 December 2026): the check-in code is the one big thing; Check out reads top to bottom in one calm
+   column of boxes, the tip choices are one row that never wraps, totals use the page's own type, and the two buttons
+   share one row. */
+.rp .bkg-checkin-input { min-height: 56px; font-size: 24px; text-align: center; }
+.rp .bkg-checkout-box { border: 0; padding: 16px 18px; }
+.rp .bkg-checkout-adjust { display: grid; gap: 12px; }
+.rp .bkg-checkout-tips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--rp-surface); }
+.rp .bkg-checkout-tip { min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text); font: 600 14px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.rp .bkg-checkout-tip:hover { background: var(--rp-surface-2); }
+.rp .bkg-checkout-tip[data-active] { background: var(--rp-text); color: var(--rp-surface); }
+.rp .bkg-checkout-tip:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp .bkg-checkout-totals { font-size: 14px; }
+.rp .bkg-checkout-totals dd { font-family: var(--rp-font-body); }
+.rp .bkg-checkout-grand { font-size: 18px; }
+.rp .bkg-checkout-actions { flex-wrap: nowrap; }
+.rp .bkg-checkout-actions > .rp-btn-primary { flex: 1; }
+.rp .bkg-checkout-sub { font: 600 13px/1.2 var(--rp-font-body); text-transform: none; letter-spacing: 0; color: var(--rp-text); margin-bottom: 6px; }
+:root[data-admin-look="colophon"] .rp dl.bkg-checkout-totals { background: transparent; padding: 8px 0 0; border-radius: 0; border-top: 0; }
+.rp .bkg-checkout-box { min-width: 0; box-sizing: border-box; }
+:root[data-admin-look="colophon"] .rp .bkg-checkout-totals > div { padding-block: 2px; }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .bkg-checkout-actions .rp-btn.rp-btn-secondary { background: var(--rp-surface); }

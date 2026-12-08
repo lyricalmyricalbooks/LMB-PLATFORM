@@ -2889,3 +2889,20 @@ div.rp-listcard-main { cursor: default; }
    title instead of sitting 20px in; elsewhere it keeps its own padding. */
 .rp-state[data-inline] { padding: 16px 20px; }
 .rp-card-body > .rp-state[data-inline] { padding: 4px 0; }
+
+/* Pop-up polish (sample of five for Julian, 8 December 2026). The pop-up frame follows the page look: no line above the
+   buttons, a cream "Cancel" pill like the page's More button, a filled red pill for a final delete, a narrower box for a
+   yes/no question, and choice lists as separate rounded rows with a visible round button on every row. */
+:root[data-admin-look="colophon"] .rp-dialog[data-size="sm"] { width: min(100%, 440px); }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-dialog-foot { border-top: 0; padding: 6px 24px 22px; }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-secondary { border: 0; background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-btn.rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset, var(--rp-border)); }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-dialog-foot .rp-btn.rp-btn-danger { border: 0; background: var(--rp-danger); color: var(--rp-on-danger); }
+:root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .rp-dialog-foot .rp-btn.rp-btn-danger:hover:not(:disabled) { background: var(--rp-danger-hover); }
+:root[data-admin-look="colophon"] .rp-dialog[data-size="sm"] .rp-dialog-body { padding-top: 4px; }
+:root[data-admin-look="colophon"] .rp .rp-choices { gap: 8px; border: 0; background: transparent; }
+:root[data-admin-look="colophon"] .rp .rp-choice { align-items: center; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--rp-surface-2); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp .rp-choice:hover { background: var(--rp-surface-inset, var(--rp-border)); }
+:root[data-admin-look="colophon"] .rp .rp-choice:has(input:checked) { background: var(--rp-surface); box-shadow: inset 0 0 0 2px var(--rp-text); }
+:root[data-admin-look="colophon"] .rp .rp-choice input { width: 20px; height: 20px; margin: 0; border: 2px solid var(--rp-text-muted); background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp .rp-choice input:checked { border-color: var(--rp-text); background: radial-gradient(circle, var(--rp-text) 0 4px, var(--rp-surface) 4.5px); }

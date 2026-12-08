@@ -55,15 +55,15 @@ export function CheckInDialog({ first = "", onClose, onTakePayment }: { first?: 
 
   const who = result?.booking;
   return (
-    <Dialog open onClose={onClose} title="Check someone in" description="Type or scan the code from their booking email or booking page.">
-      <form className="bkg-checkin-form" onSubmit={(e) => { e.preventDefault(); void send(typed); }}>
+    <Dialog open onClose={onClose} title="Check someone in" description="Type or scan the code from their booking email or booking page."
+      footer={<>
+        <ScanBarcodeButton label="Scan their code" title="Scan their check-in code" description="Hold the QR code on their phone inside the picture. It checks them in by itself."
+          qr={(raw) => cleanCheckInCode(raw)} onCode={(code) => void send(code)} />
+        <PrimaryButton type="submit" form="bkg-checkin-form" busy={busy} disabled={busy || !typed.trim()}>Check in</PrimaryButton>
+      </>}>
+      <form id="bkg-checkin-form" className="bkg-checkin-form" onSubmit={(e) => { e.preventDefault(); void send(typed); }}>
         <TextField label="Check-in code" placeholder="K7QM-2XPA" autoFocus autoComplete="off" autoCapitalize="characters" spellCheck={false}
           className="bkg-checkin-input" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <div className="bkg-checkin-actions">
-          <PrimaryButton type="submit" busy={busy} disabled={busy || !typed.trim()}>Check in</PrimaryButton>
-          <ScanBarcodeButton label="Scan their code" title="Scan their check-in code" description="Hold the QR code on their phone inside the picture. It checks them in by itself."
-            qr={(raw) => cleanCheckInCode(raw)} onCode={(code) => void send(code)} />
-        </div>
       </form>
       {result && (
         <div className="bkg-arrival" data-state={result.ok ? (result.already ? "already" : "in") : "refused"} role="status" aria-live="polite">
