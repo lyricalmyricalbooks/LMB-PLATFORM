@@ -290,24 +290,35 @@
 
             <section data-page="money" aria-labelledby="h-money" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc">What the platform kept and lost this month, unit economics, and income over the year.</p></div>
-                <div class="rp-page-actions"><button type="button" id="revenue-export" class="rp-btn rp-btn-secondary">Export CSV</button></div>
+                <div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc">What the platform kept and spent this month, and income over the year.</p></div>
+                <div class="rp-page-actions"><button type="button" id="revenue-export" class="rp-btn rp-btn-secondary">Export CSV</button><span id="money-more"></span></div>
               </div>
-              <div id="revenue-intel"></div>
-              <div id="income-figures" class="rp-kpi-grid" aria-label="Money kept and lost this month"></div>
+              <div id="income-figures" class="cr-money-tiles" aria-label="Money this month">
+                <div class="rp-card rp-metric cr-tile-lead" id="tile-kept"></div>
+                <div class="rp-card rp-metric" id="tile-billed"></div>
+                <div class="rp-card rp-metric" id="tile-costs"></div>
+                <div class="rp-card rp-metric" id="tile-lost"></div>
+              </div>
               <div class="cr-money">
-                <div class="rp-card cr-income"><h2 class="cr-card-title" id="h-income">Income over 12 months</h2><div id="income-chart"></div></div>
-                <div class="rp-card cr-fair"><h2 class="cr-card-title">Fair till by month</h2><p class="rp-hint">Every brand's fair till sales, newest first. One checkout counts as one sale.</p><div id="fair-months"></div></div>
+                <div class="rp-card cr-income"><h2 class="cr-card-title" id="h-income">Income, last 12 months</h2><div id="income-chart"></div></div>
+                <div class="rp-card cr-costliest"><h2 class="cr-card-title">Most expensive shops to run</h2><div id="costliest"></div></div>
               </div>
+              <details class="cr-more" id="money-numbers">
+                <summary>More numbers</summary>
+                <div class="cr-more-body">
+                  <div id="revenue-intel"></div>
+                  <div class="rp-card cr-fair"><h2 class="cr-card-title">Fair till by month</h2><p class="rp-hint">Every brand's fair till sales, newest first. One checkout counts as one sale.</p><div id="fair-months"></div></div>
+                </div>
+              </details>
             </section>
 
             <section data-page="failed-payments" aria-labelledby="h-failed" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-failed">Failed plan payments</h1><p class="rp-page-desc">A paused shop closes 60 days after the pause began; the brand can then download everything for 90 days.</p></div></div>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-failed">Shops</h1><p class="rp-page-desc">A paused shop closes 60 days after the pause began; the brand can then download everything for 90 days.</p></div></div>
               <div id="payment-trouble"></div>
             </section>
 
             <section data-page="brands-leaving" aria-labelledby="h-leaving" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Churn &amp; At-risk</h1><p class="rp-page-desc">Paying brands drifting away, plans ending soon, and why brands left.</p></div></div>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">At-risk</h1><p class="rp-page-desc">Paying brands drifting away, plans ending soon, and why brands left.</p></div></div>
               <div class="cr-head"><h2>Brands at risk</h2></div>
               <p class="rp-hint">Paying brands whose orders dropped or whose team stopped signing in. Snooze one you've spoken to: no check-in email until it ends.</p>
               <div id="at-risk"></div>
@@ -320,7 +331,7 @@
 
             <section data-page="launch" aria-labelledby="h-launch" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-launch">Launch</h1><p class="rp-page-desc">Your to-do list before brands sign up.</p></div>
+                <div><h1 class="rp-page-title" id="h-launch">Messages</h1><p class="rp-page-desc">Your to-do list before brands sign up.</p></div>
                 <div class="rp-page-actions"><span id="launch-summary"></span></div>
               </div>
               <div id="launch-checks" class="cr-todo"></div>
@@ -369,7 +380,7 @@
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-signups">Onboarding &amp; Sign-ups</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
+                <div><h1 class="rp-page-title" id="h-signups">Sign-ups</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
                 <div class="rp-page-actions"><button type="button" id="retry-all-stuck" class="rp-btn rp-btn-secondary" hidden>Retry all stuck</button></div>
               </div>
               <div class="cr-head"><h2>Opening Doctor</h2></div>
@@ -388,8 +399,8 @@
 
             <section data-page="setting-up" aria-labelledby="h-setting-up" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-setting-up">Setting up</h1><p class="rp-page-desc">Brands that signed up: their store being made, or made but not open to shoppers yet. Only Starter websites, at the end, changes anything.</p></div>
-                <div class="rp-page-actions"><button type="button" id="setup-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
+                <div><h1 class="rp-page-title" id="h-setting-up">Sign-ups</h1><p class="rp-page-desc">Brands whose store is being made, or made but not open to shoppers yet.</p></div>
+                
               </div>
               <div id="setup-numbers" class="rp-kpi-grid" aria-label="Brands setting up in numbers"></div>
               <div id="setup-needs"></div>
@@ -405,8 +416,8 @@
 
             <section data-page="bookings-beta" aria-labelledby="h-bookings-beta" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-bookings-beta">Bookings (beta)</h1><p class="rp-page-desc" id="bookings-beta-desc">Which shops take bookings, and how this month is going. Turn it on or off in a shop's record.</p></div>
-                <div class="rp-page-actions"><button type="button" id="bookings-beta-tests" class="rp-btn rp-btn-secondary" hidden>Turn on for all test shops</button><button type="button" id="bookings-beta-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
+                <div><h1 class="rp-page-title" id="h-bookings-beta">Features &amp; flags</h1><p class="rp-page-desc" id="bookings-beta-desc">Which shops take bookings, and how this month is going. Turn it on or off in a shop's record.</p></div>
+                <div class="rp-page-actions"><button type="button" id="bookings-beta-tests" class="rp-btn rp-btn-secondary" hidden>Turn on for all test shops</button></div>
               </div>
               <div id="bookings-beta-numbers" class="rp-kpi-grid" aria-label="Bookings in numbers"></div>
               <div id="bookings-beta-needs"></div>
@@ -416,8 +427,8 @@
 
             <section data-page="shop-types" aria-labelledby="h-shop-types" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-shop-types">Feature adoption</h1><p class="rp-page-desc">How many shops sell products, take bookings, or do both, Google readiness, product features, and type changes.</p></div>
-                <div class="rp-page-actions"><button type="button" id="shop-types-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
+                <div><h1 class="rp-page-title" id="h-shop-types">Features &amp; flags</h1><p class="rp-page-desc">What shops sell, how ready they are for Google, and which features they use.</p></div>
+                
               </div>
               <div id="shop-types-numbers" class="rp-kpi-grid" aria-label="Shop types in numbers"></div>
               <div class="cr-head"><h2>Ready for Google</h2></div>
@@ -430,8 +441,8 @@
 
             <section data-page="ways-beta" aria-labelledby="h-ways-beta" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-ways-beta">Ways to sell <span class="rp-badge" data-tone="info">Beta</span></h1><p class="rp-page-desc">Six more things a shop can sell. Turn one on in a shop's record once it's built.</p></div>
-                <div class="rp-page-actions"><button type="button" id="ways-beta-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
+                <div><h1 class="rp-page-title" id="h-ways-beta">Features &amp; flags</h1><p class="rp-page-desc">Six more things a shop can sell. Turn one on in a shop's record once it's built.</p></div>
+                
               </div>
               <div id="ways-beta-numbers" class="rp-kpi-grid cr-six" aria-label="Ways to sell in numbers"></div>
               <div class="cr-head"><h2>Every shop</h2></div>
@@ -440,23 +451,23 @@
 
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-support">Support</h1><p class="rp-page-desc">Questions from brands. Your answer is emailed to them; close a request when it's done.</p></div>
+                <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc">Questions from brands. Your answer is emailed to them.</p></div>
               </div>
               <div class="rp-tabs cr-toolbar" id="ticket-filters" role="group" aria-label="Which requests">
-                <button type="button" class="rp-tab" data-status="open" aria-pressed="true" aria-selected="true">Waiting</button>
+                <button type="button" class="rp-tab" data-status="open" aria-pressed="true" aria-selected="true">Waiting <span class="cr-count" id="ticket-waiting"></span></button>
                 <button type="button" class="rp-tab" data-status="answered" aria-pressed="false" aria-selected="false">Answered</button>
                 <button type="button" class="rp-tab" data-status="closed" aria-pressed="false" aria-selected="false">Closed</button>
               </div>
               <div id="tickets" class="cr-list"></div>
               <details class="cr-more" id="saved-replies-box">
-                <summary>Saved replies <span class="cr-cap" id="saved-replies-count"></span></summary>
+                <summary>Edit saved replies <span class="cr-cap" id="saved-replies-count"></span></summary>
                 <div id="saved-replies" class="cr-saved"></div>
               </details>
             </section>
 
             <section data-page="apps" aria-labelledby="h-apps" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-apps">App store</h1><p class="rp-page-desc">Outside apps waiting for your review, and the ones brands can install.</p></div>
+                <div><h1 class="rp-page-title" id="h-apps">Features &amp; flags</h1><p class="rp-page-desc">Outside apps waiting for your review, and the ones brands can install.</p></div>
               </div>
               <div class="rp-tabs cr-toolbar" id="app-filters" role="group" aria-label="Which apps">
                 <button type="button" class="rp-tab" data-status="in-review" aria-pressed="true" aria-selected="true">Waiting for review</button>
@@ -474,14 +485,14 @@
 
             <section data-page="flags" aria-labelledby="h-flags" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-flags">Flags &amp; Rollouts</h1><p class="rp-page-desc">Control platform feature rollouts and emergency integration kill switches without a release.</p></div>
+                <div><h1 class="rp-page-title" id="h-flags">Features &amp; flags</h1><p class="rp-page-desc">Control platform feature rollouts and emergency integration kill switches without a release.</p></div>
               </div>
               <div id="flags-board" class="cr-list"></div>
             </section>
 
             <section data-page="repairs" aria-labelledby="h-repairs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-repairs">Repairs</h1><p class="rp-page-desc">Problems the self-checks and the shop maker found that need a person. A check that passes again closes its own.</p></div>
+                <div><h1 class="rp-page-title" id="h-repairs">Health &amp; jobs</h1><p class="rp-page-desc">Problems the self-checks found that need a person. A check that passes again closes its own.</p></div>
               </div>
               <div class="rp-tabs cr-toolbar repair-filters" role="group" aria-label="Which repairs">
                 <button type="button" class="rp-tab" data-status="open" aria-pressed="true" aria-selected="true">To fix</button>
@@ -492,7 +503,7 @@
 
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-recovery">Account recovery</h1><p class="rp-page-desc">People who lost the email address their account uses. Approve only once you've checked it's them; the move then waits three days for the old address to object, and you make it by hand (accounts/README.md, "Recovery: applying").</p></div>
+                <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc">People who lost the email their account uses. Approve once you've checked it's them; the move waits three days for the old address to object.</p></div>
               </div>
               <div class="rp-tabs cr-toolbar" id="recovery-filters" role="group" aria-label="Which recovery requests">
                 <button type="button" class="rp-tab" data-status="waiting" aria-pressed="true" aria-selected="true">To check</button>
@@ -506,7 +517,7 @@
 
             <section data-page="settings" aria-labelledby="h-settings" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-settings">Prices and sign-up</h1><p class="rp-page-desc">Changes here reach sign-up and new plans at once, with no release. A new price is for new subscriptions only; brands already paying keep theirs.</p></div>
+                <div><h1 class="rp-page-title" id="h-settings">Pricing &amp; rules</h1><p class="rp-page-desc">Changes reach sign-up at once. A new price is for new plans only; brands already paying keep theirs.</p></div>
               </div>
               <form id="settings-form" class="rp-card">
                 <div class="rp-card-body cr-form" style="padding-top: 20px">
@@ -520,14 +531,14 @@
 
             <section data-page="payments" aria-labelledby="h-payments" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-payments">Emergency payments</h1><p class="rp-page-desc">Only if the platform's Stripe account is paused: move every live shop's card payments at once. Each brand is emailed straight away. Move them back the same way. One shop at a time is in its record.</p></div>
+                <div><h1 class="rp-page-title" id="h-payments">Security</h1><p class="rp-page-desc">Only if the platform's Stripe account is paused: move every shop's card payments at once. Each brand is emailed.</p></div>
               </div>
               <div class="rp-card"><div class="rp-card-body" style="padding-top: 20px" id="all-payments"></div></div>
             </section>
 
             <section data-page="breaches" aria-labelledby="h-breaches" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-breaches">Breach register</h1><p class="rp-page-desc">Write down every privacy breach, even one that didn't need reporting. Entries are kept at least two years and can't be deleted here. <span id="privacy-contact"></span></p></div>
+                <div><h1 class="rp-page-title" id="h-breaches">Security</h1><p class="rp-page-desc">Every privacy breach, even a small one. Kept two years, never deleted. <span id="privacy-contact"></span></p></div>
               </div>
               <div id="breaches" class="cr-list"></div>
               <div class="cr-head"><h2>Write a new entry</h2></div>
@@ -550,7 +561,7 @@
 
             <section data-page="activity" aria-labelledby="h-activity" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-activity">Activity log</h1><p class="rp-page-desc">Everything anyone did in the control room, newest first. Kept for a year; nothing here can be changed.</p></div>
+                <div><h1 class="rp-page-title" id="h-activity">Security</h1><p class="rp-page-desc">Everything anyone did in the control room, newest first. Kept for a year; nothing here can be changed.</p></div>
                 <div class="rp-page-actions"><button type="button" id="activity-export-csv" class="rp-btn rp-btn-secondary">Export CSV</button><button type="button" id="activity-export-json" class="rp-btn rp-btn-secondary">Export JSON</button></div>
               </div>
               <form id="activity-form" class="cr-toolbar">
@@ -567,41 +578,48 @@
 
             <section data-page="jobs" aria-labelledby="h-jobs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-jobs">Health &amp; Jobs</h1><p class="rp-page-desc">Speed, availability, and everything the platform does on a schedule. A job that stops running on time is emailed to the alert address once.</p></div>
-                <div class="rp-page-actions"><button type="button" id="jobs-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
+                <div><h1 class="rp-page-title" id="h-jobs">Health &amp; jobs</h1><p class="rp-page-desc">Checks run on a schedule. A job that stops running on time is emailed to you once.</p></div>
               </div>
-              <div id="platform-slo-summary" class="cr-list" style="margin-bottom: 16px;"></div>
-              <div id="fleet-release" class="cr-list" style="margin-bottom: 16px;"></div>
-              <div id="jobs"></div>
-              <div id="slo-desk"></div>
-              <div id="shared-releases"></div>
+              <div id="release-banner"></div>
+              <div id="service-status" class="cr-status-grid" aria-label="How the platform is doing"></div>
+              <div class="rp-card cr-jobs-card"><h2 class="cr-card-title">Scheduled jobs</h2><div id="jobs"></div></div>
+              <div id="updates-to-shops"></div>
+              <details class="cr-more" id="health-more">
+                <summary>Speed, release rings and past updates</summary>
+                <div class="cr-more-body">
+                  <div id="platform-slo-summary" hidden></div>
+                  <div class="rp-card" id="slo-desk"></div>
+                  <div id="fleet-release" class="cr-list"></div>
+                  <div id="shared-releases"></div>
+                </div>
+              </details>
               <div class="cr-me"><span><span class="cr-cap">Signed in</span><strong id="who-phone"></strong></span><button type="button" class="rp-btn cr-outline" id="sign-out-phone">Sign out</button></div>
             </section>
 
             <section data-page="domains-watch" aria-labelledby="h-domains-watch" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-domains-watch">Domains &amp; SSL</h1><p class="rp-page-desc">Custom domains, SSL certificate provisioning, renewal watch, and external integration health.</p></div>
+                <div><h1 class="rp-page-title" id="h-domains-watch">Health &amp; jobs</h1><p class="rp-page-desc">Custom domains, SSL certificate provisioning, renewal watch, and external integration health.</p></div>
               </div>
               <div id="domains-fleet-board" class="cr-list"></div>
             </section>
 
             <section data-page="backups" aria-labelledby="h-backups" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-backups">Backups &amp; Drills</h1><p class="rp-page-desc">Nightly database backup freshness and monthly scratch restore-drill compliance.</p></div>
+                <div><h1 class="rp-page-title" id="h-backups">Health &amp; jobs</h1><p class="rp-page-desc">Nightly database backup freshness and monthly scratch restore-drill compliance.</p></div>
               </div>
               <div id="backups-board" class="cr-list"></div>
             </section>
 
             <section data-page="deliverability" aria-labelledby="h-deliverability" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-deliverability">Email health</h1><p class="rp-page-desc">7-day newsletter bounces, spam complaints, and paused sending guards across live shops.</p></div>
+                <div><h1 class="rp-page-title" id="h-deliverability">Messages</h1><p class="rp-page-desc">7-day newsletter bounces, spam complaints, and paused sending guards across live shops.</p></div>
               </div>
               <div id="deliverability-board" class="cr-list"></div>
             </section>
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-messages">Messages to brands</h1><p class="rp-page-desc">A note at the top of every shop admin it reaches, until its end date. Shoppers never see it. An important one is also emailed once to each brand's owner. For outages, use the status page note in the run book.</p></div>
+                <div><h1 class="rp-page-title" id="h-messages">Messages</h1><p class="rp-page-desc">A note at the top of shop admins until its end date. Shoppers never see it; an important one is also emailed.</p></div>
               </div>
               <form id="message-form" class="rp-card">
                 <div class="rp-card-body cr-form" style="padding-top: 20px">
@@ -627,7 +645,7 @@
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-costs">Costs &amp; Tax</h1><p class="rp-page-desc">This month's Google bill for each shop next to what the shop pays, the shops costing more than they bring in first. Credits are taken off.</p></div>
+                <div><h1 class="rp-page-title" id="h-costs">Money</h1><p class="rp-page-desc">Each shop's Google bill this month beside what it pays, the ones costing more first.</p></div>
               </div>
               <div id="costs"></div>
               <div id="usage"></div>
@@ -642,10 +660,13 @@
 
           <section data-page="runbook" id="view-emergency" aria-labelledby="h-runbook" hidden>
             <div class="rp-page-header">
-              <div><h1 class="rp-page-title" id="h-runbook">Emergency &amp; Run book</h1><p class="rp-page-desc">For when the platform owner can't be reached: pause releases, roll back one shop, or post a note on the status page. The backup person opens it first; the owner is emailed at once, and every use after it.</p></div>
+              <div><h1 class="rp-page-title" id="h-runbook">Security</h1><p class="rp-page-desc">Everything here is logged, and each switch asks yes or no first. Your backup person can use it too.</p></div>
             </div>
-            <div id="incidents-box" class="cr-list" style="margin-bottom: 16px;" data-admin></div>
-            <div id="emergency" class="cr-list"></div>
+            <div id="emergency" class="cr-switch-cards"></div>
+            <div class="cr-security-pair" data-admin>
+              <div class="rp-card cr-security-card"><div id="incidents-box" class="cr-list"></div></div>
+              <div class="rp-card cr-security-card"><h2 class="cr-card-title">Admin sign-ins and actions</h2><div id="recent-actions"></div><a class="cr-card-link" href="#activity">See the whole activity log</a></div>
+            </div>
           </section>
         </div>
       </main>
