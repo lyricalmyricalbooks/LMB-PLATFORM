@@ -5128,7 +5128,7 @@ async function loadShopEmails() {
         { header: "Own words", label: "Own", end: true, render: (r) => el("span", { className: r.wording && r.own ? "rp-mono" : "rp-hint", textContent: r.wording ? (r.own ? String(r.own) : "–") : "Fixed" }) },
       ],
     }),
-    el("p", { className: "rp-hint cr-email-foot", textContent: "Counts come from each shop's own email log. Some older kinds of shop email aren't logged by name yet, so their counts start at zero." }),
+    el("p", { className: "rp-hint cr-email-foot", textContent: "Counts come from each shop's own email log. A shop on an older update doesn't name every email yet, so some of its counts read low until it updates." }),
     page.unread?.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${page.unread.map((u) => u.pressName).join(", ")}; not counted.` }) : null);
   } catch (failure) {
     shopEmailsRead = false;

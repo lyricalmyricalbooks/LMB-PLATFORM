@@ -49,14 +49,15 @@ function createEmail({ db, crypto, Resend, nodemailer, ownerEmail, senderName, s
   // the server-only retry queue (emailOutbox) instead of losing it; the thrown error carries
   // `.queued` (the queue id). `outboxId` marks a send made by the retry queue itself.
   // `attachments` ([{ filename, content: Buffer, contentType }]) go with the email but never into the retry queue (pass no `queue`).
-  // `kind` names the email for the platform's sender without queueing it ("newsletter" picks the newsletter stream).
+  // `kind` names the email for the platform's sender and the email log without queueing it ("newsletter" picks the
+  // newsletter stream); the control room's Emails page counts the log by it.
   async function send({ to, subject, html, secret, queue = "", outboxId = "", attempt = 0, claimId = "", about = {}, attachments = [], bulk = false, kind = "" }) {
     const recipientList = cleanRecipients(to);
     subject = cleanSubject(subject);
     const sourceHtml = html;
     // Order emails name their order, so Order detail › Activity can list its delivery attempts.
     const aboutOrder = typeof about?.orderId === "string" && about.orderId ? { orderId: about.orderId } : {};
-    const logBase = { to: Array.isArray(to) ? to.join(", ") : String(to || ""), subject, ...(queue ? { kind: String(queue) } : {}), ...(outboxId ? { outboxId } : {}), ...aboutOrder };
+    const logBase = { to: Array.isArray(to) ? to.join(", ") : String(to || ""), subject, ...(queue || kind ? { kind: String(queue || kind) } : {}), ...(outboxId ? { outboxId } : {}), ...aboutOrder };
     if (!recipientList) {
       // Permanent: no retry can fix an address, and a bad one may be an attempt to inject headers.
       const message = `${String(logBase.to).replace(/[\r\n]+/g, " ").slice(0, 120) || "(no address)"} is not a valid email address, so nothing was sent.`;
@@ -67,7 +68,7 @@ function createEmail({ db, crypto, Resend, nodemailer, ownerEmail, senderName, s
     // One id for this email across every try: the queue entry's id, and Resend's idempotency key,
     // so a reply lost after Resend accepted the message can't turn into a second copy.
     const queueId = outboxId || (queue ? crypto.randomBytes(12).toString("hex") : "");
-    const okExtra = { ...(queue ? { kind: String(queue) } : {}), ...(outboxId ? { outboxId } : {}), ...(attempt > 1 ? { attempt } : {}), ...aboutOrder };
+    const okExtra = { ...(queue || kind ? { kind: String(queue || kind) } : {}), ...(outboxId ? { outboxId } : {}), ...(attempt > 1 ? { attempt } : {}), ...aboutOrder };
     // Callers that forgot to pass the Functions secret still get it (every function that can
     // send mail declares RESEND_API_KEY): resendSecretValue() reads "" when it isn't declared.
     secret = secret || resendSecretValue();
@@ -166,7 +167,7 @@ function createEmail({ db, crypto, Resend, nodemailer, ownerEmail, senderName, s
           throw thrown;
         }
       }
-      await logEmailAttempt({ to: recipients, subject, status: "failed", error, from: fromEmail, keySource, ...(queue ? { kind: String(queue) } : {}), ...aboutOrder, ...extra });
+      await logEmailAttempt({ to: recipients, subject, status: "failed", error, from: fromEmail, keySource, ...(queue || kind ? { kind: String(queue || kind) } : {}), ...aboutOrder, ...extra });
       throw thrown;
     };
 
@@ -195,7 +196,7 @@ function createEmail({ db, crypto, Resend, nodemailer, ownerEmail, senderName, s
         // A refusal no retry can fix (the service said so) is logged once and never queued.
         if (err?.permanent && !outboxId) {
           await logEmailAttempt({ to: recipients, subject, status: "failed", error: gmailProblem ? `${message} (${gmailProblem})` : message, permanent: true,
-            ...(queue ? { kind: String(queue) } : {}), ...aboutOrder, ...platformLog });
+            ...(queue || kind ? { kind: String(queue || kind) } : {}), ...aboutOrder, ...platformLog });
           throw Object.assign(new Error(message), { permanent: true });
         }
         await fail(message, platformLog);

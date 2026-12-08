@@ -4075,7 +4075,7 @@ async function handleOrderUpdated(event) {
       try {
         await sendEmail({
           to: ADMIN_TO(),
-          subject: `Refund failed: order ${orderId} needs a new refund`,
+          kind: "refund-failed", subject: `Refund failed: order ${orderId} needs a new refund`,
           html: `<p>The refund for order <strong>${escapeHtml(orderId)}</strong> was rejected after it was accepted, so the customer was <strong>not</strong> refunded and the order is paid again.</p><p>Open the order in <a href="${siteLink(`/admin#orders/${encodeURIComponent(orderId)}`)}">Orders</a> to refund again or contact the customer. Do not pack it unless they still want it.</p>`,
           secret: RESEND_API_KEY.value(),
         });
@@ -4668,7 +4668,7 @@ async function sendWeeklySummary(nowMs = Date.now()) {
   } catch (err) {
     console.error("Weekly summary PDF failed; sending the email without it:", err);
   }
-  await sendEmail({ to: ADMIN_TO(), subject, html: attachments.length ? html : html.replace(pdfLine, ""), secret: RESEND_API_KEY.value(), attachments });
+  await sendEmail({ to: ADMIN_TO(), kind: "weekly-summary", subject, html: attachments.length ? html : html.replace(pdfLine, ""), secret: RESEND_API_KEY.value(), attachments });
   return { subject };
 }
 
@@ -4691,7 +4691,7 @@ async function sendFairDaySummary(nowMs = Date.now(), { force = false } = {}) {
   const words = wordsFor(await shopSellsAnswer());
   const email = buildFairDayEmail(fairDaySummary(books, day), { link: siteLink, words });
   if (!email) return { sent: false, reason: "no-sales" };
-  await sendEmail({ to: ADMIN_TO(), subject: email.subject, html: email.html, secret: RESEND_API_KEY.value() });
+  await sendEmail({ to: ADMIN_TO(), kind: "fair-day", subject: email.subject, html: email.html, secret: RESEND_API_KEY.value() });
   await markRef.set({ lastDay: day, at: new Date(nowMs).toISOString() }, { merge: true });
   return { sent: true, subject: email.subject };
 }
@@ -5631,7 +5631,7 @@ exports.unpaidPaymentSweep = onSchedule(
       try {
         await sendEmail({
           to: ADMIN_TO(),
-          subject: `⚠ ${CARD()} missed ${found.length} paid order${found.length === 1 ? "" : "s"}`,
+          kind: "paid-orders-missed", subject: `⚠ ${CARD()} missed ${found.length} paid order${found.length === 1 ? "" : "s"}`,
           html: alertHtml(found, CARD()),
           secret: RESEND_API_KEY.value(),
         });

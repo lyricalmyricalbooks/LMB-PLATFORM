@@ -118,7 +118,7 @@ function shopEmails({
         : compileEmailTemplate("contact_reply", notificationSettings, values, undefined, { language });
       try {
         await sendEmail({
-          to: m.email,
+          to: m.email, kind: away ? "away-reply" : "contact-reply",
           subject: compiled.subject.replace(/&lt;|&gt;|&amp;|&quot;/g, (x) => ({ "&lt;": "<", "&gt;": ">", "&amp;": "&", "&quot;": '"' }[x])),
           html: compiled.html,
           secret: RESEND_API_KEY.value(),

@@ -172,6 +172,17 @@ describe("sending", () => {
     expect(app.logs.at(-1).status).toBe("failed");
   });
 
+  test("an unqueued send names its kind in the email log (the control room counts by it), and is never queued", async () => {
+    const sent = harness({ gmailFails: false, resendFails: false });
+    await sent.exports.__sendEmail({ to: "reader@example.com", subject: "Tickets", html: "<p>Hi</p>", kind: "event-tickets" });
+    expect(sent.logs.at(-1)).toMatchObject({ status: "sent", kind: "event-tickets" });
+    expect(sent.docs.emailOutbox).toBeUndefined();
+    const failed = harness();
+    await expect(failed.exports.__sendEmail({ to: "reader@example.com", subject: "Tickets", html: "<p>Hi</p>", kind: "event-tickets" })).rejects.toThrow();
+    expect(failed.logs.at(-1)).toMatchObject({ status: "failed", kind: "event-tickets" });
+    expect(failed.docs.emailOutbox).toBeUndefined();
+  });
+
   test("a bad or header-smuggling address is refused before any sender is tried, and never queued", async () => {
     const app = harness({ gmailFails: false, resendFails: false });
     const err = await app.exports.__sendEmail({ to: "reader@example.com\nBcc: x@evil.test", subject: "Hi", html: "<p>Hi</p>", queue: "welcome" }).catch(e => e);

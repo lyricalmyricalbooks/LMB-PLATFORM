@@ -116,7 +116,7 @@ async function runDigitalUpdates(deps) {
       try {
         const message = updateEmail({ title: job.title, note: job.note, order: row.data, orderId: row.id, lines, shopName: deps.shopName, escapeHtml: deps.escapeHtml, linkFor: deps.linkFor });
         const to = String(row.data.customer?.email || row.data.email).trim();
-        await deps.sendEmail({ to, subject: message.subject, html: message.html, bulk: true });
+        await deps.sendEmail({ to, subject: message.subject, html: message.html, bulk: true, kind: "download-update" });
         sent += 1;
         cursor = row.id;
       } catch (err) {

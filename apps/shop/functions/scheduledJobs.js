@@ -122,7 +122,7 @@ function scheduledJobs({
         : low.fresh.length ? `[STOCK] ${low.fresh.length} item${low.fresh.length === 1 ? "" : "s"} running low`
         : `[TAX] You may need a sales tax permit in ${permits.fresh.length === 1 ? permits.fresh[0].name : `${permits.fresh.length} states`}`;
       try {
-        await sendEmail({ to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO), subject, html, secret: RESEND_API_KEY.value() });
+        await sendEmail({ to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO), kind: digest.total ? "daily-orders" : low.fresh.length ? "inventory-alert" : "tax-permit", subject, html, secret: RESEND_API_KEY.value() });
         // Marks are saved only once the email went out, so a failed send reports the same items tomorrow.
         if (low.marks) await lowRef.set({ items: low.marks, updatedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
         if (permits.marks) await permitRef.set({ states: permits.marks, updatedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
@@ -307,7 +307,7 @@ function scheduledJobs({
 
         try {
           await sendEmail({
-            to: email,
+            to: email, kind: "abandoned-cart",
             subject: compiled.subject,
             html: compiled.html,
             secret: RESEND_API_KEY.value(),

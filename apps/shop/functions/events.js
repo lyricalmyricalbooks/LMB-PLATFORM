@@ -301,6 +301,7 @@ function eventActions({
       const rows = tickets.map((t) => `<tr><td style="padding:6px 12px 6px 0;">${escapeHtml(t.name)}</td><td style="padding:6px 0;font-family:monospace;font-size:18px;letter-spacing:1px;"><strong>${escapeHtml(t.code)}</strong></td></tr>`).join("");
       await sendEmail({
         to,
+        kind: movedFrom ? "event-moved" : "event-tickets",
         subject: movedFrom ? say.movedSubject(o.eventTitle) : say.subject(tickets.length, o.eventTitle),
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">${movedFrom ? say.movedHeading(tickets.length) : say.heading(tickets.length)}</h4>
@@ -323,6 +324,7 @@ function eventActions({
       if (owner) {
         await sendEmail({
           to: owner,
+          kind: "new-tickets",
           subject: `[TICKETS] ${o.customer?.name || "A customer"}: ${tickets.length} for ${o.eventTitle}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(o.customer?.name || "")}: ${tickets.length} ${tickets.length === 1 ? "ticket" : "tickets"} for ${escapeHtml(o.eventTitle)}</h2>
             <p style="margin:0 0 4px;">${escapeHtml(o.customer?.email || "")} · ${escapeHtml([(o.lines || []).map((l) => `${l.qty} × ${l.name}`).join(", "), extrasWords(o)].filter(Boolean).join(", "))} · ${o.chargedMinor > 0 ? escapeHtml(moneyWords(o.chargedMinor, o.currency)) : "free"}</p>
@@ -349,6 +351,7 @@ function eventActions({
       const rows = gone.map((t) => `<tr><td style="padding:6px 12px 6px 0;">${escapeHtml(t.name)}</td><td style="padding:6px 0;font-family:monospace;text-decoration:line-through;">${escapeHtml(t.code)}</td></tr>`).join("");
       await sendEmail({
         to,
+        kind: "event-refund",
         subject: (called ? say.calledSubject : say.refundSubject)(o.eventTitle),
         html: risoLayout(`
           <h4 style="margin:0 0 8px;">${called ? say.calledHeading : amountMinor > 0 ? say.refundHeading(gone.length) : say.cancelHeading(gone.length)}</h4>
