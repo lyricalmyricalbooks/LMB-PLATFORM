@@ -584,3 +584,22 @@
 
 /* Phone: every pill and segment button is a full 44px target (the walkthrough phone check). */
 @media (pointer: coarse), (max-width: 767px) { .rp.cl .cr-scenario-pill, .rp.cl .cr-seg-btn, .rp.cl .cr-version-row { min-height: 44px; } .rp.cl .cr-seg-btn { min-width: 44px; } }
+/* ── Saved views, Founding progress bar, Pipes strip, Shortcuts modal & 44px phone tap compliance (P1-P6) ───── */
+.rp.cl .cr-saved-views { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; max-width: 100%; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
+.rp.cl .cr-saved-group { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.rp.cl .cr-saved-pill { flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 12px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.rp.cl .cr-saved-pill:hover { background: var(--cl-hover); }
+.rp.cl .cr-saved-pill.is-active { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp.cl .cr-saved-del { min-height: 34px; min-width: 28px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text-muted); font: 600 14px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-pipes-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp.cl .cr-progress-bar { height: 10px; margin: 12px 0 8px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
+.rp.cl .cr-progress-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--rp-primary); }
+.rp.cl .cr-shortcuts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rp.cl .cr-shortcuts-list li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+@media (pointer: coarse), (max-width: 767px) {
+  .rp.cl :is(.cr-scenario-pill, .cr-seg-btn, .cr-version-row, .cr-drawer-tab, .cr-incident-pill, .cr-saved-pill, .cr-saved-del, .cr-bulk-bar .rp-select, .rp-page-actions .rp-btn, .cr-actions .rp-btn) { min-height: 44px; }
+  .rp.cl :is(.rp-input, .rp-select) { min-height: 44px; }
+  .rp.cl .cr-flag-grid { grid-template-columns: minmax(0, 1fr); }
+  .rp.cl .cr-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+}
+

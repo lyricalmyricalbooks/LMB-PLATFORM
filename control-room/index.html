@@ -339,6 +339,7 @@
                 <div><h1 class="rp-page-title" id="h-shops">Shops <span class="cr-cap" id="shop-count"></span></h1></div>
                 <div class="rp-page-actions"><button type="button" id="shops-export" class="rp-btn rp-btn-secondary">Export CSV</button><a class="rp-btn rp-btn-primary" href="#invite-form" data-quick="invite">Invite a brand</a></div>
               </div>
+              <div id="saved-views"></div>
               <form id="shop-filters" class="cr-toolbar" role="search">
                 <div class="rp-field cr-grow cr-search"><label class="rp-sr-only" for="shop-q">Search shops</label><input id="shop-q" class="rp-input" type="search" name="q" autocomplete="off" placeholder="Search brand, owner email, web address or tag…"></div>
                 <div class="cr-chips" id="shop-chips" role="group" aria-label="Quick filters"></div>
@@ -510,6 +511,8 @@
                   <div class="cr-row"><button type="submit" class="rp-btn rp-btn-primary">Save settings</button> <span class="rp-hint" id="settings-updated"></span></div>
                 </div>
               </form>
+              <div class="cr-head"><h2>Founding seats &amp; custom fees</h2></div>
+              <div id="pricing-audit" class="cr-list"></div>
             </section>
 
             <section data-page="payments" aria-labelledby="h-payments" hidden>
@@ -570,6 +573,27 @@
               <div id="slo-desk"></div>
               <div id="shared-releases"></div>
               <div class="cr-me"><span><span class="cr-cap">Signed in</span><strong id="who-phone"></strong></span><button type="button" class="rp-btn cr-outline" id="sign-out-phone">Sign out</button></div>
+            </section>
+
+            <section data-page="domains-watch" aria-labelledby="h-domains-watch" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-domains-watch">Domains &amp; SSL</h1><p class="rp-page-desc">Custom domains, SSL certificate provisioning, renewal watch, and external integration health.</p></div>
+              </div>
+              <div id="domains-fleet-board" class="cr-list"></div>
+            </section>
+
+            <section data-page="backups" aria-labelledby="h-backups" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-backups">Backups &amp; Drills</h1><p class="rp-page-desc">Nightly database backup freshness and monthly scratch restore-drill compliance.</p></div>
+              </div>
+              <div id="backups-board" class="cr-list"></div>
+            </section>
+
+            <section data-page="deliverability" aria-labelledby="h-deliverability" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-deliverability">Email health</h1><p class="rp-page-desc">7-day newsletter bounces, spam complaints, and paused sending guards across live shops.</p></div>
+              </div>
+              <div id="deliverability-board" class="cr-list"></div>
             </section>
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
