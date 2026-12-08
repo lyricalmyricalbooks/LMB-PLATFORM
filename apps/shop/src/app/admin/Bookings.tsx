@@ -3232,6 +3232,8 @@ function ProcessingFields({ minutes, after, length, onChange }: { minutes: numbe
 }
 
 export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }: { service: BookingService; rooms: BookingRoom[]; /** The groups other services use, offered as the owner types. */ groups?: string[]; onClose: () => void; onSaved: () => void }) {
+  // Opened from Classes (a group with places), the form names itself a class, not a service.
+  const asClass = (service.places || 1) > 1;
   const [form, setForm] = useState({
     ...service, price: service.priceMinor ? (service.priceMinor / 100).toFixed(2) : "",
     // When they pay (only asked once there is a price), and the deposit as the owner types it: an amount or a percent.
@@ -3328,15 +3330,15 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
           id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes || 0)), priceMinor: priceMinor > 0 ? Math.round(Number(x.price || 0) * 100) : 0,
         })),
       } });
-      toast.success(service.id ? "Service saved" : "Service added");
+      toast.success(asClass ? (service.id ? "Class saved" : "Class added") : service.id ? "Service saved" : "Service added");
       onSaved();
     } catch (e: any) { setProblem(e.message); } finally { setSaving(false); }
   };
   return (
-    <Dialog open onClose={onClose} title={service.id ? `Edit ${service.name}` : "Add a service"}
+    <Dialog open onClose={onClose} title={service.id ? `Edit ${service.name}` : asClass ? "Add a class" : "Add a service"}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={() => void save()} busy={saving}>Save</PrimaryButton></>}>
       <div className="bkg-form">
-        <TextField label="Name" placeholder="Studio visit" value={form.name} onChange={(e) => set("name", e.target.value)} />
+        <TextField label="Name" placeholder={asClass ? "Life drawing" : "Studio visit"} value={form.name} onChange={(e) => set("name", e.target.value)} />
         <div className="bkg-two">
           {!lengthRows.length && <SelectField label="How long" value={String(form.minutes)} onChange={(e) => set("minutes", Number(e.target.value))}>
             {[15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240].concat(form.minutes && ![15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240].includes(form.minutes) ? [form.minutes] : [])
