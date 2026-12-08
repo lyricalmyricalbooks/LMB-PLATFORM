@@ -13,7 +13,7 @@ import { findResults, GROUPS } from "./palette.js";
 import { googleSteps, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
-import { renderTestLabTile } from "./ui/testLab.js";
+import { renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
@@ -888,6 +888,7 @@ const money = (cents, currency) => new Intl.NumberFormat(undefined, { style: "cu
 
 // Your test shops (plan 9.10; two since 12 November 2026): the book shop and the general shop, only for you. Their
 // storefronts are behind the pause page. Each tile opens its shop and admin and puts its sample products back.
+let testLabShops = [];
 async function loadTestShop() {
   const { testShops = [], scenarios = [] } = await api("GET", "/control/test-shop");
   const box = $("#test-shop");
@@ -904,11 +905,31 @@ async function loadTestShop() {
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   renderToday();
+  testLabShops = testShops;
+  $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
   const updates = await updatesRow(lastUpdate);
   fill(box,
+    ...renderTestLabBanners({ shops: testShops, el }),
     el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
     updates ? el("div", { className: "rp-card cr-test-updates" }, updates) : null);
 }
+
+// "Reset all sample data": every live test shop's sample products back as they started, after one yes.
+$("#test-lab-reset-all")?.addEventListener("click", async (event) => {
+  const live = testLabShops.filter((shop) => shop.status === "live");
+  if (!live.length) return;
+  if (!(await askYes(`Put the sample products of all ${live.length} test shops back as they started? Their orders and settings stay as they are.`, { yes: "Reset all sample data" }))) return;
+  const control = event.currentTarget;
+  control.disabled = true;
+  try {
+    for (const shop of live) await api("POST", "/control/test-shop/reset", { shopId: shop.shopId });
+    status.textContent = "Every test shop's sample products are back as they started.";
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+  control.disabled = false;
+  await loadTestShop();
+});
 
 function showEmailPreviewsDialog(shop, emails) {
   const dialog = el("dialog", { className: "rp-dialog", style: "max-width: 680px; width: 92vw; border-radius: 12px; border: 1px solid var(--rp-divider); padding: 20px;" });
@@ -939,7 +960,6 @@ function testShopTile(shop, scenarios = []) {
     el,
     button,
     pill,
-    meta,
     outLink,
     testShopAdminButton,
     askYes,
@@ -1027,8 +1047,8 @@ const outLink = (href, words, variant = "secondary") => el("a", { href, target: 
  * /control/test-shop/open) and opens it in a new tab, so there is no Google sign-in on the shop. The tab opens at the
  * click (pop-up blockers allow that) and is sent on once the sign-in is made; a refusal closes it and says why.
  */
-function testShopAdminButton(shop, variant = "secondary") {
-  const open = button("Open admin", variant, { disabled: shop.status !== "live" });
+function testShopAdminButton(shop, variant = "secondary", words = "Open admin") {
+  const open = button(words, variant, { disabled: shop.status !== "live" });
   open.setAttribute("aria-label", `Open admin, signed in: ${shop.pressName}`);
   open.addEventListener("click", async () => {
     open.disabled = true;
@@ -1270,9 +1290,7 @@ function needNote(need, row) {
   const shown = el("p", { className: "cr-need-note" });
   const paint = () => { const n = todayNotes[key]; shown.textContent = n ? `Note: ${n.words} · ${dateOnly(n.at)}` : ""; shown.hidden = !n; };
   paint();
-  const edit = button(todayNotes[key] ? "Edit note" : "Note", "ghost");
-  edit.setAttribute("aria-label", `Note on ${need.words}`);
-  edit.addEventListener("click", () => {
+  const open = () => {
     if (row.querySelector(".cr-remind-form")) return;
     const input = el("input", { className: "rp-input", type: "text", maxLength: 200, value: todayNotes[key]?.words ?? "", placeholder: "Called them, waiting…", ariaLabel: "Note" });
     const save = button("Save", "primary");
@@ -1286,7 +1304,6 @@ function needNote(need, row) {
       try {
         todayNotes = (await api("POST", "/control/today-note", { key, words: input.value })).notes;
         paint();
-        edit.textContent = todayNotes[key] ? "Edit note" : "Note";
         form.remove();
       } catch (failure) {
         save.disabled = false;
@@ -1295,11 +1312,52 @@ function needNote(need, row) {
     });
     row.append(form);
     input.focus();
-  });
-  return { shown, edit };
+  };
+  return { shown, item: { words: todayNotes[key] ? "Edit note" : "Add a note", run: open } };
 }
 
-/** One line of Needs you: a dot, the brand or thing, why, and its next step one tap away. */
+/** A small "More" menu: rare actions on a row, each a button; picking one closes the menu. */
+function moreMenu(label, items) {
+  const menu = el("details", { className: "cr-menu cr-menu-end" },
+    el("summary", { className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "More", ariaLabel: `More: ${label}` }));
+  const list = el("div", { className: "cr-menu-list", role: "menu" }, ...items.filter(Boolean).map(({ words, run }) => {
+    const item = el("button", { type: "button", className: "cr-menu-item", role: "menuitem", textContent: words });
+    item.addEventListener("click", async () => { menu.open = false; await run(); });
+    return item;
+  }));
+  menu.append(list);
+  // A click anywhere else, or Escape, closes it.
+  document.addEventListener("click", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  return menu;
+}
+
+/** The tag on a Today line (mockup 1a): what kind of thing it is, in a tint. */
+const NEED_TAGS = {
+  shop: ["Problem", "problem"], update: ["Problem", "problem"], repairs: ["Problem", "problem"], domain: ["Problem", "problem"],
+  payment: ["Payment", "alert"], payouts: ["Payment", "alert"], switch: ["Payment", "alert"],
+  support: ["Support", "sky"],
+  recovery: ["Request", "lilac"], approval: ["Request", "lilac"], access: ["Request", "lilac"], app: ["Request", "lilac"],
+  signup: ["Stuck", "apricot"], opening: ["Stuck", "apricot"], google: ["Stuck", "apricot"], move: ["Stuck", "apricot"],
+  drift: ["At risk", "apricot"], parcels: ["Parcels", "sky"], newsletter: ["Email", "sky"],
+};
+const needTag = (need) => {
+  const [words, tint] = NEED_TAGS[need.kind] ?? (DANGER_KINDS.has(need.kind) ? ["Problem", "problem"] : ["Look", "apricot"]);
+  return el("span", { className: "cr-tag-pill", dataset: { tint }, textContent: words });
+};
+
+/** Snoozing a Today line for a day, a week or a month: saved at once, it comes back by itself. */
+async function snoozeNeed(need, days) {
+  try {
+    await api("POST", need.kind === "drift" ? "/control/drift-snooze" : "/control/today-snooze", need.kind === "drift" ? { shopId: need.shopId, days } : { shopId: need.shopId, kind: need.kind, days });
+    status.textContent = `Snoozed ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}: it comes back by itself.`;
+    await (need.kind === "drift" ? Promise.all([loadToday(), loadAtRisk(), loadShops()]) : loadToday());
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+}
+
+/** One line of Needs you: its tag, the brand or thing, why, its next step one tap away, the rest under More. */
 function needRow(need) {
   const cut = need.words.indexOf(": ");
   const drift = need.kind === "drift" ? need.words.indexOf(" may be") : -1;
@@ -1307,26 +1365,27 @@ function needRow(need) {
   const title = at > 0 ? need.words.slice(0, at) : need.words;
   const why = at > 0 ? need.words.slice(drift > 0 ? at + 1 : at + 2) : "";
   const shop = need.shopId ? allShops.find((s) => s.shopId === need.shopId) : null;
-  let primary;
+  let open;
   if (shop) {
-    primary = button("Open shop", "primary");
-    primary.addEventListener("click", () => openShop(shop));
+    open = button("Open shop", "primary");
+    open.addEventListener("click", () => openShop(shop));
   } else {
-    primary = el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: need.go, textContent: NEED_ACTION[need.kind] ?? "Open" });
+    open = el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: need.go, textContent: NEED_ACTION[need.kind] ?? "Open" });
   }
-  primary.setAttribute("aria-label", `${primary.textContent}: ${title}`);
-  // A failed plan payment: the reminder email is one tap away, and the shop's record moves to the second button.
+  open.setAttribute("aria-label", `${open.textContent}: ${title}`);
+  // A failed plan payment: the reminder email is the first button, the shop's record the second.
   const remind = need.kind === "payment" && need.shopId ? reminderControl(need) : need.kind === "google" && need.shopId && need.step ? runAgainButton(need) : null;
-  if (remind?.tagName === "BUTTON") primary.className = "rp-btn rp-btn-secondary rp-btn-sm";
+  if (remind?.tagName === "BUTTON") open.className = "rp-btn rp-btn-secondary rp-btn-sm";
   const reminded = need.kind === "payment" && need.remindedAt && !sameDay(need.remindedAt) ? reminderWords(need.remindedAt) : "";
-  const second = need.kind === "drift" ? snoozeButton(need.shopId, title, 30)
-    : need.shopId && TODAY_SNOOZABLE.has(need.kind) ? needSnoozeMenu(need) : null;
   const row = el("div", { className: "cr-need" });
   const note = needNote(need, row);
+  const snoozes = need.kind === "drift" && need.shopId ? [{ words: "Snooze for a month", run: () => snoozeNeed(need, 30) }]
+    : need.shopId && TODAY_SNOOZABLE.has(need.kind) ? [[1, "for a day"], [7, "for a week"], [30, "for a month"]].map(([days, words]) => ({ words: `Snooze ${words}`, run: () => snoozeNeed(need, days) }))
+      : [];
   row.append(
-    el("span", { className: "cr-dot", dataset: { tone: DANGER_KINDS.has(need.kind) ? "bad" : "warn" }, ariaHidden: "true" }),
+    needTag(need),
     el("div", { className: "cr-need-text" }, el("p", { className: "cr-need-title", textContent: title }), why ? el("p", { className: "cr-need-why", textContent: reminded ? `${why} · ${reminded}` : why }) : null, note.shown),
-    el("div", { className: "cr-need-actions" }, note.edit, remind, primary, second));
+    el("div", { className: "cr-need-actions" }, remind, open, moreMenu(title, [note.item, ...snoozes])));
   return row;
 }
 
@@ -1410,20 +1469,21 @@ function renderToday() {
   const needs = [...(todayExtras.update ? [todayExtras.update] : []), ...(todayExtras.checks ?? []), ...lastToday.needs, ...(todayExtras.approvals ?? [])]
     .sort((a, b) => Number(DANGER_KINDS.has(b.kind)) - Number(DANGER_KINDS.has(a.kind)));
   const now = new Date();
-  const hour = now.getHours();
-  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
-  const day = now.toLocaleDateString(undefined, { weekday: "long" });
   const health = { ok: 0, watch: 0, problem: 0 };
   for (const shop of allShops) health[shop.health.level] = (health[shop.health.level] ?? 0) + 1;
   const late = pageCounts.jobs;
   const fine = [allShops.length ? `${health.ok} of ${allShops.length} shops OK` : null, late === 0 ? "all jobs on time" : late ? `${plural(late, "job")} late` : null].filter(Boolean).join(", ");
+  // The verdict (mockup 1a): the date, then "1 problem, 4 things waiting on you." in one line, no number repeated.
+  const problems = needs.filter((n) => DANGER_KINDS.has(n.kind)).length;
+  const waiting = needs.length - problems;
+  const headline = !needs.length ? "Nothing needs you."
+    : [problems ? plural(problems, "problem") : null, waiting ? `${plural(waiting, "thing")} waiting on you` : null].filter(Boolean).join(", ") + (waiting ? "." : ` waiting on you.`);
   fill($("#verdict"),
     el("div", {},
-      el("p", { className: "cr-cap", textContent: `${day} ${part}` }),
-      el("h2", { className: "cr-verdict-title", textContent: needs.length ? `${needs.length} thing${needs.length === 1 ? " needs" : "s need"} you` : "Nothing needs you" }),
-      fine ? el("p", { className: "cr-verdict-sub", textContent: needs.length ? `Everything else: ${fine}.` : `${fine[0].toUpperCase()}${fine.slice(1)}.` }) : null),
-    el("span", { className: "cr-verdict-n", ariaHidden: "true", textContent: needs.length ? String(needs.length) : "✓" }));
-  $("#verdict").dataset.tone = needs.length ? "warn" : "clear";
+      el("p", { className: "cr-cap", textContent: now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }),
+      el("h2", { className: "cr-verdict-title", textContent: headline }),
+      fine ? el("p", { className: "cr-verdict-sub", textContent: `${fine[0].toUpperCase()}${fine.slice(1)}.` }) : null));
+  $("#verdict").dataset.tone = problems ? "alert" : needs.length ? "warn" : "clear";
 
   const list = needs.length
     ? el("div", { className: "cr-needs" }, ...needs.map(needRow))
@@ -1449,7 +1509,7 @@ function renderToday() {
 
   // Shop health as one bar; each line of the key opens the shops with that health.
   const total = allShops.length || 1;
-  const levels = [["ok", "OK", "good"], ["watch", "Take a look", "warn"], ["problem", "Problem", "bad"]];
+  const levels = [["ok", "ok", "good"], ["watch", "look", "warn"], ["problem", "problem", "bad"]];
   fill($("#health-bar"),
     el("div", { className: "cr-bar-stack", role: "img", ariaLabel: levels.map(([k, w]) => `${w} ${health[k]}`).join(", ") },
       ...levels.filter(([k]) => health[k]).map(([k, , tone]) => el("span", { dataset: { tone }, style: `flex-grow: ${health[k] / total}` }))),
@@ -1517,29 +1577,6 @@ function finishSwitchesButton(n) {
 
 // The kinds of line Today lets the owner snooze (today.js SNOOZABLE).
 const TODAY_SNOOZABLE = new Set(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
-
-/** Snooze one Today line for a day, a week or a month: picked from a small menu, saved at once. */
-function needSnoozeMenu(need) {
-  const menu = el("select", { className: "rp-select" },
-    el("option", { value: "", textContent: "Snooze…", selected: true }),
-    ...[[1, "for a day"], [7, "for a week"], [30, "for a month"]].map(([days, words]) => el("option", { value: String(days), textContent: words })));
-  menu.setAttribute("aria-label", `Snooze: ${need.words}`);
-  menu.addEventListener("change", async () => {
-    const days = Number(menu.value);
-    if (!days) return;
-    menu.disabled = true;
-    try {
-      await api("POST", "/control/today-snooze", { shopId: need.shopId, kind: need.kind, days });
-      status.textContent = `Snoozed ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}: it comes back by itself.`;
-      await loadToday();
-    } catch (failure) {
-      status.textContent = failure.message;
-      menu.value = "";
-      menu.disabled = false;
-    }
-  });
-  return menu;
-}
 
 /** Snooze one Today line for `days`, or put it back with 0. */
 function needSnoozeButton(need, days) {
@@ -2833,8 +2870,8 @@ const ALIASES = {
   features: "shop-types",
   pricing: "settings",
   health: "jobs",
-  comms: "launch",
-  security: "breaches",
+  comms: "messages",
+  security: "runbook",
   platform: "jobs",
   "test-shop": "test-lab",
   "at-risk": "brands-leaving",
@@ -2845,16 +2882,11 @@ const groupOf = (pageId) => GROUPS.find((g) => g.pages.includes(pageId)) ?? GROU
 const PAGES = [...document.querySelectorAll("[data-page]")];
 let shellRole = null;
 
-// Every grouped page gets a subtle chapter breadcrumb and unified single-row tabs across the top.
+// A page in a group with more than one page gets the group's tabs under its header (mockup 8 December 2026: no breadcrumb).
 for (const page of PAGES) {
   const group = groupOf(page.dataset.page);
   const header = page.querySelector(".rp-page-header");
   const isRunbook = page.dataset.page === "runbook";
-  if (header && page.dataset.page !== "today" && group.chapter) {
-    (header.querySelector(":scope > div") ?? header).prepend(
-      el("p", { className: "cr-breadcrumb", ...(isRunbook ? { dataset: { admin: "" } } : {}), textContent: `${group.chapter} · ${group.name}` }),
-    );
-  }
   if (group.tabs) {
     const tabs = el("nav", { className: "cr-tabs", ariaLabel: `${group.name} pages`, ...(isRunbook ? { dataset: { admin: "" } } : {}) },
       ...group.tabs.map(([id, words]) => el("a", { href: `#${id}`, dataset: { tab: id }, ...(id === page.dataset.page ? { ariaCurrent: "page" } : {}) },
