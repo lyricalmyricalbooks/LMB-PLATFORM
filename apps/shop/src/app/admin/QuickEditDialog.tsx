@@ -45,16 +45,17 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
     const price = row.cells.price, stock = row.cells.stock;
     const priceKey = cellKey(row.key, "price"), stockKey = cellKey(row.key, "stock");
     return (
-      <li key={row.key} className="qe-row">
-        <span className="qe-name">{name}</span>
+      <li key={row.key} className="qe-row" data-single={!row.variantId || undefined}>
+        {row.variantId ? <span className="qe-name">{name}</span> : null}
         {price?.editable ? (
           <label className="qe-price" data-changed={priceKey in real || undefined}>
-            <span className="rp-sr-only">Price{row.variantId ? ` of ${row.edition}` : ""}</span>
+            <span className={row.variantId ? "rp-sr-only" : "qe-cap"}>Price{row.variantId ? ` of ${row.edition}` : ""}</span>
             <span aria-hidden>{MONEY_SIGN}</span>
             <input inputMode="decimal" value={cellValue(row, "price", edits)} aria-invalid={problems[priceKey] ? true : undefined}
               onChange={(e) => set(row, "price", e.target.value)} />
           </label>
         ) : <span className="qe-note">{row.variantId ? "" : price?.note}</span>}
+        <div className="qe-field">{!row.variantId && <span className="qe-cap" aria-hidden>Stock</span>}
         {stock?.editable ? (
           <span className="qe-stock" data-changed={stockKey in real || undefined}>
             <button type="button" aria-label={`One fewer${row.variantId ? ` ${row.edition}` : ""}`} onClick={() => step(row, -1)}><Minus size={18} aria-hidden /></button>
@@ -63,6 +64,7 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
             <button type="button" aria-label={`One more${row.variantId ? ` ${row.edition}` : ""}`} onClick={() => step(row, 1)}><Plus size={18} aria-hidden /></button>
           </span>
         ) : <span className="qe-note">{stock?.note}</span>}
+        </div>
       </li>
     );
   };

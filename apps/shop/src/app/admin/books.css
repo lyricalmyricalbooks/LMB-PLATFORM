@@ -571,3 +571,15 @@ select.pt-input { width: auto; min-width: 110px; max-width: 180px; text-align: l
 .bk-tag-filter .rp-input { min-height: 40px; min-width: 160px; max-width: 240px; }
 @media (max-width: 640px) { .bk-tag-filter { margin-left: 0; flex: 1 1 100%; } .bk-tag-filter .rp-input { flex: 1; max-width: none; } }
 .book-editor-riso .be-report-figures { margin-bottom: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Pop-up polish (8 December 2026): one product's price and stock sit side by side, each in its own cream box with its
+   name above, instead of a lone "Price and stock" line with a floating field. */
+.qe-row[data-single] { grid-template-columns: 1fr 1fr; gap: 12px; padding: 0; border-top: 0; align-items: stretch; }
+.qe-row[data-single] > .qe-price, .qe-row[data-single] > .qe-note, .qe-row[data-single] > .qe-field { display: grid; gap: 8px; align-content: start; padding: 14px 16px; border-radius: 16px; background: var(--rp-surface-2); }
+.qe-row[data-single] > .qe-price { grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; color: var(--rp-text); }
+.qe-row[data-single] .qe-cap { grid-column: 1 / -1; font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
+.qe-row[data-single] .qe-price input { width: 100%; min-height: 48px; font-size: 18px; text-align: left; border: 0; }
+.qe-row[data-single] .qe-stock input { min-height: 48px; font-size: 18px; border: 0; }
+.qe-row[data-single] .qe-stock button { background: var(--rp-surface); }
+.qe-row[data-single] .qe-field > .qe-note { text-align: left; font-size: var(--rp-text-base); padding: 12px 0; }
+@media (max-width: 560px) { .qe-row[data-single] { grid-template-columns: 1fr; } }

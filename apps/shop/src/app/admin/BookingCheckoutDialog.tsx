@@ -273,13 +273,13 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
       <div className="bkg-checkout-right">
         <div className="bkg-checkout-box">
           <p className="bkg-kicker">Summary &amp; payment</p>
-          <div className="bkg-two">
+          <div className="bkg-checkout-adjust">
             <TextField label={`Discount (${MONEY_SIGN})`} inputMode="decimal" placeholder="0.00" value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} />
             <div>
-              <span className="bkg-checkout-sub">Tip</span>
-              <div className="bkg-rebook-chips">
+              <span className="bkg-checkout-sub" id="bkg-tip-label">Tip</span>
+              <div className="bkg-checkout-tips" role="group" aria-labelledby="bkg-tip-label">
                 {[0, 15, 18, 20].map((pct) => (
-                  <button key={pct} type="button" className="bkg-rebook-chip" data-active={tipPercent === pct || undefined} onClick={() => setTipPercent(pct)}>
+                  <button key={pct} type="button" className="bkg-checkout-tip" aria-pressed={tipPercent === pct} data-active={tipPercent === pct || undefined} onClick={() => setTipPercent(pct)}>
                     {pct === 0 ? "No tip" : `${pct}%`}
                   </button>
                 ))}
@@ -304,7 +304,7 @@ export function BookingCheckoutDialog({ booking: b, service, onClose, onComplete
                   {split ? "Single payment" : "Split payment"}
                 </GhostButton>
               </div>
-              <div className="bkg-two">
+              <div className={split ? "bkg-two" : undefined}>
                 <SelectField label={split ? "First payment" : "Method"} value={method1} onChange={(e) => setMethod1(e.target.value as TenderMethod)}>
                   <option value="card">{TENDER_LABELS.card}</option>
                   <option value="cash">{TENDER_LABELS.cash}</option>
