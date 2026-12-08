@@ -248,6 +248,7 @@
           <span class="cr-find-words">Jump to any shop, page, or task…</span><kbd class="cr-kbd" id="find-key">Ctrl K</kbd>
         </button>
         <div class="rp-topbar-actions">
+          <a id="incident-banner" class="cr-incident-pill" href="#runbook" hidden></a>
           <span class="cr-checked" id="last-checked" hidden><span class="cr-dot" data-tone="good" aria-hidden="true"></span><span id="last-checked-words"></span></span>
           <button type="button" id="refresh" class="rp-btn rp-btn-secondary rp-btn-sm cr-outline">Refresh</button>
           <button type="button" class="rp-btn rp-btn-ghost rp-btn-sm" id="appearance" aria-pressed="false">Night</button>
@@ -290,7 +291,11 @@
             </section>
 
             <section data-page="money" aria-labelledby="h-money" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc">What the platform kept and lost this month, and its income over the year.</p></div></div>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc">What the platform kept and lost this month, unit economics, and income over the year.</p></div>
+                <div class="rp-page-actions"><button type="button" id="revenue-export" class="rp-btn rp-btn-secondary">Export CSV</button></div>
+              </div>
+              <div id="revenue-intel"></div>
               <div id="income-figures" class="rp-kpi-grid" aria-label="Money kept and lost this month"></div>
               <div class="cr-money">
                 <div class="rp-card cr-income"><h2 class="cr-card-title" id="h-income">Income over 12 months</h2><div id="income-chart"></div></div>
@@ -332,7 +337,7 @@
             <section data-page="shops" aria-labelledby="h-shops" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-shops">Shops <span class="cr-cap" id="shop-count"></span></h1></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#invite-form" data-quick="invite">Invite a brand</a></div>
+                <div class="rp-page-actions"><button type="button" id="shops-export" class="rp-btn rp-btn-secondary">Export CSV</button><a class="rp-btn rp-btn-primary" href="#invite-form" data-quick="invite">Invite a brand</a></div>
               </div>
               <form id="shop-filters" class="cr-toolbar" role="search">
                 <div class="rp-field cr-grow cr-search"><label class="rp-sr-only" for="shop-q">Search shops</label><input id="shop-q" class="rp-input" type="search" name="q" autocomplete="off" placeholder="Search brand, owner email, web address or tag…"></div>
@@ -354,12 +359,14 @@
               <div id="not-selling"></div>
               <div id="connections-stopped"></div>
               <p class="rp-hint" id="summary"></p>
+              <div id="bulk-bar"></div>
               <div id="shops"></div>
             </section>
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-signups">Onboarding &amp; Sign-ups</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
+                <div class="rp-page-actions"><button type="button" id="retry-all-stuck" class="rp-btn rp-btn-secondary" hidden>Retry all stuck</button></div>
               </div>
               <div class="cr-head"><h2>Opening Doctor</h2></div>
               <div id="opening-doctor" class="cr-list"></div>
@@ -461,6 +468,13 @@
               <div id="quickbooks"></div>
             </section>
 
+            <section data-page="flags" aria-labelledby="h-flags" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-flags">Flags &amp; Rollouts</h1><p class="rp-page-desc">Control platform feature rollouts and emergency integration kill switches without a release.</p></div>
+              </div>
+              <div id="flags-board" class="cr-list"></div>
+            </section>
+
             <section data-page="repairs" aria-labelledby="h-repairs" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-repairs">Repairs</h1><p class="rp-page-desc">Problems the self-checks and the shop maker found that need a person. A check that passes again closes its own.</p></div>
@@ -531,12 +545,18 @@
             <section data-page="activity" aria-labelledby="h-activity" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-activity">Activity log</h1><p class="rp-page-desc">Everything anyone did in the control room, newest first. Kept for a year; nothing here can be changed.</p></div>
+                <div class="rp-page-actions"><button type="button" id="activity-export-csv" class="rp-btn rp-btn-secondary">Export CSV</button><button type="button" id="activity-export-json" class="rp-btn rp-btn-secondary">Export JSON</button></div>
               </div>
-              <form id="activity-form" class="cr-toolbar cr-short">
-                <div class="rp-field cr-grow"><label class="rp-label" for="activity-shop">Only this shop</label><input id="activity-shop" class="rp-input" name="shopId" autocomplete="off" placeholder="Shop id, empty for all"></div>
-                <button type="submit" class="rp-btn cr-outline">Show</button>
+              <form id="activity-form" class="cr-toolbar">
+                <div class="rp-field"><label class="rp-label" for="activity-shop">Shop</label><input id="activity-shop" class="rp-input" name="shopId" autocomplete="off" placeholder="Shop id"></div>
+                <div class="rp-field"><label class="rp-label" for="activity-by">Admin</label><input id="activity-by" class="rp-input" name="by" autocomplete="off" placeholder="Admin email"></div>
+                <div class="rp-field"><label class="rp-label" for="activity-what">Action</label><input id="activity-what" class="rp-input" name="what" autocomplete="off" placeholder="e.g. act-as, bulk"></div>
+                <div class="rp-field"><label class="rp-label" for="activity-window">Window</label><select id="activity-window" class="rp-select" name="window"><option value="">All</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></div>
+                <button type="submit" class="rp-btn cr-outline">Filter</button>
               </form>
               <div id="activity"></div>
+              <div class="cr-head"><h2>Team &amp; access roles</h2></div>
+              <div id="team-matrix"></div>
             </section>
 
             <section data-page="jobs" aria-labelledby="h-jobs" hidden>
@@ -545,6 +565,7 @@
                 <div class="rp-page-actions"><button type="button" id="jobs-refresh" class="rp-btn rp-btn-secondary">Refresh</button></div>
               </div>
               <div id="platform-slo-summary" class="cr-list" style="margin-bottom: 16px;"></div>
+              <div id="fleet-release" class="cr-list" style="margin-bottom: 16px;"></div>
               <div id="jobs"></div>
               <div id="slo-desk"></div>
               <div id="shared-releases"></div>
@@ -596,6 +617,7 @@
             <div class="rp-page-header">
               <div><h1 class="rp-page-title" id="h-runbook">Emergency &amp; Run book</h1><p class="rp-page-desc">For when the platform owner can't be reached: pause releases, roll back one shop, or post a note on the status page. The backup person opens it first; the owner is emailed at once, and every use after it.</p></div>
             </div>
+            <div id="incidents-box" class="cr-list" style="margin-bottom: 16px;" data-admin></div>
             <div id="emergency" class="cr-list"></div>
           </section>
         </div>

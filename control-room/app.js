@@ -16,6 +16,10 @@ import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInStep
 import { renderTestLabTile } from "./ui/testLab.js";
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
+import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
+import { renderFleetPanel } from "./ui/fleetUi.js";
+import { renderFlagsPage } from "./ui/flagsUi.js";
+import { renderIncidentConsole, renderRevenueIntel, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const {
@@ -240,6 +244,11 @@ async function load() {
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
+    loadFleet();
+    loadRevenueIntel();
+    loadFlags();
+    loadTeam();
+    loadIncidents();
   } catch (failure) {
     // Refused before the room opened (plan 9.1): the sign-in card says why, and stays until the next step. A listed
     // admin without an authenticator app yet gets the set-up screen.
@@ -261,6 +270,77 @@ async function load() {
 
 // ── Shops: search and filters (plan 9.3), over the list already loaded. ──
 let allShops = [];
+const selectedShopIds = new Set();
+
+function filteredShopsList() {
+  const form = $("#shop-filters");
+  const words = form.q.value.trim().toLowerCase();
+  return allShops.filter((shop) => shopMatches(shop, words, shopTags[shop.shopId])
+    && (!form.health.value || (form.health.value === "attention" ? shop.health.level !== "ok" : shop.health.level === form.health.value))
+    && (!form.billing.value || shop.billingStatus === form.billing.value)
+    && riskMatches(shop, form.risk.value)
+    && sellsMatches(shop, form.sells.value)
+    && cardsMatches(shop, form.cards.value)
+    && leavingMatches(shop, form.leaving.value)
+    && chitChatsMatches(shop, form.chitchats.value)
+    && (!form.test.value || (form.test.value === "test") === (shop.testShop === true)));
+}
+
+function exportShopsCsv(list) {
+  downloadCsv("colophon-shops.csv",
+    ["Shop ID", "Brand", "Owner Email", "Plan", "Billing", "Health", "Health Score", "Version", "Ring", "Tags"],
+    list.map((s) => [s.shopId, s.pressName ?? s.shopId, s.ownerEmail ?? "", s.plan ?? "", s.billingStatus ?? "", s.health?.level ?? "", s.healthScore?.score ?? "", s.version ?? "", s.ring ?? "general", (shopTags[s.shopId] ?? []).join("; ")]));
+}
+$("#shops-export")?.addEventListener("click", () => exportShopsCsv(filteredShopsList()));
+
+function refreshBulkBar(shown) {
+  const host = $("#bulk-bar");
+  if (!host) return;
+  const ids = [...selectedShopIds];
+  const node = renderBulkBar({
+    el,
+    button,
+    count: ids.length,
+    onClear: () => { selectedShopIds.clear(); showShops(); },
+    onExport: () => exportShopsCsv(allShops.filter((s) => selectedShopIds.has(s.shopId))),
+    onCheck: async () => {
+      try {
+        const res = await api("POST", "/control/bulk", { action: "check", shopIds: ids });
+        status.textContent = `Checked ${res.total} shop(s): ${res.succeeded} passed, ${res.failed} failed.`;
+        selectedShopIds.clear();
+        await loadShops();
+      } catch (failure) { status.textContent = failure.message; }
+    },
+    onRing: async (ring) => {
+      try {
+        const res = await api("POST", "/control/bulk", { action: "ring", shopIds: ids, ring });
+        status.textContent = `Set release ring "${ring}" on ${res.succeeded} shop(s)${res.failed ? ` (${res.failed} skipped)` : ""}.`;
+        selectedShopIds.clear();
+        await Promise.all([loadShops(), loadFleet()]);
+      } catch (failure) { status.textContent = failure.message; }
+    },
+    onTag: async () => {
+      const tag = await askBox("Add one tag to every selected shop.", { field: "Tag (lowercase word or short phrase)", yes: "Add tag" });
+      if (!tag) return;
+      try {
+        let done = 0;
+        for (const shopId of ids) {
+          const existing = shopTags[shopId] ?? [];
+          if (!existing.includes(tag.toLowerCase())) {
+            const res = await api("POST", "/control/tags", { shopId, tags: [...existing, tag] });
+            shopTags[shopId] = res.tags;
+            done += 1;
+          }
+        }
+        status.textContent = `Tagged ${done} shop(s) with "${tag.toLowerCase()}".`;
+        selectedShopIds.clear();
+        showShops();
+      } catch (failure) { status.textContent = failure.message; }
+    },
+  });
+  fill(host, node);
+  if (!shown?.length && !ids.length) host.replaceChildren();
+}
 
 async function loadShops() {
   allShops = (await api("GET", "/control/shops")).shops;
@@ -455,39 +535,41 @@ function sellsMatches(shop, wanted) {
 
 function showShops() {
   const form = $("#shop-filters");
-  const words = form.q.value.trim().toLowerCase();
-  const shown = allShops.filter((shop) => shopMatches(shop, words, shopTags[shop.shopId])
-    && (!form.health.value || (form.health.value === "attention" ? shop.health.level !== "ok" : shop.health.level === form.health.value))
-    && (!form.billing.value || shop.billingStatus === form.billing.value)
-    && riskMatches(shop, form.risk.value)
-    && sellsMatches(shop, form.sells.value)
-    && cardsMatches(shop, form.cards.value)
-    && leavingMatches(shop, form.leaving.value)
-    && chitChatsMatches(shop, form.chitchats.value)
-    && (!form.test.value || (form.test.value === "test") === (shop.testShop === true)));
+  const shown = filteredShopsList();
   if (form.chitchats.value && !chitChatsByShop) {
     readChitChats().then(showShops, (failure) => { status.textContent = `Couldn't read Chit Chats: ${failure.message}`; });
     return;
   }
   const problems = allShops.filter((s) => s.health.level === "problem").length;
   showShopChips();
+  refreshBulkBar(shown);
   $("#shop-count").textContent = plural(allShops.length, "shop");
   $("#summary").textContent = `${allShops.length} shop${allShops.length === 1 ? "" : "s"} · ${problems} with a problem${cardsCount(allShops)}${chitChatsCount()}${languageCount(allShops)}${shown.length !== allShops.length ? ` · showing ${shown.length}` : ""}`;
   if (!shown.length) {
     $("#shops").replaceChildren(allShops.length ? emptyState("No shop matches.", "Clear the search or the filters to see every shop.") : emptyState("No shops yet.", "A press's shop shows here as soon as it is made."));
     return;
   }
+  const scoreTone = { healthy: "success", watch: "warning", critical: "danger" };
   $("#shops").replaceChildren(table({
     caption: "Shops",
     rows: shown,
     open: (shop) => openShop(shop),
     columns: [
+      { header: "", render: (shop) => {
+        const box = el("input", { type: "checkbox", checked: selectedShopIds.has(shop.shopId), ariaLabel: `Select ${shop.pressName ?? shop.shopId}` });
+        box.addEventListener("change", () => {
+          if (box.checked) selectedShopIds.add(shop.shopId);
+          else selectedShopIds.delete(shop.shopId);
+          refreshBulkBar(shown);
+        });
+        return box;
+      } },
       { header: "Brand", lead: true, render: (shop) => el("div", {}, el("p", { className: "cr-title", textContent: shop.pressName ?? shop.shopId }), meta(shop.shopId, shop.ownerEmail, shop.testShop ? (shop.sells?.books === false ? "test shop · general" : "test shop · books") : null, shop.sells?.answer ? `sells ${shop.sells.words.toLowerCase()}` : null), tagPills(shopTags[shop.shopId]), riskPill(shop), leavingPill(shop), shop.sells?.mismatch ? pill("warning", "Stripe category doesn't match") : null) },
       { header: "Plan", render: (shop) => el("div", {}, el("span", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }), shop.cards ? meta(`cards by ${CARD_WORDS[shop.cards]}`) : null) },
       { header: "Billing", render: (shop) => (shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : el("span", { className: "rp-hint", textContent: shop.access ?? "none" })) },
       { header: "Cost this month", render: (shop) => costCell(shop.costThisMonth) },
-      { header: "Health", render: (shop) => el("div", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.health.reasons[0] ? meta(shop.health.reasons[0]) : null) },
-      { header: "Version", render: (shop) => el("span", { className: "rp-mono", style: "white-space: nowrap", textContent: shop.version ?? "none yet" }) },
+      { header: "Health", render: (shop) => el("div", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.healthScore ? pill(scoreTone[shop.healthScore.grade] ?? "neutral", `${shop.healthScore.score}/100`) : null, shop.health.reasons[0] ? meta(shop.health.reasons[0]) : null) },
+      { header: "Version", render: (shop) => el("div", {}, el("span", { className: "rp-mono", style: "white-space: nowrap", textContent: shop.version ?? "none yet" }), shop.ring && shop.ring !== "general" ? meta(`ring: ${shop.ring}`) : null) },
       { header: "", end: true, render: (shop) => { const open = button("Open", "secondary"); open.addEventListener("click", () => openShop(shop)); return open; } },
     ],
   }));
@@ -2190,8 +2272,42 @@ function ticketCard(ticket) {
     }
   });
   const shop = ticket.shopId ? allShops.find((s) => s.shopId === ticket.shopId) : null;
-  const openIt = shop ? button("Open shop", "secondary") : null;
+  const openIt = shop ? button("Inspect shop", "secondary") : null;
   openIt?.addEventListener("click", () => openShop(shop));
+  const me = auth.currentUser?.email?.toLowerCase() ?? "";
+  const assignedToMe = me && ticket.assignee === me;
+  const assignBtn = button(assignedToMe ? "Unassign me" : "Assign to me", "ghost");
+  assignBtn.addEventListener("click", async () => {
+    assignBtn.disabled = true;
+    try {
+      await api("POST", "/control/support/assign", { id: ticket.id, assignee: assignedToMe ? null : me });
+      status.textContent = assignedToMe ? "Ticket unassigned." : `Assigned to ${me}.`;
+      await loadTickets();
+    } catch (failure) {
+      status.textContent = failure.message;
+      assignBtn.disabled = false;
+    }
+  });
+
+  const noteInput = el("input", { className: "rp-input", type: "text", maxLength: 5000, placeholder: "Internal admin note (never emailed to brand)…" });
+  const saveNoteBtn = button("Save internal note", "secondary");
+  saveNoteBtn.addEventListener("click", async () => {
+    if (!noteInput.value.trim()) return noteInput.focus();
+    saveNoteBtn.disabled = true;
+    try {
+      await api("POST", "/control/support/note", { id: ticket.id, body: noteInput.value });
+      status.textContent = "Internal note saved.";
+      await loadTickets();
+    } catch (failure) {
+      status.textContent = failure.message;
+      saveNoteBtn.disabled = false;
+    }
+  });
+  const internalBox = el("div", { className: "cr-internal-box" },
+    el("p", { className: "cr-cap", textContent: "Internal notes (only platform admins see these)" }),
+    ...(ticket.internalNotes ?? []).map((n) => el("p", { className: "cr-meta", textContent: `${n.by} (${when(n.at)}): ${n.body}` })),
+    el("div", { className: "cr-row" }, el("div", { className: "cr-grow" }, noteInput), saveNoteBtn));
+
   const close = button("Close", "ghost", { disabled: ticket.status === "closed" });
   close.addEventListener("click", async () => {
     close.disabled = true;
@@ -2205,14 +2321,19 @@ function ticketCard(ticket) {
     }
   });
   const [tone, words] = TICKET_WORDS[ticket.status] ?? ["neutral", ticket.status];
+  const slaTone = { breached: "danger", warn: "warning", ok: "neutral" };
   return sheet({
     title: ticket.subject,
-    tone, pillWords: words,
-    metaParts: [ticket.pressName ? `${ticket.pressName} (${ticket.shopId})` : setupNote(ticket), ticket.email, `opened ${when(ticket.openedAt)}`, ticket.id],
-    body: ticket.messages.map((m) => el("div", { className: "cr-quote", dataset: { from: m.from } },
-      el("p", { className: "cr-meta", textContent: `${m.from === "press" ? ticket.email : m.by} · ${when(m.at)}` }),
-      el("div", { textContent: m.body }))),
-    actions: el("div", { className: "cr-actions" }, ticket.status === "closed" ? null : el("p", { className: "cr-cap cr-grow-full", textContent: "Your reply is emailed to them" }), ticket.status === "closed" ? null : useSaved, ticket.status === "closed" ? null : answer, ticket.status === "closed" ? null : send, ticket.status === "closed" ? null : sendClose, close, openIt),
+    tone: ticket.sla?.state === "breached" ? "danger" : tone,
+    pillWords: ticket.sla && ticket.status === "open" ? `${words} · ${ticket.sla.label}` : words,
+    metaParts: [ticket.pressName ? `${ticket.pressName} (${ticket.shopId})` : setupNote(ticket), ticket.email, ticket.assignee ? `assigned: ${ticket.assignee}` : null, `opened ${when(ticket.openedAt)}`, ticket.id],
+    body: [
+      ...ticket.messages.map((m) => el("div", { className: "cr-quote", dataset: { from: m.from } },
+        el("p", { className: "cr-meta", textContent: `${m.from === "press" ? ticket.email : m.by} · ${when(m.at)}` }),
+        el("div", { textContent: m.body }))),
+      internalBox,
+    ],
+    actions: el("div", { className: "cr-actions" }, ticket.status === "closed" ? null : el("p", { className: "cr-cap cr-grow-full", textContent: "Your reply is emailed to them" }), ticket.status === "closed" ? null : useSaved, ticket.status === "closed" ? null : answer, ticket.status === "closed" ? null : send, ticket.status === "closed" ? null : sendClose, close, assignBtn, openIt),
   });
 }
 
@@ -2464,6 +2585,21 @@ async function loadWaitlist() {
   try {
     const { waiting, people, inTheMaking } = await api("GET", "/control/waitlist");
     $("#waitlist-summary").textContent = `${waiting} waiting on the list · ${inTheMaking.length} shop${inTheMaking.length === 1 ? "" : "s"} being made. Invite someone and they skip the daily line.`;
+    const retryAllBtn = $("#retry-all-stuck");
+    const stuckIds = inTheMaking.filter((s) => s.canRetry && s.status !== "plan-change-stopped").map((s) => s.shopId);
+    if (retryAllBtn) {
+      retryAllBtn.hidden = !stuckIds.length;
+      retryAllBtn.textContent = `Retry all stuck (${stuckIds.length})`;
+      retryAllBtn.onclick = async () => {
+        retryAllBtn.disabled = true;
+        try {
+          const res = await api("POST", "/control/bulk", { action: "retry-signups", shopIds: stuckIds });
+          status.textContent = `Retried ${res.succeeded} stuck sign-up(s)${res.failed ? ` (${res.failed} failed)` : ""}.`;
+          await loadWaitlist();
+        } catch (failure) { status.textContent = failure.message; }
+        retryAllBtn.disabled = false;
+      };
+    }
     $("#making").replaceChildren(...(inTheMaking.length ? inTheMaking.map((shop) => {
       const retry = button("Try again", "primary", { hidden: ["queued", "making"].includes(shop.status) });
       retry.addEventListener("click", async () => {
@@ -2584,11 +2720,24 @@ const ACTIVITY_WORDS = {
   "opening-force-resume": "force-resumed a stuck shop opening", "opening-resend-welcome": "resent a shop's welcome email",
 };
 
+let lastActivityEntries = [];
 async function loadActivity() {
   try {
-    const shopId = $("#activity-form").shopId.value.trim();
-    const { entries } = await api("POST", "/control/activity", shopId ? { shopId } : {});
-    if (!shopId) showSince(entries);
+    const form = $("#activity-form");
+    const shopId = form.shopId.value.trim();
+    const by = form.by?.value.trim() ?? "";
+    const what = form.what?.value.trim() ?? "";
+    const win = form.window?.value ?? "";
+    const winHours = { "24h": 24, "7d": 24 * 7, "30d": 24 * 30 }[win] ?? 0;
+    const since = winHours ? new Date(Date.now() - winHours * 3_600_000).toISOString() : "";
+    const { entries } = await api("POST", "/control/activity", {
+      ...(shopId ? { shopId } : {}),
+      ...(by ? { by } : {}),
+      ...(what ? { what } : {}),
+      ...(since ? { since } : {}),
+    });
+    lastActivityEntries = entries;
+    if (!shopId && !by && !what && !since) showSince(entries);
     $("#activity").replaceChildren(entries.length ? table({
       caption: "Activity log",
       rows: entries,
@@ -2598,11 +2747,25 @@ async function loadActivity() {
           meta(entry.detail?.reason ? `why: ${entry.detail.reason}` : null, ...(entry.detail?.changes ?? []).map((c) => `${c.path}: ${c.from} → ${c.to}`), entry.detail?.email ?? null)) },
         { header: "Shop", render: (entry) => (entry.shopId ? el("span", { className: "rp-mono", textContent: entry.shopId }) : el("span", { className: "rp-hint", textContent: "every shop" })) },
       ],
-    }) : emptyState("Nothing yet.", shopId ? "Nobody has done anything for this shop in the control room." : "What anyone does in the control room is written here."));
+    }) : emptyState("Nothing yet.", shopId || by || what || since ? "No activity matches these filters." : "What anyone does in the control room is written here."));
   } catch (failure) {
     status.textContent = failure.message;
   }
 }
+
+$("#activity-export-csv")?.addEventListener("click", () => {
+  downloadCsv("control-room-activity.csv", ["At", "By", "What", "Shop ID", "Detail"],
+    lastActivityEntries.map((e) => [e.at, e.by ?? "", e.what, e.shopId ?? "", JSON.stringify(e.detail ?? {})]));
+});
+$("#activity-export-json")?.addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(lastActivityEntries, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: "control-room-activity.json" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 $("#activity-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -3547,14 +3710,152 @@ function timelineSection(shop) {
   return el("div", {}, chips, list, more);
 }
 
-/** The drawer's private sections: notes and tags, then the timeline. */
+/** The drawer's private sections: health breakdown, release ring, notes, tags, and timeline. */
 function privateSections(shop) {
+  const ringRow = !shop.testShop ? (() => {
+    const sel = el("select", { className: "rp-select", ariaLabel: `Release ring for ${shop.pressName}` },
+      ...[["canary", "Canary (early)"], ["general", "General (default)"], ["pinned", "Pinned (hold)"]].map(([v, label]) =>
+        el("option", { value: v, textContent: label, selected: (shop.ring || "general") === v })));
+    sel.addEventListener("change", async () => {
+      sel.disabled = true;
+      try {
+        await api("POST", "/control/fleet/ring", { shopId: shop.shopId, ring: sel.value });
+        status.textContent = `${shop.pressName} moved to ${sel.value} release ring.`;
+        await Promise.all([loadShops(), loadFleet()]);
+      } catch (failure) { status.textContent = failure.message; }
+      sel.disabled = false;
+    });
+    return el("div", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Release ring" }), sel);
+  })() : null;
+
+  const healthBreakdown = shop.healthScore ? el("div", { className: "cr-list" },
+    el("p", { className: "rp-hint", textContent: `Composite score: ${shop.healthScore.score}/100 (${shop.healthScore.grade}).` }),
+    shop.healthScore.deductions?.length
+      ? el("ul", { className: "cr-history" }, ...shop.healthScore.deductions.map((d) => el("li", { textContent: `-${d.points}: ${d.reason}` })))
+      : null) : null;
+
   return [
+    healthBreakdown ? el("h3", { className: "cr-section", textContent: "Health score" }) : null,
+    healthBreakdown,
+    ringRow ? el("h3", { className: "cr-section", textContent: "Release ring" }) : null,
+    ringRow,
     el("h3", { className: "cr-section", textContent: "Notes (only the platform sees these)" }),
     notesSection(shop),
     el("h3", { className: "cr-section", textContent: "Timeline" }),
     timelineSection(shop),
   ];
+}
+
+// ── Enterprise Ops Loaders (E2 Fleet, E3 Revenue Intel, E4 Flags, E6 Team & Incidents) ──
+async function loadFleet() {
+  const host = $("#fleet-release");
+  if (!host) return;
+  try {
+    const fleet = await api("GET", "/control/fleet");
+    fill(host, renderFleetPanel({
+      el, pill, fleet,
+      onFilterVersion: (ver) => {
+        const q = $("#shop-q");
+        if (q) q.value = ver === "none" ? "" : ver;
+        location.hash = "shops";
+        showShops();
+      },
+    }));
+  } catch { host.replaceChildren(); }
+}
+
+let lastRevenueIntel = null;
+async function loadRevenueIntel() {
+  const host = $("#revenue-intel");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/revenue-intel");
+    lastRevenueIntel = data;
+    fill(host, renderRevenueIntel({
+      el, pill, button, data, money,
+      onSendWeekly: async () => {
+        try {
+          await api("POST", "/control/jobs/run", { name: "weekly-summary" });
+          status.textContent = "Weekly owner summary emailed.";
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch { host.replaceChildren(); }
+}
+$("#revenue-export")?.addEventListener("click", () => {
+  if (!lastRevenueIntel) return;
+  downloadCsv("colophon-revenue-intel.csv",
+    ["Currency", "MRR", "Paying Shops", "Trials", "ARPU", "Trial Conversion %", "Gross Margin %", "Total Cost"],
+    [[lastRevenueIntel.currency, (lastRevenueIntel.mrrCents / 100).toFixed(2), lastRevenueIntel.payingCount, lastRevenueIntel.trialCount, (lastRevenueIntel.arpuCents / 100).toFixed(2), lastRevenueIntel.trialConversionPct, lastRevenueIntel.grossMarginPct, (lastRevenueIntel.totalCostCents / 100).toFixed(2)]]);
+});
+
+async function loadFlags() {
+  const host = $("#flags-board");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/flags");
+    fill(host, renderFlagsPage({
+      el, pill, button, data,
+      onSetScope: async (flag, scope) => {
+        try {
+          await api("POST", "/control/flags/set", { id: flag.id, scope });
+          status.textContent = `${flag.label} rollout set to "${scope}".`;
+          await loadFlags();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+      onToggleKillSwitch: async (ks, paused) => {
+        if (paused && !(await askYes(`Pause ${ks.label} across all shops right now?`, { yes: "Pause now", danger: true }))) return;
+        try {
+          await api("POST", "/control/flags/set", { id: ks.id, paused });
+          status.textContent = `${ks.label} ${paused ? "paused" : "resumed"}.`;
+          await loadFlags();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch (failure) { host.replaceChildren(emptyState(failure.message)); }
+}
+
+async function loadTeam() {
+  const host = $("#team-matrix");
+  if (!host) return;
+  try {
+    const { members } = await api("GET", "/control/team");
+    fill(host, renderTeamMatrix({ el, pill, members }));
+  } catch { host.replaceChildren(); }
+}
+
+async function loadIncidents() {
+  const host = $("#incidents-box");
+  const banner = $("#incident-banner");
+  try {
+    const data = await api("GET", "/control/incidents");
+    if (banner) {
+      const top = data.active?.[0];
+      banner.hidden = !top;
+      if (top) banner.textContent = `Incident (${top.severity}): ${top.title}`;
+    }
+    if (host) {
+      fill(host, renderIncidentConsole({
+        el, pill, button, data,
+        onOpen: async (payload) => {
+          try {
+            await api("POST", "/control/incidents/open", payload);
+            status.textContent = "Incident opened.";
+            await loadIncidents();
+          } catch (failure) { status.textContent = failure.message; }
+        },
+        onUpdate: async (id, state, note) => {
+          try {
+            await api("POST", "/control/incidents/update", { id, state, note });
+            status.textContent = state === "resolved" ? "Incident resolved." : `Incident marked ${state}.`;
+            await loadIncidents();
+          } catch (failure) { status.textContent = failure.message; }
+        },
+      }));
+    }
+  } catch {
+    if (banner) banner.hidden = true;
+  }
 }
 
 // ── Jobs (plan 19.11): every scheduled job, its last run, and Run now. ──

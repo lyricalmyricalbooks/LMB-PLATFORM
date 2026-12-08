@@ -561,3 +561,23 @@
 @media (min-width: 1024px) { .rp.cl .cr-six.rp-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* A button on a notice (Send again) is the cream pill like every other button, not underlined words on a pill. */
 .rp.cl .rp-alert-actions .rp-btn:not(.rp-btn-primary) { padding: 0 14px; text-decoration: none; }
+
+/* ── Enterprise Operations (E1-E6): Bulk bar, release rings, feature flags, SLA, incident pill ───────────────── */
+.rp.cl .cr-bulk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 18px; border-radius: var(--cl-radius-tile); background: var(--cl-dark-tile); color: var(--cl-on-dark-tile); }
+.rp.cl .cr-bulk-count { font: 600 13px/1 var(--rp-font-body); }
+.rp.cl .cr-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp.cl .cr-bulk-bar .rp-select { min-height: 34px; padding-block: 0; border-radius: 999px; background: var(--cl-dark-chip); color: var(--cl-on-dark-tile); font-size: 13px; }
+.rp.cl .cr-ring-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rp.cl .cr-version-list { display: grid; gap: 8px; margin-top: 12px; }
+.rp.cl .cr-version-row { display: grid; grid-template-columns: minmax(72px, max-content) 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--rp-surface-2); color: var(--rp-text); text-align: left; cursor: pointer; }
+.rp.cl .cr-version-row:hover { background: var(--cl-hover); }
+.rp.cl .cr-version-track { height: 8px; border-radius: 999px; background: var(--rp-surface); overflow: hidden; }
+.rp.cl .cr-version-fill { display: block; height: 100%; border-radius: 999px; background: var(--rp-primary); }
+.rp.cl .cr-flag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.rp.cl .cr-seg { display: inline-flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--rp-surface-inset); }
+.rp.cl .cr-seg-btn { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text-muted); font: 600 12px/1 var(--rp-font-body); cursor: pointer; }
+.rp.cl .cr-seg-btn.is-active { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp.cl .cr-internal-box { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--rp-surface-2); display: grid; gap: 8px; }
+.rp.cl .cr-incident-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--cl-alert); color: var(--cl-on-tile); font: 600 12px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
+.rp.cl .cr-incident-pill:hover { opacity: 0.9; }
+
