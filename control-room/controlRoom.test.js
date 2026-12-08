@@ -42,7 +42,7 @@ function fakeEmail() {
   return { sent, sendPlatform: async (message) => void (sent.has(message.idempotencyKey) || sent.set(message.idempotencyKey, structuredClone(message))) };
 }
 
-async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, withStockroom = false, writeZone = null } = {}) {
+async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, signups = null, email: customEmail = null, withStockroom = false, writeZone = null } = {}) {
   const google = fakeGoogle();
   const services = fakeServices();
   const registry = fakeRegistry();
@@ -64,10 +64,10 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
   const room = createControlRoom({
     registry, auditLog, profileFiles, publish, shopAccess, repairs, newsletters, shopData: services.shopData,
     stockroomData: withStockroom ? { ...services.stockroom, ready: async () => true } : null,
-    envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email, squareAccount: async (id) => (square.has(id) ? { locationId: "L1" } : null),
+    envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email: customEmail ?? email, squareAccount: async (id) => (square.has(id) ? { locationId: "L1" } : null),
     breaches: createBreachRegister({ store: breachStore, registry, auditLog, now: () => new Date(clock), newId: () => `b${breachStore.rows.size + 1}` }),
     people: controlRoomPeople({}),
-    activity, platformState, googleSteps, googleReady, taxWatch, bills, writeZone,
+    activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone,
     admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: " Admin@Example.com ,not-an-email" }),
     now: () => new Date((clock += 1000)),
   });
@@ -943,4 +943,50 @@ test("test-shop scenario switcher, email previews, and signup preview work for t
   assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/scenario", { shopId: "moth-press", scenario: "day-1" })).status, 409);
   assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/emails", { shopId: "moth-press" })).status, 409);
   assert.equal((await w.ask(ADMIN, "POST", "/api/control/test-shop/signup-preview", { shopId: "moth-press" })).status, 409);
+});
+
+test("opening doctor, rescue actions, domain diagnostics, and breach 72h deadlines work through controlRoutes", async () => {
+  const signupMap = new Map([
+    ["stuck-shop", { shopId: "stuck-shop", status: "waiting", waitingSince: "2026-10-20T00:00:00Z", ownerEmail: "owner@example.com", pressName: "Stuck Shop" }],
+    ["ready-shop", { shopId: "ready-shop", status: "ready", ownerEmail: "ready@example.com", pressName: "Ready Shop", openUrl: "https://ready.shops.example/admin" }],
+  ]);
+  const signups = {
+    list: async () => [...signupMap.values()],
+    get: async (id) => signupMap.get(id) ?? null,
+    set: async (id, data) => signupMap.set(id, data),
+  };
+  const sentEmails = [];
+  const w = await world({ signups, email: { sendPlatform: async (m) => sentEmails.push(m) } });
+
+  const doctor = await w.ask(ADMIN, "GET", "/api/control/opening-doctor");
+  assert.equal(doctor.status, 200);
+  assert.ok(Array.isArray(doctor.body.checks));
+  assert.equal(doctor.body.stuckSignups.length, 1);
+  assert.equal(doctor.body.stuckSignups[0].shopId, "stuck-shop");
+
+  const resumed = await w.ask(ADMIN, "POST", "/api/control/opening-rescue/force-resume", { shopId: "stuck-shop" });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.body.status, "queued");
+
+  const resent = await w.ask(ADMIN, "POST", "/api/control/opening-rescue/resend-welcome", { shopId: "ready-shop" });
+  assert.equal(resent.status, 200);
+  assert.equal(sentEmails.length, 1);
+
+  const diag = await w.ask(ADMIN, "POST", "/api/control/domain-diagnostics", { shopId: ID, domain: "books.example" });
+  assert.equal(diag.status, 200);
+  assert.equal(diag.body.domain, "books.example");
+  assert.ok(diag.body.findings?.wwwPartner?.recommendation);
+
+  await w.ask(ADMIN, "POST", "/api/control/breaches/record", {
+    foundOn: "2026-10-20",
+    what: "Test breach",
+    people: "1 test person",
+    shops: [ID],
+    reportedToCommissioner: false,
+    peopleTold: false,
+  });
+  const breachList = await w.ask(ADMIN, "POST", "/api/control/breaches");
+  assert.equal(breachList.status, 200);
+  assert.equal(breachList.body.breaches[0].overdue, true);
+  assert.ok(breachList.body.breaches[0].deadlineAt);
 });

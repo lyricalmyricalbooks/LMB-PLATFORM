@@ -28,12 +28,14 @@ test("pages and actions match every word typed", () => {
   assert.ok(findResults("failed pay").some((r) => r.go === "failed-payments"));
   assert.ok(findResults("invite").some((r) => r.kind === "action" && r.go === "invite-form"));
   assert.ok(findResults("inbox").some((r) => r.go === "support"), "a group's name finds its pages");
+  assert.ok(findResults("open test lab").some((r) => r.go === "test-lab"));
+  assert.ok(findResults("opening doctor").some((r) => r.go === "opening-doctor"));
   assert.deepEqual(findResults("nothing matches this"), []);
 });
 
-test("every page sits in exactly one of the five groups, and each tab is one of its group's pages", () => {
+test("every page sits in exactly one of the seven groups, and each tab is one of its group's pages", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(GROUPS.length, 5);
+  assert.equal(GROUPS.length, 7);
   for (const id of pages) assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
   for (const group of GROUPS) {
     for (const id of group.pages) assert.ok(pages.includes(id), `${group.name}: #${id} is a page`);

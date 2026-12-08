@@ -62,5 +62,9 @@ export function controlRoutes(room) {
     "POST /api/control/breaches/update": (claims, request) => room.updateBreach(claims, body(request)),
     "POST /api/control/newsletter/resume": (claims, request) => room.resumeNewsletter(claims, body(request)),
     "POST /api/control/access-requests": (claims, request) => room.accessRequests(claims, body(request)),
+    "GET /api/control/opening-doctor": (claims) => room.openingDoctor(claims),
+    "POST /api/control/opening-rescue/force-resume": (claims, request) => room.forceResumeOpening(claims, body(request)),
+    "POST /api/control/opening-rescue/resend-welcome": (claims, request) => room.resendOpeningWelcome(claims, body(request)),
+    "POST /api/control/domain-diagnostics": (claims, request) => room.domainDiagnostics(claims, body(request)),
   };
 }

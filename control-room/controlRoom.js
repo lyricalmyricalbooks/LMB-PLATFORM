@@ -60,6 +60,10 @@ import { editVisit } from "./accessRequests.js";
 import { deliveryReasons } from "./delivery.js";
 import { TEST_SHOP_SCENARIOS, applyTestShopScenario } from "../services/test-shops/scenarios.js";
 import { buildTestShopEmailPreviews } from "../services/test-shops/emailPreviews.js";
+import { diagnoseShopOpening } from "../setup/openingDoctor.js";
+import { createOpeningRescue } from "./openingRescue.js";
+import { diagnoseDomainSetup } from "../services/domains/diagnostics.js";
+import { deadlineAt, isNotificationOverdue } from "./breaches.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -321,7 +325,7 @@ export async function eachInTurn(items, limit, work) {
 }
 
 export function createControlRoom({
-  registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null,
+  registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null,
 }) {
   const at = () => now().toISOString();
 
@@ -513,6 +517,8 @@ export function createControlRoom({
           health: shopHealth({ row, profile, checks, repairs: repairs ? await repairs.open(row.shopId) : [] }),
           scenario: row.testScenario?.id ?? "live-paying",
           samplePaymentsState: row.samplePaymentsState ?? "live",
+          requireTwoStep: row.sampleBilling?.requireTwoStep === true,
+          sampleDomains: Array.isArray(row.sampleDomains) ? row.sampleDomains : [],
         });
       }
       return { testShop: testShops[0], testShops, scenarios: TEST_SHOP_SCENARIOS };
@@ -782,7 +788,7 @@ export function createControlRoom({
 
     /** Today (9.2): the numbers, monthly income and everything that needs a person. */
     async today(claims) {
-      adminOf(claims, admins, now().getTime());
+      const by = adminOf(claims, admins, now().getTime());
       const rows = await registry.listShops();
       const facts = await shopFacts(rows);
       const profiles = {}, checks = {}, open = {};
@@ -792,7 +798,7 @@ export function createControlRoom({
         checks[row.shopId] = fact.checks;
         open[row.shopId] = fact.open;
       }
-      return todaySummary({
+      const summary = todaySummary({
         rows, profiles, checks, open, now: now(),
         settings: settings ? await settings() : platformSettings({}),
         support: supportStore ? await supportStore.list({ status: "open", limit: 200 }) : [],
@@ -803,6 +809,10 @@ export function createControlRoom({
         parcels: parcels ? await parcels().catch(() => []) : [],
         opening: presses?.list ? setupSummary({ records: await presses.list(), rows, now: now().getTime() }).presses.filter((p) => p.flag === "stuck") : [],
       });
+      const role = admins && !Array.isArray(admins) && typeof admins === "object"
+        ? (admins[by]?.role ?? "super-admin")
+        : "super-admin";
+      return { ...summary, role };
     },
 
     /**
@@ -937,7 +947,12 @@ export function createControlRoom({
     async breaches(claims) {
       adminOf(claims, admins, now().getTime());
       if (!breaches) return { breaches: [], privacyContact: people.privacyContact ?? null };
-      return { breaches: await breaches.list(), privacyContact: people.privacyContact ?? null };
+      const list = (await breaches.list()).map((entry) => ({
+        ...entry,
+        deadlineAt: entry.notificationDeadlineAt ?? deadlineAt(entry.foundOn),
+        overdue: isNotificationOverdue(entry, now),
+      }));
+      return { breaches: list, privacyContact: people.privacyContact ?? null };
     },
 
     async recordBreach(claims, details = {}) {
@@ -973,6 +988,77 @@ export function createControlRoom({
       adminOf(claims, admins, now().getTime());
       await shopOr404(shopId);
       return { requests: accessRequests ? await accessRequests.forShop(shopId) : [] };
+    },
+
+    /** Pre-flight Opening Doctor check for shop sign-ups and queue health. */
+    async openingDoctor(claims) {
+      adminOf(claims, admins, now().getTime());
+      const signupRows = signups?.list ? await signups.list() : [];
+      return diagnoseShopOpening({ env, signups: signupRows, now: now().getTime() });
+    },
+
+    /** Force-resume a stalled shop opening (clears expired lock and re-queues). */
+    async forceResumeOpening(claims, { shopId } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      if (typeof shopId !== "string" || !shopId.trim()) throw new ControlError(400, "Name the shop.");
+      if (!signups) throw new ControlError(503, "Sign-ups aren't reachable here.");
+      const rescue = createOpeningRescue({ signups, registry, email, now });
+      try {
+        const res = await rescue.forceResume(shopId.trim());
+        await log(shopId.trim(), "opening-force-resume", { by });
+        return res;
+      } catch (err) {
+        if (/not found/i.test(String(err?.message))) throw new ControlError(404, err.message);
+        throw err;
+      }
+    },
+
+    /** Resend the welcome email once a new shop has finished opening. */
+    async resendOpeningWelcome(claims, { shopId } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      if (typeof shopId !== "string" || !shopId.trim()) throw new ControlError(400, "Name the shop.");
+      if (!signups) throw new ControlError(503, "Sign-ups aren't reachable here.");
+      const rescue = createOpeningRescue({ signups, registry, email, now });
+      try {
+        const res = await rescue.resendWelcome(shopId.trim());
+        await log(shopId.trim(), "opening-resend-welcome", { by });
+        return res;
+      } catch (err) {
+        throw new ControlError(409, err?.message ?? "Couldn't resend welcome email.");
+      }
+    },
+
+    /** Run pure pre-flight domain diagnostics for a shop's connected custom domains. */
+    async domainDiagnostics(claims, { shopId, domain = "" } = {}) {
+      adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      const custom = [
+        ...(Array.isArray(row.domains) ? row.domains.filter((d) => d && !d.free) : []),
+        ...(Array.isArray(row.sampleDomains) ? row.sampleDomains : []),
+      ];
+      const target = domain ? custom.find((d) => d.name === domain) ?? { name: domain, state: "unknown" } : custom[0] ?? null;
+      if (!target) {
+        return {
+          shopId,
+          domain: null,
+          summary: "No custom domain connected yet — shop uses its free address.",
+          findings: null,
+        };
+      }
+      const findings = diagnoseDomainSetup({
+        domain: target.name,
+        desiredRecords: target.records ?? [],
+        observedRecords: [],
+        seller: target.seller ?? null,
+        connectedDomains: custom.map((d) => d.name),
+      });
+      return {
+        shopId,
+        domain: target.name,
+        state: target.state ?? "connecting",
+        summary: `Checked ${target.name} (${target.state ?? "connecting"}).`,
+        findings,
+      };
     },
   };
 }
