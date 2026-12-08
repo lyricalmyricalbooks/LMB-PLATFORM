@@ -1714,14 +1714,22 @@ if (new URLSearchParams(location.search).get("move")) {
     if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
   }
 }
+// ?guide=1: Home's Setup guide for a private shop past Get started. `&sold=hair` (any sign-up answer) for another kind of
+// shop, `&products=1` for a services shop that sells products too (`&lead=products` leads with them), `&open=1` for the
+// same shop once open (Grow your shop), `&hidden=1` with the guide put away.
 if (new URLSearchParams(location.search).get("guide")) {
+  const q = new URLSearchParams(location.search);
   const at = "2026-11-01T10:00:00.000Z";
-  const week: any = { plan: "both", sellingToday: "starting", publishes: "books", details: { at }, bring: { at, skipped: true },
-    welcome: { at, theme: "riso" }, google: { at, skipped: true }, payments: { at, skipped: true }, shipping: { at, skipped: true }, finalCheck: { at } };
+  const week: any = { plan: "both", sellingToday: q.get("answer") || "starting", publishes: q.get("sold") || "books", country: "CA", details: { at }, bring: { at, skipped: true },
+    welcome: { at, theme: "riso" }, google: { at, skipped: true }, payments: { at, skipped: true }, shipping: { at, skipped: true }, finalCheck: { at },
+    ...(q.get("products") ? { sellsProducts: true, leadSide: q.get("lead") === "products" ? "products" : "services" } : {}),
+    ...(q.get("hidden") ? { hiddenAt: at, done: { growHidden: at } } : {}) };
   const api = adminApi as any;
   api.getFirstWeek = async () => JSON.parse(JSON.stringify(week));
   api.updateFirstWeek = async (change: any) => { const { done, ...rest } = change; Object.assign(week, rest); if (done) week.done = { ...week.done, ...done }; };
-  api.getSettings = async () => ({ design: { showUnderConstruction: true, logoUrl: "https://photos.example/logo.png" } });
+  api.showSetupGuideAgain = async () => { delete week.hiddenAt; if (week.done) delete week.done.growHidden; };
+  (window as any).__adminFixture.firstWeek = week;
+  api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { showUnderConstruction: !q.get("open"), logoUrl: "https://photos.example/logo.png" } });
 }
 
 // ?start=look|bring|details|shipping|final (Get started screenshots): a new private shop part way through the run, in

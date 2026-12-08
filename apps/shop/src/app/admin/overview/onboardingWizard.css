@@ -313,65 +313,6 @@
   font-weight: 700;
 }
 
-/* ResumeSetupCard */
-.rp-resume-card {
-  container-type: inline-size;
-  container-name: resume-card;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 18px 22px;
-  border-radius: var(--rp-radius-lg);
-  background: var(--rp-primary-tint);
-  border: 1px solid var(--rp-border);
-  margin-bottom: 20px;
-}
-
-.rp-resume-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.rp-resume-copy {
-  min-width: 0;
-}
-
-.rp-resume-title {
-  margin: 2px 0 0;
-  font-size: var(--rp-text-md);
-  font-weight: 700;
-  text-wrap: balance;
-}
-
-.rp-resume-sub {
-  margin: 2px 0 0;
-  font-size: var(--rp-text-sm);
-  color: var(--rp-text-muted);
-  text-wrap: pretty;
-}
-
-.rp-resume-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-@container resume-card (max-width: 520px) {
-  .rp-resume-actions {
-    width: 100%;
-  }
-
-  .rp-resume-actions > * {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-}
-
 /* WizardCelebration */
 .rp-celebrate {
   max-width: 680px;
@@ -399,29 +340,6 @@
   width: fit-content;
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-.rp-celebrate-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.rp-celebrate-next {
-  display: grid;
-  gap: 4px;
-  padding: 16px;
-  text-align: left;
-  border-radius: var(--rp-radius-md);
-  border: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.rp-celebrate-next:hover {
-  border-color: var(--rp-border-strong);
 }
 
 @media (max-width: 768px) {

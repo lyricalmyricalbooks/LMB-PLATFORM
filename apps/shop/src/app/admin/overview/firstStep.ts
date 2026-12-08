@@ -91,3 +91,25 @@ export function useWizardPaused(): boolean {
 let tourSuppressed = false;
 export function suppressTourForVisit() { tourSuppressed = true; }
 export function isTourSuppressedForVisit(): boolean { return tourSuppressed; }
+
+/**
+ * One opening moment (one setup path plan): whichever button opened the shop (the top bar, the Shop open menu, Settings
+ * or the setup guide), Home celebrates it. Sent on the window when the wall comes down, and kept for this tab's session
+ * so Home celebrates even when the shop was opened from another page.
+ */
+export const SHOP_OPENED_EVENT = "rp-shop-opened";
+const OPENED_KEY = "colophon:justOpened";
+
+export function announceShopOpened() {
+  try { sessionStorage.setItem(OPENED_KEY, "1"); } catch { /* private mode: the event alone */ }
+  window.dispatchEvent(new Event(SHOP_OPENED_EVENT));
+}
+
+/** True once after the shop was opened in this tab (Home reads it when it mounts). */
+export function takeShopOpened(): boolean {
+  try {
+    if (sessionStorage.getItem(OPENED_KEY) !== "1") return false;
+    sessionStorage.removeItem(OPENED_KEY);
+    return true;
+  } catch { return false; }
+}

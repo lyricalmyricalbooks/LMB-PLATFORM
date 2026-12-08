@@ -46,9 +46,12 @@ export const TIPS = Object.freeze({
   payments: { subject: "Get paid for your books", paragraphs: ["Tell the card company where to send your money. Their own secure page asks for your bank details, and you come straight back.", "It takes about five minutes, and sales go straight to your bank."], action: "Open Payments", hash: "settings/payments" },
   address: { subject: "Choose your web address", paragraphs: ["Your shop already has a free web address. If you own a name, you can connect it in Settings › General.", "Happy with the free one? Mark the step done in Set up your shop."], action: "Open General settings", hash: "settings/general" },
   practice: { subject: "Try a practice order", paragraphs: ["While your shop is private, press Try a practice order in Payments and buy a book with the practice card. No money moves.", "You see your order, the customer's email and a refund, just as a shopper's order will go."], action: "Open Payments", hash: "settings/payments" },
-  open: { subject: "Your shop is ready to open", paragraphs: ["When you're ready, press Open your shop on the Overview. We check that everything needed to sell is in place first.", "You can close it again at any time from Settings › General › Store status."], action: "Open the Overview", hash: "overview" },
+  open: { subject: "Your shop is ready to open", paragraphs: ["When you're ready, press Open your shop in Home's setup guide. We check that everything needed to sell is in place first.", "You can close it again at any time from the Shop open menu at the top."], action: "Open Home", hash: "overview" },
   google: { subject: "Show up on Google", paragraphs: ["One Google sign-in puts your books in Google search, Google Shopping and Maps, and counts your visits.", "Open Settings › Google and press Connect Google. Google asks you to say yes, and you come straight back."], action: "Open Google", hash: "settings/google" },
   channels: { subject: "Sell on social media", paragraphs: ["Connect Instagram, Facebook, Pinterest or TikTok in Sales channels, so people can buy from your posts.", "Then post a book from Social posts, now or at a time you choose."], action: "Open Sales channels", hash: "channels" },
+  tell: { subject: "Tell people your shop is open", paragraphs: ["Share your shop's address where people already know you: a post, a note to your mailing list, the link in your bio.", "Home › Grow your shop has buttons that copy the link or start the email for you."], action: "Open Home", hash: "overview" },
+  "first-order": { subject: "Send your first order", paragraphs: ["When an order comes in, open it from Orders, pack it and mark it sent.", "Your customer gets an email to say it's on its way, with tracking if you add it."], action: "Open Orders", hash: "orders" },
+  more: { subject: "Add a few more books", paragraphs: ["Shops with a few more things to look at sell more. Add what you have, a few at a time.", "Each one can start as a draft, so nothing shows until you're happy with it."], action: "Add a book", hash: "catalog" },
   switch: { subject: "Moving over from your old shop", paragraphs: ["Before you point your web address here, open Settings › General and press Check your old links. Every page of your old shop is tried here, and any that would show page not found gets a new home in one click.", "Then take your last orders in your old shop, move your web address, and tell your mailing list where to find you."], action: "Check your old links", hash: "settings/general" },
 });
 
@@ -89,8 +92,8 @@ export function nudgeWords(stage, sells, left) {
   return left ? { ...nudge, subject: nudgeSubject(nudge.subject, left) } : nudge;
 }
 
-/** The guide's order (firstWeek.ts ORDER, with the add-a-book step), for a shop whose admin hasn't saved its progress yet. */
-export const DEFAULT_STEPS = Object.freeze(["add-books", "logo", "look", "shipping", "taxes", "payments", "policies", "address", "practice", "open", "google", "channels"]);
+/** The guide's order for a product shop (firstWeek.ts `firstWeekSteps`), for a shop whose admin hasn't saved its progress yet. */
+export const DEFAULT_STEPS = Object.freeze(["add-books", "payments", "shipping", "taxes", "policies", "look", "address", "practice", "open"]);
 
 /** Whole days since the trial started (day 0 is the day the shop was made). */
 export function trialDay(start, now) {

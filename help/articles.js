@@ -778,6 +778,9 @@ export const CHECKLIST_ANSWERS = Object.freeze({
   "add-services": "take-bookings",
   hours: "take-bookings",
   "booking-page": "take-bookings",
+  tell: "share",
+  "first-order": "send-order",
+  more: "add-a-book",
 });
 
 /**

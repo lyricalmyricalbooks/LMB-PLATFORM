@@ -1,3 +1,4 @@
+import { jumpWhenShown } from "../settingsLayout";
 import { useState } from "react";
 import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { openBlockers } from "../firstWeek";
@@ -121,7 +122,7 @@ export function FinalCheckStage({
       {address && (
         <div className="rp-run-fact" style={{ marginTop: 18 }}>
           <span style={{ minWidth: 0 }}><span className="rp-run-fact-label">Your web address</span><span className="rp-mono" style={{ overflowWrap: "anywhere" }}>{address.replace(/^https?:\/\//, "")}</span></span>
-          <SecondaryButton size="sm" onClick={() => onOpen?.("general")}>Change</SecondaryButton>
+          <SecondaryButton size="sm" onClick={() => { onOpen?.("general"); window.location.hash = "#settings/general/details"; jumpWhenShown("gs-domain"); }}>Change</SecondaryButton>
         </div>
       )}
 

@@ -1,49 +1,67 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
-import { ProgressTile } from "./ProgressTile";
+import { Check, ChevronDown, Copy, Mail, Megaphone } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
-import { GROUPS, addedSince, firstWeekIntro, firstWeekSteps, guideGroups, nextStep, openBlockers, progressToSave, showFirstWeek, type FirstWeekDoc, type FirstWeekFacts, type FirstWeekStep } from "../firstWeek";
-import { GhostButton, LoadingState, PrimaryButton, StatusBadge } from "../riso/components";
-import "./setupBoard.css";
+import {
+  addedSince, firstWeekIntro, firstWeekSteps, growIntro, growSteps, nextStep, openBlockers, pageLabel, progressToSave,
+  shopIsOpen, showFirstWeek, showGrow, skipDoneKey, type FirstWeekDoc, type FirstWeekFacts, type FirstWeekStep,
+} from "../firstWeek";
+import { ActionMenu, GhostButton, LoadingState, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
+import { adminMenu } from "../riso/nav";
+import { combinedAdmin } from "../combined";
 import { jumpWhenShown } from "../settingsLayout";
-import { INLINE_STEPS, SetupStepDrawer } from "./SetupStepDrawer";
 import { SETUP_LEAVE_EVENT } from "./setupLeave";
-import { servicesOnly } from "../servicesSetup";
+import { leadSideOf, shopKindOf } from "../servicesSetup";
+import { publicAddress } from "./publicAddress";
+import "./setupGuide.css";
+
+/** A short note to the owner's own people, ready in their mail app: they only add the names. */
+export function tellEmailHref(address: string, name?: string): string {
+  const shop = name?.trim() || "My shop";
+  const subject = `${shop} is open`;
+  const body = `Hi,\n\n${shop} is open, and you're one of the first to know. Have a look: ${address}\n\nThank you for cheering me on.\n`;
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 /**
- * Overview › Set up your shop (plan 6.9, regrouped as code plan 28; laid out as a board of tiles from the design
- * handoff "Shop setup (bento)", 10 November 2026). The next step has its own ink tile with why it matters and its
- * button; beside it, what still stops a sale and Open my shop. Under them the parts (Your shop, Ready to sell, Launch,
- * Reach more shoppers) as tiles, one row per step that opens on a click, and done steps tick themselves from the shop. Open your shop runs Ready to sell first and takes the
- * under-construction wall down (`onSetWall`, Dashboard's own switch with its confirm). The progress is saved for the
- * platform's trial emails (plan 6.10). Hidden for good with "Hide this guide". Same rows as setup mode's guide
- * (setupMode/SetupAdmin.tsx), so the guide a press met before its shop existed carries on the same way.
+ * Home's Setup guide (one setup path plan, 8 December 2026, laid out like Shopify's setup guide at Julian's ask). One card:
+ * "N of M tasks complete" over the needed tasks only (the same number as the top bar's "Open · N to go"), then every task
+ * as a row with a circle. One task is open at a time (the next one by default): why it matters and one button to its real
+ * page. Optional tasks can be skipped; the web address and sales tax can be ticked by hand. Open your shop is the last row,
+ * free once nothing blocks a sale. Once the shop is open the same card is Grow your shop (`growSteps`), until it is put
+ * away, done, or the shop has had five orders. Dismissed from its ⋯ menu; Help › Setup guide brings it back.
+ * The setup steps' progress is saved for the platform's trial emails (plan 6.10).
  */
-export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onChanged }: {
+export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume }: {
   doc: FirstWeekDoc;
   setDoc: (next: FirstWeekDoc) => void;
   /** Null parts are still loading. */
   facts: FirstWeekFacts;
   onOpen?: (tab: string) => void;
+  /** Takes the under-construction wall down (Dashboard's switch); true when it did. */
   onSetWall?: (on: boolean) => Promise<boolean>;
-  /** Reads the shop again after a step finished in its side panel, so the step ticks itself. */
-  onChanged?: () => void;
+  /** Continue the step-by-step Get started, for a shop that paused it. */
+  onResume?: () => void;
 }) {
-  // Choice F (calmer admin plan): the five short steps open a side panel here instead of their page.
-  const [inline, setInline] = useState<string | null>(null);
-  const [saving, setSaving] = useState("");
-  const [showAll, setShowAll] = useState(false);
-  const [blocked, setBlocked] = useState<ReturnType<typeof openBlockers> | null>(null);
-  // The row the press opened itself (rows open only on a click: the next step has its own tile). `pickedDone`: it was done
-  // already when opened (to Change it), so it stays open; a row that gets done while open gives way to the next.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [pickedDone, setPickedDone] = useState(false);
   const loading = !facts.books || !facts.readiness || facts.settings === undefined;
-  const steps = useMemo(() => firstWeekSteps(doc, facts), [doc, facts]);
+  // Buttons name pages the way this shop's menu does (Online store or Design, Bookings or Calendar).
+  const menu = useMemo(() => {
+    const kind = shopKindOf(doc);
+    return adminMenu(combinedAdmin(), kind === "both" ? "both" : kind === "services" ? "services" : "shop", leadSideOf(doc));
+  }, [doc]);
+  const withPages = useMemo<FirstWeekFacts>(() => ({ ...facts, pageName: (tab: string) => pageLabel(menu, tab) }), [facts, menu]);
+  const steps = useMemo(() => firstWeekSteps(doc, withPages), [doc, withPages]);
+  const grow = !loading && shopIsOpen(facts.settings);
+  const growList = useMemo(() => (grow ? growSteps(doc, withPages) : []), [grow, doc, withPages]);
+  const shown = grow ? growList : steps;
+
+  const [saving, setSaving] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
+  const [blocked, setBlocked] = useState<ReturnType<typeof openBlockers> | null>(null);
+  // The row the owner opened; null follows the next task.
+  const [picked, setPicked] = useState<string | null>(null);
   const savedProgress = useRef("");
-  // Steps new since the press last saw the guide, fixed when the card first shows: saving the progress below makes
-  // them old for the next visit, not while the press is looking.
+  // Tasks new since the owner last saw the guide, fixed when the card first shows.
   const [added] = useState(() => addedSince(doc, steps));
 
   // The platform reads the progress for the trial emails: saved once the facts are in, and again only when it changes.
@@ -57,7 +75,8 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onChange
     adminApi.updateFirstWeek({ progress }).catch(() => { savedProgress.current = ""; });
   }, [loading, doc, steps]);
 
-  if (!showFirstWeek(doc, steps, added) && !loading) return null;
+  if (loading) return <section className="rp-sg" aria-label="Setup guide"><LoadingState label="Checking your shop…" /></section>;
+  if (grow ? !showGrow(doc, growList, facts) : !showFirstWeek(doc, steps, added)) return null;
 
   const change = async (what: string, next: FirstWeekDoc, write: Parameters<typeof adminApi.updateFirstWeek>[0]) => {
     const before = doc;
@@ -66,14 +85,16 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onChange
     catch { setDoc(before); toast.error("That wasn't saved. Check your connection and try again."); }
     finally { setSaving(""); }
   };
-  const tick = (id: string) => {
+  const mark = (key: string) => {
     const at = new Date().toISOString();
     setPicked(null);
-    void change(id, { ...doc, done: { ...doc.done, [id]: at } }, { done: { [id]: at } });
+    void change(key, { ...doc, done: { ...doc.done, [key]: at } }, { done: { [key]: at } });
   };
-  const hide = () => {
+  const dismiss = () => {
     const at = new Date().toISOString();
-    void change("hide", { ...doc, hiddenAt: at }, { hiddenAt: at });
+    if (grow) void change("hide", { ...doc, done: { ...doc.done, growHidden: at } }, { done: { growHidden: at } });
+    else void change("hide", { ...doc, hiddenAt: at }, { hiddenAt: at });
+    toast.success("Guide put away. Help › Setup guide brings it back.");
   };
   const openShop = async () => {
     const blockers = openBlockers(facts.readiness);
@@ -82,149 +103,122 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onChange
     setSaving("open");
     try { await onSetWall(false); } finally { setSaving(""); }
   };
-
-  // A step that names a sub tab and a card opens right at it (the policies, say); others open their page.
+  // The task's own page: a Settings tab and card where it names one, else its admin page.
   const go = (s: FirstWeekStep) => {
-    if (INLINE_STEPS.has(s.id) && onChanged) { setInline(s.id); return; }
-    openPage(s);
-  };
-  const openPage = (s: FirstWeekStep) => {
     window.dispatchEvent(new Event(SETUP_LEAVE_EVENT));
     if (s.hash) { window.location.hash = s.hash; if (s.anchor) jumpWhenShown(s.anchor); return; }
     if (s.tab) onOpen?.(s.tab);
   };
 
-  // "3 of 12 done" counts every row shown, optional ones too, as setup mode's guide does.
-  const total = steps.length;
-  const doneCount = steps.filter(s => s.done).length;
-  const next = nextStep(steps);
-  // The new steps still to do: a tag on each row and one line above the parts.
+  const needed = shown.filter(s => s.group === "ready" || s.group === "grow");
+  const total = needed.length;
+  const done = needed.filter(s => s.done).length;
+  const next = nextStep(shown);
+  const active = picked === null ? next?.id ?? "" : picked;
   const fresh = new Set(added.filter(id => steps.some(s => s.id === id && !s.done)));
-  const freshTitles = steps.filter(s => fresh.has(s.id)).map(s => s.title);
-  const pickedStep = steps.find(s => s.id === picked);
-  // A picked step that got done closes, so finishing a step moves the guide on.
-  const shown = pickedStep && (!pickedStep.done || pickedDone) ? pickedStep.id : "";
+  const blockers = openBlockers(facts.readiness);
+  const address = publicAddress(facts.settings);
+  const name = facts.settings?.info?.name;
 
-  const groupOf = (s: FirstWeekStep) => GROUPS.find(g => g.id === s.group)?.title ?? "";
-  // What stops a sale, shown before the press asks, so Open my shop never surprises (Ready to sell's blocks).
-  const blockers = loading ? [] : openBlockers(facts.readiness);
-  const openStep = steps.find(s => s.id === "open");
+  const tell = async (how: "copy" | "email" | "post") => {
+    if (how === "copy") {
+      try { await navigator.clipboard.writeText(address); toast.success("Link copied. Paste it anywhere you tell people about your shop."); }
+      catch { toast(`Your shop's address: ${address}`); }
+    }
+    if (how === "post") onOpen?.("channels");
+    if (!doc.done?.tell) mark("tell");
+  };
+
+  const actions = (s: FirstWeekStep) => {
+    if (s.id === "open") {
+      return <PrimaryButton size="sm" busy={saving === "open"} disabled={!!saving || !onSetWall || blockers.length > 0} onClick={() => void openShop()}>Open your shop</PrimaryButton>;
+    }
+    if (s.id === "tell") {
+      return <>
+        <PrimaryButton size="sm" onClick={() => void tell("copy")}><Copy size={14} aria-hidden /> Copy your link</PrimaryButton>
+        <SecondaryButton size="sm" onClick={() => { window.location.href = tellEmailHref(address, name); void tell("email"); }}><Mail size={14} aria-hidden /> Email your people</SecondaryButton>
+        {onOpen && <GhostButton size="sm" onClick={() => void tell("post")}><Megaphone size={14} aria-hidden /> Post it</GhostButton>}
+      </>;
+    }
+    const canGo = !!(s.hash || (s.tab && onOpen));
+    return <>
+      {canGo && s.action && (s.done
+        ? <SecondaryButton size="sm" onClick={() => go(s)}>{s.action}</SecondaryButton>
+        : <PrimaryButton size="sm" onClick={() => go(s)}>{s.action}</PrimaryButton>)}
+      {s.kind === "manual" && !s.done && <GhostButton size="sm" disabled={saving === s.id} onClick={() => mark(s.id)}>{s.tickLabel || "Mark done"}</GhostButton>}
+      {s.optional && !s.done && s.kind !== "manual" && <button type="button" className="rp-sg-skip" disabled={!!saving} onClick={() => mark(skipDoneKey(s.id))}>Skip</button>}
+    </>;
+  };
 
   const row = (s: FirstWeekStep) => {
-    const isOpen = s.id === shown;
-    const isNext = s.id === next?.id;
-    const panel = `setup-step-${s.id}`;
+    const isOpen = s.id === active;
+    const panel = `setup-task-${s.id}`;
+    const state = s.done ? (s.skipped ? "skipped" : "done") : "todo";
     return (
-      <li key={s.id} className="rp-sb-step" aria-current={isNext ? "step" : undefined} data-open={isOpen} data-done={s.done} data-next={isNext && !s.done}>
-        <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={() => { setPicked(isOpen ? "" : s.id); setPickedDone(s.done); }}>
-          <span className="rp-sb-dot" aria-hidden>{s.done && <Check size={12} strokeWidth={3} />}</span>
-          <span style={{ minWidth: 0 }}>
-            <strong className="rp-sb-step-title" style={{ fontWeight: "inherit" }}>{s.title}</strong>
-            {fresh.has(s.id) && <>{" "}<StatusBadge tone="info" glyph={false}>New</StatusBadge></>}
-            <span className="rp-sr-only">{s.done ? " (done)" : isNext ? " (next)" : ""}</span>
-          </span>
-          {s.optional && !s.done ? <span className="rp-sb-tag">Optional</span> : <span />}
+      <li key={s.id} className="rp-sg-task" data-open={isOpen} data-state={state}>
+        <button type="button" className="rp-sg-task-head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setPicked(isOpen ? "" : s.id)}>
+          <span className="rp-sg-circle" aria-hidden>{s.done && !s.skipped && <Check size={12} strokeWidth={3} />}</span>
+          <span className="rp-sg-task-title">{s.title}</span>
+          {fresh.has(s.id) && <StatusBadge tone="info" glyph={false}>New</StatusBadge>}
+          <span className="rp-sr-only">{s.skipped ? " (skipped)" : s.done ? " (done)" : ""}</span>
+          {s.skipped && <span className="rp-sg-note" aria-hidden>Skipped</span>}
         </button>
         {isOpen && (
-          <div id={panel} className="rp-sb-panel">
-            {!s.done && <p>{s.why}</p>}
-            {s.id === "open" && !s.done && blocked && blocked.length > 0 && (
-              <div role="alert">
-                <p style={{ color: "var(--rp-danger)" }}>Not yet: {blocked.length === 1 ? "one thing needs" : `${blocked.length} things need`} fixing before shoppers can buy.</p>
-                <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                  {blocked.map(b => (
-                    <li key={b.id} className="rp-hint" style={{ marginTop: 4 }}>
-                      {b.label}{" "}
-                      {onOpen && b.tab && <GhostButton size="sm" onClick={() => onOpen(b.tab)}>{b.action || "Open"}</GhostButton>}
-                    </li>
-                  ))}
+          <div id={panel} className="rp-sg-task-body">
+            <p>{s.id === "open" && s.done ? "Your shop is open. Anyone with your address can browse and buy." : s.why}</p>
+            {s.id === "open" && !s.done && (blocked ?? blockers).length > 0 && (
+              <div role={blocked ? "alert" : undefined} className="rp-sg-blockers">
+                <p>{(blocked ?? blockers).length === 1 ? "One thing to finish first:" : `${(blocked ?? blockers).length} things to finish first:`}</p>
+                <ul>
+                  {(blocked ?? blockers).map(b => <li key={b.id}>{onOpen && b.tab ? <button type="button" onClick={() => onOpen(b.tab)}>{b.label}</button> : b.label}</li>)}
                 </ul>
               </div>
             )}
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              {s.id === "open"
-                ? !s.done && <PrimaryButton size="sm" busy={saving === "open"} disabled={!!saving || !onSetWall} onClick={() => void openShop()}>{s.action}</PrimaryButton>
-                : (s.hash || (s.tab && onOpen)) && (s.done
-                  ? <GhostButton size="sm" onClick={() => go(s)}>Change</GhostButton>
-                  : <PrimaryButton size="sm" onClick={() => go(s)}>{s.action}</PrimaryButton>)}
-              {s.kind === "manual" && !s.done && <GhostButton size="sm" disabled={saving === s.id} onClick={() => tick(s.id)}>{s.tickLabel || "Mark done"}</GhostButton>}
-            </div>
+            {!(s.id === "open" && s.done) && <div className="rp-sg-actions">{actions(s)}</div>}
           </div>
         )}
       </li>
     );
   };
 
-  // The next step's own tile: the open step names its blockers there instead of a page to go to.
-  const nextTile = next && (
-    <section className="rp-sb-tile rp-sb-big rp-sb-next" aria-labelledby="setup-next-title">
-      <p className="rp-sb-eyebrow">Next · {groupOf(next)}</p>
-      <h2 id="setup-next-title">{next.title}</h2>
-      <p>{next.why}</p>
-      <div className="rp-sb-actions">
-        {next.id === "open"
-          ? <button type="button" className="rp-sb-go" disabled={!!saving || !onSetWall} onClick={() => void openShop()}>{next.action}</button>
-          : (next.hash || (next.tab && onOpen)) && <button type="button" className="rp-sb-go" onClick={() => go(next)}>{next.action}</button>}
-        {next.kind === "manual" && <button type="button" className="rp-sb-link" disabled={saving === next.id} onClick={() => tick(next.id)}>{next.tickLabel || "Mark done"}</button>}
-      </div>
-    </section>
-  );
-  const left = steps.filter(s => !s.done && !s.optional).length;
-  const openTile = openStep && !openStep.done && (
-    <ProgressTile done={doneCount} total={total}
-      title={blockers.length === 0 ? "Ready to open" : blockers.length === 1 ? "1 step to open" : `${blockers.length} steps to open`}
-      lede={left > blockers.length ? `${left} steps left in all.` : undefined}>
-      {blockers.length > 0 && <ul className="rp-sb-blockers" style={{ width: "100%" }}>{blockers.map(b => <li key={b.id}>{onOpen && b.tab ? <button type="button" onClick={() => onOpen(b.tab)}>{b.label}</button> : b.label}</li>)}</ul>}
-      <PrimaryButton busy={saving === "open"} disabled={blockers.length > 0 || !!saving || !onSetWall} onClick={() => void openShop()}>Open my shop</PrimaryButton>
-    </ProgressTile>
-  );
-  const inlineStep = inline ? steps.find(s => s.id === inline) ?? null : null;
-  const drawer = onChanged && (
-    <SetupStepDrawer step={inlineStep} settings={facts.settings} services={servicesOnly(doc)}
-      onShipping={async (shipping) => { await adminApi.updateFirstWeek({ shipping }); setDoc({ ...doc, shipping }); }}
-      onTick={tick} onChanged={onChanged} onOpenPage={openPage} onOpenTab={onOpen} onClose={() => setInline(null)} />
-  );
-  return (
-    <div className="rp-sb" role="region" aria-labelledby="setup-title">
-      {drawer}
-      <header className="rp-sb-head">
-        <div>
-          <p className="rp-sb-eyebrow">Private · only you can see it</p>
-          <h2 id="setup-title" className="rp-sb-title">Set up your shop</h2>
-          <p className="rp-sb-lede">{firstWeekIntro(doc)}</p>
-        </div>
-        <div className="rp-sb-count">
-          {!loading && <span><span aria-hidden>{doneCount} / {total}</span><span className="rp-sr-only">{doneCount} of {total} done.</span></span>}
-          <GhostButton size="sm" disabled={!!saving} onClick={hide}>Hide this guide</GhostButton>
-        </div>
-      </header>
-      {loading ? <LoadingState label="Checking your shop…" /> : <>
-        <div className="rp-sb-bar" role="progressbar" aria-label="Set up your shop" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
-          <span style={{ width: `${(doneCount / total) * 100}%` }} />
-        </div>
-        {freshTitles.length > 0 && (
-          <p className="rp-hint" style={{ margin: 0 }}>
-            <strong>{freshTitles.length === 1 ? "A new step" : `${freshTitles.length} new steps`}:</strong> {listWords(freshTitles)}.
-          </p>
-        )}
-        {(nextTile || openTile) && <div className="rp-sb-row" style={nextTile && openTile ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}>{nextTile}{openTile}</div>}
-        <button type="button" className="rp-sb-toggle" aria-expanded={showAll} aria-controls="setup-all-steps" onClick={() => setShowAll(v => !v)}>
-          {showAll ? "Hide the list" : `See all ${total} steps`}<ChevronDown size={14} aria-hidden style={{ transform: showAll ? "rotate(180deg)" : undefined }} />
-        </button>
-        <div className="rp-sb-groups" id="setup-all-steps" hidden={!showAll}>
-          {guideGroups(steps).map(g => (
-            <section key={g.id} className="rp-sb-tile rp-sb-group" aria-labelledby={`setup-group-${g.id}`}>
-              <h3 id={`setup-group-${g.id}`} className="rp-sb-group-head">
-                <span>{g.title}</span><span>{g.done}/{g.total}<span className="rp-sr-only"> done</span></span>
-              </h3>
-              <ol aria-label={g.title} className="rp-sb-steps">{g.steps.map(row)}</ol>
-            </section>
-          ))}
-        </div>
+  const groupOf = (g: FirstWeekStep["group"]) => shown.filter(s => s.group === g);
+  const title = grow ? "Grow your shop" : "Setup guide";
+  const intro = grow ? growIntro(doc) : firstWeekIntro(doc);
+  const list = !collapsed && (
+    <div id="setup-guide-tasks">
+      {grow ? <ol className="rp-sg-tasks">{shown.map(row)}</ol> : <>
+        <ol className="rp-sg-tasks">{groupOf("ready").map(row)}</ol>
+        {groupOf("extra").length > 0 && <>
+          <h3 className="rp-sg-sub">Optional</h3>
+          <ol className="rp-sg-tasks">{groupOf("extra").map(row)}</ol>
+        </>}
+        <ol className="rp-sg-tasks rp-sg-launch">{groupOf("launch").map(row)}</ol>
       </>}
     </div>
   );
+  return (
+    <section className="rp-sg" aria-labelledby="setup-guide-title" data-mode={grow ? "grow" : "setup"}>
+      <header className="rp-sg-head">
+        <div className="rp-sg-heading">
+          <h2 id="setup-guide-title">{title}</h2>
+          <p>{intro}</p>
+        </div>
+        <div className="rp-sg-tools">
+          {onResume && !grow && <GhostButton size="sm" onClick={onResume}>Continue step by step</GhostButton>}
+          <ActionMenu label={`${title} options`} actions={[{ label: grow ? "Put this list away" : "Dismiss guide", onSelect: dismiss }]} />
+          <button type="button" className="rp-sg-collapse" aria-expanded={!collapsed} aria-controls="setup-guide-tasks"
+            aria-label={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={() => setCollapsed(v => !v)}>
+            <ChevronDown size={18} aria-hidden style={{ transform: collapsed ? undefined : "rotate(180deg)" }} />
+          </button>
+        </div>
+      </header>
+      <div className="rp-sg-progress">
+        <span>{done} of {total} {grow ? "done" : "tasks complete"}</span>
+        <span className="rp-sg-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+          <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+        </span>
+      </div>
+      {list}
+    </section>
+  );
 }
-
-/** "a", "a and b", "a, b and c". */
-const listWords = (items: string[]) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;

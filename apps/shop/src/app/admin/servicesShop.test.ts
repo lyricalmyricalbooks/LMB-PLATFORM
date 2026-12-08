@@ -138,13 +138,13 @@ describe("setting up a services shop", () => {
   it("gets a setup guide from the first service to the first booking", () => {
     const doc = { publishes: "hair", sellingToday: "online" };
     const steps = firstWeekSteps(doc, { books: [], readiness: readiness(salonEmpty), settings, bookings: salonEmpty });
-    expect(steps.map(s => s.id)).toEqual(["add-services", "hours", "logo", "look", "taxes", "payments", "policies", "booking-page", "address", "open", "google"]);
-    expect(steps.slice(0, 2).every(s => s.tab === "bookings" && !s.done)).toBe(true);
+    expect(steps.map(s => s.id)).toEqual(["add-services", "payments", "hours", "taxes", "policies", "look", "address", "open"]);
+    expect([steps[0], steps[2]].every(s => s.tab === "bookings" && !s.done)).toBe(true);
     const words = steps.map(s => `${s.title} ${s.why}`).join(" ");
     expect(words).not.toMatch(/shipping|shoppers|a book\b|Shopping|practice order|product/i);
-    expect(firstWeekIntro(doc)).toMatch(/first service to your first booking/);
+    expect(firstWeekIntro(doc)).toMatch(/take bookings/);
     const done = firstWeekSteps(doc, { books: [], readiness: readiness(salonReady), settings, bookings: salonReady });
-    for (const id of ["add-services", "hours", "booking-page", "policies"]) expect(done.find(s => s.id === id)?.done, id).toBe(true);
+    for (const id of ["add-services", "hours", "policies"]) expect(done.find(s => s.id === id)?.done, id).toBe(true);
     // Selling products too brings the product shop's guide back.
     expect(firstWeekSteps({ ...doc, sellsProducts: true }, { books: [], readiness: [] }).map(s => s.id)).toContain("shipping");
   });
