@@ -211,7 +211,9 @@ function membershipActions({
   // The website shows its Membership link from `settings/website.membershipsLive` (a hint only; every action checks).
   async function tellWebsite() {
     try {
-      const live = await featureOn();
+      // The Membership link shows only while there is a plan to join (8 December 2026): before, it showed as soon as
+      // the switch was on and led to "We aren't taking new members right now".
+      const live = (await featureOn()) && (await listPlans()).length > 0;
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       if (snap.exists && (snap.data().membershipsLive === true) !== live) await ref.set({ membershipsLive: live }, { merge: true });
@@ -1009,11 +1011,13 @@ function membershipActions({
             const joined = await members().where("planId", "==", asked).limit(MAX_LISTED).get();
             await Promise.all(joined.docs.filter((d) => d.data().state !== "ended" && !d.data().box).map((d) => members().doc(d.id).set({ box: true, updatedAt: at }, { merge: true })));
           }
+          await tellWebsite();
           return res.status(200).json({ ok: true, id: asked });
         }
         if ((await plans().limit(MAX_PLANS + 1).get()).size >= MAX_PLANS) return fail(res, 409, `A shop can have up to ${MAX_PLANS} plans. Hide one you no longer need instead.`, "too_many");
         const id = randomId();
         await plans().doc(id).set({ ...clean.plan, createdAt: at, updatedAt: at });
+        await tellWebsite();
         return res.status(200).json({ ok: true, id });
       }
       if (op === "endNow") {
