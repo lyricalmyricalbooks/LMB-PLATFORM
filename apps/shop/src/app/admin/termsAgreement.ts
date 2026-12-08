@@ -1,6 +1,6 @@
 // Agreeing to Colophon's terms before the shop opens (legal protection plan, part 3, 8 December 2026). Like Shopify, a
-// shop can't open to shoppers until its owner has agreed to the terms in force now and ticked one promise: they may sell
-// what they list, and they look after their own sales tax, refunds and shipping. The platform keeps the agreement
+// shop can't open to shoppers until its owner has agreed to the terms in force now and clicked Agree (which also records the promise that they may sell
+// what they list and look after their own sales tax, refunds and shipping). The platform keeps the agreement
 // (terms/agreeing.js in the platform repo), reached through the billing hub's door with the owner's own sign-in.
 //
 // Admin-only words (the Studio rule covers shopper-facing words). Plain words: no technical terms.

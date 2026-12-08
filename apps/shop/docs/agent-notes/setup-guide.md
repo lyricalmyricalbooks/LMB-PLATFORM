@@ -24,7 +24,7 @@ Shopify does it".
 ## Agreeing to Colophon's terms before opening (8 December 2026, legal protection plan part 3)
 
 - Ready to sell has a `colophon-terms` block (`termsAgreement.ts` `termsCheck`) until the owner has agreed to the terms
-  in force now and ticked the opening promise (may sell what they list; own sales tax, refunds, shipping). Shops not on
+  in force now and clicked Agree, which records the opening promise (may sell what they list; own sales tax, refunds, shipping). Shops not on
   a plan get no row; an unreadable answer is a warning, never a lock-out.
 - The platform keeps it (`terms/agreeing.js`): calls `terms` / `agree-terms` on the shop billing door, owner only,
   recorded on the registry row (`termsAgreement`, `openingPromise`, `termsAgreements` with who, when, network, version)
@@ -32,3 +32,4 @@ Shopify does it".
 - The row's page id `agree-terms` (`termsIds.ts`) never shows a page: Dashboard turns it into `TermsAgreeDialog` over the
   page the owner was on. The policies task opens it too once the terms are its only open part.
 - Admin fixture: `?guide=1&plan=open&terms=needed` (or `changed`).
+- **No tick box (Julian, 8 Dec 2026):** the agree dialog is only "Read the full terms", "Click Agree to accept them." and Agree. Don't add bullet points or a tick box back.

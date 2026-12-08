@@ -2,16 +2,11 @@
 // "Agree to Colophon's terms" row wherever it shows (Home, the final check, the Open to shoppers list): Dashboard turns
 // the row's page id (AGREE_TERMS_TAB) into this dialog. Admin-only words, plain.
 import { useEffect, useState } from "react";
-import { Checkbox, Dialog, ErrorState, LoadingState, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { Dialog, ErrorState, LoadingState, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
 import { agreeToTerms, readTermsStanding, termsPage, type TermsStanding } from "./termsAgreement";
 import type { PlatformPlan } from "./platformPlan";
 import { friendlyError } from "./settingsLayout";
 
-const POINTS = [
-  "Your shop is the seller. You answer for what you sell, your prices, and your sales tax, refunds and shipping.",
-  "Colophon provides the software. We aren't part of your sales, and some things can't be sold here.",
-  "Our helpers suggest tax rates, labels and words. Check what they fill in before you rely on it.",
-];
 
 const dayText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric" }) : "");
 
@@ -25,7 +20,6 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
 }) {
   const [standing, setStanding] = useState<TermsStanding | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,10 +27,10 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
     setFailed(false); setStanding(undefined);
     readTermsStanding(plan).then((s) => setStanding(s ?? null), () => setFailed(true));
   };
-  useEffect(() => { if (open) { setTicked(false); setError(""); load(); } }, [open, plan?.hub, plan?.shopId]);
+  useEffect(() => { if (open) { setError(""); load(); } }, [open, plan?.hub, plan?.shopId]);
 
   const agree = async () => {
-    if (!standing || !ticked || busy) return;
+    if (!standing || busy) return;
     setBusy(true); setError("");
     try {
       const next = await agreeToTerms(plan, standing.current);
@@ -46,7 +40,7 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
     } catch (e) {
       setError(friendlyError(e, "save your agreement"));
       // The words changed while the dialog was open: show the new ones before asking again.
-      if (/changed since this page opened/i.test(String((e as any)?.message))) { setTicked(false); load(); }
+      if (/changed since this page opened/i.test(String((e as any)?.message))) load();
     } finally { setBusy(false); }
   };
 
@@ -60,13 +54,13 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
     : standing
       ? <>
           <SecondaryButton disabled={busy} onClick={onClose}>Not now</SecondaryButton>
-          <PrimaryButton disabled={!ticked} busy={busy} onClick={() => void agree()}>Agree</PrimaryButton>
+          <PrimaryButton busy={busy} onClick={() => void agree()}>Agree</PrimaryButton>
         </>
       : <SecondaryButton onClick={onClose}>Close</SecondaryButton>;
 
   return (
     <Dialog open={open} onClose={onClose} title={title} size="sm" appearance={appearance}
-      description={done ? undefined : "Once, before shoppers can buy from you."} footer={footer}>
+      footer={footer}>
       {failed ? (
         <ErrorState title="The terms couldn't be checked" description="Check your connection, then try again." onRetry={load} />
       ) : standing === undefined ? (
@@ -80,14 +74,9 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
           <a className="rp-link" href={link} target="_blank" rel="noreferrer">Read the terms</a>
         </div>
       ) : (
-        <div style={{ display: "grid", gap: 16 }}>
-          {changed && <p style={{ margin: 0 }}>We've updated the terms since you last agreed. The main points:</p>}
-          <ul style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 8, listStyle: "disc" }}>
-            {POINTS.map((point) => <li key={point}>{point}</li>)}
-          </ul>
+        <div style={{ display: "grid", gap: 12 }}>
           <a className="rp-link" href={link} target="_blank" rel="noreferrer">Read the full terms</a>
-          <Checkbox checked={ticked} disabled={busy} onChange={(e) => setTicked(e.target.checked)}
-            label="I agree to Colophon's terms. I'm allowed to sell everything I list, and I look after my own sales tax, refunds and shipping." />
+          <p className="rp-hint" style={{ margin: 0 }}>Click Agree to accept them.</p>
           {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
         </div>
       )}

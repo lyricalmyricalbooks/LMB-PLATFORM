@@ -194,7 +194,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="fm-footer-copy text-[9px] tracking-widest text-white/55 uppercase">
+        <p className="fm-footer-copy text-[9px] tracking-widest text-white/80 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
           {soldBy && <>{" · "}<span data-studio-copy="footerSoldBy">{soldBy}</span></>}
           {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
