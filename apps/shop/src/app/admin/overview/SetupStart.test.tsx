@@ -77,7 +77,7 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     expect(rev).toBe(3);
     expect(draft.themeBase.id).toBe(id);
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ welcome: { theme: id, at: expect.any(String), firstRun: true } });
-    expect(text()).toContain("Set up your shop");
+    expect(text()).toContain("Setup guide");
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
   });
 
@@ -119,81 +119,97 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     expect(text()).toContain("Choose your website");
   });
 
-  it("the welcome never shows again once done; the guide shows its three parts, opens the next step and saves its progress", async () => {
+  it("the welcome never shows again once done; the guide counts the needed tasks, opens the next one and saves its progress", async () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" } });
-    await mount({});
+    await mount({ onOpen: vi.fn() });
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
-    expect([...document.querySelectorAll("section h3")].map(h => h.firstElementChild?.textContent)).toEqual(["Your shop", "Ready to sell", "Launch", "Reach more shoppers"]);
-    expect(document.querySelectorAll("ol[aria-label='Your shop'] > li").length).toBe(3);
-    // Rows open on a click: the next step has its own tile, with its button.
-    expect(document.querySelectorAll("button[aria-expanded='true']").length).toBe(0);
-    expect(document.querySelector("li[aria-current='step']")?.textContent).toContain("Add your first book");
-    expect(document.querySelector("#setup-next-title")?.textContent).toBe("Add your first book");
-    expect(text()).toContain("0 of 12 done");
+    expect(document.querySelector("#setup-guide-title")?.textContent).toBe("Setup guide");
+    expect(text()).toContain("0 of 5 tasks complete");
+    // One task open at a time: the next one, with its button to the real page.
+    const open = [...document.querySelectorAll(".rp-sg-task-head[aria-expanded='true']")];
+    expect(open.map(b => b.textContent)).toEqual(["Add your first book"]);
+    expect(document.querySelector("#setup-task-add-books")?.textContent).toContain("Add a book");
+    expect(document.querySelector(".rp-sg-sub")?.textContent).toBe("Optional");
+    expect(text()).not.toContain("Private · only you can see it");
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ progress: { steps: expect.any(Array), done: [], at: expect.any(String) } });
+    const { getRunLeft } = await import("./firstStep");
+    expect(getRunLeft()).toBe(5);
   });
 
-  it("a done step opens on a click to show Change, and a step done while open gives way to the next", async () => {
+  it("a task opens on a click; ticking the web address by hand moves the guide on, and optional tasks can be skipped", async () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" } });
-    await mount({ settings: { ...settings, design: { ...settings.design, logoUrl: "logo.png" } }, onOpen: vi.fn() });
-    const logo = document.querySelector("button[aria-controls='setup-step-logo']") as HTMLButtonElement;
-    act(() => logo.click());
-    expect(logo.getAttribute("aria-expanded")).toBe("true");
-    expect(document.querySelector("#setup-step-logo")?.textContent).toContain("Change");
-    // The address is ticked by hand: ticking it while open moves the guide on to the next step.
-    act(() => (document.querySelector("button[aria-controls='setup-step-address']") as HTMLButtonElement).click());
+    await mount({ onOpen: vi.fn() });
+    const head = (id: string) => document.querySelector(`button[aria-controls='setup-task-${id}']`) as HTMLButtonElement;
+    act(() => head("address").click());
+    expect(head("address").getAttribute("aria-expanded")).toBe("true");
+    expect(head("add-books").getAttribute("aria-expanded")).toBe("false");
     await act(async () => { button("Keep the free address")!.click(); });
-    expect(document.querySelector("button[aria-controls='setup-step-address']")?.getAttribute("aria-expanded")).toBe("false");
+    expect(api.updateFirstWeek).toHaveBeenCalledWith({ done: { address: expect.any(String) } });
+    expect(head("address").getAttribute("aria-expanded")).toBe("false");
+    act(() => head("practice").click());
+    await act(async () => { button("Skip")!.click(); });
+    expect(api.updateFirstWeek).toHaveBeenCalledWith({ done: { "skip-practice": expect.any(String) } });
+    expect(head("practice").textContent).toContain("Skipped");
+    // Needed tasks are never skipped.
+    act(() => head("shipping").click());
+    expect(button("Skip")).toBeUndefined();
   });
 
-  it("a press who started before the new steps sees them tagged New, even with the guide hidden, until the next visit", async () => {
+  it("a press who started before the new tasks sees them tagged New, even with the guide hidden, until the next visit", async () => {
     const { firstWeekSteps } = await import("../firstWeek");
     const ids = firstWeekSteps({}, { books: [], readiness: [] }).map(s => s.id).filter(id => id !== "taxes" && id !== "policies");
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" }, hiddenAt: "before", progress: { steps: ids, done: [], at: "t" } });
     await mount({});
-    expect(text()).toContain("2 new steps: Set up sales tax and Add your store policies.");
-    const tagged = [...document.querySelectorAll("li")].filter(li => li.querySelector(".rp-badge")?.textContent === "New");
-    expect(tagged.map(li => li.querySelector("strong")?.textContent)).toEqual(["Set up sales tax", "Add your store policies"]);
-    // The progress now holds them, so the next visit treats them as ordinary steps.
+    const tagged = [...document.querySelectorAll(".rp-sg-task")].filter(li => li.querySelector(".rp-badge")?.textContent === "New");
+    expect(tagged.map(li => li.querySelector(".rp-sg-task-title")?.textContent)).toEqual(["Set up sales tax", "Add your contact details and policies"]);
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ progress: expect.objectContaining({ steps: expect.arrayContaining(["taxes", "policies"]) }) });
   });
 
-  it("Open your shop is refused while Ready to sell blocks, and takes the wall down once nothing does", async () => {
+  it("Open your shop names what stops a sale, stays off until nothing does, then opens and celebrates", async () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" } });
     const onSetWall = vi.fn(async () => true);
+    const onOpen = vi.fn();
     const blockers = [{ id: "books", label: "No published books", detail: "", status: "block", tab: "catalog", action: "Open Books" }];
-    await mount({ readiness: blockers, onSetWall });
-    // Any step opens on a click: the last one holds the button.
-    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find(b => b.textContent?.includes("Open your shop"))!.click(); });
-    await act(async () => { document.querySelector<HTMLButtonElement>("#setup-step-open button")!.click(); });
+    await mount({ readiness: blockers, onSetWall, onOpen });
+    act(() => (document.querySelector("button[aria-controls='setup-task-open']") as HTMLButtonElement).click());
+    expect(text()).toContain("One thing to finish first:");
+    const openButton = () => document.querySelector<HTMLButtonElement>("#setup-task-open .rp-sg-actions button")!;
+    expect(openButton().disabled).toBe(true);
+    act(() => button("No published books")!.click());
+    expect(onOpen).toHaveBeenCalledWith("catalog");
     expect(onSetWall).not.toHaveBeenCalled();
-    expect(text()).toContain("No published books");
     act(() => root?.unmount()); document.body.innerHTML = "";
     await mount({ readiness: [], onSetWall });
-    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find(b => b.textContent?.includes("Open your shop"))!.click(); });
-    await act(async () => { document.querySelector<HTMLButtonElement>("#setup-step-open button")!.click(); });
+    act(() => (document.querySelector("button[aria-controls='setup-task-open']") as HTMLButtonElement).click());
+    await act(async () => { openButton().click(); });
     await flush();
     expect(onSetWall).toHaveBeenCalledWith(false);
-    // The moment it opens: the celebration screen shows inside the wizard with the shop's address.
+    // The moment it opens: the celebration with the shop's address, then Home.
     expect(text()).toContain("Moth Press is open!");
     expect(button("Visit your shop")).toBeDefined();
-    act(() => button("Go to my admin")!.click());
+    act(() => button("Continue to Home")!.click());
     expect(text()).not.toContain("Moth Press is open!");
   });
 
-  it("the Open your shop tile names what stops a sale and keeps Open my shop off until nothing does", async () => {
+  it("opening from any other button (the top bar, Settings) celebrates on Home too", async () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" } });
-    const onOpen = vi.fn();
-    const blockers = [{ id: "books", label: "No published books", detail: "", status: "block", tab: "catalog", action: "Open Books" }];
-    await mount({ readiness: blockers, onSetWall: vi.fn(async () => true), onOpen });
-    expect(document.querySelector("#setup-progress-title")?.textContent).toBe("1 step to open");
-    expect(button("Open my shop")!.disabled).toBe(true);
-    act(() => button("No published books")!.click());
-    expect(onOpen).toHaveBeenCalledWith("catalog");
-    act(() => root?.unmount()); document.body.innerHTML = "";
-    await mount({ readiness: [], onSetWall: vi.fn(async () => true) });
-    expect(document.querySelector("#setup-progress-title")?.textContent).toBe("Ready to open");
-    expect(button("Open my shop")!.disabled).toBe(false);
+    await mount({});
+    const { announceShopOpened } = await import("./firstStep");
+    await act(async () => { announceShopOpened(); });
+    await flush();
+    expect(text()).toContain("Moth Press is open!");
+  });
+
+  it("once open, the same card is Grow your shop, and putting it away writes growHidden", async () => {
+    api.getFirstWeek.mockResolvedValue({ plan: "both", sellingToday: "starting", publishes: "books", welcome: { theme: "press-zine", at: "now" }, finalCheck: { at: "then" } });
+    await mount({ settings: { info: { name: "Moth Press" }, design: { showUnderConstruction: false } }, onOpen: vi.fn() });
+    expect(document.querySelector("#setup-guide-title")?.textContent).toBe("Grow your shop");
+    expect([...document.querySelectorAll(".rp-sg-task-title")].map(t => t.textContent)).toEqual(["Tell people you're open", "Send your first order", "Show up on Google", "Choose your web address", "Add more books"]);
+    expect(text()).toContain("0 of 5 done");
+    await act(async () => { (document.querySelector("button[aria-label='Grow your shop options']") as HTMLButtonElement).click(); });
+    await act(async () => { button("Put this list away")!.click(); });
+    expect(api.updateFirstWeek).toHaveBeenCalledWith({ done: { growHidden: expect.any(String) } });
+    expect(document.querySelector("#setup-guide-title")).toBeNull();
   });
 
   it("a read that fails offers Try again", async () => {
@@ -361,7 +377,7 @@ describe("Get started, the last step inside the run (plan 17.13)", () => {
     expect(document.querySelector(".rp-wizard-rail [data-step=final][aria-current=step]")).not.toBeNull();
     await act(async () => { button("Finish later")!.click(); });
     await flush();
-    expect(text()).toContain("Set up your shop");
+    expect(text()).toContain("Setup guide");
     expect(document.querySelector("[data-onboarding-wizard]")).toBeNull();
   });
 });

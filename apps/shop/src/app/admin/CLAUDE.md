@@ -57,6 +57,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ### Setup guide
 - Every Ready to sell `block` row has a step before Open your shop (`firstWeek.test.ts`). `SELLING_TODAY` must list the sign-up answers and `StepId` must match `help/articles.js` (root tests). `firstWeek` rule: sign-up fields never change from the admin.
+- One list after Get started: `firstWeek.ts` (`firstWeekSteps`, `growSteps`); the card's count and the top bar's "Open · N to go" are both `neededLeft`. Never add a second setup list to Home.
 - The run's order lives only in `startRun.ts`. Server mirrors (`moveDone.js` ↔ `moveProgress.ts`) stay in step.
 
 ### Analytics and data
@@ -134,3 +135,4 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Calmer admin (4 December 2026, plan https://claude.ai/artifact/UWAKtN7bz43zBg96qUinrk): notes in [`docs/agent-notes/calmer-admin.md`](../../../docs/agent-notes/calmer-admin.md)
 - Shipping page redesign (5 December 2026, Julian's handoff): notes in [`docs/agent-notes/shipping-redesign.md`](../../../docs/agent-notes/shipping-redesign.md)
 - Tax centre and Bookkeeping redesign (5 December 2026, Julian's mockups): notes in [`docs/agent-notes/tax-bookkeeping.md`](../../../docs/agent-notes/tax-bookkeeping.md)
+- One setup guide (8 December 2026, plan https://claude.ai/artifact/XFPCWvHbGGZhDHHkfWjf2o): notes in [`docs/agent-notes/setup-guide.md`](../../../docs/agent-notes/setup-guide.md)

@@ -78,10 +78,12 @@ export function buildStoreHealth({
   }
 
   if (Array.isArray(readiness)) {
+    const SKIP_READY = new Set(["books", "first-sale", "deployment", "hosting"]);
     for (const r of readiness) {
       if (r.status === "ok") continue;
-      // Avoid duplicating product/service count items already covered above
-      if (r.id === "books") continue;
+      // Avoid duplicating product/service count items already covered above, and the things the setup guide or Grow
+      // your shop already lists (a first sale; the shop's own hosting is the platform's, never the owner's job).
+      if (SKIP_READY.has(r.id)) continue;
       items.push({
         id: `ready-${r.id}`,
         label: r.label,

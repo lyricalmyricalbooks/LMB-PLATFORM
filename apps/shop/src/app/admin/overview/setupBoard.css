@@ -1,5 +1,5 @@
 /* Set up your shop as a board of tiles (design handoff "Shop setup (bento)", 10 November 2026). Used by the shop's
-   Overview (SetupGuideCard, ShopOpenedCard) and by setup mode's Home (setupMode/SetupAdmin.tsx), so the guide a press
+   Overview (FirstOrderCard) and by setup mode's Home (setupMode/SetupAdmin.tsx), so the guide a press
    meets before its shop exists carries on looking the same. Colours are the admin look's tokens only (adminThemes.css):
    tiles on the surface, the next step on the inverse ink tile, "ready" and "open" on the success tint. Each look keeps
    its own corners and type, so the board reads as part of whichever look the press chose. */

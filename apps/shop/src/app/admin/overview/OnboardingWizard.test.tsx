@@ -3,7 +3,6 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OnboardingWizard } from "./OnboardingWizard";
-import { ResumeSetupCard } from "./ResumeSetupCard";
 import { WizardCelebration } from "./WizardCelebration";
 import { isTourSuppressedForVisit, isWizardPaused, pauseWizard, resumeWizard } from "./firstStep";
 import type { WizardStepItem } from "../openList";
@@ -27,7 +26,7 @@ const STEPS: WizardStepItem[] = [
   { id: "final", label: "Open your shop", state: "todo" },
 ];
 
-describe("OnboardingWizard, ResumeSetupCard, and WizardCelebration", () => {
+describe("OnboardingWizard and WizardCelebration", () => {
   it("renders the clickable step rail, progress count, Back button, and handles Pause/Escape", () => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -87,50 +86,23 @@ describe("OnboardingWizard, ResumeSetupCard, and WizardCelebration", () => {
     expect(isWizardPaused()).toBe(false);
   });
 
-  it("renders ResumeSetupCard with remaining step count, preview link, and resume button", () => {
-    const host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    const onResume = vi.fn();
-    act(() => {
-      root!.render(
-        h(ResumeSetupCard, {
-          shopName: "Moth Press",
-          done: 2,
-          total: 5,
-          previewUrl: "https://mothpress.example",
-          onResume,
-        }),
-      );
-    });
-    expect(document.body.textContent).toContain("Continue opening Moth Press");
-    expect(document.body.textContent).toContain("3 steps left");
-    const previewLink = document.querySelector<HTMLAnchorElement>(".rp-resume-actions a.rp-wizard-preview");
-    expect(previewLink?.getAttribute("href")).toBe("https://mothpress.example");
-    const btn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Resume setup")!;
-    act(() => btn.click());
-    expect(onResume).toHaveBeenCalledTimes(1);
-  });
-
-  it("WizardCelebration suppresses the auto-tour on Go to my admin", () => {
+  it("WizardCelebration suppresses the auto-tour on Continue to Home", () => {
     const host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
     const onDone = vi.fn();
-    const onStartTour = vi.fn();
     act(() => {
       root!.render(
         h(WizardCelebration, {
           address: "https://mothpress.example",
           shopName: "Moth Press",
           onDone,
-          onStartTour,
         }),
       );
     });
     expect(document.body.textContent).toContain("Moth Press is open!");
     expect(document.body.textContent).toContain("mothpress.example");
-    const goBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Go to my admin")!;
+    const goBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Continue to Home")!;
     act(() => goBtn.click());
     expect(isTourSuppressedForVisit()).toBe(true);
     expect(onDone).toHaveBeenCalledTimes(1);

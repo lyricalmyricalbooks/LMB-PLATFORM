@@ -2307,6 +2307,12 @@ export const adminApi = {
     await setDoc(doc(db, "firstWeek", "start"), { done: { [id]: deleteField() }, updatedAt: new Date().toISOString() }, { merge: true });
   },
 
+  /** Brings back a setup guide the owner dismissed (Help › Setup guide): before opening and Grow your shop alike. */
+  showSetupGuideAgain: async () => {
+    // An update, never a create: a shop setup never wrote the guide for gets no guide from here.
+    await updateDoc(doc(db, "firstWeek", "start"), { hiddenAt: deleteField(), "done.growHidden": deleteField(), updatedAt: new Date().toISOString() });
+  },
+
   // Private per-customer notes and tags (admin-only `customerNotes/{sha256(lowercased email)}`).
   listCustomerNotes: async () => {
     const snap = await getDocs(query(collection(db, "customerNotes"), limit(10000)));
