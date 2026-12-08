@@ -73,6 +73,7 @@ export function controlRoutes(room) {
     "POST /api/control/bulk": (claims, request) => room.bulk(claims, body(request)),
     "GET /api/control/team": (claims) => room.team(claims),
     "GET /api/control/incidents": (claims) => room.incidents(claims),
+    "GET /api/control/protection": (claims) => room.protection(claims),
     "POST /api/control/incidents/open": (claims, request) => room.openIncident(claims, body(request)),
     "POST /api/control/incidents/update": (claims, request) => room.updateIncident(claims, body(request)),
     "GET /api/control/domains-fleet": (claims) => room.domainsFleet(claims),

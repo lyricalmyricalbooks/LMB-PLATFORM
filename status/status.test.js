@@ -90,3 +90,41 @@ test("the page never names a rival and loads only its own modules", () => {
   const scripts = [...page.matchAll(/import .* from "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(scripts, ["./config.js", "./page.js"]);
 });
+
+test("problems: open ones above the headline, fixed ones in the last 90 days below, with the team's own words only", async () => {
+  const { publicIncidents } = await import("../control-room/incidents.js");
+  const { fixedIn } = await import("./page.js");
+  const items = [
+    { id: "a", title: "Checkout slow", area: "Checkout", state: "identified", openedAt: "2026-10-28T11:00:00.000Z", openedBy: "admin@example.com", timeline: [{ note: "Incident opened." }, { note: "A card company is slow." }, { note: "Marked identified." }] },
+    { id: "b", title: "Emails late", area: "Email", state: "resolved", openedAt: "2026-10-20T10:00:00.000Z", resolvedAt: "2026-10-20T12:05:00.000Z", timeline: [{ note: "Incident opened." }, { note: "Every email went out by noon." }] },
+    { id: "c", title: "Old one", state: "resolved", openedAt: "2026-06-01T10:00:00.000Z", resolvedAt: "2026-06-01T11:00:00.000Z", timeline: [] },
+    { id: "d", title: "Quiet fix", state: "resolved", openedAt: "2026-10-27T10:00:00.000Z", resolvedAt: "2026-10-27T10:20:00.000Z", timeline: [{ note: "Marked resolved." }] },
+  ];
+  const shown = publicIncidents(items, { now });
+  assert.deepEqual(shown.active, [{ title: "Checkout slow", area: "Checkout", state: "identified", openedAt: "2026-10-28T11:00:00.000Z", note: "A card company is slow." }]);
+  assert.deepEqual(shown.past.map((i) => [i.title, i.writeUp]), [["Quiet fix", ""], ["Emails late", "Every email went out by noon."]]);
+  assert.doesNotMatch(JSON.stringify(shown), /admin@example\.com/);
+  assert.deepEqual(publicIncidents(null, { now }), { active: [], past: [] });
+
+  assert.equal(fixedIn("2026-10-20T10:00:00Z", "2026-10-20T10:40:00Z"), "Fixed in 40 minutes");
+  assert.equal(fixedIn("2026-10-20T10:00:00Z", "2026-10-20T12:05:00Z"), "Fixed in 2 hours 5 minutes");
+  assert.equal(fixedIn("2026-10-20T10:00:00Z", "2026-10-20T11:00:00Z"), "Fixed in 1 hour");
+  assert.equal(fixedIn("2026-10-20T10:00:00Z", "2026-10-23T10:00:00Z"), "Fixed in 3 days");
+
+  const summary = { ...statusSummary([], { now }), checkedAt: NOW, incidents: shown };
+  const html = renderStatus(summary, { now, locale: "en-CA" });
+  assert.ok(html.indexOf("Checkout slow") < html.indexOf("class=\"headline"), "open problems come first");
+  assert.match(html, /Past problems/);
+  assert.match(html, /tone-warn">Shops are up\. We&#39;re fixing one problem\./, "an open problem never sits under Everything is working");
+  assert.match(html, /Fixed in 2 hours 5 minutes/);
+  assert.match(renderStatus({ ...summary, incidents: { active: [], past: [] } }, { now }), /No problems in the last 90 days/);
+  assert.doesNotMatch(renderStatus({ ...summary, incidents: undefined }, { now }), /Past problems/, "an older summary shows no empty list");
+  assert.match(renderStatus({ ...summary, incidents: { active: [{ title: "<b>x</b>", area: "A", openedAt: NOW, note: "" }], past: [] } }, { now }), /&lt;b&gt;x/);
+
+  const writes = [];
+  const state = { get: async (key) => (key === "controlIncidents" ? { items } : null) };
+  const { republishStatus } = await import("./publish.js");
+  const out = await republishStatus({ registry: fakeRegistry(), platform: { set: async (path, data) => void writes.push([path, data]) }, state, now });
+  assert.equal(writes[0][0], STATUS_DOC);
+  assert.equal(out.incidents.active[0].title, "Checkout slow");
+});

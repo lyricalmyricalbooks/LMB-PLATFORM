@@ -45,5 +45,39 @@ export function renderStatus(summary, { now = () => new Date(), error = null, lo
   const note = summary?.note?.text
     ? `<p class="note" role="note">${escape(summary.note.text)}${summary.note.at ? ` <span class="checked">(${escape(new Date(summary.note.at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }))})</span>` : ""}</p>`
     : "";
-  return `${note}<p class="headline tone-${words.tone}">${escape(words.headline)}</p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}`;
+  // An open problem the checks can't see (email, sign-in) never sits under "Everything is working."
+  const open = (summary?.incidents?.active ?? []).length;
+  const headline = open && words.tone === "good" ? { tone: "warn", text: `Shops are up. We're fixing ${open === 1 ? "one problem" : `${open} problems`}.` } : { tone: words.tone, text: words.headline };
+  return `${note}${activeIncidents(summary, locale)}<p class="headline tone-${headline.tone}">${escape(headline.text)}</p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}${pastIncidents(summary, locale)}`;
+}
+
+const day = (iso, locale) => new Date(iso).toLocaleDateString(locale, { dateStyle: "medium" });
+const moment = (iso, locale) => new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+
+/** "Fixed in 40 minutes", "Fixed in 2 hours 5 minutes", "Fixed in 3 days". */
+export function fixedIn(openedAt, resolvedAt) {
+  const minutes = Math.max(1, Math.round((Date.parse(resolvedAt) - Date.parse(openedAt)) / 60_000));
+  if (!Number.isFinite(minutes)) return "Fixed";
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (minutes < 60) return `Fixed in ${plural(minutes, "minute")}`;
+  if (minutes < 48 * 60) {
+    const hours = Math.floor(minutes / 60), rest = minutes % 60;
+    return `Fixed in ${plural(hours, "hour")}${rest ? ` ${plural(rest, "minute")}` : ""}`;
+  }
+  return `Fixed in ${plural(Math.round(minutes / 1440), "day")}`;
+}
+
+/** Problems the team is working on now, above the headline, each with its latest note. */
+function activeIncidents(summary, locale) {
+  const active = summary?.incidents?.active ?? [];
+  if (!active.length) return "";
+  return `<section class="incidents" aria-label="Problems we're working on">${active.map((i) => `<article class="incident"><p class="checked">${escape(i.area)} · started ${escape(moment(i.openedAt, locale))}</p><h2>${escape(i.title)}</h2>${i.note ? `<p>${escape(i.note)}</p>` : `<p>We're working on it and will post here when it's fixed.</p>`}</article>`).join("")}</section>`;
+}
+
+/** The last 90 days of fixed problems, newest first, with the team's short write-up. */
+function pastIncidents(summary, locale) {
+  if (!summary?.incidents) return "";
+  const past = summary.incidents.past ?? [];
+  const items = past.map((i) => `<li><p class="checked">${escape(day(i.openedAt, locale))} · ${escape(i.area)} · ${escape(fixedIn(i.openedAt, i.resolvedAt))}</p><h3>${escape(i.title)}</h3>${i.writeUp ? `<p>${escape(i.writeUp)}</p>` : ""}</li>`).join("");
+  return `<section class="past"><h2>Past problems</h2>${items ? `<ol>${items}</ol>` : `<p class="hint">No problems in the last 90 days.</p>`}</section>`;
 }

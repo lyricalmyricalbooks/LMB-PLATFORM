@@ -809,6 +809,37 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twins of "problem-started" and "problem-fixed". The team's own words come through as they are. */
+  "problem-started": ({ title, note, link }, { settings, pressName }) => {
+    if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");
+    return layout({
+      subject: `Nous réglons un problème : ${title.trim()}`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `Quelque chose ne fonctionne pas comme prévu sur ${settings.platformName}, et cela peut toucher ${pressName}. Nous nous en occupons maintenant.`,
+        `Ce que nous savons : ${title.trim()}.${note ? ` ${note}` : ""}`,
+        "Vous n'avez rien à faire. Nous vous écrirons de nouveau quand ce sera réglé, et la page d'état montre les dernières nouvelles.",
+      ],
+      buttons: [["Voir la page d'état", safeLink(link)]],
+      footer: signOff(settings),
+    });
+  },
+
+  "problem-fixed": ({ title, note, link }, { settings, pressName }) => {
+    if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");
+    return layout({
+      subject: `Réglé : ${title.trim()}`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `Le problème dont nous vous avons parlé est réglé, et ${pressName} fonctionne normalement.`,
+        ...(note ? [`Ce qui s'est passé : ${note}`] : []),
+        "Désolés pour le dérangement. Si quelque chose semble encore anormal dans votre boutique, répondez à ce courriel et une personne regardera.",
+      ],
+      buttons: [["Voir la page d'état", safeLink(link)]],
+      footer: signOff(settings),
+    });
+  },
+
   /** French twin of "press-message". The message's own words come through as they are. */
   "press-message": ({ words, endsOn, link }, { settings, pressName }) => {
     if (typeof words !== "string" || !words.trim()) throw new Error("the message has no words");

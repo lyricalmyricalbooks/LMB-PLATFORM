@@ -16,8 +16,9 @@ import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { describeBackup, describeBackupDay, type BackupDay, type BackupRecord } from "./backupStatus";
 import { friendlyError } from "./settingsLayout";
 import { useShopWords } from "./shopWords";
-import { DataTable, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge } from "./riso/components";
+import { ActionMenu, DataTable, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge } from "./riso/components";
 import { SHOP_CURRENCY } from "./moneySign";
+import { RestoreDialog } from "./BackupRestoreDialog";
 
 const IAM_URL = `https://console.cloud.google.com/iam-admin/iam?project=${encodeURIComponent(shopProfile.firebase.projectId)}`;
 
@@ -41,7 +42,13 @@ export const nightlyBackupApi = {
   backupNow: () => callServer<{ ok: boolean; error?: string }>({ action: "backupNow" }, "The backup didn't finish. Try again in a minute."),
   list: () => callServer<{ backups: BackupDay[] }>({ action: "backups", op: "list" }, "Couldn't read the backups. Try again in a minute."),
   downloadLink: (day: string) => callServer<{ url: string }>({ action: "backups", op: "download", day }, "Couldn't prepare the download. Try again in a minute."),
+  /** Bring back products, customers or orders from one day (functions/backupRestore.js): a preview, then apply. */
+  restore: (body: { day: string; part: RestorePart; mode: RestoreMode; apply: boolean }) =>
+    callServer<{ preview?: RestoreCounts; restored?: RestoreCounts }>({ action: "backups", op: "restore", ...body }, "Couldn't read that backup. Try again in a minute."),
 };
+export type RestorePart = "products" | "customers" | "orders";
+export type RestoreMode = "missing" | "replace";
+export type RestoreCounts = { inBackup: number; back: number; replace: number; same: number };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -131,22 +138,30 @@ export function NightlyBackupStatus({ nightly }: { nightly: NightlyBackup }) {
 /** The daily copies, each with Download (that day's whole shop, one .json file). */
 export function NightlyBackupDays({ nightly }: { nightly: NightlyBackup }) {
   const { days, daysError, loadDays, busy, downloadDay } = nightly;
+  const [restoring, setRestoring] = useState("");
   if (daysError) return <p style={{ margin: "0 0 16px" }}><StatusBadge tone="warning">List unavailable</StatusBadge> <span className="rp-hint">{daysError}</span> <GhostButton size="sm" onClick={loadDays}>Try again</GhostButton></p>;
   if (days === null) return <p className="rp-hint" style={{ margin: "0 0 16px" }}>Loading the daily backups…</p>;
   return (
+    <>
     <DataTable<BackupDay>
       caption="Daily backups"
       rows={days}
       rowKey={(r) => r.day}
       empty={<p className="rp-hint" style={{ margin: 0 }}>No backups yet. First one tonight, or back up now.</p>}
       columns={[
-        { key: "day", header: "Day", lead: true, render: (r) => new Date(`${r.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) },
+        { key: "day", header: "Day", lead: true, render: (r) => <span style={{ whiteSpace: "nowrap" }}>{new Date(`${r.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span> },
         { key: "status", header: "Status", render: (r) => { const v = describeBackupDay(r); return <><StatusBadge tone={v.tone}>{v.label}</StatusBadge>{v.detail ? <span className="rp-hint"> {v.detail}</span> : null}</>; } },
-        { key: "download", header: "Download", render: (r) => r.downloadable
-          ? <SecondaryButton size="sm" disabled={!!busy} aria-label={`Download the backup from ${r.day}`} onClick={() => downloadDay(r.day)}>{busy === `day:${r.day}` ? "Preparing…" : "Download"}</SecondaryButton>
+        { key: "download", header: "", render: (r) => r.downloadable
+          ? busy === `day:${r.day}` ? <span className="rp-hint">Preparing…</span>
+          : <ActionMenu size="sm" label={`Use the backup from ${r.day}`} actions={[
+              { label: "Bring back…", onSelect: () => setRestoring(r.day) },
+              { label: "Download", onSelect: () => downloadDay(r.day) },
+            ]} />
           : <span className="rp-hint">—</span> },
       ]}
     />
+    <RestoreDialog day={restoring} onClose={() => setRestoring("")} />
+    </>
   );
 }
 

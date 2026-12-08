@@ -27,7 +27,7 @@ describe("describeBackup", () => {
     const v = describeBackup({ ok: true, lastAttemptAt: at, lastSuccessAt: at, serviceAccount: "123-compute@developer.gserviceaccount.com",
       export: { ok: false, permission: true, error: "7 PERMISSION_DENIED" }, copy: { ok: true, documents: 1234, folder: "backups/2026-10-10/json" } }, now);
     expect(v.tone).toBe("success");
-    expect(v.detail).toContain("documents copied to backups/2026-10-10/json");
+    expect(v.detail).toContain("1,234 records copied");
     expect(v.exportNeedsRole).toBe(true);
     expect(v.serviceAccount).toContain("compute@");
     expect(v.notes[0]).toContain("still safe");
@@ -47,7 +47,7 @@ describe("describeBackupDay", () => {
   const row = { day: "2026-10-11", createdAt: "", documents: 812, complete: true, downloadable: true, hasExport: false };
   it("says whether each day's backup is complete", () => {
     expect(describeBackupDay(row)).toMatchObject({ tone: "success", label: "Complete" });
-    expect(describeBackupDay({ ...row, hasExport: true }).detail).toContain("plus full Firestore export");
+    expect(describeBackupDay({ ...row, hasExport: true }).detail).toContain("plus a full copy");
     expect(describeBackupDay({ ...row, complete: false }).label).toBe("Incomplete");
   });
   it("never shows an unfinished day as good", () => {

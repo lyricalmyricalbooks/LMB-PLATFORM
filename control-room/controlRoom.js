@@ -65,7 +65,7 @@ import { createOpeningRescue } from "./openingRescue.js";
 import { diagnoseDomainSetup } from "../services/domains/diagnostics.js";
 import { deadlineAt, isNotificationOverdue } from "./breaches.js";
 import { computeShopHealthScore } from "./healthScore.js";
-import { createIncident, readIncidents, updateIncident } from "./incidents.js";
+import { createIncident, markTold, readIncidents, updateIncident } from "./incidents.js";
 import { readRingOverrides, saveShopRing, summarizeFleet } from "./fleetRelease.js";
 
 /** Why a shop in the shared system has no ring: every shop there runs the same copy, updated together after the test shops. */
@@ -78,6 +78,7 @@ import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
 import { agreementProof } from "../terms/agreeing.js";
 import { clearFlag } from "./bannedScan.js";
+import { gapWords, protectionSummary } from "./protection.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -339,9 +340,36 @@ export async function eachInTurn(items, limit, work) {
 }
 
 export function createControlRoom({
-  registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null,
+  registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
 }) {
   const at = () => now().toISOString();
+
+  // Problems on the platform (plan part 6): which shops hear by email, and telling them. Each email has its own key,
+  // so opening or fixing twice never sends a second copy.
+  function incidentShops(rows, tell) {
+    const live = rows.filter((row) => row?.status === "live" && row.ownerEmail && !row.testShop);
+    if (tell === "all") return live;
+    if (tell === "trouble") return live.filter((row) => Object.values(row.health?.checks ?? {}).some((check) => check && check.ok === false));
+    return [];
+  }
+  async function tellShops(incident, kind, rows) {
+    if (!email || !rows.length) return [];
+    const base = (settings ? await settings() : platformSettings({})).platformUrl;
+    const told = [];
+    for (const row of rows) {
+      try {
+        await email.sendPlatform({
+          kind, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${kind}/${incident.id}/${row.shopId}`,
+          data: { pressName: row.pressName ?? row.shopId, title: incident.title, note: [...(incident.timeline ?? [])].reverse().map((t) => t.note).find((n) => n && n !== "Incident opened." && !/^Marked \w+\.$/.test(n)) ?? "", link: `${base}/status/` },
+        });
+        told.push(row.shopId);
+      } catch { /* one shop's email failing never stops the rest; the sent log shows it */ }
+    }
+    return told;
+  }
+  async function republish() {
+    if (statusPublisher) await statusPublisher().catch(() => null);
+  }
 
   // Every control-room action is logged in the registry and, once the shop's database exists, in its own audit log.
   async function log(shopId, what, detail) {
@@ -723,7 +751,10 @@ export function createControlRoom({
           ? await shopData.find(shopId, "change-history", { orderBy: [["at", "desc"]], limit: 25 }).then((rows) => rows.map(({ id, data }) => ({ id, ...data })), () => null)
           : null,
         // The weekly look for things that can't be sold (part 5): products to look at, until cleared.
+        paidNoOrder: row.paidNoOrder?.count ? { at: row.paidNoOrder.at ?? null, count: row.paidNoOrder.count, orders: row.paidNoOrder.orders ?? [] } : null,
         bannedScan: row.bannedScan ? { at: row.bannedScan.at ?? null, flags: row.bannedScan.flags ?? [] } : null,
+        // Whether its website says who sells (weekly, protection.js): the gaps, if any.
+        sellerCheck: row.sellerCheck ? { at: row.sellerCheck.at ?? null, missing: row.sellerCheck.missing ?? [], words: gapWords(row.sellerCheck.missing ?? []) } : null,
       };
     },
 
@@ -1190,6 +1221,17 @@ export function createControlRoom({
       return { members };
     },
 
+    /** The Protection tile on Today (legal protection plan part 7): four lists, each count opening its own. */
+    async protection(claims) {
+      adminOf(claims, admins, now().getTime());
+      return protectionSummary({
+        rows: await registry.listShops(),
+        signupOf: async (shopId) => (signups?.get ? signups.get(shopId) : null),
+        incidents: await readIncidents(platformState),
+        now,
+      });
+    },
+
     /** Active incidents and recent resolved history (E6). */
     async incidents(claims) {
       adminOf(claims, admins, now().getTime());
@@ -1197,19 +1239,28 @@ export function createControlRoom({
     },
 
     /** Opens an active incident (E6). */
-    async openIncident(claims, { title, severity, area, note } = {}) {
+    async openIncident(claims, { title, severity, area, note, tell = "none" } = {}) {
       const by = adminOf(claims, admins, now().getTime());
-      const out = await createIncident(platformState, { title, severity, area, note, by, at: at() });
-      if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-opened", detail: { id: out.incident.id, severity: out.incident.severity, title: out.incident.title } }));
-      return out;
+      const out = await createIncident(platformState, { title, severity, area, note, tell, by, at: at() });
+      if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-opened", detail: { id: out.incident.id, severity: out.incident.severity, title: out.incident.title, tell } }));
+      const told = await tellShops(out.incident, "problem-started", incidentShops(await registry.listShops(), tell));
+      if (told.length) out.incident = (await markTold(platformState, { id: out.incident.id, told })) ?? out.incident;
+      await republish();
+      return { ...out, told: told.length };
     },
 
-    /** Updates or resolves an active incident (E6). */
+    /** Updates or resolves an active incident (E6). Fixing one emails the shops told it started, and the status page. */
     async updateIncident(claims, { id, state, note } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       const out = await updateIncident(platformState, { id, state, note, by, at: at() });
       if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-updated", detail: { id, state } }));
-      return out;
+      let told = 0;
+      if (state === "resolved" && out.incident.told?.length) {
+        const rows = await registry.listShops();
+        told = (await tellShops(out.incident, "problem-fixed", rows.filter((row) => out.incident.told.includes(row.shopId)))).length;
+      }
+      await republish();
+      return { ...out, told };
     },
 
     /** Fleet-wide custom domain, SSL state, expiry, and external pipes summary (P1 + P6). */

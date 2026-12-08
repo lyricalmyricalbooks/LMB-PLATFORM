@@ -22,6 +22,7 @@ import { TEST_SHOP } from "../setup/test-shop.js";
 import { PORTS, url } from "../demo/config.js";
 import { startPage } from "./startPage.js";
 import { statusSummary } from "../status/summary.js";
+import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js";
 import { seedRoom } from "./seedRoom.js";
 import { inboxPage } from "../demo/practiceServices.js";
 
@@ -311,7 +312,10 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
       const open = new URL(request.url, "http://walkthrough.local").searchParams.get("open");
       return send(response, 200, inboxPage(made.email.inbox.all(), open, PLATFORM_INBOX), TYPES[".html"]);
     }
-    if (pathname === "/walkthrough/status") return send(response, 200, statusSummary(await made.registry.listShops(), { now: made.clock.date }));
+    if (pathname === "/walkthrough/status") {
+      const incidents = await made.platformState.get(INCIDENTS_RECORD);
+      return send(response, 200, { ...statusSummary(await made.registry.listShops(), { now: made.clock.date }), incidents: publicIncidents(incidents?.items, { now: made.clock.date }) });
+    }
 
     if (pathname === "/walkthrough/waitlist" && request.method === "POST") {
       const { id, record } = JSON.parse((await readBody(request)) || "{}");

@@ -54,7 +54,7 @@ describe("admin report actions", () => {
   });
 
   it("index.js reaches them only through the own-key action table", () => {
-    expect(source).toContain("...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),");
+    expect(source).toContain("...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS }),");
     expect(source).toContain('typeof action === "string" && Object.hasOwn(CHECKOUT_FUNCTION_ACTIONS, action)');
     expect(source).not.toMatch(/req\.body\?\.action === "(aiWrite|backups|ga4Report)"/);
   });

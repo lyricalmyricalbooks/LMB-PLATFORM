@@ -30,7 +30,7 @@ export const KIND_WORDS = Object.freeze({
   "recovery-asked": "Account move asked", "recovery-received": "Account move request received", "recovery-stopped": "Account move stopped",
   "recovery-approved": "Account move approved", "recovery-denied": "Account move refused", "recovery-applied": "Account moved",
   "trial-tip": "Trial tip", "first-sale-tips": "First-sale tips", "shop-checkup": "Monthly check-up", "shop-closed": "Shop closed", "shop-deletion-warning": "Shop deletion warning",
-  "shop-deleted": "Shop deleted", "support-access-request": "Support asks to make changes", "press-message": "Message from the platform",
+  "shop-deleted": "Shop deleted", "support-access-request": "Support asks to make changes", "press-message": "Message from the platform", "problem-started": "Problem started (status page)", "problem-fixed": "Problem fixed (status page)",
   "data-export-ready": "Data ready to download",
 });
 export const kindWords = (kind) => KIND_WORDS[kind] ?? (String(kind ?? "email").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()));

@@ -52,6 +52,7 @@ import { readFeeSettings } from "../services/payments/fees.js";
 import { createPlatformControls, platformRoutes } from "../control-room/platformControls.js";
 import { createBackupAccess, emergencyRoutes } from "../control-room/backupPerson.js";
 import { createBreachRegister } from "../control-room/breaches.js";
+import { republishStatus } from "../status/publish.js";
 import { runBook } from "../control-room/runbook.js";
 import { controlRoomPeople } from "../control-room/people.js";
 import { createInvites } from "../waitlist/invites.js";
@@ -370,6 +371,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     bills: (shopId, page) => billing.invoicePage(shopId, page),
     // Bounces and spam reports come from the newsletter guard's store (services/email/reputation.js), not hosted yet.
     delivery: deliveryReader({ deliveryStats, sentLog, now }),
+    // Opening or fixing a problem puts it on the public status page at once (status/publish.js).
+    statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
   const controls = createPlatformControls({ admins, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });

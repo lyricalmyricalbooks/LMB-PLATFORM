@@ -34,6 +34,40 @@ export function pressTemplates({ layout, safeLink, signOff }) {
     },
 
     /**
+     * A problem on the platform touches this shop (control-room/incidents.js, legal plan part 6), and then it's fixed.
+     * `data`: { pressName, title (the team's own words), note (the latest note, may be empty), link (the status page) }.
+     */
+    "problem-started": ({ title, note, link }, { settings, pressName }) => {
+      if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");
+      return layout({
+        subject: `We're fixing a problem: ${title.trim()}`,
+        greeting: "Hello,",
+        paragraphs: [
+          `Something on ${settings.platformName} isn't working as it should, and it may touch ${pressName}. We're on it now.`,
+          `What we know: ${title.trim()}.${note ? ` ${note}` : ""}`,
+          "You don't need to do anything. We'll email you again when it's fixed, and the status page shows the latest.",
+        ],
+        buttons: [["See the status page", safeLink(link)]],
+        footer: signOff(settings),
+      });
+    },
+
+    "problem-fixed": ({ title, note, link }, { settings, pressName }) => {
+      if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");
+      return layout({
+        subject: `Fixed: ${title.trim()}`,
+        greeting: "Hello,",
+        paragraphs: [
+          `The problem we wrote to you about is fixed, and ${pressName} is working as usual.`,
+          ...(note ? [`What happened: ${note}`] : []),
+          "Sorry for the trouble. If anything still looks wrong in your shop, reply to this email and a person will look.",
+        ],
+        buttons: [["See the status page", safeLink(link)]],
+        footer: signOff(settings),
+      });
+    },
+
+    /**
      * An important message to presses (control-room/messages.js), sent once per message and shop. `data`: { pressName,
      * words (the message, plain text), endsOn (the day it leaves the admin, in words), link (the shop's admin, or null
      * for a press with no shop admin) }.
