@@ -5,7 +5,7 @@
 // words they agreed to. Words here are customer-facing: plain words, never a rival's name.
 
 /** The id of these words. Sign-up stores it with the date the press ticked the box. */
-export const TERMS_VERSION = "2026-11-24";
+export const TERMS_VERSION = "2026-12-08";
 
 /** These are the final words Julian chose (12 November 2026): no draft notice on the page. */
 export const DRAFT = false;
@@ -67,38 +67,22 @@ export const HELPERS = Object.freeze([
 export const CHANGES = Object.freeze({
   version: TERMS_VERSION,
   en: Object.freeze([
-    "Your plan is now a platform fee plus what your shop cost to run last month, at cost. Trial months cost nothing, and we email you before a month passes the amount you choose ($25 unless you change it).",
-    "Every plan now has both the website and the stockroom.",
-    "Shops now run on one shared system in Canada, each behind its own wall. We count each shop's use from our cloud provider's records only to work out its running cost.",
-    "You can download your whole shop at any time from Settings, under Download your shop.",
-    "A shop design you make before your shop exists is kept with your sign-up.",
-    "Your shop's emails and ours are now sent by Google, which already runs Colophon. The email company we listed before no longer handles any of your information.",
-    "Colophon now serves presses in the United States as well as Canada. A press in the United States is billed in US dollars, and a press in Canada in Canadian dollars.",
-    "The running cost is worked out in Canadian dollars. For a press billed in US dollars, we convert it at that day's exchange rate, with nothing added.",
-    "The tax on your bill follows where your press is: its province in Canada, or its state in the United States. You can download every bill from Settings, under Billing.",
-    "These terms are no longer a draft.",
-    "The terms now cover bookings, classes, events, memberships, rentals, donations and digital downloads, and say who sets the rules for each: your press.",
-    "Text reminders: they go only to clients who ask for them, a reply of STOP ends them, and each text is billed at cost. Twilio, which sends them, joins our list of helper companies.",
-    "Payments go straight into your own Stripe or Square account, and Colophon never holds your money. Tax on your bill is worked out by Stripe Tax.",
-    "Sample content in a new shop is yours to change or remove, and anything you bring over from another system must be yours to bring.",
-    "The terms no longer name a fixed number of free trial days. Your trial lasts the number of days the sign-up page showed the day you signed up.",
+    "A new part, What can't be sold on Colophon, lists what no shop may sell and says some things need a licence or permit.",
+    "A new part, What we answer for and what we don't, spells out that your press answers for its own sales, tax, refunds, shipping and shoppers.",
+    "Colophon's tools, such as tax rates, shipping prices and the writing helper, are helpers your press checks, and Beta features may change or stop.",
+    "Your press covers our costs when someone makes a claim against us because of what your shop sells, says or does.",
+    "We aim to keep Colophon running 99.5% of the time each month, and the status page shows past problems.",
+    "A new part, If we disagree, says we talk for 30 days first, then one arbitrator in Toronto settles it, one press at a time.",
+    "Notices about copying under United States law go to our report address, and a press can answer them.",
   ]),
   fr: Object.freeze([
-    "Votre forfait comprend maintenant des frais de plateforme et ce qu'a coûté le fonctionnement de votre boutique le mois précédent, au prix coûtant. Les mois d'essai ne coûtent rien, et nous vous écrivons avant qu'un mois dépasse le montant que vous choisissez (25 $ si vous ne le changez pas).",
-    "Chaque forfait comprend maintenant le site web et la réserve.",
-    "Les boutiques fonctionnent maintenant sur un seul système partagé au Canada, chacune derrière son propre mur. Nous comptons l'usage de chaque boutique à partir des relevés de notre fournisseur infonuagique, seulement pour calculer son coût de fonctionnement.",
-    "Vous pouvez télécharger toute votre boutique en tout temps depuis Réglages, sous Télécharger votre boutique.",
-    "Un design de boutique fait avant la création de votre boutique est gardé avec votre inscription.",
-    "Les courriels de votre boutique et les nôtres sont maintenant envoyés par Google, qui fait déjà fonctionner Colophon. L'entreprise de courriel nommée avant ne traite plus aucun de vos renseignements.",
-    "Colophon sert maintenant les maisons des États-Unis comme celles du Canada. Une maison aux États-Unis est facturée en dollars américains, et une maison au Canada en dollars canadiens.",
-    "Le coût de fonctionnement est calculé en dollars canadiens. Pour une maison facturée en dollars américains, nous le convertissons au taux de change du jour, sans rien ajouter.",
-    "La taxe sur votre facture suit l'endroit où se trouve votre maison : sa province au Canada, ou son État aux États-Unis. Vous pouvez télécharger chaque facture depuis Réglages, sous Facturation.",
-    "Ces conditions ne sont plus un brouillon.",
-    "Les conditions couvrent maintenant les réservations, cours, événements, abonnements, locations, dons et téléchargements numériques, et disent qui en fixe les règles : votre maison.",
-    "Rappels par texto : ils ne vont qu'aux clients qui les demandent, une réponse STOP les arrête, et chaque texto est facturé au prix coûtant. Twilio, qui les envoie, s'ajoute à notre liste d'entreprises.",
-    "Les paiements vont directement dans votre compte Stripe ou Square, et Colophon ne détient jamais votre argent. La taxe sur votre facture est calculée par Stripe Tax.",
-    "Le contenu d'exemple d'une nouvelle boutique est à vous de modifier ou de retirer, et ce que vous apportez d'un autre système doit être à vous.",
-    "Les conditions ne nomment plus un nombre fixe de jours d'essai gratuit. Votre essai dure le nombre de jours affiché sur la page d'inscription le jour de votre inscription.",
+    "Une nouvelle partie, Ce qui ne peut pas être vendu sur Colophon, nomme ce qu'aucune boutique ne peut vendre et précise que certains produits demandent un permis.",
+    "Une nouvelle partie, Ce dont nous répondons et ce dont nous ne répondons pas, précise que votre maison répond de ses ventes, taxes, remboursements, expéditions et clients.",
+    "Les outils de Colophon, comme les taux de taxe, les prix d'expédition et l'aide à la rédaction, sont des aides que votre maison vérifie, et les fonctions Bêta peuvent changer ou s'arrêter.",
+    "Votre maison couvre nos frais quand quelqu'un nous poursuit à cause de ce que votre boutique vend, dit ou fait.",
+    "Nous visons à garder Colophon en marche 99,5 % du temps chaque mois, et la page d'état montre les problèmes passés.",
+    "Une nouvelle partie, Si nous ne sommes pas d'accord, prévoit 30 jours pour discuter, puis un arbitre unique à Toronto, une maison à la fois.",
+    "Les avis de copie selon la loi des États-Unis vont à notre adresse de signalement, et une maison peut y répondre.",
   ]),
 });
 
@@ -124,10 +108,54 @@ export const SECTIONS = Object.freeze([
       "Your products, words and pictures stay yours. You let us copy and show them only to run your shop, and that ends when your shop is deleted.",
       "Keep your sign-in safe, and tell us at once if you think someone else has used it.",
       "We may close a shop that sells something unlawful, takes payments by fraud, sends unwanted email or puts other shops at risk. We tell you why, in writing, and how to ask us to look again.",
-      "We work hard to keep every shop open, and our status page shows how the service is doing. We can't promise it will never stop for a while.",
-      "As far as the law allows, our total responsibility to your press for any claim is what you paid us in the 12 months before it. We are not responsible for lost sales or profits.",
       `If we change these terms, we email you at least ${CHANGE_NOTICE_DAYS} days before, and ask you to agree again. If you don't agree, you can cancel before the change and pay nothing more.`,
+    ],
+  },
+  {
+    id: "use",
+    title: "What can't be sold on Colophon",
+    paragraphs: [
+      "Some things can't be sold on Colophon at all, wherever your shop is. Stripe and Square keep their own lists too, and your shop follows those as well.",
+      "Not allowed: weapons, ammunition and their parts; illegal drugs and the tools for using them; cannabis, tobacco and vaping products; prescription medicines; and anything recalled or unsafe.",
+      "Also not allowed: fakes, or copies of someone else's brand or work; sexual services and explicit adult videos; gambling; and anything that urges hate or violence against people.",
+      "Also not allowed: pyramid and get-rich-quick schemes, loans, currency or crypto trading, other people's personal information, and anything against the law where you or your buyers are.",
+      "Some things need a licence or permit, such as alcohol, food, medical devices or regulated services. Your press holds whatever licence or permit the law asks for before it sells them.",
+      "Don't use Colophon to send unwanted email, to collect people's information without telling them, to get into other shops, or to slow the service down for everyone else.",
+      "We may hide a product or pause a shop that breaks these rules, and close it if it keeps on. We tell you why, in writing, and how to ask us to look again.",
+    ],
+  },
+  {
+    id: "limits",
+    title: "What we answer for, and what we don't",
+    paragraphs: [
+      "Colophon gives your press software and keeps it running. We answer for keeping it running and keeping your data safe, as these terms say. Your press answers for its own business.",
+      "Your press is the seller. It answers for what it sells, its prices, words and pictures, its sales tax, refunds, returns, chargebacks, shipping, bookings and deposits, and how it treats its shoppers.",
+      "Colophon is not part of the sales between your press and its shoppers. We aren't the seller, maker or shipper of anything your shop sells, and we don't settle disagreements between them.",
+      "Colophon's tools help with tax rates, shipping prices, labels, reports, translations and writing. They are helpers, not advice. Your press checks what they give before relying on it.",
+      "Colophon is given as it is and as it's available. As far as the law allows, we don't promise it suits your business, brings sales, or never makes a mistake.",
+      "Features marked Beta are new. They are given as they are, may change or stop, and your press uses them knowing that.",
+      "Stripe, Square, Google, carriers and the other companies your shop uses run their own services under their own terms. We aren't responsible when one of them fails, changes or stops.",
+      "We aim to keep Colophon running 99.5% of the time each month. Our status page shows how it is doing and past problems. This is a goal, not a promise of money back.",
+      "We aren't responsible for delays or failures caused by things outside our control, such as power or network failures, other companies' outages, natural disasters, war, strikes or government orders.",
+      "As far as the law allows, our total responsibility to your press for all claims together is what you paid us in the 12 months before the first one.",
+      "As far as the law allows, we are never responsible for lost sales, profits, goodwill or data, or for other indirect losses.",
+      "Your press covers our costs, including fair legal costs, when someone makes a claim against us because of what your shop sells, says or does, its tax, or how it treats its shoppers.",
+      "When that happens, we tell your press quickly and let it help handle the claim. We don't settle it in a way that blames your press without asking first.",
+      "Your press is its own business, not our partner, agent or employee. Neither of us can make promises for the other.",
+    ],
+  },
+  {
+    id: "disputes",
+    title: "If we disagree",
+    paragraphs: [
+      "If something goes wrong between your press and us, write to us first. We each have 30 days to try to settle it in good faith before anything else.",
+      "If it isn't settled, one arbitrator decides it in Toronto, under Ontario's arbitration law, in English or French. Either of us can still take a claim to small claims court instead.",
+      "Each press brings its own claim. As far as the law allows, claims can't be joined into a group or class action.",
+      "As far as the law allows, a claim must be started within one year of the day it arose.",
       `These terms follow the law of ${GOVERNING_LAW}.`,
+      "These terms are the whole agreement between your press and us about Colophon. If one part can't be enforced, the rest still applies.",
+      "We may hand these terms over to a company that takes over Colophon or that we set up to run it. We email you first, and nothing else in them changes.",
+      "Some parts last after your plan ends: what you owe, who covers what, the limits on our responsibility, and how we settle disagreements.",
     ],
   },
   {
@@ -199,6 +227,7 @@ export const SECTIONS = Object.freeze([
       `Anyone can report a shop that sells something unlawful or copies someone else's work. Write to ${REPORT_CONTACT}, saying which shop and page, what is wrong, and how to reach you.`,
       "We look at every report and tell the press about it. We take down what is clearly unlawful, and tell both sides what we decided and why.",
       "A report that a shop copies someone's work is passed on to the press, as Canadian copyright law asks. A press reported again and again for copying may have its shop closed.",
+      `Notices under United States copyright law go to the same address, ${REPORT_CONTACT}. We take the work down, tell the press, and put it back if the press sends a proper counter-notice.`,
     ],
   },
   {

@@ -118,7 +118,7 @@ so a stage that is added to the build also needs a line here.
 
 ## Legal
 
-The terms are final (12 November 2026, `TERMS_VERSION` "2026-11-12", `DRAFT = false`), in English and French.
+The terms are final (latest `TERMS_VERSION` "2026-12-08", `DRAFT = false`), in English and French.
 
 - **Contact address (done 3 November 2026):** Julian chose his shop's Gmail address (`OPERATOR_EMAIL` in
   `terms/terms.js`) for privacy questions and reports about shops; the control room's privacy contact defaults to it.
@@ -136,5 +136,13 @@ The terms are final (12 November 2026, `TERMS_VERSION` "2026-11-12", `DRAFT = fa
   older words what changed (`CHANGES` in `terms/terms.js`, English and French) and the date the new words apply, 30
   days later; from then its record shows the new version, agreed by notice. Changing the words means a new
   `TERMS_VERSION` and new `CHANGES` lines.
+- **Colophon's own company (Julian, about $300):** start an Ontario company in the Ontario Business Registry to run
+  Colophon, open its bank account and move Colophon's Stripe account and Google billing into its name. Then
+  `OPERATOR_NAME` changes and presses get the 30-day email (the terms already let them move to such a company).
+- **US copyright contact (Julian, US$6, renew every 3 years):** register the report address as Colophon's designated
+  agent in the US Copyright Office's online directory.
+- **Insurance (Julian):** get quotes for errors and cyber cover before the first paying shop.
+- **Stripe losses:** keep Colophon's Stripe Connect accounts set so Stripe covers payment losses; never switch to the
+  platform covering them.
 - **US sign-up:** the terms cover presses in the United States; opening sign-up there is Julian's switch
   (`SIGNUP_OPEN_COUNTRIES`).

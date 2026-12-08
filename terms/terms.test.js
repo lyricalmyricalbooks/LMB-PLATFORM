@@ -13,9 +13,9 @@ import { DOWNLOAD_DAYS as CLOSING_DOWNLOAD_DAYS, PAUSED_DAYS as CLOSING_PAUSED_D
 // version's line (never change an old one) so a stored acceptance always names the words the press saw.
 const FINGERPRINTS = { "2026-10-28-draft": "646ebc6599507d9f", "2026-10-28-draft.2": "55b1600cfb4bed2d", "2026-11-03-draft": "d24470c450ff75b7", "2026-11-03-draft.2": "7bb1fcbcadafff47",
   "2026-11-03-draft.3": "04dcb865d6843efc", "2026-11-10-draft": "1ce24128fb9616a5", "2026-11-10-draft.2": "493114853d48e35a", "2026-11-10-draft.3": "cc73b9bb17e01e02",
-  "2026-11-10-draft.4": "274b05d1325f8052", "2026-11-10-draft.5": "e970c3a93440e3bd", "2026-11-12": "b3fe1f3d879ce01e", "2026-11-12.2": "470137bb7048ee0c", "2026-11-24": "727db23f97bb4cc2" };
+  "2026-11-10-draft.4": "274b05d1325f8052", "2026-11-10-draft.5": "e970c3a93440e3bd", "2026-11-12": "b3fe1f3d879ce01e", "2026-11-12.2": "470137bb7048ee0c", "2026-11-24": "727db23f97bb4cc2", "2026-12-08": "f92c3225e4c02c39" };
 // The French words (termsFr.js), from the version that first had them. Same rule: new words, new version.
-const FINGERPRINTS_FR = { "2026-11-03-draft.2": "4744335b4ee3a2ca", "2026-11-03-draft.3": "574ba843f7eba85d", "2026-11-10-draft": "af16ec68088f677e", "2026-11-10-draft.2": "fa32499e0449ddc2", "2026-11-10-draft.3": "c9a414ff8210f469", "2026-11-10-draft.4": "77f60696305326f6", "2026-11-10-draft.5": "068f6bef1ff56db4", "2026-11-12": "da29380ebc636e7d", "2026-11-12.2": "10d52f119dddc31f", "2026-11-24": "2961754736be31bb" };
+const FINGERPRINTS_FR = { "2026-11-03-draft.2": "4744335b4ee3a2ca", "2026-11-03-draft.3": "574ba843f7eba85d", "2026-11-10-draft": "af16ec68088f677e", "2026-11-10-draft.2": "fa32499e0449ddc2", "2026-11-10-draft.3": "c9a414ff8210f469", "2026-11-10-draft.4": "77f60696305326f6", "2026-11-10-draft.5": "068f6bef1ff56db4", "2026-11-12": "da29380ebc636e7d", "2026-11-12.2": "10d52f119dddc31f", "2026-11-24": "2961754736be31bb", "2026-12-08": "dfd451a297f6e5ed" };
 
 const text = SECTIONS.flatMap((s) => [s.title, ...s.paragraphs]).join(" ");
 
@@ -27,8 +27,8 @@ test("one version id, and the words can't change without a new one", () => {
   assert.equal(print, FINGERPRINTS[TERMS_VERSION], "the words changed: give them a new TERMS_VERSION and add its fingerprint");
 });
 
-test("every part is on one page: terms, paying, privacy, data, helpers, reports and the shutdown promise", () => {
-  assert.deepEqual(SECTIONS.map((s) => s.id), ["terms", "paying", "privacy", "data", "helpers", "reports", "shutdown"]);
+test("every part is on one page: terms, use, limits, disputes, paying, privacy, data, helpers, reports and the shutdown promise", () => {
+  assert.deepEqual(SECTIONS.map((s) => s.id), ["terms", "use", "limits", "disputes", "paying", "privacy", "data", "helpers", "reports", "shutdown"]);
   const page = renderTerms();
   for (const s of SECTIONS) assert.ok(page.includes(`id="${s.id}"`) && page.includes(`href="#${s.id}"`), s.id);
   assert.ok(page.includes(TERMS_VERSION));
@@ -168,4 +168,42 @@ test("sign-up shows the French terms first, then the English", () => {
 test("the company is named, with its Toronto address, under Ontario law", () => {
   assert.doesNotMatch(OPERATOR_NAME, /company that runs/);
   assert.match(OPERATOR_ADDRESS, /Toronto, Ontario M6G 3H1/);
+});
+
+test("the shop answers for its own business, and Colophon is not part of its sales (Shopify-level protection, 8 Dec 2026)", () => {
+  const limits = part("limits");
+  assert.match(limits, /Your press is the seller/);
+  for (const thing of ["sales tax", "refunds", "chargebacks", "shipping", "bookings and deposits"]) assert.ok(limits.includes(thing), thing);
+  assert.match(limits, /not part of the sales between your press and its shoppers/);
+  assert.match(limits, /helpers, not advice/);
+  assert.match(limits, /given as it is and as it's available/);
+  assert.match(limits, /Features marked Beta/);
+  assert.match(limits, /outside our control/);
+  assert.match(limits, /Your press covers our costs, including fair legal costs/);
+  assert.match(limits, /12 months before the first one/);
+  assert.match(limits, /99\.5% of the time each month.*not a promise of money back/);
+  assert.match(limits, /not our partner, agent or employee/);
+});
+
+test("what can't be sold is listed, with Stripe's and Square's own lists and licences for regulated goods", () => {
+  const use = part("use");
+  for (const thing of ["weapons", "illegal drugs", "cannabis, tobacco and vaping", "prescription medicines", "recalled", "fakes", "gambling", "licence or permit"]) assert.ok(use.includes(thing), thing);
+  assert.match(use, /Stripe and Square keep their own lists/);
+  assert.match(use, /tell you why, in writing/);
+});
+
+test("disagreements: talk first, one arbitrator in Toronto, one press at a time, a year to claim, small claims still open", () => {
+  const disputes = part("disputes");
+  assert.match(disputes, /30 days to try to settle it/);
+  assert.match(disputes, /one arbitrator decides it in Toronto/);
+  assert.match(disputes, /small claims court/);
+  assert.match(disputes, /group or class action/);
+  assert.match(disputes, /within one year/);
+  assert.match(disputes, /hand these terms over to a company/);
+  assert.ok(disputes.includes("the province of Ontario"));
+});
+
+test("United States copyright notices have an address and a counter-notice", () => {
+  assert.match(part("reports"), /United States copyright law go to the same address/);
+  assert.match(part("reports"), /counter-notice/);
 });
