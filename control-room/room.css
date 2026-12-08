@@ -1124,3 +1124,26 @@
   .rp.cl .cr-protect-row { min-height: 44px; }
   .rp.cl .cr-protect-list li { flex-wrap: wrap; }
 }
+
+/* Websites › Starter websites: a starter's weekly speed and accessibility scores, one line per page and device. */
+.rp.cl .cr-scores { display: grid; margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-scores > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 20px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.rp.cl .cr-scores > li:first-child { border-top: 0; padding-top: 4px; }
+.rp.cl .cr-scores-num { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 96px; }
+@media (max-width: 640px) {
+  .rp.cl .cr-scores > li { grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .rp.cl .cr-scores-page { grid-column: 1 / -1; }
+  .rp.cl .cr-scores-num { justify-content: flex-start; min-width: 0; }
+}
+
+/* Websites › Search: a shop's state line, and what Google sees, one finding per line with what it means. */
+.rp.cl .cr-search-state { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rp.cl .cr-search-problems { display: grid; margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-search-problems > li { padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.rp.cl .cr-search-problems > li:first-child { border-top: 0; padding-top: 4px; }
+.rp.cl .cr-search-problem { display: flex; align-items: flex-start; gap: 10px; }
+.rp.cl .cr-search-problem .rp-badge { flex: none; }
+.rp.cl .cr-search-problems .cr-meta { margin-top: 6px; }
+@media (max-width: 640px) {
+  .rp.cl .cr-search-problem { flex-direction: column; gap: 6px; }
+}

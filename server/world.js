@@ -145,6 +145,8 @@ import { deliveryReader } from "../control-room/delivery.js";
 import { createJobs } from "../services/jobs/index.js";
 import { createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
+import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
+import { createSearchWatch, searchWatchRoutes } from "../control-room/searchWatch.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { timingSafeEqual } from "node:crypto";
 import { createCostReader } from "../services/costs/costs.js";
@@ -474,6 +476,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now });
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
+  const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch, env, now });
+  // Search Console is read with each shop's own Google grant; `googleLink` is set up further down, and is only asked at run time.
+  const searchWatch = createSearchWatch({ admins, registry, settingsStore: platformState, fetch, env, now,
+    googleTokens: { fresh: async (shopId) => (googleLink?.link?.tokens ? googleLink.link.tokens.fresh(shopId) : null) } });
   const shopEmails = createShopEmails({ admins, registry, emailLog: sentLog, now });
   const appUse = createAppUse({ admins, installs: appInstallStore, outbox: appAlertOutbox, now });
   const shopApps = createShopApps({ admins, registry, installs: appInstallStore, outbox: appAlertOutbox, shopData, now });
@@ -536,6 +542,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
     "press-messages": async () => ({ messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
+    "starter-scores": () => starterScores.run(),
+    "search-watch": () => searchWatch.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
     "chitchats-tracking": () => chitchats.sweep(),
@@ -590,6 +598,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),
     ...starterSitesRoutes(starterSites),
+    ...starterScoresRoutes(starterScores),
+    ...searchWatchRoutes(searchWatch),
     ...shopEmailsRoutes(shopEmails),
     ...appUseRoutes(appUse),
     ...shopSocialRoutes(shopSocial),
@@ -724,7 +734,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   return {
     projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, starterSites, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, starterSites, starterScores, searchWatch, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
 }

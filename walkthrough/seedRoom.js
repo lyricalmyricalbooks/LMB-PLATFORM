@@ -5,6 +5,7 @@
 // the control room shows is what those parts would really write. Made-up people and money only.
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
+import { starterSummary } from "../control-room/starterScores.js";
 
 /** Presses owned by other people than owner@example.com (whose account page keeps its three). */
 export const ROOM_PRESSES = Object.freeze([
@@ -200,6 +201,24 @@ export async function seedRoom(world) {
   // Its website wears Marquee, picked in Choose your look, with Atlas being tried in Studio's draft.
   await world.shopData.set("kestrel", "settings/website", { ...(world.doc("kestrel", "settings/website") ?? {}), design: { themeStyle: "marquee", themeBase: { id: "marquee", name: "Marquee", look: {}, sig: "seed" } }, designPublishedAt: daysAgo(30) });
   await world.shopData.set("kestrel", "themes/workspace", { draft: { themeBase: { id: "atlas", name: "Atlas", look: {}, sig: "seed" } }, rev: 4 });
+  // A week's starter scores (control-room/starterScores.js), as Google's test would leave them; Larder under the speed bar.
+  const scorePages = (speed, access) => ["home", "shop"].flatMap((page, p) => ["mobile", "desktop"].map((device, d) => ({ page, device, speed: Math.min(100, speed + d * 22 - p * 3), access: Math.min(100, access + d) })));
+  const scored = { "juniper-slow-season": [71, 96], "juniper-catalogue": [78, 97], "aurel-editorial": [74, 94], "starter-gallery": [69, 95], "starter-warehouse": [66, 92], "starter-larder": [41, 93], "starter-salon": [72, 96], "starter-workshop": [70, 95], "starter-commission": [68, 91] };
+  await world.platformState.set("starterScores", { at: daysAgo(2), starters: Object.fromEntries(Object.entries(scored).map(([id, [speed, access]]) => [id, starterSummary(scorePages(speed, access))])) });
+  // Last night's search check (control-room/searchWatch.js): one live website Google can't see, one to improve, the rest fine.
+  const live = (await world.registry.listShops()).filter((row) => row.status === "live" && row.plan !== "stockroom");
+  const findings = [
+    [{ key: "noindex", level: "error", words: "The home page tells Google to leave it out.", since: daysAgo(3) }, { key: "description", level: "warning", words: "The home page has no description of its own, so Google writes its own.", since: daysAgo(3) }],
+    [{ key: "products-thin", level: "warning", words: "3 of 3 product pages show Google only the shop's name until they load.", since: daysAgo(9) }],
+  ];
+  await world.platformState.set("searchWatch", { at: daysAgo(0.3), shops: live.map((row, i) => {
+    const problems = findings[i] ?? [];
+    // Connect Google set up most of them; one's sign-in ended. Google has real-visitor speed for two.
+    const searchConsole = i === 2 ? { connected: false } : i === 3 ? { connected: true, site: `https://${row.shopId}.example/`, reconnect: true } : { connected: true, site: `sc-domain:${row.shopId}.example`, clicks: [3, 18, 0, 0, 64, 27, 9, 41][i % 8], shown: [210, 940, 0, 0, 3120, 1480, 620, 2210][i % 8] };
+    const speed = i === 4 ? { rating: "fast", lcp: 1800, inp: 120, cls: 0.02 } : i === 5 ? { rating: "fair", lcp: 3100, inp: 180, cls: 0.06 } : { few: true };
+    return { shopId: row.shopId, pressName: row.pressName, testShop: row.testShop === true, own: false, site: `https://${row.shopId}.example`, at: daysAgo(0.3), pages: 14 + i * 9, products: { checked: 3, open: 3, ready: problems.some((p) => p.key === "products-thin") ? 0 : 3 }, problems, searchConsole, speed };
+  }).concat({ shopId: "colophon", pressName: "Colophon", own: true, testShop: false, site: "https://colophon.example", at: daysAgo(0.3), pages: 12, products: { checked: 0, open: 0, ready: 0 }, problems: [], searchConsole: null, speed: { rating: "fast", lcp: 1400, inp: 90, cls: 0.01 } }) });
+  if (live[0]) await world.registry.updateShop(live[0].shopId, { searchHidden: { words: findings[0][0].words, since: findings[0][0].since } });
   // Lantern Zines wears the Aurel starter in its Sand style, on its first version, its banner still in the starter's sample words (Websites › Starter websites counts it).
   await world.shopData.set("lantern-zines", "settings/website", { ...(world.doc("lantern-zines", "settings/website") ?? {}), design: { themeStyle: "aurel", themeBase: { id: "aurel-editorial", name: "Aurel Sand", style: "sand", version: 1, look: {}, sig: "seed" }, sections: [{ type: "hero", sample: true }, { type: "featured" }] }, designPublishedAt: daysAgo(10) });
   await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true } });

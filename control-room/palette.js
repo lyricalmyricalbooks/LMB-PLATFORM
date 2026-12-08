@@ -13,7 +13,7 @@ export const GROUPS = [
   { id: "onboarding", chapter: "Customers", name: "Sign-ups", pages: ["signups", "setting-up"], tabs: [["signups", "Sign-ups & opening"], ["setting-up", "Setting up"]] },
   { id: "churn", chapter: "Customers", name: "At-risk", pages: ["brands-leaving"] },
   // Websites (control room Starter websites and Search plan, 8 December 2026): the starters shops pick from.
-  { id: "websites", chapter: "Customers", name: "Websites", pages: ["starters"] },
+  { id: "websites", chapter: "Customers", name: "Websites", pages: ["starters", "search"], tabs: [["starters", "Starter websites"], ["search", "Search"]] },
   { id: "money", chapter: "Business", name: "Money", pages: ["money", "costs"], tabs: [["money", "Income"], ["costs", "Costs & tax"]] },
   { id: "features", chapter: "Business", name: "Features & flags", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps"], ["flags", "Flags & rollouts"]] },
   { id: "pricing", chapter: "Business", name: "Pricing & rules", pages: ["settings"] },
@@ -31,7 +31,8 @@ export const PLACES = Object.freeze([
   { words: "Opening Doctor and stuck sign-ups", go: "opening-doctor", group: "Sign-ups", keywords: "stuck signup opening doctor rescue resume welcome email" },
   { words: "Setting up", go: "setting-up", group: "Sign-ups", keywords: "funnel looks dns domain setup" },
   { words: "Starter websites", go: "starters", group: "Websites", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
-  { words: "Feature adoption", go: "shop-types", group: "Features & flags", keywords: "shop types products bookings google shopping merchant seo" },
+  { words: "Search", go: "search", group: "Websites", keywords: "seo google robots sitemap noindex indexed found ready for google products search console" },
+  { words: "Feature adoption", go: "shop-types", group: "Features & flags", keywords: "shop types products bookings collections launches" },
   { words: "Bookings (beta)", go: "bookings-beta", group: "Features & flags", keywords: "appointments services calendar beta" },
   { words: "Ways to sell (beta)", go: "ways-beta", group: "Features & flags", keywords: "digital downloads subscriptions bundles wholesale beta" },
   { words: "App store and integrations", go: "apps", group: "Features & flags", keywords: "apps review integrations chitchats mailchimp quickbooks" },

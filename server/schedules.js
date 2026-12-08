@@ -53,6 +53,10 @@ export const FIXED_TIMES = Object.freeze({
   // Monday mornings, after the summary: products that name something from the can't-be-sold list.
   "banned-scan": "20 8 * * 1",
   "paid-no-order": "40 7 * * *",
+  // Sunday before dawn: the starters' weekly speed and accessibility scores, ready for the week.
+  "starter-scores": "30 5 * * 0",
+  // Before dawn: can Google find every live shop's website (Websites › Search).
+  "search-watch": "50 4 * * *",
   // The first of each month, before anyone is up.
   "restore-drill": "0 4 1 * *",
 });

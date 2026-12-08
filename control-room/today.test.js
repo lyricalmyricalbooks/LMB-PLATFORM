@@ -169,3 +169,10 @@ test("monthly income keeps Canadian and US dollars apart: US presses pay the US 
   assert.equal(today.monthlyIncome, 500);
   assert.deepEqual(today.otherIncome, { USD: 520 });
 });
+
+test("a live website Google can't see is on Today, and a test shop's isn't", () => {
+  const hidden = { words: "The home page tells Google to leave it out.", since: "2026-10-25T04:50:00Z" };
+  const { needs } = todaySummary({ rows: [shop("moth", { status: "active", access: "open", plan: "shop" }, { searchHidden: hidden }), shop("test-hidden", null, { testShop: true, searchHidden: hidden })], settings, now: NOW });
+  const search = needs.filter((n) => n.kind === "search");
+  assert.deepEqual(search, [{ kind: "search", shopId: "moth", words: "moth's website is hidden from Google: the home page tells Google to leave it out.", go: "#search" }]);
+});

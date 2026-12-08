@@ -61,6 +61,8 @@ export const JOBS = Object.freeze([
   { name: "switch-note", words: "Morning note to the platform owner naming card switches between Stripe and Square left waiting two days, and presses whose Stripe payouts have been paused two days", every: DAY, code: "control-room/switchNote.js switchNote" },
   { name: "weekly-summary", words: "Monday email to the platform owner: income, new shops, shops leaving and what is waiting", every: 7 * DAY, code: "control-room/weeklySummary.js weeklySummary" },
   { name: "paid-no-order", words: "Daily look for cards the card company says were paid while the shop's order is still unpaid, with a note to the platform owner", every: DAY, code: "services/health/paidNoOrder.js dailyPaidNoOrder" },
+  { name: "starter-scores", words: "Weekly speed and accessibility test of every starter website's sample shop (Google PageSpeed Insights, free), shown on Websites › Starter websites", every: 7 * DAY, code: "control-room/starterScores.js run" },
+  { name: "search-watch", words: "Nightly read of what Google reads on every live shop's website (robots file, sitemap, home page, three product pages), shown on Websites › Search", every: DAY, code: "control-room/searchWatch.js run" },
   { name: "banned-scan", words: "Weekly look through live shops' products for things that can't be sold on Colophon, with a note to the platform owner", every: 7 * DAY, code: "control-room/bannedScan.js weeklyBannedScan" },
   { name: "deletion-note", words: "Weekly note to the platform owner listing closed apps about to be deleted", every: 7 * DAY, code: "control-room/deletionNote.js weeklyDeletionNote" },
   { name: "restore-drill", words: "Monthly test that a backup can be restored", every: 30 * DAY, code: "services/health/run.js drill" },
