@@ -103,7 +103,7 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
   it("Skip takes the first of the list and says so", async () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, plan: "both", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     await mount({});
-    await act(async () => { button("Skip for now")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await settleChoice();
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ welcome: expect.objectContaining({ theme: startersForKind("products")[0], skipped: true }) });
   });
@@ -334,7 +334,7 @@ describe("Get started, step 2: bring your shop with you (plan 17.3)", () => {
     await mount({ waitForWelcome: false });
     await act(async () => { button("Bring from a file or shop")!.click(); });
     await act(async () => { radio("fairs").click(); });
-    await act(async () => { button("Start fresh")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ bring: { at: expect.any(String), from: "fairs", skipped: true } });
     await waitFor(() => !!document.querySelector(".rp-wizard-rail [data-step=details][aria-current=step]"));
@@ -345,7 +345,7 @@ describe("Get started, step 2: bring your shop with you (plan 17.3)", () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     api.updateFirstWeek.mockRejectedValueOnce(new Error("offline"));
     await mount({ waitForWelcome: false });
-    await act(async () => { button("Skip for now")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(document.querySelector("[role=alert]")).not.toBeNull();
     expect(document.querySelector(".rp-wizard-rail [data-step=bring][aria-current=step]")).not.toBeNull();
@@ -370,12 +370,12 @@ describe("Choose your website as the wizard's step, with the press's first book 
 });
 
 describe("Get started, the last step inside the run (plan 17.13)", () => {
-  it("after shipping, the final check shows; Finish later hands back to the setup guide", async () => {
+  it("after shipping, the final check shows; Do this later hands back to the setup guide", async () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", details: { at: "then" }, bring: { at: "then", skipped: true }, welcome: { theme: "zine", at: "then" }, shipping: { at: "then", skipped: true } });
     await mount({ waitForWelcome: false });
     expect(text()).toContain("Open Moth Press");
     expect(document.querySelector(".rp-wizard-rail [data-step=final][aria-current=step]")).not.toBeNull();
-    await act(async () => { button("Finish later")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(text()).toContain("Setup guide");
     expect(document.querySelector("[data-onboarding-wizard]")).toBeNull();
@@ -411,14 +411,14 @@ describe("What the press set up before its shop existed (code plan 18.9)", () =>
     await flush();
     expect(document.querySelector("[role=alert]")?.textContent).toContain("Your file from setup couldn't be opened");
     expect(text()).not.toContain("Import books from a spreadsheet");
-    expect(button("Start fresh")).toBeTruthy();
+    expect(button("Do this later")).toBeTruthy();
   });
 
   it("starting fresh past the file from setup is a choice: it is not offered again", async () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, plan: "both", ...LOOKED });
     api.getSetupHandover.mockResolvedValue(kept);
     await mount({ waitForWelcome: false });
-    await act(async () => { button("Start fresh")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ bring: expect.objectContaining({ skipped: true }), done: { setupFile: expect.any(String) } });
     expect(text()).not.toContain("Your file from setup is here");
@@ -504,7 +504,7 @@ describe("What you offer, Get started's first step (shop types plan, part 1)", (
     expect(text()).toContain("Pick at least one kind of thing you sell.");
     expect(api.updateFirstWeek).not.toHaveBeenCalled();
     act(() => (document.querySelector("[data-offer-group=art]") as HTMLButtonElement).click());
-    act(() => (document.querySelector("[data-offer-books] input") as HTMLInputElement).click());
+    act(() => (document.querySelector("[data-offer-books]") as HTMLButtonElement).click());
     await act(async () => { button("Continue")!.click(); });
     await flush();
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ sells: "books", productGroups: ["art", "books"], offer: { at: expect.any(String) } });

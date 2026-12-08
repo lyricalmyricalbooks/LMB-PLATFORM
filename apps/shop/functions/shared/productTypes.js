@@ -45,7 +45,7 @@ exports.TYPE_GROUPS = [
     { id: "craft", name: "Craft supplies", blurb: "Yarn, fabric, patterns, beads and kits" },
     { id: "pets", name: "Pets", blurb: "Treats, toys, beds, collars and leads" },
     { id: "tech", name: "Tech and gadgets", blurb: "Phone cases, accessories and small electronics" },
-    { id: "not-parcel", name: "Not a parcel", blurb: "Downloads, gift cards, bundles and made-to-order" },
+    { id: "not-parcel", name: "Downloads and gift cards", blurb: "Also bundles and made-to-order" },
 ];
 const SAFETY_CANDLE = "Never leave a burning candle unattended. Keep away from children, pets and anything that can catch fire. Trim the wick to ¼ inch before lighting.";
 const SAFETY_SMALL_PARTS = "Warning: small parts. Not for children under 3 years.";

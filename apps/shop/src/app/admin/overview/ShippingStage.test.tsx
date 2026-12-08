@@ -33,7 +33,8 @@ describe("Get started: shipping (plan 17.11)", () => {
     expect(text()).toContain("Ships from");
     expect(text()).toContain("12 Queen Street, Toronto, ON, M5H 2N2, Canada");
     expect((document.querySelector("select") as HTMLSelectElement).value).toBe("world");
-    expect(text()).toContain("Canada: $8.00 for the first one, $3.00 for each extra one");
+    const canada = [...document.querySelectorAll(".rp-run-prices tbody tr")].map((r) => r.textContent).find((t) => t?.startsWith("Canada"));
+    expect(canada).toBe("Canada$8.00$3.00");
   });
 
   it("confirming makes one shipping profile with the starter's zones, then records the starter", async () => {
@@ -117,7 +118,7 @@ describe("Get started: shipping (plan 17.11)", () => {
 
   it("setting shipping up later records the step as skipped", async () => {
     const onDone = await mount({ location: complete });
-    await act(async () => { button("Set up shipping later")!.click(); });
+    await act(async () => { button("Do this later")!.click(); });
     await flush();
     expect(api.createShippingProfile).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), skipped: true });

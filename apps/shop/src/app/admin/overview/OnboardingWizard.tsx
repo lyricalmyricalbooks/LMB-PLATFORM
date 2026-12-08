@@ -2,13 +2,16 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import type { WizardStepItem } from "../openList";
 import type { RunStep } from "../startRun";
-import { GhostButton, IconButton, SecondaryButton, useFocusTrap } from "../riso/components";
+import { GhostButton, IconButton, useFocusTrap } from "../riso/components";
+import { WizardFootSlot } from "./WizardActions";
 import { useShopWords } from "../shopWords";
 import "./onboardingWizard.css";
 
 /**
  * Full-screen modal sheet over the dimmed admin for opening a new shop.
- * Desktop shows a clickable left step rail; phone collapses it into a top stepper.
+ * Desktop shows a clickable left step rail; phone collapses it into a top stepper with a thin progress bar.
+ * Calmer opener (8 December 2026): the rail's ticks are the only count; every step's buttons sit in one footer bar
+ * (Back on the left, the step's `WizardActions` on the right); the ✕ closes and keeps the owner's place.
  */
 export function OnboardingWizard({
   shopName,
@@ -36,10 +39,10 @@ export function OnboardingWizard({
   const sheetRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [footSlot, setFootSlot] = useState<HTMLDivElement | null>(null);
 
   useFocusTrap(sheetRef, true, onPause);
 
-  const doneCount = steps.filter((s) => s.state === "done").length;
   const currentIndex = activeStep ? steps.findIndex((s) => s.id === activeStep) : -1;
   const current = currentIndex >= 0 ? steps[currentIndex] : undefined;
   const name = shopName?.trim() || "your shop";
@@ -86,7 +89,7 @@ export function OnboardingWizard({
           <div className="rp-wizard-head-left">
             <div>
               <p className="rp-wizard-kicker">{celebrating ? "Live · open to shoppers" : "Private · only you can see it"}</p>
-              <h2 id={titleId} className="rp-wizard-title">
+              <h2 id={titleId} className="rp-wizard-title" tabIndex={-1} data-autofocus="">
                 {celebrating ? `${name} is open` : `Open ${name}`}
               </h2>
             </div>
@@ -94,22 +97,17 @@ export function OnboardingWizard({
           <div className="rp-wizard-head-right">
             {!celebrating && previewUrl && (
               <a
-                className="rp-btn rp-btn-secondary rp-btn-sm rp-wizard-preview"
+                className="rp-wizard-preview"
                 href={previewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Preview your shop in a new tab"
               >
-                <ExternalLink size={14} aria-hidden />
-                <span>Preview shop</span>
+                <ExternalLink size={15} aria-hidden />
+                <span className="rp-wizard-preview-text">Preview shop</span>
               </a>
             )}
-            {!celebrating && (
-              <span className="rp-wizard-progress-pill">
-                {doneCount} of {steps.length} done
-              </span>
-            )}
-            <IconButton label="Pause setup" onClick={onPause}>
+            <IconButton label={celebrating ? "Close" : "Close, we keep your place"} onClick={onPause}>
               <X size={18} aria-hidden />
             </IconButton>
           </div>
@@ -128,31 +126,34 @@ export function OnboardingWizard({
                   aria-expanded={mobileOpen}
                   onClick={() => setMobileOpen((o) => !o)}
                 >
-                  <span>
-                    Step {Math.max(1, currentIndex + 1)} of {steps.length}:{" "}
-                    {current ? w(current.label) : ""}
+                  <span className="rp-wizard-mobile-now">
+                    <span>Step {Math.max(1, currentIndex + 1)} of {steps.length} · {current ? w(current.label) : ""}</span>
+                    <span className="rp-wizard-mobile-bar" aria-hidden="true">
+                      <i style={{ width: `${(Math.max(1, currentIndex + 1) / Math.max(1, steps.length)) * 100}%` }} />
+                    </span>
                   </span>
+                  <span className="rp-wizard-mobile-all">All steps</span>
                   {mobileOpen ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
                 </button>
                 {mobileOpen && <nav className="rp-wizard-mobile-list" aria-label="All opening steps">{stepList}</nav>}
               </div>
             </>
           )}
-          <main className="rp-wizard-stage">{children}</main>
+          <main className="rp-wizard-stage">
+            <WizardFootSlot.Provider value={celebrating ? null : footSlot}>{children}</WizardFootSlot.Provider>
+          </main>
         </div>
 
         {!celebrating && (
           <footer className="rp-wizard-foot">
             <div>
               {currentIndex > 0 && onBack && (
-                <SecondaryButton size="sm" icon={<ArrowLeft size={15} aria-hidden />} onClick={onBack}>
+                <GhostButton size="sm" icon={<ArrowLeft size={15} aria-hidden />} onClick={onBack} data-wizard-back="">
                   Back
-                </SecondaryButton>
+                </GhostButton>
               )}
             </div>
-            <GhostButton size="sm" onClick={onPause}>
-              Pause for now
-            </GhostButton>
+            <div ref={setFootSlot} className="rp-wizard-foot-slot" />
           </footer>
         )}
       </div>

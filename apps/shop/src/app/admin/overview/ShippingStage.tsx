@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { adminApi } from "../api";
 import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, SelectField } from "../riso/components";
+import { LoadingState, SecondaryButton, SectionCard, SelectField } from "../riso/components";
 import { PROFILE_STARTERS } from "../shippingProfileStarters";
 import { useShopSells } from "../shopWords";
 import { kindStarterParcels } from "../kindShippingStarters";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 import {
   shipFromLine, shipFromProblems, shippingStarterFor, starterProfile, starterSummary, type ShippingMarker, type ShippingStarter,
 } from "../shippingStage";
@@ -129,21 +130,28 @@ export function ShippingStage({ settings, onDone, onOpen }: {
             <SelectField label="Starting shipping" value={choice} onChange={e => setChoice(e.target.value as ShippingStarter)}>
               {CHOICES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </SelectField>
-            <ul className="rp-hint" aria-label="Starting prices" style={{ margin: 0, paddingLeft: 18 }}>
-              {summary.map(z => <li key={z.zone}>{z.zone}: ${z.first} for the first one, ${z.extra} for each extra one</li>)}
-            </ul>
+            <div style={{ overflowX: "auto" }}>
+            <table className="rp-run-prices" aria-label="Starting prices">
+              <thead><tr><th scope="col">Where</th><th scope="col" className="num">First item</th><th scope="col" className="num">Each extra</th></tr></thead>
+              <tbody>
+                {summary.map(z => <tr key={z.zone}><td>{z.zone}</td><td className="num">${z.first}</td><td className="num">${z.extra}</td></tr>)}
+              </tbody>
+            </table>
+            </div>
           </div>
         )}
       </div>
 
       {error && <p role="alert" className="rp-hint" style={{ margin: "14px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
-        {hasProfiles
-          ? <PrimaryButton disabled={busy} onClick={() => finish({ skipped: true })}>{busy ? "Saving…" : "Continue"}</PrimaryButton>
-          : <PrimaryButton disabled={busy || problems.length > 0} onClick={confirm}>{busy ? "Saving…" : choice === "blank" ? "Continue" : "Set up this shipping"}</PrimaryButton>}
-        {!hasProfiles && choice !== "blank" && <SecondaryButton disabled={busy} onClick={() => finish({ skipped: true })}>Set up shipping later</SecondaryButton>}
-        {!hasProfiles && choice === "blank" && <SecondaryButton disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</SecondaryButton>}
-      </div>
+      {!hasProfiles && choice === "blank" && (
+        <div style={{ marginTop: 16 }}><SecondaryButton disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</SecondaryButton></div>
+      )}
+      <WizardActions
+        primary={hasProfiles
+          ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish({ skipped: true }) }
+          : { label: busy ? "Saving…" : choice === "blank" ? "Continue" : "Set up this shipping", disabled: busy || problems.length > 0, onClick: () => void confirm() }}
+        later={!hasProfiles && choice !== "blank" ? { label: LATER_LABEL, disabled: busy, onClick: () => void finish({ skipped: true }) } : null}
+      />
     </SectionCard>
   );
 }

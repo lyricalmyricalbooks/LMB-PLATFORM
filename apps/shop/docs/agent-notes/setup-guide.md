@@ -20,3 +20,20 @@ Shopify does it".
   Home; `SetupStart` celebrates with `WizardCelebration`. The old `ShopOpenedCard` and `ResumeSetupCard` are gone; a
   paused Get started shows the guide with "Continue step by step".
 - Home's Tidy up skips readiness rows the guide covers or that aren't the owner's job (first-sale, deployment, hosting).
+
+## Calmer opener (8 December 2026)
+
+Mockups https://claude.ai/artifact/FMQGsityiiR1TdTCQumw4i, Julian picked "build all eight".
+
+- **One action bar.** A step never draws its own Continue/skip buttons: it renders `<WizardActions primary later>`
+  (`overview/WizardActions.tsx`), which portals into the opener's footer (`WizardFootSlot`) beside Back, and renders
+  inline anywhere else. Putting a step off is always `LATER_LABEL` ("Do this later"); in-card actions that aren't "go on"
+  (Add and publish product, Choose my product file, Check again, Open Shipping) stay in the card. The ✕ closes and keeps
+  the owner's place; there is no Pause button and no "N of M done" pill (the rail's ticks are the count).
+- **Phone.** The sheet's grid column is `minmax(0, 1fr)`: without it the title row and choice rows pushed the whole
+  sheet past a phone's right edge. The phone stepper shows "Step N of M · name" with a thin bar.
+- **What do you sell / What do people book** are tick tiles in `.rp-offer-grid`, never wrapping pill rows. Books is one
+  tile (note shows once ticked); Something else stays last. Product group `not-parcel` is named "Downloads and gift cards".
+- **Final step** names blockers with `openerTodoWords` (finalCheckStage.ts; add a plain line there for any new block
+  check) and "Go to step N" when the fix is an opener step. A tab of `agree-terms` (the terms dialog, above the opener)
+  doesn't pause the opener.

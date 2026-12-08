@@ -4,7 +4,8 @@ import { adminApi } from "../api";
 import { COUNTRIES } from "../../features/site/shippingZones";
 import { nameAndCountryKnown, pressDetailsFrom, pressDetailsPatch, pressDetailsProblems, type PressDetails, type PolicyFill, type PressDetailsField, type SignupFacts } from "../pressDetails";
 import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, SelectField, TextField } from "../riso/components";
+import { LoadingState, SecondaryButton, SectionCard, SelectField, TextField } from "../riso/components";
+import { WizardActions } from "./WizardActions";
 
 /**
  * Get started, the first step (plan 17.2): the press's own details, asked once before Choose your look. Shows at the top of
@@ -63,7 +64,7 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
   };
 
   return (
-    <SectionCard title={asked ? "Where customers reach you" : "Your brand"} description={asked ? "Your email and address go on receipts, labels and your contact page." : "These go on receipts, labels and your contact page."} collapsible={false}>
+    <SectionCard title={asked ? "Contact & policies" : "Your brand"} description={asked ? "Your email and address go on receipts, labels and your contact page." : "These go on receipts, labels and your contact page."} collapsible={false}>
       <div style={{ display: "grid", gap: 14 }}>
         {asked ? (
           <p className="rp-hint" style={{ margin: 0 }}>
@@ -89,9 +90,7 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
         </div>
       </div>
       {error && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      <div style={{ marginTop: 16 }}>
-        <PrimaryButton disabled={busy} onClick={save}>{busy ? "Saving…" : "Save and continue"}</PrimaryButton>
-      </div>
+      <WizardActions primary={{ label: busy ? "Saving…" : "Save and continue", disabled: busy, onClick: () => void save() }} />
       {fill && <p className="rp-hint" style={{ margin: "12px 0 0" }}>We'll also fill in your {fill.keys.length === 2 ? "privacy and terms pages" : "shipping, returns, privacy and terms pages"} with these details, so you only need to read them over. Any page you've already written stays as it is.</p>}
     </SectionCard>
   );

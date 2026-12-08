@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../api";
 import { feeLine, accountConnected, CONTINUE_WITH_STRIPE, needsLine, paymentsReady, providerName, returnNotice, withoutReturnFlags, type PlatformPaymentsAnswer, type ReturnNotice } from "../platformPayments";
 import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { LoadingState, SecondaryButton, SectionCard } from "../riso/components";
 import { paymentsMarker, type PaymentsMarker } from "../paymentsStage";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 /**
  * Get started: Get paid (plan 17.10): Get paid. The press's own Stripe or Square account, connected through the platform
@@ -79,8 +80,8 @@ export function PaymentsStage({ provider, onDone }: {
         <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>Your {name} account couldn't be checked. Check your connection.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
           <SecondaryButton size="sm" disabled={!!busy} onClick={load}>Try again</SecondaryButton>
-          <SecondaryButton disabled={!!busy} onClick={() => finish("skipped")}>Set up later</SecondaryButton>
         </div>
+        <WizardActions later={{ label: LATER_LABEL, disabled: !!busy, onClick: () => void finish("skipped") }} />
         {error && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
       </SectionCard>
     );
@@ -118,15 +119,15 @@ export function PaymentsStage({ provider, onDone }: {
         {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
-        {ready ? (
-          <PrimaryButton disabled={!!busy} onClick={() => finish("ready")}>{busy === "save" ? "Saving…" : "Continue"}</PrimaryButton>
-        ) : (
-          <PrimaryButton disabled={!!busy} onClick={connect}>{busy === "connect" ? "Opening…" : connectLabel}</PrimaryButton>
-        )}
+      <div style={{ marginTop: 16 }}>
         <SecondaryButton size="sm" disabled={!!busy} onClick={load}>Check again</SecondaryButton>
-        {!ready && <SecondaryButton disabled={!!busy} onClick={() => finish("skipped")}>Set up later</SecondaryButton>}
       </div>
+      <WizardActions
+        primary={ready
+          ? { label: busy === "save" ? "Saving…" : "Continue", disabled: !!busy, onClick: () => void finish("ready") }
+          : { label: busy === "connect" ? "Opening…" : connectLabel, disabled: !!busy, onClick: () => void connect() }}
+        later={ready ? null : { label: LATER_LABEL, disabled: !!busy, onClick: () => void finish("skipped") }}
+      />
     </SectionCard>
   );
 }
