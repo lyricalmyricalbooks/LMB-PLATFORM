@@ -1074,6 +1074,10 @@
 .rp.cl .cr-convo { min-height: 420px; }
 @media (max-width: 1099px) { .rp.cl .cr-convo { min-height: 0; } }
 
+/* Deep polish round two: every box in a form is the same height, so rows of mixed boxes line up. */
+.rp.cl .cr-form :is(.rp-input, .rp-select, select, input[type="date"], input[type="datetime-local"], input[type="text"], input[type="email"]) { min-height: 44px; }
+.rp.cl .cr-form :is(.rp-label, label:not(.rp-check)) { font-weight: 600; }
+
 /* Phones and touch screens: everything you press in the redesign is at least 44px tall (the phone check measures it). */
 @media (pointer: coarse), (max-width: 767px) {
   .rp.cl .rp-btn, .rp.cl .cr-tabs a, .rp.cl .rp-tabs.cr-toolbar .rp-tab, .rp.cl .cr-chip-btn, .rp.cl .cr-menu > summary, .rp.cl .cr-menu-item,
