@@ -18,5 +18,7 @@ export function supportRoutes(inbox) {
     "POST /api/control/support": (claims, request) => inbox.list(claims, body(request)),
     "POST /api/control/support/answer": (claims, request) => inbox.answer(claims, body(request)),
     "POST /api/control/support/close": (claims, request) => inbox.close(claims, body(request)),
+    "POST /api/control/support/note": (claims, request) => inbox.addInternalNote(claims, body(request)),
+    "POST /api/control/support/assign": (claims, request) => inbox.assign(claims, body(request)),
   };
 }

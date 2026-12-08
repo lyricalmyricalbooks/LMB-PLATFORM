@@ -18,6 +18,7 @@
 //   registry  getShop(shopId) for the press's name
 import { createHash, randomBytes } from "node:crypto";
 import { adminOf } from "../../control-room/controlRoom.js";
+import { ticketSla } from "../../control-room/healthScore.js";
 import { SignupError, personOf } from "../../signup/signup.js";
 
 export const MAX_OPEN_PER_DAY = 10;
@@ -125,12 +126,40 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
 
     // ── The platform team, from the control room ──
 
-    /** Every request with this status (default open), oldest waiting first. */
+    /** Every request with this status (default open), oldest waiting first, with SLA aging attached. */
     async list(claims, { status = "open" } = {}) {
       adminOf(claims, admins);
       if (!STATUSES.includes(status)) throw new SignupError(400, "Pick open, answered or closed.");
       const tickets = await store.list({ status, limit: 200 });
-      return { tickets: tickets.sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1)) };
+      const nowMs = now().getTime();
+      return {
+        tickets: tickets
+          .sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1))
+          .map((t) => ({ ...t, sla: ticketSla(t, nowMs) })),
+      };
+    },
+
+    /** Adds an internal admin-only note on a ticket (never visible to the press or emailed). */
+    async addInternalNote(claims, { id, body } = {}) {
+      const by = adminOf(claims, admins);
+      const ticket = await adminTicket(id);
+      const text = clean(body);
+      if (text.length < 2) throw new SignupError(400, "Write a short internal note first.");
+      if (text.length > LIMITS.body) throw new SignupError(400, `Keep it under ${LIMITS.body} characters.`);
+      const notes = [...(ticket.internalNotes ?? []), { by, body: text, at: at() }];
+      Object.assign(ticket, { internalNotes: notes });
+      await store.put(ticket.id, ticket);
+      return { ticket };
+    },
+
+    /** Assigns or unassigns a ticket to an admin email (never visible to the press). */
+    async assign(claims, { id, assignee = null } = {}) {
+      adminOf(claims, admins);
+      const ticket = await adminTicket(id);
+      const cleanAssignee = typeof assignee === "string" && assignee.trim() ? assignee.trim().toLowerCase() : null;
+      Object.assign(ticket, { assignee: cleanAssignee });
+      await store.put(ticket.id, ticket);
+      return { ticket };
     },
 
     /** An answer, emailed to the person who asked. */
