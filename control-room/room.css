@@ -1147,3 +1147,58 @@
 @media (max-width: 640px) {
   .rp.cl .cr-search-problem { flex-direction: column; gap: 6px; }
 }
+
+/* Emails › From Colophon and From shops (8 December 2026): chips that scroll rather than wrap, one table with a heading
+   row per section, and the drawer's facts, controls and the real email in a frame of its own. */
+.rp.cl .cr-email-off { background: var(--cl-apricot); }
+.rp.cl .cr-email-toolbar .cr-email-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rp.cl .cr-email-toolbar .cr-email-chips::-webkit-scrollbar { display: none; }
+.rp.cl .cr-email-chips .cr-chip-btn { flex: none; white-space: nowrap; }
+.rp.cl .cr-email-table .cr-email-group th { height: auto; padding-top: 22px; padding-bottom: 8px; border-bottom: 1px solid var(--rp-divider); background: transparent; color: var(--rp-text-subtle); font: 500 11px/1 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-align: left; }
+.rp.cl .cr-email-table tbody:first-of-type .cr-email-group th { padding-top: 16px; }
+.rp.cl .cr-email-table tbody tr.cr-email-group, .rp.cl .cr-email-table tbody tr.cr-email-group:hover, .rp.cl .cr-email-table tbody tr.cr-email-group:hover th { background: transparent; }
+.rp.cl .cr-email-table tr[data-clickable] { cursor: pointer; }
+.rp.cl .cr-email-table tr[data-clickable]:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
+.rp.cl .cr-email-table .rp-lead { min-width: 220px; }
+.rp.cl .cr-email-table .rp-lead .cr-meta { max-width: 42ch; }
+.rp.cl .cr-email-when { display: block; max-width: 30ch; color: var(--rp-text-muted); font-size: 13px; line-height: 1.4; }
+.rp.cl .cr-email-table td.cr-end { white-space: nowrap; }
+.rp.cl .cr-email-foot { margin-top: 12px; }
+.rp.cl .cr-email-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; margin: 16px 0; }
+.rp.cl .cr-email-fact { display: contents; }
+.rp.cl .cr-email-fact dt { color: var(--rp-text-subtle); font: 500 11px/1.6 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.rp.cl .cr-email-fact dd { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rp.cl .cr-email-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 10px; }
+.rp.cl .cr-email-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--rp-surface-inset); }
+.rp.cl .cr-email-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text-muted); font: 500 12px/1 var(--rp-font-mono); cursor: pointer; }
+.rp.cl .cr-email-seg button[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp.cl .cr-email-seg button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp.cl .cr-email-preview { display: flex; justify-content: center; padding: 16px; border-radius: 18px; background: var(--rp-surface-inset); }
+.rp.cl .cr-email-frame { display: block; width: 100%; height: 480px; border: 0; border-radius: 12px; background: var(--rp-surface); transition: width 0.2s ease-out; }
+.rp.cl .cr-email-frame[data-width="phone"] { width: 375px; max-width: 100%; }
+.rp.cl .cr-mail-test { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 8px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rp-border); }
+.rp.cl .cr-mail-test .cr-actions { justify-content: flex-start; }
+.rp.cl .cr-email-plain { width: 100%; max-width: 560px; padding: 24px; border-radius: 12px; background: var(--rp-surface); font-size: 14px; line-height: 1.6; }
+.rp.cl .cr-email-plain p { margin: 0 0 12px; white-space: pre-line; }
+.rp.cl .cr-email-plain .cr-email-plain-subject { margin-bottom: 16px; font-weight: 700; font-size: 16px; }
+.rp.cl .cr-email-plain-button { display: inline-block; margin-top: 4px; padding: 10px 18px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .rp.cl .cr-email-frame { transition: none; } }
+@media (max-width: 767px) {
+  /* On a phone each email is a small card: its name and subject, when it goes, then who, how many and its state. */
+  .rp.cl .rp-table-wrap.cr-email-table { padding: 0; border-radius: 0; background: transparent; overflow: visible; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 8px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--rp-surface); box-shadow: none; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] td { display: flex; align-items: baseline; gap: 6px; padding: 0; border: 0; text-align: left; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] td:is(.rp-lead, :nth-child(2)) { flex: 1 1 100%; display: block; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] td:is(.rp-lead, :nth-child(2), .cr-end:has(.rp-badge))::before { display: none; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] td::before { max-width: none; font-size: 10px; letter-spacing: 0.1em; }
+  .rp.cl .cr-email-table tbody tr[data-clickable] td.cr-end { margin-left: auto; }
+  .rp.cl .rp-table-wrap.cr-email-table tr.cr-email-group { display: block; margin: 20px 0 8px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .rp.cl .rp-table-wrap.cr-email-table tbody:first-of-type tr.cr-email-group { margin-top: 4px; }
+  .rp.cl .cr-email-table .cr-email-group th { display: block; padding: 0 4px; border: 0; }
+  .rp.cl .cr-email-table .rp-lead { min-width: 0; }
+  .rp.cl .cr-email-when { max-width: none; }
+  .rp.cl .cr-email-facts { grid-template-columns: 1fr; gap: 2px; }
+  .rp.cl .cr-email-fact dd { margin-bottom: 10px; }
+  .rp.cl .cr-email-preview { padding: 8px; }
+  .rp.cl .cr-email-seg button { min-height: 40px; }
+}

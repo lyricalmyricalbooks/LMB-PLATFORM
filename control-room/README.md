@@ -542,3 +542,26 @@ One menu group, two tabs (Starter websites and Search plan, https://claude.ai/ar
   Real-visitor speed comes from the Chrome UX Report and needs a Google key (`CRUX_API_KEY`, or `PAGESPEED_API_KEY`
   with the Chrome UX Report API switched on for it); most new shops have too few visitors for it. Ready for Google (product
   readiness, `shopFeatures.js`) moved here from Feature adoption.
+
+## Emails (`emailsDesk.js`, `services/email/catalog.js`, `services/email/shopCatalog.js`, 8 December 2026)
+
+One menu group under Operations, three tabs (Emails plan, https://claude.ai/artifact/2NzMDzwUR6WW9KLZRbfNK4). Email
+health moved here from Messages; Messages keeps Messages to brands and the Launch checklist.
+
+- **From Colophon** (`#emails`): every kind in `services/email/templates.js`, each with its section, when it goes, who
+  gets it and sample words (`catalog.js`). `catalog.test.js` fails when a template has no catalog entry, or when a
+  sample draws `undefined` in English or French. Counts come from the email service's sent log (`emailSent`, 30 days;
+  tests and shops' own emails left out). The drawer draws the real email in a frame with no scripts, English or French,
+  desktop or phone width. **Send a test to me** sends it to the signed-in admin only, subject marked `[Test]`, logged
+  with `test: true` and never counted; it needs `GMAIL_SENDING=on`.
+- **Pausing**: only `PAUSABLE_KINDS` (setup tip, first-sale tips, quiet-shop check-in, monthly check-up, weekly summary)
+  can pause, after a plain yes. The record is `platformState/emailPauses`; the email service asks `paused(kind)` before
+  each send (a test still goes). Money, sign-in, safety and terms emails always send.
+- **From shops** (`#shop-emails`): the emails shops send to shoppers and their team (`shopCatalog.js`, 67 entries:
+  the 18 editable templates, the alert switches and every logged kind in `apps/shop/functions`). Read the first time
+  the tab opens: each live shop's `emailLog` (30 days), its `settings/notifications` (turned off, own words) and pending
+  `emailOutbox`. Counts only, never an address or what a shop wrote. `DEFAULT_WORDS` is a copy of the shop's
+  `DEFAULT_NOTIFICATIONS` (the server image has no `apps/`); the test fails when they drift.
+- **Today**: when a Colophon email failed in the last day and none has gone out since, a red line and a banner say
+  emails have stopped (`stopped` in `summarizePlatformEmails`).
+- Words change through code only (templates.js / templatesFr.js, French too); the control room never edits an email.

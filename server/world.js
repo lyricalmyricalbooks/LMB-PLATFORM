@@ -97,7 +97,7 @@ import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { shopPlanCopies } from "../services/billing/shopPlan.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
-import { createEmailService } from "../services/email/index.js";
+import { createEmailService, hasEmailSending } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -145,6 +145,7 @@ import { deliveryReader } from "../control-room/delivery.js";
 import { createJobs } from "../services/jobs/index.js";
 import { createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
+import { createEmailsDesk, emailsDeskRoutes } from "../control-room/emailsDesk.js";
 import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
 import { createSearchWatch, searchWatchRoutes } from "../control-room/searchWatch.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
@@ -265,7 +266,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The platform's emails, through Google (the platform's Workspace mailbox), from their real templates.
   const sentLog = firestoreSentLog(platform);
   // shopStart: the shop's own Settings answer to "What do you sell?", so platform emails follow a later change (plan 12.18).
-  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), now });
+  // paused: the control room's Emails page pauses friendly extras only (tips, check-ins, weekly summary); emailsDesk is made below.
+  let emailsDesk = null;
+  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
   const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
@@ -476,6 +479,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now });
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
+  emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => hasEmailSending(env), state: platformState, registry, auditLog, shopData, activity, now });
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch, env, now });
   // Search Console is read with each shop's own Google grant; `googleLink` is set up further down, and is only asked at run time.
   const searchWatch = createSearchWatch({ admins, registry, settingsStore: platformState, fetch, env, now,
@@ -598,6 +602,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),
     ...starterSitesRoutes(starterSites),
+    ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
     ...shopEmailsRoutes(shopEmails),

@@ -21,12 +21,13 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
     sent: recorded.sent,
     list: recorded.list,
     inbox,
+    settings: real.settings,
     async sendPlatform(message) {
       await recorded.sendPlatform(message);
       const key = message?.idempotencyKey ?? `${message?.kind}-${sentLog.size}`;
       try {
         await real.sendPlatform(message);
-        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", at: now().toISOString(), platform: true });
+        if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "sent", at: now().toISOString(), platform: true, ...(message?.test === true ? { test: true } : {}) });
       } catch (error) {
         if (!sentLog.has(key)) sentLog.set(key, { shopId: message?.shopId ?? null, kind: message?.kind, status: "failed", error: String(error?.message ?? error), at: now().toISOString(), platform: true });
         log(`practice inbox: couldn't write the ${message?.kind} email (${error?.message ?? error})`);
@@ -34,6 +35,8 @@ export function practicePlatformEmail({ env = {}, registry, inbox = createPracti
     },
     /** The emails about one shop, newest first, as the email service's sent log answers. */
     emailLog: {
+      // Every email since a time (control-room/emailsDesk.js, the Emails page).
+      listSince: async (since) => [...sentLog.values()].filter((e) => e.at >= since).map((e) => ({ ...e })),
       listForShop: async (shopId, { limit = 200 } = {}) => [...sentLog.values()].filter((e) => e.shopId === shopId)
         .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit).map((e) => ({ ...e })),
     },

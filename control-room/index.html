@@ -224,6 +224,7 @@
           <li data-admin><a class="rp-nav-item" href="#pricing" data-nav="pricing"><span class="cr-nav-words">Pricing &amp; rules</span><span class="rp-nav-badge" data-badge="pricing" hidden></span></a></li>
           <li class="rp-nav-section" data-admin aria-hidden="true">Operations</li>
           <li data-admin><a class="rp-nav-item" href="#health" data-nav="health"><span class="cr-nav-words">Health &amp; jobs</span><span class="rp-nav-badge" data-badge="health" hidden></span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#emails" data-nav="emails"><span class="cr-nav-words">Emails</span><span class="rp-nav-badge" data-badge="emails" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#comms" data-nav="comms"><span class="cr-nav-words">Messages</span><span class="rp-nav-badge" data-badge="comms" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#security" data-nav="security"><span class="cr-nav-words">Security</span><span class="rp-nav-badge" data-badge="security" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#test-lab" data-nav="test-lab"><span class="cr-nav-words">Test lab</span><span class="rp-nav-badge" data-badge="test-lab" hidden></span></a></li>
@@ -631,9 +632,26 @@
               <div id="backups-board" class="cr-list"></div>
             </section>
 
+            <section data-page="emails" aria-labelledby="h-emails" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-emails">Emails</h1><p class="rp-page-desc">Every email Colophon and its shops send by themselves.</p></div>
+              </div>
+              <div id="emails-banner"></div>
+              <div id="emails-numbers" class="rp-kpi-grid" aria-label="Colophon's emails in numbers"></div>
+              <div id="emails-list"></div>
+            </section>
+
+            <section data-page="shop-emails" aria-labelledby="h-shop-emails" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-shop-emails">Emails</h1><p class="rp-page-desc">Every email shops send by themselves to their customers and their own team. Counts only: never a shopper's details.</p></div>
+              </div>
+              <div id="shop-emails-numbers" class="rp-kpi-grid" aria-label="Shops' emails in numbers"></div>
+              <div id="shop-emails-list"></div>
+            </section>
+
             <section data-page="deliverability" aria-labelledby="h-deliverability" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-deliverability">Messages</h1><p class="rp-page-desc">7-day newsletter bounces, spam complaints, and paused sending guards across live shops.</p></div>
+                <div><h1 class="rp-page-title" id="h-deliverability">Emails</h1><p class="rp-page-desc">7-day newsletter bounces, spam complaints, and paused sending guards across live shops.</p></div>
               </div>
               <div id="deliverability-board" class="cr-list"></div>
             </section>

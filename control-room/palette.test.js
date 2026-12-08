@@ -52,9 +52,9 @@ test("empty find bar shows recent pages first followed by quick actions instead 
   assert.equal(results.filter((r) => r.kind === "action").length, ACTIONS.length);
 });
 
-test("every page sits in exactly one of the thirteen groups across four chapters, and each tab is one of its group's pages", () => {
+test("every page sits in exactly one of the fourteen groups across four chapters, and each tab is one of its group's pages", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(GROUPS.length, 13);
+  assert.equal(GROUPS.length, 14);
   for (const id of pages) assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
   for (const group of GROUPS) {
     assert.ok(group.chapter, `${group.name} belongs to a chapter`);

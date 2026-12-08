@@ -24,6 +24,8 @@
 //   bulkPaused optional: async () => whether the control room's "Bulk emails" emergency switch is on
 //              (services/featureRollout.js). While it is, every newsletter-stream email is held (refused as retryable,
 //              so the shop's outbox sends it once resumed); orders-stream emails always go.
+//   paused     optional: async (kind) => whether the control room paused this friendly extra (catalog.js PAUSABLE_KINDS,
+//              Emails › From Colophon). A paused one is skipped quietly; money, sign-in, safety and terms emails always go.
 //   shopStart  optional: (shopId) -> the shop's own firstWeek/start record (clients/shop.js shopData), where the shop's
 //              admin keeps a later Settings answer to "What do you sell?" (`sells`)
 //
@@ -40,6 +42,7 @@ import { metadataToken } from "../../server/metadata.js";
 import { COMMERCIAL_KINDS, TEMPLATES, customProblems, withIdentity } from "./templates.js";
 import { TEMPLATES_FR, bilingual, shopMailLanguage } from "./templatesFr.js";
 import { streamOf } from "./streams.js";
+import { PAUSABLE_KINDS } from "./catalog.js";
 import { NewsletterPausedError } from "./reputation.js";
 
 const EMAIL = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
@@ -85,7 +88,7 @@ export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "i
 export const MAX_COPY = 8000;
 export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
@@ -121,7 +124,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     ...(NO_COPY.has(kind) ? { copy: "withheld" } : { text: String(parts?.text ?? "").slice(0, MAX_COPY) }),
   });
 
-  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false }) => {
+  const deliver = async ({ shopId, kind, stream = "orders", to, idempotencyKey, from, replyTo, parts, platform = false, test = false }) => {
     const done = await sentLog.get(idempotencyKey);
     if (done?.status === "sent") return { id: done.id, alreadySent: true };
     const at = now().toISOString();
@@ -130,12 +133,12 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
         from, to, replyTo, idempotencyKey, ...parts,
         tags: [tag("kind", kind), ...(shopId ? [tag("shop", shopId)] : []), tag("stream", stream)],
       });
-      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}) });
+      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, id, status: "sent", at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
       return { id, alreadySent: false };
     } catch (error) {
       const retryable = error.retryable !== false;
-      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}) });
-      if (retryable && outbox?.put) {
+      await sentLog.put(idempotencyKey, { shopId, kind, stream, to, status: "failed", error: error.message, retryable, at, ...(platform ? { platform: true, ...copyOf(kind, parts) } : {}), ...(test ? { test: true } : {}) });
+      if (retryable && outbox?.put && !test) {
         const nextAt = new Date(now().getTime() + OUTBOX_BACKOFF_MINUTES[0] * 60_000).toISOString();
         await outbox.put(idempotencyKey, { id: idempotencyKey, shopId, kind, stream, to, from, replyTo, parts, platform, tries: 0, nextAt, status: "waiting", lastError: error.message }).catch(() => {});
       }
@@ -199,6 +202,10 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     async sendPlatform(message) {
       checkCommon(message);
       if (!TEMPLATES[message.kind]) throw new Error(`There is no platform email called ${message.kind}`);
+      // A friendly extra the control room paused (Emails › From Colophon) is skipped, not failed: nothing to try again.
+      if (!message.test && paused && PAUSABLE_KINDS.has(message.kind) && (await Promise.resolve().then(() => paused(message.kind)).catch(() => false))) {
+        return { id: null, alreadySent: false, paused: true };
+      }
       if (COMMERCIAL_KINDS.has(message.kind) && !settings.mailingAddress) {
         throw new Error(`PLATFORM_MAILING_ADDRESS is needed before ${settings.platformName} sends a ${message.kind} email: the law asks for a mailing address in commercial emails`);
       }
@@ -216,9 +223,11 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       if (language === undefined && message.shopId && TEMPLATES_FR[message.kind]) language = shopLanguage(await registry.getShop(message.shopId).catch(() => null));
       const body = inLanguage(message.kind, message.data ?? {}, words, language);
       const parts = withIdentity(body, settings);
+      // A test from the control room (Emails › Send a test to me): the real email with sample words, marked as a test.
+      if (message.test === true) parts.subject = `[Test] ${parts.subject}`;
       return deliver({
         shopId: message.shopId ?? null, kind: message.kind, to: message.to.trim(), idempotencyKey: message.idempotencyKey,
-        from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts, platform: true,
+        from: fromLine(settings.platformName, settings.senderEmail), replyTo: settings.supportEmail, parts, platform: true, test: message.test === true,
       });
     },
 
