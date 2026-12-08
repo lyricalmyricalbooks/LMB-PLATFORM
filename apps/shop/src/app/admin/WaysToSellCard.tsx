@@ -7,11 +7,6 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { WAYS, waysIn, type Way, type WayId } from "../../shared/waysToSell";
 import { useWaysAllowed } from "./waysApi";
-import { eventsAdmin } from "./eventsApi";
-import { givingAdmin } from "./givingApi";
-import { rentalsAdmin } from "./rentalsApi";
-import { membersAdmin } from "./membersApi";
-import { bookingsData } from "./bookingsApi";
 import { FormSection } from "./riso/FormKit";
 import { StatusBadge } from "./riso/components";
 
@@ -68,15 +63,7 @@ export function WaysToSellCard() {
       const next = WAYS.map((w) => w.id).filter((id) => (id === way.id ? on : chosen.includes(id)));
       setChosen(next);
       window.dispatchEvent(new CustomEvent(WAYS_CHANGED_EVENT, { detail: next }));
-      // The website's Events links follow the switch (the server works out whether there is anything to link to).
-      if (way.id === "events") void eventsAdmin("hint").catch(() => {});
-      // The same for the website's Classes links (classes run on the booking engine, functions/bookings.js).
-      if (way.id === "classes") void bookingsData.admin("hint", {}).catch(() => {});
-      // And the website's Support links (functions/giving.js).
-      if (way.id === "giving") void givingAdmin("hint").catch(() => {});
-      // And the website's Membership links (functions/memberships.js).
-      if (way.id === "memberships") void membersAdmin("hint").catch(() => {});
-      if (way.id === "rentals") void rentalsAdmin("hint").catch(() => {});
+      // The website's links follow the switch: the admin asks each way's server (waysWebsite.ts, from Dashboard).
       toast.success(waySavedWords(way, on));
     } catch {
       toast.error("Couldn't save that. Check your connection and try again.");

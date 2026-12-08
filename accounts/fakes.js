@@ -39,7 +39,12 @@ export function fakeShopData() {
   return {
     docs,
     get: async (projectId, path) => structuredClone(docs.get(`${projectId} ${path}`) ?? null),
-    set: async (projectId, path, data, options) => void docs.set(`${projectId} ${path}`, structuredClone(options?.merge ? { ...(docs.get(`${projectId} ${path}`) ?? {}), ...data } : data)),
+    // `fields` is the real client's update mask (clients/firestore.js): only those fields change, the rest are kept.
+    set: async (projectId, path, data, options) => {
+      const had = docs.get(`${projectId} ${path}`) ?? {};
+      const next = options?.fields ? { ...had, ...Object.fromEntries(options.fields.filter((f) => f in data).map((f) => [f, data[f]])) } : options?.merge ? { ...had, ...data } : data;
+      docs.set(`${projectId} ${path}`, structuredClone(next));
+    },
     remove: async (projectId, path) => void docs.delete(`${projectId} ${path}`),
     /** The documents directly in one collection: [{ id, data }]. */
     list: async (projectId, collection) => childrenOf(docs, projectId, collection),

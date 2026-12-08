@@ -76,6 +76,27 @@ test("off until turned on; on writes the shop's switch beside Bookings' and the 
   assert.deepEqual((await w.registry.getShop(SHOP)).waysBeta, ["rentals"]);
 });
 
+test("turning a way on switches it on in the shop too, so it shows at once; off leaves the owner's switch", async () => {
+  const w = await world();
+  await w.shopData.set(SHOP, START_DOC, { publishes: "books", alsoSells: ["events"] });
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true });
+  const start = await w.shopData.get(SHOP, START_DOC);
+  assert.deepEqual(start, { publishes: "books", alsoSells: ["events"], ways: { events: true } }, "the rest of the owner's answers are kept");
+  assert.deepEqual(waysOn(await w.shopData.get(SHOP, FEATURES_DOC), start), ["events"]);
+
+  // A way turned on before this change: on here, never switched on in the shop. Turning it on again finishes the job.
+  await w.shopData.set(SHOP, START_DOC, { publishes: "books", ways: { events: false } });
+  const again = await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true });
+  assert.equal(again.changed, true);
+  assert.deepEqual((await w.shopData.get(SHOP, START_DOC)).ways, { events: true });
+  assert.equal(w.activity.rows.at(-1).detail.inShop, true);
+  assert.equal((await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true })).changed, false, "a repeat writes nothing");
+
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: false });
+  assert.deepEqual((await w.shopData.get(SHOP, START_DOC)).ways, { events: true }, "the owner's own switch is left alone");
+  assert.deepEqual(waysOn(await w.shopData.get(SHOP, FEATURES_DOC), await w.shopData.get(SHOP, START_DOC)), []);
+});
+
 test("the shop's record shows each way, and whether the owner switched it on", async () => {
   const w = await world();
   await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true });
@@ -205,4 +226,13 @@ test("the shop's record shows how it uses Rentals: units, repairs, cards held, f
   assert.deepEqual(rows.rentals.use, { items: 2, units: 5, repair: 1, gone: 1, coming: 1, out: 1, late: 1, held: 1, cardsKept: 2, fees: 2, feesMinor: 3500, payLinks: 1, currency: "CAD" });
   assert.equal(JSON.stringify(rows.rentals.use).includes("example.com"), false);
   assert.equal(rentalsUse([], [], NOW).items, 0);
+});
+
+test("the platform's own jobs turn a way on with apply, named by who they are, and nothing else may", async () => {
+  const w = await world({ ways: WAYS });
+  assert.deepEqual(await w.desk.apply({ shopId: SHOP, way: "giving", on: true, by: "rollout" }), { shopId: SHOP, way: "giving", on: true, changed: true });
+  assert.deepEqual(waysOn(await w.shopData.get(SHOP, FEATURES_DOC), await w.shopData.get(SHOP, START_DOC)), ["giving"]);
+  assert.equal(w.activity.rows.at(-1).by, "rollout");
+  await assert.rejects(w.desk.apply({ shopId: "nope", way: "giving", on: true, by: "rollout" }), (e) => e.status === 404);
+  await assert.rejects(w.desk.set(PRESS, { shopId: SHOP, way: "giving", on: true }), (e) => e.status === 403);
 });
