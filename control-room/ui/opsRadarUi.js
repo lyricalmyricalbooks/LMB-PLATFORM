@@ -12,11 +12,11 @@ export function renderDomainsFleet({ el, pill, button, data, onDiagnose, onInspe
     kpi("Custom domains live", counts.live ?? 0, "mint"),
     kpi("Connecting / SSL", counts.pending ?? 0),
     kpi("Down", counts.down ?? 0, counts.down ? "apricot" : null),
-    kpi("Expiring <= 30d", counts.expiringSoon ?? 0, counts.expiringSoon ? "apricot" : null));
+    kpi("Expiring in 30 days", counts.expiringSoon ?? 0, counts.expiringSoon ? "apricot" : null));
 
   const pipesCard = el("article", { className: "rp-card" },
     el("div", { className: "rp-card-body", style: "padding-top: 20px" },
-      el("h2", { className: "cr-card-title", textContent: "External integrations & pipes" }),
+      el("h2", { className: "cr-card-title", textContent: "Outside services" }),
       el("div", { className: "cr-pipes-strip" },
         pill(externalPipes.payoutsPaused ? "danger" : "success", `Stripe payouts paused: ${externalPipes.payoutsPaused ?? 0}`),
         pill(externalPipes.switchingProviders ? "warning" : "neutral", `Provider switches waiting: ${externalPipes.switchingProviders ?? 0}`),

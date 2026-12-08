@@ -628,7 +628,7 @@ function showShops() {
         el("span", { className: "cr-dot", dataset: { tone: { ok: "good", watch: "warn", problem: "bad" }[shop.health.level] }, ariaHidden: "true" }),
         el("span", { textContent: LEVEL[shop.health.level] }),
         shop.healthScore ? el("span", { className: "cr-mono cr-faint", textContent: `${shop.healthScore.score}` }) : null) },
-      { header: "Cost this month", end: true, render: (shop) => costCell(shop.costThisMonth) },
+      ...(shown.some((shop) => shop.costThisMonth) ? [{ header: "Cost this month", end: true, render: (shop) => costCell(shop.costThisMonth) }] : []),
       { header: "", end: true, render: (shop) => {
         const open = button("Open", "primary");
         open.addEventListener("click", () => openShop(shop));
@@ -3469,7 +3469,7 @@ function axisTop(cents) {
 /** The 12 months as bars in inline SVG (mockup 1h): mint bars, this month's in ink, a month's initial under each. */
 function incomeChart(months, currency, wide = 720) {
   // Drawn at the width it is shown, so its words keep their size on a phone.
-  const width = Math.max(300, Math.round(wide)), height = 300, top = 28, bottom = 28, side = 4;
+  const width = Math.max(300, Math.round(wide)), height = 240, top = 28, bottom = 28, side = 4;
   const points = months.map((m, i) => ({ ...m, i }));
   const known = points.filter((m) => m.incomeCents !== null);
   const topCents = axisTop(Math.max(...known.map((p) => p.incomeCents), 0));
@@ -4248,10 +4248,10 @@ async function loadJobs() {
         { header: "Job", lead: true, render: (job) => el("div", {}, el("p", { className: "cr-title", textContent: job.words }), meta(job.name)) },
         { header: "When", render: (job) => el("span", { className: "rp-mono cr-job-when", textContent: `Every ${everyWords(job.every)}${job.lastRun ? ` · last ${when(job.lastRun.startedAt)}` : ""}${job.lastRun?.ms != null ? ` · took ${tookWords(job.lastRun.ms)}` : ""}` }) },
         { header: "Result", render: (job) => el("div", {},
-          job.late ? pill("danger", "Late") : job.never ? pill("neutral", "Not run yet") : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
+          job.late ? pill("danger", "Late") : job.never ? el("span", { className: "rp-hint", textContent: "—", title: "Has not run yet" }) : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
           meta(job.lastRun?.ok ? null : job.lastRun?.error ?? null, job.lastSuccessAt && !job.lastRun?.ok ? `last worked ${when(job.lastSuccessAt)}` : null)) },
         { header: "", end: true, render: (job) => {
-          if (!job.canRun) return el("span", { className: "cr-job-server", textContent: "Runs on the server" });
+          if (!job.canRun) return el("span", { className: "cr-job-server", textContent: "Automatic", title: "Runs by itself on the server" });
           const run = button("Run now", "ghost");
           run.classList.add("cr-link-btn");
           run.addEventListener("click", async () => {
@@ -4430,7 +4430,7 @@ async function loadCosts() {
     const report = await api("GET", "/control/costs");
     paintCostliest(report);
     if (report.empty) {
-      target.replaceChildren(emptyState(report.empty, "Switching it on is a step in services/costs/README.md."));
+      target.replaceChildren(emptyState(report.empty, "Switch it on in Google's billing settings, then it fills in by itself."));
       return;
     }
     const inPlans = (cents) => money(cents, report.currency);

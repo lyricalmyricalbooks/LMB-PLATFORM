@@ -1051,6 +1051,29 @@
 /* Page tops line up on every page: one line of description at desktop width, so tabs and tiles start at the same height. */
 .rp.cl section[data-page] .rp-page-header .rp-page-desc { max-width: 112ch; }
 
+/* Deep polish: Pricing & rules reads as three calm groups (who can sign up, prices, the founding offer), the number boxes line up, and the switches are real switches. */
+.rp.cl #settings-form .rp-card-body { padding: 28px; gap: 24px; }
+.rp.cl .cr-switch-list { gap: 0; padding: 0 0 14px; border-bottom: 0; }
+.rp.cl .cr-switch-list .rp-field { display: grid; gap: 2px; padding: 14px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp.cl .cr-switch-list .rp-field:first-child { border-top: 0; padding-top: 0; }
+.rp.cl .cr-switch-list .rp-check { display: flex; align-items: center; gap: 14px; min-height: 28px; font-size: 15px; font-weight: 600; color: var(--rp-text); }
+.rp.cl .cr-switch-list .rp-check input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: var(--rp-divider); cursor: pointer; transition: background 0.15s; }
+.rp.cl .cr-switch-list .rp-check input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--rp-surface); transition: transform 0.15s; }
+.rp.cl .cr-switch-list .rp-check input:checked { background: var(--rp-text); }
+.rp.cl .cr-switch-list .rp-check input:checked::after { transform: translateX(18px); }
+.rp.cl .cr-switch-list .rp-check input:focus-visible { outline: 2px solid var(--rp-info); outline-offset: 2px; }
+.rp.cl .cr-switch-list .rp-hint { margin-left: 56px; }
+.rp.cl #settings-fields { gap: 0; }
+.rp.cl #settings-fields .cr-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 20px; align-items: start; padding-top: 24px; border-top: var(--rp-hair) solid var(--rp-divider); }
+.rp.cl #settings-fields .cr-form-grid .rp-field { align-self: stretch; }
+.rp.cl #settings-fields .cr-form-grid .rp-label { display: flex; align-items: flex-end; min-height: 2.7em; margin: 0; }
+.rp.cl #settings-fields .cr-form-grid .rp-input { height: 44px; }
+.rp.cl #settings-fields .cr-form-grid .rp-hint { margin: 0; }
+@media (max-width: 1099px) { .rp.cl #settings-fields .cr-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .rp.cl #settings-fields .cr-form-grid { grid-template-columns: minmax(0, 1fr); } .rp.cl #settings-form .rp-card-body { padding: 20px 16px; } .rp.cl .cr-switch-list .rp-hint { margin-left: 0; } }
+.rp.cl .cr-convo { min-height: 420px; }
+@media (max-width: 1099px) { .rp.cl .cr-convo { min-height: 0; } }
+
 /* Phones and touch screens: everything you press in the redesign is at least 44px tall (the phone check measures it). */
 @media (pointer: coarse), (max-width: 767px) {
   .rp.cl .rp-btn, .rp.cl .cr-tabs a, .rp.cl .rp-tabs.cr-toolbar .rp-tab, .rp.cl .cr-chip-btn, .rp.cl .cr-menu > summary, .rp.cl .cr-menu-item,
