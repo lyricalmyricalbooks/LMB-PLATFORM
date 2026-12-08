@@ -47,7 +47,7 @@ test("GET /api/control/apps-closing is for platform admins only, and the page ha
   const page = await readFile(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /id="apps-closing"/);
   // Every shop gets everything (10 November 2026): the section lists the shops still being moved, first.
-  assert.match(page, /Everything for every shop/);
+  assert.match(page, /Legacy plan moves/);
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /Shops getting the rest/);
 });
