@@ -76,5 +76,9 @@ export function controlRoutes(room) {
     "GET /api/control/incidents": (claims) => room.incidents(claims),
     "POST /api/control/incidents/open": (claims, request) => room.openIncident(claims, body(request)),
     "POST /api/control/incidents/update": (claims, request) => room.updateIncident(claims, body(request)),
+    "GET /api/control/domains-fleet": (claims) => room.domainsFleet(claims),
+    "GET /api/control/backups": (claims) => room.backups(claims),
+    "GET /api/control/deliverability": (claims) => room.deliverability(claims),
+    "GET /api/control/pricing-audit": (claims) => room.pricingAudit(claims),
   };
 }
