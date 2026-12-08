@@ -280,7 +280,7 @@ function makeStep(id: StepId, group: StepGroup, doc: FirstWeekDoc, facts: FirstW
   if (id === "first-order" && kind !== "products") words.why = "When an order or booking comes in, open it from Orders. Your customer gets an email at each step.";
   if (kind === "services") {
     if (id === "policies") words.why = "Where clients reach you, and your privacy and terms. Each policy starts from our wording for you to check.";
-    if (id === "open") words.why = "Your website is private until you open it. Then clients can find you and book.";
+    if (id === "open") words.why = "Your website is private until you open it. Then clients can find you and make a booking.";
     if (id === "google") words.why = "One Google sign-in puts your business in Google search and Maps, and counts your visits.";
   }
   if (id === "google" && doc.google?.coming) words.why = "Coming soon: Google is still approving the one sign-in for shops here. We'll remind you when it's ready.";
