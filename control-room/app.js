@@ -246,6 +246,7 @@ async function load() {
     await loadUsage();
     await loadSetup();
     loadStarters();
+    loadSearch();
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
@@ -1327,7 +1328,7 @@ async function loadTaxWatch() {
 let lastToday = null;
 const todayExtras = {};
 const DANGER_KINDS = new Set(["shop", "payment", "payouts", "update"]);
-const NEED_ACTION = { repairs: "Fix", support: "Answer", recovery: "Check", signup: "See sign-ups", opening: "See setting up", parcels: "Open", update: "See the update" };
+const NEED_ACTION = { repairs: "Fix", support: "Answer", recovery: "Check", signup: "See sign-ups", opening: "See setting up", parcels: "Open", update: "See the update", search: "See what Google sees" };
 
 let todayNotes = {};
 async function loadToday() {
@@ -1434,6 +1435,7 @@ const NEED_TAGS = {
   recovery: ["Request", "lilac"], approval: ["Request", "lilac"], access: ["Request", "lilac"], app: ["Request", "lilac"],
   signup: ["Stuck", "apricot"], opening: ["Stuck", "apricot"], google: ["Stuck", "apricot"], move: ["Stuck", "apricot"],
   drift: ["At risk", "apricot"], parcels: ["Parcels", "sky"], newsletter: ["Email", "sky"],
+  search: ["Google", "problem"],
 };
 const needTag = (need) => {
   const [words, tint] = NEED_TAGS[need.kind] ?? (DANGER_KINDS.has(need.kind) ? ["Problem", "problem"] : ["Look", "apricot"]);
@@ -1460,7 +1462,8 @@ function needRow(need) {
   const why = at > 0 ? need.words.slice(drift > 0 ? at + 1 : at + 2) : "";
   const shop = need.shopId ? allShops.find((s) => s.shopId === need.shopId) : null;
   let open;
-  if (shop) {
+  // A website hidden from Google opens Websites › Search, where the drawer says what Google sees.
+  if (shop && need.kind !== "search") {
     open = button("Open shop", "primary");
     open.addEventListener("click", () => openShop(shop));
   } else {
@@ -3015,6 +3018,7 @@ const ALIASES = {
   onboarding: "signups",
   churn: "brands-leaving",
   websites: "starters",
+  seo: "search",
   features: "shop-types",
   pricing: "settings",
   health: "jobs",
@@ -4679,8 +4683,29 @@ const SHOP_KINDS = [["products", "A product shop"], ["services", "A services sho
 const starterPreview = (starter, style, kind) => `/demo/?${new URLSearchParams({ starter, style, kind })}`;
 const RELEASES_SHOWN = 4;
 
-/** One starter beside the list: a preview, the live shops on it, and what changed in each version. */
-function openStarter(starter, wearers) {
+/** "72 · 95": a starter's speed and accessibility out of 100, or a dash before the first weekly test. */
+const scoreWords = (score) => (score && (score.speed != null || score.access != null) ? `${score.speed ?? "–"} · ${score.access ?? "–"}` : "–");
+
+/** The weekly scores of one starter, page by page (control-room/starterScores.js), against the bar. */
+function starterQuality(score, scores) {
+  if (!score?.pages?.length) return [emptyState("Not tested yet.", "Google tests every starter's sample shop each Sunday morning.")];
+  const cell = (n, bar) => (n == null ? el("span", { className: "rp-hint", textContent: "–" }) : n < bar ? pill("warning", String(n)) : el("span", { className: "rp-mono", textContent: String(n) }));
+  const rows = scores.pages.flatMap((page) => scores.devices.map((device) => {
+    const found = score.pages.find((p) => p.page === page.id && p.device === device.id) ?? {};
+    return { page, device, speed: found.speed ?? null, access: found.access ?? null, error: found.error ?? null };
+  }));
+  // A short list, not a table: four lines read calmly in the drawer on a phone too.
+  return [
+    el("ul", { className: "cr-scores", ariaLabel: "Speed and accessibility, page by page" }, ...rows.map((r) => el("li", {},
+      el("div", { className: "cr-scores-page" }, el("p", { className: "cr-title", textContent: `${r.page.words}, ${r.device.words.toLowerCase()}` }), r.error ? meta(`Google couldn't test it: ${r.error}`) : null),
+      el("span", { className: "cr-scores-num" }, el("span", { className: "rp-hint", textContent: "Speed" }), cell(r.speed, scores.bar.speed)),
+      el("span", { className: "cr-scores-num" }, el("span", { className: "rp-hint", textContent: "Access" }), cell(r.access, scores.bar.access))))),
+    el("p", { className: "rp-hint", textContent: `Tested by Google ${dateOnly(scores.at)}. The bar, as on Shopify's theme store: ${scores.bar.speed} for speed and ${scores.bar.access} for accessibility, on average.` }),
+  ];
+}
+
+/** One starter beside the list: a preview, how it scores, the live shops on it, and what changed in each version. */
+function openStarter(starter, wearers, scores = null) {
   const newest = starter.releases?.[0];
   const style = el("select", { className: "rp-select", ariaLabel: "Colour version" }, ...starter.styles.map((x) => el("option", { value: x.id, textContent: x.shown ? x.name : `${x.name} (hidden from shops)` })));
   const kind = el("select", { className: "rp-select", ariaLabel: "Shown as" }, ...SHOP_KINDS.map(([value, words]) => el("option", { value, textContent: words })));
@@ -4702,6 +4727,8 @@ function openStarter(starter, wearers) {
       el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Colour version" }), style),
       el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Shown as" }), kind),
       open),
+    el("h3", { className: "cr-section", textContent: "Speed and accessibility" }),
+    ...(scores ? starterQuality(scores.starters[starter.id], scores) : [el("p", { className: "rp-hint", textContent: "Couldn't read the scores." })]),
     el("h3", { className: "cr-section", textContent: "Live shops on it" }),
     wearers.length
       ? el("ul", { className: "cr-starter-shops" }, ...wearers.map((w) => {
@@ -4725,10 +4752,13 @@ async function loadStarters() {
   const slot = $("#starters-list");
   slot.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading the starters…" }));
   try {
-    const [{ starters, saved, updatedAt, by }, worn] = await Promise.all([
+    const [{ starters, saved, updatedAt, by }, worn, scores] = await Promise.all([
       api("GET", "/control/starters"),
       api("GET", "/control/live-looks").catch(() => null),
+      api("GET", "/control/starter-scores").catch(() => null),
     ]);
+    const scoreOf = (id) => scores?.starters?.[id] ?? null;
+    const below = scores?.at ? starters.filter((s) => scoreOf(s.id)?.below?.length) : null;
     // Only shops on one of today's starters: an older ready-made look or their own design isn't counted here.
     const wearers = worn?.wearers ? worn.wearers.filter((w) => starters.some((s) => s.id === w.starter)) : null;
     const wearersOf = (id) => (wearers ?? []).filter((w) => w.starter === id);
@@ -4739,13 +4769,12 @@ async function loadStarters() {
       foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
     const waiting = starters.filter((s) => s.state === "waiting").length;
     const behind = wearers ? wearers.filter((w) => w.version < newestOf(w.starter)).length : null;
-    const samples = wearers ? wearers.filter((w) => w.samples > 0).length : null;
     fill($("#starters-numbers"),
       figure("Showing to shops", `${starters.filter((s) => s.state === "shown").length} of ${starters.length}`, waiting ? `${waiting} new, waiting for your yes` : "new shops pick from these", "mint"),
       figure("Live shops on a starter", wearers ? wearers.length : "?", worn ? `of ${plural(worn.shops, "live shop")}` : "couldn't read the shops"),
       figure("On an older version", behind ?? "?", "Studio offers them the new one", behind ? "apricot" : null),
-      figure("Still showing sample words", samples ?? "?", "sections from the starter not yet changed"));
-    setBadge("websites", waiting);
+      figure("Under the quality bar", below ? below.length : "–", below ? (below.length ? below.map((s) => s.name).join(", ") : `all pass, tested ${dateOnly(scores.at)}`) : "tested each Sunday by Google", below?.length ? "apricot" : null));
+    setBadge("starters", waiting);
 
     // What the page holds until Save: the order, and for each starter whether it shows and is marked New.
     let rows = starters.map((s) => ({ ...s, shown: s.state === "shown" }));
@@ -4767,7 +4796,7 @@ async function loadStarters() {
         table({
           caption: "Starter websites",
           rows: rows.map((r, i) => ({ ...r, i })),
-          open: (r) => openStarter(starters.find((s) => s.id === r.id), wearersOf(r.id)),
+          open: (r) => openStarter(starters.find((s) => s.id === r.id), wearersOf(r.id), scores),
           columns: [
             { header: "Starter", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: `${r.i + 1}. ${r.name}` }),
               meta(`version ${r.version}${r.releases?.[0] ? ` · ${dayOnly(r.releases[0].date)}` : ""}`)) },
@@ -4789,7 +4818,13 @@ async function loadStarters() {
               const on = wearersOf(r.id);
               const older = on.filter((w) => w.version < r.version).length;
               return el("div", {}, el("span", { className: "rp-mono", textContent: wearers ? String(on.length) : "?" }),
-                on.length ? meta(older ? `${older} on an older version` : "all on the newest") : null);
+                on.length ? meta(older ? `${older} on an older version` : "all on the newest", on.some((w) => w.samples) ? `${on.filter((w) => w.samples).length} with sample words` : null) : null);
+            } },
+            // Speed · accessibility from Google's weekly test; under the bar reads as a warning, never hides the starter.
+            { header: "Speed · access", render: (r) => {
+              const score = scoreOf(r.id);
+              return score?.below?.length ? el("div", {}, pill("warning", scoreWords(score)), meta(score.below.length > 1 ? "both low" : score.below[0] === "speed" ? "slow" : "access low"))
+                : el("span", { className: "rp-mono", textContent: scoreWords(score) });
             } },
             { header: "Order", end: true, render: (r) => el("div", { className: "cr-actions" },
               button("Up", "ghost", { disabled: r.i === 0, ariaLabel: `Move ${r.name} up`, onclick: () => move(r.i, -1) }),
@@ -5044,6 +5079,128 @@ async function loadShopTypes() {
   }
 }
 
+// Websites › Search (control-room/searchWatch.js, Starter websites and Search plan step 3): last night's read of what
+// Google reads on every live shop's website. Shops with something stopping Google come first, under Needs you.
+const SEARCH_STATE = { error: ["danger", "Hidden from Google"], warning: ["warning", "Could be better"], fine: ["success", "Google can find it"] };
+const searchStateOf = (shop) => (shop.problems.some((p) => p.level === "error") ? "error" : shop.problems.length ? "warning" : "fine");
+// What each finding means for the shop, in a line, under the finding in the drawer.
+const SEARCH_MEANS = {
+  down: "Shoppers can't open it either. The shop's web address is on its record.",
+  noindex: "Google drops a website that asks this from search within days.",
+  robots: "Google drops the whole website from search within days.",
+  "robots-missing": "Google still finds the website, a little more slowly.",
+  sitemap: "Google finds pages only by following links, so new products show up late.",
+  title: "Search results show the web address instead of the shop's name.",
+  description: "Search results show a line Google picks from the page.",
+  "products-down": "Google reports these as broken links until they open again or leave the sitemap.",
+  "products-thin": "Google has to run each page before it sees the product, so new products show up later.",
+};
+const hostOf = (site) => { try { return new URL(site).host; } catch { return site ?? ""; } };
+// Real visitors' speed (Chrome UX Report, searchWatch.js speedOf): a word, and the three figures behind it.
+const SPEED_WORDS = { fast: ["success", "Fast"], fair: ["warning", "Could be faster"], slow: ["danger", "Slow"] };
+const speedLine = (speed) => [speed.lcp != null ? `page shows in ${(speed.lcp / 1000).toFixed(1)}s` : null, speed.inp != null ? `taps answer in ${Math.round(speed.inp)}ms` : null, speed.cls != null ? `${speed.cls <= 0.1 ? "steady" : "jumps"} while loading` : null].filter(Boolean).join(" · ");
+const speedCell = (speed) => (speed?.rating ? pill(...SPEED_WORDS[speed.rating]) : el("span", { className: "rp-hint", textContent: speed?.few ? "too few visitors" : "–" }));
+// Search Console in a few words: clicks over 28 days, or why there are none.
+const consoleWords = (sc) => (!sc ? "–" : !sc.connected ? "not set up" : sc.reconnect ? "reconnect Google" : sc.error ? "couldn't read" : sc.clicks != null ? plural(sc.clicks, "click") : "set up");
+
+function openSearchShop(shop, reload) {
+  const state = searchStateOf(shop);
+  const again = button("Check again", "secondary");
+  const note = el("p", { className: "rp-hint", role: "status" });
+  again.addEventListener("click", async () => {
+    again.disabled = true;
+    note.textContent = "Reading the website…";
+    try {
+      const fresh = await api("POST", "/control/search-watch/check", { shopId: shop.shopId });
+      await reload();
+      openSearchShop(fresh, reload);
+    } catch (failure) {
+      note.textContent = failure.message;
+      again.disabled = false;
+    }
+  });
+  const record = allShops.find((s) => s.shopId === shop.shopId);
+  const p = shop.products ?? { checked: 0, open: 0, ready: 0 };
+  openDrawer(shop.pressName, [hostOf(shop.site), `checked ${dateOnly(shop.at)}`].join(" · "), [
+    el("div", { className: "cr-search-state" }, pill(...SEARCH_STATE[state]), el("span", { className: "rp-hint", textContent: `${plural(shop.pages ?? 0, "page")} in its sitemap` }),
+      record ? el("button", { type: "button", className: "cr-link-btn", textContent: "Shop record", onclick: () => openShop(record) }) : null),
+    el("h3", { className: "cr-section", textContent: "What Google sees" }),
+    shop.problems.length
+      ? el("ul", { className: "cr-search-problems" }, ...shop.problems.map((problem) => el("li", {},
+        el("div", { className: "cr-search-problem" }, pill(problem.level === "error" ? "danger" : "warning", problem.level === "error" ? "Stops Google" : "To improve"),
+          el("p", { className: "cr-title", textContent: problem.words })),
+        meta(SEARCH_MEANS[problem.key] ?? null, problem.since ? `since ${dateOnly(problem.since)}` : null))))
+      : emptyState("Nothing stops Google.", "The robots file, sitemap, home page and product pages all read well."),
+    ...(shop.own ? [] : [
+      el("h3", { className: "cr-section", textContent: "On Google search" }),
+      el("p", { className: "rp-hint", textContent: !shop.searchConsole?.connected
+        ? "Not set up: the shop hasn't put its website on Google search with Connect Google yet."
+        : shop.searchConsole.reconnect ? "Google ended the shop's sign-in, so its figures can't be read until the shop connects Google again."
+          : shop.searchConsole.error ? `Set up, but Google didn't give the figures: ${shop.searchConsole.error}`
+            : shop.searchConsole.clicks != null ? `${plural(shop.searchConsole.clicks, "click")} from Google and shown ${shop.searchConsole.shown.toLocaleString()} times in the last 28 days.`
+              : "Set up. Figures show here after the next night's check." }),
+    ]),
+    el("h3", { className: "cr-section", textContent: "Real visitors' speed" }),
+    shop.speed?.rating
+      ? el("div", { className: "cr-search-state" }, pill(...SPEED_WORDS[shop.speed.rating]), el("span", { className: "rp-hint", textContent: speedLine(shop.speed) }))
+      : el("p", { className: "rp-hint", textContent: shop.speed?.few ? "Not enough visitors yet for Google's figures from real visits. Most new shops have none for a few months."
+        : shop.speed?.error ? `Google didn't give the figures: ${shop.speed.error}` : "Not read: the server has no Google key for this yet." }),
+    el("h3", { className: "cr-section", textContent: "Product pages" }),
+    el("p", { className: "rp-hint", textContent: p.checked
+      ? `${plural(p.checked, "product page")} from the sitemap read: ${p.open} open, ${p.ready} show Google the product straight away.`
+      : "The sitemap lists no product pages yet." }),
+    el("div", { className: "cr-drawer-actions" }, again, outLink(shop.site, "Open website")),
+    note,
+  ], "Search");
+}
+
+async function loadSearch() {
+  const list = $("#search-list");
+  if (!list) return;
+  list.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading last night's check…" }));
+  try {
+    const view = await api("GET", "/control/search-watch");
+    const t = view.totals;
+    const figure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric", dataset: tone ? { tile: tone } : {} },
+      el("div", { className: "rp-metric-label", textContent: label }),
+      el("div", { className: "rp-metric-value", textContent: String(value) }),
+      foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
+    const hidden = view.shops.filter((s) => searchStateOf(s) === "error");
+    fill($("#search-numbers"),
+      figure("Google can find", view.at ? `${t.fine} of ${t.shops}` : "–", view.at ? `live shop websites, checked ${ago(view.at)} ago` : "first check tonight", "mint"),
+      figure("Hidden from Google", view.at ? hidden.length : "–", hidden.length ? "listed below" : "nothing stops Google", hidden.length ? "apricot" : null),
+      figure("Could be better", view.at ? t.warnings : "–", "small fixes, nothing hidden"),
+      figure("Clicks from Google", view.at ? t.clicks.toLocaleString() : "–", view.at ? `last 28 days · ${t.onConsole} of ${t.shops} set up on Google search` : "read each night"));
+    setBadge("search", hidden.length);
+    const reload = () => loadSearch();
+    $("#search-needs").replaceChildren(hidden.length ? el("div", { className: "rp-alerts", ariaLabel: "Needs you" }, ...hidden.map((shop) => {
+      const first = shop.problems.find((p) => p.level === "error");
+      const alert = el("a", { className: "rp-alert", href: "#search", dataset: { tone: "danger" } },
+        el("span", { className: "rp-alert-glyph", ariaHidden: "true", textContent: "!" }),
+        el("span", { className: "rp-alert-text" }, el("strong", { className: "rp-alert-title", textContent: shop.pressName }), el("span", { textContent: ` ${first.words}${first.since ? ` Since ${dateOnly(first.since)}.` : ""}` })));
+      alert.addEventListener("click", (event) => { event.preventDefault(); openSearchShop(shop, reload); });
+      return alert;
+    })) : el("span"));
+    list.replaceChildren(view.shops.length ? table({
+      caption: "Every live website, last night",
+      rows: view.shops,
+      open: (shop) => openSearchShop(shop, reload),
+      columns: [
+        { header: "Shop", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(hostOf(s.site), s.own ? "our own site" : s.testShop ? "test shop" : null)) },
+        { header: "Google", render: (s) => {
+          const state = searchStateOf(s);
+          return el("div", {}, pill(...SEARCH_STATE[state]), s.problems.length ? meta(s.problems.length > 1 ? `${s.problems[0].words.replace(/\.$/, "")} · ${s.problems.length - 1} more` : s.problems[0].words) : null);
+        } },
+        { header: "Clicks, 28 days", render: (s) => el("span", { className: s.searchConsole?.clicks != null ? "rp-mono" : "rp-hint", textContent: consoleWords(s.searchConsole) }) },
+        { header: "Real speed", render: (s) => speedCell(s.speed) },
+        { header: "Pages", end: true, render: (s) => el("span", { className: "rp-mono", textContent: String(s.pages ?? 0) }) },
+      ],
+    }) : emptyState(view.at ? "No live websites yet." : "Not checked yet.", view.at ? "A shop shows here once its website is live." : "The platform reads every live website each night before dawn."));
+  } catch (failure) {
+    list.replaceChildren(emptyState("Couldn't read last night's check.", failure.message));
+  }
+}
+
 // Shops › Shop types › Ready for Google (control-room/shopFeatures.js `productsForGoogle`, sizes and colours plan step 16):
 // live products across every shop with a photo, described photos and search words.
 async function loadProductsForGoogle() {
@@ -5283,7 +5440,7 @@ function emailCopy(m) {
     el("div", { className: "cr-email-actions" }, copy));
 }
 /** Your notes from Today's lines about this shop ("called them, waiting"), so they show where you look at the shop too. */
-const NOTE_KIND_WORDS = { payment: "Plan payment", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address" };
+const NOTE_KIND_WORDS = { payment: "Plan payment", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
 function shopTodayNotes(shop) {
   const slot = el("div", { className: "cr-shop-notes" });
   const paint = () => {

@@ -523,3 +523,22 @@ Bookings, No-shows, Google Calendar). `GET /api/control/bookings/overview` (`ove
 against the shop's copy in the test). **Turn on for all test shops** (`POST /api/control/bookings/test-shops`,
 `setTestShops`) asks a plain yes or no, then turns the switch on for each live test shop through the same `set` as a
 shop's record, so every change is logged the same way. Real shops are only ever switched one at a time from their record.
+
+## Websites (`starterSites.js`, `starterReleases.js`, `starterScores.js`, `searchWatch.js`, 8 December 2026)
+
+One menu group, two tabs (Starter websites and Search plan, https://claude.ai/artifact/TBgRwULgBXdgzakBcXGQCe).
+
+- **Starter websites** (`#starters`): the starters shops pick from, in order, with their colour versions, New tags,
+  live shops wearing each (`shopLooks.js` `acrossPresses().wearers`) and the release notes. The notes are a copy of the
+  shop's `studio/starterVersions.ts` in `starterReleases.json` (the server image has no `apps/`): run
+  `node control-room/starterReleases.js` after a starter's version note changes; a test fails until you do.
+- **Starter scores** (`starterScores.js`, weekly job `starter-scores`): Google PageSpeed Insights tests each starter's
+  sample shop on the platform site (`/demo/`), home and shop page, phone and computer. Under 60 speed or 90 accessibility
+  on average (Shopify's theme store bar) is a warning, never hidden from shops. `PAGESPEED_API_KEY` is optional.
+- **Search** (`#search`, `searchWatch.js`, nightly job `search-watch`): reads what Google reads on every live shop's
+  website (robots, sitemap, home head, three product pages from the sitemap) plus Colophon's own site, read only. Errors
+  (Google can't see the website) come first under Needs you, put `searchHidden` on the shop's row and a line on Today.
+  Clicks over 28 days come from Search Console with the shop's own Google grant, only where Connect Google set it up.
+  Real-visitor speed comes from the Chrome UX Report and needs a Google key (`CRUX_API_KEY`, or `PAGESPEED_API_KEY`
+  with the Chrome UX Report API switched on for it); most new shops have too few visitors for it. Ready for Google (product
+  readiness, `shopFeatures.js`) moved here from Feature adoption.

@@ -127,6 +127,10 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     const n = row.newsletterPaused;
     needs.push({ kind: "newsletter", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops" });
   }
+  // A website Google can't see (searchWatch.js keeps `searchHidden` on the row each night).
+  for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !r.closure)) {
+    needs.push({ kind: "search", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
+  }
   // Web addresses (services/domains, the daily watch): one that stopped opening its shop, or runs out within two weeks.
   for (const row of rows) {
     for (const d of Array.isArray(row.domains) ? row.domains : []) {
