@@ -1,50 +1,6 @@
 // Enterprise Revenue Intelligence, Team Access Matrix, and Incident Command renderers (E3 & E6).
 // Pure DOM builder — zero innerHTML.
 
-export function renderRevenueIntel({ el, pill, button, data, money, onSendWeekly }) {
-  if (!data) return null;
-  const cur = data.currency || "CAD";
-  const kpi = (label, value, foot, tile) => el("div", { className: "rp-metric", ...(tile ? { dataset: { tile } } : {}) },
-    el("div", { className: "rp-metric-label", textContent: label }),
-    el("div", { className: "rp-metric-value", textContent: value }),
-    foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
-
-  const kpis = el("div", { className: "rp-kpi-grid" },
-    kpi("Monthly recurring", money(data.mrrCents, cur), `${data.payingCount} paying · ${data.trialCount} on trial`, "mint"),
-    kpi("Avg per paying shop", money(data.arpuCents, cur), `${data.newPaid30d} started · ${data.churned30d} left (30d)`),
-    kpi("Trial-to-paid", `${data.trialConversionPct}%`, `${data.liveCount} live shops total`),
-    kpi("Platform gross margin", `${data.grossMarginPct}%`, `Costs ${money(data.totalCostCents, cur)} this month`, data.grossMarginPct < 60 ? "apricot" : null));
-
-  const digest = data.weeklyDigest ?? {};
-  const sendBtn = button("Send weekly summary now", "secondary");
-  sendBtn.addEventListener("click", async () => {
-    sendBtn.disabled = true;
-    await onSendWeekly?.();
-    sendBtn.disabled = false;
-  });
-
-  const digestCard = el("article", { className: "rp-card" },
-    el("div", { className: "rp-card-body", style: "padding-top: 20px" },
-      el("div", { className: "cr-row" },
-        el("h2", { className: "cr-card-title cr-grow", textContent: "Weekly owner summary" }),
-        pill(digest.waiting ? "warning" : "success", `${digest.waiting ?? 0} waiting`),
-        sendBtn),
-      el("p", { className: "rp-hint", textContent: `Started this week: ${digest.started?.length ? digest.started.join(", ") : "none"} · Leaving: ${digest.leaving?.length ? digest.leaving.join(", ") : "none"}` })));
-
-  const lowMargin = (data.lowMarginShops ?? []).length
-    ? el("article", { className: "rp-card" },
-        el("div", { className: "rp-card-body", style: "padding-top: 20px" },
-          el("h2", { className: "cr-card-title", textContent: "High-cost / low-margin shops (cost >= 40% of fee)" }),
-          el("div", { className: "cr-list" },
-            ...data.lowMarginShops.map((s) => el("div", { className: "cr-row" },
-              el("strong", { className: "cr-grow", textContent: s.pressName }),
-              el("span", { className: "rp-mono", textContent: `Cost ${money(s.costCents, cur)} / Fee ${money(s.revenueCents, cur)}` }),
-              pill(s.marginPct < 20 ? "danger" : "warning", `${s.marginPct}% margin`))))))
-    : null;
-
-  return el("div", { className: "cr-list", style: "margin-bottom: 20px;" }, kpis, digestCard, lowMargin);
-}
-
 export function renderTeamMatrix({ el, pill, members = [] }) {
   if (!members.length) return el("p", { className: "rp-hint", textContent: "No team members configured." });
   const tone = { "super-admin": "primary", support: "info", billing: "success", viewer: "neutral", backup: "warning" };

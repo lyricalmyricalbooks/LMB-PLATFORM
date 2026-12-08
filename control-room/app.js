@@ -19,7 +19,7 @@ import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
-import { renderIncidentConsole, renderRevenueIntel, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
+import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
@@ -926,18 +926,33 @@ async function loadTestShop() {
     return;
   }
   const lastUpdate = testShops[0].lastUpdate;
-  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#test-shop" } : null;
+  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#jobs" } : null;
   // A test shop whose newest release check failed: named, so you know which one to open.
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   renderToday();
   testLabShops = testShops;
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
-  const updates = await updatesRow(lastUpdate);
   fill(box,
     ...renderTestLabBanners({ shops: testShops, el }),
-    el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
-    updates ? el("div", { className: "rp-card cr-test-updates" }, updates) : null);
+    el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))));
+  paintUpdates(lastUpdate);
+}
+
+/** Health & jobs: a stopped update as a banner at the top (mockup 1i), and the Updates to shops card under the jobs. */
+async function paintUpdates(lastUpdate) {
+  const banner = $("#release-banner");
+  if (banner) {
+    banner.replaceChildren(lastUpdate && !lastUpdate.ok ? el("div", { className: "cr-banner cr-release-stop", role: "status" },
+      el("div", { className: "cr-grow" },
+        el("p", { className: "cr-banner-title", textContent: `Update ${lastUpdate.version ?? ""} stopped at the test shops`.replace("  ", " ") }),
+        el("p", { className: "cr-banner-words", textContent: [lastUpdate.error, lastUpdate.at ? when(lastUpdate.at) : null, "real shops weren't touched"].filter(Boolean).join(" · ") })),
+      outLink(UPDATE_RUNS, "See what happened", "primary")) : "");
+  }
+  const card = $("#updates-to-shops");
+  if (!card) return;
+  const updates = await updatesRow(lastUpdate);
+  card.replaceChildren(...(updates ? [el("div", { className: "rp-card cr-test-updates" }, updates)] : []));
 }
 
 // "Reset all sample data": every live test shop's sample products back as they started, after one yes.
@@ -1959,16 +1974,19 @@ const ago = (at) => {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(at)) / 60_000));
   return minutes < 60 ? `${minutes}m` : minutes < 1440 ? `${Math.floor(minutes / 60)}h` : `${Math.floor(minutes / 1440)}d`;
 };
-function inboxPane(target, key, items, { type, tone, who, at, line }, detail) {
+// A queue of one kind (Support) needs no kind tag on each line (mockup 1g); an age over a day turns red.
+const OLD_MS = 24 * 3_600_000;
+function inboxPane(target, key, items, { type, tone, who, at, line, tag = true }, detail) {
   const chosen = items.find((item) => item.id === inboxPick[key]) ?? items[0];
   const list = el("ul", { className: "cr-inbox-list", ariaLabel: `${type} list` }, ...items.map((item) => {
+    const old = at(item) && Date.now() - Date.parse(at(item)) > OLD_MS;
     const row = el("button", { type: "button", className: "cr-inbox-row" },
-      el("span", { className: "cr-inbox-top" }, el("span", { className: "cr-type", dataset: { tone }, textContent: type }), el("b", { textContent: who(item) }), at(item) ? el("span", { className: "cr-ago", textContent: ago(at(item)) }) : null),
+      el("span", { className: "cr-inbox-top" }, tag ? el("span", { className: "cr-type", dataset: { tone }, textContent: type }) : null, el("b", { textContent: who(item) }), at(item) ? el("span", { className: "cr-ago", dataset: old ? { old: "" } : {}, textContent: ago(at(item)) }) : null),
       el("span", { className: "cr-inbox-line", textContent: line(item) }));
     if (item === chosen) row.setAttribute("aria-current", "true");
     row.addEventListener("click", () => {
       inboxPick[key] = item.id;
-      inboxPane(target, key, items, { type, tone, who, at, line }, detail);
+      inboxPane(target, key, items, { type, tone, who, at, line, tag }, detail);
       if (window.matchMedia("(max-width: 1099px)").matches) target.querySelector(".cr-inbox-detail")?.scrollIntoView({ block: "start" });
     });
     return el("li", {}, row);
@@ -1983,6 +2001,7 @@ filterChips(".repair-filters", (picked) => { repairStatus = picked; loadRepairs(
 async function loadRepairs() {
   try {
     const { repairs } = await api("POST", "/control/repairs", { status: repairStatus });
+    if (repairStatus === "open") healthTile("repairs", "Repairs", repairs.length ? "look" : "ok", repairs.length ? `${plural(repairs.length, "repair")} waiting` : "Nothing to fix");
     const empty = repairStatus === "open" ? emptyState("Nothing to fix.", "When a self-check finds something it can't fix itself, it shows here.") : emptyState("Nothing fixed yet.");
     if (!repairs.length) $("#repairs").replaceChildren(empty);
     else inboxPane($("#repairs"), "repairs", repairs, { type: "Repair", tone: "apricot", who: (r) => r.shopId ?? "Platform", at: (r) => r.lastSeenAt, line: (r) => r.problem }, repairCard);
@@ -2041,8 +2060,9 @@ async function loadTickets() {
   try {
     if (!savedRepliesLoaded) { savedRepliesLoaded = true; await loadSavedReplies(); }
     const { tickets } = await api("POST", "/control/support", { status: ticketStatus });
-    if (!tickets.length) $("#tickets").replaceChildren(emptyState("Nothing here.", ticketStatus === "open" ? "Every press's question has an answer." : null));
-    else inboxPane($("#tickets"), "tickets", tickets, { type: "Support", tone: "sky", who: (t) => t.pressName ?? setupNote(t) ?? t.email, at: (t) => t.openedAt, line: (t) => t.subject }, ticketCard);
+    if (ticketStatus === "open") $("#ticket-waiting").textContent = tickets.length ? String(tickets.length) : "";
+    if (!tickets.length) $("#tickets").replaceChildren(emptyState(ticketStatus === "open" ? "Nobody is waiting." : "Nothing here yet.", ticketStatus === "open" ? "Every brand's question has an answer." : null));
+    else inboxPane($("#tickets"), "tickets", tickets, { type: "Support", tone: "sky", tag: false, who: (t) => t.pressName ?? setupNote(t) ?? t.email, at: (t) => t.openedAt, line: (t) => t.subject }, ticketCard);
   } catch (failure) {
     status.textContent = failure.message;
   }
@@ -2374,107 +2394,100 @@ function showSavedReplies() {
   $("#saved-replies").replaceChildren(...(list.length ? list : [el("p", { className: "rp-hint", textContent: "None yet. Save the answers you give often." })]), form);
 }
 
+/** One conversation on a white sheet (mockup 1g): title, mono lines under it, tools on the right, the messages,
+ *  a fold for the rest, and the answer box at the bottom. Support and Account recovery both use it. */
+function convo({ title, lines = [], late = false, tools = [], messages = [], fold = null, foot = null }) {
+  return el("article", { className: "cr-convo" },
+    el("header", { className: "cr-convo-head" },
+      el("div", { className: "cr-grow" },
+        el("h2", { className: "cr-convo-title", textContent: title }),
+        ...lines.filter(Boolean).map((line, i) => el("p", { className: "cr-convo-meta", dataset: late && i === 0 ? { late: "" } : {}, textContent: line }))),
+      el("div", { className: "cr-convo-tools" }, ...tools.filter(Boolean))),
+    el("div", { className: "cr-convo-thread" },
+      ...messages.map((m) => el("div", { className: "cr-bubble", dataset: { from: m.from } },
+        el("p", { className: "cr-bubble-meta", textContent: m.meta }),
+        el("div", { textContent: m.body })))),
+    fold, foot);
+}
+
 function ticketCard(ticket) {
-  const answer = el("textarea", { className: "rp-textarea", maxLength: 5000, placeholder: "Write your answer…" });
+  const closed = ticket.status === "closed";
+  const run = (btn, work) => async () => {
+    btn.disabled = true;
+    try { await work(); await loadTickets(); } catch (failure) { status.textContent = failure.message; btn.disabled = false; }
+  };
+  const answer = el("textarea", { className: "rp-textarea", maxLength: 5000, placeholder: "Write an answer. It is emailed to them." });
   answer.setAttribute("aria-label", `Answer to ${ticket.email}`);
-  // A saved reply drops into the answer (after anything already written), ready to edit before sending.
-  const useSaved = savedReplies.length ? el("select", { className: "rp-select cr-use-saved", ariaLabel: "Use a saved reply" },
-    el("option", { value: "", textContent: "Use a saved reply…" }),
-    ...savedReplies.map((reply, index) => el("option", { value: String(index), textContent: reply.name }))) : null;
-  useSaved?.addEventListener("change", () => {
-    const reply = savedReplies[Number(useSaved.value)];
-    if (reply) answer.value = answer.value.trim() ? `${answer.value.trimEnd()}\n\n${reply.body}` : reply.body;
-    useSaved.value = "";
-    answer.focus();
-  });
-  const send = button("Send reply", "primary");
-  send.addEventListener("click", async () => {
-    send.disabled = true;
-    try {
-      await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
-      status.textContent = `Answer emailed to ${ticket.email}.`;
-      await loadTickets();
-    } catch (failure) {
-      status.textContent = failure.message;
-      send.disabled = false;
-    }
-  });
-  const sendClose = button("Send and close", "secondary");
-  sendClose.addEventListener("click", async () => {
-    sendClose.disabled = true;
-    try {
-      await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
-      await api("POST", "/control/support/close", { id: ticket.id });
-      status.textContent = `Answer emailed to ${ticket.email}, and the request is closed.`;
-      await loadTickets();
-    } catch (failure) {
-      status.textContent = failure.message;
-      sendClose.disabled = false;
-    }
-  });
+  // Saved replies (mockup 1g): one tap drops the reply into the answer, after anything already written, ready to edit.
+  const savedRow = savedReplies.length ? el("div", { className: "cr-saved-row" },
+    el("span", { className: "cr-cap", textContent: "Saved replies" }),
+    ...savedReplies.map((reply) => {
+      const chip = el("button", { type: "button", className: "cr-saved-chip", textContent: reply.name });
+      chip.addEventListener("click", () => {
+        answer.value = answer.value.trim() ? `${answer.value.trimEnd()}\n\n${reply.body}` : reply.body;
+        answer.focus();
+      });
+      return chip;
+    })) : null;
+  const send = button("Send answer", "primary");
+  send.addEventListener("click", run(send, async () => {
+    await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
+    status.textContent = `Answer emailed to ${ticket.email}.`;
+  }));
+  const close = button("Close request", "secondary");
+  close.addEventListener("click", run(close, async () => {
+    await api("POST", "/control/support/close", { id: ticket.id });
+    status.textContent = "Request closed.";
+  }));
   const shop = ticket.shopId ? allShops.find((s) => s.shopId === ticket.shopId) : null;
-  const openIt = shop ? button("Inspect shop", "secondary") : null;
+  const openIt = shop ? button("Open shop", "secondary") : null;
   openIt?.addEventListener("click", () => openShop(shop));
   const me = auth.currentUser?.email?.toLowerCase() ?? "";
   const assignedToMe = me && ticket.assignee === me;
-  const assignBtn = button(assignedToMe ? "Unassign me" : "Assign to me", "ghost");
-  assignBtn.addEventListener("click", async () => {
-    assignBtn.disabled = true;
-    try {
-      await api("POST", "/control/support/assign", { id: ticket.id, assignee: assignedToMe ? null : me });
-      status.textContent = assignedToMe ? "Ticket unassigned." : `Assigned to ${me}.`;
-      await loadTickets();
-    } catch (failure) {
-      status.textContent = failure.message;
-      assignBtn.disabled = false;
-    }
-  });
-
-  const noteInput = el("input", { className: "rp-input", type: "text", maxLength: 5000, placeholder: "Internal admin note (never emailed to brand)…" });
-  const saveNoteBtn = button("Save internal note", "secondary");
-  saveNoteBtn.addEventListener("click", async () => {
-    if (!noteInput.value.trim()) return noteInput.focus();
-    saveNoteBtn.disabled = true;
-    try {
-      await api("POST", "/control/support/note", { id: ticket.id, body: noteInput.value });
-      status.textContent = "Internal note saved.";
-      await loadTickets();
-    } catch (failure) {
-      status.textContent = failure.message;
-      saveNoteBtn.disabled = false;
-    }
-  });
-  const internalBox = el("div", { className: "cr-internal-box" },
-    el("p", { className: "cr-cap", textContent: "Internal notes (only platform admins see these)" }),
-    ...(ticket.internalNotes ?? []).map((n) => el("p", { className: "cr-meta", textContent: `${n.by} (${when(n.at)}): ${n.body}` })),
-    el("div", { className: "cr-row" }, el("div", { className: "cr-grow" }, noteInput), saveNoteBtn));
-
-  const close = button("Close", "ghost", { disabled: ticket.status === "closed" });
-  close.addEventListener("click", async () => {
-    close.disabled = true;
-    try {
+  const step = (work) => async () => { try { await work(); await loadTickets(); } catch (failure) { status.textContent = failure.message; } };
+  // Rarer steps sit under More: send and close in one go, and who is answering.
+  const more = moreMenu("this request", [
+    closed ? null : { words: "Send answer and close", run: step(async () => {
+      await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
       await api("POST", "/control/support/close", { id: ticket.id });
-      status.textContent = `Request ${ticket.id} closed.`;
-      await loadTickets();
-    } catch (failure) {
-      status.textContent = failure.message;
-      close.disabled = false;
-    }
+      status.textContent = `Answer emailed to ${ticket.email}, and the request is closed.`;
+    }) },
+    me ? { words: assignedToMe ? "Unassign me" : "Assign to me", run: step(async () => {
+      await api("POST", "/control/support/assign", { id: ticket.id, assignee: assignedToMe ? null : me });
+      status.textContent = assignedToMe ? "Request unassigned." : `Assigned to ${me}.`;
+    }) } : null,
+  ]);
+
+  // Notes only the team sees, folded under the conversation.
+  const notes = ticket.internalNotes ?? [];
+  const noteInput = el("input", { className: "rp-input", type: "text", maxLength: 5000, placeholder: "A note for the team. It is never emailed." });
+  noteInput.setAttribute("aria-label", "Note for the team");
+  const saveNoteBtn = button("Save note", "secondary");
+  const saveNote = run(saveNoteBtn, async () => {
+    await api("POST", "/control/support/note", { id: ticket.id, body: noteInput.value });
+    status.textContent = "Note saved.";
   });
-  const [tone, words] = TICKET_WORDS[ticket.status] ?? ["neutral", ticket.status];
-  const slaTone = { breached: "danger", warn: "warning", ok: "neutral" };
-  return sheet({
+  saveNoteBtn.addEventListener("click", () => (noteInput.value.trim() ? saveNote() : noteInput.focus()));
+  const notesFold = el("details", { className: "cr-team-notes" },
+    el("summary", { textContent: notes.length ? `Team notes (${notes.length})` : "Add a team note" }),
+    el("div", { className: "cr-team-notes-body" },
+      ...notes.map((n) => el("p", { className: "cr-meta", textContent: `${n.by} · ${when(n.at)}: ${n.body}` })),
+      el("div", { className: "cr-row" }, el("div", { className: "cr-grow" }, noteInput), saveNoteBtn)));
+  if (notes.length) notesFold.open = true;
+
+  const [, words] = TICKET_WORDS[ticket.status] ?? ["neutral", ticket.status];
+  const who = ticket.pressName ?? setupNote(ticket) ?? ticket.email;
+  const late = ticket.status === "open" && ticket.sla?.state === "breached";
+  const metaLine = [who, `asked ${ago(ticket.openedAt)} ago`, ticket.assignee ? `with ${ticket.assignee}` : null, ticket.status === "open" ? null : words.toLowerCase()].filter(Boolean).join(" · ");
+  return convo({
     title: ticket.subject,
-    tone: ticket.sla?.state === "breached" ? "danger" : tone,
-    pillWords: ticket.sla && ticket.status === "open" ? `${words} · ${ticket.sla.label}` : words,
-    metaParts: [ticket.pressName ? `${ticket.pressName} (${ticket.shopId})` : setupNote(ticket), ticket.email, ticket.assignee ? `assigned: ${ticket.assignee}` : null, `opened ${when(ticket.openedAt)}`, ticket.id],
-    body: [
-      ...ticket.messages.map((m) => el("div", { className: "cr-quote", dataset: { from: m.from } },
-        el("p", { className: "cr-meta", textContent: `${m.from === "press" ? ticket.email : m.by} · ${when(m.at)}` }),
-        el("div", { textContent: m.body }))),
-      internalBox,
-    ],
-    actions: el("div", { className: "cr-actions" }, ticket.status === "closed" ? null : el("p", { className: "cr-cap cr-grow-full", textContent: "Your reply is emailed to them" }), ticket.status === "closed" ? null : useSaved, ticket.status === "closed" ? null : answer, ticket.status === "closed" ? null : send, ticket.status === "closed" ? null : sendClose, close, assignBtn, openIt),
+    lines: [metaLine, ticket.pressName ? ticket.email : null],
+    late,
+    tools: [openIt, more],
+    messages: ticket.messages.map((m) => ({ from: m.from, meta: `${m.from === "press" ? who : m.by} · ${when(m.at)}`, body: m.body })),
+    fold: notesFold,
+    foot: closed ? el("p", { className: "rp-hint cr-convo-closed", textContent: "This request is closed. If they write again, it opens here." })
+      : el("div", { className: "cr-composer" }, savedRow, answer, el("div", { className: "cr-composer-actions" }, close, send)),
   });
 }
 
@@ -2505,35 +2518,40 @@ function recoveryCard(request) {
       clicked.disabled = false;
     }
   };
-  const words = el("textarea", { className: "rp-textarea", maxLength: 2000, placeholder: "How you checked it's them, or the reason they're sent" });
+  const words = el("textarea", { className: "rp-textarea", maxLength: 2000, placeholder: "How you checked it's them, or why not. If you deny, this is emailed to them." });
   words.setAttribute("aria-label", `Note or reason for request ${request.id}`);
-  const actions = el("div", { className: "cr-actions" });
-  if (request.status === "waiting") {
-    const approve = button("Approve (note how you checked)", "primary");
-    approve.addEventListener("click", () => decide(approve, "/control/recovery/approve", { note: words.value }, `Approved. Both addresses are told; it can be moved after three days.`));
-    actions.append(approve);
-  }
+  const actions = el("div", { className: "cr-composer-actions" });
   if (request.status === "waiting" || request.status === "approved") {
-    const deny = button("Deny (the reason is emailed)", "danger");
+    const deny = button("Deny", "danger");
     deny.addEventListener("click", () => decide(deny, "/control/recovery/deny", { reason: words.value }, `Denied, and ${request.requesterEmail} is told why.`));
     actions.append(deny);
+  }
+  if (request.status === "waiting") {
+    const approve = button("Approve", "primary");
+    approve.addEventListener("click", () => decide(approve, "/control/recovery/approve", { note: words.value }, `Approved. Both addresses are told; it can be moved after three days.`));
+    actions.append(approve);
   }
   let byHand = null;
   if (request.status === "approved") {
     byHand = el("input", { type: "checkbox" });
     const apply = button("Record as moved", "primary", { disabled: Date.now() < Date.parse(request.holdUntil) });
     apply.addEventListener("click", () => decide(apply, "/control/recovery/apply", { doneByHand: byHand.checked }, `Recorded. Both addresses are told the account has moved.`));
-    actions.append(el("label", { className: "rp-check" }, byHand, "I've moved it by hand"), apply);
+    actions.prepend(el("label", { className: "rp-check cr-grow" }, byHand, "I've moved it by hand"));
+    actions.append(apply);
   }
-  if (actions.childElementCount) actions.prepend(words);
   const [tone, label] = RECOVERY_WORDS[request.status] ?? ["neutral", request.status];
-  return sheet({
+  const steps = request.history ?? [];
+  const fold = steps.length ? el("details", { className: "cr-team-notes" },
+    el("summary", { textContent: `What happened (${steps.length})` }),
+    el("div", { className: "cr-team-notes-body" }, ...steps.map((h) => el("p", { className: "cr-meta", textContent: `${when(h.at)} · ${h.what}${h.by ? ` · ${h.by}` : ""}${h.note ? ` · ${h.note}` : ""}${h.reason ? ` · ${h.reason}` : ""}` })))) : null;
+  return convo({
     title: `${request.oldEmail} → ${request.requesterEmail}`,
-    tone, pillWords: label,
-    metaParts: [request.accountId ? "the old address has an account" : "no account uses the old address", `shops: ${(request.shops ?? []).join(", ") || "none"}`, `asked ${when(request.askedAt)}`, request.holdUntil ? `can move after ${when(request.holdUntil)}` : null, request.id],
-    body: [el("p", { className: "cr-quote", textContent: request.details }),
-      history((request.history ?? []).map((h) => `${when(h.at)} · ${h.what}${h.by ? ` · ${h.by}` : ""}${h.note ? ` · ${h.note}` : ""}${h.reason ? ` · ${h.reason}` : ""}`))].filter(Boolean),
-    actions,
+    lines: [[request.accountId ? "the old address has an account" : "no account uses the old address", `shops: ${(request.shops ?? []).join(", ") || "none"}`, `asked ${ago(request.askedAt)} ago`].join(" · "),
+      request.holdUntil ? `can move after ${when(request.holdUntil)}` : null],
+    tools: [pill(tone, label)],
+    messages: [{ from: "press", meta: `${request.requesterEmail} · ${when(request.askedAt)}`, body: request.details }],
+    fold,
+    foot: actions.childElementCount ? el("div", { className: "cr-composer" }, words, actions) : null,
   });
 }
 
@@ -2627,38 +2645,55 @@ async function loadEmergency() {
   };
   const sure = async (what, yes, danger = false) => ((await askYes(what, { yes, danger })) ? {} : null);
   const sealed = state.role === "backup" && !state.seal;
-  const part = (title, ...body) => el("article", { className: "rp-card" }, el("div", { className: "rp-card-body", style: "padding-top: 16px" }, el("h3", { className: "cr-title", textContent: title }), ...body));
+  // Mockup 1j: each switch is a card with a plain line on what it does, its state as a dot, and one deliberate button.
+  const card = (title, words, stateWords, level, ...actions) => el("article", { className: "cr-switch-card" },
+    el("h3", { className: "cr-switch-title", textContent: title }),
+    el("p", { className: "cr-switch-words", textContent: words }),
+    el("div", { className: "cr-switch-foot" },
+      el("span", { className: "cr-switch-state", dataset: { level } }, el("span", { className: "cr-dot", dataset: { level }, ariaHidden: "true" }), stateWords),
+      ...actions));
+  const opener = (label, ...body) => {
+    const fold = el("details", { className: "cr-switch-more" }, el("summary", { className: "rp-btn rp-btn-danger rp-btn-sm", textContent: label }), el("div", { className: "cr-switch-form" }, ...body));
+    document.addEventListener("click", (event) => { if (fold.open && !fold.contains(event.target)) fold.open = false; });
+    return fold;
+  };
   const parts = [];
   if (state.role === "backup") {
-    parts.push(part("Emergency access", el("p", { className: "rp-hint", textContent: state.seal ? `Open until ${new Date(state.seal.until).toLocaleString()}. Every use is emailed to the platform owner.` : "Shut. Open it only in an emergency." }),
-      sealed ? el("div", { className: "cr-actions" }, run("Open the emergency access", "/control/emergency/open", () => sure("Open the emergency access for 12 hours? The platform owner is emailed.", "Open it", true), "Open. The platform owner has been emailed.", "primary")) : null));
+    parts.push(card("Emergency access", state.seal ? "Every use is emailed to the platform owner." : "Open it only in an emergency. The platform owner is emailed at once.",
+      state.seal ? `Open until ${when(state.seal.until)}` : "Shut", state.seal ? "look" : "ok",
+      sealed ? run("Open the emergency access", "/control/emergency/open", () => sure("Open the emergency access for 12 hours? The platform owner is emailed.", "Open it", true), "Open. The platform owner has been emailed.", "danger") : null));
   }
   if (!sealed) {
-    parts.push(part("Releases",
-      el("div", { className: "cr-row", style: "margin-top: 8px" }, state.releasesPaused ? pill("warning", "Paused") : pill("success", "Running"),
-        el("span", { className: "rp-hint cr-grow", textContent: state.releasesPaused ? `Paused by ${state.releasesPaused.by}${state.releasesPaused.reason ? `: ${state.releasesPaused.reason}` : "."}` : "Releases go out to shops as normal." })),
-      state.releaseWindow ? el("p", { className: "rp-hint", textContent: state.releaseWindow.closedNow ? `Closed now: ${state.releaseWindow.reason}. A security fix can still go out.${state.releaseWindow.next ? ` Opens ${when(state.releaseWindow.next)}.` : ""}` : `Open. Next closes ${state.releaseWindow.next ? when(state.releaseWindow.next) : "later"} (weekends and the two weeks before Christmas).` }) : null,
-      el("div", { className: "cr-actions" }, state.releasesPaused
-        ? run("Resume releases", "/control/emergency/resume-releases", () => sure("Let releases go out again?", "Resume releases"), "Releases can go out again.", "primary")
-        : run("Pause releases", "/control/emergency/pause-releases", () => sure("Stop every release? One already running stops before its next shop.", "Pause releases", true), "Releases are paused.", "danger"))));
-    const shopId = el("input", { className: "rp-input", placeholder: "shop id" });
-    shopId.setAttribute("aria-label", "Shop to roll back");
-    const version = el("input", { className: "rp-input", placeholder: "release, like 1.4.0" });
+    const win = state.releaseWindow;
+    parts.push(card("Pause updates",
+      `Stops updates going out to shops. One already running stops before its next shop.${win ? (win.closedNow ? ` The window is closed now: ${win.reason}.` : ` The window next closes ${win.next ? when(win.next) : "later"}.`) : ""}`,
+      state.releasesPaused ? `Paused by ${state.releasesPaused.by}` : "Running", state.releasesPaused ? "look" : "ok",
+      state.releasesPaused
+        ? run("Resume", "/control/emergency/resume-releases", () => sure("Let updates go out to shops again?", "Resume updates"), "Updates can go out again.", "primary")
+        : run("Pause", "/control/emergency/pause-releases", () => sure("Stop every update to shops? One already running stops before its next shop.", "Pause updates", true), "Updates are paused.", "danger")));
+    const shopPick = el("select", { className: "rp-select" }, el("option", { value: "", textContent: "Pick a shop" }),
+      ...allShops.map((shop) => el("option", { value: shop.shopId, textContent: shop.pressName ?? shop.shopId })));
+    shopPick.setAttribute("aria-label", "Shop to roll back");
+    const version = el("input", { className: "rp-input", placeholder: "Release, like 1.4.0" });
     version.setAttribute("aria-label", "Release to go back to");
-    parts.push(part("Roll one shop back",
-      el("p", { className: "rp-hint", textContent: "Put one shop back on an earlier release. It's written in the shop's history." }),
-      el("div", { className: "cr-toolbar", style: "margin: 12px 0 0" }, el("div", { className: "rp-field cr-grow" }, shopId), el("div", { className: "rp-field cr-grow" }, version),
+    parts.push(card("Roll one shop back", "Puts one shop back on an earlier release. It's written in the shop's history.",
+      "No shop rolled back", "ok",
+      opener("Choose shop…", shopPick, version,
         run("Roll this shop back", "/control/emergency/roll-back", async () => {
-          const yes = await sure(`Put ${shopId.value} back on release ${version.value}?`, "Roll it back", true);
-          return yes ? { shopId: shopId.value.trim(), version: version.value.trim() } : null;
-        }, "Rolled back. It's in the shop's history."))));
-    const note = el("textarea", { className: "rp-textarea", maxLength: 500, value: state.statusNote?.text ?? "" });
+          if (!shopPick.value || !version.value.trim()) { (shopPick.value ? version : shopPick).focus(); return null; }
+          const name = shopPick.selectedOptions[0]?.textContent ?? shopPick.value;
+          const yes = await sure(`Put ${name} back on release ${version.value.trim()}?`, "Roll it back", true);
+          return yes ? { shopId: shopPick.value, version: version.value.trim() } : null;
+        }, "Rolled back. It's in the shop's history.", "danger"))));
+    const note = el("textarea", { className: "rp-textarea", maxLength: 500, value: state.statusNote?.text ?? "", placeholder: "What brands and shoppers see on the status page" });
     note.setAttribute("aria-label", "Note on the status page");
-    parts.push(part("Note on the status page",
-      el("p", { className: "rp-hint", textContent: state.statusNote?.text ? "Shown on the status page now." : "Nothing is posted." }),
-      el("div", { className: "cr-actions" }, note,
-        run("Post on the status page", "/control/emergency/status-note", () => ({ text: note.value }), "The status page shows the note.", "primary"),
-        run("Take the note down", "/control/emergency/status-note", () => ({ text: "" }), "The note is down.", "ghost"))));
+    const posted = Boolean(state.statusNote?.text);
+    parts.push(card("Note on the status page", posted ? state.statusNote.text : "Tell brands and shoppers something is wrong, and when it's fixed.",
+      posted ? "Showing now" : "Nothing posted", posted ? "look" : "ok",
+      opener(posted ? "Change the note…" : "Write a note…", note,
+        el("div", { className: "cr-actions" },
+          posted ? run("Take it down", "/control/emergency/status-note", () => ({ text: "" }), "The note is down.", "ghost") : null,
+          run("Post on the status page", "/control/emergency/status-note", () => (note.value.trim() ? { text: note.value } : (note.focus(), null)), "The status page shows the note.", "primary")))));
   }
   $("#emergency").replaceChildren(...parts);
   toolChip("runbook", state.releasesPaused ? "Updates paused" : "Updates running", state.releasesPaused ? "apricot" : null);
@@ -2862,6 +2897,23 @@ const ACTIVITY_WORDS = {
 };
 
 let lastActivityEntries = [];
+/** Security's "Admin sign-ins and actions" (mockup 1j): the newest six lines of the activity log. */
+function paintRecentActions(entries) {
+  const host = $("#recent-actions");
+  if (!host) return;
+  if (!entries.length) return host.replaceChildren(el("p", { className: "rp-hint", textContent: "Nothing yet. Every sign-in and change shows here." }));
+  host.replaceChildren(el("ul", { className: "cr-recent" }, ...entries.slice(0, 6).map((entry) => el("li", {},
+    el("span", { className: "cr-recent-when", textContent: dayOrTime(entry.at) }),
+    el("span", { textContent: `${entry.by ?? "The platform"} ${ACTIVITY_WORDS[entry.what] ?? entry.what}${entry.shopId ? ` · ${entry.shopId}` : ""}` })))));
+}
+const dayOrTime = (at) => {
+  const date = new Date(at);
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return `Today ${date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+  if (days === 1) return "Yesterday";
+  return date.toLocaleDateString(undefined, days < 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
+};
+
 async function loadActivity() {
   try {
     const form = $("#activity-form");
@@ -2878,6 +2930,7 @@ async function loadActivity() {
       ...(since ? { since } : {}),
     });
     lastActivityEntries = entries;
+    if (!shopId && !by && !what && !since) paintRecentActions(entries);
     if (!shopId && !by && !what && !since) showSince(entries);
     $("#activity").replaceChildren(entries.length ? table({
       caption: "Activity log",
@@ -3413,59 +3466,54 @@ function axisTop(cents) {
   return step * power * 100;
 }
 
-/** The 12-month line as inline SVG: months along the bottom, income on the left, the last point marked and labelled. */
+/** The 12 months as bars in inline SVG (mockup 1h): mint bars, this month's in ink, a month's initial under each. */
 function incomeChart(months, currency, wide = 720) {
-  // Drawn at the width it is shown, so its words keep their size on a phone; a narrow chart names every third month.
-  const width = Math.max(300, Math.round(wide)), height = 260, left = 64, right = 24, top = 28, bottom = 32;
-  const every = width < 560 ? 3 : 1;
-  const points = months.map((m, i) => ({ ...m, i })).filter((m) => m.incomeCents !== null);
-  const topCents = axisTop(Math.max(...points.map((p) => p.incomeCents), 0));
-  const x = (i) => left + (i * (width - left - right)) / Math.max(1, months.length - 1);
+  // Drawn at the width it is shown, so its words keep their size on a phone.
+  const width = Math.max(300, Math.round(wide)), height = 300, top = 28, bottom = 28, side = 4;
+  const points = months.map((m, i) => ({ ...m, i }));
+  const known = points.filter((m) => m.incomeCents !== null);
+  const topCents = axisTop(Math.max(...known.map((p) => p.incomeCents), 0));
+  const slot = (width - side * 2) / Math.max(1, months.length);
+  const barWidth = Math.min(48, slot * 0.72);
+  const x = (i) => side + slot * i + (slot - barWidth) / 2;
   const y = (cents) => top + (height - top - bottom) * (1 - cents / topCents);
-  const ticks = [0, topCents / 2, topCents];
-  const last = points.at(-1);
+  const last = known.at(-1);
   const titleId = "income-chart-title";
   const descId = "income-chart-desc";
   const chart = svg("svg", { class: "cr-chart", viewBox: `0 0 ${width} ${height}`, role: "img", "aria-labelledby": `${titleId} ${descId}` },
     svg("title", { id: titleId }, "Monthly income, last 12 months"),
     svg("desc", { id: descId }, last ? `Now ${wholeMoney(last.incomeCents, currency)} a month, from ${last.paying} paying shop${last.paying === 1 ? "" : "s"}.` : "No income recorded yet."),
-    ...ticks.map((cents) => svg("line", { class: "cr-chart-grid", x1: left, x2: width - right, y1: y(cents), y2: y(cents) })),
-    ...ticks.map((cents) => {
-      const label = svg("text", { class: "cr-chart-axis", x: left - 8, y: y(cents) + 4, "text-anchor": "end" });
-      label.textContent = wholeMoney(cents, currency);
-      return label;
-    }),
-    ...months.map((m, i) => {
-      if ((months.length - 1 - i) % every) return null;
-      const label = svg("text", { class: "cr-chart-axis", x: x(i), y: height - 8, "text-anchor": i === 0 ? "start" : i === months.length - 1 ? "end" : "middle" });
-      // January carries its year, so the line says where one year ends and the next begins.
-      label.textContent = every === 1 && m.month.endsWith("-01") ? `${monthWords(m.month)} ${m.month.slice(0, 4)}` : monthWords(m.month);
-      return label;
-    }),
-    points.length > 1 ? svg("polyline", { class: "cr-chart-line", points: points.map((p) => `${x(p.i)},${y(p.incomeCents)}`).join(" ") }) : null,
     ...points.map((p) => {
+      const label = svg("text", { class: "cr-chart-axis", x: x(p.i) + barWidth / 2, y: height - 6, "text-anchor": "middle" });
+      label.textContent = monthWords(p.month, "narrow");
+      if (p.incomeCents === null) return label;
       const isLast = p === last;
       const hover = svg("title");
-      hover.textContent = `${monthWords(p.month, "long")}${p === last && p.i === months.length - 1 ? " so far" : ""}: ${wholeMoney(p.incomeCents, currency)} a month, ${p.paying} paying`;
+      hover.textContent = `${monthWords(p.month, "long")}${isLast && p.i === months.length - 1 ? " so far" : ""}: ${wholeMoney(p.incomeCents, currency)} a month, ${p.paying} paying`;
+      const h = Math.max(2, y(0) - y(p.incomeCents));
+      const value = isLast ? svg("text", { class: "cr-chart-label", x: x(p.i) + barWidth / 2, y: y(0) - h - 8, "text-anchor": "middle" }) : null;
+      if (value) value.textContent = wholeMoney(p.incomeCents, currency);
       return svg("g", {},
-        svg("circle", { class: "cr-chart-hit", cx: x(p.i), cy: y(p.incomeCents), r: 14 }),
-        svg("circle", { class: isLast ? "cr-chart-last" : "cr-chart-dot", cx: x(p.i), cy: y(p.incomeCents), r: isLast ? 6 : 4 }),
-        hover);
-    }),
-    last ? (() => {
-      // Under the point when the line comes down to it (above it the words would sit on the line), unless that meets the axis.
-      const before = points.at(-2);
-      const under = before && before.incomeCents > last.incomeCents && y(last.incomeCents) + 22 <= y(0) - 2;
-      const label = svg("text", { class: "cr-chart-label", x: x(last.i), y: y(last.incomeCents) + (under ? 22 : -14), "text-anchor": last.i === months.length - 1 ? "end" : "middle" });
-      label.textContent = wholeMoney(last.incomeCents, currency);
-      return label;
-    })() : null);
+        svg("rect", { class: isLast ? "cr-chart-bar cr-chart-now" : "cr-chart-bar", x: x(p.i), y: y(0) - h, width: barWidth, height: h, rx: Math.min(8, barWidth / 4) }),
+        value, label, hover);
+    }));
   // The same numbers as a table, for screen readers.
-  const rows = points.map((p) => el("tr", {}, el("th", { scope: "row", textContent: monthWords(p.month, "long") }), el("td", { textContent: wholeMoney(p.incomeCents, currency) }), el("td", { textContent: String(p.paying) })));
+  const rows = known.map((p) => el("tr", {}, el("th", { scope: "row", textContent: monthWords(p.month, "long") }), el("td", { textContent: wholeMoney(p.incomeCents, currency) }), el("td", { textContent: String(p.paying) })));
   const tableView = el("table", { className: "rp-sr-only" }, el("caption", { textContent: "Monthly income by month" }),
     el("thead", {}, el("tr", {}, el("th", { scope: "col", textContent: "Month" }), el("th", { scope: "col", textContent: "Income a month" }), el("th", { scope: "col", textContent: "Paying shops" }))),
     el("tbody", {}, ...rows));
   return [chart, tableView];
+}
+
+/** One of Money's four tiles (mockup 1h): a mono label, the figure, a line under it; tone tints it. */
+function fillTile(id, label, value, foot, tone = null) {
+  const tile = document.getElementById(id);
+  if (!tile) return;
+  if (tone) tile.dataset.tone = tone; else delete tile.dataset.tone;
+  tile.replaceChildren(
+    el("div", { className: "rp-metric-label", textContent: label }),
+    el("div", { className: "rp-metric-value", textContent: value }),
+    foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
 }
 
 let lastIncome = null;
@@ -3480,27 +3528,19 @@ window.addEventListener("resize", () => {
 });
 
 async function loadIncome() {
-  const figures = $("#income-figures");
   const box = $("#income-chart");
   try {
     const income = await api("GET", "/control/income");
     const currency = income.currency ?? "CAD";
-    const figure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric" },
-      el("div", { className: "rp-metric-label", textContent: label }),
-      el("div", { className: "rp-metric-value", textContent: value, dataset: tone ? { tone } : {} }),
-      foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
-    const rate = income.trials.rate === null ? "None yet" : `${Math.round(income.trials.rate * 100)}%`;
-    figures.replaceChildren(
-      figure("Kept this month", wholeMoney(income.kept.cents, currency), `${income.kept.newPaying} new paying, ${income.kept.upgrades} bigger plan${income.kept.upgrades === 1 ? "" : "s"}`),
-      figure("Lost this month", wholeMoney(income.lost.cents, currency), `${income.lost.lost} stopped paying, ${income.lost.downgrades} smaller plan${income.lost.downgrades === 1 ? "" : "s"}`, income.lost.cents ? "danger" : null),
-      figure("Trials that became paying", rate, income.trials.ended ? `${income.trials.converted} of ${income.trials.ended} trials, last ${income.trials.days} days` : `No trials ended in the last ${income.trials.days} days`),
-    );
+    fillTile("tile-kept", "Kept this month", wholeMoney(income.kept.cents, currency), `${income.kept.newPaying} new paying, ${income.kept.upgrades} bigger plan${income.kept.upgrades === 1 ? "" : "s"}`);
+    fillTile("tile-lost", "Lost this month", wholeMoney(income.lost.cents, currency), `${income.lost.lost} stopped paying, ${income.lost.downgrades} smaller plan${income.lost.downgrades === 1 ? "" : "s"}`, income.lost.cents ? "alert" : null);
     lastIncome = income;
     box.replaceChildren(income.started
       ? el("div", { className: "rp-card-body", style: "padding-top: 16px" }, ...incomeChart(income.months, currency, chartWidth()))
       : emptyState("The line starts the first night the platform runs.", "Each night the platform writes down its monthly income; the line grows from there."));
+    if (lastRevenueIntel) paintMoneyNumbers();
   } catch (failure) {
-    figures.replaceChildren();
+    fillTile("tile-kept", "Kept this month", "—", "Couldn't read the income.");
     box.replaceChildren(emptyState(failure.message));
   }
 }
@@ -3889,6 +3929,7 @@ async function loadFleet() {
   if (!host) return;
   try {
     const fleet = await api("GET", "/control/fleet");
+    paintFleetTiles(fleet);
     fill(host, renderFleetPanel({
       el, pill, fleet,
       onFilterVersion: (ver) => {
@@ -3903,21 +3944,49 @@ async function loadFleet() {
 
 let lastRevenueIntel = null;
 async function loadRevenueIntel() {
-  const host = $("#revenue-intel");
-  if (!host) return;
   try {
-    const data = await api("GET", "/control/revenue-intel");
-    lastRevenueIntel = data;
-    fill(host, renderRevenueIntel({
-      el, pill, button, data, money,
-      onSendWeekly: async () => {
-        try {
-          await api("POST", "/control/jobs/run", { name: "weekly-summary" });
-          status.textContent = "Weekly owner summary emailed.";
-        } catch (failure) { status.textContent = failure.message; }
-      },
-    }));
-  } catch { host.replaceChildren(); }
+    lastRevenueIntel = await api("GET", "/control/revenue-intel");
+    paintMoneyNumbers();
+  } catch (failure) {
+    fillTile("tile-billed", "Plans billed", "—", failure.message);
+  }
+}
+
+/** Money's two middle tiles, the folded "More numbers", and the More menu (send the weekly summary now). */
+function paintMoneyNumbers() {
+  const data = lastRevenueIntel;
+  const cur = data.currency || "CAD";
+  fillTile("tile-billed", "Plans billed", money(data.mrrCents, cur), `${data.payingCount} paying · ${data.trialCount} on trial`);
+  fillTile("tile-costs", "Running costs", money(data.totalCostCents, cur), `${data.grossMarginPct}% kept after costs`, data.grossMarginPct < 60 ? "apricot" : null);
+  const income = lastIncome;
+  const trials = income?.trials;
+  const rows = [
+    ["Average per paying shop", money(data.arpuCents, cur)],
+    ["Trials that became paying", trials ? (trials.ended ? `${trials.converted} of ${trials.ended}, last ${trials.days} days` : `none ended in the last ${trials.days} days`) : `${data.trialConversionPct}%`],
+    ["Started, last 30 days", String(data.newPaid30d)],
+    ["Left, last 30 days", String(data.churned30d)],
+    ["Live shops", String(data.liveCount)],
+    ["Started this week", data.weeklyDigest?.started?.length ? data.weeklyDigest.started.join(", ") : "none"],
+    ["Leaving this week", data.weeklyDigest?.leaving?.length ? data.weeklyDigest.leaving.join(", ") : "none"],
+  ];
+  const low = data.lowMarginShops ?? [];
+  fill($("#revenue-intel"), el("div", { className: "rp-card" },
+    el("h2", { className: "cr-card-title", textContent: "This month in numbers" }),
+    el("dl", { className: "cr-facts cr-facts-card" }, ...rows.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
+    low.length ? el("h3", { className: "cr-card-sub", textContent: "Shops costing 40% or more of their plan" }) : null,
+    ...low.map((shop) => el("div", { className: "cr-cost-row" },
+      el("span", { textContent: shop.pressName }),
+      el("span", { className: "rp-mono", dataset: { tone: shop.marginPct < 20 ? "alert" : "warn" }, textContent: `${money(shop.costCents, cur)} of ${money(shop.revenueCents, cur)}` })))));
+  const waiting = data.weeklyDigest?.waiting ?? 0;
+  $("#money-more").replaceChildren(moreMenu("money", [{
+    words: waiting ? `Send weekly summary now (${waiting} waiting)` : "Send weekly summary now",
+    run: async () => {
+      try {
+        await api("POST", "/control/jobs/run", { name: "weekly-summary" });
+        status.textContent = "Weekly owner summary emailed.";
+      } catch (failure) { status.textContent = failure.message; }
+    },
+  }]));
 }
 $("#revenue-export")?.addEventListener("click", () => {
   if (!lastRevenueIntel) return;
@@ -4097,6 +4166,28 @@ document.addEventListener("keydown", (event) => {
 const everyWords = (minutes) => (minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${minutes / 60} h` : minutes % 1440 === 0 && minutes > 1440 ? `${minutes / 1440} days` : "day");
 const tookWords = (ms) => (ms == null ? "" : ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 6000) / 10} min`);
 
+/** The service tiles on Health & jobs (mockup 1i): a dot, a name and one mono line each, problems first. */
+const HEALTH_ORDER = ["pages", "speed", "errors", "jobs", "repairs", "release", "window", "versions"];
+const healthTiles = {};
+function healthTile(key, name, level, words) {
+  healthTiles[key] = { name, level, words };
+  const host = $("#service-status");
+  if (!host) return;
+  const rank = { problem: 0, look: 1, ok: 2 };
+  const keys = HEALTH_ORDER.filter((k) => healthTiles[k]).sort((a, b) => rank[healthTiles[a].level] - rank[healthTiles[b].level] || HEALTH_ORDER.indexOf(a) - HEALTH_ORDER.indexOf(b));
+  host.replaceChildren(...keys.map((k) => {
+    const t = healthTiles[k];
+    return el("div", { className: "cr-status-tile", dataset: { level: t.level } },
+      el("span", { className: "cr-dot", dataset: { level: t.level }, ariaHidden: "true" }),
+      el("div", {}, el("p", { className: "cr-status-name", textContent: t.name }), el("p", { className: "cr-status-words", textContent: t.words }), t.level === "ok" ? null : el("span", { className: "rp-sr-only", textContent: t.level === "problem" ? "Problem." : "Worth a look." })));
+  }));
+}
+function paintFleetTiles(fleet) {
+  const win = fleet?.window ?? {};
+  healthTile("window", "Release window", win.open ? "ok" : "look", win.open ? "Open" : `Closed for ${win.reason ?? "quiet hours"}`);
+  healthTile("versions", "Shops up to date", fleet?.laggingCount ? "look" : "ok", fleet?.laggingCount ? `${plural(fleet.laggingCount, "shop")} behind` : "All current");
+}
+
 async function loadSlo() {
   const host = $("#slo-desk");
   const platformSummary = $("#platform-slo-summary");
@@ -4105,7 +4196,10 @@ async function loadSlo() {
     const slo = await api("GET", "/control/slo");
     const routes = Array.isArray(slo.routes) ? slo.routes : [];
     const summaryText = `Last ${slo.windowMinutes} min: ${slo.availabilityPct}% available · ${slo.total} requests · p95 ${slo.p95Ms} ms · ${slo.errors5xx} server errors`;
-    if (platformSummary) {
+    healthTile("pages", "Shop pages", slo.availabilityPct >= 99.5 ? "ok" : slo.availabilityPct >= 98 ? "look" : "problem", `${slo.availabilityPct}% up, last ${slo.windowMinutes} min`);
+    healthTile("speed", "Speed", slo.p95Ms > 2000 ? "look" : "ok", slo.total ? `Most pages under ${slo.p95Ms} ms` : "No visits yet");
+    healthTile("errors", "Server errors", slo.errors5xx ? "problem" : "ok", slo.errors5xx ? `${slo.errors5xx} in the last ${slo.windowMinutes} min` : "None");
+    if (platformSummary && false) {
       platformSummary.replaceChildren(
         el("div", { className: "rp-card" },
           el("div", { className: "rp-card-body", style: "padding-top: 14px" },
@@ -4117,7 +4211,7 @@ async function loadSlo() {
     }
     if (!host) return;
     host.replaceChildren(
-      el("h2", { className: "cr-section", textContent: "Speed and availability" }),
+      el("h2", { className: "cr-card-title", textContent: "Speed and availability" }),
       el("p", { className: "rp-hint", textContent: summaryText }),
       routes.length
         ? table({
@@ -4144,20 +4238,22 @@ async function loadJobs() {
     const lateJobs = jobs.filter((j) => j.late).length;
     setBadge("jobs", lateJobs);
     toolChip("jobs", lateJobs ? `${lateJobs} late` : "All on time", lateJobs ? "alert" : "mint");
+    const failedJobs = jobs.filter((j) => j.lastRun && !j.lastRun.ok).length;
+    healthTile("jobs", "Scheduled jobs", lateJobs || failedJobs ? "problem" : "ok", lateJobs ? `${lateJobs} late` : failedJobs ? `${failedJobs} failed last time` : "All on time");
     renderToday();
     $("#jobs").replaceChildren(jobs.length ? table({
-      caption: "Jobs",
+      caption: "Scheduled jobs",
       rows: jobs,
       columns: [
         { header: "Job", lead: true, render: (job) => el("div", {}, el("p", { className: "cr-title", textContent: job.words }), meta(job.name)) },
-        { header: "Every", render: (job) => everyWords(job.every) },
-        { header: "Last run", render: (job) => (job.lastRun ? el("span", { className: "rp-mono", textContent: when(job.lastRun.startedAt) }) : el("span", { className: "rp-hint", textContent: "never" })) },
-        { header: "Took", render: (job) => tookWords(job.lastRun?.ms) },
+        { header: "When", render: (job) => el("span", { className: "rp-mono cr-job-when", textContent: `Every ${everyWords(job.every)}${job.lastRun ? ` · last ${when(job.lastRun.startedAt)}` : ""}${job.lastRun?.ms != null ? ` · took ${tookWords(job.lastRun.ms)}` : ""}` }) },
         { header: "Result", render: (job) => el("div", {},
-          job.late ? pill("danger", "late") : job.never ? pill("neutral", "not run yet") : job.lastRun.ok ? pill("success", "worked") : pill("danger", "failed"),
-          meta(job.lastRun?.error ?? job.lastRun?.summary ?? null, job.lastSuccessAt && !job.lastRun?.ok ? `last worked ${when(job.lastSuccessAt)}` : null)) },
+          job.late ? pill("danger", "Late") : job.never ? pill("neutral", "Not run yet") : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
+          meta(job.lastRun?.ok ? null : job.lastRun?.error ?? null, job.lastSuccessAt && !job.lastRun?.ok ? `last worked ${when(job.lastSuccessAt)}` : null)) },
         { header: "", end: true, render: (job) => {
-          const run = button("Run now", "secondary", { disabled: !job.canRun, title: job.canRun ? "" : "This job can only run on the server." });
+          if (!job.canRun) return el("span", { className: "cr-job-server", textContent: "Runs on the server" });
+          const run = button("Run now", "ghost");
+          run.classList.add("cr-link-btn");
           run.addEventListener("click", async () => {
             if (!(await askYes(`Run "${job.words}" now?`, { yes: "Run now" }))) return;
             run.disabled = true;
@@ -4178,7 +4274,6 @@ async function loadJobs() {
     $("#jobs").replaceChildren(emptyState(failure.message));
   }
 }
-$("#jobs-refresh").addEventListener("click", () => { loadJobs(); loadSharedReleases(); });
 
 // ── Shared releases (services/release-runner/shared.js): each run, project by project, and the shops' own pages. ──
 const PROJECT_RESULT = {
@@ -4189,8 +4284,10 @@ async function loadSharedReleases() {
   const target = $("#shared-releases");
   try {
     const { runs } = await api("GET", "/control/shared-releases");
+    const newest = runs[0];
+    healthTile("release", "Last release", !newest ? "ok" : newest.ok ? "ok" : "problem", !newest ? "None yet" : `${newest.version ?? "?"} ${newest.ok ? "reached every project" : "stopped"}`);
     if (!runs.length) return target.replaceChildren();
-    target.replaceChildren(el("div", { className: "cr-head" }, el("h2", { textContent: "Shared releases" })),
+    target.replaceChildren(el("h2", { className: "cr-card-title", textContent: "Past updates, project by project" }),
       ...runs.map((run) => sheet({
         title: `Release ${run.version ?? "?"}${run.kind === "shared-first-release" ? " (first)" : ""}`,
         tone: run.ok ? "success" : "danger",
@@ -4312,10 +4409,26 @@ $("#message-form").addEventListener("submit", async (event) => {
 });
 
 // ── Costs (plan 19.15): this month's Google bill per shop against what it pays, most losing first. ──
+/** Money's "Most expensive shops to run" (mockup 1h): the five dearest this month, red when a shop costs more than it pays. */
+function paintCostliest(report) {
+  const host = $("#costliest");
+  if (!host) return;
+  const shops = (report.shops ?? []).filter((row) => row.googleCents > 0).sort((a, b) => b.googleCents - a.googleCents).slice(0, 5);
+  if (report.empty || !shops.length) return host.replaceChildren(el("p", { className: "rp-hint", textContent: report.empty ? "Shows once Google's bill comes in each day." : "No shop has cost anything yet this month." }));
+  host.replaceChildren(...shops.map((row) => {
+    const line = el("button", { type: "button", className: "cr-cost-row" },
+      el("span", { textContent: row.pressName }),
+      el("span", { className: "rp-mono", dataset: row.losing ? { tone: "alert" } : {}, textContent: `${money(row.googleCents, report.currency)}${row.losing ? " (more than it pays)" : ""}` }));
+    line.addEventListener("click", () => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); });
+    return line;
+  }));
+}
+
 async function loadCosts() {
   const target = $("#costs");
   try {
     const report = await api("GET", "/control/costs");
+    paintCostliest(report);
     if (report.empty) {
       target.replaceChildren(emptyState(report.empty, "Switching it on is a step in services/costs/README.md."));
       return;
@@ -4507,7 +4620,6 @@ async function loadSetup() {
     $("#setup-presses").replaceChildren(emptyState(failure.message));
   }
 }
-$("#setup-refresh").addEventListener("click", loadSetup);
 
 // ── Starter websites (control-room/starterSites.js): which whole-website starters shops are offered in Choose your
 // website and on Online store, in what order, and which carry a New tag. Nothing reaches shops until Save. ──
@@ -4807,7 +4919,6 @@ async function loadShopTypes() {
     $("#shop-types-changes").replaceChildren(emptyState(failure.message));
   }
 }
-$("#shop-types-refresh").addEventListener("click", () => { loadShopTypes(); loadProductsForGoogle(); loadProductFeatures(); });
 
 // Shops › Shop types › Ready for Google (control-room/shopFeatures.js `productsForGoogle`, sizes and colours plan step 16):
 // live products across every shop with a photo, described photos and search words.
@@ -4876,7 +4987,6 @@ async function loadWaysBeta() {
     $("#ways-beta-shops").replaceChildren(emptyState(failure.message));
   }
 }
-$("#ways-beta-refresh").addEventListener("click", loadWaysBeta);
 
 // Shops › Bookings (beta) (control-room/bookingsBeta.js `overview`): every live shop with a website, this month's bookings
 // for those that have it on, and one button for the test shops. The switch for one shop stays in its record.
@@ -4920,7 +5030,6 @@ async function loadBookingsBeta() {
     $("#bookings-beta-shops").replaceChildren(emptyState(failure.message));
   }
 }
-$("#bookings-beta-refresh").addEventListener("click", loadBookingsBeta);
 $("#bookings-beta-tests").addEventListener("click", async (event) => {
   const sure = await askBox("Turn Bookings on for every test shop? Each one gets Bookings under Orders and can open a Book a time page. Real shops are left alone.", { yes: "Turn on" });
   if (sure === null) return;

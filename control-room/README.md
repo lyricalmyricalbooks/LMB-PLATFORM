@@ -42,9 +42,15 @@ Plain HTML and browser JavaScript, like the sign-up page; sign in with Google.
 is a flush 232px ink column in four chapters with no icons: Daily (Today, Inbox), Customers (Shops, Sign-ups, At-risk),
 Business (Money, Features & flags, Pricing & rules), Operations (Health & jobs, Messages, Security, Test lab). Failed
 payments sit in Shops, Repairs in Health & jobs, the run book is Security's first tab. Every page is: title, one line,
-at most two buttons on the right; then the group's tabs as pills; then what needs attention; then the detail. No
-breadcrumb. Secondary buttons are outlined pills, careful ones outlined in red; status pills are mono words with no
+at most two buttons on the right; then the group's tabs, underlined (so pills under them are always filters, the
+chosen one black); then what needs attention; then the detail. Every page's title is its menu name (a test checks it), and
+the top bar's Refresh is the only Refresh. No breadcrumb. Secondary buttons are outlined pills, careful ones outlined in red; status pills are mono words with no
 glyph. The last block of `room.css` ("Redesign two") holds all of this; add to it, not to the older layers above.
+Inbox (1g): the queue beside one conversation (`convo()` in `app.js`), saved replies as one-tap chips, team notes folded;
+Account recovery uses the same sheet. Money (1h): one wide mint tile and three beside it, the income as bars (this month
+in ink) beside the five dearest shops, the rest under "More numbers". Health & jobs (1i): a stopped update as a banner,
+the services as dot tiles (problems first, `healthTile()`), the jobs, then Updates to shops (moved from Test lab).
+Security (1j): three switch cards, each with a red outlined button behind a yes/no, incidents beside the newest log lines.
 Test lab (mockup 2a, `ui/testLab.js`): one card per test shop, its customer journey as a stepper (Day 1, Setup, Trial,
 Paid, Declined, Paused, Closed; Setup is the mid-setup scenario the mockup left out), payouts and the 2-step switch apart
 from the tools, Preview as a menu, "Reset all sample data" in the header. Today (mockup 1a): the verdict says

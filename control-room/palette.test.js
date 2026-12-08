@@ -74,3 +74,17 @@ test("the find bar opens either test shop by what it is: book test shop or gener
   assert.deepEqual(shopsFor("book test shop"), ["test-press"]);
   assert.deepEqual(shopsFor("test shop"), ["test-press", "test-goods"]);
 });
+
+test("every page is titled with its menu name, so every page top reads the same (redesign two)", () => {
+  const unescape = (words) => words.replace(/&amp;/g, "&");
+  for (const group of GROUPS) {
+    for (const id of group.pages) {
+      const section = page.match(new RegExp(`<section data-page="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
+      const title = section.match(/class="rp-page-title"[^>]*>([^<]*)</)?.[1];
+      if (title === undefined) continue; // Today has its own greeting
+      assert.equal(unescape(title), group.name, `#${id} is titled ${group.name}`);
+    }
+    // A tab never repeats the page title above it.
+    for (const [, words] of group.tabs ?? []) assert.notEqual(words, group.name, `${group.name} has no tab of the same name`);
+  }
+});

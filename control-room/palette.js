@@ -15,7 +15,7 @@ export const GROUPS = [
   { id: "money", chapter: "Business", name: "Money", pages: ["money", "costs"], tabs: [["money", "Income"], ["costs", "Costs & tax"]] },
   { id: "features", chapter: "Business", name: "Features & flags", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps"], ["flags", "Flags & rollouts"]] },
   { id: "pricing", chapter: "Business", name: "Pricing & rules", pages: ["settings"] },
-  { id: "health", chapter: "Operations", name: "Health & jobs", pages: ["jobs", "repairs", "domains-watch", "backups"], tabs: [["jobs", "Health & jobs"], ["repairs", "Repairs"], ["domains-watch", "Domains & SSL"], ["backups", "Backups"]] },
+  { id: "health", chapter: "Operations", name: "Health & jobs", pages: ["jobs", "repairs", "domains-watch", "backups"], tabs: [["jobs", "Overview"], ["repairs", "Repairs"], ["domains-watch", "Domains & SSL"], ["backups", "Backups"]] },
   { id: "comms", chapter: "Operations", name: "Messages", pages: ["messages", "deliverability", "launch"], tabs: [["messages", "Messages to brands"], ["deliverability", "Email health"], ["launch", "Launch checklist"]] },
   { id: "security", chapter: "Operations", name: "Security", pages: ["runbook", "breaches", "activity", "payments"], tabs: [["runbook", "Emergency"], ["breaches", "Breach register"], ["activity", "Activity log"], ["payments", "Emergency payments"]] },
   { id: "test-lab", chapter: "Operations", name: "Test lab", pages: ["test-lab"] },
