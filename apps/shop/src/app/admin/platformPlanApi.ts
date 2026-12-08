@@ -12,6 +12,15 @@ export const platformPlanSource = {
   },
 };
 
+/** The plan document once, as it is now: null when there is none. Rejects when it can't be read. */
+export function readPlatformPlanOnce(): Promise<PlatformPlan | null> {
+  return new Promise((resolve, reject) => {
+    let stop: (() => void) | null = null, done = false;
+    stop = platformPlanSource.watch((raw) => { if (done) return; done = true; resolve(raw ? parsePlatformPlan(raw) : null); queueMicrotask(() => stop?.()); }, () => { if (!done) { done = true; reject(new Error("The plan couldn't be read.")); } });
+    if (done) stop?.();
+  });
+}
+
 /**
  * The plan while `enabled` (a signed-in admin): undefined while loading, null when the shop has no plan document.
  * `failed` is true when it couldn't be read; the last plan read is kept then, so a dropped connection never locks or

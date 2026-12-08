@@ -97,7 +97,7 @@ export function AiWriterCard() {
     <SectionCard title="AI writing assistant"
       description="Drafts titles, blurbs and photo text. You approve."
       actions={stored !== null && <StatusBadge tone={active ? "success" : "neutral"}>{active ? `On · ${NAMES[active]}` : "Off"}</StatusBadge>}>
-      <p className="rp-hint" style={{ margin: "0 0 12px" }}>Only public catalog facts go out. Never customers, orders or costs.</p>
+      <p className="rp-hint" style={{ margin: "0 0 12px" }}>Only public catalog facts go out. Never customers, orders or costs. Read each draft before you use it.</p>
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "0 0 12px", color: "var(--rp-danger)" }}>
           ✕ Couldn't read which keys are saved. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>

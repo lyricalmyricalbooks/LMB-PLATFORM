@@ -6,6 +6,7 @@ import { taxCollectionOn, uncoveredTaxRegions } from "../features/site/taxRate";
 import { SHOP_COUNTRY, US_SHOP } from "./moneySign";
 import { platformCardsProvider } from "../../lib/shopProfile";
 import { bookable, hasHours, type BookingsFacts } from "./servicesSetup";
+import { termsCheck, type TermsStanding } from "./termsAgreement";
 import { accountConnected, CONTINUE_WITH_STRIPE, needsLine, paymentsReady, providerName, type PlatformPaymentsAnswer } from "./platformPayments";
 
 /** Admin-only "Ready to sell?" checks. Read-only guidance; nothing here changes data. */
@@ -35,6 +36,11 @@ export type ReadinessInput = {
    * every other shop, whose checks are unchanged.
    */
   bookings?: BookingsFacts | null;
+  /**
+   * The owner's agreement to Colophon's terms (termsAgreement.ts, legal protection plan part 3): a block until they agree
+   * to the words in force now. Left out when the shop isn't on a plan; null when it couldn't be read (a warning then).
+   */
+  terms?: TermsStanding | null;
 };
 
 const REQUIRED_POLICIES: Array<[string, string]> = [["shipping", "Shipping"], ["returns", "Returns"], ["privacy", "Privacy"], ["terms", "Terms"]];
@@ -61,7 +67,7 @@ function bookingChecks(facts: BookingsFacts | null): ReadinessItem[] {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const hasText = (v: unknown) => typeof v === "string" && v.trim().length > 0;
 
-export function launchReadiness({ settings, books, shippingProfiles, emailLog, orders, platformCards = platformCardsProvider(), platformAccount, signIn, bookings }: ReadinessInput): ReadinessItem[] {
+export function launchReadiness({ settings, books, shippingProfiles, emailLog, orders, platformCards = platformCardsProvider(), platformAccount, signIn, bookings, terms }: ReadinessInput): ReadinessItem[] {
   const services = bookings !== undefined;
   const items: ReadinessItem[] = [];
   const payments = settings?.payments || {};
@@ -158,6 +164,10 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
     // "Start from our wording" button, so this takes a minute.
     ? { id: "policies", label: `Missing store policies: ${missing.join(", ")}`, detail: services ? "Clients must be able to read your privacy and terms pages before they book, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute." : "Shoppers must be able to read your shipping, returns, privacy and terms pages before they buy, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute.", status: "block", tab: "general", action: "Open General" }
     : { id: "policies", label: "Store policy content is present", detail: services ? "Privacy and terms contain text. Review their public pages for accuracy." : "Shipping, returns, privacy and terms contain text. Review their public pages for accuracy.", status: "ok", tab: "general", action: "Open Your shop" });
+
+  // Colophon's own terms: agreed, with the one promise ticked, before the shop opens (like Shopify's).
+  const agreement = termsCheck(terms);
+  if (agreement) items.push(agreement);
 
   // Postal address: every email footer carries it (Settings › General › Location) and abandoned-cart
   // reminders are not sent without one. Mirrors functions/marketingOptOut.js footerAddress.

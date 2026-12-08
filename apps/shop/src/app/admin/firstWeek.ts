@@ -20,6 +20,7 @@ import { currentSells, firstProductWords } from "./sells";
 import { wordsFor } from "../../shared/shopSells";
 import { bookable, hasHours, leadSideOf, shopKindOf, type BookingsFacts } from "./servicesSetup";
 import { queueOf } from "./fulfillment";
+import { AGREE_TERMS_TAB, TERMS_CHECK } from "./termsIds";
 import { isRealPaidOrder } from "./overview/overviewInsights";
 
 /** The sign-up answers (signup/form.js QUESTION.options). Anything else, or none, gets the general order. */
@@ -233,7 +234,8 @@ function autoDone(id: StepId, { books, readiness, settings, orders, platform, bo
     // Rates set, or collection switched off (a shop not registered yet): either is a choice made.
     case "taxes": return ok("tax") ? true : null;
     // Contact details and policies: the pages shoppers read, and the postal address order emails carry.
-    case "policies": return ok("policies") && !readiness?.some(i => i.id === "mailing-address" && i.status !== "ok");
+    // Colophon's own terms (legal protection plan part 3) sit with the shop's policies: both are the rules of selling.
+    case "policies": return ok("policies") && !readiness?.some(i => (i.id === "mailing-address" && i.status !== "ok") || (i.id === "colophon-terms" && i.status === "block"));
     // Platform shops: the card account takes cards and pays out (plan 7.9). Own keys: the payment checks pass.
     case "payments": return platform ? ok("card-account") : ok("payments") && !readiness?.some(i => i.id === "stripe-secret" && i.status !== "ok");
     case "address": return settings?.domain?.custom ? true : null;
@@ -264,6 +266,12 @@ export function pageLabel(menu: ReadonlyArray<{ label: string; pages: string[] }
   return menu.find(g => g.pages.includes(tab))?.label ?? "";
 }
 
+/** The policies task's only open part is agreeing to Colophon's terms (termsAgreement.ts). */
+function termsLeftAlone(readiness: FirstWeekFacts["readiness"]): boolean {
+  const status = (id: string) => readiness?.find(i => i.id === id)?.status;
+  return status(TERMS_CHECK) === "block" && status("policies") === "ok" && (status("mailing-address") ?? "ok") === "ok";
+}
+
 /** The kind of shop, with a Both shop's lead side: which needed tasks it gets. */
 const readyKind = (doc: FirstWeekDoc): keyof typeof READY => {
   const kind = shopKindOf(doc);
@@ -282,6 +290,10 @@ function makeStep(id: StepId, group: StepGroup, doc: FirstWeekDoc, facts: FirstW
     if (id === "policies") words.why = "Where clients reach you, and your privacy and terms. Each policy starts from our wording for you to check.";
     if (id === "open") words.why = "Your website is private until you open it. Then clients can find you and make a booking.";
     if (id === "google") words.why = "One Google sign-in puts your business in Google search and Maps, and counts your visits.";
+  }
+  // Everything else on the policies task is done but Colophon's terms: the task opens the agreement itself.
+  if (id === "policies" && termsLeftAlone(facts.readiness)) {
+    Object.assign(words, { why: "Your details and policies are in. Last, agree to Colophon's terms: you're allowed to sell what you list, and you look after your own sales tax, refunds and shipping.", tab: AGREE_TERMS_TAB, action: "Read and agree", hash: undefined, anchor: undefined });
   }
   if (id === "google" && doc.google?.coming) words.why = "Coming soon: Google is still approving the one sign-in for shops here. We'll remind you when it's ready.";
   if (id === "look" && facts.settings?.design && !facts.settings.design.themeBase?.id && doc.welcome) words.why = "Your website is saved as a draft. Add your logo in Studio, then press Publish so shoppers see it.";

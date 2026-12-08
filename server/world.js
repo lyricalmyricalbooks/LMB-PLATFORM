@@ -618,6 +618,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const shopVerifiers = new Map();
   const shopBilling = createShopBillingDoor({
     billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
+    signups: stores.signups, proxyHops: proxyHopsOf(env),
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
     openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
     limits: createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log }),
