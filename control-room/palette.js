@@ -16,8 +16,8 @@ export const GROUPS = [
   { id: "money", chapter: "Business & Features", name: "Revenue & Costs", pages: ["money", "failed-payments", "costs"], tabs: [["money", "Income"], ["failed-payments", "Failed payments"], ["costs", "Costs & Tax"]] },
   { id: "features", chapter: "Business & Features", name: "Features & Apps", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps & Integrations"], ["flags", "Flags & Rollouts"]] },
   { id: "pricing", chapter: "Business & Features", name: "Pricing & Rules", pages: ["settings"] },
-  { id: "health", chapter: "Operations", name: "Health & Jobs", pages: ["jobs"] },
-  { id: "comms", chapter: "Operations", name: "Launch & Messages", pages: ["launch", "messages"], tabs: [["launch", "Launch checklist"], ["messages", "Messages to brands"]] },
+  { id: "health", chapter: "Operations", name: "Health & Jobs", pages: ["jobs", "domains-watch", "backups"], tabs: [["jobs", "Jobs & Fleet"], ["domains-watch", "Domains & SSL"], ["backups", "Backups & Drills"]] },
+  { id: "comms", chapter: "Operations", name: "Launch & Messages", pages: ["launch", "messages", "deliverability"], tabs: [["launch", "Launch checklist"], ["messages", "Messages to brands"], ["deliverability", "Email health"]] },
   { id: "security", chapter: "Operations", name: "Security & Emergency", pages: ["breaches", "activity", "runbook", "payments"], tabs: [["breaches", "Breach register"], ["activity", "Activity log"], ["runbook", "Emergency & Run book"], ["payments", "Emergency payments"]] },
 ];
 
@@ -50,7 +50,10 @@ export const PLACES = Object.freeze([
   { words: "Pricing & Rules", go: "settings", group: "Pricing & Rules", keywords: "price trial fee plan signup rules security" },
   { words: "Launch checklist", go: "launch", group: "Launch & Messages", keywords: "launch checklist preflight walkthrough domain google" },
   { words: "Health & Jobs", go: "jobs", group: "Health & Jobs", keywords: "platform slo health speed availability p95 errors cron releases" },
+  { words: "Domains & SSL watch", go: "domains-watch", group: "Health & Jobs", keywords: "dns domain ssl certificate expiry registrar custom address" },
+  { words: "Backups & restore drills", go: "backups", group: "Health & Jobs", keywords: "backup restore drill disaster recovery compliance export" },
   { words: "Messages to brands", go: "messages", group: "Launch & Messages", keywords: "announcement banner email notice 30 days terms" },
+  { words: "Email deliverability & reputation", go: "deliverability", group: "Launch & Messages", keywords: "email bounce spam complaint newsletter paused reputation gmail" },
   { words: "Emergency & Run book", go: "runbook", group: "Security & Emergency", keywords: "outage rollback pause status page incident emergency" },
   { words: "Breach register", go: "breaches", group: "Security & Emergency", keywords: "breach pipeda gdpr 72h privacy commissioner" },
   { words: "Activity log", go: "activity", group: "Security & Emergency", keywords: "audit log history who changed what" },
@@ -69,6 +72,7 @@ export const ACTIONS = Object.freeze([
   { words: "Manage active incident", go: "incidents-box", keywords: "incident outage status emergency" },
   { words: "Refresh the numbers", run: "refresh", keywords: "reload sync" },
   { words: "Day or night", run: "appearance", keywords: "dark mode theme light" },
+  { words: "Keyboard shortcuts (?)", run: "shortcuts", keywords: "keys hotkeys help cheatsheet" },
   { words: "Sign out", run: "sign-out", keywords: "logout" },
 ]);
 

@@ -1,0 +1,131 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { summarizeDomainsFleet } from "./domainsFleet.js";
+import { summarizeBackupRadar } from "./backupRadar.js";
+import { summarizeDeliverability } from "./deliverabilityDesk.js";
+import { summarizePricingAudit } from "./pricingAudit.js";
+import { createControlRoom, controlRoomAdmins, profilePublisher } from "./controlRoom.js";
+import { controlRoutes } from "./routes.js";
+import { createApi } from "../signup/api.js";
+
+const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_second_factor: "totp" } };
+const PRESS = { uid: "press-1", email: "press@fable.example", email_verified: true, auth_time: Math.floor(Date.now() / 1000) };
+
+test("P1+P6: summarizeDomainsFleet counts live, pending, down, expiring domains and external pipes", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  const out = summarizeDomainsFleet({
+    now,
+    rows: [
+      {
+        shopId: "a", pressName: "A Press", status: "live",
+        domains: [
+          { name: "a.example", state: "live", expiresAt: "2026-12-20T00:00:00Z" },
+          { name: "sub.a.example", free: true, state: "live" },
+        ],
+        payments: { provider: "stripe", detailsSubmitted: true, payoutsEnabled: false },
+      },
+      {
+        shopId: "b", pressName: "B Press", status: "live",
+        domains: [{ name: "b.example", state: "live", downSince: "2026-12-07T10:00:00Z" }],
+      },
+      {
+        shopId: "c", pressName: "C Press", status: "live",
+        domains: [{ name: "c.example", state: "securing", expiresAt: "2027-06-01T00:00:00Z" }],
+      },
+    ],
+  });
+  assert.deepEqual(out.counts, { total: 3, live: 1, pending: 1, down: 1, expiringSoon: 1 });
+  assert.equal(out.domains[0].domain, "b.example");
+  assert.equal(out.domains[1].domain, "a.example");
+  assert.equal(out.externalPipes.payoutsPaused, 1);
+  assert.equal(out.externalPipes.downDomains, 1);
+});
+
+test("P2: summarizeBackupRadar tracks fresh, stale, and restore-drill history", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  const out = summarizeBackupRadar({
+    now,
+    rows: [
+      {
+        shopId: "fresh", pressName: "Fresh", status: "live",
+        health: { checks: { backup: { ok: true, at: "2026-12-07T06:00:00Z" } } },
+        restoreDrill: { at: "2026-12-01T04:00:00Z", ok: true, folder: "backups/2026-12-01/" },
+      },
+      {
+        shopId: "stale", pressName: "Stale", status: "live",
+        health: { checks: { backup: { ok: true, at: "2026-12-01T06:00:00Z" } } },
+      },
+    ],
+  });
+  assert.equal(out.counts.totalLive, 2);
+  assert.equal(out.counts.healthyBackups, 1);
+  assert.equal(out.counts.failingOrStale, 1);
+  assert.equal(out.lastDrill.shopId, "fresh");
+  assert.equal(out.shops[0].shopId, "stale");
+});
+
+test("P3: summarizeDeliverability computes 7-day rates and ranks paused/at-risk shops first", async () => {
+  const out = await summarizeDeliverability({
+    rows: [
+      { shopId: "ok", pressName: "OK Press", status: "live" },
+      { shopId: "bad", pressName: "Bad Press", status: "live" },
+    ],
+    delivery: async (id) => (id === "bad"
+      ? { email: { sent: 100, bounced: 6, complained: 1 }, payments: { received: 5, failed: 0 } }
+      : { email: { sent: 200, bounced: 1, complained: 0 }, payments: { received: 10, failed: 0 } }),
+    newsletters: { isPaused: async (id) => id === "bad" },
+  });
+  assert.equal(out.pausedCount, 1);
+  assert.equal(out.totals.sent, 300);
+  assert.equal(out.totals.bounced, 7);
+  assert.equal(out.shops[0].shopId, "bad");
+});
+
+test("P4: summarizePricingAudit counts founding seats and custom fee overrides", () => {
+  const out = summarizePricingAudit({
+    rows: [
+      { shopId: "f1", pressName: "Founding 1", status: "live", billing: { founding: true, percentOff: 25, status: "active" } },
+      { shopId: "c1", pressName: "Custom Fee", status: "live", platformFee: { basisPoints: 100, refunded: true } },
+    ],
+    settings: { foundingOffer: { percentOff: 25, presses: 25 } },
+    feeDefaults: { basisPoints: 0, refunded: false },
+  });
+  assert.equal(out.founding.claimed, 1);
+  assert.equal(out.founding.remaining, 24);
+  assert.equal(out.customFees.length, 1);
+  assert.equal(out.customFees[0].basisPoints, 100);
+});
+
+test("HTTP integration: domains-fleet, backups, deliverability, and pricing-audit are admin-only", async () => {
+  const rows = [
+    { shopId: "fable", pressName: "Fable", ownerEmail: "press@fable.example", status: "live", billing: { founding: true, percentOff: 25 }, domains: [{ name: "fable.example", state: "live" }] },
+  ];
+  const registry = {
+    listShops: async () => rows,
+    getShop: async (id) => rows.find((r) => r.shopId === id) ?? null,
+    getProfile: async (id) => rows.find((r) => r.shopId === id) ?? null,
+    saveProfile: async () => {},
+    readReleaseChecks: async () => [],
+    recordEvent: async () => {},
+  };
+  const room = createControlRoom({
+    registry,
+    auditLog: { ready: async () => true, write: async () => {} },
+    profileFiles: { read: async () => "", write: async () => {} },
+    publish: profilePublisher({ deploy: async () => {}, registry }),
+    admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN.email }),
+    settings: async () => ({ foundingOffer: { percentOff: 25, presses: 25 } }),
+  });
+  const api = createApi({
+    signup: {},
+    verifyIdToken: async (t) => (t === "admin" ? ADMIN : PRESS),
+    settings: () => ({}),
+    routes: controlRoutes(room),
+  });
+  const call = (who, path) => api({ method: "GET", path, headers: { authorization: `Bearer ${who}` } });
+
+  for (const path of ["/api/control/domains-fleet", "/api/control/backups", "/api/control/deliverability", "/api/control/pricing-audit"]) {
+    assert.equal((await call("press", path)).status, 403);
+    assert.equal((await call("admin", path)).status, 200);
+  }
+});

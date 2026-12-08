@@ -20,6 +20,8 @@ import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
 import { renderIncidentConsole, renderRevenueIntel, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
+import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
+import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const {
@@ -249,6 +251,10 @@ async function load() {
     loadFlags();
     loadTeam();
     loadIncidents();
+    loadDomainsFleet();
+    loadBackups();
+    loadDeliverability();
+    loadPricingAudit();
   } catch (failure) {
     // Refused before the room opened (plan 9.1): the sign-in card says why, and stays until the next step. A listed
     // admin without an authenticator app yet gets the set-up screen.
@@ -271,10 +277,52 @@ async function load() {
 // ── Shops: search and filters (plan 9.3), over the list already loaded. ──
 let allShops = [];
 const selectedShopIds = new Set();
+let activeSavedViewId = "";
+
+function activeSavedPreset() {
+  if (!activeSavedViewId) return null;
+  return BUILTIN_VIEWS.find((v) => v.id === activeSavedViewId)?.preset ?? null;
+}
+
+function showSavedViews() {
+  const host = $("#saved-views");
+  if (!host) return;
+  const form = $("#shop-filters");
+  fill(host, renderSavedViewsBar({
+    el,
+    button,
+    customViews: readSavedViews(),
+    activeId: activeSavedViewId,
+    onPick: (view) => {
+      activeSavedViewId = view?.id ?? "";
+      for (const name of FILTER_NAMES) form[name].value = "";
+      if (form.q) form.q.value = "";
+      if (view?.filters) {
+        for (const [k, val] of Object.entries(view.filters)) if (form[k]) form[k].value = val;
+      }
+      showShops();
+    },
+    onSaveCurrent: async () => {
+      const name = await askBox("Save the current shop filters as a quick view.", { field: "View name", yes: "Save view" });
+      if (!name) return;
+      const filters = { q: form.q.value.trim(), ...Object.fromEntries(FILTER_NAMES.map((n) => [n, form[n].value]).filter(([, v]) => v)) };
+      const next = saveCustomView(name, filters);
+      activeSavedViewId = next[0]?.id ?? "";
+      showSavedViews();
+      status.textContent = `Saved view "${name}".`;
+    },
+    onDelete: (id) => {
+      deleteCustomView(id);
+      if (activeSavedViewId === id) activeSavedViewId = "";
+      showSavedViews();
+    },
+  }));
+}
 
 function filteredShopsList() {
   const form = $("#shop-filters");
   const words = form.q.value.trim().toLowerCase();
+  const preset = activeSavedPreset();
   return allShops.filter((shop) => shopMatches(shop, words, shopTags[shop.shopId])
     && (!form.health.value || (form.health.value === "attention" ? shop.health.level !== "ok" : shop.health.level === form.health.value))
     && (!form.billing.value || shop.billingStatus === form.billing.value)
@@ -283,7 +331,10 @@ function filteredShopsList() {
     && cardsMatches(shop, form.cards.value)
     && leavingMatches(shop, form.leaving.value)
     && chitChatsMatches(shop, form.chitchats.value)
-    && (!form.test.value || (form.test.value === "test") === (shop.testShop === true)));
+    && (!form.test.value || (form.test.value === "test") === (shop.testShop === true))
+    && (!preset?.ring || shop.ring === preset.ring)
+    && (!preset?.lowHealth || (shop.healthScore?.score ?? 100) < 80)
+    && (!preset?.hasDomain || (shop.addresses?.length ?? 0) > 1));
 }
 
 function exportShopsCsv(list) {
@@ -541,6 +592,7 @@ function showShops() {
     return;
   }
   const problems = allShops.filter((s) => s.health.level === "problem").length;
+  showSavedViews();
   showShopChips();
   refreshBulkBar(shown);
   $("#shop-count").textContent = plural(allShops.length, "shop");
@@ -2934,6 +2986,7 @@ function runFound(item) {
   else if (item.run === "act-as") openPalette("shops");
   else if (item.run === "refresh") load();
   else if (item.run === "appearance") $("#appearance").click();
+  else if (item.run === "shortcuts") openShortcutsModal({ el, button, rootHost: $("#room") });
   else if (item.run === "sign-out") signOut(auth);
   else if (location.hash === `#${item.go}`) route();
   else location.hash = item.go;
@@ -3857,6 +3910,104 @@ async function loadIncidents() {
     if (banner) banner.hidden = true;
   }
 }
+
+async function loadDomainsFleet() {
+  const host = $("#domains-fleet-board");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/domains-fleet");
+    setBadge("domains-watch", (data.counts?.down ?? 0) + (data.counts?.expiringSoon ?? 0));
+    fill(host, renderDomainsFleet({
+      el, pill, button, data,
+      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onDiagnose: async (d) => {
+        try {
+          const res = await api("POST", "/control/domain-diagnostics", { shopId: d.shopId, domain: d.domain });
+          status.textContent = res.summary || `Checked ${d.domain}.`;
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch { host.replaceChildren(); }
+}
+
+async function loadBackups() {
+  const host = $("#backups-board");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/backups");
+    setBadge("backups", data.counts?.failingOrStale ?? 0);
+    fill(host, renderBackupRadar({
+      el, pill, button, data,
+      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onRunDrill: async () => {
+        try {
+          await api("POST", "/control/jobs/run", { name: "restore-drill" });
+          status.textContent = "Restore drill started.";
+          await loadBackups();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+      onExportCsv: () => {
+        downloadCsv("colophon-backups-dr.csv", ["Shop ID", "Press", "Backup OK", "Age (h)", "Last Drill", "Drill OK"],
+          (data.shops ?? []).map((s) => [s.shopId, s.pressName, s.backupOk ? "yes" : "no", s.backupAgeHours ?? "", s.drillAt ?? "", s.drillOk === null ? "" : s.drillOk ? "yes" : "no"]));
+      },
+    }));
+  } catch { host.replaceChildren(); }
+}
+
+async function loadDeliverability() {
+  const host = $("#deliverability-board");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/deliverability");
+    setBadge("deliverability", data.pausedCount ?? 0);
+    fill(host, renderDeliverabilityDesk({
+      el, pill, button, data,
+      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onResumeNewsletter: async (s) => {
+        if (!(await askYes(`Turn ${s.pressName}'s newsletter back on? Make sure they cleaned their subscriber list first.`, { yes: "Resume newsletter" }))) return;
+        try {
+          await api("POST", "/control/newsletter/resume", { shopId: s.shopId });
+          status.textContent = `${s.pressName}'s newsletter resumed.`;
+          await loadDeliverability();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch { host.replaceChildren(); }
+}
+
+async function loadPricingAudit() {
+  const host = $("#pricing-audit");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/control/pricing-audit");
+    fill(host, renderPricingAudit({
+      el, pill, button, data,
+      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+    }));
+  } catch { host.replaceChildren(); }
+}
+
+// Global keyboard shortcuts (`g` chord navigation + `?` shortcuts cheatsheet).
+let gPrefixAt = 0;
+const CHORD_ROUTES = { t: "today", s: "shops", i: "inbox", l: "test-lab", h: "health", f: "flags" };
+document.addEventListener("keydown", (event) => {
+  if (shellRole !== "admin" || palette || drawer) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable) return;
+  if (event.key === "?") {
+    event.preventDefault();
+    openShortcutsModal({ el, button, rootHost: $("#room") });
+    return;
+  }
+  const k = event.key.toLowerCase();
+  if (k === "g") { gPrefixAt = Date.now(); return; }
+  if (Date.now() - gPrefixAt <= 1000 && CHORD_ROUTES[k]) {
+    event.preventDefault();
+    gPrefixAt = 0;
+    location.hash = CHORD_ROUTES[k];
+  }
+});
 
 // ── Jobs (plan 19.11): every scheduled job, its last run, and Run now. ──
 const everyWords = (minutes) => (minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${minutes / 60} h` : minutes % 1440 === 0 && minutes > 1440 ? `${minutes / 1440} days` : "day");
