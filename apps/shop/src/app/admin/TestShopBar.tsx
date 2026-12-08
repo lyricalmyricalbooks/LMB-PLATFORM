@@ -22,6 +22,12 @@ function controlRoomUrl(link: string | null): string | null {
 }
 
 /**
+ * While a dialog or side panel is open the helper steps aside: it sits bottom-right, exactly where a side panel keeps its
+ * Save button, and a click meant for Save opened the helper instead (8 December 2026, New event on Test Shop).
+ */
+const STEP_ASIDE = "body:has([role='dialog'][aria-modal='true']) [data-test-shop-bar]{display:none}";
+
+/**
  * Floating helper shown ONLY on the platform's own test shops (`plan.sample === true`).
  * Never renders on real customer shops or the public shop website.
  */
@@ -34,6 +40,8 @@ export function TestShopBar({ plan }: { plan: PlatformPlan | null | undefined })
 
   if (!open) {
     return (
+      <>
+      <style>{STEP_ASIDE}</style>
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -45,10 +53,13 @@ export function TestShopBar({ plan }: { plan: PlatformPlan | null | undefined })
         <FlaskConical size={14} aria-hidden />
         Test shop · {badge.word}
       </button>
+      </>
     );
   }
 
   return (
+    <>
+    <style>{STEP_ASIDE}</style>
     <aside
       aria-label="Test shop tools"
       data-test-shop-bar="panel"
@@ -94,5 +105,6 @@ export function TestShopBar({ plan }: { plan: PlatformPlan | null | undefined })
         </a>
       )}
     </aside>
+    </>
   );
 }
