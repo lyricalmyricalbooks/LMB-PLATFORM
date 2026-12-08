@@ -70,6 +70,10 @@ import { createIncident, readIncidents, updateIncident } from "./incidents.js";
 import { readRingOverrides, saveShopRing, summarizeFleet } from "./fleetRelease.js";
 import { computeRevenueIntel } from "./revenueMetrics.js";
 import { runBulk } from "./bulkActions.js";
+import { summarizeDomainsFleet } from "./domainsFleet.js";
+import { summarizeBackupRadar } from "./backupRadar.js";
+import { summarizeDeliverability } from "./deliverabilityDesk.js";
+import { summarizePricingAudit } from "./pricingAudit.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -1195,6 +1199,31 @@ export function createControlRoom({
       const out = await updateIncident(platformState, { id, state, note, by, at: at() });
       if (activity) await activity.record(activityEntry({ at: at(), by, what: "incident-updated", detail: { id, state } }));
       return out;
+    },
+
+    /** Fleet-wide custom domain, SSL state, expiry, and external pipes summary (P1 + P6). */
+    async domainsFleet(claims) {
+      adminOf(claims, admins, now().getTime());
+      return summarizeDomainsFleet({ rows: await registry.listShops(), now: now() });
+    },
+
+    /** Nightly backup freshness and monthly restore-drill radar (P2). */
+    async backups(claims) {
+      adminOf(claims, admins, now().getTime());
+      return summarizeBackupRadar({ rows: await registry.listShops(), now: now() });
+    },
+
+    /** 7-day email deliverability and newsletter reputation desk (P3). */
+    async deliverability(claims) {
+      adminOf(claims, admins, now().getTime());
+      return summarizeDeliverability({ rows: await registry.listShops(), delivery, newsletters });
+    },
+
+    /** Founding offer seat counter and custom per-order fee audit (P4). */
+    async pricingAudit(claims) {
+      adminOf(claims, admins, now().getTime());
+      const [rows, currentSettings] = await Promise.all([registry.listShops(), settings ? settings() : {}]);
+      return summarizePricingAudit({ rows, settings: currentSettings, feeDefaults, now: now() });
     },
   };
 }
