@@ -38,6 +38,19 @@ counts each paying shop at its plan price (`billing.amount` when billing keeps i
 
 Plain HTML and browser JavaScript, like the sign-up page; sign in with Google.
 
+**Redesign two (Julian's handoff, 8 December 2026; mockups in the project files, `control-room-redesign/`).** The rail
+is a flush 232px ink column in four chapters with no icons: Daily (Today, Inbox), Customers (Shops, Sign-ups, At-risk),
+Business (Money, Features & flags, Pricing & rules), Operations (Health & jobs, Messages, Security, Test lab). Failed
+payments sit in Shops, Repairs in Health & jobs, the run book is Security's first tab. Every page is: title, one line,
+at most two buttons on the right; then the group's tabs as pills; then what needs attention; then the detail. No
+breadcrumb. Secondary buttons are outlined pills, careful ones outlined in red; status pills are mono words with no
+glyph. The last block of `room.css` ("Redesign two") holds all of this; add to it, not to the older layers above.
+Test lab (mockup 2a, `ui/testLab.js`): one card per test shop, its customer journey as a stepper (Day 1, Setup, Trial,
+Paid, Declined, Paused, Closed; Setup is the mid-setup scenario the mockup left out), payouts and the 2-step switch apart
+from the tools, Preview as a menu, "Reset all sample data" in the header. Today (mockup 1a): the verdict says
+"1 problem, 4 things waiting on you." in soft red when something is broken, each line has a tag (Problem, Payment,
+Support, Request, Stuck…), its next step and a **More** menu (note, snooze).
+
 It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by the control room redesign (11 November
 2026): the menu has five groups, and every older page lives in one of them (`palette.js` `GROUPS`; nothing was removed).
 

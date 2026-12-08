@@ -13,7 +13,7 @@ import { findResults, GROUPS } from "./palette.js";
 import { googleSteps, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
-import { renderTestLabTile } from "./ui/testLab.js";
+import { renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
@@ -596,47 +596,68 @@ function showShops() {
   showShopChips();
   refreshBulkBar(shown);
   $("#shop-count").textContent = plural(allShops.length, "shop");
-  $("#summary").textContent = `${allShops.length} shop${allShops.length === 1 ? "" : "s"} · ${problems} with a problem${cardsCount(allShops)}${chitChatsCount()}${languageCount(allShops)}${shown.length !== allShops.length ? ` · showing ${shown.length}` : ""}`;
+  // The counts are on the views above; the line under the table keeps what they don't say (cards, Chit Chats, emails).
+  $("#summary").textContent = `${shown.length !== allShops.length ? `Showing ${shown.length} of ${allShops.length}` : `${plural(allShops.length, "shop")}`}${problems ? ` · ${problems} with a problem` : ""}${cardsCount(allShops)}${chitChatsCount()}${languageCount(allShops)}`;
   if (!shown.length) {
     $("#shops").replaceChildren(allShops.length ? emptyState("No shop matches.", "Clear the search or the filters to see every shop.") : emptyState("No shops yet.", "A press's shop shows here as soon as it is made."));
     return;
   }
-  const scoreTone = { healthy: "success", watch: "warning", critical: "danger" };
+  // Mockup 1d: Shop, Plan, Billing, Health, Cost this month; Open and Act as appear on the row you point at (or tab to).
   $("#shops").replaceChildren(table({
     caption: "Shops",
     rows: shown,
     open: (shop) => openShop(shop),
     columns: [
       { header: "", render: (shop) => {
-        const box = el("input", { type: "checkbox", checked: selectedShopIds.has(shop.shopId), ariaLabel: `Select ${shop.pressName ?? shop.shopId}` });
+        const box = el("input", { type: "checkbox", className: "cr-row-check", checked: selectedShopIds.has(shop.shopId), ariaLabel: `Select ${shop.pressName ?? shop.shopId}` });
         box.addEventListener("change", () => {
           if (box.checked) selectedShopIds.add(shop.shopId);
           else selectedShopIds.delete(shop.shopId);
           refreshBulkBar(shown);
+          $("#shops").dataset.selecting = String(selectedShopIds.size > 0);
         });
         return box;
       } },
-      { header: "Brand", lead: true, render: (shop) => el("div", {}, el("p", { className: "cr-title", textContent: shop.pressName ?? shop.shopId }), meta(shop.shopId, shop.ownerEmail, shop.testShop ? (shop.sells?.books === false ? "test shop · general" : "test shop · books") : null, shop.sells?.answer ? `sells ${shop.sells.words.toLowerCase()}` : null), tagPills(shopTags[shop.shopId]), riskPill(shop), leavingPill(shop), shop.sells?.mismatch ? pill("warning", "Stripe category doesn't match") : null) },
-      { header: "Plan", render: (shop) => el("div", {}, el("span", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }), shop.cards ? meta(`cards by ${CARD_WORDS[shop.cards]}`) : null) },
-      { header: "Billing", render: (shop) => (shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : el("span", { className: "rp-hint", textContent: shop.access ?? "none" })) },
-      { header: "Cost this month", render: (shop) => costCell(shop.costThisMonth) },
-      { header: "Health", render: (shop) => el("div", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.healthScore ? pill(scoreTone[shop.healthScore.grade] ?? "neutral", `${shop.healthScore.score}/100`) : null, shop.health.reasons[0] ? meta(shop.health.reasons[0]) : null) },
-      { header: "Version", render: (shop) => el("div", {}, el("span", { className: "rp-mono", style: "white-space: nowrap", textContent: shop.version ?? "none yet" }), shop.ring && shop.ring !== "general" ? meta(`ring: ${shop.ring}`) : null) },
-      { header: "", end: true, render: (shop) => { const open = button("Open", "secondary"); open.addEventListener("click", () => openShop(shop)); return open; } },
+      { header: "Shop", lead: true, render: (shop) => el("div", {},
+        el("p", { className: "cr-title", textContent: shop.pressName ?? shop.shopId }),
+        meta(shop.ownerEmail ?? shop.shopId, shop.testShop ? (shop.sells?.books === false ? "test shop · general" : "test shop · books") : null),
+        tagPills(shopTags[shop.shopId]), riskPill(shop), leavingPill(shop), shop.sells?.mismatch ? pill("warning", "Stripe category doesn't match") : null) },
+      { header: "Plan", render: (shop) => el("span", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }) },
+      { header: "Billing", render: (shop) => (shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_SHORT[shop.billingStatus] ?? BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : el("span", { className: "rp-hint", textContent: shop.access ?? "none" })) },
+      { header: "Health", render: (shop) => el("div", { className: "cr-health-cell", title: shop.health.reasons[0] ?? "" },
+        el("span", { className: "cr-dot", dataset: { tone: { ok: "good", watch: "warn", problem: "bad" }[shop.health.level] }, ariaHidden: "true" }),
+        el("span", { textContent: LEVEL[shop.health.level] }),
+        shop.healthScore ? el("span", { className: "cr-mono cr-faint", textContent: `${shop.healthScore.score}` }) : null) },
+      { header: "Cost this month", end: true, render: (shop) => costCell(shop.costThisMonth) },
+      { header: "", end: true, render: (shop) => {
+        const open = button("Open", "primary");
+        open.addEventListener("click", () => openShop(shop));
+        const act = button("Act as", "ghost", { disabled: shop.status !== "live" });
+        act.setAttribute("aria-label", `Act as ${shop.pressName ?? shop.shopId}, looking only`);
+        act.addEventListener("click", (event) => (shop.testShop ? null : actAsShop(shop, "view", event.currentTarget)));
+        return el("div", { className: "cr-row-actions" }, open, shop.testShop ? testShopAdminButton(shop, "ghost", "Act as") : act);
+      } },
     ],
   }));
 }
 $("#shop-filters").addEventListener("input", showShops);
 
+// The Shops page's notes (selling without policies or tax, not selling, stopped connections) fold into one line,
+// "3 things to look at on shops ▾", so the views, the search and the table come first (page budget: one notes line).
+function paintShopNotes() {
+  const n = document.querySelectorAll("#shop-notes .rp-alert").length;
+  $("#shop-notes").hidden = !n;
+  $("#shop-notes-words").textContent = `${plural(n, "thing")} to look at on shops`;
+}
+new MutationObserver(paintShopNotes).observe($("#shop-notes .cr-notes-body"), { childList: true, subtree: true });
+
 // The quick filters above the list: shortcuts that set the full filters under "More filters".
 const SHOP_CHIPS = [
   { id: "all", words: "All", set: {}, test: () => true },
-  { id: "look", words: "Needs a look", set: { health: "attention" }, test: (s) => s.health.level !== "ok", tone: "apricot" },
-  { id: "trial", words: "Free trial", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
-  { id: "paying", words: "Paying", set: { billing: "active" }, test: (s) => s.billingStatus === "active" },
+  { id: "look", words: "Needs attention", set: { health: "attention" }, test: (s) => s.health.level !== "ok" },
+  { id: "trial", words: "Trials", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
   { id: "failing", words: "Payment failing", set: { billing: "past_due" }, test: (s) => s.billingStatus === "past_due" },
-  { id: "risk", words: "At risk", set: { risk: "at-risk" }, test: (s) => riskMatches(s, "at-risk") },
-  { id: "leaving", words: "Closing or closed", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
+  { id: "leaving", words: "Closing", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
   { id: "test", words: "Test shops", set: { test: "test" }, test: (s) => s.testShop === true },
 ];
 const FILTER_NAMES = ["health", "billing", "sells", "risk", "cards", "leaving", "chitchats", "test"];
@@ -654,8 +675,11 @@ function showShopChips() {
     });
     return b;
   }));
-  const extra = current.filter((name) => !SHOP_CHIPS.some((c) => Object.keys(c.set).includes(name))).length;
-  $("#more-filters-btn").textContent = `More filters${extra ? ` (${extra})` : ""} ${$("#more-filters").hidden ? "▾" : "▴"}`;
+  // "Filters: Sells, Cards ▾": the filters set beyond the view picked, by name.
+  const chipKeys = SHOP_CHIPS.find((c) => { const k = Object.keys(c.set); return current.length === k.length && k.every((n) => form[n].value === c.set[n]); })?.set ?? {};
+  const extra = current.filter((name) => !(name in chipKeys)).map((name) => form[name].closest(".rp-field")?.querySelector(".rp-label")?.textContent ?? name);
+  $("#more-filters-btn").textContent = `Filters${extra.length ? `: ${extra.join(", ")}` : ""} ${$("#more-filters").hidden ? "▾" : "▴"}`;
+  $("#more-filters-btn").dataset.on = String(extra.length > 0);
 }
 $("#more-filters-btn").addEventListener("click", () => {
   const box = $("#more-filters");
@@ -666,6 +690,8 @@ $("#more-filters-btn").addEventListener("click", () => {
 $("#shop-filters").addEventListener("submit", (event) => event.preventDefault());
 
 // ── One shop's record (plan 9.3) and its per-order fee (plan 9.6). ──
+// Short billing words for the Shops table's pills (mockup 1d); the record keeps the long ones.
+const BILLING_SHORT = { trialing: "Trial", active: "Paying", past_due: "Payment failing", paused: "Paused", unpaid: "Paused", incomplete: "Waiting", canceled: "Ended", incomplete_expired: "Ended" };
 const BILLING_WORDS = { trialing: "free trial", active: "paying", past_due: "payment failing, being retried", paused: "paused", unpaid: "paused, unpaid", incomplete: "waiting for a first payment", canceled: "ended", incomplete_expired: "ended" };
 const percent = (basisPoints) => `${basisPoints / 100}%`;
 const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
@@ -888,6 +914,7 @@ const money = (cents, currency) => new Intl.NumberFormat(undefined, { style: "cu
 
 // Your test shops (plan 9.10; two since 12 November 2026): the book shop and the general shop, only for you. Their
 // storefronts are behind the pause page. Each tile opens its shop and admin and puts its sample products back.
+let testLabShops = [];
 async function loadTestShop() {
   const { testShops = [], scenarios = [] } = await api("GET", "/control/test-shop");
   const box = $("#test-shop");
@@ -904,11 +931,31 @@ async function loadTestShop() {
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   renderToday();
+  testLabShops = testShops;
+  $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
   const updates = await updatesRow(lastUpdate);
   fill(box,
+    ...renderTestLabBanners({ shops: testShops, el }),
     el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
     updates ? el("div", { className: "rp-card cr-test-updates" }, updates) : null);
 }
+
+// "Reset all sample data": every live test shop's sample products back as they started, after one yes.
+$("#test-lab-reset-all")?.addEventListener("click", async (event) => {
+  const live = testLabShops.filter((shop) => shop.status === "live");
+  if (!live.length) return;
+  if (!(await askYes(`Put the sample products of all ${live.length} test shops back as they started? Their orders and settings stay as they are.`, { yes: "Reset all sample data" }))) return;
+  const control = event.currentTarget;
+  control.disabled = true;
+  try {
+    for (const shop of live) await api("POST", "/control/test-shop/reset", { shopId: shop.shopId });
+    status.textContent = "Every test shop's sample products are back as they started.";
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+  control.disabled = false;
+  await loadTestShop();
+});
 
 function showEmailPreviewsDialog(shop, emails) {
   const dialog = el("dialog", { className: "rp-dialog", style: "max-width: 680px; width: 92vw; border-radius: 12px; border: 1px solid var(--rp-divider); padding: 20px;" });
@@ -939,7 +986,6 @@ function testShopTile(shop, scenarios = []) {
     el,
     button,
     pill,
-    meta,
     outLink,
     testShopAdminButton,
     askYes,
@@ -1027,8 +1073,8 @@ const outLink = (href, words, variant = "secondary") => el("a", { href, target: 
  * /control/test-shop/open) and opens it in a new tab, so there is no Google sign-in on the shop. The tab opens at the
  * click (pop-up blockers allow that) and is sent on once the sign-in is made; a refusal closes it and says why.
  */
-function testShopAdminButton(shop, variant = "secondary") {
-  const open = button("Open admin", variant, { disabled: shop.status !== "live" });
+function testShopAdminButton(shop, variant = "secondary", words = "Open admin") {
+  const open = button(words, variant, { disabled: shop.status !== "live" });
   open.setAttribute("aria-label", `Open admin, signed in: ${shop.pressName}`);
   open.addEventListener("click", async () => {
     open.disabled = true;
@@ -1270,9 +1316,7 @@ function needNote(need, row) {
   const shown = el("p", { className: "cr-need-note" });
   const paint = () => { const n = todayNotes[key]; shown.textContent = n ? `Note: ${n.words} · ${dateOnly(n.at)}` : ""; shown.hidden = !n; };
   paint();
-  const edit = button(todayNotes[key] ? "Edit note" : "Note", "ghost");
-  edit.setAttribute("aria-label", `Note on ${need.words}`);
-  edit.addEventListener("click", () => {
+  const open = () => {
     if (row.querySelector(".cr-remind-form")) return;
     const input = el("input", { className: "rp-input", type: "text", maxLength: 200, value: todayNotes[key]?.words ?? "", placeholder: "Called them, waiting…", ariaLabel: "Note" });
     const save = button("Save", "primary");
@@ -1286,7 +1330,6 @@ function needNote(need, row) {
       try {
         todayNotes = (await api("POST", "/control/today-note", { key, words: input.value })).notes;
         paint();
-        edit.textContent = todayNotes[key] ? "Edit note" : "Note";
         form.remove();
       } catch (failure) {
         save.disabled = false;
@@ -1295,11 +1338,63 @@ function needNote(need, row) {
     });
     row.append(form);
     input.focus();
-  });
-  return { shown, edit };
+  };
+  return { shown, item: { words: todayNotes[key] ? "Edit note" : "Add a note", run: open } };
 }
 
-/** One line of Needs you: a dot, the brand or thing, why, and its next step one tap away. */
+/** A small "More" menu: rare actions on a row, each a button; picking one closes the menu. */
+function moreMenu(label, items) {
+  const menu = el("details", { className: "cr-menu cr-menu-end" },
+    el("summary", { className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "More", ariaLabel: `More: ${label}` }));
+  const list = el("div", { className: "cr-menu-list", role: "menu" }, ...items.filter(Boolean).map(({ words, run }) => {
+    const item = el("button", { type: "button", className: "cr-menu-item", role: "menuitem", textContent: words });
+    item.addEventListener("click", async () => { menu.open = false; await run(); });
+    return item;
+  }));
+  menu.append(list);
+  // A click anywhere else, or Escape, closes it.
+  document.addEventListener("click", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  return menu;
+}
+
+/** A "More" menu of buttons that already do their own thing (a shop's Check now, Email the press its data). */
+function elementMenu(label, items) {
+  const menu = el("details", { className: "cr-menu" },
+    el("summary", { className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "More", ariaLabel: `More for ${label}` }),
+    el("div", { className: "cr-menu-list", role: "menu" }, ...items.filter(Boolean)));
+  for (const item of items.filter(Boolean)) { item.setAttribute("role", "menuitem"); item.addEventListener("click", () => { menu.open = false; }); }
+  document.addEventListener("click", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  return menu;
+}
+
+/** The tag on a Today line (mockup 1a): what kind of thing it is, in a tint. */
+const NEED_TAGS = {
+  shop: ["Problem", "problem"], update: ["Problem", "problem"], repairs: ["Problem", "problem"], domain: ["Problem", "problem"],
+  payment: ["Payment", "alert"], payouts: ["Payment", "alert"], switch: ["Payment", "alert"],
+  support: ["Support", "sky"],
+  recovery: ["Request", "lilac"], approval: ["Request", "lilac"], access: ["Request", "lilac"], app: ["Request", "lilac"],
+  signup: ["Stuck", "apricot"], opening: ["Stuck", "apricot"], google: ["Stuck", "apricot"], move: ["Stuck", "apricot"],
+  drift: ["At risk", "apricot"], parcels: ["Parcels", "sky"], newsletter: ["Email", "sky"],
+};
+const needTag = (need) => {
+  const [words, tint] = NEED_TAGS[need.kind] ?? (DANGER_KINDS.has(need.kind) ? ["Problem", "problem"] : ["Look", "apricot"]);
+  return el("span", { className: "cr-tag-pill", dataset: { tint }, textContent: words });
+};
+
+/** Snoozing a Today line for a day, a week or a month: saved at once, it comes back by itself. */
+async function snoozeNeed(need, days) {
+  try {
+    await api("POST", need.kind === "drift" ? "/control/drift-snooze" : "/control/today-snooze", need.kind === "drift" ? { shopId: need.shopId, days } : { shopId: need.shopId, kind: need.kind, days });
+    status.textContent = `Snoozed ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}: it comes back by itself.`;
+    await (need.kind === "drift" ? Promise.all([loadToday(), loadAtRisk(), loadShops()]) : loadToday());
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+}
+
+/** One line of Needs you: its tag, the brand or thing, why, its next step one tap away, the rest under More. */
 function needRow(need) {
   const cut = need.words.indexOf(": ");
   const drift = need.kind === "drift" ? need.words.indexOf(" may be") : -1;
@@ -1307,26 +1402,27 @@ function needRow(need) {
   const title = at > 0 ? need.words.slice(0, at) : need.words;
   const why = at > 0 ? need.words.slice(drift > 0 ? at + 1 : at + 2) : "";
   const shop = need.shopId ? allShops.find((s) => s.shopId === need.shopId) : null;
-  let primary;
+  let open;
   if (shop) {
-    primary = button("Open shop", "primary");
-    primary.addEventListener("click", () => openShop(shop));
+    open = button("Open shop", "primary");
+    open.addEventListener("click", () => openShop(shop));
   } else {
-    primary = el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: need.go, textContent: NEED_ACTION[need.kind] ?? "Open" });
+    open = el("a", { className: "rp-btn rp-btn-primary rp-btn-sm", href: need.go, textContent: NEED_ACTION[need.kind] ?? "Open" });
   }
-  primary.setAttribute("aria-label", `${primary.textContent}: ${title}`);
-  // A failed plan payment: the reminder email is one tap away, and the shop's record moves to the second button.
+  open.setAttribute("aria-label", `${open.textContent}: ${title}`);
+  // A failed plan payment: the reminder email is the first button, the shop's record the second.
   const remind = need.kind === "payment" && need.shopId ? reminderControl(need) : need.kind === "google" && need.shopId && need.step ? runAgainButton(need) : null;
-  if (remind?.tagName === "BUTTON") primary.className = "rp-btn rp-btn-secondary rp-btn-sm";
+  if (remind?.tagName === "BUTTON") open.className = "rp-btn rp-btn-secondary rp-btn-sm";
   const reminded = need.kind === "payment" && need.remindedAt && !sameDay(need.remindedAt) ? reminderWords(need.remindedAt) : "";
-  const second = need.kind === "drift" ? snoozeButton(need.shopId, title, 30)
-    : need.shopId && TODAY_SNOOZABLE.has(need.kind) ? needSnoozeMenu(need) : null;
   const row = el("div", { className: "cr-need" });
   const note = needNote(need, row);
+  const snoozes = need.kind === "drift" && need.shopId ? [{ words: "Snooze for a month", run: () => snoozeNeed(need, 30) }]
+    : need.shopId && TODAY_SNOOZABLE.has(need.kind) ? [[1, "for a day"], [7, "for a week"], [30, "for a month"]].map(([days, words]) => ({ words: `Snooze ${words}`, run: () => snoozeNeed(need, days) }))
+      : [];
   row.append(
-    el("span", { className: "cr-dot", dataset: { tone: DANGER_KINDS.has(need.kind) ? "bad" : "warn" }, ariaHidden: "true" }),
+    needTag(need),
     el("div", { className: "cr-need-text" }, el("p", { className: "cr-need-title", textContent: title }), why ? el("p", { className: "cr-need-why", textContent: reminded ? `${why} · ${reminded}` : why }) : null, note.shown),
-    el("div", { className: "cr-need-actions" }, note.edit, remind, primary, second));
+    el("div", { className: "cr-need-actions" }, remind, open, moreMenu(title, [note.item, ...snoozes])));
   return row;
 }
 
@@ -1410,20 +1506,21 @@ function renderToday() {
   const needs = [...(todayExtras.update ? [todayExtras.update] : []), ...(todayExtras.checks ?? []), ...lastToday.needs, ...(todayExtras.approvals ?? [])]
     .sort((a, b) => Number(DANGER_KINDS.has(b.kind)) - Number(DANGER_KINDS.has(a.kind)));
   const now = new Date();
-  const hour = now.getHours();
-  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
-  const day = now.toLocaleDateString(undefined, { weekday: "long" });
   const health = { ok: 0, watch: 0, problem: 0 };
   for (const shop of allShops) health[shop.health.level] = (health[shop.health.level] ?? 0) + 1;
   const late = pageCounts.jobs;
   const fine = [allShops.length ? `${health.ok} of ${allShops.length} shops OK` : null, late === 0 ? "all jobs on time" : late ? `${plural(late, "job")} late` : null].filter(Boolean).join(", ");
+  // The verdict (mockup 1a): the date, then "1 problem, 4 things waiting on you." in one line, no number repeated.
+  const problems = needs.filter((n) => DANGER_KINDS.has(n.kind)).length;
+  const waiting = needs.length - problems;
+  const headline = !needs.length ? "Nothing needs you."
+    : [problems ? plural(problems, "problem") : null, waiting ? `${plural(waiting, "thing")} waiting on you` : null].filter(Boolean).join(", ") + (waiting ? "." : ` waiting on you.`);
   fill($("#verdict"),
     el("div", {},
-      el("p", { className: "cr-cap", textContent: `${day} ${part}` }),
-      el("h2", { className: "cr-verdict-title", textContent: needs.length ? `${needs.length} thing${needs.length === 1 ? " needs" : "s need"} you` : "Nothing needs you" }),
-      fine ? el("p", { className: "cr-verdict-sub", textContent: needs.length ? `Everything else: ${fine}.` : `${fine[0].toUpperCase()}${fine.slice(1)}.` }) : null),
-    el("span", { className: "cr-verdict-n", ariaHidden: "true", textContent: needs.length ? String(needs.length) : "✓" }));
-  $("#verdict").dataset.tone = needs.length ? "warn" : "clear";
+      el("p", { className: "cr-cap", textContent: now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }),
+      el("h2", { className: "cr-verdict-title", textContent: headline }),
+      fine ? el("p", { className: "cr-verdict-sub", textContent: `${fine[0].toUpperCase()}${fine.slice(1)}.` }) : null));
+  $("#verdict").dataset.tone = problems ? "alert" : needs.length ? "warn" : "clear";
 
   const list = needs.length
     ? el("div", { className: "cr-needs" }, ...needs.map(needRow))
@@ -1449,7 +1546,7 @@ function renderToday() {
 
   // Shop health as one bar; each line of the key opens the shops with that health.
   const total = allShops.length || 1;
-  const levels = [["ok", "OK", "good"], ["watch", "Take a look", "warn"], ["problem", "Problem", "bad"]];
+  const levels = [["ok", "ok", "good"], ["watch", "look", "warn"], ["problem", "problem", "bad"]];
   fill($("#health-bar"),
     el("div", { className: "cr-bar-stack", role: "img", ariaLabel: levels.map(([k, w]) => `${w} ${health[k]}`).join(", ") },
       ...levels.filter(([k]) => health[k]).map(([k, , tone]) => el("span", { dataset: { tone }, style: `flex-grow: ${health[k] / total}` }))),
@@ -1518,29 +1615,6 @@ function finishSwitchesButton(n) {
 // The kinds of line Today lets the owner snooze (today.js SNOOZABLE).
 const TODAY_SNOOZABLE = new Set(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 
-/** Snooze one Today line for a day, a week or a month: picked from a small menu, saved at once. */
-function needSnoozeMenu(need) {
-  const menu = el("select", { className: "rp-select" },
-    el("option", { value: "", textContent: "Snooze…", selected: true }),
-    ...[[1, "for a day"], [7, "for a week"], [30, "for a month"]].map(([days, words]) => el("option", { value: String(days), textContent: words })));
-  menu.setAttribute("aria-label", `Snooze: ${need.words}`);
-  menu.addEventListener("change", async () => {
-    const days = Number(menu.value);
-    if (!days) return;
-    menu.disabled = true;
-    try {
-      await api("POST", "/control/today-snooze", { shopId: need.shopId, kind: need.kind, days });
-      status.textContent = `Snoozed ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}: it comes back by itself.`;
-      await loadToday();
-    } catch (failure) {
-      status.textContent = failure.message;
-      menu.value = "";
-      menu.disabled = false;
-    }
-  });
-  return menu;
-}
-
 /** Snooze one Today line for `days`, or put it back with 0. */
 function needSnoozeButton(need, days) {
   const b = button(days ? `Snooze ${days} days` : "Put back", "secondary");
@@ -1583,32 +1657,36 @@ function setBadge(page, n) {
 }
 
 function openShop(shop, { fromRoute = false } = {}) {
-  const panel = openDrawer(shop.pressName ?? shop.shopId, [shop.ownerEmail, shop.shopId].filter(Boolean).join(" · "), card(shop), "Selected shop");
+  const since = shop.createdAt ? `since ${new Date(shop.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : null;
+  const billing = shop.billingStatus ? BILLING_SHORT[shop.billingStatus] ?? shop.billingStatus : shop.access;
+  const panel = openDrawer(shop.pressName ?? shop.shopId, [billing, PLAN_WORDS[shop.plan] ?? shop.plan, since].filter(Boolean).join(" · "), card(shop));
   panel.dataset.shop = shop.shopId;
   drawer.shopId = shop.shopId;
   // On the shop list the address keeps the shop, so it can be shared and the back button closes it.
   if (!fromRoute && !document.querySelector('[data-page="shops"]').hidden) window.history.replaceState(null, "", `#shop/${encodeURIComponent(shop.shopId)}`);
 }
 
+// "Act as" a shop: its admin for 30 minutes, looking only (plan 9.8); "edit" asks a second time, because it can change
+// the press's real shop.
+async function actAsShop(shop, mode, clicked) {
+  const what = mode === "edit"
+    ? `Open ${shop.pressName}'s admin for 30 minutes WITH the power to change their shop.`
+    : `Open ${shop.pressName}'s admin for 30 minutes, looking only.`;
+  if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
+  clicked.disabled = true;
+  try {
+    const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode });
+    window.open(url, "_blank", "noopener");
+    status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
+  clicked.disabled = false;
+}
+
 // Everything you can do for one shop, in its drawer.
 function card(shop) {
-  // "View this shop" looks only (plan 9.8); "Make changes" asks a second time, because it can change the press's shop.
-  const actAs = (mode) => async (event) => {
-    const clicked = event.currentTarget;
-    const what = mode === "edit"
-      ? `Open ${shop.pressName}'s admin for 30 minutes WITH the power to change their shop.`
-      : `Open ${shop.pressName}'s admin for 30 minutes, looking only.`;
-    if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
-    clicked.disabled = true;
-    try {
-      const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode });
-      window.open(url, "_blank", "noopener");
-      status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
-    } catch (failure) {
-      status.textContent = failure.message;
-    }
-    clicked.disabled = false;
-  };
+  const actAs = (mode) => (event) => actAsShop(shop, mode, event.currentTarget);
   const act = button("View this shop", shop.testShop ? "secondary" : "primary", { disabled: shop.status !== "live" });
   act.addEventListener("click", actAs("view"));
   // Making changes waits for the press's yes (19.6): "Ask the press" emails them; once they approve, "Open their admin".
@@ -1700,23 +1778,34 @@ function card(shop) {
     domainDiagBtn.disabled = false;
   });
 
-  // What's wrong comes first, in a soft red box; then the pinned facts & 5 clean tabs.
+  // Mockup 1f: what's waiting on you first (soft red), then one row of actions (Act as the one primary, the rare ones
+  // under More), then the tabs; the facts open the Overview tab as a card.
   const trouble = shop.health.level !== "ok" && shop.health.reasons.length;
+  for (const b of [check]) b.className = "cr-menu-item";
+  const exportItem = exportButton(shop);
+  exportItem.className = "cr-menu-item";
+  act.textContent = "Act as this shop";
+  act.className = "rp-btn rp-btn-primary rp-btn-sm";
   const headerNodes = [
     trouble ? el("div", { className: "cr-alert-box", dataset: { tone: shop.health.level === "problem" ? "bad" : "warn" } },
-      ...shop.health.reasons.map((reason, i) => el("p", {}, i === 0 ? el("strong", { textContent: reason }) : reason))) : null,
-    el("dl", { className: "cr-facts" },
-      el("dt", { textContent: "Plan" }), el("dd", { textContent: PLAN_WORDS[shop.plan] ?? shop.plan ?? "?" }),
-      el("dt", { textContent: "Billing" }), el("dd", {}, shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : (shop.access ?? "none")),
-      el("dt", { textContent: "Health" }), el("dd", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.testShop ? pill("info", "test shop") : null, shop.closed ? pill("danger", `closed by ${shop.closed.by}`) : null),
-      el("dt", { textContent: "Version" }), el("dd", { className: "rp-mono", textContent: shop.version ?? "none yet" }),
-      el("dt", { textContent: "Status" }), el("dd", { textContent: shop.status ?? "?" }),
-      shop.paymentsMoved ? el("dt", { textContent: "Cards" }) : null, shop.paymentsMoved ? el("dd", { textContent: PAYMENT_WORDS[shop.paymentsMoved.to] }) : null),
-    shopTodayNotes(shop),
-    shop.testShop ? el("div", { className: "cr-do" }, testShopAdminButton(shop, "primary"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null) : null,
-    el("div", { className: "cr-do" }, act, change, check, exportButton(shop)),
+      ...shop.health.reasons.map((reason, i) => el("p", {}, i === 0 ? el("strong", { textContent: "Waiting on you: " }) : null, reason))) : null,
+    shop.testShop
+      ? el("div", { className: "cr-drawer-actions" }, testShopAdminButton(shop, "primary", "Act as this shop"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, change, elementMenu(shop.pressName, [check, exportItem]))
+      : el("div", { className: "cr-drawer-actions" }, act, change, shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, elementMenu(shop.pressName, [check, exportItem])),
     accessSlot,
+    shopTodayNotes(shop),
   ];
+  const factsCard = el("dl", { className: "cr-facts cr-facts-card" },
+    ...[
+      ["Owner", shop.ownerEmail ?? ""],
+      ["Shop id", shop.shopId],
+      ["Plan", PLAN_WORDS[shop.plan] ?? shop.plan ?? "?"],
+      ["Billing", shop.billingStatus ? pill(BILLING_TONE[shop.billingStatus] ?? "neutral", BILLING_WORDS[shop.billingStatus] ?? shop.billingStatus) : (shop.access ?? "none")],
+      ["Health", el("span", {}, pill(TONE[shop.health.level], LEVEL[shop.health.level]), shop.testShop ? pill("info", "test shop") : null, shop.closed ? pill("danger", `closed by ${shop.closed.by}`) : null)],
+      ["Version", shop.version ?? "none yet"],
+      ["Status", shop.status ?? "?"],
+      shop.paymentsMoved ? ["Cards", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
+    ].filter(Boolean).flatMap(([label, value]) => [el("dt", { textContent: label }), typeof value === "string" ? el("dd", { textContent: value }) : el("dd", {}, value)]));
 
   return [
     buildTabbedShopDrawer({
@@ -1726,7 +1815,7 @@ function card(shop) {
         {
           id: "overview",
           label: "Overview",
-          render: () => [...privateSections(shop)],
+          render: () => [factsCard, ...privateSections(shop)],
         },
         {
           id: "billing",
@@ -1746,7 +1835,7 @@ function card(shop) {
         },
         {
           id: "setup",
-          label: "Setup & Domain",
+          label: "Setup",
           render: () => [
             el("h3", { className: "cr-section", textContent: "Custom domain check" }),
             el("div", { className: "cr-do" }, domainDiagBtn),
@@ -1761,7 +1850,7 @@ function card(shop) {
         },
         {
           id: "features",
-          label: "Features & Apps",
+          label: "Apps & features",
           render: () => [
             shop.plan !== "stockroom" ? el("h3", { className: "cr-section", textContent: "Apps" }) : null,
             shop.plan !== "stockroom" ? shopAppsSection(shop) : null,
@@ -1784,7 +1873,7 @@ function card(shop) {
         },
         {
           id: "security",
-          label: "Security",
+          label: "Security & danger zone",
           render: () => [
             shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Sign-in safety" }) : null,
             shop.status === "live" ? signInSafetySection(shop) : null,
@@ -2833,8 +2922,8 @@ const ALIASES = {
   features: "shop-types",
   pricing: "settings",
   health: "jobs",
-  comms: "launch",
-  security: "breaches",
+  comms: "messages",
+  security: "runbook",
   platform: "jobs",
   "test-shop": "test-lab",
   "at-risk": "brands-leaving",
@@ -2845,16 +2934,11 @@ const groupOf = (pageId) => GROUPS.find((g) => g.pages.includes(pageId)) ?? GROU
 const PAGES = [...document.querySelectorAll("[data-page]")];
 let shellRole = null;
 
-// Every grouped page gets a subtle chapter breadcrumb and unified single-row tabs across the top.
+// A page in a group with more than one page gets the group's tabs under its header (mockup 8 December 2026: no breadcrumb).
 for (const page of PAGES) {
   const group = groupOf(page.dataset.page);
   const header = page.querySelector(".rp-page-header");
   const isRunbook = page.dataset.page === "runbook";
-  if (header && page.dataset.page !== "today" && group.chapter) {
-    (header.querySelector(":scope > div") ?? header).prepend(
-      el("p", { className: "cr-breadcrumb", ...(isRunbook ? { dataset: { admin: "" } } : {}), textContent: `${group.chapter} · ${group.name}` }),
-    );
-  }
   if (group.tabs) {
     const tabs = el("nav", { className: "cr-tabs", ariaLabel: `${group.name} pages`, ...(isRunbook ? { dataset: { admin: "" } } : {}) },
       ...group.tabs.map(([id, words]) => el("a", { href: `#${id}`, dataset: { tab: id }, ...(id === page.dataset.page ? { ariaCurrent: "page" } : {}) },
