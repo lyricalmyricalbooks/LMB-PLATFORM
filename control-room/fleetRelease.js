@@ -1,15 +1,15 @@
 // Fleet version distribution, release ring overrides, and release window summary (E2).
 import { releaseWindowAt } from "../services/release-runner/releaseWindow.js";
 import { ControlError } from "./controlRoom.js";
+import { RING_RECORD, readRings } from "../services/featureRollout.js";
 
-export const RING_RECORD = "releaseRings";
+export { RING_RECORD };
 export const RINGS = Object.freeze(["test", "canary", "general", "pinned"]);
 export const ASSIGNABLE_RINGS = Object.freeze(["canary", "general", "pinned"]);
 
 /** Reads per-shop release ring overrides from platformState. */
 export async function readRingOverrides(platformState) {
-  const saved = platformState ? await platformState.get(RING_RECORD) : null;
-  return saved?.shops && typeof saved.shops === "object" ? saved.shops : {};
+  return readRings(platformState);
 }
 
 /** Saves a release ring assignment ("canary" | "general" | "pinned") for one shop. */

@@ -4003,14 +4003,21 @@ async function loadFlags() {
     fill(host, renderFlagsPage({
       el, pill, button, data,
       onSetScope: async (flag, scope) => {
+        const who = { off: "no shop", test: "the test shops only", canary: "the test shops and canary shops", all: "every shop" }[scope] ?? scope;
+        if (!(await askYes(`Set ${flag.label} to ${who}?`, { yes: "Yes, change it", danger: scope === "off" }))) return;
         try {
-          await api("POST", "/control/flags/set", { id: flag.id, scope });
-          status.textContent = `${flag.label} rollout set to "${scope}".`;
+          const out = await api("POST", "/control/flags/set", { id: flag.id, scope });
+          const moved = out.turnedOn ? ` Turned on in ${out.turnedOn.length} shop${out.turnedOn.length === 1 ? "" : "s"}, off in ${out.turnedOff.length}.` : "";
+          const stuck = out.problems?.length ? ` ${out.problems.length} couldn't be changed: ${out.problems.map((p) => `${p.pressName} (${p.problem})`).join("; ")}` : "";
+          status.textContent = `${flag.label} now reaches ${who}.${moved}${stuck}`;
           await loadFlags();
+          // The Bookings and Ways to sell tabs list each shop's switches: show the rollout's change there at once.
+          if (flag.id === "bookings") await loadBookingsBeta();
+          if (flag.id === "ways-to-sell") await loadWaysBeta();
         } catch (failure) { status.textContent = failure.message; }
       },
       onToggleKillSwitch: async (ks, paused) => {
-        if (paused && !(await askYes(`Pause ${ks.label} across all shops right now?`, { yes: "Pause now", danger: true }))) return;
+        if (!(await askYes(paused ? `Pause ${ks.label} for every shop now?` : `Resume ${ks.label} for every shop?`, { yes: paused ? "Pause now" : "Resume", danger: paused }))) return;
         try {
           await api("POST", "/control/flags/set", { id: ks.id, paused });
           status.textContent = `${ks.label} ${paused ? "paused" : "resumed"}.`;

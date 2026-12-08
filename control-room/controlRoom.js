@@ -65,9 +65,11 @@ import { createOpeningRescue } from "./openingRescue.js";
 import { diagnoseDomainSetup } from "../services/domains/diagnostics.js";
 import { deadlineAt, isNotificationOverdue } from "./breaches.js";
 import { computeShopHealthScore } from "./healthScore.js";
-import { readFeatureFlags, updateFeatureFlag } from "./featureFlags.js";
 import { createIncident, readIncidents, updateIncident } from "./incidents.js";
 import { readRingOverrides, saveShopRing, summarizeFleet } from "./fleetRelease.js";
+
+/** Why a shop in the shared system has no ring: every shop there runs the same copy, updated together after the test shops. */
+const SHARED_RING_WORDS = "This shop is on the shared system, where every shop gets each update together, right after the test shops pass. Rings only hold back shops with a project of their own.";
 import { computeRevenueIntel } from "./revenueMetrics.js";
 import { runBulk } from "./bulkActions.js";
 import { summarizeDomainsFleet } from "./domainsFleet.js";
@@ -1086,6 +1088,7 @@ export function createControlRoom({
       const by = adminOf(claims, admins, now().getTime());
       const row = await shopOr404(shopId);
       if (row.testShop === true) throw new ControlError(400, "Test shops always stay in the test ring.");
+      if (row.shared === true) throw new ControlError(409, SHARED_RING_WORDS);
       const out = await saveShopRing(platformState, { shopId, ring, by, at: at() });
       await log(shopId, "release-ring-set", { by, ring });
       return out;
@@ -1096,21 +1099,6 @@ export function createControlRoom({
       adminOf(claims, admins, now().getTime());
       const [rows, currentSettings] = await Promise.all([registry.listShops(), settings ? settings() : {}]);
       return computeRevenueIntel({ rows, settings: currentSettings, now: now() });
-    },
-
-    /** Platform feature flags and emergency kill switches (E4). */
-    async flags(claims) {
-      adminOf(claims, admins, now().getTime());
-      const rows = await registry.listShops();
-      return readFeatureFlags(platformState, rows);
-    },
-
-    /** Updates one feature flag rollout scope or kill switch (E4). */
-    async setFlag(claims, { id, scope, paused } = {}) {
-      const by = adminOf(claims, admins, now().getTime());
-      const out = await updateFeatureFlag(platformState, { id, scope, paused, by, at: at() });
-      if (activity) await activity.record(activityEntry({ at: at(), by, what: "flag-changed", detail: { id, scope: scope ?? null, paused: paused ?? null } }));
-      return out;
     },
 
     /** Safe audited bulk operation across up to 50 shops ("check" | "ring" | "retry-signups") (E1). */
@@ -1131,6 +1119,7 @@ export function createControlRoom({
           if (action === "ring") {
             const row = await shopOr404(shopId);
             if (row.testShop === true) throw new ControlError(400, "Test shops stay in test ring.");
+            if (row.shared === true) throw new ControlError(409, SHARED_RING_WORDS);
             return saveShopRing(platformState, { shopId, ring, by, at: at() });
           }
           if (!rescue) throw new ControlError(503, "Sign-ups aren't reachable here.");

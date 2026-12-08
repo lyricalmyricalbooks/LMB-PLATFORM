@@ -1822,3 +1822,12 @@ on but off in the shop finishes the job ("Show it in the shop" button). The webs
 `waysWebsite.ts` (`useWebsiteLinksFollowWays`, mounted in Dashboard) whenever a way's on/off differs from what this
 browser last told the servers, so a control-room change reaches the header and footer links the next time the admin
 opens; `WaysToSellCard` no longer calls `hint` itself.
+
+## Choose your website refused in Get started (8 December 2026)
+- Get started's look step (`overview/SetupStart.tsx`) records `firstWeek/start.welcome` with `firstRun: true`
+  (`startRun.ts` reads it), but the rules' `welcome.keys().hasOnly(...)` never listed `firstRun`, so every pick in the
+  run was refused after the website was already in the draft. The rules now allow `firstRun` (a bool), with two checks in
+  `scripts/firestore-rules-emulator.mjs`. Any new key written into a `firstWeek` marker needs its rule and a check in the
+  same PR.
+- The picker's failure line is now a notice with Try again (`pickFailedWords` in `ChooseLookWelcome.tsx`): it never
+  says "sign in again" (the owner is signed in), and says when the website is already in the draft.

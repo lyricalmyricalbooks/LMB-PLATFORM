@@ -10,14 +10,14 @@ const SID = `AC${"1".repeat(32)}`;
 const ENV = { TEXTS: "on", TWILIO_ACCOUNT_SID: SID, TWILIO_AUTH_TOKEN: "twilio-test-token", TWILIO_FROM: "+18885550123" };
 const KEY = { "fern-comb": "fern-comb-service-key-0123456789abcdef", "jo-studio": "jo-studio-service-key-0123456789abcdef" };
 
-async function build({ env = ENV, answer = null, at = "2026-11-17T16:00:00Z", dailyLimit } = {}) {
+async function build({ env = ENV, answer = null, at = "2026-11-17T16:00:00Z", dailyLimit, extra = {} } = {}) {
   const registry = fakeRegistry();
   await registry.createShop("fern-comb", { shopId: "fern-comb", status: "live", serviceKeyHash: hashServiceKey(KEY["fern-comb"]), billing: { access: "open", currency: "CAD" } });
   await registry.createShop("jo-studio", { shopId: "jo-studio", status: "live", serviceKeyHash: hashServiceKey(KEY["jo-studio"]), billing: { access: "paused", currency: "USD" } });
   const log = fakeTextLog();
   const twilio = fakeTwilioFetch({ answer });
   const clock = { at };
-  const texts = createTexts({ env, fetch: twilio.fetch, registry, log, now: () => new Date(clock.at), ...(dailyLimit ? { dailyLimit } : {}) });
+  const texts = createTexts({ env, fetch: twilio.fetch, registry, log, now: () => new Date(clock.at), ...(dailyLimit ? { dailyLimit } : {}), ...extra });
   const call = (shop, op, args = {}, key = KEY[shop]) => texts.shopCall({ headers: { "X-Shop-Id": shop, Authorization: `Bearer ${key}` }, body: { op, args } });
   const send = (args = {}) => call("fern-comb", "texts.send", { to: "(416) 555-0199", body: "Reminder: Cut and colour at Fern & Comb tomorrow 10:00. Reply STOP to opt out.", kind: "booking-reminder", idempotencyKey: "bk1-reminder", ...args });
   return { registry, log, twilio, texts, call, send, clock };
@@ -181,4 +181,12 @@ test("replies stay off without the stores or the address", async () => {
   assert.equal((await call("texts.status")).replies, false);
   assert.deepEqual(await call("texts.replies"), { replies: [] });
   assert.equal((await texts.inbound({ headers: {}, rawBody: "" })).status, 404);
+});
+
+test("the control room's rollout: a shop outside it is told texts aren't open, and nothing is sent", async () => {
+  const { call, send, twilio } = await build({ extra: { offered: async () => false } });
+  assert.deepEqual(await call("fern-comb", "texts.status"), { available: false, price: "", replies: false });
+  const answer = await send();
+  assert.deepEqual([answer.ok, answer.message], [false, "Text reminders aren't open yet."]);
+  assert.equal(twilio.sent?.length ?? 0, 0);
 });

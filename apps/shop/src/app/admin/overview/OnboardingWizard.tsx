@@ -85,7 +85,7 @@ export function OnboardingWizard({
         <header className="rp-wizard-head">
           <div className="rp-wizard-head-left">
             <div>
-              <p className="rp-wizard-kicker">Private · only you can see it</p>
+              <p className="rp-wizard-kicker">{celebrating ? "Live · open to shoppers" : "Private · only you can see it"}</p>
               <h2 id={titleId} className="rp-wizard-title">
                 {celebrating ? `${name} is open` : `Open ${name}`}
               </h2>

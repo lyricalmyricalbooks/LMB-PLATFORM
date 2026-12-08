@@ -60,7 +60,9 @@ export function bestFile(files = []) {
   return photos[0] ?? null;
 }
 
-export function createReceiptMail({ env = process.env, fetch = globalThis.fetch, token = null, registry, auditLog = null, mailbox = null, random = randomInt, now = () => new Date() } = {}) {
+// `offered` (optional): async (row) => whether the control room's "Receipts by email" rollout covers this shop
+// (services/featureRollout.js). A shop outside it sees it as not open yet; one that already has it on keeps it.
+export function createReceiptMail({ env = process.env, fetch = globalThis.fetch, token = null, registry, auditLog = null, mailbox = null, offered = null, random = randomInt, now = () => new Date() } = {}) {
   if (!registry?.getShop || !registry?.updateShop) throw new Error("Receipts by email needs the shop registry");
   const settings = platformSettings(env);
   const available = hasReceiptMail(env);
@@ -182,6 +184,10 @@ export function createReceiptMail({ env = process.env, fetch = globalThis.fetch,
       const op = Object.hasOwn(OPS, body.op) ? OPS[body.op] : null;
       if (!op) throw new SignupError(400, "Unknown call.");
       const args = body.args && typeof body.args === "object" && !Array.isArray(body.args) ? body.args : {};
+      if (available && offered && row.receiptMail?.on !== true && (await offered(row)) !== true) {
+        if (body.op === "receipts.status") return { available: false, on: false, address: "" };
+        throw new SignupError(409, "Receipts by email isn't open yet.");
+      }
       return op(shopId, args);
     },
   };

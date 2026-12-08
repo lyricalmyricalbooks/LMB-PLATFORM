@@ -1,6 +1,7 @@
 // Which shops a release reaches, and in what order (plan 4.1).
 //
-// Ring 1 is the platform's test shop alone; ring 2 is every other live shop on the platform, by shop id. The list comes
+// Ring 1 is the platform's test shop alone; ring 2 is every other live shop on the platform, canary shops first, then by
+// shop id. The list comes
 // only from the shop registry, so a shop the platform didn't make is never in it: the owner's own original shop is not
 // on the platform and has no registry row. The runner checks each shop's project is in the platform's shops folder
 // before it deploys anything to it, too.
@@ -34,16 +35,20 @@ export function leftOut(row, options = {}) {
  * `planRings(rows, { exclude })` -> `{ rings: [[testShop], [others…]], skipped: [{ shopId, reason }], problem? }`.
  * With no live test shop, or more than one, `problem` says why the release can't start.
  */
-export function planRings(rows, { exclude = [] } = {}) {
+// `rings` is the control room's ring for each shop (Health › Updates › Set ring: platformState/releaseRings `shops`):
+// a "pinned" shop is held back from every release until it is set back, and "canary" shops go first in ring 2.
+export function planRings(rows, { exclude = [], rings = {} } = {}) {
   const skipped = [];
   const live = [];
   for (const row of rows) {
-    const reason = leftOut(row, { exclude });
+    const pinned = row?.shopId && row.testShop !== true && rings?.[row.shopId]?.ring === "pinned";
+    const reason = pinned && !leftOut(row, { exclude }) ? "pinned in the control room (Set ring), so it keeps the release it has" : leftOut(row, { exclude });
     if (reason) skipped.push({ shopId: row?.shopId ?? null, reason });
     else live.push(row);
   }
   const tests = live.filter((row) => row.testShop === true);
-  const others = live.filter((row) => row.testShop !== true).sort((a, b) => a.shopId.localeCompare(b.shopId));
+  const canary = (row) => (rings?.[row.shopId]?.ring === "canary" ? 0 : 1);
+  const others = live.filter((row) => row.testShop !== true).sort((a, b) => canary(a) - canary(b) || a.shopId.localeCompare(b.shopId));
   if (tests.length !== 1) {
     const problem = tests.length
       ? `the registry has ${tests.length} live test shops (${tests.map((row) => row.shopId).join(", ")}); a release needs exactly one`

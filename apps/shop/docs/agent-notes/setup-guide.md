@@ -1,0 +1,22 @@
+# One setup guide (8 December 2026)
+
+Plan: https://claude.ai/artifact/XFPCWvHbGGZhDHHkfWjf2o, approved by Julian with every recommendation, then "like how
+Shopify does it".
+
+- **One list.** `firstWeek.ts` is the only setup list after Get started: `firstWeekSteps` (before opening) and `growSteps`
+  (after). Groups: `ready` (needed), `extra` (optional), `launch` (Open your shop), `grow`. Needed tasks per shop kind are in
+  `READY` (a Both shop gets both sets, ordered by its lead side). The mailing address check is part of the policies task.
+- **One count.** `neededLeft(steps)` is the card's "N of M tasks complete" and the top bar's "Open · N to go"
+  (`SetupStart` calls `setRunLeft`). Optional tasks never count.
+- **Ticks.** Tasks tick themselves from the shop. Only the web address and sales tax ("I don't collect tax yet") and the
+  move day can be ticked by hand. Optional tasks get Skip, stored as `done["skip-<id>"]` (no rules change).
+- **Card.** `overview/SetupGuideCard.tsx` + `setupGuide.css`: one open row at a time, buttons go to the real page (the
+  old side panel, `SetupStepDrawer`, is gone). Page names come from the shop's menu (`pageLabel`). Dismiss writes
+  `hiddenAt` before opening and `done.growHidden` after; Help › Setup guide clears both (`adminApi.showSetupGuideAgain`,
+  an update, so a shop without the document never gets one).
+- **Grow your shop** shows while the shop is open, not put away, a task is left and there are fewer than five real paid
+  orders (`showGrow`). The tell task records `done.tell` when a share button is used.
+- **One opening moment.** `toggleUnderConstruction(false)` calls `announceShopOpened()` (event + session flag) and goes to
+  Home; `SetupStart` celebrates with `WizardCelebration`. The old `ShopOpenedCard` and `ResumeSetupCard` are gone; a
+  paused Get started shows the guide with "Continue step by step".
+- Home's Tidy up skips readiness rows the guide covers or that aren't the owner's job (first-sale, deployment, hosting).

@@ -1,5 +1,5 @@
 import { pauseWizard, resumeWizard, setRunLeft, setSetupShowing, useWizardPaused } from "./firstStep";
-import { firstWeekSteps, showFirstWeek, type FirstWeekFacts } from "../firstWeek";
+import { firstWeekSteps, growSteps, neededLeft, shopIsOpen, showFirstWeek, showGrow, type FirstWeekFacts } from "../firstWeek";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi } from "../api";
 import type { FirstWeekDoc, WelcomeDone } from "../firstWeek";
@@ -22,7 +22,8 @@ import { PaymentsStage } from "./PaymentsStage";
 import { nextRunStep, runSteps, type RunStep } from "../startRun";
 import { wizardStepStates } from "../openList";
 import { FinalCheckStage } from "./FinalCheckStage";
-import { ShopOpenedCard, publicAddress } from "./ShopOpenedCard";
+import { publicAddress } from "./publicAddress";
+import { SHOP_OPENED_EVENT, takeShopOpened } from "./firstStep";
 import { FirstOrderCard } from "./FirstOrderCard";
 import { firstOrderToCelebrate } from "./firstOrder";
 import { MoveProgressCard } from "./MoveProgressCard";
@@ -36,7 +37,6 @@ import { SELLS_CHANGED_EVENT } from "../shopWords";
 import { GROUPS_CHANGED_EVENT } from "../productGroups";
 import { returnNotice } from "../platformPayments";
 import { OnboardingWizard } from "./OnboardingWizard";
-import { ResumeSetupCard } from "./ResumeSetupCard";
 import { WizardCelebration } from "./WizardCelebration";
 
 // The welcome pulls in Studio's theme library and switcher, so it loads only for a shop that will show it.
@@ -48,7 +48,7 @@ const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ 
  * Both read the admin-only `firstWeek/start` the platform's setup writes; a shop without it shows neither.
  * `settings` is settings/website as the Overview read it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onStartTour, onBookCreated }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onBookCreated }: {
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
   bookings?: BookingsFacts | null;
   books: any[] | null;
@@ -56,7 +56,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   readiness: ReadinessItem[] | null;
   settings: any;
   onOpen?: (tab: string) => void;
-  /** Reads the shop again after a guide step saved in its side panel. */
+  /** Reads the shop again after a guide step saved (kept for callers; the guide now opens real pages). */
   onSettingsChanged?: () => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
   onRetrySettings?: () => void;
@@ -104,7 +104,17 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   }), [books, orders, readiness, settings, opened, platform, bookings]);
 
   // Change 3: tell Home whether a setup step is on screen, so the tour offer and Connect Google wait their turn.
-  const guideShowing = !!doc && showFirstWeek(doc, firstWeekSteps(doc, facts as FirstWeekFacts));
+  const guideSteps = useMemo(() => (doc ? firstWeekSteps(doc, facts as FirstWeekFacts) : []), [doc, facts]);
+  const guideShowing = !!doc && (shopIsOpen(facts.settings)
+    ? showGrow(doc, growSteps(doc, facts as FirstWeekFacts), facts as FirstWeekFacts)
+    : showFirstWeek(doc, guideSteps));
+  // Any Open button (the top bar, the shop menu, Settings) opens the shop the same way: Home celebrates it.
+  useEffect(() => {
+    const on = () => { if (takeShopOpened()) { setOpened(true); setCelebrate(true); } };
+    on();
+    window.addEventListener(SHOP_OPENED_EVENT, on);
+    return () => window.removeEventListener(SHOP_OPENED_EVENT, on);
+  }, []);
   // A shop that is already open (opened from Settings, or a test shop) has nothing left "to open": it gets the setup
   // guide, not the list. Opening it here in this visit keeps the list until the final check is recorded.
   const alreadyOpen = settings?.design?.showUnderConstruction === false && !opened;
@@ -116,8 +126,10 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   const showing = state === "loading" ? null : state === "error" || (!!doc && (!!runStep || guideShowing || celebrate || !!firstOrder));
   useEffect(() => { setSetupShowing(showing); }, [showing]);
   const inRun = !!runStep && !(runStep === "final" && finalLater);
-  // The top bar's "Open · N to go" counts steps left before final (0 on final so clicking it resumes the wizard).
-  const left = doc && inRun ? wizardStates.filter((s) => s.id !== "final" && s.state !== "done").length : null;
+  // The top bar's "Open · N to go" is the setup guide's own count of needed tasks left, so the two never disagree. Null once
+  // the shop is open, and at nothing left outside the run (the top bar then opens the shop itself).
+  const needed = doc && !alreadyOpen && !shopIsOpen(facts.settings) ? neededLeft(guideSteps) : null;
+  const left = needed !== null && (needed > 0 || inRun) ? needed : null;
   useEffect(() => { if (state !== "loading") setRunLeft(left); }, [left, state]);
   useEffect(() => () => setSetupShowing(false), []);
 
@@ -281,14 +293,12 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
     return (
       <>
         {firstOrder && <FirstOrderCard order={firstOrder} onDone={firstOrderDone} onOpen={onOpen} />}
-        {celebrate && <ShopOpenedCard address={publicAddress(settings)} name={settings?.info?.name} moved={doc.sellingToday === "online"} onOpen={onOpen} onClose={() => setCelebrate(false)} />}
-        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} onSetWall={setWall} />
+        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onSetWall={setWall} />
         <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />
       </>
     );
   };
 
-  const doneCount = wizardStates.filter((s) => s.state === "done").length;
   const shopAddress = publicAddress(settings);
   const previewUrl = shopAddress || undefined;
 
@@ -309,16 +319,12 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
             shopName={shopName}
             services={servicesOnly(doc)}
             onDone={() => setCelebrate(false)}
-            onOpen={onOpen}
-            onStartTour={onStartTour}
           />
         </OnboardingWizard>
       ) : inRun ? (
         paused ? (
-          <>
-            <ResumeSetupCard shopName={shopName} done={doneCount} total={wizardStates.length} previewUrl={previewUrl} onResume={resumeWizard} />
-            <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onChanged={onSettingsChanged} />
-          </>
+          <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onResume={resumeWizard}
+            onSetWall={onSetWall && (async (on: boolean) => { const ok = await onSetWall(on); if (ok && !on) { setOpened(true); setCelebrate(true); } return ok; })} />
         ) : (
           <OnboardingWizard
             shopName={shopName}

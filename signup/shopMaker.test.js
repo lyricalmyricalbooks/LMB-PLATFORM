@@ -17,7 +17,7 @@ import { TERMS_VERSION } from "../terms/terms.js";
 
 const ADA = { uid: "uid-ada", email: "owner@example.com", email_verified: true };
 
-async function make({ failOnce = [], google = fakeGoogle({ failOnce }), selfCheck = null, passed = null, plan = "both", publishPlan = null } = {}) {
+async function make({ failOnce = [], google = fakeGoogle({ failOnce }), selfCheck = null, passed = null, plan = "both", publishPlan = null, extra = {} } = {}) {
   let clock = Date.parse("2026-10-28T12:00:00Z");
   const now = () => new Date(clock);
   const stores = fakeSignupStores();
@@ -29,7 +29,7 @@ async function make({ failOnce = [], google = fakeGoogle({ failOnce }), selfChec
     steps: shopSteps({ ...services, google, registry, profileFiles: fakeProfileFiles(), config: TEST_CONFIG }),
   });
   const repairs = { report: async (r) => void reported.push(r), ...(passed ? { passed } : {}) };
-  const maker = createShopMaker({ signups: stores.signups, run, registry, repairs, selfCheck, now, ...(publishPlan ? { billing: { publishPlan } } : {}) });
+  const maker = createShopMaker({ signups: stores.signups, run, registry, repairs, selfCheck, now, ...(publishPlan ? { billing: { publishPlan } } : {}), ...extra });
   const signup = createSignup({
     ...stores, registry, email: fakePlatformEmail(), auth: fakeAuth(), settings: platformSettings({}), now, suffix: () => "abcde", live: async () => ({ signupOpen: true, signupDailyCap: 10 }),
     billing: { startTrial: async () => ({ status: "trialing", trialEnd: null }) },
@@ -390,4 +390,28 @@ test("a crashed making run older than 10 minutes is rescued by sweep() and retry
 
   const done = await maker.sweep();
   assert.ok(done.some((d) => d.shopId === "crashed-shop" && d.status === "ready"));
+});
+
+test("the control room's Making new shops switch holds a sign-up in line, and it carries on by itself once resumed", async () => {
+  let paused = true;
+  const made = [];
+  const { maker, stores, registry, shopId, tick } = await make({ extra: { paused: async () => paused, afterMade: async (id) => void made.push(id) } });
+  assert.deepEqual(await maker.sweep(), [{ shopId, status: "waiting" }]);
+  const row = stores.signups.rows.get(shopId);
+  assert.equal(row.status, "waiting");
+  assert.equal(row.attempts ?? 0, 0, "a pause is not a failed try");
+  assert.match(row.message, /next in line/);
+  assert.equal((await registry.getShop(shopId))?.status === "live", false);
+  assert.deepEqual(made, []);
+  paused = false;
+  tick(6);
+  assert.deepEqual(await maker.sweep(), [{ shopId, status: "ready" }]);
+  assert.deepEqual(made, [shopId], "a made shop gets the features its rollouts cover");
+});
+
+test("trouble switching on a rolled-out feature goes to the repair queue, never to the press", async () => {
+  const { maker, stores, shopId, reported } = await make({ extra: { afterMade: async () => ({ problems: [{ id: "bookings", problem: "records not ready" }] }) } });
+  assert.deepEqual(await maker.sweep(), [{ shopId, status: "ready" }]);
+  assert.equal(stores.signups.rows.get(shopId).status, "ready");
+  assert.ok(reported.some((r) => r.check === "feature-rollout" && /bookings: records not ready/.test(r.detail)));
 });

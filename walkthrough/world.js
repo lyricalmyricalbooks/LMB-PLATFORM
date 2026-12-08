@@ -88,6 +88,7 @@ import { createShopFeatures, shopFeaturesRoutes } from "../control-room/shopFeat
 import { bookingsBetaRoutes, createBookingsBeta } from "../control-room/bookingsBeta.js";
 import { createProductApproval, productApprovalRoutes } from "../control-room/productApproval.js";
 import { createWaysBeta, waysBetaRoutes } from "../control-room/waysBeta.js";
+import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
@@ -308,6 +309,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const driftDesk = createDriftDesk({ admins, registry, settings, activity, now: clock.date });
   const shopFeatures = createShopFeatures({ admins, registry, shopData, now: clock.date });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
+  const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
+  const flagDesk = createFlagDesk({ admins, platformState, registry, activity, bookings: bookingsBeta, ways: waysBeta, now: clock.date });
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const shopLooks = createShopLooks({ admins, registry, shopData, now: clock.date });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now: clock.date });
@@ -376,7 +379,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...shopFeaturesRoutes(shopFeatures),
     ...bookingsBetaRoutes(bookingsBeta),
     ...productApprovalRoutes(productApproval),
-    ...waysBetaRoutes(createWaysBeta({ admins, registry, auditLog, shopData, activity, now: clock.date })),
+    ...waysBetaRoutes(waysBeta),
+    ...flagRoutes(flagDesk),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),

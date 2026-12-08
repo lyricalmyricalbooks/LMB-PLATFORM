@@ -32,7 +32,7 @@ export const PLACES = Object.freeze([
   { words: "Bookings (beta)", go: "bookings-beta", group: "Features & flags", keywords: "appointments services calendar beta" },
   { words: "Ways to sell (beta)", go: "ways-beta", group: "Features & flags", keywords: "digital downloads subscriptions bundles wholesale beta" },
   { words: "App store and integrations", go: "apps", group: "Features & flags", keywords: "apps review integrations chitchats mailchimp quickbooks" },
-  { words: "Feature flags and kill switches", go: "flags", group: "Features & flags", keywords: "flags kill switch rollout canary plaid sms signup toggle" },
+  { words: "Feature rollouts and emergency switches", go: "flags", group: "Features & flags", keywords: "flags kill switch emergency rollout canary bookings ways bank plaid sms texts receipts domains bulk email new shops toggle" },
   { words: "Test Lab (your 4 test shops)", go: "test-lab", group: "Test lab", keywords: "test shop day-1 onboarding billing preview emails sandbox scenario" },
   { words: "Test shops", go: "test-shop", group: "Test lab", keywords: "test shop sandbox sample data reset" },
   { words: "Support", go: "support", group: "Inbox", keywords: "tickets questions replies saved inbox" },

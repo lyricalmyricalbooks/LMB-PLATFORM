@@ -74,7 +74,7 @@ import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { isTourSuppressedForVisit, resumeWizard, useRunLeft, useSetupShowing } from "./overview/firstStep";
+import { announceShopOpened, isTourSuppressedForVisit, resumeWizard, useRunLeft, useSetupShowing } from "./overview/firstStep";
 import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
 import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
 import { stockroomBridge } from "./stockroomBridge";
@@ -626,7 +626,7 @@ export function Dashboard() {
     }
     const ok = await confirm(on
       ? { title: "Close the shop for now?", message: w("Shoppers will see the “under construction” wall instead of your books until you turn it off. You can keep working in the admin."), confirmLabel: "Show the wall" }
-      : { title: "Open your shop to shoppers?", message: "The “under construction” page comes down, and anyone with your shop's address can browse and buy straight away. You can close it again any time in Settings › Your shop › Store status.", confirmLabel: "Open my shop" });
+      : { title: "Open your shop to shoppers?", message: "The “under construction” page comes down, and anyone with your shop's address can browse and buy straight away. You can close it again any time from the Shop open menu at the top.", confirmLabel: "Open my shop" });
     if (!ok) return false;
     setUcSaving(true);
     try {
@@ -634,6 +634,8 @@ export function Dashboard() {
       const patch = (d: any) => ({ ...(d || {}), showUnderConstruction: on });
       setSettings((p: any) => p && ({ ...p, design: patch(p.design), draftDesign: patch(p.draftDesign) }));
       setOriginalSettings((p: any) => p && ({ ...p, design: patch(p.design), draftDesign: patch(p.draftDesign) }));
+      // One opening moment: whichever button opened the shop, Home celebrates it (one setup path plan).
+      if (!on) { announceShopOpened(); if (activeTab !== "overview") void goTo("overview"); }
       return true;
     } catch (e) {
       console.error(e);
@@ -1017,7 +1019,8 @@ export function Dashboard() {
       case "discounts": return <Discounts />;
       case "help": return <HelpPage combined={COMBINED} sells={sellsAnswer} kind={shopType} askUrl={askPersonPage(platformPlan)}
         fromPage={helpFrom.current?.page} fromLabel={helpFrom.current?.label}
-        onTour={(start) => startTour(start)} onOpen={(page) => openMenuPage(page)} />;
+        onTour={(start) => startTour(start)} onOpen={(page) => openMenuPage(page)}
+        onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
       case "alerts": return alertsView(false);
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;

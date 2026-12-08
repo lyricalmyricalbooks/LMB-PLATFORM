@@ -9,7 +9,7 @@ import { fakePlaid, plaidTx } from "./fakes.js";
 const ENV = { BANK_FEED: "on", PLAID_CLIENT_ID: "plaid-client", PLAID_SECRET: "plaid-sandbox-secret", BANK_FEED_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64") };
 const KEY = { "moth-press": "moth-press-service-key-0123456789abcdef", "fern-goods": "fern-goods-service-key-0123456789abcdef" };
 
-async function build({ env = ENV, transactions = [], at = "2026-11-13T16:00:00Z" } = {}) {
+async function build({ env = ENV, transactions = [], at = "2026-11-13T16:00:00Z", extra = {} } = {}) {
   const registry = fakeRegistry();
   await registry.createShop("moth-press", { shopId: "moth-press", status: "live", serviceKeyHash: hashServiceKey(KEY["moth-press"]), billing: { access: "open", currency: "CAD" } });
   await registry.createShop("fern-goods", { shopId: "fern-goods", status: "live", serviceKeyHash: hashServiceKey(KEY["fern-goods"]), billing: { access: "open", currency: "USD" } });
@@ -17,7 +17,7 @@ async function build({ env = ENV, transactions = [], at = "2026-11-13T16:00:00Z"
   const written = [];
   const auditLog = { ready: async () => true, write: async (shopId, id, entry) => void written.push({ shopId, ...entry }) };
   const clock = { at };
-  const bankFeed = createBankFeed({ env, fetch: plaid.fetch, registry, auditLog, now: () => new Date(clock.at) });
+  const bankFeed = createBankFeed({ env, fetch: plaid.fetch, registry, auditLog, now: () => new Date(clock.at), ...extra });
   const call = (shop, op, args = {}, key = KEY[shop]) => bankFeed.shopCall({ headers: { "X-Shop-Id": shop, Authorization: `Bearer ${key}` }, body: { op, args } });
   return { registry, plaid, bankFeed, call, written, clock };
 }
@@ -156,4 +156,23 @@ test("a bank line reads Plaid's amounts the shop's way", () => {
   const bank = { id: "b1", name: "Bank", accounts: [{ id: "acc-1", name: "Chequing", mask: "1234" }] };
   assert.deepEqual(bankLine(plaidTx("t", { out: 12.1, name: "  CANVA*   02913 " }), bank), { id: "t", bankId: "b1", date: "2026-11-10", cents: -1210, currency: "CAD", name: "CANVA* 02913", account: "Chequing ••1234" });
   assert.equal(bankLine({ ...plaidTx("t", { out: -5 }), account_id: "gone" }, bank).account, "Bank");
+});
+
+test("the control room's rollout: a shop outside it isn't offered the add-on; one that has it keeps it; Bank updates paused fetches nothing", async () => {
+  const covered = new Set(["moth-press"]);
+  let paused = false;
+  const w = await build({ transactions: [plaidTx("tx-1", { out: 5 })], extra: { offered: async (row) => covered.has(row.shopId), pullsPaused: async () => paused } });
+  assert.equal(await w.bankFeed.addOnView("fern-goods"), null);
+  await assert.rejects(w.bankFeed.setAddOn("fern-goods", true), /isn't open yet/);
+  assert.equal((await w.call("fern-goods", "bank.status")).available, false);
+  await assert.rejects(w.call("fern-goods", "bank.linkToken"), /isn't open yet/);
+
+  await w.bankFeed.setAddOn("moth-press", true);
+  await w.call("moth-press", "bank.connect", { publicToken: "public-sandbox-1", bankName: "Moth's bank" });
+  covered.delete("moth-press");
+  assert.equal((await w.call("moth-press", "bank.status")).available, true, "narrowing the rollout never cuts off a shop that has it");
+  paused = true;
+  assert.deepEqual(await w.call("moth-press", "bank.pull", {}), { banks: [], needsSignIn: [], failed: [], paused: true });
+  paused = false;
+  assert.equal((await w.call("moth-press", "bank.pull", {})).banks[0].lines.length, 1);
 });

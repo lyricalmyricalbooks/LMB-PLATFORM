@@ -30,10 +30,11 @@ export function renderFlagsPage({ el, pill, button, data, onSetScope, onToggleKi
       el("div", { className: "rp-card-body", style: "padding-top: 20px" },
         el("div", { className: "cr-row" },
           el("h3", { className: "cr-title cr-grow", textContent: flag.label }),
-          flag.adoptedCount ? pill("info", `${flag.adoptedCount} live`) : pill("neutral", flag.scope)),
+          pill(flag.inRollout ? "info" : "neutral", `${flag.inRollout ?? 0} shop${flag.inRollout === 1 ? "" : "s"} in rollout`),
+          flag.adoptedCount ? pill("success", `${flag.adoptedCount} using it`) : null),
         el("p", { className: "rp-hint", textContent: flag.summary, style: "margin: 6px 0 12px" }),
         seg,
-        flag.updatedAt ? el("p", { className: "cr-meta", style: "margin-top: 10px" }, `Updated ${new Date(flag.updatedAt).toLocaleDateString()} by ${flag.updatedBy ?? "admin"}`) : null));
+        flag.updatedAt ? el("p", { className: "cr-meta", style: "margin-top: 10px" }, `Updated ${new Date(flag.updatedAt).toLocaleDateString()} by ${flag.updatedBy ?? "admin"}${flag.lastApply ? `: turned on in ${flag.lastApply.on}, off in ${flag.lastApply.off}${flag.lastApply.problems ? `, ${flag.lastApply.problems} couldn't be changed` : ""}` : ""}`) : null));
   });
 
   const killRows = killSwitches.map((ks) => {
@@ -52,7 +53,7 @@ export function renderFlagsPage({ el, pill, button, data, onSetScope, onToggleKi
     el("div", { className: "cr-flag-grid" }, ...flagCards),
     el("article", { className: "rp-card" },
       el("div", { className: "rp-card-body", style: "padding-top: 20px" },
-        el("h2", { className: "cr-card-title", textContent: "Emergency kill switches" }),
-        el("p", { className: "rp-hint", textContent: "Pause high-risk external jobs immediately without a code release. Every switch is logged." }),
+        el("h2", { className: "cr-card-title", textContent: "Emergency switches" }),
+        el("p", { className: "rp-hint", textContent: "Each one pauses that work for every shop at once, until you resume it. Every change is logged." }),
         ...killRows)));
 }
