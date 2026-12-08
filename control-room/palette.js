@@ -1,4 +1,4 @@
-// The control room's 12 destinations across 4 chapters (Daily, Customers, Business, Operations; mockup of 8 December 2026) and its find bar (Ctrl K or ⌘K): every page and place,
+// The control room's 13 destinations across 4 chapters (Daily, Customers, Business, Operations; mockup of 8 December 2026) and its find bar (Ctrl K or ⌘K): every page and place,
 // recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
@@ -12,6 +12,8 @@ export const GROUPS = [
   { id: "shops", chapter: "Customers", name: "Shops", pages: ["shops", "failed-payments"] },
   { id: "onboarding", chapter: "Customers", name: "Sign-ups", pages: ["signups", "setting-up"], tabs: [["signups", "Sign-ups & opening"], ["setting-up", "Setting up"]] },
   { id: "churn", chapter: "Customers", name: "At-risk", pages: ["brands-leaving"] },
+  // Websites (control room Starter websites and Search plan, 8 December 2026): the starters shops pick from.
+  { id: "websites", chapter: "Customers", name: "Websites", pages: ["starters"] },
   { id: "money", chapter: "Business", name: "Money", pages: ["money", "costs"], tabs: [["money", "Income"], ["costs", "Costs & tax"]] },
   { id: "features", chapter: "Business", name: "Features & flags", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps"], ["flags", "Flags & rollouts"]] },
   { id: "pricing", chapter: "Business", name: "Pricing & rules", pages: ["settings"] },
@@ -21,13 +23,14 @@ export const GROUPS = [
   { id: "test-lab", chapter: "Operations", name: "Test lab", pages: ["test-lab"] },
 ];
 
-/** Every page of the 12 destinations, and the places on a page worth jumping to. `go` is the address's #. */
+/** Every page of the 13 destinations, and the places on a page worth jumping to. `go` is the address's #. */
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue verdict" },
   { words: "Shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
   { words: "Onboarding & Sign-ups", go: "signups", group: "Sign-ups", keywords: "waitlist invite signup new shop" },
   { words: "Opening Doctor and stuck sign-ups", go: "opening-doctor", group: "Sign-ups", keywords: "stuck signup opening doctor rescue resume welcome email" },
-  { words: "Setting up", go: "setting-up", group: "Sign-ups", keywords: "funnel starter websites themes dns domain setup" },
+  { words: "Setting up", go: "setting-up", group: "Sign-ups", keywords: "funnel looks dns domain setup" },
+  { words: "Starter websites", go: "starters", group: "Websites", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Feature adoption", go: "shop-types", group: "Features & flags", keywords: "shop types products bookings google shopping merchant seo" },
   { words: "Bookings (beta)", go: "bookings-beta", group: "Features & flags", keywords: "appointments services calendar beta" },
   { words: "Ways to sell (beta)", go: "ways-beta", group: "Features & flags", keywords: "digital downloads subscriptions bundles wholesale beta" },

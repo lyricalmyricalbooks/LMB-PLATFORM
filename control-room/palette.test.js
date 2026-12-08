@@ -36,6 +36,7 @@ test("pages, actions, and intent keywords match every word typed", () => {
   assert.ok(findResults("stripe").some((r) => r.go === "payments"));
   assert.ok(findResults("tax").some((r) => r.go === "tax-watch"));
   assert.ok(findResults("pipeda").some((r) => r.go === "breaches"));
+  assert.ok(findResults("themes").some((r) => r.go === "starters"));
   assert.ok(findResults("rollback").some((r) => r.go === "runbook"));
   assert.ok(findResults("day-1").some((r) => r.go === "test-lab"));
   assert.deepEqual(findResults("nothing matches this"), []);
@@ -51,9 +52,9 @@ test("empty find bar shows recent pages first followed by quick actions instead 
   assert.equal(results.filter((r) => r.kind === "action").length, ACTIONS.length);
 });
 
-test("every page sits in exactly one of the twelve groups across four chapters, and each tab is one of its group's pages", () => {
+test("every page sits in exactly one of the thirteen groups across four chapters, and each tab is one of its group's pages", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(GROUPS.length, 12);
+  assert.equal(GROUPS.length, 13);
   for (const id of pages) assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
   for (const group of GROUPS) {
     assert.ok(group.chapter, `${group.name} belongs to a chapter`);

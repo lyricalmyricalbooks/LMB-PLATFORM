@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { parseReleases, shopReleases, starterReleases } from "./starterReleases.js";
 import { AWAITING_YES, STARTERS, STARTERS_DOC, STARTERS_RECORD, cleanRecord, createStarterSites, recordFrom, shopDocOf, starterRows, starterSitesPublicRoutes, starterSitesRoutes } from "./starterSites.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -63,6 +64,12 @@ test("only platform admins see or change the starters", async () => {
   assert.equal(answer.status, 200);
   assert.equal(answer.body.saved, false);
   assert.deepEqual(answer.body.starters.map((s) => [s.id, s.state]), ALL.map((id) => [id, AWAITING_YES.includes(id) ? "waiting" : "shown"]));
+  // Each starter carries its release notes, newest first, the newest being its version.
+  for (const starter of answer.body.starters) {
+    assert.ok(starter.releases.length, starter.id);
+    assert.equal(starter.releases[0].version, starter.version, starter.id);
+    assert.match(starter.releases[0].date, /^\d{4}-\d{2}-\d{2}$/);
+  }
 });
 
 test("saving writes the record once and every live shop with a website gets it; a repeat writes nothing new", async () => {
@@ -140,6 +147,12 @@ test("each starter's newest version is the shop's (studio/starterVersions.ts)", 
     const numbers = [...block.slice(0, block.indexOf("looks:")).matchAll(/version: (\d+)/g)].map((m) => Number(m[1]));
     assert.equal(version, Math.max(...numbers), id);
   }
+});
+
+test("the copy of the release notes keeps up with the shop's (run node control-room/starterReleases.js when this fails)", () => {
+  assert.deepEqual(starterReleases(), shopReleases());
+  const notes = parseReleases('  "a-b": {\n    releases: [\n      { version: 1, date: "2026-01-02", note: "First \\"one\\"." },\n      { version: 2, date: "2026-01-03", note: "Then." },\n    ],\n    looks: { x: "1" },\n  },\n');
+  assert.deepEqual(notes, { "a-b": [{ version: 2, date: "2026-01-03", note: "Then." }, { version: 1, date: "2026-01-02", note: 'First "one".' }] });
 });
 
 test("a style can be hidden from shops, never a starter's own; shops get the list with the rest", async () => {

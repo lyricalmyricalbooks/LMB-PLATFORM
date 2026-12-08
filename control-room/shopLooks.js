@@ -117,9 +117,13 @@ export function createShopLooks({ admins, registry, shopData, now = () => new Da
       if (!shopData?.get) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const looks = [];
       const unread = [];
+      // Who wears each starter (Websites › Starter websites opens a starter on its shops): live shops only.
+      const wearers = [];
       await eachInTurn(liveShops(await registry.listShops()), 4, async (row) => {
         try {
-          looks.push(await read(row.shopId));
+          const look = await read(row.shopId);
+          looks.push(look);
+          if (look.live) wearers.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, starter: look.live.id, version: look.live.version, samples: look.samples });
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }
@@ -127,7 +131,8 @@ export function createShopLooks({ admins, registry, shopData, now = () => new Da
       return { looks: lookTally(looks), templates: templateTally(looks), shops: looks.length, waiting: looks.filter((l) => l.waiting).length,
         withSamples: looks.filter((l) => l.samples > 0).length,
         // Choose your look on the admin's first visit: picked one, or pressed Skip (which takes the first suggestion).
-        welcome: { picked: looks.filter((l) => l.welcome && !l.welcome.skipped).length, skipped: looks.filter((l) => l.welcome?.skipped).length }, unread };
+        welcome: { picked: looks.filter((l) => l.welcome && !l.welcome.skipped).length, skipped: looks.filter((l) => l.welcome?.skipped).length },
+        wearers: wearers.sort((a, b) => a.pressName.localeCompare(b.pressName)), unread };
     },
   };
 }

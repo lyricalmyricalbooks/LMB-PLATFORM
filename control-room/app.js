@@ -244,6 +244,7 @@ async function load() {
     await loadCosts();
     await loadUsage();
     await loadSetup();
+    loadStarters();
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
@@ -2985,6 +2986,7 @@ const ALIASES = {
   inbox: "support",
   onboarding: "signups",
   churn: "brands-leaving",
+  websites: "starters",
   features: "shop-types",
   pricing: "settings",
   health: "jobs",
@@ -4556,7 +4558,6 @@ function setupStatusCell(press) {
 }
 
 async function loadSetup() {
-  loadStarters();
   try {
     const { counts, looks, presses } = await api("GET", "/control/presses");
     setBadge("setting-up", counts.stuck);
@@ -4641,44 +4642,113 @@ async function loadSetup() {
   }
 }
 
-// ── Starter websites (control-room/starterSites.js): which whole-website starters shops are offered in Choose your
-// website and on Online store, in what order, and which carry a New tag. Nothing reaches shops until Save. ──
+// ── Websites › Starter websites (control-room/starterSites.js, shopLooks.js; control room Starter websites and Search
+// plan, 8 December 2026): which starters shops are offered in Choose your website and on Online store, in what order,
+// which carry a New tag, who wears each and what changed in it. Nothing reaches shops until Save. ──
 const STARTER_STATE = { shown: ["success", "showing"], hidden: ["neutral", "hidden"], waiting: ["warning", "new, waiting for you"] };
+const SHOP_KINDS = [["products", "A product shop"], ["services", "A services shop"], ["both", "Products and services"]];
+/** The starter as a live sample shop on the platform site (/demo/, apps/shop demoShop/main.ts). */
+const starterPreview = (starter, style, kind) => `/demo/?${new URLSearchParams({ starter, style, kind })}`;
+const RELEASES_SHOWN = 4;
+
+/** One starter beside the list: a preview, the live shops on it, and what changed in each version. */
+function openStarter(starter, wearers) {
+  const newest = starter.releases?.[0];
+  const style = el("select", { className: "rp-select", ariaLabel: "Colour version" }, ...starter.styles.map((x) => el("option", { value: x.id, textContent: x.shown ? x.name : `${x.name} (hidden from shops)` })));
+  const kind = el("select", { className: "rp-select", ariaLabel: "Shown as" }, ...SHOP_KINDS.map(([value, words]) => el("option", { value, textContent: words })));
+  const open = outLink(starterPreview(starter.id, style.value, kind.value), "Open preview", "primary");
+  const sync = () => { open.href = starterPreview(starter.id, style.value, kind.value); };
+  style.addEventListener("change", sync);
+  kind.addEventListener("change", sync);
+  const release = (r) => el("li", { className: "cr-release" },
+    el("p", { className: "cr-title", textContent: `Version ${r.version} · ${dayOnly(r.date)}` }), el("p", { className: "cr-release-note", textContent: r.note }));
+  const releases = starter.releases ?? [];
+  const older = releases.slice(RELEASES_SHOWN);
+  const behind = wearers.filter((w) => w.version < starter.version).length;
+  openDrawer(starter.name, [
+    `version ${starter.version}${newest ? ` · ${dayOnly(newest.date)}` : ""}`,
+    plural(wearers.length, "live shop"),
+    STARTER_STATE[starter.state]?.[1] ?? null,
+  ].filter(Boolean).join(" · "), [
+    el("div", { className: "cr-starter-preview" },
+      el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Colour version" }), style),
+      el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Shown as" }), kind),
+      open),
+    el("h3", { className: "cr-section", textContent: "Live shops on it" }),
+    wearers.length
+      ? el("ul", { className: "cr-starter-shops" }, ...wearers.map((w) => {
+        const shop = allShops.find((s) => s.shopId === w.shopId);
+        const name = shop
+          ? el("button", { type: "button", className: "cr-link-btn", textContent: w.pressName, onclick: () => openShop(shop) })
+          : el("span", { textContent: w.pressName });
+        return el("li", {}, name, meta(
+          w.version < starter.version ? `on version ${w.version}, ${plural(starter.version - w.version, "version")} behind` : "on the newest version",
+          w.samples ? `${plural(w.samples, "section")} still in the starter's sample words` : null));
+      }))
+      : emptyState(`No live shop wears ${starter.name} yet.`, "A shop shows here once it publishes a website made from it."),
+    behind ? el("p", { className: "rp-hint", textContent: `Shops choose when to take a new version: Studio offers it, and nothing changes until they press Update and Publish.` }) : null,
+    el("h3", { className: "cr-section", textContent: "What changed" }),
+    releases.length ? el("ol", { className: "cr-releases" }, ...releases.slice(0, RELEASES_SHOWN).map(release)) : emptyState("No release notes yet."),
+    older.length ? el("details", { className: "cr-more" }, el("summary", { textContent: `Older versions (${older.length})` }), el("ol", { className: "cr-releases" }, ...older.map(release))) : null,
+  ], "Starter website");
+}
+
 async function loadStarters() {
-  const slot = $("#setup-starters");
+  const slot = $("#starters-list");
   slot.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading the starters…" }));
   try {
     const [{ starters, saved, updatedAt, by }, worn] = await Promise.all([
       api("GET", "/control/starters"),
-      api("GET", "/control/live-looks").then((r) => r.looks).catch(() => null),
+      api("GET", "/control/live-looks").catch(() => null),
     ]);
+    // Only shops on one of today's starters: an older ready-made look or their own design isn't counted here.
+    const wearers = worn?.wearers ? worn.wearers.filter((w) => starters.some((s) => s.id === w.starter)) : null;
+    const wearersOf = (id) => (wearers ?? []).filter((w) => w.starter === id);
+    const newestOf = (id) => starters.find((s) => s.id === id)?.version ?? 0;
+    const figure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric", dataset: tone ? { tile: tone } : {} },
+      el("div", { className: "rp-metric-label", textContent: label }),
+      el("div", { className: "rp-metric-value", textContent: String(value) }),
+      foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
+    const waiting = starters.filter((s) => s.state === "waiting").length;
+    const behind = wearers ? wearers.filter((w) => w.version < newestOf(w.starter)).length : null;
+    const samples = wearers ? wearers.filter((w) => w.samples > 0).length : null;
+    fill($("#starters-numbers"),
+      figure("Showing to shops", `${starters.filter((s) => s.state === "shown").length} of ${starters.length}`, waiting ? `${waiting} new, waiting for your yes` : "new shops pick from these", "mint"),
+      figure("Live shops on a starter", wearers ? wearers.length : "?", worn ? `of ${plural(worn.shops, "live shop")}` : "couldn't read the shops"),
+      figure("On an older version", behind ?? "?", "Studio offers them the new one", behind ? "apricot" : null),
+      figure("Still showing sample words", samples ?? "?", "sections from the starter not yet changed"));
+    setBadge("websites", waiting);
+
     // What the page holds until Save: the order, and for each starter whether it shows and is marked New.
     let rows = starters.map((s) => ({ ...s, shown: s.state === "shown" }));
     const snapshot = () => JSON.stringify(rows.map((r) => [r.id, r.shown, r.fresh, (r.styles || []).map((x) => x.shown)]));
     const first = snapshot();
-    const wearing = (id) => worn?.find((w) => w.id === id)?.count ?? 0;
     const note = el("p", { className: "rp-hint", role: "status" });
     const save = button("Save for every shop", "primary");
     const draw = () => {
       const changed = snapshot() !== first;
       save.disabled = !changed || !rows.some((r) => r.shown);
-      const move = (i, by) => { const next = [...rows]; [next[i], next[i + by]] = [next[i + by], next[i]]; rows = next; draw(); };
+      const move = (i, step) => { const next = [...rows]; [next[i], next[i + step]] = [next[i + step], next[i]]; rows = next; draw(); };
+      const was = (r) => starters.find((s) => s.id === r.id);
+      const unsaved = (r) => r.shown !== (was(r).state === "shown") || r.fresh !== was(r).fresh
+        || (r.styles || []).some((x, j) => x.shown !== was(r).styles[j].shown);
       fill(slot,
         el("p", { className: "rp-hint", textContent: saved
-          ? `Shops see the starters showing below, in this order. Last saved ${dateOnly(updatedAt)}${by ? ` by ${by}` : ""}. A starter added to the shops later waits here, hidden, until you show it.`
-          : rows.some((r) => r.state === "waiting") ? "Shops see the starters showing below, in this order. New starters wait for your yes: tick Show and save to offer them." : "Every starter shows to shops, in this order, until you save a choice here." }),
+          ? `Shops see the ticked starters, in this order. Last saved ${dateOnly(updatedAt)}${by ? ` by ${by}` : ""}. Click a starter to preview it and see its shops.`
+          : rows.some((r) => r.state === "waiting") ? "Shops see the ticked starters, in this order. New starters wait for your yes: tick Show and save to offer them." : "Every starter shows to shops, in this order, until you save a choice. Click a starter to preview it and see its shops." }),
         table({
           caption: "Starter websites",
           rows: rows.map((r, i) => ({ ...r, i })),
+          open: (r) => openStarter(starters.find((s) => s.id === r.id), wearersOf(r.id)),
           columns: [
-            { header: "Starter", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: `${r.i + 1}. ${r.name}` }), meta(r.state === "waiting" ? (saved ? "added since you last saved" : "new: tick Show and save to offer it") : null)) },
-            // What shops will see once saved; a row changed since the last save says so.
-            { header: "Shops see", render: (r) => el("div", {}, pill(...STARTER_STATE[r.shown ? "shown" : r.state === "waiting" ? "waiting" : "hidden"]),
-              (r.shown !== (r.state === "shown") || r.fresh !== starters.find((s) => s.id === r.id).fresh) ? meta("not saved yet") : null) },
-            { header: "Show to shops", render: (r) => el("label", { className: "rp-check" },
-              el("input", { type: "checkbox", checked: r.shown, ariaLabel: `Show ${r.name} to shops`, onchange: (e) => { rows[r.i] = { ...rows[r.i], shown: e.target.checked }; draw(); } }), "Show") },
+            { header: "Starter", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title cr-whole-words", textContent: `${r.i + 1}. ${r.name}` }),
+              meta(`version ${r.version}${r.releases?.[0] ? ` · ${dayOnly(r.releases[0].date)}` : ""}`)) },
+            // Show and its state in one place: the tick is the choice, the words say what shops see now.
+            { header: "Shown to shops", render: (r) => el("div", {},
+              el("label", { className: "rp-check" }, el("input", { type: "checkbox", checked: r.shown, ariaLabel: `Show ${r.name} to shops`, onchange: (e) => { rows[r.i] = { ...rows[r.i], shown: e.target.checked }; draw(); } }), "Show"),
+              unsaved(r) ? meta("not saved yet") : r.state === "shown" ? null : meta(STARTER_STATE[r.state][1])) },
             // Each starter's named styles: its own always shows; the others can be hidden from shops.
-            { header: "Styles", render: (r) => el("div", { className: "cr-actions" }, ...(r.styles || []).map((x, j) => x.own
+            { header: "Colour versions", render: (r) => el("div", { className: "cr-actions", style: "justify-content: flex-start" }, ...(r.styles || []).map((x, j) => x.own
               ? el("span", { className: "rp-hint", textContent: `${x.name} (its own)` })
               : el("label", { className: "rp-check" },
                 el("input", { type: "checkbox", checked: x.shown, ariaLabel: `Show ${r.name} ${x.name} to shops`, onchange: (e) => {
@@ -4688,10 +4758,10 @@ async function loadStarters() {
               el("input", { type: "checkbox", checked: r.fresh, ariaLabel: `Mark ${r.name} New`, onchange: (e) => { rows[r.i] = { ...rows[r.i], fresh: e.target.checked }; draw(); } }), "Mark New") },
             // How many live shops wear it, and how many are on its newest version (studio/starterVersions.ts).
             { header: "Live shops", render: (r) => {
-              const count = wearing(r.id);
-              const newest = worn?.find((w) => w.id === r.id)?.versions?.[r.version] ?? 0;
-              return el("div", {}, el("span", { className: "rp-mono", textContent: worn ? String(count) : "?" }),
-                worn && count ? meta(newest === count ? `all on version ${r.version}` : `${newest} on version ${r.version}, ${count - newest} on an older one`) : null);
+              const on = wearersOf(r.id);
+              const older = on.filter((w) => w.version < r.version).length;
+              return el("div", {}, el("span", { className: "rp-mono", textContent: wearers ? String(on.length) : "?" }),
+                on.length ? meta(older ? `${older} on an older version` : "all on the newest") : null);
             } },
             { header: "Order", end: true, render: (r) => el("div", { className: "cr-actions" },
               button("Up", "ghost", { disabled: r.i === 0, ariaLabel: `Move ${r.name} up`, onclick: () => move(r.i, -1) }),
@@ -4699,7 +4769,8 @@ async function loadStarters() {
           ],
         }),
         el("div", { className: "cr-actions" }, save, rows.some((r) => r.shown) ? null : el("span", { className: "rp-hint", textContent: "Keep at least one showing." })),
-        note);
+        note,
+        worn?.unread?.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${worn.unread.map((u) => u.pressName).join(", ")}; their starters aren't counted.` }) : null);
     };
     save.addEventListener("click", async () => {
       save.disabled = true;
@@ -4707,7 +4778,7 @@ async function loadStarters() {
       try {
         const result = await api("POST", "/control/starters/save", { starters: rows.map((r) => ({ id: r.id, shown: r.shown, fresh: r.fresh, hiddenStyles: (r.styles || []).filter((x) => !x.own && !x.shown).map((x) => x.id) })) });
         await loadStarters();
-        $("#setup-starters").append(el("p", { className: "rp-hint", role: "status", textContent: `Saved. ${plural(result.shops, "live shop")} ${result.shops === 1 ? "has" : "have"} it now${result.failed.length ? `; couldn't reach ${result.failed.map((f) => f.pressName).join(", ")} (tried again tonight)` : ""}. New shops get it when they're made.` }));
+        $("#starters-list").append(el("p", { className: "rp-hint", role: "status", textContent: `Saved. ${plural(result.shops, "live shop")} ${result.shops === 1 ? "has" : "have"} it now${result.failed.length ? `; couldn't reach ${result.failed.map((f) => f.pressName).join(", ")} (tried again tonight)` : ""}. New shops get it when they're made.` }));
       } catch (failure) {
         save.disabled = false;
         note.textContent = failure.message;
@@ -4715,6 +4786,7 @@ async function loadStarters() {
     });
     draw();
   } catch (failure) {
+    $("#starters-numbers").replaceChildren();
     slot.replaceChildren(emptyState("Couldn't read the starters.", failure.message));
   }
 }

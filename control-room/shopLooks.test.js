@@ -63,7 +63,10 @@ test("a shop's look: what shoppers see, a different look in the draft, and the w
 });
 
 test("across presses: live websites only, counted per look, their own designs last", async () => {
-  const { looks, templates, shops, waiting, welcome, unread } = await (await world()).desk.acrossPresses(ADMIN);
+  const { looks, templates, shops, waiting, welcome, wearers, unread } = await (await world()).desk.acrossPresses(ADMIN);
+  // Who wears each starter: live shops on a ready-made look, with its version and the sample sections left.
+  assert.deepEqual(wearers.map((x) => [x.starter, x.version]), [["marquee", 1], ["marquee", 1]]);
+  for (const x of wearers) assert.equal(typeof x.samples, "number");
   assert.deepEqual(welcome, { picked: 1, skipped: 1 });
   assert.deepEqual(templates, [{ id: "marquee", count: 2 }, { id: "", count: 1 }]);
   assert.equal(shops, 3, "no test shop, no stockroom-only plan, nothing not live");
