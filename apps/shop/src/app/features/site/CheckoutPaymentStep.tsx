@@ -9,7 +9,7 @@ import { SectionHead } from "./CheckoutFields";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
-export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoice, formatPrice, finalTotal, payTabs, stripeOption, hasStripe, hasPaypal, isCompleting, selectedPaymentMethod, setSelectedPaymentMethod, enabledManualMethods, hasCodeBoxes, codeBoxes, holdIssues, notice, noticeRef, catalogState, termsRequired, termsAccepted, setTermsAccepted, termsError, policyLinks, payDisabled, payLabel, payTotal, checkoutPolicies, digitalConsentNeeded = false, digitalConsent = false, setDigitalConsent = () => {}, digitalConsentError = false, newsTickShown = false, joinNews = false, setJoinNews = () => {}, tipBox = null }: {
+export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoice, formatPrice, finalTotal, payTabs, stripeOption, hasStripe, hasPaypal, isCompleting, selectedPaymentMethod, setSelectedPaymentMethod, enabledManualMethods, hasCodeBoxes, codeBoxes, holdIssues, notice, noticeRef, catalogState, termsRequired, termsAccepted, setTermsAccepted, termsError, policyLinks, payDisabled, payLabel, payTotal, checkoutPolicies, digitalConsentNeeded = false, digitalConsent = false, setDigitalConsent = () => {}, digitalConsentError = false, newsTickShown = false, joinNews = false, setJoinNews = () => {}, tipBox = null, soldBy = "" }: {
   c: Copy; mark: (key: string) => string | null; checkoutDesign: any; needsDeliveryChoice: boolean;
   formatPrice: (priceInCAD: number) => string; finalTotal: number; payTabs: boolean; stripeOption: React.ReactNode;
   hasStripe: boolean; hasPaypal: boolean; isCompleting: boolean; selectedPaymentMethod: string; setSelectedPaymentMethod: (method: string) => void;
@@ -22,6 +22,8 @@ export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoi
   newsTickShown?: boolean; joinNews?: boolean; setJoinNews?: (join: boolean) => void;
   /** The tip line (Donations & tips, beta), when the shop asks for one. */
   tipBox?: React.ReactNode;
+  /** "You're buying from Moth Press Inc.": who sells (legal protection plan, part 2). */
+  soldBy?: string;
 }) {
   return (
     <section className="fm-co-section">
@@ -113,6 +115,7 @@ export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoi
         <p {...regionProps("checkoutPromise")} className="fm-co-note text-center">{c("coGuarantee")}</p>
       )}
       <div className="flex flex-col gap-2">
+        {soldBy && <p className="fm-co-fine fm-co-mono" data-studio-target="copy:Checkout" data-studio-label="Who sells" data-studio-copy="coSoldBy">{soldBy}</p>}
         {c("coPrivacyNote") && <p className="fm-co-fine fm-co-mono" data-studio-target="copy:Checkout" data-studio-label="Payment privacy note">{c("coPrivacyNote")}</p>}
         {!termsRequired && !checkoutDesign.hideCheckoutPolicyLinks && checkoutPolicies.length > 0 && (
           // Card networks and PayPal expect the refund/terms policies to be visible where shoppers pay.

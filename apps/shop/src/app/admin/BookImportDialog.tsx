@@ -256,6 +256,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
                 <StatusBadge tone="neutral">{plan.counts.unchanged} unchanged</StatusBadge>
                 {plan.counts.error > 0 && <StatusBadge tone="danger">{plan.counts.error} with problems (skipped)</StatusBadge>}
               </div>
+              <p className="rp-hint" style={{ margin: 0 }}>Everything comes in as your file has it, so check prices and descriptions before you open.</p>
               <SelectField label="Stock numbers in the file" value={stockMode} disabled={busy}
                 hint="Sales since the file was exported would be undone by its stock numbers, so they are only used when you choose to."
                 onChange={e => { const mode = e.target.value as "leave" | "set"; setStockMode(mode); replan(source, mode); }}>

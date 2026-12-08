@@ -22,7 +22,7 @@ const NOW = Date.parse("2026-11-03T12:00:00Z");
 const pass = (claims, signature = "signed") => [Buffer.from('{"alg":"RS256"}').toString("base64url"), Buffer.from(JSON.stringify(claims)).toString("base64url"), signature].join(".");
 const OWNER = { aud: SHOP, uid: "shop-uid-1", email: "Owner@example.com", email_verified: true };
 
-async function world({ exports = null, bankFeedEnv = null, shopData = null } = {}) {
+async function world({ exports = null, bankFeedEnv = null, shopData = null, withSignups = false } = {}) {
   const settings = platformSettings({});
   const registry = fakeRegistry();
   await registry.createShop(SHOP, { shopId: SHOP, projectId: SHOP, pressName: "Moth Press", plan: "both", status: "live", ownerEmail: "owner@example.com" });
@@ -47,10 +47,10 @@ async function world({ exports = null, bankFeedEnv = null, shopData = null } = {
   };
   const plaid = fakePlaid();
   const bankFeed = bankFeedEnv ? createBankFeed({ env: bankFeedEnv, fetch: plaid.fetch, registry, auditLog, now: () => new Date(NOW) }) : null;
-  const door = createShopBillingDoor({ billing, exports, bankFeed, shopData, accounts, registry, auditLog, settings, verifierFor, now: () => new Date(NOW), log: () => {} });
-  const ask = (claims, call, body = {}, { method = "POST", token } = {}) => door({ method, path: `/api/shop-billing/${call}`, body: { shopId: SHOP, ...body }, headers: claims || token ? { authorization: `Bearer ${token ?? pass(claims)}` } : {} });
+  const door = createShopBillingDoor({ billing, exports, bankFeed, shopData, accounts, registry, auditLog, settings, verifierFor, now: () => new Date(NOW), log: () => {}, ...(withSignups ? { signups: signupStores.signups, proxyHops: 0 } : {}) });
+  const ask = (claims, call, body = {}, { method = "POST", token } = {}) => door({ method, path: `/api/shop-billing/${call}`, body: { shopId: SHOP, ...body }, headers: { ...(claims || token ? { authorization: `Bearer ${token ?? pass(claims)}` } : {}), "x-forwarded-for": "198.51.100.7" } });
   const logged = () => [...registry.events.get(SHOP).values()].filter((e) => e.source === "shop-billing-door");
-  return { ask, door, registry, stores, checked, logged, settings, bankFeed, plaid };
+  return { ask, door, registry, stores, checked, logged, settings, bankFeed, plaid, signups: signupStores.signups };
 }
 
 test("the shop's owner, signed in to the shop's own admin, sees the plan, with CORS for the browser", async () => {
@@ -231,4 +231,28 @@ test("a press's own shop never gets the sample, even with no plan", async () => 
   const answer = await door({ method: "POST", path: "/api/shop-billing/status", body: { shopId: "press-two" }, headers: { authorization: `Bearer ${pass(two)}` } });
   assert.equal(answer.status, 200);
   assert.equal(answer.body.billing, null);
+});
+
+test("the owner agrees to the terms before opening from the admin; staff can't, and the address is kept", async () => {
+  const { TERMS_VERSION } = await import("../terms/terms.js");
+  const { ask, registry } = await world({ withSignups: true });
+  const before = await ask(OWNER, "terms");
+  assert.equal(before.status, 200);
+  assert.equal(before.body.terms.needsAgreement, true);
+  const staff = await ask({ ...OWNER, email: "staff@example.com" }, "agree-terms", { version: TERMS_VERSION, promise: true });
+  assert.equal(staff.status, 403);
+  const agreed = await ask(OWNER, "agree-terms", { version: TERMS_VERSION, promise: true });
+  assert.equal(agreed.status, 200);
+  assert.equal(agreed.body.terms.needsAgreement, false);
+  const row = await registry.getShop(SHOP);
+  assert.equal(row.termsAgreement.by, "owner@example.com");
+  assert.equal(row.termsAgreement.from, "198.51.100.7");
+  const old = await ask(OWNER, "agree-terms", { version: "2025-01-01", promise: true });
+  assert.equal(old.status, 409);
+  assert.match(old.body.message, /changed since this page opened/);
+});
+
+test("without the sign-up rows the door has no terms calls", async () => {
+  const { ask } = await world();
+  assert.equal((await ask(OWNER, "terms")).status, 404);
 });

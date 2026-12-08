@@ -10,6 +10,20 @@ import { auth } from "../../lib/firebase";
 import { readBookingSetup } from "./bookingsApi";
 import { servicesOnly, type BookingsFacts } from "./servicesSetup";
 import { appsSetUp, backupApiFor, firebaseTwoStep } from "./adminTwoStep";
+import { readPlatformPlanOnce } from "./platformPlanApi";
+import { readTermsStanding, type TermsStanding } from "./termsAgreement";
+
+/**
+ * The owner's agreement to Colophon's terms: undefined when the shop isn't on a plan (nothing to agree to here), null
+ * when it couldn't be read. Never fails the other checks.
+ */
+export async function readTerms(): Promise<TermsStanding | null | undefined> {
+  try {
+    const plan = await readPlatformPlanOnce();
+    if (!plan) return undefined;
+    return await readTermsStanding(plan);
+  } catch { return null; }
+}
 
 /**
  * The signed-in person's sign-in for Ready to sell: two-step on, and backup codes left (null when they couldn't be
@@ -35,8 +49,8 @@ export async function readBookingsFacts(api: Pick<typeof adminApi, "getFirstWeek
 }
 
 /** Everything Ready to sell reads, read fresh, worked into its checks. Throws when any part can't be read. */
-export async function readLaunchReadiness(api: typeof adminApi = adminApi, orders: () => Promise<any[]> = () => getOrdersCached(), signInNow: () => Promise<{ twoStep: boolean; codesLeft: number | null } | null> = readSignIn): Promise<ReadinessItem[]> {
-  const [settings, shippingProfiles, emailLog, platformAccount, books, allOrders, signIn, bookings] = await Promise.all([
+export async function readLaunchReadiness(api: typeof adminApi = adminApi, orders: () => Promise<any[]> = () => getOrdersCached(), signInNow: () => Promise<{ twoStep: boolean; codesLeft: number | null } | null> = readSignIn, termsNow: () => Promise<TermsStanding | null | undefined> = readTerms): Promise<ReadinessItem[]> {
+  const [settings, shippingProfiles, emailLog, platformAccount, books, allOrders, signIn, bookings, terms] = await Promise.all([
     api.getSettings(),
     api.getShippingProfiles(),
     api.getRecentEmailLog(5),
@@ -45,8 +59,9 @@ export async function readLaunchReadiness(api: typeof adminApi = adminApi, order
     orders(),
     signInNow(),
     readBookingsFacts(api),
+    termsNow(),
   ]);
-  return launchReadiness({ settings, shippingProfiles, emailLog, platformAccount, books, orders: allOrders, signIn, bookings });
+  return launchReadiness({ settings, shippingProfiles, emailLog, platformAccount, books, orders: allOrders, signIn, bookings, terms });
 }
 
 /** What the press reads when something would stop a sale: the first few things, in plain words. */

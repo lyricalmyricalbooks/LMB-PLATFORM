@@ -27,10 +27,11 @@ describe("the last check wherever the shop is opened from", () => {
       getSettings: vi.fn(async () => ({})), getShippingProfiles: vi.fn(async () => []), getRecentEmailLog: vi.fn(async () => []),
       getAllBooks: vi.fn(async () => []), platformPayments: vi.fn(async () => null),
     };
-    const items = await readLaunchReadiness(api, async () => [], async () => ({ twoStep: false, codesLeft: null }));
+    const items = await readLaunchReadiness(api, async () => [], async () => ({ twoStep: false, codesLeft: null }), async () => ({ current: "2026-12-08", agreed: false, agreedAt: null, earlier: null, promised: false, needsAgreement: true }));
     expect(api.getRecentEmailLog).toHaveBeenCalledWith(5);
     expect(items.find(i => i.id === "books")?.status).toBe("block");
     expect(items.find(i => i.id === "sign-in")).toMatchObject({ status: "warn", label: "Two-step sign-in is off" });
+    expect(items.find(i => i.id === "colophon-terms")).toMatchObject({ status: "block" });
   });
 
   it("has no sign-in to read when nobody is signed in", async () => {

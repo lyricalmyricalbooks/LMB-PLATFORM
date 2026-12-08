@@ -2174,7 +2174,13 @@ let helperShown = false;
         ...(q.get("texts") === "sent" ? { texts: { count: 42, ...$(67) } } : {}),
       } };
     };
+    // Colophon's terms before opening (legal protection plan part 3): `&terms=needed` hasn't agreed yet, `&terms=changed`
+    // agreed to older words; otherwise agreed. Agreeing here is kept for the page's life.
+    const termsAsked = q.get("terms");
+    let terms: any = { current: "2026-12-08", agreed: termsAsked !== "needed" && termsAsked !== "changed", agreedAt: "2026-12-01T15:00:00Z", earlier: termsAsked === "changed" ? "2026-11-24" : null, promised: termsAsked !== "needed" && termsAsked !== "changed", needsAgreement: termsAsked === "needed" || termsAsked === "changed" };
     const answers: Record<string, (body?: any) => unknown> = {
+      terms: () => ({ terms }),
+      "agree-terms": (body: any) => { terms = { ...terms, agreed: true, promised: true, needsAgreement: false, earlier: null, agreedAt: new Date().toISOString(), current: body?.version ?? terms.current }; return { terms }; },
       costs: costsAnswer,
       "cost-alert": (body) => { billing = { ...billing, usage: { ...billing.usage, alert: $(body?.cents ?? 0) } }; return {}; },
       status: () => ({ billing, accountPage: "https://platform.example/account/", changesNeedTwoStep: false }),

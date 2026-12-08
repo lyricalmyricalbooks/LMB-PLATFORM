@@ -10,6 +10,7 @@ import { shopName, wordmarkWords } from "./shopIdentity";
 import { resolveFooterBadges } from "./paymentBadges";
 import { paymentIcon } from "./paymentIcons";
 import { regionProps } from "./storefrontRegions";
+import { sellerWithPlace, soldByWords } from "./sellerLine";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle } from "../../components/LogoMark";
@@ -37,6 +38,8 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const d = rawDesign;
   // Unset wordmark words follow Text & labels › Site & sharing › Site name, like the header's (LogoMark).
   const nameWords = wordmarkWords(shopName(d));
+  // Who sells (legal protection plan, part 2): always in the bottom bar, so shoppers know the shop is the seller.
+  const soldBy = soldByWords(d, "footerSoldBy", sellerWithPlace(settings, shopName(d)));
   const grouped = d.footerNavigationLayout !== "columns";
   const policyKeys = POLICY_KEYS.filter(k => (settings?.policies as any)?.[k]?.trim());
   const fourCol = d?.footerLayout === "4col";
@@ -191,8 +194,9 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="fm-footer-copy text-[9px] tracking-widest text-white/55 uppercase">
+        <p className="fm-footer-copy text-[9px] tracking-widest text-white/80 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
+          {soldBy && <>{" · "}<span data-studio-copy="footerSoldBy">{soldBy}</span></>}
           {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
               It is set in the copyright line's own small type, so the bottom bar reads as one line. */}
           {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-cookie text-[1em] font-[inherit] leading-[inherit] text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
