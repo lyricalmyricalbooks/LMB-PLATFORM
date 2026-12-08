@@ -7,6 +7,7 @@
 // A flag the platform owner has looked at and cleared (`bannedScan.cleared`, keyed by product and words) stays
 // cleared until the product's words change. Safe to run twice: the email's key is the week.
 import { isoWeek } from "./deletionNote.js";
+import { sellerGaps } from "./protection.js";
 
 export const BANNED_SCAN_NOTE = "banned-scan";
 /** Products read per shop each week: far more than any shop on Colophon has today. */
@@ -86,7 +87,11 @@ export async function weeklyBannedScan({ registry, shopData, email, to, now = ()
       const products = await shopData.find(shopId, "books", { limit: PRODUCTS_READ });
       const before = new Set((row.bannedScan?.flags ?? []).map((f) => f.key));
       const flags = scanProducts(products, { cleared: row.bannedScan?.cleared ?? [] }).slice(0, FLAGS_KEPT);
-      await registry.updateShop(shopId, { bannedScan: { at: at.toISOString(), read: products.length, flags, cleared: row.bannedScan?.cleared ?? [] } });
+      // The same weekly read checks the website says who sells (name, street address, a way to reach them), for the
+      // control room's Protection tile. A shop whose settings can't be read keeps last week's answer.
+      const settings = shopData.get ? await shopData.get(shopId, "settings/website").catch(() => undefined) : undefined;
+      const sellerCheck = settings === undefined ? row.sellerCheck ?? null : { at: at.toISOString(), missing: sellerGaps(settings) };
+      await registry.updateShop(shopId, { bannedScan: { at: at.toISOString(), read: products.length, flags, cleared: row.bannedScan?.cleared ?? [] }, ...(sellerCheck ? { sellerCheck } : {}) });
       for (const f of flags) if (!before.has(f.key)) fresh.push({ shopId, pressName: row.pressName ?? shopId, title: f.title, groups: f.found.map((x) => x.group).join(", "), words: f.found.flatMap((x) => x.words).join(", ") });
       scanned += 1;
     } catch (error) {

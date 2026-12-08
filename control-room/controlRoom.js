@@ -78,6 +78,7 @@ import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
 import { agreementProof } from "../terms/agreeing.js";
 import { clearFlag } from "./bannedScan.js";
+import { gapWords, protectionSummary } from "./protection.js";
 
 const CARD_PROVIDERS = new Set(["stripe", "square"]);
 
@@ -752,6 +753,8 @@ export function createControlRoom({
         // The weekly look for things that can't be sold (part 5): products to look at, until cleared.
         paidNoOrder: row.paidNoOrder?.count ? { at: row.paidNoOrder.at ?? null, count: row.paidNoOrder.count, orders: row.paidNoOrder.orders ?? [] } : null,
         bannedScan: row.bannedScan ? { at: row.bannedScan.at ?? null, flags: row.bannedScan.flags ?? [] } : null,
+        // Whether its website says who sells (weekly, protection.js): the gaps, if any.
+        sellerCheck: row.sellerCheck ? { at: row.sellerCheck.at ?? null, missing: row.sellerCheck.missing ?? [], words: gapWords(row.sellerCheck.missing ?? []) } : null,
       };
     },
 
@@ -1216,6 +1219,17 @@ export function createControlRoom({
         members.push({ email: backup.email, role: "backup", permissions: "Emergency & Run book only", lastActiveAt: lastByEmail.get(backup.email.toLowerCase()) ?? null });
       }
       return { members };
+    },
+
+    /** The Protection tile on Today (legal protection plan part 7): four lists, each count opening its own. */
+    async protection(claims) {
+      adminOf(claims, admins, now().getTime());
+      return protectionSummary({
+        rows: await registry.listShops(),
+        signupOf: async (shopId) => (signups?.get ? signups.get(shopId) : null),
+        incidents: await readIncidents(platformState),
+        now,
+      });
     },
 
     /** Active incidents and recent resolved history (E6). */

@@ -187,6 +187,8 @@ export async function seedRoom(world) {
     ],
   }] });
   await world.registry.updateShop("kestrel", { bannedScan: { at: daysAgo(1), read: 12, cleared: [], flags: [{ key: "walk-replica:replica", productId: "walk-replica", title: "Replica letterpress poster", found: [{ group: "Fakes", words: ["replica"] }] }] } });
+  // Protection tile (part 7): Lantern's website doesn't give a street address or a way to reach them yet.
+  await world.registry.updateShop("lantern-zines", { sellerCheck: { at: daysAgo(1), missing: ["address", "contact"] } });
   for (const [i, days] of [33, 34, 35, 36, 37].entries()) await world.shopData.set("lantern-zines", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 12 });
   for (const [i, days] of [2, 9, 16, 30, 40, 50].entries()) await world.shopData.set("kestrel", `orders/seed-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 30 });
   world.shopAccess.lastSignIn.set("lantern-zines lou@example.com", daysAgo(40));
