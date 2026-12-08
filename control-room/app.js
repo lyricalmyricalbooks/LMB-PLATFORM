@@ -4011,6 +4011,9 @@ async function loadFlags() {
           const stuck = out.problems?.length ? ` ${out.problems.length} couldn't be changed: ${out.problems.map((p) => `${p.pressName} (${p.problem})`).join("; ")}` : "";
           status.textContent = `${flag.label} now reaches ${who}.${moved}${stuck}`;
           await loadFlags();
+          // The Bookings and Ways to sell tabs list each shop's switches: show the rollout's change there at once.
+          if (flag.id === "bookings") await loadBookingsBeta();
+          if (flag.id === "ways-to-sell") await loadWaysBeta();
         } catch (failure) { status.textContent = failure.message; }
       },
       onToggleKillSwitch: async (ks, paused) => {

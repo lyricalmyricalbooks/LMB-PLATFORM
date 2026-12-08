@@ -52,6 +52,9 @@ test("each listed reader really reads its flag or switch", () => {
 test("the page's routes are served by the desk that applies the rollout, not a save-only handler", () => {
   assert.match(source("server/world.js"), /\.\.\.flagRoutes\(flagDesk\)/);
   assert.doesNotMatch(source("control-room/routes.js"), /api\/control\/flags/);
+  // After a Bookings or Ways to sell rollout the page reloads that tab, so its list of shops is never stale.
+  assert.match(source("control-room/app.js"), /flag\.id === "bookings"\) await loadBookingsBeta\(\)/);
+  assert.match(source("control-room/app.js"), /flag\.id === "ways-to-sell"\) await loadWaysBeta\(\)/);
 });
 
 test("a rollout covers: off none, test the test shops, canary those plus canary-ring shops, all every shop", () => {
