@@ -611,6 +611,12 @@ service cloud.firestore {
       // The shop's record of what was done, written by the admin (admin/auditLog.ts adds lines), the Functions and the
       // platform (setup steps, and every support visit before its sign-in exists). Append-only from a browser: staff or
       // a support visit could otherwise delete or rewrite the line that records them.
+      // The shop's change history (functions/changeHistory.js, legal protection plan part 4): what the policies, sales
+      // tax and prices said and when they changed. Written only by the server, so it stands as the record.
+      match /change-history/{entryId} {
+        allow read: if isAdminReader();
+        allow write: if false;
+      }
       match /audit-log/{logId} {
         allow read: if isAdminReader();
         allow create: if isAdmin()

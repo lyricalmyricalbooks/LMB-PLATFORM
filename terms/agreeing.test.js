@@ -83,3 +83,17 @@ test("older words, a missing tick or an unknown shop are refused, and nothing is
   await assert.rejects(calls["agree-terms"].run("no-such-shop", { version: TERMS_VERSION, promise: true }, context), { status: 404 });
   assert.equal((await registry.getShop(SHOP)).termsAgreement, undefined);
 });
+
+test("the control room's proof lists every agreement, newest first: sign-up, older words and the admin", async () => {
+  const { agreementProof } = await import("./agreeing.js");
+  const proof = agreementProof({
+    signup: { ownerEmail: "owner@example.com", termsVersion: TERMS_VERSION, termsAcceptedAt: "2026-12-08T15:00:00Z", termsAgreedBy: "admin", termsEarlier: [{ termsVersion: "2025-01-01", termsAcceptedAt: "2025-01-02T00:00:00Z" }] },
+    shop: { termsAgreement: { version: TERMS_VERSION, at: "2026-12-08T15:00:00Z" }, termsAgreements: [{ version: TERMS_VERSION, at: "2026-12-08T15:00:00Z", by: "owner@example.com", from: "203.0.113.9", how: "admin" }], openingPromise: { at: "2026-12-08T15:00:00Z", by: "owner@example.com" } },
+  });
+  assert.equal(proof.needsAgreement, false);
+  assert.deepEqual(proof.entries.map((e) => [e.how, e.version]), [["admin", TERMS_VERSION], ["signup", "2025-01-01"]]);
+  assert.equal(proof.promise.by, "owner@example.com");
+  const atSignup = agreementProof({ signup: { ownerEmail: "owner@example.com", termsVersion: TERMS_VERSION, termsAcceptedAt: "2026-12-08T10:00:00Z" } });
+  assert.deepEqual(atSignup.entries, [{ version: TERMS_VERSION, at: "2026-12-08T10:00:00Z", by: "owner@example.com", from: null, how: "signup" }]);
+  assert.equal(atSignup.needsAgreement, true);
+});

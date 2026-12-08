@@ -134,6 +134,10 @@ test("an owner invites by email with a role; accepting writes the shop's own tea
 
   assert.equal(w.shopData.docs.get(`${SHOP} members/${CAL.email}`).role, "staff");
   assert.equal((await w.stores.memberships.get(SHOP, CAL.email)).accountId, CAL.uid);
+  // Joining agrees to Colophon's terms in force now (legal protection plan part 4), kept with the member.
+  const { TERMS_VERSION } = await import("../terms/terms.js");
+  assert.equal((await w.stores.memberships.get(SHOP, CAL.email)).termsVersion, TERMS_VERSION);
+  assert.equal(typeof (await w.stores.memberships.get(SHOP, CAL.email)).termsAgreedAt, "string");
   const logged = [...w.registry.events.get(SHOP).values()].map((e) => e.what);
   assert.deepEqual(logged, ["invite-sent", "invite-accepted"]);
   assert.equal(w.auditLog.entries.get(SHOP).size, 2, "the shop's own audit log has the same entries");

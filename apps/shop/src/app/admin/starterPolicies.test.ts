@@ -12,7 +12,7 @@ const settings = {
 describe("starter policy wording", () => {
   it("fills every policy with the shop's details and leaves no placeholder", () => {
     const f = starterFacts(settings);
-    expect(f).toEqual({ name: "Inkwell Press", address: "12 Paper Lane, Halifax, Nova Scotia B3H 1A1, Canada", email: "hello@inkwell.example", returnDays: 14 });
+    expect(f).toEqual({ name: "Inkwell Press", address: "12 Paper Lane, Halifax, Nova Scotia B3H 1A1, Canada", email: "hello@inkwell.example", returnDays: 14, law: "Nova Scotia" });
     for (const k of POLICY_KEYS) {
       const text = starterPolicy(k, f);
       expect(text, k).toMatch(/Inkwell Press/);
@@ -20,6 +20,10 @@ describe("starter policy wording", () => {
     }
     expect(starterPolicy("returns", f)).toMatch(/within 14 days of delivery/);
     expect(starterPolicy("privacy", f)).toMatch(/12 Paper Lane/);
+    // Terms of sale (legal review, 8 December 2026): the shop's own law, a cap at the order's price, consumer rights kept.
+    expect(starterPolicy("terms", f)).toMatch(/follow the law of Nova Scotia/);
+    expect(starterPolicy("terms", f)).toMatch(/limited to what you paid for it/);
+    expect(starterPolicy("terms", f)).toMatch(/rights consumer law gives you/);
     // The optional accessibility statement promises a target and a way to get help, never full conformance.
     const a11y = starterPolicy("accessibility", f);
     expect(a11y).toMatch(/WCAG\) 2\.1 at level AA/);

@@ -1087,3 +1087,8 @@
   .rp.cl .rp-brand-link { display: inline-flex; align-items: center; min-height: 44px; }
   .rp.cl .cr-shop-toolbar .cr-search .rp-input, .rp.cl .cr-filters-btn { height: 44px; }
 }
+
+/* The weekly look for things that can't be sold (legal protection plan part 5): one flagged product per line. */
+.rp.cl .cr-flag { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rp-border); }
+.rp.cl .cr-flag > span { min-width: 0; overflow-wrap: anywhere; }
+.rp.cl .cr-flag > .rp-btn { flex: none; }

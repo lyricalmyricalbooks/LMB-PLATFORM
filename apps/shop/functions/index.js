@@ -5333,6 +5333,22 @@ exports.backInStockSweep = jobs.backInStockSweep;
 // ──────────────────────────────────────────────────────────────
 // 12. Combined books/{bookId} trigger (catalog version, price history, low stock alerts)
 // ──────────────────────────────────────────────────────────────
+// The shop's change history (legal protection plan part 4): what the policies, sales tax and prices said and when they
+// changed, written only here (no rule lets a browser write or delete change-history), so it stands as the record.
+async function keepChanges(changes, about = null) {
+  if (!changes.length) return;
+  const { historyEntry } = require("./changeHistory");
+  const at = new Date().toISOString();
+  const batch = db.batch();
+  for (const change of changes) batch.set(db.collection("change-history").doc(), historyEntry(change, { at, about }));
+  await batch.commit();
+}
+exports.onPoliciesChanged = onDocumentWritten({ document: "settings/website" }, async event => {
+  const before = event.data?.before?.exists ? event.data.before.data() : {};
+  const after = event.data?.after?.exists ? event.data.after.data() : {};
+  await keepChanges(require("./changeHistory").settingsChanges(before, after));
+});
+
 const catalogChangedBooks = catalogChanged("books", { publishedOnly: true });
 exports.onBookWritten = onDocumentWritten(
   { document: "books/{bookId}", secrets: withPlatformKey([RESEND_API_KEY]) },
@@ -5341,6 +5357,8 @@ exports.onBookWritten = onDocumentWritten(
     if (!event.data?.after?.exists) return;
     const history = require("./priceHistory").nextPriceHistory(event.data.before?.data(), event.data.after.data());
     if (history) await event.data.after.ref.update({ priceHistory: history });
+    // The shop's change history (changeHistory.js, legal protection plan part 4): every price change, kept by the server.
+    if (event.data?.before?.exists) await keepChanges(require("./changeHistory").priceChanges(event.data.before.data(), event.data.after.data()), { id: event.params.bookId, title: String(event.data.after.data()?.title ?? "").slice(0, 200) });
     if (!event.data?.before?.exists) return;
 
     const before = event.data.before.data() || {};
