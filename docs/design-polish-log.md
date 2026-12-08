@@ -362,3 +362,33 @@ on most of these since the calmer-admin rebuild (4–5 December).
 - Stockists: shop names are 16px in a table whose other rows are 14px; an "Action" column heading over Settle buttons.
 - Analytics: the "Google Analytics couldn't be read just now" note sits beside the period picker in one line of grey.
 - Count: the "Count correction" reason pick-list sits in the search toolbar, where it reads like a filter.
+
+## 8 December 2026 (desktop only, settings, analytics and money pages)
+
+**Screens reviewed** (shop admin fixture, desktop 1440 and 1280, phone glanced at): Settings › Your shop, Shipping and
+Sales tax, Marketing › Search, Take a payment, Bookings, Analytics, Inventory › Count, Stockroom To-do, Tax & Bookkeeping ›
+Expenses and receipts. Kept to look-only changes (no buttons moved) after the 7 December pull request was closed.
+
+**Fixed** (one PR)
+- Analytics: the customer card spoke jargon in title case ("Customer Lifetime Value & Margins", "Average LTV", "Export
+  cohorts CSV"); it reads Customers and profit, Average spend per customer, Came back, Profit margin, Download who came
+  back and Download profit by product.
+- Settings › Shipping: its tabs were 36px with 14px type where every other page's tabs under the title are 31px with 13px
+  type (noted 6 December); they match on a laptop, and touch screens keep their 44px.
+- Bookings and Take a payment: tile labels were spaced typewriter capitals (NEXT UP, SOMEONE AT THE DESK; noted 6
+  December); they are sentence case in the page's own type like every other page's tiles (same for Events, Classes,
+  Donations, Members and Rentals, which share the label).
+- Expenses and receipts: receipt cards read "1 Apr 2026" beside "Nov 10, 2026" in Waiting for you; both read
+  "Apr 1, 2026". The receipts email address broke in the middle of words; it wraps after the @ or a dot.
+- Sales tax › Add your own rate: "Everything (all products)" was cut off in a four-across row; the form sits three across,
+  and Add rate sits centred on the boxes beside it.
+- To-do: the line under the title left "payments due." alone on a second line; it is one line.
+
+**Noticed, left for later**
+- Analytics: the customer card shows money as "$40.00" where the rest of the admin shows "CA$"; its title is 18px where
+  Visitors per day is 14px; coloured tiles sit inside a white card.
+- Take a payment: times are in typewriter type ("9:00 AM"); Check out and QR / Reader are bare words beside pill buttons.
+- Marketing › Search: each row says "We can fill in: 1 photo description" and also carries a Can fill in tag.
+- Settings › Shipping: the overview still says "3 books priced" while the General profile says "no prices yet".
+- Settings › Your shop takes about seven seconds to show its form in the fixture, with a blank space meanwhile.
+- To-do: "Customer WEB-1041 (WEB-1041)" repeats the order number.
