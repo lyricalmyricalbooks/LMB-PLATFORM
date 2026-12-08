@@ -36,6 +36,8 @@ import { StorefrontThemeStyle } from "./features/site/StorefrontThemeStyle";
 import { ExpressCheckoutBar } from "./components/ExpressCheckoutBar";
 import { accountsEnabled } from "./features/site/customerAccounts";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
+import { sellerName, soldByWords } from "./features/site/sellerLine";
+import { shopName } from "./features/site/shopIdentity";
 import { DEFAULT_SETTINGS } from "./features/site/constants";
 import { subscribePreview } from "./features/site/previewTab";
 import { dutiesNote } from "./features/site/importDuties";
@@ -2232,7 +2234,7 @@ export function Checkout() {
               </section>
             )}
 
-            <CheckoutPaymentStep c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
+            <CheckoutPaymentStep soldBy={soldByWords(checkoutDesign, "coSoldBy", sellerName(settings, shopName(checkoutDesign)))} c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
               payTabs={payTabs} hasStripe={hasStripe} hasPaypal={hasPaypal} isCompleting={isCompleting} selectedPaymentMethod={selectedPaymentMethod} setSelectedPaymentMethod={setSelectedPaymentMethod}
               enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={notice} noticeRef={noticeRef} catalogState={catalogState}
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
