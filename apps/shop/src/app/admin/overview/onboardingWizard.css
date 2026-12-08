@@ -67,8 +67,11 @@
   letter-spacing: 0.02em;
 }
 
-.rp-wizard-title:focus {
+/* The title takes focus only so screen readers start at the top; it is not a control, so no ring. */
+.rp .rp-wizard-title:focus,
+.rp .rp-wizard-title:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .rp-wizard-title {
