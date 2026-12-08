@@ -1093,6 +1093,21 @@
 .rp.cl .cr-flag > span { min-width: 0; overflow-wrap: anywhere; }
 .rp.cl .cr-flag > .rp-btn { flex: none; }
 
+/* Websites › Starter websites (8 December 2026): the starter drawer's preview picker, its shops and its release notes. */
+.rp.cl .cr-starter-preview { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; padding: 16px; border-radius: 16px; background: var(--rp-surface-inset); }
+.rp.cl .cr-starter-preview .rp-field { margin: 0; min-width: 0; }
+.rp.cl .cr-starter-preview .rp-btn { min-height: 40px; }
+.rp.cl :is(.cr-starter-shops, .cr-releases) { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.rp.cl :is(.cr-starter-shops, .cr-releases) > li { padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.rp.cl :is(.cr-starter-shops, .cr-releases) > li:first-child { border-top: 0; padding-top: 4px; }
+.rp.cl .cr-starter-shops .cr-link-btn { padding: 0; font-size: 14px; text-align: left; }
+.rp.cl .cr-starter-shops .cr-meta { margin-top: 4px; }
+.rp.cl .cr-release-note { margin: 4px 0 0; color: var(--rp-text-muted); font-size: 14px; line-height: 1.5; max-width: 60ch; }
+@media (max-width: 640px) {
+  .rp.cl .cr-starter-preview { grid-template-columns: 1fr; }
+  .rp.cl .cr-starter-preview .rp-btn { min-height: 44px; justify-content: center; }
+}
+
 /* Today's Protection tile (legal protection plan part 7): four counts, each a button opening its list. */
 .rp.cl .cr-protect-sum { margin: 4px 0 0; font-size: 13px; color: var(--rp-text-muted); }
 .rp.cl .cr-protect { margin: 8px 0 0; padding: 0; list-style: none; }

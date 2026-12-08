@@ -28,6 +28,7 @@
 import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PLANS } from "../setup/steps.js";
+import { starterReleases } from "./starterReleases.js";
 
 /** The shop's starters, in the shop's own order (lookGallery.ts STARTER_SITES), with the names it shows. */
 export const STARTERS = Object.freeze([
@@ -151,11 +152,14 @@ export function createStarterSites({ admins, settingsStore, registry, auditLog, 
   }
 
   return {
-    /** The starters as shops see them now, for Setting up › Starter websites. */
+    /** The starters as shops see them now, with their release notes, for Websites › Starter websites. */
     async list(claims) {
       adminOf(claims, admins, now().getTime());
       const record = cleanRecord(await settingsStore.get(STARTERS_RECORD));
-      return { starters: starterRows(record), saved: Boolean(record), updatedAt: record?.updatedAt ?? null, by: record?.by ?? null };
+      // Each starter's release notes, newest first (Websites › Starter websites shows them beside the starter).
+      const notes = starterReleases();
+      const starters = starterRows(record).map((row) => ({ ...row, releases: notes[row.id] ?? [] }));
+      return { starters, saved: Boolean(record), updatedAt: record?.updatedAt ?? null, by: record?.by ?? null };
     },
 
     /** Saves the order, what shows and what is new, and writes it to every live shop. Saving the same choice again writes nothing new to shops. */

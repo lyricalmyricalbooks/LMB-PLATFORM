@@ -1,0 +1,945 @@
+{
+  "juniper-slow-season": [
+    {
+      "version": 20,
+      "date": "2026-12-03",
+      "note": "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line."
+    },
+    {
+      "version": 19,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between sage and oat, and the notebook shows its real colour dots."
+    },
+    {
+      "version": 18,
+      "date": "2026-12-02",
+      "note": "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop."
+    },
+    {
+      "version": 17,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 16,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-29",
+      "note": "Added the Ochre fourth colourway with Fraunces display typography and warm parchment bands."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-28",
+      "note": "Colour swatches on product cards and product pages, Quick view with option choices, a slide-out filter drawer, hover photo swap, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "The sample announcement bar now reads like a real shop's (for example a free delivery line) instead of asking you to write one."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: product pages open out across the page, a caption line under each product and a one-line footer."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-24",
+      "note": "The first version, in Terracotta, Sage and Night."
+    }
+  ],
+  "juniper-catalogue": [
+    {
+      "version": 17,
+      "date": "2026-12-03",
+      "note": "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif."
+    },
+    {
+      "version": 16,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample reading throw changes photos between ink and oat."
+    },
+    {
+      "version": 15,
+      "date": "2026-12-02",
+      "note": "Every page a shopper can reach is checked on computer and phone: product pages with the photo beside plain words and ruled details like the Figma design, calm square checkout and order pages, each card's number shown once and moved clear of a sold-out label, and sample products with choices and one sold out."
+    },
+    {
+      "version": 14,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 13,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-29",
+      "note": "Added the Crimson fourth colourway with Syne display headings and bone-and-crimson contrast."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-28",
+      "note": "Quick view with option choices, a slide-out filter drawer, hover photo swap, discount box and picks in the bag, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: links behind a Menu button, numbered products, a list shop page, the title first on product pages and your email large in the footer, on cool grey paper."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-24",
+      "note": "The first version, in Acid, Blueprint and Night."
+    }
+  ],
+  "aurel-editorial": [
+    {
+      "version": 19,
+      "date": "2026-12-03",
+      "note": "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice."
+    },
+    {
+      "version": 18,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample wallet comes in sand and cognac with a photo of each, and the bag shows its real colour dots."
+    },
+    {
+      "version": 17,
+      "date": "2026-12-02",
+      "note": "Every page a shopper can reach is checked on computer and phone: a plain three-column shop page, a calm product page with a big photo, plain small words and ruled details, a simpler bag that slides in from the side, calm square checkout and order pages, and a sold-out scarf in the sample shop."
+    },
+    {
+      "version": 16,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 15,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-29",
+      "note": "Added the Oxblood fourth colourway with Newsreader serif headings and wine accents."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-28",
+      "note": "Visual category mega-menu, hide-on-scroll header, colour swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links, and the opening photo comes first."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "The sample announcement bar now reads like a real shop's (for example a free delivery line) instead of asking you to write one."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: links in a row under your name, a staggered shop page, your name huge across the footer and a bag that fills the screen."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-24",
+      "note": "The first version, in Cobalt, Sand and Night."
+    }
+  ],
+  "starter-gallery": [
+    {
+      "version": 22,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between oat and sage glazes."
+    },
+    {
+      "version": 21,
+      "date": "2026-12-02",
+      "note": "The shop page, product page, bag and About page follow Limestone Plinth: plain category words with the chosen one underlined, a calm product page with ruled details, quiet bag buttons and the About story beside a photo to the edge."
+    },
+    {
+      "version": 20,
+      "date": "2026-12-02",
+      "note": "A new design, Limestone Plinth: one wide photo with your words in three columns under it, two products hung like pieces on a wall then three in a row, your story beside a photo, a slim sign-up strip, a light footer, and a header with your links on the left, your name in the middle and Search and Bag as words."
+    },
+    {
+      "version": 19,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 18,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 17,
+      "date": "2026-11-29",
+      "note": "Added the Slate fourth colourway and refined eyebrow and footer tracking."
+    },
+    {
+      "version": 16,
+      "date": "2026-11-28",
+      "note": "Framed museum exhibition poster opening, warm alabaster and bronze palette, and plinth borders around product photos."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-28",
+      "note": "Transparent sticky header, glaze swatches, 2x product photo zoom, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "The sample announcement bar now reads like a real shop's (for example a free delivery line) instead of asking you to write one."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "A redesign: words in light type over the opening photo, two products shown large then three smaller, an open product page with your photos side by side and a breadcrumb, and a slim announcement bar."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A new frame: links behind a Menu button, a big photo on top of each product page, centred product names, a staggered shop page and a centred footer."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "Your name now sits in the middle of the header, above a photo that fills the screen."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Linen, Stone and Night."
+    }
+  ],
+  "starter-warehouse": [
+    {
+      "version": 22,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample merino sweater changes photos with each colour and isn't made in Navy XL, and the knits show their real colour dots."
+    },
+    {
+      "version": 21,
+      "date": "2026-12-02",
+      "note": "A new design, Pure White Index: a huge wide headline beside one photo with a round New in sticker, your categories over ruled name bars, new arrivals in a ruled grid with colours and sizes, your story on a bright panel, three numbered promises, and a black footer with the sign-up and your name across the bottom. The shop page is a ruled grid, the product page opens up with no box, and About carries the same bright panel."
+    },
+    {
+      "version": 20,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 19,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 18,
+      "date": "2026-11-29",
+      "note": "Added the Olive fourth colourway with Space Grotesk headings and tightened card metadata craft."
+    },
+    {
+      "version": 17,
+      "date": "2026-11-28",
+      "note": "Full-bleed 3-slide dark slideshow opening and bold structural borders around product frames."
+    },
+    {
+      "version": 16,
+      "date": "2026-11-28",
+      "note": "Crisp pure-white default backdrop, visual category mega-menu, colour and size swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links, and the opening photo comes first."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "The sample announcement bar now reads like a real shop's (for example a free delivery line) instead of asking you to write one."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "Tidier on phones: categories two to a row and your promises one under another. The headline fits beside the photo on smaller screens."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A redesign: a search bar in the header, a huge headline beside one photo, the page running wider, a moving band and a bright story band."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: a big masthead header, half-and-half product pages, framed products and a bag that opens from the left."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Signal, Cobalt and Night."
+    }
+  ],
+  "starter-larder": [
+    {
+      "version": 29,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
+    },
+    {
+      "version": 28,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 27,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 26,
+      "date": "2026-12-01",
+      "note": "Classes show as photo cards, the Shop drop-down has two link columns and a big photo, and the phone menu folds the categories away under a +."
+    },
+    {
+      "version": 25,
+      "date": "2026-12-01",
+      "note": "Filters open in a side drawer, and the cookie panel, the phone menu and the Shop drop-down get Larder's soft rounded look."
+    },
+    {
+      "version": 24,
+      "date": "2026-12-01",
+      "note": "A Thursday-list sign-up pop-up with a photo of the baker, and the bakery's own classes (Sourdough morning, Bread for beginners, Cake tasting) when you also take bookings."
+    },
+    {
+      "version": 23,
+      "date": "2026-12-01",
+      "note": "Berry Market checkout, sign-in, order tracking and thank-you pages in soft rounded cards, a small rounded Sold out label on photos and a pink Notify me box on sold-out products."
+    },
+    {
+      "version": 22,
+      "date": "2026-12-01",
+      "note": "Berry Market search and saved list: a rounded search pop-up with photo results and aisle buttons, a soft saved list, and softer nothing-matches and missing-product pages."
+    },
+    {
+      "version": 21,
+      "date": "2026-11-30",
+      "note": "Berry Market bag: no lines between its parts, a round close button, rounded photos and quantity pills, the delivery day on a soft card, a plain Proceed to checkout button and two picks side by side when the bag is empty."
+    },
+    {
+      "version": 20,
+      "date": "2026-11-30",
+      "note": "Berry Market shop and product pages: sentence-case chips and a pill Filter, a round + on each photo, prices in your colour, rounded product photos with plain details rows, and a softer missing page."
+    },
+    {
+      "version": 19,
+      "date": "2026-11-30",
+      "note": "A new design, Berry Market: an opening on your colour with four photos, a delivery strip, three steps to build a box, questions beside a photo and a rounded footer card with the sign-up. Berry comes first."
+    },
+    {
+      "version": 18,
+      "date": "2026-11-29",
+      "note": "Added the Berry fourth colourway and soft linen-framed padding on product cards."
+    },
+    {
+      "version": 17,
+      "date": "2026-11-28",
+      "note": "Forest green and gold split opening with image on the left, circular aisle photos, and butter-cream backdrop."
+    },
+    {
+      "version": 16,
+      "date": "2026-11-28",
+      "note": "Visual category mega-menu, Quick view with option choices, a slide-out filter drawer, order note and picks in the bag, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links, and the opening photo comes first."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "The sample announcement bar now reads like a real shop's (for example a free delivery line) instead of asking you to write one."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "Tidier on phones: round photo links three to a row."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A redesign: a golden card beside a rounded photo, round photo links, rounded shelf cards, a dark gift band and your story."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: links in a row under your name, the title first on product pages, framed products and your email large in the footer."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Harvest, Olive and Night."
+    }
+  ],
+  "starter-salon": [
+    {
+      "version": 18,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
+    },
+    {
+      "version": 17,
+      "date": "2026-12-02",
+      "note": "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type."
+    },
+    {
+      "version": 16,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-29",
+      "note": "Added the Dusk fourth colourway and refined eyebrow and masthead spacing."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-28",
+      "note": "Botanical Sage & Plum-Rose default palette, editorial image-left opening, and softer 18px photo corners."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-28",
+      "note": "Bespoke studio and service photos, clearer duration and booking pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-27",
+      "note": "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "Footers: a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones and details that fold open on phones."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A calmer bag: shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "On phones the menu button opens a full-screen menu with big links, and Book a time sits right in it."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A redesign: light words over a full photo, a wider price list, your space on a soft band and open times on a dark band."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: a side menu on computers, a big photo on product pages, a centred footer, new type and a blush background."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Blush, Sage and Night."
+    }
+  ],
+  "starter-workshop": [
+    {
+      "version": 18,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
+    },
+    {
+      "version": 17,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 16,
+      "date": "2026-11-29",
+      "note": "Class-first split opening with a next-class spotlight and upcoming classes moved right under the hero."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-29",
+      "note": "Added the Cobalt fourth colourway and bolder navigation and metadata typography."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-28",
+      "note": "Tighter opening headline so the 5-photo studio mosaic appears right away, plus tactile riso-style card borders."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-28",
+      "note": "Bespoke pottery studio photos, glaze swatches, clearer class-size and duration pills, Quick view, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-27",
+      "note": "Pages use the starter's own text font, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as clients scroll, and the home page answers first-visit questions."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "Footers: a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones and details that fold open on phones."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "A calmer bag: shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "On phones the menu button opens a full-screen menu with big links, and Book a time sits right in it."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A redesign: what every class includes on a sunny band, and a dark newsletter band. On phones the promises sit one under another."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: half-and-half product pages, centred product names, a list shop page, your name huge in the footer, new type and a sunny background."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Sunny, Mint and Night."
+    }
+  ],
+  "starter-commission": [
+    {
+      "version": 20,
+      "date": "2026-12-03",
+      "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
+    },
+    {
+      "version": 19,
+      "date": "2026-12-02",
+      "note": "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one."
+    },
+    {
+      "version": 18,
+      "date": "2026-12-02",
+      "note": "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo."
+    },
+    {
+      "version": 17,
+      "date": "2026-12-01",
+      "note": "Your shop page heading reads Shop all, and the sample brand's own words (its shop page line and banner) stay in the sample shop instead of arriving on your website."
+    },
+    {
+      "version": 16,
+      "date": "2026-11-29",
+      "note": "Added the Cedar fourth colourway with Fraunces typography and refined masthead tracking."
+    },
+    {
+      "version": 15,
+      "date": "2026-11-28",
+      "note": "Moody full-bleed workshop opening photo followed by a workshop craft stats counter band."
+    },
+    {
+      "version": 14,
+      "date": "2026-11-28",
+      "note": "Espresso is now the default dark look (with Walnut and Chalk as light styles), plus wood swatches, Quick view with option choices, a slide-out filter drawer, and sticky Add to bag on computers too."
+    },
+    {
+      "version": 13,
+      "date": "2026-11-27",
+      "note": "Product pages use the starter's own fonts, with You may also like as a proper heading, and the shop page no longer shows a second sign-up box."
+    },
+    {
+      "version": 12,
+      "date": "2026-11-27",
+      "note": "Sections now fade and zoom gently into view as shoppers scroll, and the shorter home pages gained a few more sections."
+    },
+    {
+      "version": 11,
+      "date": "2026-11-26",
+      "note": "Footers: the brand's line, a plain Help heading, social and card icons when set up, a readable copyright line; the missing page offers search and four products."
+    },
+    {
+      "version": 10,
+      "date": "2026-11-26",
+      "note": "Product pages: a sticky Add to bag bar on phones, details that fold open on phones and “You may also like”; Northline Supply adds a size guide."
+    },
+    {
+      "version": 9,
+      "date": "2026-11-26",
+      "note": "A calmer bag: a free-shipping bar, shipping estimate behind one link, quieter type and no trust badges."
+    },
+    {
+      "version": 8,
+      "date": "2026-11-26",
+      "note": "The shop page opens with a line about the range and your categories as buttons, and the filters sit behind one Filter button with sort beside it."
+    },
+    {
+      "version": 7,
+      "date": "2026-11-26",
+      "note": "A Shop link leads the menu with your categories in a drop-down, and on phones the menu button opens a full-screen menu with big links."
+    },
+    {
+      "version": 6,
+      "date": "2026-11-26",
+      "note": "A second pair of fonts in the calm colour version, so it feels like its own design and not only new colours."
+    },
+    {
+      "version": 5,
+      "date": "2026-11-26",
+      "note": "Calmer product pages: no glow or tag behind the product, a full-width Add to bag button, a taxes and shipping line under the price, the description beside the photos, and on phones the photo comes first."
+    },
+    {
+      "version": 4,
+      "date": "2026-11-26",
+      "note": "On phones the header is one tidy row (a menu button, your name, search and the bag) instead of a second row of links, and the opening photo comes first."
+    },
+    {
+      "version": 3,
+      "date": "2026-11-26",
+      "note": "A redesign: a big serif headline beside a tall photo, recent work in three, how it works on a dark band, four pieces and the enquiry form on a warm band. On phones the steps sit one under another."
+    },
+    {
+      "version": 2,
+      "date": "2026-11-26",
+      "note": "A new frame: a side menu on computers, open product pages, numbered work, a staggered shop page, a one-line footer and new type."
+    },
+    {
+      "version": 1,
+      "date": "2026-11-25",
+      "note": "The first version, in Walnut, Chalk and Night."
+    }
+  ]
+}
