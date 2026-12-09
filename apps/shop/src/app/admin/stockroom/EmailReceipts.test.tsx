@@ -3,7 +3,7 @@
 // becomes an expense only on the Log expense page, with its file kept first and the email cleared after.
 import { createRoot } from "react-dom/client";
 import { act, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, app: {}, db: {} }));
 vi.mock("./stockroomWrite", () => ({
@@ -16,10 +16,15 @@ import { LogExpenseCard } from "./LogExpense";
 import { checkedAgo, EMPTY_INBOX, formFromReceipt, receiptTitle, senderName, type InboxView, type ReceiptInboxApi, type WaitingReceipt } from "./receiptInboxApi";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// Every mounted page is taken down after its test, so a settings read still in flight can't land after the page (and
+// jsdom) are gone: that late update was an unhandled "window is not defined" that failed the whole run.
+const mounted: ReturnType<typeof createRoot>[] = [];
+afterEach(async () => { for (const root of mounted.splice(0)) await act(async () => root.unmount()); });
 async function mount(node: ReactNode) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
+  mounted.push(root);
   await act(async () => root.render(node));
   await act(async () => { await Promise.resolve(); });
   return { container, root };
