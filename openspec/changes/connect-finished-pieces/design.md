@@ -1,0 +1,199 @@
+# Design: connect the finished pieces (Phase 29)
+
+Source: `docs/phases/implementation-plan.md` › Phase 29. The research behind every line below was four read-only passes
+on 2026-12-08, against HEAD f1afda5. File:line references point at that tree.
+
+## Context
+
+The tested modules from PRs #1237-#1239 sit in `KEPT` in `apps/shop/scripts/unusedFiles.test.ts`, or have no importer on the
+platform side. Julian chose these on decision cards on 2026-12-08:
+
+1. Connect, don't remove: the phase goal.
+2. Delete the 9 copies of live features.
+3. Gift cards and store credit at the till go to Phase 30. The offline-store piece is dropped.
+4. Till: tips and split payment only, no receipts.
+
+Every decision below that is not one of those four is mine. Each one says what was rejected and why.
+
+## Goals / Non-goals
+
+**Goals:** each module left in the tree is reached by something that runs; every visible change fits the page that
+already holds it, within the page budget (`apps/shop/src/app/admin/CLAUDE.md` › Look and components); a platform guard
+stops the next pile-up.
+
+**Non-goals:** new admin pages, new Firestore collections, new scheduled jobs, new emails, receipts, gift-card
+spending at the till, anything in Julian's own repos.
+
+## Decisions
+
+### D1. Till money stays in dollars on the page; the modules are called in cents at one boundary
+The live till works in decimal dollars (`till.ts:105` rounds `Math.round(n*100)/100`); `tillTender`/`tillDrawer` take
+integer cents. A new helper `toCents(n: number) = Math.round(n * 100)` in `till.ts` is the only crossing point, and
+the results come back through `/ 100`.
+*Rejected:* moving the whole till to cents, which would be a large rewrite of tested live code for no visible gain.
+
+### D2. Tips and split payment live inside the existing Take payment sheet, single-currency carts only
+- **Tip:** a `FormChoice` labelled "Tip" with No tip / 10% / 15% / 20% / Other, from `QUICK_TIP_PERCENTS`, shown under
+  "How they pay". "Other" opens a money field and uses `computeTipCents({customCents})`. The tip is added to the
+  amount the cash maths and the Charge button show.
+- **Split:** a fifth `SHEET_PAYS` entry `{ value: "Split", label: "Split" }`. It shows two rows, each a method
+  (Cash / Card / Stripe QR) and an amount. "Add a way to pay" adds a third row, and there are at most 4 rows.
+  `validateSplitTender` decides whether Charge is allowed, and its `remaining` shows as "Still to pay". Charging
+  records `method: "Split"` and the tender rows on the sale.
+- In a two-currency cart, Tip and Split don't show, the same way cash maths is already turned off (`TillPage.tsx:317`).
+- `tillTender` methods "Gift Card" and "Store Credit" are not offered (Phase 30).
+
+*Rejected:* a separate tip screen after charging (an extra tap at a busy fair); allowing split in mixed-currency carts
+(no single total to split).
+
+### D3. Tips are not income on any book
+`TillSale` gains optional `tipCents?: number` and `tenders?: Array<{ method: string; cents: number }>`. `addTillLine`
+does not change: book history rows carry the line price only, so tips never count as book sales or royalty income.
+Tips and tenders are kept on the device in the till's day record (D4), and End of day shows "Tips" as its own line.
+*Rejected:* writing a tip as a stockroom history row, which would mix it into a book's sales and its author's share.
+
+### D4. The cash drawer is a per-device day record in localStorage
+A new key `lm-admin-till-day` holds `{ day, drawer: CashDrawerState | null, tips: Record<cur, cents>, splits: number }`,
+read and written by new functions `readTillDay(day)` / `writeTillDay(rec)` in `till.ts` (same style as `readQueue`).
+A record from another day is ignored and replaced.
+- **Open the drawer:** a new MoreMenu action "Cash float" (`TillPage.tsx:166`). It opens a dialog with one money field,
+  "Cash in the drawer at the start", and calls `openCashDrawer` in the shop currency (`SHOP_CURRENCY`).
+- **Cash sales:** `charge()` records a `cash_sale` movement of the cash part (whole total for Cash; the Cash rows of a
+  Split) only when a drawer is open and the sale's currency is the drawer's.
+- **End of day:** when a drawer is open, End of day adds a "Count the cash" field and a line showing "Expected $X ·
+  Counted $Y · Balanced / $Z over / $Z short" from `reconcileCashDrawer`.
+- `buildDailyZReport` is deleted. End of day keeps reading stored history (`fairDaySummary`), which already handles
+  currencies correctly.
+
+*Rejected:* storing the drawer in Firestore (writes per sale, and a drawer is one physical box at one device);
+`buildDailyZReport` (adds currencies together, counts free copies as sales, would disagree with End of day).
+
+### D5. One kind rule for the editor and the bulk action
+`bulkKind.withKind` is rewritten to match `BookEditor.setKind` (`BookEditor.tsx:1262-1267`): going to book deletes
+`kind` and sets `format` to "Paperback" when blank; any other kind sets `kind` and blanks `format` when the OLD kind was
+a book kind. `BookEditor.setKind` then calls `withKind`, so there is one rule. Bulk: `BulkKind` gains `"kind"` in
+`BulkChangeDialog.tsx`, with a `SelectField` of `KIND_CHOICES`; the preview uses `planKindChange`. Saving uses
+`adminApi.saveBook(next, { removeMissing: true })`, the full-record save at `api.ts:354-364`, one product at a time
+in the dialog's existing progress loop. "Change kind" is added to the bulk bar's ActionMenu (`BookCatalog.tsx:360`),
+after "Add a tag".
+*Rejected:* a patch-only save, which can't remove `kind`.
+
+### D6. Line sheet comes back in the Products page More menu
+`ActionMenu` at `BookCatalog.tsx:291` gains "Print line sheet" (rows from the products in view). The bulk ActionMenu
+gains "Print line sheet" for the selected products. Shop name, location and terms come from a new
+`usePublicSettings()` call in `BookCatalog` (`stockroom/shopSettingsHook.ts`). `skipped` (products without both
+prices) shows as a toast: "N left out: they need both a retail and a wholesale price." No new row on the page.
+
+### D7. Keyboard shortcuts: chords and a help list; Cmd/Ctrl+K stays in the shell
+A `useEffect` keydown listener in `Dashboard.tsx` (beside `shortcut={...}` at :1197) calls `matchShortcut`. It ignores
+`open_search` (`shellParts.tsx` keeps Cmd/Ctrl+K and its dialog guard). It does nothing when
+`isEditableTarget(e.target)`, when `document.querySelector('[aria-modal="true"]')` exists, or on the editor and Studio
+views (the same condition that sets `shortcut` off). Go-to actions map to tab ids through a `SHORTCUT_TABS` record in
+`globalShortcuts.ts`; a tab missing for this shop type (bookings on a product shop) does nothing. `?` opens a
+`Dialog` "Keyboard shortcuts" listing `ADMIN_SHORTCUTS` minus open_search, plus "Cmd/Ctrl K: search" from the shell.
+
+### D8. AI visits come from the counters already kept
+`referralSource.ts` gains `gemini.google.com → "gemini"` before the google fold, and `chatgpt`, `perplexity`,
+`claude.ai`, `copilot` keep their host-based keys. `aiReferrals.ts` gains `aiEngineOfSourceKey(key: string): AiEngine | null`
+(matches the stored counter keys such as "chatgpt com", "chatgpt", "perplexity ai", "gemini", "claude ai", "copilot
+microsoft com"). `classifyAiReferrer` and `summarizeAiTraffic` are replaced by `aiVisitsLine(sources: Record<string, number>,
+orderSources: Record<string, number>)`, which returns `{ visits, orders } | null`. The Analytics sources card gets one footer line,
+"From AI tools: N visits · M orders", only when visits > 0, and only on the recorded-counters path (not the GA4 path).
+No new writes.
+
+### D9. "Pages people couldn't find" uses the GA4 data already fetched
+`crawlBudget.rankTop404Paths` ranks `google.notFound` (`googleAnalytics.ts:61`). AnalyticsPage shows a card with the top 5
+paths, "found from" referrer, and count, only when GA4 is connected and the list is not empty. The rest of `crawlBudget`
+(canonicalizer, faceted robots, orphan finder) is deleted: canonicals already drop every query (`canonicalUrl.ts:23`), the
+robots rules name filter parameters the shop doesn't use, and nothing produces the links the orphan finder needs.
+
+### D10. Search page: two more checks inside searchCheck, not a second score
+- `auditNapConsistency` runs over settings (shop name, address, phone in Settings, the footer contact and the
+  LocalBusiness data source in `bookSeo.ts:267`). A mismatch adds one shop-level problem "Your shop's name, address or
+  phone differ between pages", with a link to Settings › General.
+- `needsFreshnessRefresh(page.updatedAt)` adds a "Not updated in 90 days" note (level "tip", not "fix") to published
+  pages only. Products are not flagged, because a product page doesn't go stale.
+- The rest of `seoCoach` is deleted: the score repeats searchCheck, the SERP preview repeats `BookSeoPane`, the
+  zero-result list repeats Analytics, and the SVG share card can't work, because Facebook, X and iMessage don't show
+  SVG preview images. `buildAnswerFirstSummary` is deleted: its shopper words are hard-coded English, which breaks the
+  Studio words rule.
+
+### D11. Publish adds two files and IndexNow pings
+In `apps/shop/scripts/generate-sitemap.mjs`, beside the llms.txt write at :51:
+- `agent-commerce.json` from `buildAgentCatalogManifest`, written only when `aiCrawlersAllowed(settings)`, removed otherwise.
+  Shipping countries come from the shop's shipping zones (no made-up `["CA","US"]` default; when a shop has no zones,
+  the field is left out). `buildEnhancedLlmsTxt` is deleted (the live llms.txt is richer).
+- `local-inventory.xml` from `buildLocalInventoryFeedXml`, only when settings hold a street address and the shop is not
+  services-only. `buildLocalReviewPrompt` is deleted (shopper words outside Studio).
+- `.indexnow.json`: `{ key, urls: [{ loc, lastmod }] }` from the sitemap list, and `<key>.txt` containing the key.
+  The key is `sha256(siteUrl + ":indexnow").slice(0, 32)`. It is public by design; IndexNow only proves you own the
+  site.
+- The front door allowlists (`deployConfig.mjs:40/44`, `frontDoor.js:28`) accept `/agent-commerce.json`,
+  `/local-inventory.xml` and `/<32 hex>.txt`, and `frontDoor.js:316-318`'s AI-switch 404 rule covers
+  `agent-commerce.json` too.
+- `services/release-runner/run-page-refresh.js`: after a shop's pages deploy succeeds, read `dist/.indexnow.json`,
+  keep URLs with `lastmod` after the registry field `indexNowAt` (or none on a shop's first run, which only sets the
+  field), call `submitIndexNow` (from `apps/shop/functions/indexNow.js`, which never throws), then
+  `registry.updateShop(shopId, { indexNowAt: <run start ISO> })`. A test shop runs it too; a paused shop does not.
+
+*Rejected:* a Firestore write trigger per product change, which would fire on every stock change and run before the
+15-minute rebuild has republished the page.
+
+### D12. Join page: three small additions from signInAssist
+In `join/app.js`:
+- Before opening the Google popup (`:93`), call `shouldFallbackFromPopup({ userAgent })`. Inside an in-app browser,
+  skip the popup and show the existing email-code path with a note: "Opened inside an app? Sign in with a code
+  instead, or open this page in your browser."
+- The start form (near `:310`) saves with `saveOnboardingDraft` on each change, restores with `loadOnboardingDraft` on
+  load, and clears it with `clearOnboardingDraft` once the sign-up is sent. Only the form's answers are saved, never
+  codes or tokens.
+- `goInside` (`:635-643`) calls `resolveStoreEntry`, which makes one retry before the plain address.
+
+`normalizeCodeInput` is deleted, since join already normalises at `:171-172`. Sign-up is switched off live, so this is
+proven in the walkthrough and emulator demo, not live.
+
+### D13. Control room opening tools: fix, don't add
+- `setup/openingDoctor.js:51` reads `env.PLATFORM_SENDER_EMAIL` (the real setting, `services/settings.js:150`).
+  `controlRoom.js:1062-1065` passes `locks` (the shopMaker lock list) and `nudgeOk` (the last jobs-nudge result,
+  already held by `server/jobsNudge.js`).
+- `openingRescue.resendWelcome` sends the real owner welcome. `createOpeningRescue` receives the per-shop email
+  client used by `setup/later-steps.js` step 14 (passed from `server/world.js`) and calls
+  `email.send(shopId, { kind: OWNER_WELCOME, to, pressName, links: { shopAdmin: `${openUrl}/admin` }, idempotencyKey })`.
+  The key is `welcome-resend/<shopId>/<ISO time>`, so each press of the button is one email.
+- `inspectStuck` (no caller) is deleted.
+
+### D14. Deletions, each a separate task
+Modules: `apps/shop/src/app/admin/{onboardingTracks,launchGate,bulkEditor,orderTabs,liveAlerts}.ts`,
+`apps/shop/src/app/lib/cwvInsights.ts`, `apps/shop/src/app/admin/stockroom/tillOffline.ts`,
+`apps/shop/functions/singlePageRefresh.js`, `signup/activationNudges.js`, `services/health/stuckSignups.js`. Each goes with
+its test file and its `KEPT` line. Docs that name them (the three blueprints in `docs/plans/`) get a line "Removed in
+Phase 29 (copy of …)".
+
+### D15. The platform guard
+New `unused-modules.test.js` at the repo root (picked up by the root `*.test.js` glob). Entry points:
+- `server/main.js`
+- every `<script type="module" src>` in a served `*.html` outside `apps/`, `node_modules/` and fixtures
+- every `node <file>` in `.github/workflows/*.yml`
+- the `scripts` in `package.json`
+
+It follows static `import`/`require` and literal `import()`. It covers `.js`/`.mjs` in `profile waitlist setup services
+clients release-check signup accounts control-room status help terms trust demo google walkthrough plain-words shared
+security features server site`, skipping `*.test.js`, `fakes.js` and fixtures. It has a `KEPT` map with reasons. A
+second test fails a `KEPT` entry that no longer exists.
+`apps/shop/functions/` gets the same kind of check in `apps/shop/scripts/unusedFunctionsFiles.test.ts`, rooted at
+`functions/index.js` plus `functions/scripts/*`.
+*Rejected:* one check covering both. The shop copy has its own package, build and test runner.
+
+## Risks / Trade-offs
+
+- Tips stay on the device: a tip taken on a phone and End of day on a laptop won't match. This is accepted for now,
+  because the till is used on one device at a fair. The End of day tips line says "on this device".
+- IndexNow can't tell a shop's real address from a test address: test shops ping too. This is harmless, since search
+  engines ignore unknown hosts.
+- The join changes can't be tried live while sign-up is off.
+- `withKind` changing to match the editor changes what bulk would have done (book→ebook now blanks the format). The
+  bulk action is new, so no live behaviour changes.
+
+## Migration
+
+None. No stored data changes shape. `TillSale` fields are optional, and old queued sales read as before.

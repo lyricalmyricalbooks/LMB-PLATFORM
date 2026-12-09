@@ -6,7 +6,7 @@ never rewritten or renumbered; later steps only update their status lines.
 
 ## Phase 29: Connect the finished pieces to the pages that need them
 
-**Status:** Planned
+**Status:** Proposed (connect-finished-pieces)
 **Defined:** 2026-12-08
 
 ### Goal
