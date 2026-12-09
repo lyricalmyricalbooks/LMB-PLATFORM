@@ -216,6 +216,13 @@ It runs in the existing nightly health run (`services/health/run.js`), with no n
 a day, because the run is nightly. While sign-up is off there are no rows, so it stays silent. `docs/run-book.md` gets a
 "Stuck sign-up alert" entry: what it means, then open the control room's Sign-ups page and use Force resume.
 
+### D18. Control room views: search pieces only (Julian's choice, 2026-12-08)
+The shop detail's Search tab (from PR #1264) gains lines for: the last IndexNow ping (registry `indexNowAt`, or "Not yet"),
+whether `/agent-commerce.json` is published (follows the shop's AI crawler switch), AI visits in the last 30 days, and the
+number of missing pages reported by the shop's GA4 (or "Google Analytics not connected"). Shortcuts, the line sheet, bulk
+kind, the join changes and till tips/split/drawer get no view, and no tracking writes are added for them. This is recorded
+in `docs/decisions.md`.
+
 ### D16. No new flag
 Nothing in this change adds a feature flag or control room switch, so `services/featureRollout.js` and its guard test need no
 new reader. This is recorded in `docs/decisions.md`.

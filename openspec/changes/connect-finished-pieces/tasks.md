@@ -168,8 +168,10 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
       Studio) and the till day-record key `lm-admin-till-day`.
 - [ ] 9.3c In the blueprints, mark each connected piece "Connected in Phase 29 (<where>)".
 - [ ] 9.3d `docs/decisions.md`: add that Phase 29 adds no feature flag, so `services/featureRollout.js` needs no new reader (D16).
-- [ ] 9.4 Control room: confirm the AI visits and missing pages show in the shop view if it already mirrors Analytics; if not, add
-      them to the shop detail's Search tab (from PR #1264).
+- [ ] 9.4 Control room shop detail › Search tab: the four lines in D18 (last IndexNow ping, AI product file on/off, AI visits in
+      30 days, missing pages count), read from data the control room already loads for that shop plus the registry's
+      `indexNowAt`. Test with the control room fakes, and take a screenshot.
+- [ ] 9.5 `docs/decisions.md`: record Julian's D18 choice (no control room view for the owner tools and till extras).
 
 ## 10. Proof
 

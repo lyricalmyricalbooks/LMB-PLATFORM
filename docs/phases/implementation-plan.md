@@ -6,7 +6,7 @@ never rewritten or renumbered; later steps only update their status lines.
 
 ## Phase 29: Connect the finished pieces to the pages that need them
 
-**Status:** Proposed (connect-finished-pieces)
+**Status:** Scrutinized (connect-finished-pieces)
 **Defined:** 2026-12-08
 
 ### Goal
@@ -77,3 +77,40 @@ the same batch wait for Phase 30.
 - This file (status line), `docs/decisions.md`, `docs/run-book.md` (alerts for stuck sign-ups),
   `apps/shop/src/app/admin/CLAUDE.md` and `apps/shop/docs/agent-notes/`, `docs/plans/*blueprint*.md` (mark what is now
   connected).
+
+### Scope changes after research (2026-12-08)
+Julian chose these on decision cards once the research showed what each piece really was. They narrow the Requirements
+and Out of scope above; the build spec is `openspec/changes/connect-finished-pieces/`.
+- Delete 8 pieces that copy live features with different rules: `onboardingTracks`, `launchGate`, `bulkEditor`,
+  `orderTabs`, `liveAlerts`, `cwvInsights`, `functions/singlePageRefresh.js`, `signup/activationNudges.js`. `tillOffline` is
+  dropped too, because today's offline till already works.
+- Keep `services/health/stuckSignups.js` as a nightly stuck sign-up alert to Julian (it was first counted as a copy).
+- Move to Phase 30: gift cards and store credit at the till (`tillCustomer`), the local stock feed
+  (`localSeo.buildLocalInventoryFeedXml`), and till receipts.
+- Till gets tips and split payment only. The name/address/phone check is dropped, because it could never fire.
+- Control room views only for the search pieces (IndexNow, AI product file, AI visits, missing pages).
+- `documentKit`, `moneyDue`, the opening doctor and opening rescue were already live; they get bug fixes and their stale
+  KEPT lines go.
+
+### Scrutiny notes (2026-12-08)
+17 findings; auto-applied: 6. I applied the six no-downside fixes:
+- net cash for the drawer, with Undo removing the movement
+- the real bulk save path (`updateBook` with `removeMissing`, with Undo)
+- keeping the referrer in the missing-pages list
+- adding `join/` and `experts/` to the platform guard
+- the companion-doc tasks (admin CLAUDE.md, blueprints, a featureRollout note)
+- a set of artifact corrections (signature, kind name "Clothing", level "note", allowlists already containing
+  agent-commerce.json)
+
+Julian chose to keep the stuck sign-up checker as a nightly alert, to drop the local details check and move the local
+stock feed to Phase 30, and to give only the search pieces a control room view. The finding that the spec drifted from
+"connect, don't remove" was settled by Julian's earlier cards, now recorded above under Scope changes.
+
+I took the reviewer's recommended fix on six engineering findings without a card:
+- the AI product file moves to `src/shared` so the publish script can load it, and the shop guard counts shared copies
+- the IndexNow manifest comes back from the publish step, and the key file gets an upload and serving rule
+- split sales are recorded as "Split (Cash … + Card …)", and the stockroom copy learns "Split", so the fair name survives
+- the opening doctor reads locks per open sign-up and a last-nudge getter
+- the shortcut map is explicit, with Studio going to Design, and chords ignore Ctrl, Meta and Alt
+- the platform guard counts self-running scripts as entry points
+
