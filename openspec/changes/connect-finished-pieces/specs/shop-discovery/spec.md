@@ -26,17 +26,15 @@ paths with how often each was hit and where visitors came from.
 - **THEN** the card does not show
 
 ### Requirement: Search page checks
-Marketing › Search SHALL flag a shop whose name, address or phone differ between its settings and what search
-engines are shown. It SHALL note published pages not updated in 90 days as a tip, not a fix.
+Marketing › Search SHALL note published pages not updated in 90 days as a note, not a fix.
 
 #### Scenario: Old page
 - **WHEN** a published page was last updated 120 days ago
-- **THEN** it shows "Not updated in 90 days" as a tip, and the fix count does not change
+- **THEN** it shows "Not updated in 90 days" as a note, and the fix count does not change
 
 ### Requirement: Discovery files
 When the AI crawler switch is on, the published site SHALL serve `/agent-commerce.json` describing the shop and its
-listed products. When the switch is off, that address SHALL answer not found. A shop with a street address that sells
-products SHALL serve `/local-inventory.xml`.
+listed products. When the switch is off, that address SHALL answer not found.
 
 #### Scenario: Switch off
 - **WHEN** the owner turns the AI crawler switch off and the site republishes

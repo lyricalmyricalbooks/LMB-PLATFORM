@@ -20,8 +20,8 @@ same rule as the product editor: a product moved off a book kind loses its book 
 "Paperback" when it had no format.
 
 #### Scenario: Book to shirt
-- **WHEN** two paperbacks are changed to Apparel
-- **THEN** both save as Apparel with no format, and the editor shows the same values on opening either
+- **WHEN** two paperbacks are changed to Clothing
+- **THEN** both save as Clothing with no format, and the editor shows the same values on opening either
 
 #### Scenario: Already that kind
 - **WHEN** a selected product is already the chosen kind

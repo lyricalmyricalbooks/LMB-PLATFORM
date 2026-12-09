@@ -12,7 +12,7 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 - [ ] 1.2 Draw "after" mockups in the Colophon look (`shared/admin-look/`, bento, cream, mint tile, black pills) for:
       the Take payment sheet with Tip (D2) and with Split (D2); the Cash float dialog and End of day with Count the cash
       (D4); the "Change kind" preview (D5); the line sheet toast (D6); the Keyboard shortcuts dialog (D7); the
-      "From AI tools" line and "Pages people couldn't find" card (D8, D9); the two Search checks (D10); the join
+      "From AI tools" line and "Pages people couldn't find" card (D8, D9); the 90-day Search note (D10); the join
       in-app note (D12). Desktop and phone for each.
 - [ ] 1.3 Publish them as one artifact, with before and after side by side, and post it to Julian with a decision card per
       screen that has a real choice. Record his picks in this file under each task they change. **Do not start group 2
@@ -30,7 +30,7 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 - [ ] 2.7 Same for `apps/shop/src/app/admin/stockroom/tillOffline.ts`.
 - [ ] 2.8 Delete `apps/shop/functions/singlePageRefresh.js` and its test.
 - [ ] 2.9 Delete `signup/activationNudges.js` and its test.
-- [ ] 2.10 Delete `services/health/stuckSignups.js` and its test.
+- [ ] 2.10 (Not deleted: Julian kept `services/health/stuckSignups.js` as a nightly alert, see task 3.6 and D17.)
 - [ ] 2.11 Remove the stale KEPT lines for `src/shared/documentKit.ts` and `src/app/admin/stockroom/moneyDue.ts` (both are
       already imported by live code).
 - [ ] 2.12 In `docs/plans/onboarding-reliability-blueprint.md`, `platform-improvement-blueprint.md` and `seo-geo-blueprint.md`
@@ -42,42 +42,54 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 
 - [ ] 3.1 `setup/openingDoctor.js`: read `env.PLATFORM_SENDER_EMAIL` (fall back to the default from `services/settings.js`).
       Update its test: the default sender passes.
-- [ ] 3.2 `control-room/controlRoom.js` `openingDoctor()`: pass `locks` (from the shopMaker lock store held in `server/world.js`)
-      and `nudgeOk` (the last result kept by `server/jobsNudge.js`; add a getter `lastNudgeOk()` if none exists). Test: an
-      expired lock shows in `expiredLocks`, and a failed nudge fails the jobs-nudge check.
+- [ ] 3.2 `control-room/controlRoom.js` `openingDoctor()`: pass `locks` (`registry.readLock(shopId)` for each sign-up in queued,
+      making or waiting) and `nudgeOk` from a `lastNudgeOk()` getter that `server/world.js` builds by wrapping the jobs nudge
+      (D13). Tests: an expired lock shows in `expiredLocks`; a failed nudge fails the check; no nudge yet shows "not checked
+      yet" as a warning.
 - [ ] 3.3 `control-room/openingRescue.js` `resendWelcome`: take `shopEmail` in `createOpeningRescue`, and send `OWNER_WELCOME`
       from `setup/later-steps.js` with `links: { shopAdmin: openUrl + "/admin" }` and key `welcome-resend/<shopId>/<ISO>`.
       Pass `shopEmail` from `server/world.js`. Test with the fake email client: one send, the right kind, the link present.
 - [ ] 3.4 Delete `inspectStuck` from `openingRescue.js` and its test cases.
+- [ ] 3.6 `services/health/checks.js`: add the `stuck-signups` check per D17 (needs the platform `signups` store in
+      `services/health/run.js`; pass it the way the other platform stores are passed). Tests in `services/health/health.test.js`:
+      no rows, no alert; a row making for 20 minutes raises one alert naming the shop; a needs-help row raises one.
+- [ ] 3.7 `docs/run-book.md`: a "Stuck sign-up alert" entry (D17). `services/health/runBook.test.js` may require each alert to have
+      an entry: run it.
 - [ ] 3.5 Run `npm test`. Open the PR.
 
 ## 4. Platform guard (D15), security-relevant: never weakens, only adds a check
 
-- [ ] 4.1 Add `unused-modules.test.js` at the repo root as specified in D15, with a `KEPT` map that starts empty. Run it,
+- [ ] 4.1 Add `unused-modules.test.js` at the repo root as specified in D15 (folders include `join` and `experts`; files that
+      run themselves when started directly count as entry points), with a `KEPT` map that starts empty. Run it,
       and for each file it reports: if a later group connects it, leave it for that group by listing it in KEPT with reason
       "connected in Phase 29 group N"; otherwise list it with a one-line real reason, or delete it in a separate task
       added here.
 - [ ] 4.2 Add `apps/shop/scripts/unusedFunctionsFiles.test.ts` rooted at `apps/shop/functions/index.js` and
-      `apps/shop/functions/scripts/*` (D15). `functions/indexNow.js` goes in its KEPT with "connected in Phase 29 group 7".
+      `apps/shop/functions/scripts/*`, counting files platform code loads with `createRequire` as reached (D15).
+      `functions/indexNow.js` goes in its KEPT with "connected in Phase 29 group 7" until group 7 lands.
 - [ ] 4.3 Add both tests' file names to the README › What lives here line for their folders if that table names tests.
 - [ ] 4.4 Run both suites. Open the PR.
 
 ## 5. Products and shortcuts (D5, D6, D7)
 
-- [ ] 5.1 Rewrite `bulkKind.withKind(book, kind)` to the rule in D5, taking the OLD kind from `productKind(book)`. Update its test
-      with book→ebook (format blanked), book→apparel, apparel→book (format "Paperback" when blank).
+- [ ] 5.1 Rewrite `bulkKind.withKind(book, kind)` to the rule in D5, taking the OLD kind from `productKind(book)`, and make
+      `planKindChange` also return `alreadyTitles: string[]`. Update its test with book→ebook (format blanked), book→clothing,
+      clothing→book (format "Paperback" when blank).
 - [ ] 5.2 `BookEditor.tsx` `setKind`: replace the body with `setFormData((prev) => withKind(prev, kind))`. Run the editor tests.
 - [ ] 5.3 `BulkChangeDialog.tsx`: add `"kind"` to `BulkKind` and `TITLES` (title "Change kind", description "Choose what these
       products are. Book details like format come off products that stop being books.", button "Change kind"); a
-      `SelectField` of `KIND_CHOICES`; the preview from `planKindChange` (changes, then "already" list); save each with
-      `adminApi.saveBook(next, { removeMissing: true })`. Test: preview counts, and the save called with removeMissing.
-- [ ] 5.4 `BookCatalog.tsx`: add `{ label: "Change kind", onSelect: () => setBulkKind("kind") }` after "Remove a tag" in the bulk
+      `SelectField` of `KIND_CHOICES`; the preview from `planKindChange` (changes, then the already-that-kind titles).
+      `BookCatalog.runBulk`: a full-record mode for `"kind"` calling `adminApi.updateBook(id, next, book, { removeMissing: true })`,
+      and Undo writing each old record back the same way (D5). Tests: preview counts and titles; updateBook called with the
+      loaded record and removeMissing; Undo restores `kind` and `format`.
+- [ ] 5.4 `BookCatalog.tsx`: add `{ label: "Change kind", onSelect: () => setBulkKind("kind") }` after "Add a tag" in the bulk
       ActionMenu.
 - [ ] 5.5 `BookCatalog.tsx`: `const shop = usePublicSettings();`, then add "Print line sheet" to the page More menu (products in
       view) and to the bulk ActionMenu (selected). Both call `lineSheetRows`, then `printLineSheet(rows, { name, location, terms })`
       from settings, and toast the skipped count per D6. Remove `lineSheet.ts` from KEPT.
-- [ ] 5.6 `globalShortcuts.ts`: add `SHORTCUT_TABS: Record<AdminShortcutAction, string | null>` mapping go-to actions to tab ids in
-      `riso/nav.ts` (`open_search` → null).
+- [ ] 5.6 `globalShortcuts.ts`: add `SHORTCUT_TABS: Record<AdminShortcutAction, string | null>` with the explicit map in D7
+      (studio→`design`, relabelled "Go to Design"; `open_search` → null), and make `matchShortcut` not complete a chord while
+      Meta, Ctrl or Alt is held. Test both.
 - [ ] 5.7 `Dashboard.tsx`: add the keydown effect and the "Keyboard shortcuts" dialog per D7. Test with a jsdom render: chord
       goes to the tab; typing in an input doesn't; an open dialog blocks it; `?` opens the list. Remove `globalShortcuts.ts`
       and `bulkKind.ts` from KEPT.
@@ -87,41 +99,51 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 ## 6. Till (D1-D4)
 
 - [ ] 6.1 `till.ts`: add `toCents`, the optional `tipCents` and `tenders` on `TillSale`, `{ value: "Split", label: "Split" }` in
-      `SHEET_PAYS` and `ALL_METHODS`, and `readTillDay` / `writeTillDay` on key `lm-admin-till-day` (D4). Tests for each,
+      `SHEET_PAYS` and `ALL_METHODS`, a `splitMethodText(tenders)` giving "Split (Cash 10.00 + Card 30.00)" (D2), and `readTillDay` / `writeTillDay` on key `lm-admin-till-day` (D4). Tests for each,
       including a stale-day record being replaced.
+- [ ] 6.1b `apps/stockroom/src/lib/fair-mode.js`: add "Split" to `FAIR_METHODS`, and have `saleMethod` read any "Split (…)" as
+      Split, so `fairNameOf` keeps the fair name. Test in `apps/stockroom/tests/` beside the existing fair-mode tests, then run
+      `npm test && npm run lint && npm run typecheck` in `apps/stockroom`.
 - [ ] 6.2 `tillTender.ts`: delete `buildTillReceipt` and the "Gift Card" / "Store Credit" members of `TenderMethod`. Update its
       test.
 - [ ] 6.3 `tillDrawer.ts`: delete `buildDailyZReport` and `DailyZReport`. Update its test.
 - [ ] 6.4 `PaySheet` (`TillPage.tsx:286`): add the Tip choice and the Split rows per D2. `onCharge` becomes
       `(method: string, extra: { tipCents?: number; tenders?: Array<{ method: string; cents: number }> })`.
 - [ ] 6.5 `charge()` (`TillPage.tsx:138`): pass `tipCents` and `tenders` into the sale; add the tip to the day record's
-      `tips[cur]`; record the cash part as a `cash_sale` movement when a drawer is open in the same currency (D4). Undo
-      (`TillPage.tsx:149`) takes the tip and the cash movement back off the day record.
+      `tips[cur]`; record the cash that stays in the drawer as a `cash_sale` movement (Cash: total with tip; Split: Cash rows minus change;
+      skip 0; note = sale num) when a drawer is open in the same currency (D4). Undo (`TillPage.tsx:149`) takes the tip off
+      and removes the movement whose note is the sale's num.
 - [ ] 6.6 Add the "Cash float" MoreMenu action and its dialog (D4).
 - [ ] 6.7 `EndOfDay`: add the "Tips (this device)" line when tips > 0, and, with a drawer open, the "Count the cash" field and the
       reconcile line (D4).
 - [ ] 6.8 Tests (jsdom) for every scenario in `specs/shop-till/spec.md`. Remove `tillTender.ts` and `tillDrawer.ts` from KEPT.
 - [ ] 6.9 Screenshot Take payment (Cash+tip, Split short, Split covered), Cash float and End of day, desktop and phone, and
-      run the till e2e (`apps/stockroom` is not touched). Run the shop checks. Open the PR.
+      run the shop checks and the stockroom copy's checks (6.1b touched it). Run the shop checks. Open the PR.
 
 ## 7. Discovery (D8-D11)
 
 - [ ] 7.1 `referralSource.ts`: map `gemini.google.com` to `gemini` before the google fold. Test.
 - [ ] 7.2 `aiReferrals.ts`: replace the exports with `aiEngineOfSourceKey` and `aiVisitsLine` (D8). Test with the stored key shapes.
 - [ ] 7.3 `analyticsModel.ts` / `AnalyticsPage.tsx`: the "From AI tools" footer line on the recorded-counters sources card (D8).
-- [ ] 7.4 `crawlBudget.ts`: keep only `rankTop404Paths`; delete the rest and its tests. `AnalyticsPage.tsx`: the "Pages people
+- [ ] 7.4 `crawlBudget.ts`: keep only `rankTop404Paths`, extended to take `{ path, count, referrer }` and return `topReferrer`
+      per path (D9), with an adapter from GA4 `notFound` rows; delete the rest and its tests. `AnalyticsPage.tsx`: the "Pages people
       couldn't find" card (D9).
-- [ ] 7.5 `searchCheck.ts`: add the name/address/phone check and the 90-day tip per D10. `geoAnswerBlocks.ts`: keep only
-      `needsFreshnessRefresh`. `seoCoach.ts`: delete with its test. `SearchPage.tsx`: show the shop-level problem with a link
-      to Settings › General.
-- [ ] 7.6 `agentDiscovery.ts`: keep only `buildAgentCatalogManifest`, with shipping countries from the shop's zones (D11).
-      `localSeo.ts`: keep `buildLocalInventoryFeedXml` and `auditNapConsistency`; delete `buildLocalReviewPrompt`. Rebuild
+- [ ] 7.5 `searchCheck.ts`: add the 90-day note per D10. `geoAnswerBlocks.ts`: keep only
+      `needsFreshnessRefresh`. `seoCoach.ts`: delete with its test.
+- [ ] 7.6 Move `buildAgentCatalogManifest` to `apps/shop/src/shared/agentDiscovery.ts`, with shipping countries from the shop's
+      zones, and delete `src/app/features/site/agentDiscovery.ts` (D11). `unusedFiles.test.ts`: count a `src/shared` file as
+      reached when a script or functions file requires its `functions/shared/` copy; test that rule.
+      `localSeo.ts`: delete `auditNapConsistency` and `buildLocalReviewPrompt`; keep `buildLocalInventoryFeedXml` and change its KEPT
+      reason to "Phase 30: local inventory feed". Rebuild
       `functions/shared/` with `build-shared.mjs`.
-- [ ] 7.7 `scripts/generate-sitemap.mjs`: write `agent-commerce.json`, `local-inventory.xml`, `.indexnow.json` and `<key>.txt` per
-      D11. Tests in the sitemap test file: written when on, removed when off, no feed for a services-only shop.
-- [ ] 7.8 Front door: allow the three new paths in `deployConfig.mjs` and `frontDoor.js`, and extend the AI-switch 404 rule to
+- [ ] 7.7 `scripts/generate-sitemap.mjs`: write `agent-commerce.json`, `.indexnow.json` and `<key>.txt` per
+      D11. Tests in the sitemap test file: written when on, removed when off,
+- [ ] 7.8 Front door: add the `/^[0-9a-f]{32}\.txt$/` key-file rule to `frontDoor.js` and to `buildShopSite`'s upload filter in
+      `setup/shopSite.js` (`/agent-commerce.json` is already allowed), and extend the AI-switch 404 rule to
       `agent-commerce.json`. Tests beside the llms.txt ones.
-- [ ] 7.9 `services/release-runner/run-page-refresh.js`: the IndexNow step per D11, using `submitIndexNow` and the registry field
+- [ ] 7.8b `setup/shopSite.js`: `buildShopSite` reads `.indexnow.json` from the work folder and returns it; `buildAndPublish`
+      passes it back to `publishShop` (D11). Test with the existing shopSite fakes.
+- [ ] 7.9 `services/release-runner/run-page-refresh.js`: the IndexNow step per D11, using the manifest returned by the publish, using `submitIndexNow` and the registry field
       `indexNowAt`. Tests: first run sends nothing and records the time; changed pages are sent once; a failed ping doesn't fail
       the run; a paused shop is skipped.
 - [ ] 7.10 Remove every connected module from both KEPT lists. Screenshot Analytics and Marketing › Search, desktop and phone,
@@ -130,7 +152,7 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 ## 8. Join page (D12)
 
 - [ ] 8.1 `signup/signInAssist.js`: delete `normalizeCodeInput` and its test cases.
-- [ ] 8.2 `join/app.js`: the in-app browser path, the start-form draft and the move-in retry, per D12. Import the module the same
+- [ ] 8.2 `join/app.js`: the in-app browser path (`shouldFallbackFromPopup("", navigator.userAgent)`), the start-form draft and the move-in retry, per D12. Import the module the same
       way `join/app.js` imports its other modules.
 - [ ] 8.3 Tests in `join/` or `signup/` for each scenario in `specs/signup-front-door/spec.md`, and a walkthrough screenshot of the
       in-app note, phone width. Run `npm test`. Open the PR.
@@ -142,6 +164,10 @@ Each PR adds a release note file `apps/shop/src/app/admin/updates/YYYY-MM-DD-NN-
 - [ ] 9.2 `docs/run-book.md`: "IndexNow pings" (where the key comes from, how to see the last ping per shop) and "Resend welcome"
       (what it sends).
 - [ ] 9.3 `docs/decisions.md`: one dated entry with Julian's four Phase 29 choices and D3/D4 (tips and drawer kept on the device).
+- [ ] 9.3b `apps/shop/src/app/admin/CLAUDE.md`: a short rule for the shortcuts listener (never fires in fields, dialogs, editor or
+      Studio) and the till day-record key `lm-admin-till-day`.
+- [ ] 9.3c In the blueprints, mark each connected piece "Connected in Phase 29 (<where>)".
+- [ ] 9.3d `docs/decisions.md`: add that Phase 29 adds no feature flag, so `services/featureRollout.js` needs no new reader (D16).
 - [ ] 9.4 Control room: confirm the AI visits and missing pages show in the shop view if it already mirrors Analytics; if not, add
       them to the shop detail's Search tab (from PR #1264).
 

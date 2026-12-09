@@ -29,12 +29,10 @@ thread:
   where it is.
 - Analytics: a "From AI tools" line (`aiReferrals`, through an adapter onto the counters already kept, plus a `gemini`
   source key), and "Pages people couldn't find" from the shop's Google Analytics data (`crawlBudget.rankTop404Paths`).
-- Marketing > Search: a shop name/address/phone match check (`localSeo.auditNapConsistency`) and a "not updated in 90
-  days" check (`geoAnswerBlocks.needsFreshnessRefresh`). Both are added to the existing `searchCheck`, not a second
-  score.
+- Marketing > Search: a "not updated in 90 days" note (`geoAnswerBlocks.needsFreshnessRefresh`), added to the existing
+  `searchCheck`, not a second score. (The name/address/phone check is dropped: it could never fire. Julian, 2026-12-08.)
 - Publish: `/agent-commerce.json` for AI shopping assistants (`agentDiscovery.buildAgentCatalogManifest`), under the
-  existing AI crawler switch; a Google local inventory feed when the shop has a street address
-  (`localSeo.buildLocalInventoryFeedXml`); IndexNow pings for pages changed since the last refresh (`functions/indexNow.js`).
+  existing AI crawler switch; IndexNow pings for pages changed since the last refresh (`functions/indexNow.js`).
 - Sign-up (join): an "open this in your browser" note inside Instagram/Facebook/LinkedIn/TikTok, the start form
   remembered across a reload, and one retry when moving into the new shop (`signup/signInAssist.js`).
 
@@ -42,11 +40,13 @@ thread:
 control room's opening doctor gets the real sender-email setting and its lock and nudge checks.
 "Resend welcome" in opening rescue sends the real owner welcome instead of a template that doesn't exist.
 
-**Deleted:** 9 copies (`onboardingTracks`, `launchGate`, `bulkEditor`, `orderTabs`, `liveAlerts`,
-`functions/singlePageRefresh.js`, `signup/activationNudges.js`, `services/health/stuckSignups.js`, `cwvInsights`),
+**Deleted:** 8 of the 9 copies (`onboardingTracks`, `launchGate`, `bulkEditor`, `orderTabs`, `liveAlerts`,
+`functions/singlePageRefresh.js`, `signup/activationNudges.js`, `cwvInsights`),
 `tillOffline`, and the unused parts of connected modules (listed in design.md).
 
-**Moved to Phase 30:** `tillCustomer` (gift card and store credit spending at the till).
+**Kept and connected after scrutiny:** `services/health/stuckSignups.js` becomes a nightly stuck sign-up alert to Julian (his choice, 2026-12-08).
+
+**Moved to Phase 30:** `localSeo.buildLocalInventoryFeedXml` (local stock feed, Julian 2026-12-08), `tillCustomer` (gift card and store credit spending at the till).
 
 **New guard:** a platform-side unused-module check, so a finished module can't sit unreached again.
 
@@ -66,12 +66,13 @@ control room's opening doctor gets the real sender-email setting and its lock an
 
 ## Impact
 
+- Stockroom copy: `apps/stockroom/src/lib/fair-mode.js` (Split payment label).
 - Shop copy: `apps/shop/src/app/admin/stockroom/{TillPage.tsx,till.ts,tillTender.ts,tillDrawer.ts}`, `BookCatalog.tsx`,
   `BookEditor.tsx`, `BulkChangeDialog.tsx`, `bulkKind.ts`, `lineSheet.ts`, `Dashboard.tsx`, `globalShortcuts.ts`,
   `analytics/*`, `SearchPage.tsx`, `searchCheck.ts`, `scripts/generate-sitemap.mjs`, `scripts/unusedFiles.test.ts`,
   `functions/indexNow.js`.
 - Platform: `join/app.js`, `signup/signInAssist.js`, `setup/openingDoctor.js`, `control-room/{openingRescue.js,controlRoom.js}`,
-  `server/world.js`, `services/release-runner/run-page-refresh.js`, front door allowlists, a new `unused-modules.test.js`.
-- No new Firestore collections, no new scheduled jobs, no new emails, no new running cost per shop. IndexNow adds
+  `server/world.js`, `setup/shopSite.js`, `services/release-runner/run-page-refresh.js`, front door rules, a new `unused-modules.test.js`.
+- No new Firestore collections, no new scheduled jobs, no new emails to owners (the stuck sign-up alert goes only to Julian, through the existing health run), no new running cost per shop. IndexNow adds
   one outbound POST per shop refresh, and only when pages changed.
 - Each visible change goes to Julian as a before/after mockup first (task group 1), per his design-artifact-first rule.
