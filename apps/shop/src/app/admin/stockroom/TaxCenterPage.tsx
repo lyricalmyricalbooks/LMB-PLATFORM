@@ -71,6 +71,8 @@ const deltaText = (d: Delta, prev: string | null) => {
   if (!d || !prev) return null;
   if (d.kind === "new") return `New: nothing in ${prev}`;
   const pct = Math.abs(d.pct);
+  // A huge jump from a tiny start ("▲ 26530%") says nothing; name it plainly instead.
+  if (pct >= 1000) return d.dir === "up" ? `Up from very little in ${prev}` : `Down from much more in ${prev}`;
   const arrow = d.dir === "flat" ? "→" : d.dir === "up" ? "▲" : "▼";
   return `${arrow} ${pct >= 100 ? Math.round(pct) : pct.toFixed(pct < 10 ? 1 : 0)}% vs ${prev}`;
 };

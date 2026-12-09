@@ -1,6 +1,6 @@
-import { Children, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 import "./overviewViz.css";
-import { SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, type BadgeTone } from "../riso/components";
+import { SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, ActionMenu, type BadgeTone, type MenuAction } from "../riso/components";
 import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
 import { readinessProgress, readinessSummary, type ReadinessItem } from "../launchReadiness";
@@ -163,12 +163,31 @@ export function RunList({ children, label = "Things that need attention" }: { ch
  * as a tile (how many, what, a line, one button). Shown when the Needs you widget is full width. While every line is
  * still counting it says so, and an all-clear day says so in one tile.
  */
-/** Each kind of job keeps its tone (v4 mockup: Orders mint, Sales apricot, Payments white, Stock sky). */
-export const TODO_TONE: Record<string, "mint" | "apricot" | "plain" | "sky" | "lilac"> = {
-  Orders: "mint", "Pre-orders": "mint", "Gift cards": "mint", Sales: "apricot", Payments: "plain", Stock: "sky", Books: "sky",
-  Products: "sky", "Tidy up": "sky",
-};
-export const todoTone = (kind?: string) => (kind && TODO_TONE[kind]) || "lilac";
+/**
+ * Colour on Home's To do means urgency and nothing else (critique 9 December 2026): apricot is "needs you now" (orders to
+ * ship, sales to sort out, payments to chase), every other job is a white tile. Mint stays for the All clear tile.
+ */
+export const TODO_TONE: Record<string, "apricot" | "plain"> = { Orders: "apricot", Sales: "apricot", Payments: "apricot" };
+export const todoTone = (kind?: string) => (kind && TODO_TONE[kind]) || "plain";
+
+/** Home shows this many To do tiles, alerts first; the rest wait in one "More to do" list. */
+export const TODO_CAP = 3;
+/** How many tiles the alerts already use, so the job tiles take only what is left of the cap. */
+const TodoCapContext = createContext<{ used: number; setUsed: (n: number) => void } | null>(null);
+export function TodoCap({ children }: { children: ReactNode }) {
+  const [used, setUsed] = useState(0);
+  return <TodoCapContext.Provider value={{ used, setUsed }}>{children}</TodoCapContext.Provider>;
+}
+/** An alerts list says how many tiles it draws on Home. */
+export function useReportTodoTiles(n: number) {
+  const cap = useContext(TodoCapContext);
+  useEffect(() => { cap?.setUsed(n); return () => cap?.setUsed(0); }, [n, cap?.setUsed]);
+}
+
+/** The ⋯ at a To do tile's corner: Mark done or Hide for now live here so the tile keeps one button. */
+export function TileMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
+  return <span className="rp-todo-more"><ActionMenu label={label} actions={actions} /></span>;
+}
 
 /** Home's Mark done: a tile stays hidden while its count is the one it had when marked (this browser only). */
 export const DONE_KEY = "lm:home-done";
@@ -185,7 +204,14 @@ function writeDone(done: Record<string, number>) { try { localStorage.setItem(DO
 export function RunTiles({ children, label = "To do" }: { children: ReactNode; label?: string }) {
   const rows = Children.toArray(children).filter(isValidElement) as Array<ReactElement<Parameters<typeof RunRow>[0]>>;
   const [done, setDone] = useState(readDone);
-  const ready = rows.filter((r) => !r.props.loading && (r.props.count ?? 0) > 0 && done[todoKey(r.props.kind, r.props.label)] !== r.props.count);
+  const cap = useContext(TodoCapContext);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const all = rows.filter((r) => !r.props.loading && (r.props.count ?? 0) > 0 && done[todoKey(r.props.kind, r.props.label)] !== r.props.count);
+  // Urgent jobs first (apricot), then the rest in the order Home lists them.
+  const ready = [...all].sort((x, y) => Number(todoTone(y.props.kind) === "apricot") - Number(todoTone(x.props.kind) === "apricot"));
+  const room = Math.max(1, TODO_CAP - (cap?.used ?? 0));
+  const shown = ready.slice(0, room);
+  const more = ready.slice(room);
   const counting = rows.some((r) => r.props.loading);
   const markDone = (key: string, count: number) => {
     // Forget marks whose tile has nothing to do any more, so the list never grows.
@@ -198,22 +224,42 @@ export function RunTiles({ children, label = "To do" }: { children: ReactNode; l
   };
   return (
     <ul className="rp-todo-tiles" aria-label={label}>
-      {ready.map((r) => {
+      {shown.map((r) => {
         const { label: many, one, count, detail, detailOne, onOpen, openLabel, kind } = r.props;
         const single = count === 1;
         return (
           <li key={r.key} className="rp-todo-tile" data-tone={todoTone(kind)}>
             {kind && <span className="rp-todo-kind">{kind}</span>}
+            <TileMenu label={`More for ${count} ${single && one ? one : many}`} actions={[{ label: "Mark done", onSelect: () => markDone(todoKey(kind, many), count ?? 0) }]} />
             <span className="rp-todo-title">{count} {single && one ? one : many}</span>
             <span className="rp-todo-body">{single && detailOne ? detailOne : detail}</span>
             <span className="rp-todo-acts">
               <button type="button" className="rp-todo-go" onClick={onOpen}>{openLabel}</button>
-              <button type="button" className="rp-todo-done" onClick={() => markDone(todoKey(kind, many), count ?? 0)}>Mark done</button>
             </span>
           </li>
         );
       })}
-      {!ready.length && (
+      {more.length > 0 && (
+        <li className="rp-todo-more-list">
+          <button type="button" className="rp-todo-more-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+            {moreOpen ? "Show less" : `${more.length} more to do`}
+          </button>
+          {moreOpen && (
+            <ul className="rp-todo-more-rows">
+              {more.map((r) => {
+                const { label: many, one, count, onOpen, openLabel, kind } = r.props;
+                return (
+                  <li key={r.key} className="rp-todo-more-row">
+                    <span><strong>{count}</strong> {count === 1 && one ? one : many}{kind ? <em> · {kind}</em> : null}</span>
+                    <button type="button" className="rp-todo-more-go" onClick={onOpen}>{openLabel}</button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </li>
+      )}
+      {!shown.length && (
         <li className="rp-todo-tile" data-quiet="" data-clear={counting ? undefined : ""}>
           {counting ? <span className="rp-todo-kind">…</span> : null}
           <span className="rp-todo-title">{counting ? "Counting…" : "All clear"}</span>
@@ -224,7 +270,6 @@ export function RunTiles({ children, label = "To do" }: { children: ReactNode; l
   );
 }
 
-/** What changed's badge for each kind of move. */
 export const CHANGE_BADGE: Record<Change["tone"], { tone: BadgeTone; text: string }> = {
   up: { tone: "success", text: "▲ Up" }, down: { tone: "danger", text: "▼ Down" }, info: { tone: "info", text: "● New" }, warn: { tone: "warning", text: "! Check" },
 };

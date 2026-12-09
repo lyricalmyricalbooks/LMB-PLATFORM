@@ -31,25 +31,35 @@ describe("Mark done on a To do tile", () => {
     const root = createRoot(host);
     const draw = (n: number) => act(async () => { root.render(<RunTiles>{[row("orders to ship", n), row("messages unread", 1)]}</RunTiles>); });
     await draw(2);
-    const done = () => [...host.querySelectorAll<HTMLButtonElement>(".rp-todo-done")];
-    expect(done()).toHaveLength(2);
-    await act(async () => { done()[0].click(); });
+    const markDone = async (i: number) => {
+      await act(async () => { host.querySelectorAll<HTMLButtonElement>(".rp-todo-more button")[i].click(); });
+      await act(async () => { [...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === "Mark done")!.click(); });
+    };
+    expect(host.querySelectorAll(".rp-todo-more")).toHaveLength(2);
+    await markDone(0);
     expect(host.textContent).not.toContain("orders to ship");
     expect(JSON.parse(localStorage.getItem(DONE_KEY)!)).toEqual({ "|orders to ship": 2 });
     await draw(2);
     expect(host.textContent).not.toContain("orders to ship");
     await draw(3);
     expect(host.textContent).toContain("3 orders to ship");
-    await act(async () => { done().forEach((b) => b.click()); });
+    await markDone(0);
+    await markDone(0);
     expect(host.textContent).toContain("All clear");
     await act(async () => { root.unmount(); });
   });
 
-  it("gives each kind of job its tone", () => {
-    expect(todoTone("Orders")).toBe("mint");
+  it("colours by urgency only: needs you now is apricot, everything else white", () => {
+    expect(todoTone("Orders")).toBe("apricot");
     expect(todoTone("Sales")).toBe("apricot");
-    expect(todoTone("Payments")).toBe("plain");
-    expect(todoTone("Stock")).toBe("sky");
-    expect(todoTone("Messages")).toBe("lilac");
+    expect(todoTone("Payments")).toBe("apricot");
+    expect(todoTone("Stock")).toBe("plain");
+    expect(todoTone("Messages")).toBe("plain");
+  });
+
+  it("shows three tiles and folds the rest into one list", () => {
+    const html = renderToStaticMarkup(<RunTiles>{[row("a to ship", 1), row("b to ship", 1), row("c to ship", 1), row("d to ship", 1), row("e to ship", 1)]}</RunTiles>);
+    expect(html.match(/rp-todo-tile"/g)).toHaveLength(3);
+    expect(html).toContain("2 more to do");
   });
 });

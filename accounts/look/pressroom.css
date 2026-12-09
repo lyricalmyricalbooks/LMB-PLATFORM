@@ -2400,13 +2400,13 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .rp .rp-fk-label { font: 600 13px/1.3 var(--rp-font-body); color: var(--rp-text); }
 .rp .rp-fk-required { font: 400 11px/1.2 var(--rp-font-mono); color: var(--rp-text-subtle); }
-.rp .rp-fk-field[data-missing] .rp-fk-required { color: var(--rp-warning); }
+.rp .rp-fk-field[data-missing][data-touched] .rp-fk-required, .rp.rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required, .rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required { color: var(--rp-warning); }
 .rp .rp-fk-control { display: flex; align-items: center; border-radius: 12px; background: var(--rp-input-bg); }
 .rp .rp-fk-control > :is(input, select, textarea) { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 .rp .rp-fk-control > textarea { min-height: 88px; resize: vertical; }
 .rp .rp-fk-control:focus-within { box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-fk-control > :is(input, select, textarea):focus { outline: none; }
-.rp .rp-fk-field[data-missing] .rp-fk-control { box-shadow: inset 0 0 0 1.5px var(--rp-warning); }
+.rp .rp-fk-field[data-missing][data-touched] .rp-fk-control, .rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-control { box-shadow: inset 0 0 0 1.5px var(--rp-warning); }
 .rp .rp-fk-affix { padding: 0 0 0 14px; color: var(--rp-text-subtle); font-size: 14px; }
 .rp .rp-fk-control[data-prefix] > :is(input, select) { padding-left: 6px; }
 .rp .rp-fk-control[data-suffix] > .rp-fk-affix:last-child { padding: 0 14px 0 0; }
@@ -2872,9 +2872,9 @@ div.rp-listcard-main { cursor: default; }
    beside the shop status. Phones hide them: the bottom menu's More page has all three. */
 .rp .rp-topbar-fair {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: var(--rp-text); color: var(--rp-surface); font: 600 14px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer;
+  background: var(--rp-surface); color: var(--rp-text); font: 600 14px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer;
 }
-.rp .rp-topbar-fair:hover { opacity: .88; }
+.rp .rp-topbar-fair:hover { background: var(--rp-surface-2); }
 .rp .rp-topbar-fair[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rp-topbar-tool {
   position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0;
@@ -2907,3 +2907,8 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp .rp-choice:has(input:checked) { background: var(--rp-surface); box-shadow: inset 0 0 0 2px var(--rp-text); }
 :root[data-admin-look="colophon"] .rp .rp-choice input { width: 20px; height: 20px; margin: 0; border: 2px solid var(--rp-text-muted); background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .rp .rp-choice input:checked { border-color: var(--rp-text); background: radial-gradient(circle, var(--rp-text) 0 4px, var(--rp-surface) 4.5px); }
+/* One Help button on a laptop: the top bar's (it opens this page's answers). The "?" by the title stays for phones, which have no top-bar tool. */
+@media (min-width: 768px) { .rp .rp-page-help { display: none; } }
+/* Settings: the section's title sits above its card, so the form uses the whole width beside the settings menu. */
+.rp .rp-settings .rp-fk-section-head { flex-basis: 100%; }
+.rp .rp-settings .rp-fk-section > :not(.rp-fk-section-head) { flex: 1 1 100%; }

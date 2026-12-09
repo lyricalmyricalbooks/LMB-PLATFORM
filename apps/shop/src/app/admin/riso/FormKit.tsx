@@ -48,8 +48,11 @@ export function FormField({ label, hint, error, required, empty, prefix, suffix,
   const id = useId();
   const missing = !!(required && empty) || !!error;
   const note = error || hint;
+  // An untouched empty field stays calm (Julian's critique, 9 December 2026): it turns amber once the person has left it
+  // or pressed the blocked main button (StatusBar marks the page); an error shows at once.
+  const [touched, setTouched] = useState(false);
   return (
-    <div className="rp-fk-field" data-missing={missing ? "" : undefined}>
+    <div className="rp-fk-field" data-missing={missing ? "" : undefined} data-touched={touched || error ? "" : undefined} onBlurCapture={() => setTouched(true)}>
       <div className="rp-fk-label-row">
         <label htmlFor={id} className="rp-fk-label">{label}</label>
         {required && <span className="rp-fk-required">Required</span>}
@@ -161,6 +164,11 @@ function scrollParentOf(el: HTMLElement): HTMLElement | null {
   return (document.scrollingElement as HTMLElement | null) || null;
 }
 
+/** A blocked main button lights every missing field on the page (the page's main area, so a second form is unaffected). */
+function markAttempted(from: HTMLElement | null) {
+  (from?.closest("main") || document.body).classList.add("rp-fk-attempted");
+}
+
 export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBlocked, cancelLabel, onCancel, secondary }: {
   status: FormStatus; primaryLabel: string; onPrimary: () => void; busy?: boolean; blocked?: boolean; onBlocked?: () => void;
   cancelLabel?: string; onCancel?: () => void;
@@ -189,9 +197,9 @@ export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBl
       <span className="rp-fk-status-actions">
         {onCancel && <button type="button" className={`rp-fk-cancel${secondary ? " rp-fk-cancel-extra" : ""}`} onClick={onCancel} disabled={busy}>{cancelLabel || "Cancel"}</button>}
         {secondary && <button type="button" className="rp-fk-cancel rp-fk-secondary" aria-disabled={secondary.blocked || busy || undefined}
-          onClick={() => { if (busy) return; if (secondary.blocked) { secondary.onBlocked?.(); return; } secondary.onClick(); }}>{secondary.label}</button>}
+          onClick={() => { if (busy) return; if (secondary.blocked) { markAttempted(bar.current); secondary.onBlocked?.(); return; } secondary.onClick(); }}>{secondary.label}</button>}
         <button type="button" className="rp-fk-primary" aria-disabled={blocked || busy || undefined}
-          onClick={() => { if (busy) return; if (blocked) { onBlocked?.(); return; } onPrimary(); }}>
+          onClick={() => { if (busy) return; if (blocked) { markAttempted(bar.current); onBlocked?.(); return; } onPrimary(); }}>
           {busy ? "Saving…" : primaryLabel}
         </button>
       </span>

@@ -28,7 +28,7 @@ import { StoreHealthDialog } from "./StoreHealthCard";
 import { buildStoreHealth } from "./storeHealth";
 import { servicesDay } from "./servicesHome";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
-import { RunRow, RunTiles } from "./OverviewParts";
+import { RunRow, RunTiles, TodoCap } from "./OverviewParts";
 import { stockroomRunRows, useStockroomTodos } from "./StockroomTodos";
 import { REORDER_COVER_DAYS, isRealPaidOrder, orderTodos, reprintWatch, stockValue, titleStock, toFulfil } from "./overviewInsights";
 
@@ -167,7 +167,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
     stockroomTodos.failed && "the stockroom's to-dos"].filter(Boolean);
 
   const todoRow = (
-    <section className="rp-todo-row" aria-label="To do">
+    <TodoCap><section className="rp-todo-row" aria-label="To do">
       {alerts}
       <RunTiles>
         <RunRow kind="Orders" label="paid orders waiting to ship" one="paid order waiting to ship" count={todo ? todo.fulfil.length : null} loading={ordersLoading}
@@ -193,13 +193,13 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         {tidyRow}
       </RunTiles>
       {failed.length > 0 && <p className="rp-hint">{failed.join(", ")} could not be loaded, so some counts are missing.</p>}
-    </section>
+    </section></TodoCap>
   );
 
   // A services shop's to-dos: appointments never marked paid, messages and privacy requests (and the Money side's own).
   const unpaid = Array.isArray(homeBookings) ? servicesDay(homeBookings, Date.now(), shopTimeZone()).unpaid.length : null;
   const servicesTodoRow = (
-    <section className="rp-todo-row" aria-label="To do">
+    <TodoCap><section className="rp-todo-row" aria-label="To do">
       {alerts}
       <RunTiles>
         <RunRow kind="Calendar" label="appointments to mark paid" one="appointment to mark paid" count={unpaid} loading={homeBookings === null}
@@ -213,7 +213,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         {tidyRow}
       </RunTiles>
       {homeBookings === "error" && <p className="rp-hint">Your calendar could not be loaded, so some counts are missing.</p>}
-    </section>
+    </section></TodoCap>
   );
 
   // Donations & tips (beta): the fundraiser running now, if any, after To do.

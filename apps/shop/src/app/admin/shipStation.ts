@@ -138,10 +138,10 @@ export function listPayment(o: any): { tone: Tone; text: string } {
   return { tone: "danger", text: "Unpaid" };
 }
 
-/** The list's Fulfilment pill, in the mockup's words. A problem still shows as "Needs you", as on Home. */
+/** The list's Fulfilment pill, in the mockup's words. A problem still shows as "Needs a look", as on Home. */
 export function listFulfilment(o: any): { tone: Tone; text: string } {
   const q = deskQueue(o);
-  if (q === "Needs attention") return { tone: "danger", text: "Needs you" };
+  if (q === "Needs attention") return { tone: "danger", text: "Needs a look" };
   if (q === "Unpaid") return { tone: "neutral", text: "Draft" };
   if (q === "Awaiting release") return { tone: "info", text: "Pre-order" };
   if (q === "In transit") return { tone: "info", text: "Shipped" };

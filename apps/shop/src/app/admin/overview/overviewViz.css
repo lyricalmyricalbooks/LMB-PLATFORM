@@ -293,3 +293,14 @@ button.rp-viz-rank-row:focus-visible { outline: 2px solid var(--rp-focus); outli
 .rp-todo-done:hover { opacity: .85; }
 .rp-todo-done:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-todo-tile:not([data-quiet]) .rp-todo-go { background: var(--rp-text); color: var(--rp-canvas); }
+
+/* To do tiles (critique 9 December 2026): one button per tile, the rare action in a ⋯ at the corner, the rest in one list. */
+.rp-todo-tile { position: relative; }
+.rp-todo-more { position: absolute; top: 12px; right: 12px; }
+.rp-todo-more-list { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; }
+.rp-todo-more-toggle { border: 0; background: none; padding: 6px 2px; font: 600 var(--rp-text-sm)/1.2 var(--rp-font-body); color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp-todo-more-rows { list-style: none; margin: 8px 0 0; padding: 4px 20px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp-todo-more-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: var(--rp-text-sm); }
+.rp-todo-more-row + .rp-todo-more-row { border-top: 1px solid var(--rp-border); }
+.rp-todo-more-row em { color: var(--rp-text-muted); font-style: normal; }
+.rp-todo-more-go { border: 0; background: none; font: 600 var(--rp-text-sm)/1 var(--rp-font-body); color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }

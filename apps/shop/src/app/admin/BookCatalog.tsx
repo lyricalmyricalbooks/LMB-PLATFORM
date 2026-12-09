@@ -153,6 +153,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     () => filterCatalogBooks(rows, { view: viewFilter, query: searchQuery, tag: tagFilter, reasons, stockOf, unsold }),
     [rows, viewFilter, searchQuery, tagFilter, reasons, stockOf, unsold],
   );
+  const showFormat = shownRows.some((b) => b.format || b.isbn || b.sku);
+  const showOnline = shownRows.some((b) => Number.isFinite(stockOf(b).count));
+  const showRoom = COMBINED && (!onHand || shownRows.some((b) => stockroomCount(b.id, links, onHand) != null));
   const attentionOnly = viewFilter === "attention";
   const unsoldOnly = viewFilter === "unsold";
 
@@ -182,7 +185,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
 
   const quickable = (b: any) => tableProducts([b]).length > 0;
   const quickCell = (b: any, text: string, what: string) => quickable(b)
-    ? <button type="button" className="bk-quick" aria-label={`${what} of ${b.title || "Untitled"}: ${text}. Change it`} onClick={(e) => { e.stopPropagation(); setQuick(b); }}>{text}</button>
+    ? <button type="button" className="bk-quick" title={`Change the ${what.toLowerCase()}`} aria-label={`${what} of ${b.title || "Untitled"}: ${text}. Change it`} onClick={(e) => { e.stopPropagation(); setQuick(b); }}>{text}</button>
     : text;
   const actionsOf = (b: any) => (
     <ActionMenu label={`Actions for ${b.title}`} actions={[
@@ -368,6 +371,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <button type="button" className="bk-bulk-clear" onClick={() => setPicked(new Set())}>Clear</button>
           </div>
         )}
+        {/* A column that is empty on every row is left out (critique, 9 December 2026). */}
         <table className="bk-list">
           <caption className="rp-sr-only">{w("Books")}</caption>
           <thead><tr>
@@ -375,10 +379,10 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
               ref={(el) => { if (el) el.indeterminate = tickedHere > 0 && !allTicked; }}
               onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((b) => b.id)) : new Set())} /></th>
             <th scope="col">{w("Book")}</th>
-            <th scope="col" className="bk-wide">{sellsBooks(sells) ? "Format · ISBN" : "Format · item code"}</th>
-            <th scope="col" className="bk-num bk-wide">Price</th>
-            <th scope="col" className="bk-num bk-wide">Online</th>
-            {COMBINED && <th scope="col" className="bk-num bk-wide">Stockroom</th>}
+            {showFormat && <th scope="col" className="bk-wide">{sellsBooks(sells) ? "Format · ISBN" : "Format · item code"}</th>}
+            <th scope="col" className="bk-num">Price</th>
+            {showOnline && <th scope="col" className="bk-num bk-wide">Online</th>}
+            {showRoom && <th scope="col" className="bk-num bk-wide">Stockroom</th>}
             <th scope="col">Status</th>
             <th scope="col"><span className="rp-sr-only">Actions</span></th>
           </tr></thead>
@@ -404,10 +408,10 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
                       </span>
                     </span>
                   </td>
-                  <td className="bk-list-mono bk-wide">{[b.format, b.isbn || b.sku].filter(Boolean).join(" · ") || "—"}</td>
-                  <td className="bk-num bk-wide">{quickCell(b, priceInfo(b).text, "Price")}</td>
-                  <td className="bk-num bk-wide">{quickCell(b, Number.isFinite(stock.count) ? stockText(b, stock.count) : "—", "Stock")}</td>
-                  {COMBINED && <td className="bk-num bk-wide">{onHand ? stockroomCount(b.id, links, onHand) ?? "—" : "…"}</td>}
+                  {showFormat && <td className="bk-list-mono bk-wide">{[b.format, b.isbn || b.sku].filter(Boolean).join(" · ") || "—"}</td>}
+                  <td className="bk-num">{quickCell(b, priceInfo(b).text, "Price")}</td>
+                  {showOnline && <td className="bk-num bk-wide">{quickCell(b, Number.isFinite(stock.count) ? stockText(b, stock.count) : "—", "Stock")}</td>}
+                  {showRoom && <td className="bk-num bk-wide">{onHand ? stockroomCount(b.id, links, onHand) ?? "—" : "…"}</td>}
                   <td><StatusBadge tone={st.tone} glyph={false}>{st.text}</StatusBadge></td>
                   <td className="bk-list-act" onClick={(e) => e.stopPropagation()}>{actionsOf(b)}</td>
                 </tr>

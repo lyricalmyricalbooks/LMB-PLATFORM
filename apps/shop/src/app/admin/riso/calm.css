@@ -154,3 +154,4 @@
 .rp:not(.studio-editor) :is(.rp-stock-metrics, .rp-kpi-grid) > .rp-metric { display: grid; gap: 6px; align-content: start; }
 /* Tabs inside a page stack use the stack's gap only, so the space under them matches pages where they sit above it (Analytics had double). */
 .rp-stack > .rp-page-tabs { margin-bottom: 0; }
+.rp-menu-pill-text { display: inline-flex; align-items: center; gap: 6px; }
