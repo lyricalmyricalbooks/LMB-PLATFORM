@@ -281,6 +281,7 @@ async function load() {
 
 // ── Shops: search and filters (plan 9.3), over the list already loaded. ──
 let allShops = [];
+let attentionShopIds = new Set();
 const selectedShopIds = new Set();
 let activeSavedViewId = "";
 
@@ -659,7 +660,7 @@ new MutationObserver(paintShopNotes).observe($("#shop-notes .cr-notes-body"), { 
 // The quick filters above the list: shortcuts that set the full filters under "More filters".
 const SHOP_CHIPS = [
   { id: "all", words: "All", set: {}, test: () => true },
-  { id: "look", words: "Needs attention", set: { health: "attention" }, test: (s) => s.health.level !== "ok" },
+  { id: "look", words: "Needs attention", set: { health: "attention" }, test: (s) => s.health.level !== "ok" || attentionShopIds.has(s.shopId) },
   { id: "trial", words: "Trials", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
   { id: "failing", words: "Payment failing", set: { billing: "past_due" }, test: (s) => s.billingStatus === "past_due" },
   { id: "leaving", words: "Closing", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
@@ -1457,12 +1458,15 @@ async function snoozeNeed(need, days) {
 }
 
 /** One line of Needs you: its tag, the brand or thing, why, its next step one tap away, the rest under More. */
-function needRow(need) {
+function needRow(need, grouped = false) {
   const cut = need.words.indexOf(": ");
   const drift = need.kind === "drift" ? need.words.indexOf(" may be") : -1;
   const at = drift > 0 ? drift : cut;
-  const title = at > 0 ? need.words.slice(0, at) : need.words;
-  const why = at > 0 ? need.words.slice(drift > 0 ? at + 1 : at + 2) : "";
+  const wholeTitle = at > 0 ? need.words.slice(0, at) : need.words;
+  const wholeWhy = at > 0 ? need.words.slice(drift > 0 ? at + 1 : at + 2) : "";
+  // Under its shop's heading the line leads with what is wrong; the shop's name and Open shop button are on the heading.
+  const title = grouped && wholeWhy ? `${wholeWhy[0].toUpperCase()}${wholeWhy.slice(1)}` : wholeTitle;
+  const why = grouped && wholeWhy ? "" : wholeWhy;
   const shop = need.shopId ? allShops.find((s) => s.shopId === need.shopId) : null;
   let open;
   // A website hidden from Google opens Websites › Search, where the drawer says what Google sees.
@@ -1482,10 +1486,11 @@ function needRow(need) {
   const snoozes = need.kind === "drift" && need.shopId ? [{ words: "Snooze for a month", run: () => snoozeNeed(need, 30) }]
     : need.shopId && TODAY_SNOOZABLE.has(need.kind) ? [[1, "for a day"], [7, "for a week"], [30, "for a month"]].map(([days, words]) => ({ words: `Snooze ${words}`, run: () => snoozeNeed(need, days) }))
       : [];
+  const groupedOpen = grouped && shop && need.kind !== "search";
   row.append(
     needTag(need),
     el("div", { className: "cr-need-text" }, el("p", { className: "cr-need-title", textContent: title }), why ? el("p", { className: "cr-need-why", textContent: reminded ? `${why} · ${reminded}` : why }) : null, note.shown),
-    el("div", { className: "cr-need-actions" }, remind, open, moreMenu(title, [note.item, ...snoozes])));
+    el("div", { className: "cr-need-actions" }, remind, groupedOpen ? null : open, moreMenu(title, [note.item, ...snoozes])));
   return row;
 }
 
@@ -1559,6 +1564,29 @@ function reminderControl(item) {
   return remind;
 }
 
+/** One heading per shop that has two or more lines (its name, one Open shop button), its lines beneath; the rest stay single rows. */
+function needRows(needs) {
+  const counts = new Map();
+  for (const need of needs) if (need.shopId && need.kind !== "search" && allShops.some((s) => s.shopId === need.shopId)) counts.set(need.shopId, (counts.get(need.shopId) ?? 0) + 1);
+  const done = new Set();
+  const rows = [];
+  for (const need of needs) {
+    if (!need.shopId || (counts.get(need.shopId) ?? 0) < 2 || need.kind === "search") { rows.push(needRow(need)); continue; }
+    if (done.has(need.shopId)) continue;
+    done.add(need.shopId);
+    const shop = allShops.find((s) => s.shopId === need.shopId);
+    const mine = needs.filter((n) => n.shopId === need.shopId && n.kind !== "search");
+    const name = shop.pressName ?? need.shopId;
+    const open = button("Open shop", "primary");
+    open.addEventListener("click", () => openShop(shop));
+    open.setAttribute("aria-label", `Open shop: ${name}`);
+    rows.push(el("div", { className: "cr-need-group" },
+      el("div", { className: "cr-need-head" }, el("h3", { textContent: name }), el("span", { className: "cr-need-count", textContent: `${mine.length} things` }), open),
+      ...mine.map((n) => needRow(n, true))));
+  }
+  return rows;
+}
+
 function renderToday() {
   if (!lastToday) return;
   const { counts, monthlyIncome, currency, otherIncome = {}, snoozed = [] } = lastToday;
@@ -1568,11 +1596,13 @@ function renderToday() {
   // Most urgent first: the red lines (a shop or a payment in trouble) above the rest, each kept in its own order.
   const needs = [...(todayExtras.update ? [todayExtras.update] : []), ...(todayExtras.checks ?? []), ...(todayExtras.emails ?? []), ...lastToday.needs, ...(todayExtras.approvals ?? [])]
     .sort((a, b) => Number(DANGER_KINDS.has(b.kind)) - Number(DANGER_KINDS.has(a.kind)));
+  // One meaning for "needs you" on a shop: the menu's count, Today's line and the Shops page's pill all use this set.
+  attentionShopIds = new Set(allShops.filter((s) => s.health.level !== "ok" || needs.some((n) => n.shopId === s.shopId)).map((s) => s.shopId));
   const now = new Date();
   const health = { ok: 0, watch: 0, problem: 0 };
   for (const shop of allShops) health[shop.health.level] = (health[shop.health.level] ?? 0) + 1;
   const late = pageCounts.jobs;
-  const fine = [allShops.length ? `${health.ok} of ${allShops.length} shops OK` : null, late === 0 ? "all jobs on time" : late ? `${plural(late, "job")} late` : null].filter(Boolean).join(", ");
+  const fine = [allShops.length ? (attentionShopIds.size ? `${attentionShopIds.size} of ${allShops.length} shops need a look` : `all ${allShops.length} shops OK`) : null, late === 0 ? "all jobs on time" : late ? `${plural(late, "job")} late` : null].filter(Boolean).join(", ");
   // The verdict (mockup 1a): the date, then "1 problem, 4 things waiting on you." in one line, no number repeated.
   const problems = needs.filter((n) => DANGER_KINDS.has(n.kind)).length;
   const waiting = needs.length - problems;
@@ -1586,7 +1616,7 @@ function renderToday() {
   $("#verdict").dataset.tone = problems ? "alert" : needs.length ? "warn" : "clear";
 
   const list = needs.length
-    ? el("div", { className: "cr-needs" }, ...needs.map(needRow))
+    ? el("div", { className: "cr-needs" }, ...needRows(needs))
     : el("p", { className: "cr-needs-empty", textContent: "Shops, payments, repairs, support and sign-ups are all in order." });
   fill($("#needs"), list);
   const switchCount = needs.filter((n) => n.kind === "switch").length;
@@ -1618,7 +1648,8 @@ function renderToday() {
 
   // The menu's counts come from the same list.
   const count = (kinds) => needs.filter((n) => kinds.includes(n.kind)).reduce((sum, n) => sum + (n.count ?? 1), 0);
-  setBadge("shops", new Set(needs.filter((n) => n.shopId).map((n) => n.shopId)).size);
+  setBadge("shops", attentionShopIds.size);
+  if (allShops.length) showShops();
   setBadge("signups", count(["signup"]));
   setBadge("support", count(["support"]));
   setBadge("repairs", count(["repairs"]));
@@ -1706,10 +1737,12 @@ function toolChip(tool, words, tone) {
 
 // Counts for each old page roll up into its group in the menu and the phone's tab bar, and show on the group's tabs.
 const pageCounts = {};
+const ALSO_COUNTED_ELSEWHERE = new Set(["failed-payments"]);
 function setBadge(page, n) {
   pageCounts[page] = n;
   for (const group of GROUPS) {
-    const total = group.pages.reduce((sum, id) => sum + (pageCounts[id] ?? 0), 0);
+    // A failed payment is a shop already counted under Shops, so it shows on its tab but not twice in the menu's number.
+    const total = group.pages.reduce((sum, id) => sum + (ALSO_COUNTED_ELSEWHERE.has(id) ? 0 : pageCounts[id] ?? 0), 0);
     for (const badge of document.querySelectorAll(`[data-badge="${group.id}"]`)) {
       badge.hidden = !total;
       badge.textContent = total > 99 ? "99+" : String(total);
@@ -2892,7 +2925,13 @@ async function loadSettings() {
       const words = [field.reach, normally].filter(Boolean).join(" ");
       const note = words ? el("span", { className: "rp-hint", textContent: words }) : null;
       if (field.kind === "yesNo") {
-        return el("div", { className: "rp-field" }, el("label", { className: "rp-check" }, el("input", { type: "checkbox", name: field.path, checked: values[field.path] }), field.label), note);
+        // A switch is named by a short phrase; what each side means goes in the line under it.
+        const paren = /^(.*?)\s*\((.*)\)$/.exec(field.label);
+        const colon = !paren && field.label.indexOf(": ") > 0 ? [field.label, field.label.slice(0, field.label.indexOf(": ")), field.label.slice(field.label.indexOf(": ") + 2)] : null;
+        const [, short, detail] = paren ?? colon ?? [field.label, field.label, ""];
+        const detailWords = detail ? `${detail[0].toUpperCase()}${detail.slice(1)}` : "";
+        return el("div", { className: "rp-field" }, el("label", { className: "rp-check" }, el("input", { type: "checkbox", name: field.path, checked: values[field.path] }), short),
+          detailWords ? el("span", { className: "rp-hint", textContent: detailWords }) : null, note);
       }
       // A fee's label already names its currency (CAD, USD); a share's says "percent". Only a bare amount gets a unit.
       const unit = field.kind === "cents" && !/\b(CAD|USD)\b/.test(field.label) ? " ($)" : field.kind === "basisPoints" && !/percent/i.test(field.label) ? " (%)" : "";
@@ -3585,7 +3624,7 @@ async function loadIncome() {
   try {
     const income = await api("GET", "/control/income");
     const currency = income.currency ?? "CAD";
-    fillTile("tile-kept", "Kept this month", wholeMoney(income.kept.cents, currency), `${income.kept.newPaying} new paying, ${income.kept.upgrades} bigger plan${income.kept.upgrades === 1 ? "" : "s"}`);
+    fillTile("tile-kept", "Kept this month", wholeMoney(income.kept.cents, currency), `Added by ${income.kept.newPaying} new paying, ${income.kept.upgrades} bigger plan${income.kept.upgrades === 1 ? "" : "s"}`);
     fillTile("tile-lost", "Lost this month", wholeMoney(income.lost.cents, currency), `${income.lost.lost} stopped paying, ${income.lost.downgrades} smaller plan${income.lost.downgrades === 1 ? "" : "s"}`, income.lost.cents ? "alert" : null);
     lastIncome = income;
     box.replaceChildren(income.started
@@ -4031,7 +4070,7 @@ function paintMoneyNumbers() {
       el("span", { textContent: shop.pressName }),
       el("span", { className: "rp-mono", dataset: { tone: shop.marginPct < 20 ? "alert" : "warn" }, textContent: `${money(shop.costCents, cur)} of ${money(shop.revenueCents, cur)}` })))));
   const waiting = data.weeklyDigest?.waiting ?? 0;
-  $("#money-more").replaceChildren(moreMenu("money", [{
+  $("#money-more").replaceChildren(moreMenu("money", [{ words: "Download these numbers (CSV)", run: () => $("#revenue-export").click() }, {
     words: waiting ? `Send weekly summary now (${waiting} waiting)` : "Send weekly summary now",
     run: async () => {
       try {
@@ -4305,14 +4344,14 @@ async function loadJobs() {
       caption: "Scheduled jobs",
       rows: jobs,
       columns: [
-        { header: "Job", lead: true, render: (job) => el("div", {}, el("p", { className: "cr-title", textContent: job.words }), meta(job.name)) },
+        { header: "Job", lead: true, render: (job) => el("div", {}, el("p", { className: "cr-title", textContent: job.words, title: job.name })) },
         { header: "When", render: (job) => el("span", { className: "rp-mono cr-job-when", textContent: `Every ${everyWords(job.every)}${job.lastRun ? ` · last ${when(job.lastRun.startedAt)}` : ""}${job.lastRun?.ms != null ? ` · took ${tookWords(job.lastRun.ms)}` : ""}` }) },
         { header: "Result", render: (job) => el("div", {},
-          job.late ? pill("danger", "Late") : job.never ? el("span", { className: "rp-hint", textContent: "—", title: "Has not run yet" }) : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
+          job.late ? pill("danger", "Late") : job.never ? el("span", { className: "rp-hint", textContent: "Not run yet" }) : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
           meta(job.lastRun?.ok ? null : job.lastRun?.error ?? null, job.lastSuccessAt && !job.lastRun?.ok ? `last worked ${when(job.lastSuccessAt)}` : null)) },
         { header: "", end: true, render: (job) => {
           if (!job.canRun) return el("span", { className: "cr-job-server", textContent: "Automatic", title: "Runs by itself on the server" });
-          const run = button("Run now", "ghost");
+          const run = button("Run now", "secondary");
           run.classList.add("cr-link-btn");
           run.addEventListener("click", async () => {
             if (!(await askYes(`Run "${job.words}" now?`, { yes: "Run now" }))) return;
@@ -4474,7 +4513,9 @@ function paintCostliest(report) {
   const host = $("#costliest");
   if (!host) return;
   const shops = (report.shops ?? []).filter((row) => row.googleCents > 0).sort((a, b) => b.googleCents - a.googleCents).slice(0, 5);
-  if (report.empty || !shops.length) return host.replaceChildren(el("p", { className: "rp-hint", textContent: report.empty ? "Shows once Google's bill comes in each day." : "No shop has cost anything yet this month." }));
+  // Nothing to rank yet: the card steps aside and the income chart takes the full width.
+  host.closest(".cr-costliest").hidden = Boolean(report.empty || !shops.length);
+  if (report.empty || !shops.length) return host.replaceChildren();
   host.replaceChildren(...shops.map((row) => {
     const line = el("button", { type: "button", className: "cr-cost-row" },
       el("span", { textContent: row.pressName }),
@@ -4808,17 +4849,17 @@ async function loadStarters() {
               meta(`version ${r.version}${r.releases?.[0] ? ` · ${dayOnly(r.releases[0].date)}` : ""}`)) },
             // Show and its state in one place: the tick is the choice, the words say what shops see now.
             { header: "Shown to shops", render: (r) => el("div", {},
-              el("label", { className: "rp-check" }, el("input", { type: "checkbox", checked: r.shown, ariaLabel: `Show ${r.name} to shops`, onchange: (e) => { rows[r.i] = { ...rows[r.i], shown: e.target.checked }; draw(); } }), "Show"),
+              el("label", { className: "rp-check cr-switch-check" }, el("input", { type: "checkbox", checked: r.shown, ariaLabel: `Show ${r.name} to shops`, onchange: (e) => { rows[r.i] = { ...rows[r.i], shown: e.target.checked }; draw(); } }), "Show"),
               unsaved(r) ? meta("not saved yet") : r.state === "shown" ? null : meta(STARTER_STATE[r.state][1])) },
             // Each starter's named styles: its own always shows; the others can be hidden from shops.
             { header: "Colour versions", render: (r) => el("div", { className: "cr-actions", style: "justify-content: flex-start" }, ...(r.styles || []).map((x, j) => x.own
               ? el("span", { className: "rp-hint", textContent: `${x.name} (its own)` })
-              : el("label", { className: "rp-check" },
+              : el("label", { className: "rp-check cr-chip-check" },
                 el("input", { type: "checkbox", checked: x.shown, ariaLabel: `Show ${r.name} ${x.name} to shops`, onchange: (e) => {
                   rows[r.i] = { ...rows[r.i], styles: rows[r.i].styles.map((y, k) => (k === j ? { ...y, shown: e.target.checked } : y)) }; draw();
                 } }), x.name))) },
-            { header: "New tag", render: (r) => el("label", { className: "rp-check" },
-              el("input", { type: "checkbox", checked: r.fresh, ariaLabel: `Mark ${r.name} New`, onchange: (e) => { rows[r.i] = { ...rows[r.i], fresh: e.target.checked }; draw(); } }), "Mark New") },
+            { header: "New tag", render: (r) => el("label", { className: "rp-check cr-chip-check" },
+              el("input", { type: "checkbox", checked: r.fresh, ariaLabel: `Mark ${r.name} New`, onchange: (e) => { rows[r.i] = { ...rows[r.i], fresh: e.target.checked }; draw(); } }), "New") },
             // How many live shops wear it, and how many are on its newest version (studio/starterVersions.ts).
             { header: "Live shops", render: (r) => {
               const on = wearersOf(r.id);
