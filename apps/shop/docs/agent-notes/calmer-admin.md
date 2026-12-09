@@ -192,3 +192,9 @@ commit the file. `ADMIN_PAGES=a,b` checks a few pages, `BUDGET_SHOTS=dir` saves 
 - Steps that still open a page fire `SETUP_LEAVE_EVENT` (`overview/setupLeave.ts`, tiny on purpose: Dashboard imports
   it). Dashboard then shows "Back to setup" in the path line on that first page only; any further page change drops it.
 - The full page stays one tap away at the foot of each panel, never in the footer (keeps the footer one row on a phone).
+
+## Design critique fixes (9 December 2026)
+- Home's To do: at most three tiles (`TODO_CAP`, alerts first, then jobs; `TodoCap` context in `overview/OverviewParts.tsx`), the rest under "N more to do"; alerts past the cap link to the Alerts page. Colour is urgency only (`TODO_TONE`: Orders, Sales, Payments apricot, everything else white). A tile has one button; Mark done and Hide for now live in its corner ⋯ (`TileMenu`).
+- `FormField`: an empty required field turns amber only once it was left (`data-touched`) or a blocked main button was pressed (`rp-fk-attempted` on `main`).
+- Books list hides Format, Online and Stockroom columns that are empty on every row; the price column stays on phones.
+- Breadcrumbs only on pages two levels deep; the title "?" is phone-only (the top bar's Help opens this page's answers).

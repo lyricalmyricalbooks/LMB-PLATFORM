@@ -48,7 +48,7 @@ const PILL: Record<string, { tone: BadgeTone; word: string }> = {
   "Pre-order": { tone: "info", word: "Pre-order" },
   Refunded: { tone: "warning", word: "Refunded" },
   "Partly refunded": { tone: "warning", word: "Partly refunded" },
-  "Needs attention": { tone: "danger", word: "Needs you" },
+  "Needs attention": { tone: "danger", word: "Needs a look" },
 };
 
 const initials = (title: string) => title.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w) && !/^(the|a|an|of|and)$/i.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "•";

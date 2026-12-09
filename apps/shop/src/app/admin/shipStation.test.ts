@@ -45,7 +45,7 @@ describe("ship station", () => {
     expect(listFulfilment(byId("DONE")).text).toBe("Done");
     expect(listFulfilment(byId("ETRANSFER")).text).toBe("Draft");
     expect(listFulfilment(byId("PRE")).text).toBe("Pre-order");
-    expect(listFulfilment(paid("BAD", "2026-10-06T10:00:00Z", { operations: { addressReviewed: "" } })).text).toBe("Needs you");
+    expect(listFulfilment(paid("BAD", "2026-10-06T10:00:00Z", { operations: { addressReviewed: "" } })).text).toBe("Needs a look");
   });
 
   it("queues the work to do in order and names the next step", () => {

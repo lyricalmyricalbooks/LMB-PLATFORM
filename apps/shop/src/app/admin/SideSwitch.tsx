@@ -30,6 +30,7 @@ export function SideSwitch({ side, onPick, stockroomCount = 0, stockroomLabel }:
           <button key={s.id} type="button" className="rp-app-switch-seg" aria-pressed={side === s.id}
             aria-current={side === s.id ? "page" : undefined}
             aria-label={count ? `${s.label}, ${count} to do` : undefined}
+            title={count ? `${count} ${count === 1 ? "thing needs" : "things need"} you in ${s.label}` : undefined}
             onClick={() => { if (side !== s.id) onPick(s.id); }}>
             {s.label}
             {count > 0 && <span className="rp-side-count" aria-hidden>{count > 99 ? "99+" : count}</span>}

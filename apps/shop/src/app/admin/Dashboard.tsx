@@ -999,7 +999,7 @@ export function Dashboard() {
   // Pages fully built from Riso components render outside the legacy compatibility layer.
   const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "collections" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "searchCheck" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "close"));
   // Change 4 (simpler admin): alerts show at the top of Home's To do; #alerts still opens them on their own.
-  const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
+  const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} onSeeAll={onHome ? () => setActiveTab("alerts") : undefined} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
         onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll}
         onOpenNotifications={() => { setActiveTab("settings"); setSettingsTab("notifications"); setShowEditor(false); setSelectedOrder(null); }}
         onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
@@ -1208,8 +1208,8 @@ export function Dashboard() {
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
                 alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
                 onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
-              <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help"
-                aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { void goTo("help"); }}>
+              <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help with this page"
+                aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { if (helpForPage && activeTab !== "help" && !headOverride && !selectedOrder) setPageHelp({ mode: "panel" }); else void goTo("help"); }}>
                 <HelpCircle size={18} aria-hidden />
               </button>
               {COMBINED && currentSide === "stockroom" && !fairMode && (
@@ -1278,7 +1278,7 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
+          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}

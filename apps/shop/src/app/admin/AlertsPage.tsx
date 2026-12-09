@@ -1,6 +1,7 @@
 import { alertRoute, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { useShopWords } from "./shopWords";
 import "./overview/overviewViz.css";
+import { TODO_CAP, TileMenu, useReportTodoTiles } from "./overview/OverviewParts";
 
 // The Alerts page (#alerts, Julian 12 November 2026): each alert as a tile like Home's To do (v4), urgent first.
 // The list and the hidden ones come from AdminAlerts.tsx (visibleAlerts, useAlertDismissals) via the Dashboard.
@@ -14,7 +15,9 @@ const ACTION_LABEL: Record<string, string> = {
   payments: "Open Payments", invoices: "Open invoices", bills: "Open bills to pay", cardAccount: "Open Payments", webhook: "Open payment checks", order: "Open order", billing: "See running costs", stock: "Open products",
 };
 
-export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpenOrder, onOpenOrders, onOpenWebhook, onOpenNotifications, onOpenGeneral, onOpenBackups, onOpenInvoices, onOpenBills, onOpenRoute, onRetry, onHome = false }: {
+export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpenOrder, onOpenOrders, onOpenWebhook, onOpenNotifications, onOpenGeneral, onOpenBackups, onOpenInvoices, onOpenBills, onOpenRoute, onRetry, onSeeAll, onHome = false }: {
+  /** On Home: opens the Alerts page for the ones past the cap. */
+  onSeeAll?: () => void;
   /** Drawn inside Home's To do (simpler admin, change 4): nothing when there is nothing, and no All clear tile of its own. */
   onHome?: boolean;
   /** The alerts still showing (`visibleAlerts`). */
@@ -52,19 +55,23 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpe
     else runAction(a);
   };
 
+  // On Home the alerts take at most the To do cap (urgent first); the rest wait on the Alerts page.
+  const drawn = onHome ? alerts.slice(0, TODO_CAP) : alerts;
+  const rest = alerts.length - drawn.length;
+  useReportTodoTiles(onHome ? drawn.length : 0);
   if (onHome && !alerts.length && !hiddenCount) return null;
   return (
     <div className="rp-stack" style={onHome ? { marginBottom: "var(--rp-space-4, 16px)" } : undefined}>
       <ul className="rp-todo-tiles" aria-label={onHome ? "Needs a look" : `Alerts (${alerts.length})`}>
-        {alerts.map((a) => (
+        {drawn.map((a) => (
           <li key={a.id} className="rp-todo-tile" data-tone={TONE[a.tone] || "plain"} role={a.tone === "danger" ? "alert" : undefined}>
             <span className="rp-todo-kind">{KIND[a.tone] || "Reminder"}</span>
             <span className="rp-todo-title">{w(a.title)}</span>
             <span className="rp-todo-body">{w(a.detail)}</span>
             <span className="rp-todo-acts">
               <button type="button" className="rp-todo-go" onClick={() => run(a)}>{ACTION_LABEL[a.action] || "Review orders"}</button>
-              <button type="button" className="rp-todo-done" aria-label={`Hide “${w(a.title)}” for now`} onClick={() => onDismiss(a)}>Hide for now</button>
             </span>
+            <TileMenu label={`More for ${w(a.title)}`} actions={[{ label: "Hide for now", onSelect: () => onDismiss(a) }]} />
           </li>
         ))}
         {!alerts.length && !onHome && (
@@ -74,6 +81,9 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpe
           </li>
         )}
       </ul>
+      {rest > 0 && onSeeAll && (
+        <p className="rp-hint"><button type="button" className="rp-home-link" onClick={onSeeAll}>{rest} more {rest === 1 ? "alert" : "alerts"}</button></p>
+      )}
       {hiddenCount > 0 && (
         <p className="rp-hint">
           {hiddenCount} hidden for now. <button type="button" className="rp-home-link" onClick={onShowHidden}>Show them again</button>

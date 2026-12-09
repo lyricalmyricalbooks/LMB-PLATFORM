@@ -40,7 +40,8 @@ it("lists every alert as a tile, urgent first, with the count in the top bar's p
   await act(async () => open.click());
   expect(onOpenWebhook).toHaveBeenCalled();
   // Hiding one keeps it hidden in this browser and takes it off the pill too; it can be brought back.
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Hide “Title d1” for now"]')!.click());
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="More for Title d1"]')!.click());
+  await act(async () => Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((b) => b.textContent === "Hide for now")!.click());
   expect(titles()).not.toContain("Title d1");
   expect(container.querySelector(".rp-alerts-pill")?.textContent).toBe("2alerts");
   expect(container.querySelector(".rp-alerts-pill")?.hasAttribute("data-urgent")).toBe(false);
