@@ -49,6 +49,7 @@ Julian's own website and stockroom repos are never changed for the platform; the
 | `shared/` | What the shop and the stockroom share, written once and copied into both: the admin look (`shared/admin-look/`, colours and Pressroom styles, `docs/admin-look-plan.md`). |
 | `profile/` | The shop profile format: what differs between shops, read by both apps when the page opens. |
 | `docs/` | Decisions and plans: `code-plan.md` (the build order, one pull request per line), `shop-setup.md`, `payments.md`, `test-shop.md`, `name-and-domain.md`, `first-hour-test.md`, `demo-shop.md`, `accounting.md`, `run-book.md` (what to do about each alert, and how to pause a shop, refund a fee, restore a backup and stop a release), `decisions.md`. |
+| `openspec/` | Build specs for each phase in `docs/phases/implementation-plan.md`: one folder per change under `changes/` (proposal, design, tasks), finished ones moved to `changes/archive/`, and the agreed behaviour in `specs/`. |
 
 The plan behind all of this is the "Press platform build plan" doc.
 
