@@ -6,6 +6,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
 import { COUNTRIES, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
+import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, saveOnboardingDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -14,6 +15,11 @@ const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signIn
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
+const browserAdvice = shouldFallbackFromPopup("", navigator.userAgent);
+if (browserAdvice.fallback) {
+  $("#browser-note").textContent = browserAdvice.message + " You can also open this page in your usual browser.";
+  $("#browser-note").hidden = false;
+}
 const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand", later: "brand", invite: "brand", soon: "brand" };
 // A press whose shop is opening or open is run from its admin, reached from the account page.
 const ACCOUNT_PAGE = "../account/";
@@ -168,8 +174,8 @@ const codeForm = $("#code-form");
 codeForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const error = $("#code-error");
-  const code = codeForm.code.value.replace(/[\s-]+/g, "");
-  if (!/^\d{6}$/.test(code)) {
+  const { digits: code, valid } = normalizeCodeInput(codeForm.code.value);
+  if (!valid) {
     error.textContent = "Enter the six numbers from the email.";
     error.hidden = false;
     codeForm.code.focus();
@@ -184,7 +190,7 @@ codeForm.addEventListener("submit", (event) => {
 });
 // Six numbers typed or pasted: carry on without a click.
 codeForm.code.addEventListener("input", () => {
-  if (/^\d{6}$/.test(codeForm.code.value.replace(/[\s-]+/g, ""))) codeForm.requestSubmit();
+  if (normalizeCodeInput(codeForm.code.value).valid) codeForm.requestSubmit();
 });
 $("#code-again").addEventListener("click", () => busy(codeForm, $("#code-error"), async () => {
   await sendCode();
@@ -343,17 +349,30 @@ startForm.addEventListener("change", (event) => {
   if (line && (event.target.type === "checkbox" ? event.target.checked : event.target.value)) line.hidden = true;
 });
 
+// A draft belongs to this tab and this business. Never restore consent or sign-in details.
+let draftStore;
+try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
+function rememberStart() {
+  if (!press?.pressId) return;
+  saveOnboardingDraft(draftStore, {
+    pressId: press.pressId, pressName: startForm.pressName.value, country: startForm.country.value,
+    shopType: pickedValue("shopType"), does: pickedValue("does"),
+  });
+}
+startForm.addEventListener("input", rememberStart);
 function fillAnswers() {
-  startForm.pressName.value = press.pressName ?? "";
+  const draft = loadOnboardingDraft(draftStore, press.pressId);
+  startForm.pressName.value = draft?.pressName ?? press.pressName ?? "";
   // A saved answer picks its shop type, and for Services or Both what the business does.
-  const type = shopTypeOf(press.sells, press.sellsProducts);
+  const savedType = shopTypeOf(press.sells, press.sellsProducts);
+  const type = draft?.shopType ?? savedType;
   // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
-  showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(type));
+  showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
   for (const input of startForm.querySelectorAll("input[name=shopType]")) input.checked = input.value === type;
-  for (const input of startForm.querySelectorAll("input[name=does]")) input.checked = SERVICE_TYPES.includes(type) && input.value === press.sells;
+  for (const input of startForm.querySelectorAll("input[name=does]")) input.checked = SERVICE_TYPES.includes(type) && input.value === (draft?.does ?? press.sells);
   showKind();
   // Not answered yet: start from the country the computer's clock is set to, when we can tell and serve it.
-  startForm.country.value = press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  startForm.country.value = Object.hasOwn(COUNTRIES, draft?.country) ? draft.country : press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   showName();
   showCountry();
   // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
@@ -444,6 +463,7 @@ startForm.addEventListener("submit", (event) => {
     const { termsAccepted, shopType: _type, ...change } = answers;
     const { press: saved } = await api("POST", "/press/setup", { pressId: press.pressId, plan: TRIAL_PLAN, ...starterChange(), ...change });
     press = saved;
+    clearOnboardingDraft(draftStore);
     let opened;
     try {
       opened = await api("POST", "/press/open", { pressId: press.pressId, plan: TRIAL_PLAN, termsAccepted, termsVersion });
@@ -632,13 +652,11 @@ async function arrive() {
 // Into the store's admin already signed in, as the person who just signed in here (sign-up plan move 3: one sign-in).
 // The account page's switcher makes the way in (accounts/shopSignIn.js); when it can't, the plain admin address.
 async function goInside(shopId, fallback) {
-  try {
-    if (shopId) {
-      const { url } = await api("POST", "/accounts/switch", { shopId });
-      if (url) return location.assign(url);
-    }
-  } catch { /* the plain address below */ }
-  location.assign(fallback || ACCOUNT_PAGE);
+  const { url } = await resolveStoreEntry({
+    shopId, openUrl: fallback || ACCOUNT_PAGE,
+    switchFn: (id) => api("POST", "/accounts/switch", { shopId: id }),
+  });
+  location.assign(url);
 }
 
 // "Go to my store" goes in signed in too; the link's own address stays for a new tab or a press that fails.

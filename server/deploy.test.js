@@ -121,3 +121,20 @@ test("canary deploy stages 0% traffic, shifts 10%, and promotes; rollback target
   assert.ok(plan.steps.some((s) => s.title.includes("canary")));
   assert.ok(plan.steps.some((s) => s.title.includes("Promote")));
 });
+
+test("live billing requires a matching approved project and isolates event secrets by role", () => {
+  const settings = { DEPLOY_BILLING_MODE: "live", LIVE_BILLING_PROJECT: "production", GMAIL_SENDING: "on",
+    SHARED_SHOPS_DOMAIN: "shops.example", SHARED_SHOPS_PROJECT: "shops", PLATFORM_URL: "https://example.org" };
+  assert.throws(() => serviceEnv("api", settings, "production"), /approval/);
+  settings.LIVE_MODE_APPROVED = "true";
+  assert.throws(() => serviceEnv("api", settings, "other"), /approval/);
+  assert.equal(serviceEnv("jobs", settings, "production").BILLING_MODE, "live");
+  const bindings = (mode) => deployPlan({ mode, version: VERSION, envFiles: files }).steps.flatMap(s => s.args).filter(a => a.startsWith("--set-secrets="));
+  const [api, jobs] = bindings("live");
+  assert.match(api, /stripe-billing-webhook-secret-live:latest/);
+  assert.doesNotMatch(api, /stripe-billing-webhook-secret:latest/);
+  assert.match(api, /stripe-connect-webhook-secret-live/);
+  assert.match(jobs, /stripe-platform-live-key/);
+  assert.doesNotMatch(jobs, /stripe-.*?webhook-secret/);
+  assert.doesNotMatch(bindings("test").join(), /stripe-[^,]*live/);
+});

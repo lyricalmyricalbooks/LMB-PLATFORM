@@ -45,3 +45,13 @@ describe("zero-friction front door & single-sign-in handoff (O3)", () => {
     assert.equal(entry.signedIn, true);
   });
 });
+
+it("only resumes recent drafts for the same business", () => {
+  let raw;
+  const tab = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  saveOnboardingDraft(tab, { pressId: "one", shopType: "both" });
+  assert.equal(loadOnboardingDraft(tab, "two"), null);
+  assert.equal(loadOnboardingDraft(tab, "one").shopType, "both");
+  raw = JSON.stringify({ pressId: "one", savedAt: Date.now() - 86400001 });
+  assert.equal(loadOnboardingDraft(tab, "one"), null);
+});

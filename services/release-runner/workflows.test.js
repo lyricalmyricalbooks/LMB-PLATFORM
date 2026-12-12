@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8");
+const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const triggers = (text) => text.slice(text.indexOf("\non:"), text.indexOf("\npermissions:"));
 
 test("a merge sends itself to the test shop alone, under a version that names its commit", () => {

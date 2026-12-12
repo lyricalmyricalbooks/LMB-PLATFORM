@@ -137,11 +137,16 @@ test("liveModePreflight enforces required production prerequisites before allowi
     BILLING_MODE: "live",
     LIVE_MODE_APPROVED: "true",
     STRIPE_CONNECT_WEBHOOK_SECRET_LIVE: "whsec_live_fake_test_only",
+    STRIPE_BILLING_WEBHOOK_SECRET: "whsec_billing_fake_test_only",
+    SHARED_SHOPS_DOMAIN: "stores.example",
     GMAIL_SENDING: "on",
     PLATFORM_URL: "https://platform.example",
     SHARED_SHOPS_PROJECT: "lmb-test-shop",
   };
   assert.equal(liveModePreflight(goodEnv).ok, true);
+  const noEvents = { ...goodEnv, STRIPE_BILLING_WEBHOOK_SECRET: "", STRIPE_CONNECT_WEBHOOK_SECRET_LIVE: "" };
+  assert.equal(liveModePreflight(noEvents).missing.length, 2);
+  assert.equal(liveModePreflight({ ...noEvents, PLATFORM_ROLE: "jobs" }).ok, true);
   assert.doesNotThrow(() => assertTestMode(goodEnv));
 });
 

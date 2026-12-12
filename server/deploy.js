@@ -8,7 +8,7 @@
 //
 // Settings that aren't secret come from server/env.yaml (copy server/env.example.yaml; it is never committed). Keys come
 // from Secret Manager (SECRETS below), which Cloud Run reads into each service's environment; this script never sees
-// one. Stripe stays in test mode: the services get BILLING_MODE=test, and server/world.js refuses a live key.
+// one. Test billing is the default. A live deployment must name its approved target project.
 import { execFile } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,7 @@ import { promisify } from "node:util";
 import { API_SERVICE, JOBS_SERVICE, REGION, schedulerAccount } from "./schedules.js";
 import { DEFAULT_PROJECT } from "./world.js";
 import { MAIL_ACCOUNT_NAME } from "../services/email/index.js";
-import { PAYMENTS_SECRETS } from "../services/payments/index.js";
+import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
 import { GOOGLE_SECRETS } from "../google/config.js";
 import { ACCOUNTING_SECRETS } from "../services/accounting/config.js";
@@ -115,10 +115,24 @@ export function readEnvFile(text) {
 export const envYaml = (env) => `${Object.entries(env).map(([k, v]) => `${k}: ${JSON.stringify(String(v))}`).join("\n")}\n`;
 
 export function serviceEnv(role, settings, project) {
-  return { ...settings, PLATFORM_ROLE: role, PLATFORM_PROJECT: project, BILLING_MODE: "test" };
+  const mode = settings.DEPLOY_BILLING_MODE ?? "test";
+  if (!["test", "live"].includes(mode)) throw new Error("Invalid DEPLOY_BILLING_MODE");
+  if (mode === "live") {
+    if (settings.LIVE_MODE_APPROVED !== "true" || !project || settings.LIVE_BILLING_PROJECT !== project)
+      throw new Error("Live billing requires approval for this project");
+    if (settings.GMAIL_SENDING !== "on" || !settings.SHARED_SHOPS_DOMAIN || !settings.SHARED_SHOPS_PROJECT ||
+        !settings.PLATFORM_URL?.startsWith("https://")) throw new Error("Incomplete live billing settings");
+  }
+  return { ...settings, PLATFORM_ROLE: role, PLATFORM_PROJECT: project, BILLING_MODE: mode };
 }
 
-const secretsFor = (role, present) => SECRETS.filter((s) => s[role] && present.has(s.secret)).map((s) => `${s.env}=${s.secret}:latest`).join(",");
+const liveBilling = { ...BILLING_SECRETS[0], secret: "stripe-billing-webhook-secret-live" };
+function deploymentSecrets(mode) {
+  if (mode === "test") return SECRETS;
+  if (mode !== "live") throw new Error("Invalid billing mode");
+  return [...SECRETS.filter((s) => s.env !== liveBilling.env), ...LIVE_PAYMENT_SECRETS, liveBilling];
+}
+const secretsFor = (role, present, bindings) => bindings.filter((s) => s[role] && present.has(s.secret)).map((s) => `${s.env}=${s.secret}:latest`).join(",");
 
 export const canaryDeployArgs = (name, { project = DEFAULT_PROJECT, region = REGION, image, envFile, secrets = "" }) => [
   "run", "deploy", name, `--project=${project}`, `--region=${region}`, `--image=${image}`,
@@ -144,8 +158,9 @@ export const rollbackArgs = (name, { project = DEFAULT_PROJECT, region = REGION,
  * The plan: [{ title, command, args, cwd?, unless? }]. `unless` is a read-only command that, when it works, means the
  * step is already done (an account or image store that is there).
  */
-export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, present = new Set(SECRETS.map((s) => s.secret)), canary = false }) {
+export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, mode = "test", present = new Set(deploymentSecrets(mode).map((s) => s.secret)), canary = false }) {
   if (!/^[0-9a-f]{7,40}$/.test(version ?? "")) throw new Error("the version must be a commit id");
+  const bindings = deploymentSecrets(mode);
   const image = `${region}-docker.pkg.dev/${project}/${IMAGE_STORE}/server:${version}`;
   const at = [`--project=${project}`];
   const steps = [];
@@ -166,7 +181,7 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
     steps.push({ title: `Let ${sender} send email as ${MAIL_ACCOUNT_NAME}`, command: "gcloud", args: ["iam", "service-accounts", "add-iam-policy-binding", mail, `--member=serviceAccount:${accountOf(sender, project)}`, "--role=roles/iam.serviceAccountTokenCreator", "--condition=None", "--quiet", ...at] });
   }
   steps.push({ title: `Show ${MAIL_ACCOUNT_NAME}'s client id (for Google Workspace's domain-wide delegation)`, command: "gcloud", args: ["iam", "service-accounts", "describe", mail, "--format=value(oauth2ClientId)", ...at], show: true });
-  for (const { secret } of SECRETS.filter((s) => !OPTIONAL_SECRETS.has(s.secret))) {
+  for (const { secret } of bindings.filter((s) => !OPTIONAL_SECRETS.has(s.secret) || (mode === "live" && PAYMENTS_SECRETS.includes(s)))) {
     // Never made here: a secret's value is typed by a person (README.md). This only checks it is there.
     steps.push({ title: `Check the ${secret} secret is there`, command: "gcloud", args: ["secrets", "describe", secret, ...at] });
   }
@@ -190,7 +205,7 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
     steps.push({
       title: "Stage the web door as a canary (platform-api, 0% traffic)",
       command: "gcloud",
-      args: canaryDeployArgs(API_SERVICE, { project, region, image, envFile: envFiles.api, secrets: secretsFor("api", present) }),
+      args: canaryDeployArgs(API_SERVICE, { project, region, image, envFile: envFiles.api, secrets: secretsFor("api", present, bindings) }),
     });
     steps.push({
       title: "Send 10% of traffic to the canary (platform-api)",
@@ -206,13 +221,13 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
     steps.push({
       title: "Put the web door live (platform-api)",
       command: "gcloud",
-      args: [...common(API_SERVICE), "--allow-unauthenticated", "--max-instances=4", "--concurrency=40", "--timeout=60", `--env-vars-file=${envFiles.api}`, `--set-secrets=${secretsFor("api", present)}`],
+      args: [...common(API_SERVICE), "--allow-unauthenticated", "--max-instances=4", "--concurrency=40", "--timeout=60", `--env-vars-file=${envFiles.api}`, `--set-secrets=${secretsFor("api", present, bindings)}`],
     });
   }
   steps.push({
     title: "Put the jobs server live (platform-jobs, private)",
     command: "gcloud",
-    args: [...common(JOBS_SERVICE), "--no-allow-unauthenticated", "--max-instances=2", "--concurrency=4", "--timeout=1800", `--env-vars-file=${envFiles.jobs}`, `--set-secrets=${secretsFor("jobs", present)}`],
+    args: [...common(JOBS_SERVICE), "--no-allow-unauthenticated", "--max-instances=2", "--concurrency=4", "--timeout=1800", `--env-vars-file=${envFiles.jobs}`, `--set-secrets=${secretsFor("jobs", present, bindings)}`],
   });
   steps.push({
     title: "Let only the scheduler call the jobs server",
@@ -259,17 +274,21 @@ export async function deploy({ project = DEFAULT_PROJECT, region = REGION, versi
   })();
   // An optional key that isn't in Secret Manager yet is left out (its part says "not connected"); the plan without
   // --apply shows every key.
-  const present = new Set(SECRETS.map((s) => s.secret));
+  const mode = envs.api.BILLING_MODE;
+  const bindings = deploymentSecrets(mode);
+  const present = new Set(bindings.map((s) => s.secret));
   if (apply) {
     for (const secret of OPTIONAL_SECRETS) {
+      if (!present.has(secret)) continue;
       if (!(await run("gcloud", ["secrets", "describe", secret, `--project=${project}`], {})).ok) present.delete(secret);
     }
   }
-  const missing = [...OPTIONAL_SECRETS].filter((s) => !present.has(s));
+  if (mode === "live" && PAYMENTS_SECRETS.some((s) => !present.has(s.secret))) throw new Error("Live deployment requires test checkout for shop setup");
+  const missing = bindings.filter((s) => !present.has(s.secret)).map((s) => s.secret);
   if (missing.length) print(`Not connected yet (no secret): ${missing.join(", ")}. The server starts without them.`);
-  const { image, steps } = deployPlan({ project, region, version, envFiles, present, canary });
+  const { image, steps } = deployPlan({ project, region, version, envFiles, mode, present, canary });
   print(`${apply ? "Putting" : "Plan: put"} the platform's server live in ${project} (${region}), image ${image}`);
-  for (const role of ["api", "jobs"]) print(`  ${role} settings: ${Object.keys(envs[role]).sort().join(", ")}; keys from Secret Manager: ${SECRETS.filter((s) => s[role] && present.has(s.secret)).map((s) => s.secret).join(", ")}`);
+  for (const role of ["api", "jobs"]) print(`  ${role} settings: ${Object.keys(envs[role]).sort().join(", ")}; keys from Secret Manager: ${bindings.filter((s) => s[role] && present.has(s.secret)).map((s) => s.secret).join(", ")}`);
   const done = [];
   for (const [i, step] of steps.entries()) {
     print(`${i + 1}. ${step.title}${step.unless ? " (skipped when it is there already)" : ""}`);

@@ -9,11 +9,26 @@ export const WALK_STORE = "cr-launch-walk";
  * the list of test shops (or one, as before): ready when there is at least one and every one is live.
  */
 export function launchChecks(launch, testShops) {
-  // An optional piece (receipts by email) never holds the launch back.
-  const checks = launch.keys.filter((key) => !key.optional).map((key) => ({ id: key.id, ready: key.ready }));
+  const checks = launch.keys.filter(key => !key.optional).map(key => ({
+    id: key.id, group: "Internal setup", label: key.label, ready: key.ready === true,
+    action: "Complete the setup step below.",
+  }));
   const tests = (Array.isArray(testShops) ? testShops : [testShops]).filter(Boolean);
-  checks.push({ id: "test-shop", ready: tests.length > 0 && tests.every((shop) => shop.status === "live") });
-  checks.push({ id: "signup", ready: launch.signupOpen || launch.invites });
+  const add = (group, id, label, ready, action) => checks.push({ group, id, label, ready: ready === true, action });
+  add("Internal setup", "test-shop", "Test shops", tests.length > 0 && tests.every(s => s.status === "live"), "Bring every test shop online.");
+  add("Internal setup", "shop-making", "Automatic shop creation", launch.shopMaking, "Connect the shared shop project and address.");
+  add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment.");
+  add("Public registration", "services", "Services registration", launch.servicesOpen, "Enable services in Settings after booking tests pass.");
+  add("Public registration", "markets", "Canada and the US", ["CA", "US"].every(c => launch.countries?.includes(c)), "Configure both launch countries.");
+  for (const [id, label, action] of [
+    ["transactions", "CAD and USD transactions", "Verify subscriptions, sales, refunds and receipts in both currencies."],
+    ["journeys", "Launch journeys", "Verify all 12 journeys, automated checks and first-time user sessions."],
+    ["recovery", "Recovery drills", "Verify isolation, backups, restore and rollback."],
+    ["reviews", "Independent reviews", "Confirm privacy, repository access, tax, legal and security sign-off."],
+    ["monitoring", "Seven stable days", "Record a full week of monitoring with no critical incidents."],
+    ["owner", "Owner approval", "Record approval for this release."],
+  ]) add(id === "transactions" ? "Production payments" : "Public registration", id, label, Boolean(launch.reviews?.[id]), action);
+  add("Public registration", "signup", "Public signup", launch.signupOpen, "Open registration only after all other checks pass.");
   return checks;
 }
 
@@ -148,8 +163,8 @@ export function launchSteps(launch, testShops) {
       action: { href: TEST_SHOP_PAGE, words: "Open Make the test shop" }, details: [],
     },
     {
-      id: "signup", done: Boolean(launch.signupOpen || launch.invites), title: "Choose who can sign up",
-      why: launch.signupOpen ? "Anyone with the address can start a shop." : "Only people you invite from the waitlist can start a shop.",
+      id: "signup", done: launch.signupOpen === true, title: "Choose who can sign up",
+      why: launch.signupOpen ? "Anyone with the address can start a shop." : "Public signup is closed. Invitations do not count as a public launch.",
       how: [], action: null, details: [], signup: true,
     },
   ];

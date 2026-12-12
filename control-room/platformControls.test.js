@@ -246,3 +246,19 @@ test("an invite promises the free trial days the control room set, not the serve
   await quiet.invite({ by: "admin@example.com", to: "bea@example.com" });
   assert.equal(w.email.list().at(-1).data.trialDays, settings.trialDays);
 });
+
+test("live public opening fails closed on unverified releases and incomplete observation periods", async () => {
+  const settingsStore = fakePlatformState();
+  const controls = createPlatformControls({
+    admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), settingsStore,
+    env: { BILLING_MODE: "live", K_REVISION: "current" }, project: "prod",
+  });
+  const evidence = { project: "prod", revision: "previous", owner: { reference: "release-1", verifiedAt: "2026-01-10" },
+    monitoring: { reference: "week-1", startedAt: "2026-01-05", verifiedAt: "2026-01-10", criticalIncidents: 0 } };
+  await settingsStore.set("launchEvidence", evidence);
+  assert.deepEqual((await controls.launch(ADMIN)).reviews, {});
+  await settingsStore.set("launchEvidence", { ...evidence, revision: "current" });
+  assert.deepEqual(Object.keys((await controls.launch(ADMIN)).reviews), ["owner"]);
+  await assert.rejects(controls.saveSettings(ADMIN, { values: { signupOpen: true }, reason: "public launch" }), /Review Launch/);
+  assert.equal((await controls.launch(ADMIN)).signupOpen, false);
+});

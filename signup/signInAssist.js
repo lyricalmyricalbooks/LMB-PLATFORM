@@ -41,10 +41,13 @@ export function saveOnboardingDraft(storage, draft) {
   }
 }
 
-export function loadOnboardingDraft(storage) {
+export function loadOnboardingDraft(storage, pressId) {
   try {
     const raw = storage?.getItem(DRAFT_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const draft = raw ? JSON.parse(raw) : null;
+    if (pressId !== undefined && (!pressId || draft?.pressId !== pressId)) return null;
+    if (!Number.isFinite(draft?.savedAt) || Date.now() - draft.savedAt > 86400000) return null;
+    return draft;
   } catch {
     return null;
   }

@@ -1,20 +1,24 @@
 // The Launch page's words: what is ready, and what each walkthrough step still waits for.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WALK_STORE, googleSteps, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
+import { WALK_STORE, googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 
 const keys = (ready) => ["stripe", "connect-events", "billing-events", "email"].map((id) => ({ id, label: id, ready: ready.includes(id) }));
 const launch = (over = {}) => ({ platformUrl: "https://platform.example", signupOpen: false, invites: true, shopMaking: true, keys: keys([]), ...over });
 
-test("the summary counts the keys, the test shop and a way in", () => {
-  assert.deepEqual(launchSummary(launch(), null), { ready: 1, total: 6, missing: 5 });
-  const all = launch({ keys: keys(["stripe", "connect-events", "billing-events", "email"]) });
-  assert.deepEqual(launchSummary(all, { status: "live" }), { ready: 6, total: 6, missing: 0 });
-  assert.equal(launchSummary({ ...all, invites: false }, { status: "live" }).missing, 1);
-  // Two test shops: ready only when both are live.
-  assert.equal(launchSummary(all, [{ status: "live" }, { status: "live" }]).missing, 0);
-  assert.equal(launchSummary(all, [{ status: "live" }, { status: "creating" }]).missing, 1);
+test("public readiness requires production checks, evidence, every test shop and public signup", () => {
+  const all = launch({ keys: keys(["stripe", "connect-events", "billing-events", "email"]), signupOpen: true,
+    mode: "live", livePayments: true, servicesOpen: true, countries: ["CA", "US"],
+    reviews: Object.fromEntries(["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"].map(id => [id, { reference: "review" }])) });
+  const tests = [{ status: "live" }, { status: "live" }];
+  assert.equal(launchSummary(all, tests).missing, 0);
+  for (const change of [{ signupOpen: false, invites: true }, { shopMaking: false }, { servicesOpen: false },
+    { mode: "test" }, { livePayments: false }, { countries: ["CA"] }, { reviews: {} }]) {
+    assert.ok(launchSummary({ ...all, ...change }, tests).missing > 0);
+  }
+  assert.equal(launchChecks(launch(), tests).find(c => c.id === "signup").ready, false);
   assert.equal(launchSummary(all, []).missing, 1);
+  assert.equal(launchSummary(all, [...tests, { status: "creating" }]).missing, 1);
 });
 
 test("each walkthrough step names only what it still waits for", () => {
@@ -48,7 +52,7 @@ test("the to-do list: the first unfinished step is next, every step has plain wo
   const withSecrets = launch({ project: "p", keys: keys(["stripe"]).map((k) => ({ ...k, secret: `${k.id}-secret`, events: k.id.endsWith("events") ? "https://platform.example/e" : null, getIt: "https://x.example" })) });
   const { required, next } = launchSteps(withSecrets, [{ status: "live" }]);
   assert.equal(next.id, "connect-events");
-  assert.deepEqual(required.map((s) => s.done), [true, false, false, false, true, true]);
+  assert.deepEqual(required.map((s) => s.done), [true, false, false, false, true, false]);
   for (const step of required) {
     assert.doesNotMatch(`${step.title} ${step.why}`, /secret|webhook|_[A-Z]|setting:/i, step.id);
     if (!step.signup) assert.ok(step.action?.href, step.id);

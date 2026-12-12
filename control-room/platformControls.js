@@ -20,7 +20,8 @@ import { EMAIL_SETTING } from "../services/email/index.js";
 import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
 import { TEXTS_SETTING } from "../services/texts/config.js";
-import { PAYMENTS_SECRETS } from "../services/payments/index.js";
+import { launchChecks } from "./launch.js";
+import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 import { BILLING_SECRETS } from "../services/billing/index.js";
 import { WAIT_FOR_A_PERSON_MS } from "../signup/shopMaker.js";
 
@@ -54,11 +55,11 @@ const MAX_TODAY_NOTES = 200;
 
 const reasonOf = noteOf;
 
-export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, shopMaking = true, keyEnv = env, now = () => new Date() }) {
+export function createPlatformControls({ admins, settingsStore, env = process.env, activity, waitlist, invites, signups, project = null, testShops = async () => [], shopMaking = true, keyEnv = env, now = () => new Date() }) {
   const at = () => now().toISOString();
   const record = async (entry) => (activity ? activity.record(activityEntry({ at: at(), ...entry })) : null);
 
-  return {
+  const controls = {
     /** The editable settings: what each is now, what the environment alone says, and the words for the page. */
     async settings(claims) {
       adminOf(claims, admins, now().getTime());
@@ -94,6 +95,13 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         else next[path] = value;
       }
       const after = editableValues(await liveSettings({ env, store: { get: async () => ({ values: next }) } }));
+      // Enforce the same checks for the Settings form and the Launch page, including resets.
+      if (env.BILLING_MODE === "live" && !before.signupOpen && after.signupOpen) {
+        const readiness = await controls.launch(claims);
+        const pending = launchChecks({ ...readiness, servicesOpen: after.servicesShops }, await testShops(claims))
+          .filter(check => !check.ready && check.id !== "signup");
+        if (pending.length) throw new ControlError(409, "Review Launch before opening registration. " + pending.map(c => c.label).join(", "));
+      }
       const changes = Object.keys(EDITABLE).filter((path) => before[path] !== after[path]).map((path) => ({ path, from: before[path], to: after[path] }));
       if (!changes.length) return { changed: [], values: after };
       await settingsStore.set(SETTINGS_RECORD, { values: next, updatedAt: at(), updatedBy: by });
@@ -109,9 +117,26 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       adminOf(claims, admins, now().getTime());
       const current = await liveSettings({ env, store: settingsStore });
       const platformUrl = current.platformUrl;
+      const production = env.BILLING_MODE === "live";
+      const evidence = production ? await settingsStore.get("launchEvidence") : null;
+      // Only dated review references for this project and deployed revision may leave the server.
+      const reviews = {};
+      if (production && project && env.K_REVISION && evidence?.project === project && evidence.revision === env.K_REVISION) {
+        for (const id of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
+          const item = evidence[id];
+          const time = Date.parse(item?.verifiedAt);
+          if (!Number.isFinite(time) || time > now().getTime() || !/^[a-zA-Z0-9_-]{1,60}$/.test(item?.reference ?? "")) continue;
+          if (id === "monitoring" && !(time - Date.parse(item.startedAt) >= 7 * 86400000 && item.criticalIncidents === 0)) continue;
+          reviews[id] = { verifiedAt: new Date(time).toISOString(), reference: item.reference };
+        }
+      }
       return {
         project,
         platformUrl,
+        checkedAt: at(), mode: production ? "live" : "test", revision: env.K_REVISION ?? null, reviews,
+        servicesOpen: current.servicesShops === true, countries: current.openCountries,
+        livePayments: production && LIVE_PAYMENT_SECRETS.every(({ env: name }) => Boolean(keyEnv[name]?.trim()))
+          && Boolean(keyEnv[BILLING_SECRETS[0].env]?.trim()),
         signupOpen: current.signupOpen === true,
         invites: Boolean(invites),
         shopMaking: shopMaking === true,
@@ -254,6 +279,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       return { entries };
     },
   };
+  return controls;
 }
 
 export function platformRoutes(controls) {

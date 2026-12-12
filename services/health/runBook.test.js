@@ -7,7 +7,7 @@ import { CONFIRM_RUNS } from "./runner.js";
 import { checksFor } from "./checks.js";
 
 const root = new URL("../../", import.meta.url);
-const book = readFileSync(new URL("docs/run-book.md", root), "utf8");
+const book = readFileSync(new URL("docs/run-book.md", root), "utf8").replace(/\r\n/g, "\n");
 const here = new URL("./", import.meta.url);
 
 /** Every check name that can go into a health alert: the five-minute checks and any `check: "<name>"` in this folder. */

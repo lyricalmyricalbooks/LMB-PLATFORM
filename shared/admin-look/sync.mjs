@@ -34,7 +34,7 @@ const banner = (from) =>
     : `/* GENERATED from shared/admin-look/${from} by shared/admin-look/sync.mjs. Edit the source, never this copy. */\n`;
 
 export function expected(from) {
-  return banner(from) + readFileSync(resolve(here, from), "utf8");
+  return banner(from) + readFileSync(resolve(here, from), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** The copies that are missing or differ from their source. */
@@ -43,7 +43,7 @@ export function stale() {
   for (const { from, to } of COPIES) {
     for (const t of to) {
       const file = resolve(root, t);
-      if (!existsSync(file) || readFileSync(file, "utf8") !== expected(from)) out.push(t);
+      if (!existsSync(file) || readFileSync(file, "utf8").replace(/\r\n/g, "\n") !== expected(from)) out.push(t);
     }
   }
   return out;

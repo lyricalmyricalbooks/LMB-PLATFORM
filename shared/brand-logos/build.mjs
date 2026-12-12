@@ -47,11 +47,11 @@ export function build(only = null) {
     if (only && !only.includes(id)) continue;
     const file = join(here, "svg", `${id}.svg`);
     if (!existsSync(file)) throw new Error(`Missing svg/${id}.svg`);
-    const { viewBox, body } = parseSvg(readFileSync(file, "utf8"));
+    const { viewBox, body } = parseSvg(readFileSync(file, "utf8").replace(/\r\n/g, "\n"));
     const full = meta.colors === "full";
     // A single-colour mark can also carry the company's full-colour artwork (full/<id>.svg), used wherever the logo
     // is shown in its own colours; one-colour places (the storefront's payment icons) keep the single-colour mark.
-    const fullArt = meta.full ? parseSvg(readFileSync(join(here, "full", `${id}.svg`), "utf8")) : null;
+    const fullArt = meta.full ? parseSvg(readFileSync(join(here, "full", `${id}.svg`), "utf8").replace(/\r\n/g, "\n")) : null;
     out[id] = {
       name: meta.name,
       owner: meta.owner,
@@ -78,7 +78,7 @@ const CSS_BANNER = "/* GENERATED from shared/brand-logos/brand-logos.css by shar
 /** Every file this script writes, with what it should hold. */
 export function outputs() {
   const logos = build();
-  const css = CSS_BANNER + readFileSync(join(here, "brand-logos.css"), "utf8");
+  const css = CSS_BANNER + readFileSync(join(here, "brand-logos.css"), "utf8").replace(/\r\n/g, "\n");
   const files = { "shared/brand-logos/logos.js": logos };
   // The storefront's payment icons get a file of their own, so a shopper's first load carries only these marks.
   files[PAYMENT_MARKS_FILE] = build(PAYMENT_MARKS);
@@ -90,7 +90,7 @@ export function outputs() {
 export function stale() {
   return Object.entries(outputs()).filter(([rel, text]) => {
     const file = resolve(root, rel);
-    return !existsSync(file) || readFileSync(file, "utf8") !== text;
+    return !existsSync(file) || readFileSync(file, "utf8").replace(/\r\n/g, "\n") !== text;
   }).map(([rel]) => rel);
 }
 

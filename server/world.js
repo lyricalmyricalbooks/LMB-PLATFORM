@@ -186,6 +186,8 @@ export function liveModePreflight(env = {}) {
   const missing = [];
   if (String(env.LIVE_MODE_APPROVED ?? "").trim().toLowerCase() !== "true") missing.push("LIVE_MODE_APPROVED=true");
   missing.push(...liveKeysMissing(env));
+  if (env.PLATFORM_ROLE !== "jobs" && !readBillingConfig(env).webhookSecrets.length) missing.push("STRIPE_BILLING_WEBHOOK_SECRET");
+  if (!String(env.SHARED_SHOPS_DOMAIN ?? "").trim()) missing.push("SHARED_SHOPS_DOMAIN");
   if (String(env.GMAIL_SENDING ?? "").trim().toLowerCase() !== "on") missing.push("GMAIL_SENDING=on");
   if (!/^https:\/\/\S+/.test(String(env.PLATFORM_URL ?? "").trim())) missing.push("PLATFORM_URL (https)");
   if (!String(env.SHARED_SHOPS_PROJECT ?? "").trim()) missing.push("SHARED_SHOPS_PROJECT");
@@ -278,7 +280,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Replies by text (Y, C, M) come back to POST /api/texts/inbound, the address Twilio's number is set to post to.
   const texts = createTexts({ env, fetch, registry, log: firestoreTextLog(platform), replies: firestoreTextReplies(platform), inboundUrl: `${settings.platformUrl}/api/texts/inbound`, offered: offeredBy("sms-reminders"), now });
 
-  // Billing on Stripe's test mode (services/payments alone reads the key).
+  // Billing in the approved deployment mode (services/payments alone reads the key).
   const billingStores = firestoreBillingStores(platform);
   const billing = createBillingFromEnv({
     env, fetch, ...billingStores, registry, auditLog, email, now: nowMs,
@@ -380,7 +382,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
