@@ -214,7 +214,8 @@ test("every page that fetches something shows loading, empty and error states", 
   // Account: loading the shops, no shops, no requests, and an error that offers another try.
   assert.match(account, /id="view-loading"/, "the account page shows that it is loading your shops");
   assert.match(account, /Loading your shops/);
-  assert.match(account, /You're not on any shop's team yet/);
+  assert.match(account, /Start your first shop/);
+  assert.match(account, /Open the invitation sent to your sign-in email/);
   assert.match(account, /No requests yet/);
   assert.match(account, /id="view-error"/, "the account page has an error screen");
   assert.match(account, /id="retry"/, "the account page's error screen offers Try again");

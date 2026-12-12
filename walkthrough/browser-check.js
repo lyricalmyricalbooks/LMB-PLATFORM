@@ -260,6 +260,73 @@ async function checkFrontDoor(browser, walk, log) {
   return errors.map((error) => `/join/ flow: ${error}`);
 }
 
+async function checkAccount(browser, walk, log) {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  const errors = [];
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/*", (route) => route.request().url().startsWith(walk.url) ? route.continue() : route.abort());
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+  try {
+    await page.goto(walk.url + "/account/");
+    await page.waitForSelector("#view-signin");
+    await page.goto(walk.url + "/account/?as=long-address-for-the-account-board@example.com");
+    await page.waitForSelector(".welcome img");
+    await page.locator(".welcome img").evaluate((img) => img.decode());
+    check(!await page.isVisible("#another") && !await page.isVisible("#attention"), "unexpected empty account actions");
+    check(await page.locator(".welcome a").getAttribute("href") === "../join/", "first shop must resume setup");
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile account overflow");
+    await page.click(".profile-menu summary");
+    await page.keyboard.press("Escape");
+    check(!await page.isVisible(".profile-menu a"), "account menu did not close");
+    await page.click(".identity");
+    await page.waitForSelector("#view-account");
+    await page.click("#open-delete");
+    await page.waitForSelector("#view-delete");
+    check(await page.isDisabled("#delete-submit"), "delete must require confirmation");
+    await page.click("#delete-back");
+    await page.click("#account-recovery");
+    await page.waitForSelector("#view-recovery");
+    await page.click("#recovery-back");
+    await page.click("#account-logout");
+    await page.waitForSelector("#view-signin");
+    await page.goto(walk.url + "/account/?as=admin@example.com#account");
+    await page.waitForSelector("#view-account");
+    check(await page.isDisabled("#account-security"), "two-step already enabled");
+
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.route("**/api/recovery/mine", (route) => route.abort(), { times: 1 });
+    await page.goto(walk.url + "/account/?as=owner@example.com");
+    await page.waitForSelector("#recovery-alerts button");
+    check(await page.isVisible(".cp-shop") && await page.isVisible("#another"), "alert failure blocked shops");
+    await page.click("#recovery-alerts button");
+    await page.waitForSelector("#recovery-alerts button", { state: "detached" });
+    const shop = page.locator(".cp-shop").first();
+    await shop.getByText("Team", { exact: true }).click();
+    await page.waitForSelector("#view-team");
+    await page.click("#back");
+    await shop.getByText("Billing", { exact: true }).click();
+    await page.waitForSelector("#view-billing");
+    const id = new URL(page.url()).searchParams.get("shop");
+    await page.click("#nav-in > a:last-of-type");
+    await page.waitForSelector("#view-help");
+    check(id && await page.inputValue("#help-shop") === id, "billing lost its shop in help");
+    await page.waitForSelector("#tickets .card");
+    await page.click('#nav-in > a[href="#account"]');
+    await page.waitForSelector("#view-account");
+    await page.goBack();
+    await page.waitForSelector("#view-help");
+    await page.goForward();
+    await page.waitForSelector("#view-account");
+  } catch (error) {
+    errors.push(error.message);
+  } finally {
+    await page.close();
+  }
+  log((errors.length ? "✗" : "✓") + " Account navigation, security, billing and support");
+  return errors.map((error) => "Account: " + error);
+}
+
 export async function checkWalkthrough({ log = console.log, shots = process.env.WALKTHROUGH_SHOTS } = {}) {
   const { chromium } = await loadPlaywright();
   const walk = await startWalkthrough({ sweepEveryMs: 50 });
@@ -307,6 +374,7 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
       problems.push(...errors.map((error) => `${path}: ${error}`));
       await page.close();
     }
+    problems.push(...(await checkAccount(browser, walk, log)));
     problems.push(...(await checkFrontDoor(browser, walk, log)));
   } finally {
     await browser.close();

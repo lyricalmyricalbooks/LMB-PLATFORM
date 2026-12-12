@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="./look/colophon.css">
 <link rel="stylesheet" href="./look/platform-pages.css">
 <link rel="stylesheet" href="./look/brand-logos.css">
+<link rel="stylesheet" href="./account.css">
 <script src="./look/platform-look.js"></script>
 <style>
   /* Signed out (design handoff "Colophon platform", sign in): the signed-out menu, and the story tile's line at its foot. */
@@ -22,10 +23,10 @@
   .cp #view-signin .gsi-button { min-height: 48px; border-radius: 999px; }
 </style>
 </head>
-<body class="cp">
+<body class="cp account-page">
 <a class="rp-skip-link" href="#main">Skip to content</a>
 <header class="cp-mast"><div class="cp-wrap"><a class="cp-word" href="/account/">Colophon<small>your account</small></a>
-  <nav aria-label="Colophon" id="nav-in"><a href="/account/" aria-current="page">Your shops</a><span class="cp-avatar" id="topbar-who" role="img"></span></nav>
+  <nav aria-label="Colophon" id="nav-in" hidden></nav>
   <nav aria-label="Colophon" id="nav-out"><a href="/pricing">Pricing</a><a href="/account/" aria-current="page">Sign in</a><a class="cp-nav-cta" data-signup-cta href="/#start">Join the waitlist</a></nav></div></header>
 <div class="cp-wrap">
 <main id="main" tabindex="-1" class="cp-main">
@@ -63,23 +64,65 @@
     <div class="cp-actions cp-start"><button type="button" class="primary" id="retry">Try again</button></div>
   </section>
 
-  <!-- The shop switcher: every shop this person belongs to, with their role, on one board of tiles. -->
-  <section id="view-shops" class="cp-board" hidden aria-labelledby="shops-title">
-    <div class="card cp-hero-tile cp-wide"><p class="cp-kicker" id="greeting">Your shops</p><h2 id="shops-title" tabindex="-1" class="cp-headline">Choose a shop</h2></div>
-    <!-- What needs the person comes first, then the trial, then the shops. -->
-    <div id="shop-alerts" class="cp-contents"></div>
-    <div id="ledger" class="cp-contents" hidden></div>
-    <div id="recovery-alerts" class="cp-contents"></div>
-    <div id="access-requests" class="cp-contents"></div>
-    <div id="shops" class="cp-contents cp-shops"></div>
-    <a class="cp-add" href="../join/?another=1">+ Start another shop</a>
-    <div class="card cp-wide"><h3>Need a hand?</h3><p class="hint">Most questions have a written answer. A person answers anything else, usually within a day.</p><div class="cp-actions cp-start"><button type="button" class="primary" id="open-help">Get help from Colophon</button><a class="button" href="../help/">Help centre</a></div></div>
-    <div class="card cp-wide"><h3 id="me"></h3><div class="cp-actions cp-start"><button type="button" id="open-twostep">Turn on two-step sign-in</button><button type="button" id="open-recovery">Lost access to your email?</button><button type="button" id="sign-out">Sign out</button></div><div><button type="button" class="ghost danger" id="open-delete">Delete my account</button></div></div>
+  <section id="view-shops" hidden aria-labelledby="shops-title">
+    <h2 id="shops-title" tabindex="-1" class="cp-headline">Your shops</h2>
+    <div class="account-board">
+      <div class="workspace">
+        <div id="attention" class="stack">
+          <h3>Needs attention</h3>
+          <div id="recovery-alerts"></div>
+          <div id="access-requests"></div>
+          <div id="shop-alerts"></div>
+          <div id="ledger" hidden></div>
+        </div>
+        <div id="shops" class="stack"></div>
+        <template id="first-shop">
+          <div class="card welcome">
+            <img src="./storefront.png" width="1536" height="1024" alt="">
+            <h3>Start your first shop</h3>
+            <p>Set up your website and stockroom in a few steps.</p>
+            <a class="button primary" href="../join/">Start a shop →</a>
+            <div class="invitation" data-icon="mail"><span><strong>Joining a team?</strong> Open the invitation sent to your sign-in email.</span></div>
+          </div>
+        </template>
+        <a class="button" id="another" hidden href="../join/?another=1">+ Start another shop</a>
+      </div>
+      <aside class="stack">
+        <div class="card shortcuts">
+          <a class="identity" href="#account"><span class="cp-avatar" data-initial aria-hidden="true"></span><span><strong>Your account</strong><span id="me"></span></span></a>
+          <button class="shortcut" data-icon="lock" id="open-twostep">Two-step sign-in</button>
+          <button class="shortcut" data-icon="shield" id="open-recovery">Account recovery</button>
+          <button class="shortcut" data-icon="exit" id="sign-out">Sign out</button>
+        </div>
+        <div class="card shortcuts cp-tone-mint">
+          <h3>Help &amp; support</h3>
+          <a class="shortcut" data-icon="book" href="../help/">Help centre</a>
+          <a class="shortcut" data-icon="chat" id="open-help" href="#get-help">Contact Colophon</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-account" hidden aria-labelledby="account-title">
+    <h2 id="account-title" class="cp-headline" tabindex="-1">Your account</h2>
+    <div class="account-board">
+      <div class="card shortcuts">
+        <div class="identity"><span class="cp-avatar" data-initial aria-hidden="true"></span><span><strong>Signed in as</strong><span id="account-email"></span></span></div>
+        <button class="shortcut" data-icon="lock" id="account-security">Two-step sign-in</button>
+        <button class="shortcut" data-icon="shield" id="account-recovery">Recover an account from a lost email address</button>
+        <button class="shortcut" data-icon="exit" id="account-logout">Sign out</button>
+      </div>
+      <div class="card">
+        <h3>Delete account</h3>
+        <p class="hint">Review your shops and what will be permanently deleted before you confirm.</p>
+        <button type="button" class="danger" id="open-delete">Delete my account</button>
+      </div>
+    </div>
   </section>
 
   <!-- Account recovery: move an account from an email address the person has lost (accounts/recovery.js). -->
   <section id="view-recovery" class="stack" hidden aria-labelledby="recovery-title">
-    <button type="button" class="ghost" id="recovery-back">← All your shops</button>
+    <button type="button" class="ghost" id="recovery-back">← Your account</button>
     <h2 id="recovery-title" tabindex="-1" class="cp-view-title">Move your account to this address</h2>
     <p class="hint">If you can no longer get into the email address your Colophon account used, we can move it to the one you're signed in with now. A person checks every request, we tell the old address, and nothing moves for three days after we approve it.</p>
     <form id="recovery-form" class="card" novalidate>
@@ -95,7 +138,7 @@
 
   <!-- Delete my account (accounts/deleteAccount.js, plan 24.2). -->
   <section id="view-delete" class="stack" hidden aria-labelledby="delete-title">
-    <button type="button" class="ghost" id="delete-back">← All your shops</button>
+    <button type="button" class="ghost" id="delete-back">← Your account</button>
     <h2 id="delete-title" tabindex="-1" class="cp-view-title">Delete my account</h2>
     <div id="delete-blockers" class="stack"></div>
     <div class="cp-grid2">
@@ -123,20 +166,29 @@
   </section>
 
   <!-- Help: ask the platform team, and see the answers (services/support). -->
-  <section id="view-help" class="stack" hidden aria-labelledby="help-title">
+  <section id="view-help" hidden aria-labelledby="help-title">
     <button type="button" class="ghost" id="help-back">← All your shops</button>
-    <h2 id="help-title" tabindex="-1" class="cp-view-title">Get help</h2>
-    <p class="hint">Most questions have a quick answer in <a href="../help/">Colophon help</a>. A person reads every request below. You'll get the answer by email, and it shows here too.</p>
-    <form id="help-form" class="card" novalidate>
-      <label>Which shop is it about?<select name="shopId" id="help-shop"></select></label>
-      <label>In a few words<input name="subject" maxlength="150" required></label>
-      <p class="error" data-problem="subject" role="alert" hidden></p>
-      <label>What's happening?<textarea name="body" maxlength="5000" required></textarea></label>
-      <p class="error" data-problem="body" role="alert" hidden></p>
-      <button type="submit" class="primary">Send</button>
-    </form>
-    <h3>Your requests</h3>
-    <div id="tickets" class="stack"></div>
+    <h2 id="help-title" tabindex="-1" class="cp-headline">Help &amp; support</h2>
+    <div class="account-board">
+      <form id="help-form" class="card" novalidate>
+        <h3>Contact Colophon</h3>
+        <p class="hint">We'll reply by email and here in your requests.</p>
+        <label>Which shop is it about?<select name="shopId" id="help-shop"></select></label>
+        <label>In a few words<input name="subject" maxlength="150" required></label>
+        <p class="error" data-problem="subject" role="alert" hidden></p>
+        <label>What's happening?<textarea name="body" maxlength="5000" required></textarea></label>
+        <p class="error" data-problem="body" role="alert" hidden></p>
+        <button type="submit" class="primary">Send</button>
+      </form>
+      <div class="stack">
+        <div class="card shortcuts cp-tone-mint">
+          <a class="shortcut" data-icon="book" href="../help/">Help centre</a>
+        </div>
+        <h3>Your requests</h3>
+        <div id="tickets" class="stack"></div>
+        <div id="support-history" class="stack"></div>
+      </div>
+    </div>
   </section>
 
   <!-- One shop's team, for its owners. -->
@@ -175,7 +227,7 @@
   </section>
 
   <section id="view-twostep" class="stack" hidden aria-labelledby="twostep-title">
-    <button type="button" class="ghost" id="twostep-back">← All your shops</button>
+    <button type="button" class="ghost" id="twostep-back">← Your account</button>
     <h2 id="twostep-title" tabindex="-1" class="cp-view-title">Set up two-step sign-in</h2>
     <p>Once your plan is paid, changes to your card, your plan and your team ask for a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…). Then nobody can make them with your Google password alone.</p>
     <ol>

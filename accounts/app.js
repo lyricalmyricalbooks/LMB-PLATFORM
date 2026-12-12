@@ -1,3 +1,4 @@
+import { accountNavigation, addIcons, markCurrent } from "./navigation.js";
 // The account page (accounts/index.html): one sign-in, every shop the person belongs to, and each shop's team for its
 // owners. An invite link (?invite=…) is accepted once the invited address signs in. Plain browser JavaScript with no
 // framework (docs/decisions.md); Firebase's own browser library is loaded from Google for sign-in only. The server
@@ -18,6 +19,7 @@ const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
 const EMAIL_KEY = "colophon.signin.email";
+const RETURN_KEY = "colophon.account.return";
 const INVITE_KEY = "colophon.invite";
 const store = (key, value) => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch {} };
 const stored = (key) => { try { return localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -28,18 +30,23 @@ function el(tag, props = {}, ...children) {
 }
 
 function show(view) {
+  markCurrent(view);
+  const area = $("#nav-in > [aria-current]")?.textContent;
+  document.title = (area || "Your shops") + " · Colophon";
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== `view-${view}`;
   $(`#view-${view} h2`)?.focus?.();
 }
 
 async function api(method, path, body) {
-  const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+  const user = auth.currentUser;
+  const token = user ? await user.getIdToken() : "";
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
+  if (user && user !== auth.currentUser) throw new Error("Your sign-in has changed.");
   if (!response.ok || answer.ok === false) throw Object.assign(new Error(answer.message || "Something went wrong."), { problems: answer.problems, fix: answer.fix, helpLink: answer.helpLink });
   return answer;
 }
@@ -111,6 +118,7 @@ $("#open-twostep").addEventListener("click", async () => {
       : "Two-step sign-in isn't switched on yet. Ask for help and we'll turn it on.";
     return;
   }
+  if (!auth.currentUser) return;
   const link = setupSecret.generateQrCodeUrl(auth.currentUser.email, "Colophon");
   $("#setup-key").textContent = setupSecret.secretKey.replace(/(.{4})/g, "$1 ").trim();
   $("#setup-link").href = link;
@@ -125,7 +133,7 @@ $("#open-twostep").addEventListener("click", async () => {
   status.textContent = "";
   show("twostep");
 });
-$("#twostep-back").addEventListener("click", () => show("shops"));
+$("#twostep-back").addEventListener("click", returnToAccount);
 
 $("#setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -154,6 +162,13 @@ $("#link-form").addEventListener("submit", async (event) => {
   try {
     await api("POST", "/signin-link", { email, page: "accounts" });
     store(EMAIL_KEY, email);
+    // The emailed link lands on /accounts/ without the original fragment.
+    const destination = new URLSearchParams();
+    for (const key of ["shop", "subject"]) {
+      if (params.has(key)) destination.set(key, params.get(key));
+    }
+    store(RETURN_KEY, ["#account", "#get-help"].includes(location.hash)
+      ? "?" + destination + location.hash : "");
     $("#check-email").textContent = email;
     show("check");
   } catch (failure) {
@@ -165,13 +180,18 @@ $("#link-form").addEventListener("submit", async (event) => {
 });
 $("#check-again").addEventListener("click", () => show("signin"));
 $("#sign-out").addEventListener("click", () => signOut(auth));
+$("#account-logout").addEventListener("click", () => signOut(auth));
+$("#account-security").addEventListener("click", () => $("#open-twostep").click());
+$("#account-recovery").addEventListener("click", () => $("#open-recovery").click());
 
 if (isSignInWithEmailLink(auth, location.href)) {
   const email = stored(EMAIL_KEY) || window.prompt("Which email address did you use?") || "";
   try {
     await signInWithEmailLink(auth, email, location.href);
     store(EMAIL_KEY, "");
-    history.replaceState(null, "", location.pathname);
+    const destination = stored(RETURN_KEY);
+    store(RETURN_KEY, "");
+    history.replaceState(null, "", location.pathname + (destination.startsWith("?") ? destination : ""));
   } catch {
     status.textContent = "That link has run out or was already used. Ask for a new one.";
   }
@@ -203,16 +223,16 @@ function standing(shop) {
 function renderLedger(shops) {
   const states = shops.map(standing);
   const needs = shops.filter((shop) => shop.access === "paused");
-  // The trial that ends first, as a mint tile whose bar runs down.
-  const trials = shops.map((shop, i) => ({ shop, left: states[i].trialLeft })).filter((t) => t.left !== undefined).sort((a, b) => a.left - b.left);
+  // Warn owners in the final week only when a card is still needed.
+  const trials = shops.map((shop, i) => ({ shop, left: states[i].trialLeft })).filter((t) => t.left !== undefined && t.left <= 7 && !t.shop.billing.hasCard && t.shop.role === "owner").sort((a, b) => a.left - b.left);
   const ledger = $("#ledger");
-  ledger.replaceChildren(...trials.slice(0, 1).map(({ shop, left }) => {
+  ledger.replaceChildren(...trials.map(({ shop, left }) => {
     const bar = el("div", { className: "cp-bar", role: "img" }, el("i", { style: `width:${Math.round((Math.max(0, Math.min(14, left)) / 14) * 100)}%` }));
     bar.setAttribute("aria-label", `${left} of 14 trial days left`);
     return el("div", { className: "card cp-tone-mint" },
       el("p", { className: "cp-kicker", textContent: `Free trial · ${shop.pressName}` }),
       el("p", { className: "cp-big" }, String(left), el("small", { textContent: left === 1 ? "day left" : "days left" })),
-      bar);
+      bar, el("a", { className: "button primary", href: "/account/billing?shop=" + encodeURIComponent(shop.shopId), textContent: "Add a card" }));
   }));
   ledger.hidden = !trials.length;
   // One tile per shop that needs its owner, with the button that fixes it.
@@ -223,40 +243,43 @@ function renderLedger(shops) {
     el("div", { className: "cp-actions cp-start" }, el("a", { className: "button primary", href: `/account/billing?shop=${encodeURIComponent(shop.shopId)}`, textContent: "Add a card" })))));
 }
 
-/** The hero tile's two lines: a greeting, then how many shops and what needs a look. */
-function headline(shops) {
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const count = shops.length === 1 ? "One shop." : `${shops.length} shops.`;
-  const paused = shops.filter((shop) => shop.access === "paused").length;
-  const making = shops.filter((shop) => shop.status !== "live" && shop.access !== "closed").length;
-  const then = paused ? `${paused === 1 ? "One needs" : `${paused} need`} a new card.`
-    : making ? `${making === 1 ? "One is" : `${making} are`} being made.`
-    : "All running.";
-  return { greeting, count, then };
+function retryPanel(label, retry) {
+  const button = el("button", { type: "button", textContent: "Try again" });
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    retry();
+  });
+  return el("div", { className: "card", role: "status" },
+    el("p", { textContent: "We couldn't load " + label + "." }), button);
+}
+
+function refreshRecovery() {
+  const user = auth.currentUser;
+  loadRecoveryAlerts().catch(() => {
+    if (user === auth.currentUser) $("#recovery-alerts").replaceChildren(retryPanel("recovery alerts", refreshRecovery));
+  });
 }
 
 async function loadShops() {
+  const user = auth.currentUser;
   const { email, shops } = await api("GET", "/accounts/shops");
+  if (user !== auth.currentUser) return;
   myShops = shops;
-  $("#me").textContent = email;
-  const who = $("#topbar-who");
-  who.textContent = (email.trim()[0] ?? "").toUpperCase();
-  who.setAttribute("aria-label", `Signed in as ${email}`);
-  who.title = `Signed in as ${email}`;
-  const words = headline(shops);
-  $("#greeting").textContent = words.greeting;
-  $("#shops-title").replaceChildren(shops.length ? words.count : "No shops yet.", ...(shops.length ? [el("br"), words.then] : []));
-  const list = $("#shops");
-  if (!shops.length) {
-    list.replaceChildren(el("div", { className: "empty" }, "You're not on any shop's team yet. ", el("a", { href: "../join/", textContent: "Start a shop" }), ", or ask a shop's owner to invite you."));
-  } else {
-    list.replaceChildren(...shops.map(shopCard));
+  $("#me").textContent = $("#account-email").textContent = email;
+  for (const avatar of document.querySelectorAll("[data-initial]")) avatar.textContent = email.trim()[0];
+  const enabled = multiFactor(user).enrolledFactors.length > 0;
+  for (const button of [$("#account-security"), $("#open-twostep")]) {
+    button.disabled = enabled;
+    button.textContent = enabled ? "Two-step sign-in is on" : "Turn on two-step sign-in";
   }
+  $("#another").hidden = !shops.length;
+  $("#shops").replaceChildren(...(shops.length ? shops.map(shopCard) : [$("#first-shop").content.cloneNode(true)]));
+  addIcons();
   renderLedger(shops);
-  await loadRecoveryAlerts().catch(() => {});
-  await loadAccessRequests().catch(() => {});
+  ready = true;
   show("shops");
+  refreshRecovery();
+  loadAccessRequests();
 }
 
 function shopCard(shop) {
@@ -271,20 +294,20 @@ function shopCard(shop) {
       open.disabled = false;
     }
   });
-  const actions = el("div", { className: "cp-actions" }, open);
+  const actions = el("div", { className: "cp-actions" }, shop.access === "closed" ? null : open);
   if (shop.role === "owner") {
     const team = el("button", { type: "button", textContent: "Team" });
-    team.addEventListener("click", () => openTeam(shop));
+    team.addEventListener("click", () => openTeam(shop).catch((failure) => showFailure(status, failure)));
     // The Plan & billing page (accounts/billing.html, served at /account/billing).
     const plan = el("a", { className: "button", href: `/account/billing?shop=${encodeURIComponent(shop.shopId)}`, textContent: "Billing" });
     plan.setAttribute("aria-label", `Plan & billing for ${shop.pressName}`);
     const checkShop = el("button", { type: "button", textContent: "Check my shop" });
     checkShop.addEventListener("click", () => openCheck(shop));
-    // Open and Plan & billing stay in sight; the rest sits in one More menu, as the big shop builders do.
     // The way out (Settings › Close shop in the shop's admin: download, close, what happens next).
     const close = el("a", { className: "button ghost", href: closeShopLink(shop), textContent: "Close this shop" });
-    actions.append(plan, moreMenu(shop, [team, checkShop, dataButton(shop), close]));
+    actions.append(team, plan, checkShop, moreMenu(shop, [dataButton(shop), close]));
   }
+  actions.append(el("a", { className: "shop-help", href: "?shop=" + encodeURIComponent(shop.shopId) + "#get-help", textContent: "Get help" }));
   const where = standing(shop);
   // The website's address, or the stockroom's for a press with the stockroom alone.
   const place = shop.siteUrl ?? shop.stockroomUrl;
@@ -388,11 +411,13 @@ async function openTeam(shop) {
   current = shop;
   $("#team-title").textContent = `${shop.pressName}: team`;
   await loadTeam();
-  show("team");
+  if (current === shop && !$("#view-shops").hidden) show("team");
 }
 
 async function loadTeam() {
-  const { members, invites } = await api("POST", "/accounts/team", { shopId: current.shopId });
+  const shop = current;
+  const { members, invites } = await api("POST", "/accounts/team", { shopId: shop.shopId });
+  if (current !== shop) return;
   $("#members").replaceChildren(...members.map(memberRow));
   $("#invites").replaceChildren(...(invites.length ? invites.map(inviteRow) : [el("li", { className: "hint", textContent: "No invites waiting." })]));
 }
@@ -454,32 +479,57 @@ $("#invite-form").addEventListener("submit", async (event) => {
 
 // ── Get help (services/support) ──
 const STATUS_WORDS = { open: "Waiting for an answer", answered: "Answered", closed: "Closed" };
-$("#open-help").addEventListener("click", () => openHelp().catch((failure) => { showFailure(status, failure); }));
-$("#help-back").addEventListener("click", () => loadShops().catch((failure) => { showFailure(status, failure); }));
+let ready = false;
+// A subview such as deletion can already have #account in the URL.
+document.addEventListener("click", (event) => {
+  if (event.target.closest('a[href="#account"]') && location.hash === "#account" && ready) show("account");
+});
+function returnToAccount() {
+  if (location.hash === "#account") show("account");
+  else location.hash = "account";
+}
+$("#help-back").addEventListener("click", () => { location.hash = "shops"; });
 
-// The Get help links on the help, status and billing pages land on /account/#get-help: once signed in, that opens
-// the help form (the hash is cleared, so Back to your shops and a reload show the shops as usual).
 function openHelpFromLink() {
-  if (location.hash !== "#get-help" || !auth.currentUser) return;
-  // The shop admin's Help page sends the owner's question along (?subject=), so they don't type it twice.
+  if (!ready || !auth.currentUser) return;
+  if (location.hash === "#main") return;
+  if (location.hash !== "#get-help") {
+    show(location.hash === "#account" ? "account" : "shops");
+    return;
+  }
   const params = new URLSearchParams(location.search);
   const subject = (params.get("subject") || "").slice(0, 150);
-  params.delete("subject");
-  history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : ""));
-  openHelp().then(() => { if (subject && !$("#help-form").subject.value) $("#help-form").subject.value = subject; })
-    .catch((failure) => { showFailure(status, failure); });
+  if (subject) {
+    params.delete("subject");
+    history.replaceState(null, "", location.pathname + (params.size ? "?" + params : "") + location.hash);
+    if (!$("#help-form").subject.value) $("#help-form").subject.value = subject;
+  }
+  const select = $("#help-shop");
+  const shopId = params.get("shop") ?? (myShops.length === 1 ? myShops[0].shopId : "");
+  select.replaceChildren(new Option("Not about one shop", ""), ...myShops.map((shop) => new Option(shop.pressName, shop.shopId)));
+  if (myShops.some((shop) => shop.shopId === shopId)) select.value = shopId;
+  show("help");
+  refreshTickets();
 }
 addEventListener("hashchange", openHelpFromLink);
+$("#help-shop").addEventListener("change", (event) => {
+  const url = new URL(location.href);
+  url.searchParams.set("shop", event.target.value);
+  history.replaceState(null, "", url);
+});
 
-async function openHelp() {
-  $("#help-shop").replaceChildren(new Option("Not about one shop", ""), ...myShops.map((shop) => new Option(shop.pressName, shop.shopId)));
-  if (myShops.length === 1) $("#help-shop").value = myShops[0].shopId;
-  await loadTickets();
-  show("help");
+function refreshTickets() {
+  const user = auth.currentUser;
+  $("#tickets").replaceChildren(el("p", { textContent: "Loading requests…" }));
+  loadTickets().catch(() => {
+    if (user === auth.currentUser) $("#tickets").replaceChildren(retryPanel("support requests", refreshTickets));
+  });
 }
 
 async function loadTickets() {
+  const user = auth.currentUser;
   const { tickets } = await api("GET", "/support/mine");
+  if (user !== auth.currentUser) return;
   $("#tickets").replaceChildren(...(tickets.length ? tickets.map(ticketCard) : [el("p", { className: "empty", textContent: "No requests yet." })]));
 }
 
@@ -500,7 +550,7 @@ function ticketCard(ticket) {
     try {
       await api("POST", "/support/add", { id: ticket.id, body: more.body.value });
       status.textContent = "Sent. We'll answer by email.";
-      await loadTickets();
+      refreshTickets();
     } catch (failure) {
       problem.textContent = failure.problems?.body ?? failure.message;
       problem.hidden = false;
@@ -524,9 +574,11 @@ $("#help-form").addEventListener("submit", async (event) => {
   try {
     await api("POST", "/support/open", { shopId: form.shopId.value || undefined, subject: form.subject.value, body: form.body.value, requestId: form.dataset.requestId });
     status.textContent = "Sent. We've emailed you a copy, and we'll answer by email.";
+    const selected = form.shopId.value;
     form.reset();
+    form.shopId.value = selected;
     delete form.dataset.requestId;
-    await loadTickets();
+    refreshTickets();
   } catch (failure) {
     const problems = failure.problems ?? {};
     for (const [field, words] of Object.entries(problems)) {
@@ -543,11 +595,13 @@ $("#help-form").addEventListener("submit", async (event) => {
 const RECOVERY_WORDS = { waiting: "Waiting for a person to check", approved: "Approved, waiting", denied: "Not moved", cancelled: "Stopped by the old address", withdrawn: "You withdrew it", applied: "Moved" };
 const day = (at) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 $("#open-recovery").addEventListener("click", () => openRecovery().catch((failure) => { showFailure(status, failure); }));
-$("#recovery-back").addEventListener("click", () => loadShops().catch((failure) => { showFailure(status, failure); }));
+$("#recovery-back").addEventListener("click", returnToAccount);
 
 /** Someone asked to move THIS account away: say so first, with a way to stop it. */
 async function loadRecoveryAlerts() {
+  const user = auth.currentUser;
   const { againstMe } = await api("GET", "/recovery/mine");
+  if (user !== auth.currentUser) return;
   $("#recovery-alerts").replaceChildren(...againstMe.map((request) => {
     const stop = el("button", { type: "button", className: "primary", textContent: "Stop this request" });
     stop.addEventListener("click", async () => {
@@ -555,7 +609,7 @@ async function loadRecoveryAlerts() {
       try {
         await api("POST", "/recovery/cancel", { id: request.id });
         status.textContent = "Stopped. Nothing has moved, and we've told our team.";
-        await loadRecoveryAlerts();
+        refreshRecovery();
       } catch (failure) {
         showFailure(status, failure);
         stop.disabled = false;
@@ -627,7 +681,7 @@ $("#recovery-form").addEventListener("submit", async (event) => {
 
 // ── Delete my account (accounts/deleteAccount.js) ──
 $("#open-delete").addEventListener("click", () => openDelete().catch((failure) => { showFailure(status, failure); }));
-$("#delete-back").addEventListener("click", () => loadShops().catch((failure) => { showFailure(status, failure); }));
+$("#delete-back").addEventListener("click", returnToAccount);
 
 async function openDelete() {
   const { email, leaving, blockers } = await api("GET", "/accounts/delete-check");
@@ -673,17 +727,33 @@ $("#delete-form").addEventListener("submit", async (event) => {
 // ── Where to start ──
 async function openShops() {
   show("loading");
+  const user = auth.currentUser;
   try {
     await loadShops();
   } catch (failure) {
+    if (auth.currentUser !== user) return;
     showFailure($("#error-words"), failure);
     show("error");
   }
 }
-$("#retry").addEventListener("click", openShops);
+$("#retry").addEventListener("click", async () => { await openShops(); openHelpFromLink(); });
 
 onAuthStateChanged(auth, async (user) => {
-  if (!user) return show("signin");
+  ready = false;
+  accountNavigation(user, () => signOut(auth));
+  if (!user) {
+    status.textContent = "";
+    myShops = [];
+    current = null;
+    for (const form of document.querySelectorAll("main form")) form.reset();
+    $("#setup-key").textContent = "";
+    $("#setup-link").removeAttribute("href");
+    $("#setup-qr").replaceChildren();
+    setupSecret = null;
+    delete $("#help-form").dataset.requestId;
+    for (const id of ["shops", "tickets", "recovery-alerts", "access-requests", "support-history"]) $("#" + id).replaceChildren();
+    return show("signin");
+  }
   show("loading");
   const invite = stored(INVITE_KEY);
   if (invite) {
@@ -702,19 +772,33 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ── Colophon support asks before making changes (plan 19.6): approve or decline, and the shop's past support visits. ──
-async function loadAccessRequests() {
+function loadAccessRequests() {
   const owned = myShops.filter((shop) => shop.role === "owner" && shop.status === "live");
-  const cards = [];
+  const alerts = $("#access-requests");
+  const history = $("#support-history");
+  alerts.replaceChildren();
+  history.replaceChildren();
   for (const shop of owned) {
-    const { requests, visits } = await api("GET", `/account/access-requests?shopId=${encodeURIComponent(shop.shopId)}`);
-    const waiting = requests.filter((request) => request.status === "waiting");
-    if (!waiting.length && !visits.length) continue;
-    cards.push(accessCard(shop, waiting, visits));
+    // Separate targets let each shop finish or retry independently.
+    const pending = el("div");
+    const past = el("div");
+    alerts.append(pending);
+    history.append(past);
+    async function refresh() {
+      try {
+        const { requests, visits } = await api("GET", "/account/access-requests?shopId=" + encodeURIComponent(shop.shopId));
+        const waiting = requests.filter((request) => request.status === "waiting");
+        pending.replaceChildren(...(waiting.length ? [accessCard(shop, waiting, [], refresh)] : []));
+        past.replaceChildren(...(visits.length ? [accessCard(shop, [], visits, refresh)] : []));
+      } catch {
+        for (const target of [pending, past]) target.replaceChildren(retryPanel("support access for " + shop.pressName, refresh));
+      }
+    }
+    refresh();
   }
-  $("#access-requests").replaceChildren(...cards);
 }
 
-function accessCard(shop, waiting, visits) {
+function accessCard(shop, waiting, visits, refresh) {
   const asks = waiting.map((request) => {
     const answer = (approve) => async (event) => {
       event.currentTarget.disabled = true;
@@ -726,7 +810,7 @@ function accessCard(shop, waiting, visits) {
       } catch (failure) {
         showFailure(status, failure);
       }
-      await loadAccessRequests().catch(() => {});
+      await refresh();
     };
     const yes = el("button", { type: "button", className: "primary", textContent: "Approve" });
     yes.addEventListener("click", answer(true));
@@ -740,9 +824,9 @@ function accessCard(shop, waiting, visits) {
   const visitList = visits.length
     ? el("ul", { className: "list" }, ...visits.map((visit) => el("li", { className: "hint", textContent: `${day(visit.at)} · ${visit.by} · ${visit.mode === "edit" ? "made changes" : "looked only"}${visit.reason ? ` · ${visit.reason}` : ""}` })))
     : null;
+  if (asks.length) return el("div", { className: "stack" }, ...asks);
   return el("div", { className: "card stack" },
     el("h3", { textContent: `${shop.pressName}: support visits` }),
-    ...asks,
     visitList ? el("p", { className: "hint", style: "margin:0", textContent: "The last visits from Colophon support, newest first:" }) : null,
     visitList);
 }

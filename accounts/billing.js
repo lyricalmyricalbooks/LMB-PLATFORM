@@ -1,3 +1,4 @@
+import { accountNavigation } from "./navigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
 // plan and price, the trial's days left or the next payment, the card on file, changing plan with what changes and
 // the prorated amount, invoices with their PDFs, and cancelling or keeping the plan. Plain browser JavaScript with no
@@ -8,7 +9,7 @@ import { deviceId } from "../signup/device.js";
 import { DROP_CHOICES, LEAVING_CHOICES, billingWords, day, emailLanguageWords, planChangeWords, shortDay } from "./billingWords.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
-const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+const { getAuth, signOut, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
 
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
@@ -64,18 +65,20 @@ let current = null;
 async function load() {
   if (!shopId) return fail("This page needs a shop. Open it from your shops page.");
   show("loading");
+  const user = auth.currentUser;
+  loadPressName();
   try {
     const { billing } = await api("/billing/status");
+    if (user !== auth.currentUser) return;
     current = billing;
     if (!billing) return show("none");
     render(billing);
     show("billing");
     readyToKeep();
-    loadPressName();
     loadInvoices();
     loadPaymentWay();
   } catch (failure) {
-    fail(failure.message);
+    if (user === auth.currentUser) fail(failure.message);
   }
 }
 
@@ -97,10 +100,11 @@ function readyToKeep() {
 // The shop's name over the page, from the shops page's list (the billing status doesn't carry it).
 async function loadPressName() {
   try {
-    const token = await auth.currentUser.getIdToken();
+    const user = auth.currentUser;
+    const token = await user.getIdToken();
     const response = await fetch(`${API_BASE}/accounts/shops`, { headers: { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } });
     const shop = (await response.json()).shops?.find((one) => one.shopId === shopId);
-    if (shop) {
+    if (shop && user === auth.currentUser) {
       $("#press").textContent = shop.pressName;
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
       const back = $("#back-to-admin");
@@ -369,4 +373,14 @@ $("#change-confirm").addEventListener("click", (event) => act(event.currentTarge
   await load();
 }));
 
-onAuthStateChanged(auth, (user) => (user ? load() : show("signin")));
+onAuthStateChanged(auth, (user) => {
+  accountNavigation(user, () => signOut(auth), shopId);
+  $("#back-to-admin").hidden = true;
+  $("#back-to-admin").href = "/account/";
+  if (user) load();
+  else {
+    $("#press").textContent = "Your shop";
+    document.title = "Plan & billing · Colophon";
+    show("signin");
+  }
+});
