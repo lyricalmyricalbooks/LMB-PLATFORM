@@ -273,3 +273,28 @@ test("a problem emails the shops picked, the same shops hear it's fixed, and the
   assert.equal((await room.openIncident(ADMIN, { title: "Tiny thing", tell: "none" })).told, 0);
   await assert.rejects(room.openIncident(ADMIN, { title: "Who?", tell: "everyone" }), /Pick who to email/);
 });
+
+test("Revenue uses registry costs and keeps home-currency averages aligned with Today", () => {
+  const rows = [
+    { shopId: "ca", billing: { status: "active", amount: 2000 }, spending: { costAmount: 12.25, currency: "CAD" } },
+    { shopId: "us", billing: { status: "active", amount: 3000, currency: "USD" }, spending: { costAmount: 25, currency: "USD" } },
+    { shopId: "trial", billing: { status: "trialing" }, spending: { costAmount: 1 } },
+  ];
+  const intel = computeRevenueIntel({ rows });
+  assert.equal(intel.totalCostCents, 1325);
+  assert.equal(intel.mrrCents, 2000);
+  assert.equal(intel.mrrCents, intel.weeklyDigest.income);
+  assert.equal(intel.payingCount, 2);
+  assert.equal(intel.arpuCents, 2000);
+  assert.equal(intel.grossMarginPct, 34);
+  assert.deepEqual(intel.lowMarginShops.map((shop) => shop.shopId), ["ca"]);
+});
+
+test("Revenue cannot report a margin without income or across unmatched currencies", () => {
+  assert.equal(computeRevenueIntel().grossMarginPct, null);
+  const row = { shopId: "ca", billing: { status: "active", amount: 2000 }, spending: { costAmount: 15, currency: "USD" } };
+  const intel = computeRevenueIntel({ rows: [row] });
+  assert.equal(intel.totalCostCents, 0);
+  assert.equal(intel.grossMarginPct, null);
+  assert.deepEqual(intel.lowMarginShops, []);
+});
