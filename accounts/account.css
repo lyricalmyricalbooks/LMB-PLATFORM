@@ -1,0 +1,74 @@
+/* Account and billing share the Colophon board, type and tile colours. */
+.account-page .cp-wrap { max-width: 1200px; }
+.account-page .cp-mast .cp-wrap { position: relative; }
+.account-page .cp-mast .cp-wrap::after {
+  content: ""; position: absolute; bottom: 0; inset-inline: clamp(16px, 3vw, 36px);
+  border-bottom: 1px solid var(--cl-track);
+}
+.account-page .cp-main { padding-top: 28px; overflow-wrap: anywhere; }
+.account-page .cp-main > section > .cp-headline { margin: 0 0 24px; font-weight: 700; }
+.account-page .cp-main > .stack { max-width: 800px; margin-inline: auto; }
+.account-page .cp-main > .stack > .ghost { justify-self: start; }
+.account-page .cp-avatar { width: 44px; height: 44px; justify-content: center; font-size: 17px; margin: 0; flex: none; }
+.account-page .profile-menu { margin-left: 8px; }
+.account-page .profile-menu .cp-more-list { left: auto; right: 0; }
+.account-page #nav-in > a { font-size: 15px; color: var(--rp-text); }
+.account-page #nav-in a:hover { background: var(--cl-hover); }
+.account-page .return-link { display: inline-flex; align-items: center; min-height: 44px; }
+.account-page #press { font-size: 18px; font-weight: 600; }
+.account-board { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr); gap: 20px; align-items: start; }
+.account-board > *, .account-board .stack { min-width: 0; }
+.account-board .workspace { display: grid; gap: 16px; align-self: stretch; align-content: start; }
+.account-board .workspace:has(.welcome) { grid-template-rows: 1fr; }
+.account-board .workspace:has(.welcome):has(#attention .card) { grid-template-rows: auto 1fr; }
+.account-page #attention:not(:has(.card)), .account-page #support-history:not(:has(.card)) { display: none; }
+#attention > div, #access-requests > div, #support-history > div { display: contents; }
+.account-page #ledger .cp-big { font-size: 30px; }
+.account-page #attention .button { justify-self: start; }
+.account-page .card.welcome { text-align: center; justify-items: center; align-content: center; padding: 28px; gap: 16px; }
+.welcome img { width: min(310px, 82%); height: auto; border-radius: 14px; }
+.account-page .welcome h3 { font-size: clamp(26px, 3vw, 40px); line-height: 1.08; letter-spacing: -.035em; margin: 6px 0 0; }
+.account-page .welcome .primary { padding-inline: 32px; font-size: 16px; }
+.invitation { display: flex; text-align: left; align-items: center; gap: 14px; width: 100%; border-top: 1px solid var(--cl-track); padding-top: 20px; margin-top: 8px; }
+.invitation strong { margin-right: 6px; }
+.account-page .card.shortcuts { display: flex; flex-direction: column; gap: 0; padding-block: 12px; }
+.account-page .identity { display: flex; gap: 14px; align-items: center; color: inherit; text-decoration: none; padding: 12px 0 20px; }
+.account-page .identity strong, .account-page .shortcuts h3 { display: block; font-size: 22px; letter-spacing: -.025em; }
+.account-page .identity .cp-avatar { width: 60px; height: 60px; font-size: 24px; }
+.account-page .shortcuts h3 { color: inherit; margin: 10px 0 16px; }
+.account-page #help-back { margin: -10px 0 12px; }
+.account-page #view-help .shortcut { border-top: 0; min-height: 44px; }
+.account-page #view-help :is(form, select, textarea, input, label) { min-width: 0; max-width: 100%; }
+.account-page .shortcuts .shortcut {
+  display: flex; gap: 14px; align-items: center; justify-content: start;
+  padding: 14px 2px; min-height: 62px; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 0; text-decoration: none; background: transparent; color: inherit;
+  font: 500 16px/1.35 var(--rp-font-body); text-align: left; white-space: normal;
+}
+.account-page .shortcut:disabled { opacity: 1; }
+.account-page .shortcut:not(:disabled)::after { content: ""; width: 7px; height: 7px; border: solid; border-width: 2px 2px 0 0; transform: rotate(45deg); margin-inline: auto 5px; flex: none; }
+.account-page .shortcuts .shortcut:hover:not(:disabled), .account-page a.identity:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.account-page [data-icon] svg { width: 23px; height: 23px; flex: none; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.account-page .cp-shop { grid-template-rows: auto auto; }
+.account-page .cp-shop .cp-actions > .primary { flex: 0 1 auto; min-width: 110px; }
+.account-page .shop-help { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; }
+@media (max-width: 860px) {
+  .account-board { grid-template-columns: minmax(0, 1fr); }
+  .account-board aside.stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-page .cp-shop .cp-actions { position: relative; }
+  .account-page .cp-shop .cp-more { position: static; }
+  .account-page .cp-shop .cp-more-list { left: auto; right: 0; }
+}
+@media (max-width: 640px) {
+  .account-page .cp-main { padding-top: 18px; }
+  .account-page .cp-main > section > .cp-headline { margin-bottom: 16px; }
+  .account-board aside.stack { grid-template-columns: minmax(0, 1fr); }
+  .account-page #nav-in { width: 100%; justify-content: space-between; flex-wrap: nowrap; gap: 0; }
+  .account-page #nav-in > a { padding-inline: 9px; font-size: 14px; }
+  .account-page .profile-menu { margin-left: 0; }
+  .account-page .card.welcome { padding: 20px; gap: 12px; }
+  .welcome img { width: min(205px, 75%); }
+  .account-page .cp-shop { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; }
+  .account-page .cp-shop .cp-thumb { width: 40px; height: 40px; }
+  .account-page .cp-shop .cp-actions > .primary { flex: 1 1 100%; }
+}
