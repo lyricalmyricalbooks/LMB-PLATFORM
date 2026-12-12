@@ -1,6 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AddOnsEditor, BoxSetEditor, ProductTypeCard, SaleWindowFields } from "./BookEditorExtras";
 
 const noop = () => {};
@@ -12,7 +12,17 @@ describe("book editor extras", () => {
     expect(html).toContain("Leave blank to start now.");
     expect(html).toContain("end date must be on or after");
     expect(renderToStaticMarkup(<SaleWindowFields form={{ isOnSale: true, salePrice: 10 }} set={noop} />)).toContain("Leave blank to never end.");
-    expect(html).toContain("Scheduled");
+  });
+
+  it("shows a future sale as scheduled", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+      const form = { isOnSale: true, salePrice: 10, saleStartsAt: "2026-12-10", saleEndsAt: "2026-12-15" };
+      expect(renderToStaticMarkup(<SaleWindowFields form={form} set={noop} />)).toContain("Scheduled");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("offers the three quick-add presets", () => {
     const html = renderToStaticMarkup(<AddOnsEditor form={{ addOns: [] }} set={noop} />);
