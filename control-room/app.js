@@ -4049,11 +4049,14 @@ function paintMoneyNumbers() {
   const data = lastRevenueIntel;
   const cur = data.currency || "CAD";
   fillTile("tile-billed", "Plans billed", money(data.mrrCents, cur), `${data.payingCount} paying · ${data.trialCount} on trial`);
-  fillTile("tile-costs", "Running costs", money(data.totalCostCents, cur), `${data.grossMarginPct}% kept after costs`, data.grossMarginPct < 60 ? "apricot" : null);
+  const margin = data.grossMarginPct;
+  fillTile("tile-costs", "Running costs", money(data.totalCostCents, cur),
+    margin == null ? "Margin unavailable" : `${margin}% kept after costs`,
+    margin != null && margin < 60 ? "apricot" : null);
   const income = lastIncome;
   const trials = income?.trials;
   const rows = [
-    ["Average per paying shop", money(data.arpuCents, cur)],
+    ["Average per paying shop (" + cur + " plans)", money(data.arpuCents, cur)],
     ["Trials that became paying", trials ? (trials.ended ? `${trials.converted} of ${trials.ended}, last ${trials.days} days` : `none ended in the last ${trials.days} days`) : `${data.trialConversionPct}%`],
     ["Started, last 30 days", String(data.newPaid30d)],
     ["Left, last 30 days", String(data.churned30d)],
@@ -4084,7 +4087,7 @@ $("#revenue-export")?.addEventListener("click", () => {
   if (!lastRevenueIntel) return;
   downloadCsv("colophon-revenue-intel.csv",
     ["Currency", "MRR", "Paying Shops", "Trials", "ARPU", "Trial Conversion %", "Gross Margin %", "Total Cost"],
-    [[lastRevenueIntel.currency, (lastRevenueIntel.mrrCents / 100).toFixed(2), lastRevenueIntel.payingCount, lastRevenueIntel.trialCount, (lastRevenueIntel.arpuCents / 100).toFixed(2), lastRevenueIntel.trialConversionPct, lastRevenueIntel.grossMarginPct, (lastRevenueIntel.totalCostCents / 100).toFixed(2)]]);
+    [[lastRevenueIntel.currency, (lastRevenueIntel.mrrCents / 100).toFixed(2), lastRevenueIntel.payingCount, lastRevenueIntel.trialCount, (lastRevenueIntel.arpuCents / 100).toFixed(2), lastRevenueIntel.trialConversionPct, lastRevenueIntel.grossMarginPct ?? "", (lastRevenueIntel.totalCostCents / 100).toFixed(2)]]);
 });
 
 async function loadFlags() {
