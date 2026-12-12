@@ -45,7 +45,8 @@ export function stockValue(books: Row[], states: Record<string, Row>, fxRateCach
     const printRun = parseInt(book.maxPrint || book.totalPrinted || 0, 10) || totalUnsold + totalSold;
     const compsDamaged = Math.max(0, printRun - totalUnsold - totalSold);
     const cur = getBookCurrencyCode(book);
-    const fxRate = cur === SHOP_CURRENCY ? 1 : fxRateCache[`${cur}_${SHOP_CURRENCY}`] || 1;
+    const savedRate = Number(fxRateCache[`${cur}_${SHOP_CURRENCY}`]);
+    const fxRate = cur === SHOP_CURRENCY ? 1 : Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 0;
     const listPrice = parseFloat(book.listPrice || 0);
     const rawCost = parseFloat(book.productionCost || 0);
     // The production cost is the whole run's (the edit form says so, and the year report reads it that way): shared
@@ -75,17 +76,18 @@ export function stockValueCsv(books: Row[], states: Record<string, Row>, fxRateC
   const { items, totals } = stockValue(books, states, fxRateCache);
   const esc = csvCell;
   let csv = `${pressName} Book Inventory Valuation Report\n`;
+  if (items.some(i => !i.fxRate && i.totalUnsold > 0)) csv += "Incomplete valuation. Stock without an exchange rate is excluded from money totals.\n";
   csv += "Generated on: " + today + "\n";
   csv += `Active Titles: ${totals.totalTitles} | Total Unsold Units: ${totals.totalUnsoldUnits} (${totals.totalStockOnHand} Warehouse / ${totals.totalStockConsigned} Consigned)\n`;
-  csv += `Total Balance Sheet Inventory Asset Cost: CAD $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: CAD $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
-  csv += "Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (CAD),On-Hand Asset Value Cost (CAD),Consigned Asset Value Cost (CAD),TOTAL ASSET VALUE COST (CAD),TOTAL RETAIL VALUE (CAD),POTENTIAL GROSS PROFIT (CAD)\n";
+  csv += `Total Balance Sheet Inventory Asset Cost: ${SHOP_CURRENCY} $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: ${SHOP_CURRENCY} $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
+  csv += `Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (${SHOP_CURRENCY}),On-Hand Asset Value Cost (${SHOP_CURRENCY}),Consigned Asset Value Cost (${SHOP_CURRENCY}),TOTAL ASSET VALUE COST (${SHOP_CURRENCY}),TOTAL RETAIL VALUE (${SHOP_CURRENCY}),POTENTIAL GROSS PROFIT (${SHOP_CURRENCY})\n`;
   for (const item of items) {
     csv += `${esc(item.id)},${esc(item.title)},${esc(item.isbn)},${esc(item.format)},${item.printRun},${item.stockOnHand},${item.stockConsigned},${item.totalUnsold},${item.totalSold},${esc(item.currency)},${item.unitCost.toFixed(2)},${item.listPrice.toFixed(2)},${item.unitMargin.toFixed(2)},${item.unitMarginPct.toFixed(1)}%,${item.fxRate.toFixed(4)},${item.onHandCostCAD.toFixed(2)},${item.consignedCostCAD.toFixed(2)},${item.totalCostCAD.toFixed(2)},${item.totalRetailCAD.toFixed(2)},${item.potentialGrossProfitCAD.toFixed(2)}\n`;
   }
-  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalStockOnHand},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},CAD,,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
-  const adjustmentRows = inventoryAdjustmentCsvRows(businessExpenses);
+  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalStockOnHand},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},${SHOP_CURRENCY},,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
+  const adjustmentRows = inventoryAdjustmentCsvRows(businessExpenses, SHOP_CURRENCY);
   if (adjustmentRows.length > 1) {
-    csv += "\nSECTION 10 VALUATIONS AND PHYSICAL DISPOSALS\n";
+    csv += "\nINVENTORY VALUATIONS AND PHYSICAL DISPOSALS\n";
     for (const row of adjustmentRows) csv += row.map(csvCell).join(",") + "\n";
   }
   return csv;
@@ -124,7 +126,7 @@ export function buildAdjustment(item: StockValueItem, mode: AdjustmentMode, form
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) return { error: `Quantity must be between 1 and ${available}.` };
   const input = {
     id, bookId: item.id, title: item.title, quantity, unitCostNative: item.unitCost, nrvPerUnitNative: Number(form.nrv), currency: item.currency,
-    fxRate: item.fxRate, date: form.date, reason: form.reason, evidence: form.evidence, notes: form.notes, priorWriteDownCAD: priorWriteDown(businessExpenses, item.id, form.date),
+    baseCurrency: SHOP_CURRENCY, fxRate: item.fxRate, date: form.date, reason: form.reason, evidence: form.evidence, notes: form.notes, priorWriteDownCAD: priorWriteDown(businessExpenses, item.id, form.date),
   };
   try { return { record: mode === "valuation" ? createSection10Adjustment(input) : createInventoryDisposalExpense(input) }; }
   catch (error) { return { error: error instanceof Error ? error.message : "That adjustment can't be recorded." }; }

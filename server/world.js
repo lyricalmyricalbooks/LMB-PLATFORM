@@ -366,7 +366,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const room = createControlRoom({
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
-    registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData,
+    registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData,
     // A shared-system shop's profile is served from its record, so nothing is deployed; a shop with a project of its own
     // deploys its pages again. The shop record shows the fee the payment service charges.
     publish: sharedPublisher({ recordsFor, fallback: profilePublisher({ deploy, registry }) }), writeZone: zoneWriter({ recordsFor }), feeDefaults: readFeeSettings(env), settings: live, email, breaches: createBreachRegister({ store: firestoreBreaches(platform), registry, auditLog, now }), people,

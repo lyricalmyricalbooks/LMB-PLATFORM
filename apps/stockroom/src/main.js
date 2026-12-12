@@ -1,5 +1,6 @@
 // Must stay the first import: isolates the Test Profile before anything else runs.
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
+import { HOME_CURRENCY, HOME_SIGN } from './lib/shop-profile.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
 import './styles/system.css';
@@ -1629,7 +1630,7 @@ function updateBookModalFinancials() {
   const listPrice = parseFloat($('nb-price')?.value) || 0;
   const printRun = parseInt($('nb-max')?.value) || 0;
   const prodCost = parseFloat($('nb-prod')?.value) || 0;
-  const curSymbol = $('nb-cur')?.value || '€';
+  const curSymbol = $('nb-cur')?.value || HOME_SIGN;
 
   const grossPotential = listPrice * printRun;
   const unitCost = printRun > 0 ? (prodCost / printRun) : 0;
@@ -1730,7 +1731,7 @@ function resetBookForm() {
   $('nb-isbn').value = '';
   $('nb-max').value = '100';
   $('nb-price').value = '40';
-  $('nb-cur').value = '€';
+  setSelectCurrency($('nb-cur'), HOME_SIGN);
   $('nb-thresh').value = '10';
   if ($('nb-grid-sizes')) { $('nb-grid-sizes').value = ''; $('nb-grid-colours').value = ''; }
   // Sizes and colours are for a new product in a shop that doesn't sell books.
@@ -1786,7 +1787,7 @@ export function openAddBookFromWebsite(prefill, key) {
   $('nb-author').value = p.author || '';
   $('nb-isbn').value = p.isbn || '';
   if (p.price !== '' && p.price != null) $('nb-price').value = String(p.price);
-  setSelectCurrency($('nb-cur'), p.currency || 'CA$');
+  setSelectCurrency($('nb-cur'), p.currency || HOME_SIGN);
   // Plan 23.9: the website's count is the opening count, so both agree from the first day. With no count kept there,
   // the print run is the owner's to fill in: the form won't save without it.
   $('nb-max').value = p.onHand ? String(p.onHand) : '';
@@ -1819,7 +1820,7 @@ function openEditBookModal(id) {
   $('nb-isbn').value = book.isbn || '—';
   $('nb-max').value = book.maxPrint ?? 100;
   $('nb-price').value = book.listPrice ?? 40;
-  setSelectCurrency($('nb-cur'), book.currency || '€');
+  setSelectCurrency($('nb-cur'), book.currency || HOME_SIGN);
   $('nb-thresh').value = book.threshold ?? 10;
   $('nb-accent').value = book.accent || '#E8402A';
   onCustomAccentInput(book.accent || '#E8402A');
@@ -1962,7 +1963,7 @@ function isProductionCategory(cat) {
 
 function openProductionCostCalculator() {
   _tccTargetBookId = editingBookId || $('nb-id')?.value || null;
-  const rawCur = $('nb-cur')?.value || (editingBookId && BOOKS[editingBookId]?.currency) || '€';
+  const rawCur = $('nb-cur')?.value || (editingBookId && BOOKS[editingBookId]?.currency) || HOME_SIGN;
   _tccTargetCurrency = getNormalizedCurCode(rawCur);
 
   const bookTitle = (_tccTargetBookId && BOOKS[_tccTargetBookId]?.title) || $('nb-title')?.value || 'Book';
@@ -2541,7 +2542,7 @@ async function saveBookFromModal() {
     isbn: $('nb-isbn').value.trim() || '—',
     maxPrint: parseInt($('nb-max').value, 10),
     listPrice: parseFloat($('nb-price').value),
-    currency: $('nb-cur').value || '€',
+    currency: $('nb-cur').value || HOME_SIGN,
     threshold: Number.isFinite(thresholdInput) && thresholdInput >= 0 ? thresholdInput : 10,
     productionCost: parseFloat($('nb-prod').value) || 0,
     pubGratuity: parseInt($('nb-pub-grat')?.value) || 0,
@@ -4035,6 +4036,7 @@ function initTheme() {
 // this runs — the controls' host markup exists and needs no DOMContentLoaded.
 initTheme();
 applyAdminLook();
+setSelectCurrency($('tc-exp-cur'), HOME_CURRENCY);
 
 // Publish the app header's height as --sticky-top so the ledger tables marked
 // .sys-sticky-head can pin their column labels just below it. Same reasoning as
@@ -4784,7 +4786,7 @@ window.performFullMigration = async () => {
 };
 
 // ── TAX CENTER STATE (Publisher Only)
-export let TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: 'CAD', geminiKey: '' } };
+export let TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' } };
 // The device's Tax Centre as first shown at startup (JSON), kept so what was
 // added while it showed can be told apart from what the cloud copy changed.
 let _taxCenterPreviewBase = null;
@@ -4807,7 +4809,7 @@ export async function loadTaxCenter({ ratesInBackground = false } = {}) {
     const json = await window._fbLoadSettings('taxCenter'); // handles FS → RTDB fallback internally
     let keptPreviewEdits = false;
     if (json) {
-      let loaded = { businessExpenses: [], recurring: [], settings: { baseCurrency: 'CAD', geminiKey: '' }, ...json };
+      let loaded = { businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...json };
       // Edits made while the device's copy was showing (their save was refused)
       // are merged into the cloud copy rather than replaced by it.
       if (TAX_CENTER._preview) {
@@ -4863,11 +4865,15 @@ async function refreshDailyRates() {
       if (json.rates) {
         Object.keys(json.rates).forEach(cur => {
           // Convert TO CAD rate (e.g. USD is 1.35 CAD)
+          if (!(json.rates[cur] > 0)) return;
           rates[`${cur}_CAD`] = 1 / json.rates[cur];
+          // Retain CAD as the conversion pivot for older reports and Sheets columns.
+          const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+          if (json.rates[base] > 0) rates[`${cur}_${base}`] = json.rates[base] / json.rates[cur];
         });
         rates['CAD_CAD'] = 1;
         Object.assign(_fxRateCache, rates);
-        if (!TAX_CENTER.settings) TAX_CENTER.settings = { baseCurrency: 'CAD', geminiKey: '' };
+        if (!TAX_CENTER.settings) TAX_CENTER.settings = { baseCurrency: HOME_CURRENCY, geminiKey: '' };
         TAX_CENTER.settings.rates = rates;
         TAX_CENTER.settings.lastRateSync = todayStr;
         saveTaxCenter();
@@ -9800,16 +9806,17 @@ export function warmSaleFxHistory() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
   if (Date.now() < _saleFxRetryAt) return Promise.resolve(false);
   _saleFxWarming = (async () => {
+    const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
     const wanted = datesNeedingRates(BOOKS, states, _fxRateCache, {
-      currencyOf: getBookCurrencyCode,
+      base, currencyOf: getBookCurrencyCode,
       skip: (id, book) => isTestBookId(id) || isTestBook(book),
     });
     let filled = 0;
     for (const [cur, dates] of wanted) {
       try {
         // A week's lead so a sale on a weekend or holiday finds the rate before it.
-        const series = await fetchHistoricalRateSeries(cur, 'CAD', addDays(dates[0], -7), dates[dates.length - 1]);
-        filled += fillDatedRates(_fxRateCache, cur, 'CAD', series, dates);
+        const series = await fetchHistoricalRateSeries(cur, base, addDays(dates[0], -7), dates[dates.length - 1]);
+        filled += fillDatedRates(_fxRateCache, cur, base, series, dates);
       } catch (e) {
         console.warn(`[fx] could not fetch ${cur} rates by date`, e);
         _saleFxRetryAt = Date.now() + 10 * 60_000;
@@ -9827,7 +9834,7 @@ export function warmSaleFxHistory() {
  * can be found — never a silent 1:1. A caller getting 0 records the expense with
  * `fxMissing` so the Tax Centre says so and fills it in once online.
  */
-export async function resolveExpenseRate(currency, date, target = 'CAD') {
+export async function resolveExpenseRate(currency, date, target = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY) {
   const cur = String(currency || target).toUpperCase();
   const to = String(target || 'CAD').toUpperCase();
   if (cur === to) return 1;
@@ -9854,7 +9861,7 @@ function refreshTaxCentreRates() {
   Promise.all([warmSaleFxHistory(), healExpenseRates()])
     .then(([warmed, healed]) => {
       if (healed) {
-        showToast(`✓ Filled in the CAD value of ${healed} foreign-currency expense${healed === 1 ? '' : 's'} at the rate for ${healed === 1 ? 'its' : 'each'} date`, 'ok', 6000);
+        showToast(`✓ Filled in the ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} value of ${healed} foreign-currency expense${healed === 1 ? '' : 's'} at the rate for ${healed === 1 ? 'its' : 'each'} date`, 'ok', 6000);
       }
       if ((warmed || healed) && $('tab-taxcenter')?.classList.contains('active')) renderTaxCenter();
     })
@@ -9873,9 +9880,10 @@ function refreshTaxCentreRates() {
 export async function healExpenseRates() {
   if (isAuthor()) return 0;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+  const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const needsRate = (e) => {
-    const cur = String(e.currency || 'CAD').toUpperCase();
-    if (cur === 'CAD' || e.amountUnknown || !(Number(e.amount) > 0)) return false;
+    const cur = String(e.currency || base).toUpperCase();
+    if (cur === base || e.amountUnknown || !(Number(e.amount) > 0)) return false;
     if (e.fxMissing === true || e.baseAmount == null) return true;
     return Number(e.fxRate) === 1 && Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
   };
@@ -9895,8 +9903,8 @@ export async function healExpenseRates() {
   // equal to the amount. Older builds did that whenever no rate was cached.
   const needsGiftRate = (e) => {
     if (!e || e.gratuity !== true || e.voided) return false;
-    const cur = String(e.currency || 'CAD').toUpperCase();
-    if (cur === 'CAD' || !(Number(e.amount) > 0) || e.fxRate != null) return false;
+    const cur = String(e.currency || base).toUpperCase();
+    if (cur === base || !(Number(e.amount) > 0) || e.fxRate != null) return false;
     if (e.fxMissing === true || e.baseAmount == null) return true;
     return Math.abs(Number(e.baseAmount) - Number(e.amount)) < 0.005;
   };
@@ -16124,8 +16132,9 @@ export function calculateArtistEarnings(bookId) {
  */
 export function isExpenseAwaitingRate(e) {
   if (!e) return false;
-  const cur = String(e.currency || e.origCurrency || 'CAD').toUpperCase();
-  return cur !== 'CAD' && !(e.baseAmount || e.amountCAD) && (parseFloat(e.amount) || 0) > 0;
+  const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+  const cur = String(e.currency || e.origCurrency || base).toUpperCase();
+  return cur !== base && !(e.baseAmount || e.amountCAD) && (parseFloat(e.amount) || 0) > 0;
 }
 
 export function calculateFinancials(year) {
@@ -19121,7 +19130,7 @@ async function generateBookStripeLink() {
   const idRaw = (document.getElementById('nb-id')?.value || '').trim();
   const id = idRaw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const listPrice = parseFloat(document.getElementById('nb-price')?.value) || 0;
-  const currency = document.getElementById('nb-cur')?.value || '€';
+  const currency = document.getElementById('nb-cur')?.value || HOME_SIGN;
   const isbn = (document.getElementById('nb-isbn')?.value || '').trim();
   if (!id || !title) { showToast(words('Set a book ID and title first'), 'warn'); return; }
   if (!(listPrice > 0)) { showToast('Set a list price first', 'warn'); return; }
@@ -19614,7 +19623,7 @@ async function showStartupPreview(user, publisherAccount) {
   // The Tax Centre's own load replaces this object, and the mark with it,
   // merging in anything logged while it showed (keepPreviewEdits).
   if (taxCenter && typeof taxCenter === 'object') {
-    TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: 'CAD', geminiKey: '' }, ...taxCenter };
+    TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...taxCenter };
     if (TAX_CENTER.settings?.rates) Object.assign(_fxRateCache, TAX_CENTER.settings.rates);
     Object.defineProperty(TAX_CENTER, '_preview', { value: true, enumerable: false, configurable: true });
     _taxCenterPreviewBase = JSON.stringify(TAX_CENTER);

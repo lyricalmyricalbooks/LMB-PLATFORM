@@ -30,49 +30,52 @@ const code = (c) => String(c || 'CAD').toUpperCase();
 const dayOf = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : '');
 
 /**
- * Rate from `cur` to CAD for something dated `date`.
+ * Rate from `cur` to the reporting currency for something dated `date`.
  * @returns {{rate: number, estimated: boolean, missing: boolean}}
  */
-export function datedCadRate(cur, date, cache = {}) {
+export function datedCadRate(cur, date, cache = {}, base = 'CAD') {
   const c = code(cur);
-  if (c === 'CAD') return { rate: 1, estimated: false, missing: false };
+  if (c === base) return { rate: 1, estimated: false, missing: false };
   const day = dayOf(date);
-  const dated = day ? Number(cache[datedRateKey(c, 'CAD', day)]) : 0;
+  const dated = day ? Number(cache[datedRateKey(c, base, day)]) : 0;
   if (dated > 0) return { rate: dated, estimated: false, missing: false };
-  const now = Number(cache[`${c}_CAD`]);
+  const now = Number(cache[`${c}_${base}`]);
   if (now > 0) return { rate: now, estimated: true, missing: false };
   // Nothing known at all: keep the old 1.0 fallback, but say so.
   return { rate: 1, estimated: true, missing: true };
 }
 
-/** Rate from the book's currency to CAD for one sale row. */
-export function saleCadRate(row, cur, cache = {}) {
+/** Rate to the reporting currency. Only a CAD report may use a stored cadRate. */
+export function saleCadRate(row, cur, cache = {}, base = 'CAD') {
   const c = code(cur);
-  if (c === 'CAD') return { rate: 1, estimated: false, missing: false };
+  if (c === base) return { rate: 1, estimated: false, missing: false };
   const stamped = Number(row && row.cadRate);
-  if (stamped > 0) return { rate: stamped, estimated: false, missing: false };
+  if (base === 'CAD' && stamped > 0) return { rate: stamped, estimated: false, missing: false };
   const pay = row && row.payment;
   const nativeTotal = (Number(row?.price ?? row?.unitPrice) || 0) * (Number(row?.qty) || 1);
-  if (pay && code(pay.currency) === 'CAD' && Number(pay.amount) > 0 && nativeTotal > 0) {
+  if (pay && code(pay.currency) === base && Number(pay.amount) > 0 && nativeTotal > 0) {
     return { rate: Number(pay.amount) / nativeTotal, estimated: false, missing: false };
   }
-  return datedCadRate(c, row && row.date, cache);
+  return datedCadRate(c, row && row.date, cache, base);
 }
 
 /**
- * One sale row in CAD. Merchandise is converted at the sale's rate; customer
- * shipping is already CAD and is never converted.
+ * One sale in the reporting currency. Shipping has its own denomination.
  */
-export function saleCadAmounts(row, cur, cache = {}) {
+export function saleCadAmounts(row, cur, cache = {}, base = 'CAD') {
+  // Legacy field names stay stable. Values are in the requested reporting currency.
+  // A recorded shipping payment is CAD unless its own currency was saved.
   const qty = row.qty || 1;
   const unit = row.price ?? row.unitPrice ?? 0;
   const merchandise = row.voided ? 0 : unit * qty;
   const shipping = row.voided ? 0 : (Number(row.shippingPaid) || 0);
-  const r = saleCadRate(row, cur, cache);
+  const r = saleCadRate(row, row.cur || cur, cache, base);
+  const delivery = datedCadRate(row.shippingCurrency || 'CAD', row.date, cache, base);
   return {
     merchandise,
-    merchandiseCad: roundCents(merchandise * r.rate),
-    shippingCad: roundCents(shipping),
+    merchandiseCad: base !== 'CAD' && r.missing ? 0 : roundCents(merchandise * r.rate),
+    shippingCad: delivery.missing ? 0 : roundCents(shipping * delivery.rate),
+    shippingMissing: delivery.missing,
     rate: r.rate,
     estimated: r.estimated,
     missing: r.missing,
@@ -89,24 +92,26 @@ export function saleCadAmounts(row, cur, cache = {}) {
  * @param {{currencyOf: (book: object) => string, skip?: (bookId: string, book: object) => boolean}} opts
  * @returns {Map<string, string[]>} currency → sorted unique dates
  */
-export function datesNeedingRates(books, states, cache, { currencyOf, skip = () => false }) {
+export function datesNeedingRates(books, states, cache, { currencyOf, skip = () => false, base = 'CAD' }) {
   const out = new Map();
   for (const id of Object.keys(books || {})) {
     const book = books[id];
     if (!book || skip(id, book)) continue;
     const c = code(currencyOf(book));
-    if (c === 'CAD') continue;
     const s = (states && states[id]) || {};
-    const add = (date) => {
+    const add = (date, from = c) => {
+      if (from === base) return;
       const day = dayOf(date);
-      if (!day || Number(cache[datedRateKey(c, 'CAD', day)]) > 0) return;
-      if (!out.has(c)) out.set(c, new Set());
-      out.get(c).add(day);
+      if (!day || Number(cache[datedRateKey(from, base, day)]) > 0) return;
+      if (!out.has(from)) out.set(from, new Set());
+      out.get(from).add(day);
     };
     for (const h of s.hist || []) {
       if (h.voided) continue;
-      const r = saleCadRate(h, c, cache);
-      if (r.estimated) add(h.date);
+      const from = code(h.cur || c);
+      const r = saleCadRate(h, from, cache, base);
+      if (r.estimated) add(h.date, from);
+      if (h.shippingPaid > 0) add(h.date, code(h.shippingCurrency));
     }
     for (const p of s.artistPayouts || []) if (!p.voided) add(p.date);
   }

@@ -1,3 +1,4 @@
+import { regionalReview } from "./region.js";
 // The control room (code plan 2.8): the platform's own admin. It lists every shop with its plan, release version and
 // health, and lets a platform admin "act as this shop" for support, logging every use first.
 //
@@ -90,7 +91,7 @@ export const ACT_AS_MINUTES = 30;
  */
 export function emailSample(row, settings, today) {
   const plan = isPlan(row.billing?.plan) ? row.billing.plan : "both";
-  const price = planPrice(plan, settings);
+  const price = planPrice(plan, settings, row.billing?.currency ?? row.currency);
   const language = shopMailLanguage(row);
   const pressName = row.pressName || row.shopId;
   const data = {
@@ -319,9 +320,9 @@ export function zoneWriter({ recordsFor }) {
     const record = (await records.get(shopId)) ?? {};
     const { timeZone: _old, ...rest } = record.profile ?? {};
     const profile = record.profile ? (zone === EASTERN_TIME ? rest : { ...rest, timeZone: zone }) : undefined;
-    const next = { SHOP_TIME_ZONE: zone, ...(profile ? { profile } : {}) };
-    if (record.SHOP_TIME_ZONE !== zone || (profile && !isDeepStrictEqual(profile, record.profile))) {
-      await records.set(shopId, next, { fields: Object.keys(next) });
+    const next = { server: { SHOP_TIME_ZONE: zone }, ...(profile ? { profile } : {}) };
+    if (record.server?.SHOP_TIME_ZONE !== zone || (profile && !isDeepStrictEqual(profile, record.profile))) {
+      await records.set(shopId, next, { fields: ["server.SHOP_TIME_ZONE", ...(profile ? ["profile"] : [])] });
     }
     return { written: true };
   };
@@ -340,7 +341,7 @@ export async function eachInTurn(items, limit, work) {
 }
 
 export function createControlRoom({
-  registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
 }) {
   const at = () => now().toISOString();
 
@@ -715,6 +716,7 @@ export function createControlRoom({
         testShop: row.testShop === true,
         createdAt: row.createdAt ?? null,
         siteUrl: profile?.siteUrl ?? null,
+        region: await regionalReview(row, profile, { shopData, stockroomData, envFiles, registry, realTimeZone, recordsFor }),
         version: row.release?.version ?? null,
         billing: row.billing ?? null,
         // The language of the platform's emails to this press (services/email/templatesFr.js): "fr", "fr+en" or "en".

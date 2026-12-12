@@ -89,7 +89,7 @@ export function classFigures(week: readonly ClassDay[]): ClassFigures {
 /** A weekly time ("18:30") the way the timetable writes clock times ("6:30 PM" or "18:30", by the reader's own habit). */
 const clock = (time: string): string => {
   const [h, m] = time.split(":").map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? new Date(Date.UTC(2026, 0, 1, h, m)).toLocaleTimeString(undefined, { timeZone: "UTC", hour: "numeric", minute: "2-digit" }) : time;
+  return Number.isFinite(h) && Number.isFinite(m) ? new Date(Date.UTC(2026, 0, 1, h, m)).toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" }) : time;
 };
 
 /** "Mondays 6:00 PM · Thursdays 6:00 PM", or what an untimed class does instead. */

@@ -287,7 +287,10 @@ export function checkSignup(input) {
   const paymentProvider = PAYMENT_PROVIDER_CHOICES.includes(input?.paymentProvider) ? input.paymentProvider : "stripe";
   if (paymentProvider === "square" && country && !SQUARE_COUNTRIES.includes(country)) problems.paymentProvider = squareWords(country);
   // The press's own time zone, read from its browser (app.js): its shop's day follows it. Left out when unreadable (Eastern time).
-  const timeZone = typeof input?.timeZone === "string" && /^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/.test(input.timeZone) ? input.timeZone : null;
+  let timeZone = typeof input?.timeZone === "string" && /^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/.test(input.timeZone) ? input.timeZone : null;
+  if (timeZone) {
+    try { new Intl.DateTimeFormat("en", { timeZone }); } catch { timeZone = null; }
+  }
   // "Anything else you'll sell?" (ALSO_SELLS): left out when nothing was picked.
   const alsoSells = cleanAlsoSells(input?.[ALSO_SELLS.id]);
   // "What do you sell? Pick all that fit." (PRODUCT_GROUPS): left out when nothing was picked.

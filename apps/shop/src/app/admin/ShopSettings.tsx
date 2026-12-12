@@ -1,3 +1,4 @@
+import { shopTimeZone } from "../../shared/shopTimeZone";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
@@ -62,7 +63,7 @@ import { practiceCheckout, type PracticeState } from "../lib/practiceCheckout";
 import { studioHash } from "../lib/studioLocation";
 import { WhatYouSellCard } from "./WhatYouSellCard";
 import { WaysToSellCard } from "./WaysToSellCard";
-import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL } from "./moneySign";
+import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL, SHOP_CURRENCY, HOME_CARRIER } from "./moneySign";
 
 export function ShopSettings({ 
   activeTab, 
@@ -139,7 +140,7 @@ export function ShopSettings({
           transition={{ duration: 0.2 }}
           className="space-y-6"
         >
-          {activeTab === "general" && <GeneralSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
+          {activeTab === "general" && <GeneralSettings openTab={setActiveTab} settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "shipping" && <ShippingSettings profiles={shippingProfiles} profilesError={profilesError} refreshProfiles={loadShippingProfiles} initialView={shippingStart} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "payments" && <OwnerOnlyNote what="how the shop takes card payments" />}
           {activeTab === "payments" && <PaymentsSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} setOriginalSettings={setOriginalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection}
@@ -178,7 +179,7 @@ export function ShopSettings({
   );
 }
 
-function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction }: any) {
+function GeneralSettings({ openTab, settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction }: any) {
   const SECTIONS = ["maintenance", "stockHolds", "digitalDownloads", "domain", "info", "location", "social", "socialOrder", "policies"] as const;
   const dirty = SECTIONS.filter((k) => hasChanges(k));
   useSettingsDirty("general", dirty.length > 0);
@@ -294,6 +295,16 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
             </FormSection>
           </SettingsAnchor>
         </FormPage>
+        <SectionCard title="Country & currency" description="Selling currency is fixed to protect past sales.">
+          <p>{US_SHOP ? "United States" : "Canada"} · {SHOP_CURRENCY} ({MONEY_SIGN}) · {shopTimeZone()}</p>
+          <p>{US_SHOP ? "Ounces, pounds and inches" : "Grams, kilograms and centimetres"} · Default carrier {HOME_CARRIER}</p>
+          <p>{US_SHOP ? "Sales tax" : "GST/HST, PST and QST"} · {settings.taxes?.collect === false ? "Collection off" : settings.taxes?.rates?.length ? `${settings.taxes.rates.length} rates configured` : "No rates configured"}</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <SecondaryButton type="button" onClick={() => openTab("taxes")}>Sales tax</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => openTab("shipping")}>Shipping</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => openTab("payments")}>Payments</SecondaryButton>
+          </div>
+        </SectionCard>
       </SettingsGroup>
 
       <SettingsGroup id="gs-store" active>
@@ -956,7 +967,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
         </SettingsAnchor>
         <SettingsAnchor id="pay-currency">
           <SectionCard title="Currency">
-            <p className="rp-hint" style={{ margin: 0 }}>Charged in {MONEY_SIGN}. Other currencies are display only.</p>
+            <p className="rp-hint" style={{ margin: 0 }}>Prices are set in {SHOP_CURRENCY} ({MONEY_SIGN}). Checkout converts the total when the payment method supports the selected currency.</p>
           </SectionCard>
         </SettingsAnchor>
         {!platformCards && (

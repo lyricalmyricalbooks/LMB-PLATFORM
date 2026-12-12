@@ -75,6 +75,7 @@ export function parseShopProfile(value) {
   return {
     version: 1,
     shopId: value.shopId,
+    ...(value.currency === "USD" ? { currency: "USD" } : {}),
     ...(value.name !== undefined ? { name: value.name } : {}),
     // What the shop sells (plan 10.23). An answer of the wrong shape is left out, never a reason to refuse the profile.
     ...(typeof value.sells === 'string' && /^[a-z][a-z-]{1,30}$/.test(value.sells) ? { sells: value.sells } : {}),
@@ -133,6 +134,8 @@ export function readShopProfile(source = typeof window === 'undefined' ? undefin
 }
 
 export const shopProfile = readShopProfile();
+export const HOME_CURRENCY = shopProfile.currency === "USD" ? "USD" : "CAD";
+export const HOME_SIGN = HOME_CURRENCY === "USD" ? "US$" : "CA$";
 
 // The shared system (LMB-PLATFORM docs/shared-system.md): every shop lives in one Firebase project, each in its own
 // folder `shops/<shopId>`, in the Realtime Database, the stockroom's Firestore database and its file bucket. The shop id

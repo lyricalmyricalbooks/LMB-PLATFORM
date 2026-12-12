@@ -1,3 +1,4 @@
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 // The register: the Point of Sale tab and Fair Mode on a phone. The cart and
 // its per-line price overrides, the currency it charges in and the exchange
 // rates behind that, the payment QR for the exact amount owed, checkout and
@@ -88,16 +89,15 @@ function isPosOnlyBook(id) {
   return !!posExtraBooks[id] && !BOOKS[id];
 }
 
-// Default to the native currency of the first available book, falling back to EUR
+// The till opens in the shop currency until the seller chooses another.
 const POS_CURRENCY_KEY = 'lm-pos-currency';
 function _getPosDefaultCurrency() {
   // The currency last charged in on this device, e.g. EUR at a fair abroad.
   try { const saved = localStorage.getItem(POS_CURRENCY_KEY); if (saved) return saved; } catch (_) { /* private mode */ }
-  const firstBook = Object.values(posBooksMap())[0];
-  return firstBook ? currencyToCode(firstBook.currency) : 'EUR';
+  return HOME_CURRENCY;
 }
 // Seeded in initPos(): the default reads the catalog, which main.js fills first.
-let posTransactionCurrency = 'EUR';
+let posTransactionCurrency = HOME_CURRENCY;
 function posCurrencyChosenOnDevice() {
   try { return !!localStorage.getItem(POS_CURRENCY_KEY); } catch (_) { return false; }
 }
@@ -121,7 +121,7 @@ function savePosExchangeRates() {
 // same symbol↔code mapping as the rest of the app (avoids CA$/CAD and
 // $/USD ambiguities).
 function currencyToCode(cur) {
-  return normalizeCurrencyCode(cur, 'EUR');
+  return normalizeCurrencyCode(cur, HOME_CURRENCY);
 }
 
 function codeToSymbol(code) {
@@ -401,13 +401,10 @@ function renderPOS() {
   const totalEl = $('pos-total');
   const totalNoteEl = $('pos-total-note');
   const selectorEl = $('pos-currency');
-  // The default was picked when the app started, before the books loaded, so
-  // a device that never chose a currency was left on the EUR fallback. Until
-  // one is chosen here, follow the books (only with an empty sale, so a sale
-  // in progress never changes currency under the seller).
+  // Never change the currency of a sale in progress.
   if (!posCurrencyChosenOnDevice() && !cartRows.length) posTransactionCurrency = _getPosDefaultCurrency();
   const currencyOptions = getPOSCurrencies();
-  if (!currencyOptions.includes(posTransactionCurrency)) posTransactionCurrency = currencyOptions[0] || 'EUR';
+  if (!currencyOptions.includes(posTransactionCurrency)) posTransactionCurrency = currencyOptions[0] || HOME_CURRENCY;
 
   if (selectorEl) {
     selectorEl.innerHTML = currencyOptions.map((code) => `<option value="${code}">${code}</option>`).join('');

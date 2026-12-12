@@ -12,7 +12,8 @@ describe("book editor extras", () => {
     expect(html).toContain("Leave blank to start now.");
     expect(html).toContain("end date must be on or after");
     expect(renderToStaticMarkup(<SaleWindowFields form={{ isOnSale: true, salePrice: 10 }} set={noop} />)).toContain("Leave blank to never end.");
-    expect(html).toContain("Scheduled");
+    const later = new Date().getUTCFullYear() + 1;
+    expect(renderToStaticMarkup(<SaleWindowFields form={{ isOnSale: true, salePrice: 10, saleStartsAt: `${later}-01-01` }} set={noop} />)).toContain("Scheduled");
   });
   it("offers the three quick-add presets", () => {
     const html = renderToStaticMarkup(<AddOnsEditor form={{ addOns: [] }} set={noop} />);

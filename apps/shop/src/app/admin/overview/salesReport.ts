@@ -1,3 +1,4 @@
+import { SHOP_CURRENCY } from "../moneySign";
 // Overview › "Download sales report (CSV)": the selected period's paid, non-test orders, day by day,
 // then the period's best sellers. CAD, net of partial refunds. Pure and CSV-injection safe.
 import { bestSellers, orderDay, refundedAmount, type Order } from "./overviewInsights";
@@ -23,7 +24,7 @@ export function salesReportCsv(current: Order[], startKey: string, endKey: strin
     d.discounts += Number(o.discount) || 0;
     d.copies += (o.items || []).reduce((n: number, i: any) => n + (Number(i?.quantity) || 0), 0);
   }
-  const lines = [row([`Sales report ${startKey} to ${endKey} (CAD, paid orders, test orders excluded)`]),
+  const lines = [row([`Sales report ${startKey} to ${endKey} (${SHOP_CURRENCY}, paid orders, test orders excluded)`]),
     row(["Date", "Orders", "Copies", "Gross revenue", "Refunded", "Net revenue", "Tax collected", "Shipping collected", "Discounts"])];
   const tot = { gross: 0, refunded: 0, orders: 0, tax: 0, shipping: 0, discounts: 0, copies: 0 };
   for (const [date, d] of days) {

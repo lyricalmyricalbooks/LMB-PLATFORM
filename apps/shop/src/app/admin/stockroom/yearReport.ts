@@ -1,3 +1,4 @@
+import { saleCadAmounts } from "@stockroom/sale-fx.js";
 // The old Financial Centre's year figures and its "Download tax report" file (main.js calculateFinancials,
 // taxcentre.js downloadTaxReport), line for line: sales at their own price, cost of goods sold at the print run's cost
 // per copy, operating expenses (a foreign one still waiting for its rate counts 0 and is counted), artist shares by
@@ -47,7 +48,7 @@ export function yearFigures(input: TaxSeasonInput, year: number | string): YearF
     let revenue = 0, units = 0;
     for (const h of s.hist || []) {
       if (h.voided || h.gratuity || !inMoneyPeriod(h.date, y)) continue;
-      revenue += (parseFloat(h.qty) || 0) * (parseFloat(h.price) || 0) * rate;
+      revenue += saleCadAmounts(h, getBookCurrencyCode(book), input.fxRateCache, SHOP_CURRENCY).merchandiseCad;
       units += parseInt(h.qty) || 0;
     }
     const cogs = units * unitCost;
@@ -87,7 +88,7 @@ export function yearReportCsv(input: TaxSeasonInput, year: number | string): { t
     reconcileConsignmentMirrors(s);
     for (const h of s.hist || []) {
       if (h.voided || h.gratuity || !inMoneyPeriod(h.date, y)) continue;
-      const gross = (h.qty * h.price * rateOf(input, book)).toFixed(2);
+      const gross = saleCadAmounts(h, getBookCurrencyCode(book), input.fxRateCache, SHOP_CURRENCY).merchandiseCad.toFixed(2);
       csv += csvRow([h.date, "Order", book.title, "Sale", `${h.chan} Order #${h.num}`, "", gross, 0, 0, 0, gross]) + "\n";
     }
     for (const e of s.expenses || []) {
@@ -116,7 +117,7 @@ export function yearReportCsv(input: TaxSeasonInput, year: number | string): { t
   }
   if (fin.fxWaitingCount) {
     const n = fin.fxWaitingCount;
-    csv += csvRow([`${y}-12-31`, "WARNING", "", "", `${n} expense${n === 1 ? " is" : "s are"} still waiting for an exchange rate — counted as 0 in the CAD totals, so they are not final.`, "", 0, 0, 0, 0, 0]) + "\n";
+    csv += csvRow([`${y}-12-31`, "WARNING", "", "", `${n} expense${n === 1 ? " is" : "s are"} still waiting for an exchange rate — counted as 0 in the ${SHOP_CURRENCY} totals, so they are not final.`, "", 0, 0, 0, 0, 0]) + "\n";
   }
   return { text: csv, name: `${fileStem()}_Tax_Report_${y}.csv`, waiting: fin.fxWaitingCount };
 }

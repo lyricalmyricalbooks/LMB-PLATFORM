@@ -127,7 +127,7 @@ import { followAutoSeo, seoChecks } from "../lib/bookSeo";
 import { withProductMove } from "../features/site/redirects";
 import { PHOTO_VIEWS, followPhotoAlts, startingAlt, startingView, type PhotoView } from "./photoStartAlt";
 import { getCopy } from "../features/site/storeCopy";
-import { MONEY_SIGN } from "./moneySign";
+import { MONEY_SIGN, SHOP_CURRENCY, US_SHOP } from "./moneySign";
 import { useWaysOn } from "./waysApi";
 
 const MAX_BOOK_PHOTOS = 50;
@@ -235,6 +235,8 @@ const COMBINED_ADMIN = combinedAdmin();
 
 export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
   const { rates } = useCurrency();
+  const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
+  const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
   // The record being edited: the opened book, or the new one once a first Save has created it.
   const [book, setBook] = useState<Book | null>(bookProp);
   useEffect(() => { setBook(bookProp); }, [bookProp]);
@@ -529,8 +531,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   // Auto-calculate USD/EUR prices using exchange rates if manual overrides are disabled
   useEffect(() => {
     if (!formData.manualCurrencyOverrides) {
-      const usdRate = rates.USD || 0.73;
-      const eurRate = rates.EUR || 0.67;
       
       setFormData((prev: any) => {
         const retailPrice = prev.retailPrice || 0;
@@ -571,17 +571,16 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     formData.costPrice,
     formData.salePrice,
     formData.manualCurrencyOverrides,
-    rates
+    usdRate, eurRate
   ]);
 
   // Auto-calculate variant pricing if overrides are disabled
   const prevVariantPricesRef = useRef<string>("");
   useEffect(() => {
+    if (formData.manualCurrencyOverrides) prevVariantPricesRef.current = "";
     if (!formData.manualCurrencyOverrides && Array.isArray(formData.variants)) {
-      const usdRate = rates.USD || 0.73;
-      const eurRate = rates.EUR || 0.67;
       
-      const currentPricesHash = formData.variants.map((v: any) => `${v.id}:${v.price}`).join(",");
+      const currentPricesHash = `${usdRate}:${eurRate}:` + formData.variants.map((v: any) => `${v.id}:${v.price}`).join(",");
       if (currentPricesHash !== prevVariantPricesRef.current) {
         prevVariantPricesRef.current = currentPricesHash;
         
@@ -598,7 +597,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   }, [
     formData.variants,
     formData.manualCurrencyOverrides,
-    rates
+    usdRate, eurRate
   ]);
 
   // Aggregate stock calculation
@@ -966,8 +965,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
 
   const addVariant = () => {
-    const usdRate = rates.USD || 0.73;
-    const eurRate = rates.EUR || 0.67;
     const variantPrice = formData.retailPrice || 0;
 
     setFormData((prev: any) => ({
@@ -991,8 +988,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   // editions that already had one (a renamed option carries its picks). It runs as the owner types, so it asks only
   // when the change would drop stock or a plain edition, and answers false when they say no.
   const applyOptions = async (options: ProductOption[]): Promise<boolean> => {
-    const usdRate = rates.USD || 0.73;
-    const eurRate = rates.EUR || 0.67;
     let n = (formData.variants || []).length;
     const fresh = () => {
       const price = Number(formData.retailPrice) || 0;
@@ -1237,7 +1232,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const giftCard = isGiftCardProduct(formData);
   const giftAmount = (n: number) => ({
     id: crypto.randomUUID(), name: `${MONEY_SIGN}${n}`, price: n,
-    usdPrice: Number((n * (rates.USD || 0.73)).toFixed(2)), eurPrice: Number((n * (rates.EUR || 0.67)).toFixed(2)),
+    usdPrice: Number((n * usdRate).toFixed(2)), eurPrice: Number((n * eurRate).toFixed(2)),
     stock: 0, stockLevel: 0, photoUrl: "", sku: "", weight: "", digital: true,
   });
   // Switching type only changes what the editor shows; nothing is discarded until the book is saved.
@@ -1694,30 +1689,30 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           {onDetails && !giftCard && (
           <div className="be-sec" data-be-section="pricing" hidden={!showSubTab("pricing")}>
             <>
-              <SectionCard title="Price" description="What shoppers pay, in CAD. Shoppers who pick USD or EUR are charged it converted at today's rate.">
+              <SectionCard title="Price" description={`Set prices in ${SHOP_CURRENCY}. Checkout converts these prices for supported payment currencies. Reference prices do not set the checkout rate.`}>
                 {/* Round 3, change 3: one price box; cost, wholesale and the reference USD/EUR prices fold under Other prices. */}
                 <div className="be-grid">
-                  {money(sellAmount ? `Price for each ${stepText(sellAmount)} (CAD)` : "Price (CAD)", "retailPrice", "$")}
+                  {money(sellAmount ? `Price for each ${stepText(sellAmount)} (${SHOP_CURRENCY})` : `Price (${SHOP_CURRENCY})`, "retailPrice", MONEY_SIGN)}
                 </div>
                 <details className="be-other-prices" open={otherPricesOpen} onToggle={(e) => setOtherPricesOpen((e.currentTarget as HTMLDetailsElement).open)}>
                   <summary><span className="be-other-title">Other prices</span><span className="be-other-sum">{otherPricesSummary}</span></summary>
                   <div className="be-grid be-grid-3">
-                    {money("Cost (CAD)", "costPrice", "$", { hint: "What each one costs you to make or buy." })}
-                    {money("Wholesale (CAD)", "wholesalePrice", "$", { hint: "What a shop that resells it pays you. Used on the line sheet; shoppers never see it. Leave at 0 to leave it off." })}
+                    {money(`Cost (${SHOP_CURRENCY})`, "costPrice", MONEY_SIGN, { hint: "What each one costs you to make or buy." })}
+                    {money(`Wholesale (${SHOP_CURRENCY})`, "wholesalePrice", MONEY_SIGN, { hint: "What a shop that resells it pays you. Used on the line sheet; shoppers never see it. Leave at 0 to leave it off." })}
                   </div>
-                  <div className="be-toggles"><Toggle label="Edit reference USD & EUR prices" checked={overrides} onChange={(v) => set("manualCurrencyOverrides", v)} /></div>
+                  <div className="be-toggles"><Toggle label={US_SHOP ? "Edit reference EUR prices" : "Edit reference USD & EUR prices"} checked={overrides} onChange={(v) => set("manualCurrencyOverrides", v)} /></div>
                   {overrides && (
                     <div className="be-grid be-grid-3">
-                      {money("Price (USD)", "usdPrice", "$")}
+                      {!US_SHOP && money("Price (USD)", "usdPrice", "$")}
                       {money("Price (EUR)", "eurPrice", "€")}
                       <span aria-hidden />
-                      {money("Cost (USD)", "usdCostPrice", "$")}
+                      {!US_SHOP && money("Cost (USD)", "usdCostPrice", "$")}
                       {money("Cost (EUR)", "eurCostPrice", "€")}
                     </div>
                   )}
                 </details>
                 <div className="be-stats">
-                  <div><span>Profit each</span><strong>${fmt(activePrice - num(formData.costPrice))}</strong></div>
+                  <div><span>Profit each</span><strong>{MONEY_SIGN}{fmt(activePrice - num(formData.costPrice))}</strong></div>
                   <div><span>Margin</span><strong>{activePrice > 0 ? `${marginPct.toFixed(0)}%` : "—"}</strong></div>
                   <div><span>Charge tax</span><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
                 </div>
@@ -1741,8 +1736,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 {formData.isOnSale && (
                   <>
                     <div className="be-grid be-grid-3 mt-4">
-                      {money("Sale (CAD)", "salePrice", "$")}
-                      {money("Sale (USD)", "usdSalePrice", "$", { disabled: !overrides })}
+                      {money(`Sale (${SHOP_CURRENCY})`, "salePrice", MONEY_SIGN)}
+                      {!US_SHOP && money("Sale (USD)", "usdSalePrice", "$", { disabled: !overrides })}
                       {money("Sale (EUR)", "eurSalePrice", "€", { disabled: !overrides })}
                     </div>
                     <div className="be-inline-actions">
@@ -1816,8 +1811,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                         readOnly={optionsOn} hint={optionsOn ? "Made from the options above." : undefined} /></div>
                       <TextField label="Item code" value={v.sku || ""} onChange={(e) => updateVariant(v.id, "sku", e.target.value)} />
                       <WeightField label="Weight" value={v.weight || ""} onChange={(w) => updateVariant(v.id, "weight", w)} />
-                      <TextField label="Price (CAD)" type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
-                      <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />
+                      <TextField label={`Price (${SHOP_CURRENCY})`} type="number" min={0} step="0.01" value={v.price} onChange={(e) => updateVariant(v.id, "price", e.target.value === "" ? "" : Number(e.target.value))} />
+                      {!US_SHOP && <TextField label="Price (USD)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).usdPrice ?? 0} onChange={(e) => updateVariant(v.id, "usdPrice", Number(e.target.value))} />}
                       <TextField label="Price (EUR)" type="number" min={0} step="0.01" disabled={!overrides} value={(v as any).eurPrice ?? 0} onChange={(e) => updateVariant(v.id, "eurPrice", Number(e.target.value))} />
                       <TextField label="Stock" type="number" min={0} value={(v as any).stockLevel ?? v.stock ?? 0} onChange={(e) => updateVariant(v.id, "stock", Number(e.target.value))}
                         disabled={stockLocked(v.id)} hint={stockLockHint(v.id)} />
@@ -2026,7 +2021,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     </SelectField>
                   </div>
                   </>}
-                  {!giftCard && <TextField label="Dimensions" name="dimensions" value={formData.dimensions || ""} onChange={handleChange} placeholder="6 x 9 in" />}
+                  {!giftCard && <TextField label="Dimensions" name="dimensions" value={formData.dimensions || ""} onChange={handleChange} placeholder={US_SHOP ? "6 × 9 in" : "15 × 23 cm"} />}
                   {!giftCard && <WeightField label="Weight" value={formData.weight || ""} onChange={(w) => set("weight", w)} hint={boxSetOn ? "Used for weight-based shipping. Leave blank to use the books inside added together." : "Used for weight-based shipping."} />}
                 </div>
                 {isbnResult && (
@@ -2337,10 +2332,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           }} />}
           <SummaryRail tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
-            sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `$${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}
+            sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `${MONEY_SIGN}${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}
             rows={[
               { label: "Status", value: STATUS_WORDS[formData.status] || formData.status },
-              { label: "Price", value: giftCard ? "Its amounts" : `$${fmt(activePrice)} CAD` },
+              { label: "Price", value: giftCard ? "Its amounts" : `${MONEY_SIGN}${fmt(activePrice)}` },
               { label: giftCard ? "Type" : "Stock", value: giftCard ? "Gift card" : boxSetOn ? "From the books inside" : formData.trackInventory ? String(num(formData.stockLevel)) : "Not tracked" },
             ]} />
           {onDetails && (

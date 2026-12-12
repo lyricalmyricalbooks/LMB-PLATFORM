@@ -68,7 +68,7 @@ export async function warmSaleRates(records: StockroomRecords, deps: RateDeps = 
   if (now < retrySalesAt) return false;
   const cache = keptRates(deps.store);
   const books = Object.fromEntries(records.books.map((b) => [b.id, b as Row]));
-  const wanted = datesNeedingRates(books, records.states as Record<string, Row>, cache, { currencyOf: getBookCurrencyCode });
+  const wanted = datesNeedingRates(books, records.states as Record<string, Row>, cache, { currencyOf: getBookCurrencyCode, base: SHOP_CURRENCY });
   let filled = 0;
   for (const [cur, dates] of wanted) {
     try {
