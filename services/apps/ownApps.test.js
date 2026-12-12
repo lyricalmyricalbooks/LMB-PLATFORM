@@ -421,8 +421,10 @@ function zapierRunner(p) {
   };
 }
 
-test("Zapier: connect from Zapier, triggers from paid orders, readers and products, and Zaps that add tracking and change stock", async () => {
+test("Zapier: connect from Zapier, triggers from paid orders, readers and products, and Zaps that add tracking and change stock", async (t) => {
   const p = platform();
+  // Zapier polls the last 30 days against the same clock as the simulated shop.
+  t.mock.method(Date, "now", () => Date.parse(p.iso()));
   const zap = zapierRunner(p);
   const listed = (await p.makers.storeList()).apps.find((a) => a.name === "Zapier");
   assert.ok(listed, "the store shows Zapier once it's on Zapier");
