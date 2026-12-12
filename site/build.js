@@ -23,6 +23,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, extname, join, normalize, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { canonicalPath, isListed, robotsTxt, SHARE_IMAGE, sitemapXml, withSeo } from "./seo.js";
+import { businessPages } from "./business.js";
 import { renderTrust } from "../trust/page.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -239,6 +240,13 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   mkdirSync(publicDir, { recursive: true });
   const files = [];
   const listed = [];
+  for (const [path, html] of Object.entries(businessPages({ demo }))) {
+    const target = join(publicDir, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, withSeo(path, html));
+    listed.push(canonicalPath(path));
+    files.push(path);
+  }
   const needed = neededFiles({ root });
   for (const [mount, folder] of Object.entries(SITE_MOUNTS)) {
     for (const file of needed.filter((f) => f.startsWith(`${folder}/`))) {

@@ -316,7 +316,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
   const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
-  const startMaking = env.K_SERVICE ? (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() : null;
+  let lastNudge = null;
+  const nudge = env.K_SERVICE ? jobsNudge({ fetch, log }) : null;
+  const startMaking = nudge ? async () => {
+    lastNudge = await nudge("shop-maker");
+    return lastNudge;
+  } : null;
   const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
     ...(startMaking ? { startMaking } : {}),
@@ -366,6 +371,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     // shows at once with what to run (control-room/supportAccess.js).
     ...testShopOwnerAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry }) };
   const room = createControlRoom({
+    env, lastNudgeOk: () => lastNudge,
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
     registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData,

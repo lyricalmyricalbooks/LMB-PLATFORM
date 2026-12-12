@@ -35,6 +35,7 @@ export function pricingView(answer) {
     : null;
   return {
     feeText,
+    fees: answer.fees,
     sameFee: usage.sameFee !== false,
     lede: `Each month you pay what your shop cost to run, at cost, plus ${feeText} for Colophon.${trialDays ? ` Free for ${trialDays} days, no card needed.` : " Free to try, no card needed."}`,
     trialDays,

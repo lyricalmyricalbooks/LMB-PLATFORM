@@ -50,7 +50,7 @@ export function feesByCurrency(settings, percentOff = 0) {
   const words = (cents, code) => moneyWords(cents, code, settings).replace(/\.00$/, "");
   return Object.fromEntries([...new Set(Object.values(BILLING_CURRENCIES))].map((code) => {
     const fee = feeIn(PLAN, settings, code);
-    return [code, { feeText: words(fee, code), ...(percentOff > 0 ? { foundingFeeText: words(Math.round((fee * (100 - percentOff)) / 100), code) } : {}) }];
+    return [code, { feeCents: fee, feeText: words(fee, code), ...(percentOff > 0 ? { foundingFeeText: words(Math.round((fee * (100 - percentOff)) / 100), code) } : {}) }];
   }));
 }
 

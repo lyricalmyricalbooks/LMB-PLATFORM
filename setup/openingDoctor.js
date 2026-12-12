@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "../services/settings.js";
 import { isStaleMaking } from "../signup/shopMaker.js";
 
 const STALLED_QUEUE_MS = 5 * 60_000;
@@ -11,7 +12,7 @@ export function diagnoseShopOpening({
   env = {},
   signups = [],
   locks = [],
-  nudgeOk = true,
+  nudgeOk = null,
   now = Date.now(),
 } = {}) {
   const checks = [];
@@ -42,13 +43,13 @@ export function diagnoseShopOpening({
     id: "jobs-nudge",
     ok: nudgeOk === true,
     severity: nudgeOk === true ? "ok" : "warn",
-    summary: nudgeOk === true
+    summary: nudgeOk === null ? "Immediate job start has not been checked on this server yet." : nudgeOk === true
       ? "Jobs server immediate nudge is reachable."
       : "Jobs server immediate nudge failed — signups fall back to the 5-minute schedule.",
     fix: "Check Cloud Run invoker permission on the jobs server for shop-maker.",
   });
 
-  const hasEmail = Boolean(String(env.SENDER_EMAIL || env.PLATFORM_EMAIL_URL || "").trim());
+  const hasEmail = Boolean(String(env.PLATFORM_SENDER_EMAIL ?? DEFAULT_SETTINGS.senderEmail).trim());
   checks.push({
     id: "platform-email",
     ok: hasEmail,
@@ -56,7 +57,7 @@ export function diagnoseShopOpening({
     summary: hasEmail
       ? "Platform email sender is configured."
       : "Platform sender email is missing — sign-in codes and welcome emails may not send.",
-    fix: "Set SENDER_EMAIL and email provider settings.",
+    fix: "Set PLATFORM_SENDER_EMAIL and email provider settings.",
   });
 
   const nowMs = typeof now === "number" ? now : Date.parse(now);

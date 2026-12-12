@@ -18,13 +18,16 @@ describe("Shop Opening Doctor (O2.1)", () => {
 
     assert.equal(report.healthy, false);
     assert.equal(report.stuckSignups.length, 2);
+    assert.equal(report.checks.find(c => c.id === "jobs-nudge").ok, false);
+    assert.equal(report.checks.find(c => c.id === "platform-email").ok, true);
+    assert.match(diagnoseShopOpening().checks.find(c => c.id === "jobs-nudge").summary, /not been checked/);
     assert.equal(report.expiredLocks.length, 1);
     assert.ok(report.checks.some((c) => c.id === "shared-project" && c.severity === "block"));
   });
 
   it("reports healthy when config, nudge, signups, and locks are clean", () => {
     const report = diagnoseShopOpening({
-      env: { SHARED_SHOPS_PROJECT: "lmb-shared-shops", SHARED_SHOPS_DOMAIN: "shops.example", SENDER_EMAIL: "hello@example.com" },
+      env: { SHARED_SHOPS_PROJECT: "lmb-shared-shops", SHARED_SHOPS_DOMAIN: "shops.example", PLATFORM_SENDER_EMAIL: "hello@example.com" },
       nudgeOk: true,
       signups: [{ shopId: "moth-press", status: "ready" }],
       locks: [],
