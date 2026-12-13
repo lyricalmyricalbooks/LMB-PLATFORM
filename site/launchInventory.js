@@ -30,6 +30,7 @@ export function inventory() {
   for (const [file, source] of sources) if (/process\.argv\[1\]|^#!\/usr\/bin\/env node/m.test(source)) visit(file);
 
   const pages = Object.fromEntries([...published.filter(p => p.endsWith(".html")).map(p => [p, read(p)]),
+    ["/fr/pricing/index.html", read("site/pricing.fr-CA.html")],
     ...Object.entries(businessPages({ demo: true }))]);
   return {
     pages: Object.entries(pages).map(([path, html]) => ({
