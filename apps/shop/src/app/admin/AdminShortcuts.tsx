@@ -44,7 +44,7 @@ export function AdminShortcuts({ pages, onNavigate, appearance }: Props) {
 
   return <Dialog open={open} title="Keyboard shortcuts" appearance={appearance} onClose={() => setOpen(false)}
     footer={<SecondaryButton onClick={() => setOpen(false)}>Close</SecondaryButton>}>
-    <p>Press the letter keys one after the other.</p>
+    <p>Type one letter at a time.</p>
     <dl>{ADMIN_SHORTCUTS.map(({ action, keys, label }) => {
       const tab = SHORTCUT_TABS[action];
       if (tab && !pages.includes(tab)) return null;
