@@ -15,6 +15,9 @@ const filesIn = folder => readdirSync(folder, { withFileTypes: true }).flatMap(e
 });
 
 export function inventory() {
+  const exceptions = JSON.parse(read("site/platformExceptions.json"));
+  const functions = JSON.parse(read("apps/shop/scripts/functionExceptions.json"));
+  const servicePolicy = JSON.parse(read("site/serviceReadiness.json"));
   const published = neededFiles();
   const modules = ["accounts", "clients", "control-room", "features", "google", "help", "join", "profile", "release-check", "server", "services", "setup", "signup", "status", "terms", "trust", "waitlist", "experts", "demo", "walkthrough", "plain-words", "shared", "security", "site"].flatMap(filesIn);
   const reached = new Set();
@@ -48,15 +51,19 @@ export function inventory() {
     ["/fr/pricing/index.html", read("site/pricing.fr-CA.html")],
     ...Object.entries(businessPages({ demo: true }))]);
   return {
+    exceptions: [
+      ...Object.entries(exceptions).map(([path, review]) => ({ path, ...review })),
+      ...Object.entries(functions).map(([path, review]) => ({ path: "apps/shop/" + path, ...review })),
+    ],
     pages: Object.entries(pages).map(([path, html]) => ({
       path, language: html.match(/<html[^>]*\blang="([^"]+)"/)?.[1] ?? null,
       staticButtons: [...html.matchAll(/<button\b/gi)].length,
       reviewLinks: [...html.matchAll(/<a\b[^>]*href=["'](?:#|javascript:void\(0\))["'][^>]*>/gi)].length,
-      placeholders: [...html.matchAll(/\b(?:coming soon|opening soon|not connected yet|TODO)\b/gi)].length,
+      placeholders: [...html.replace(/<[^>]*>/g, " ").matchAll(/\b(?:coming soon|opening soon|not connected yet|TODO)\b/gi)].length,
     })),
     modules: modules.sort().map(path => ({ path, reachable: reached.has(path),
       adjacentTest: existsSync(path.replace(modulePattern, ".test.js")) })),
-    conditionalServices: Object.entries(NOT_CONNECTED).map(([id, piece]) => ({ id, dependency: piece.waitsOn })),
+    conditionalServices: Object.entries(NOT_CONNECTED).map(([id, piece]) => ({ id, dependency: piece.waitsOn, ...servicePolicy[id], productionVerification: "pending" })),
     journeys: ["bookshops", "retail", "services"].flatMap(business =>
       ["CA", "US"].flatMap(country => ["en", "fr-CA"].map(language => ({
         business, country, language, productionVerification: "pending",

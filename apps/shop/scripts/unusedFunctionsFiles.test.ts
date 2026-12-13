@@ -9,17 +9,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
   return /\.m?js$/.test(file) && !/\.(test|spec|fakes?)\./.test(file) ? [file] : [];
 });
 // Generated shared copies are checked against their TypeScript sources by the build.
-const kept: Record<string, string> = {
-  "functions/emailProof.js": "Delivery proof awaiting integration",
-  "functions/httpHelpers.js": "HTTP utilities retained for handler migration",
-  "functions/indexNow.js": "Pending page refresh integration",
-  "functions/lifecycleFlows.js": "Optional email automation",
-  "functions/productSubscriptions.js": "Recurring product purchases awaiting integration",
-  "functions/shopperDsr.js": "Shopper privacy requests awaiting integration",
-  "functions/singlePageRefresh.js": "Legacy page refresh implementation",
-  "functions/storeCredit.js": "Pending server-authorized redemption",
-  "functions/waitlistPromote.js": "Booking waitlist promotion pending integration",
-};
+import kept from "./functionExceptions.json";
 
 test("shop functions have a caller outside tests or an explicit reason to stay", () => {
   const sources = new Set(files("functions"));

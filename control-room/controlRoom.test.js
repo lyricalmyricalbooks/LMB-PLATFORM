@@ -3,6 +3,7 @@
 // sign-in is made.
 import { TIERED_PRICES_ENV } from "../services/billing/fakes.js";
 import { test } from "node:test";
+import { notConnectedFn, NOT_CONNECTED } from "../server/notConnected.js";
 import { PRIVACY_CONTACT } from "../terms/terms.js";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -1012,4 +1013,25 @@ test("checkout evidence requires the installed release and all payment steps, ev
   assert.equal(blocked.ready, false);
   assert.match(blocked.action, /STRIPE_TEST_PUBLISHABLE_KEY/);
   assert.doesNotMatch(JSON.stringify(blocked), /acct_test/);
+});
+
+test("unavailable hosted actions stay out of the shop list and drawer, without sending access requests or recording false visits", async () => {
+  const w = await world();
+  const info = () => w.room.shop(ADMIN, { shopId: ID });
+  assert.deepEqual((await info()).accessActions, { visit: true, reset: true, safety: true });
+  Object.assign(w.shopAccess, {
+    supportSignIn: notConnectedFn(NOT_CONNECTED.supportSignIn),
+    removeTwoStep: notConnectedFn(NOT_CONNECTED.twoStepReset),
+    signInSafety: notConnectedFn(NOT_CONNECTED.signInSafety),
+  });
+  const disabled = { visit: false, reset: false, safety: false };
+  assert.deepEqual((await info()).accessActions, disabled);
+  assert.deepEqual((await w.room.shops(ADMIN)).shops.find(s => s.shopId === ID).accessActions, disabled);
+  const before = w.events().length;
+  const input = { shopId: ID, email: "owner@example.com", reason: "Trying to help the shop owner" };
+  for (const mode of ["view", "edit"]) {
+    await assert.rejects(w.room.actAs(ADMIN, { ...input, mode }), { status: 503 });
+  }
+  await assert.rejects(w.room.resetTwoStep(ADMIN, input), { status: 503 });
+  assert.equal(w.events().length, before);
 });

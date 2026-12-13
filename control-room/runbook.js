@@ -22,6 +22,7 @@ export async function releasesPaused(state) {
 export function runBook({ state, registry, platform, rollBack, now = () => new Date() }) {
   const at = () => now().toISOString();
   return {
+    rollbackAvailable: typeof rollBack === "function" && rollBack.available !== false,
     releasesPaused: () => releasesPaused(state),
     async statusNote() {
       const note = await state.get("statusNote");

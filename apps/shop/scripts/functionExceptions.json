@@ -1,0 +1,38 @@
+{
+  "functions/emailProof.js": {
+    "reason": "Delivery proof awaiting integration",
+    "disposition": "requires-integration"
+  },
+  "functions/httpHelpers.js": {
+    "reason": "HTTP utilities retained for handler migration",
+    "disposition": "tooling"
+  },
+  "functions/indexNow.js": {
+    "reason": "Pending page refresh integration",
+    "disposition": "deferred"
+  },
+  "functions/lifecycleFlows.js": {
+    "reason": "Optional email automation",
+    "disposition": "deferred"
+  },
+  "functions/productSubscriptions.js": {
+    "reason": "Recurring product purchases awaiting integration",
+    "disposition": "deferred"
+  },
+  "functions/shopperDsr.js": {
+    "reason": "Shopper privacy requests awaiting integration",
+    "disposition": "requires-integration"
+  },
+  "functions/singlePageRefresh.js": {
+    "reason": "Legacy page refresh implementation",
+    "disposition": "tooling"
+  },
+  "functions/storeCredit.js": {
+    "reason": "Pending server-authorized redemption",
+    "disposition": "requires-integration"
+  },
+  "functions/waitlistPromote.js": {
+    "reason": "Booking waitlist promotion pending integration",
+    "disposition": "requires-integration"
+  }
+}

@@ -18,7 +18,7 @@ Record the affected shop, environment, first observed time and time zone, affect
 
 ## Incidents
 
-For a suspected bad release, pause further releases in the run book. A pause takes effect between shops. Identify the last compatible version and test it on an isolated shop. Only roll back the affected shop after confirming data compatibility and authorization. Record the reason and outcome. Resume releases after the incident lead verifies recovery.
+For a suspected bad release, pause further releases in the run book. A pause takes effect between shops. Identify the last compatible version and test it on an isolated shop. If the desk does not offer rollback, escalate to the release operator. Only roll back the affected shop after confirming data compatibility and authorization. Record the reason and outcome. Resume releases after the incident lead verifies recovery.
 
 Preview the public status note before publishing. Replace every bracket, include a time zone and omit identifying information. Use the same incident timeline in both languages. Update the note by the stated time even if the cause is still unknown.
 

@@ -22,7 +22,7 @@ const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: tr
 const STRANGER = { uid: "uid-x", email: "someone@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
 const WHY = "Julian is away and checkout broke after the release";
 
-async function world({ env = { PLATFORM_ADMIN_EMAIL: "owner@example.com", PLATFORM_BACKUP_PERSON: "Backup@Example.com" }, emailFails = false } = {}) {
+async function world({ env = { PLATFORM_ADMIN_EMAIL: "owner@example.com", PLATFORM_BACKUP_PERSON: "Backup@Example.com" }, emailFails = false, disabledRollback = false } = {}) {
   const registry = fakeRegistry();
   const row = (shopId, extra) => ({ shopId, projectId: shopId, plan: "both", status: "live", ...extra });
   const rows = [row("lmb-test-shop", { testShop: true, testMode: true }), row("press-bravo", { release: { version: "1.1.0" } })];
@@ -43,7 +43,7 @@ async function world({ env = { PLATFORM_ADMIN_EMAIL: "owner@example.com", PLATFO
   const now = () => new Date(clock);
   const sent = [];
   const email = { sendPlatform: async (message) => { if (emailFails) throw new Error("the email service is down (pretend)"); sent.push(message); } };
-  const book = runBook({ state, registry, platform, rollBack: (args) => rollBackShop(clients, args), now });
+  const book = runBook({ state, registry, platform, rollBack: disabledRollback ? Object.assign(async () => {}, { available: false }) : (args) => rollBackShop(clients, args), now });
   const access = createBackupAccess({ people: controlRoomPeople(env), admins: [ADMIN.email], runBook: book, state, email, registry, auditLog, now });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: emergencyRoutes(access) });
   const ask = (claims, method, path, body) => api({ method, path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
@@ -156,4 +156,13 @@ test("the page offers every run book action, shown as text only", async () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   for (const path of Object.keys(emergencyRoutes({}))) assert.ok(app.includes(`"${path.split(" ")[1].replace("/api", "")}"`), path);
   assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML|document\.write/);
+});
+
+test("the emergency desk only offers rollback with a working adapter", async () => {
+  for (const disabledRollback of [true, false]) {
+    const { access } = await world({ disabledRollback });
+    const status = await access.status(ADMIN);
+    assert.equal(status.rollbackAvailable, !disabledRollback);
+    assert.equal(status.releasesPaused, null);
+  }
 });
