@@ -60,6 +60,19 @@ async function checkFrontDoor(browser, walk, log) {
   };
   const visible = (selector) => page.locator(selector).waitFor({ state: "visible", timeout: 10_000 });
   try {
+    await step("sample businesses", async () => {
+      await page.goto(walk.url + "/waitlist/");
+      await visible(".example-panel");
+      const actions = page.locator(".example-panel button");
+      const metrics = page.locator(".example-stats strong");
+      for (const [i, capacity] of [8, 5, 4].entries()) {
+        await page.locator("#examples > .example-options button").nth(i).click();
+        for (let n = 0; n < capacity; n++) await actions.first().click();
+        if (await actions.first().isEnabled() || await metrics.first().textContent() !== "0") throw new Error("sample exceeded capacity");
+        await actions.last().click();
+        if (await metrics.first().textContent() !== String(capacity)) throw new Error("sample failed to reset");
+      }
+    });
     await step("availability before sign-in", async () => {
       const paused = async route => {
         const response = await route.fetch();

@@ -131,8 +131,8 @@ const UPLOAD_MINUTES = 15;
  * is told its store starts soon), and a press already opening is shown as "soon" instead of a bar that never moves
  * (3 December 2026: a sign-up sat on "Waiting" for good because the live server had no shop maker switched on).
  */
-export const SOON_WORDS = "We're switching on new stores in the next few days. Your answers are saved: we'll email you as soon as yours can start, and it takes one press from here.";
-export const SOON_SAVED_WORDS = "It's first in line. New stores are being switched on in the next few days: it starts by itself and we'll email you the way in. You can close this page.";
+export const SOON_WORDS = "Shop creation is paused. Return to this page to finish opening your shop when setup resumes.";
+export const SOON_SAVED_WORDS = "Shop creation is paused. Your request is already in the queue. You can close this page and return to check progress.";
 
 export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true }) {
   const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);

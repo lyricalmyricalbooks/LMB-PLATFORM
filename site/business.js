@@ -60,7 +60,7 @@ ${["adminThemes","pressroom","colophon","platform-pages"].map(file => '<link rel
 .path h2{margin:2rem 0 .6rem;font-size:1.55rem;line-height:1.15;letter-spacing:-.03em}.path p{line-height:1.55}
 .guide-nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:20px 0}.guide-nav a:first-child{margin-right:auto}
 </style></head>
-<body class="cp cp-front"><div class="cp-wrap"><header class="guide-nav"><a class="cp-word" href="/">Colophon</a>
+<body class="cp cp-front"><div class="cp-wrap"><header class="guide-nav"><a class="cp-word" href="${french ? "/fr/" : "/"}">Colophon</a>
 <a lang="${french ? "en" : "fr-CA"}" href="${french ? en : fr}">${french ? "English" : "Français"}</a>
 <a href="${french ? "/fr/pricing/" : "/pricing"}">${w.pricing}</a><a href="/account/">${w.signin}</a></header>
 <main class="guide"><p class="cp-fp-eyebrow">${name}</p><h1>${title}</h1><p class="cp-lede">${description}</p>

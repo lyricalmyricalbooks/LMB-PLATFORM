@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="./look/colophon.css">
 <link rel="stylesheet" href="./look/platform-pages.css">
 <script src="./look/platform-look.js"></script>
+<link rel="alternate" hreflang="fr-CA" href="/fr/">
+<link rel="alternate" hreflang="en" href="/">
+<link rel="stylesheet" href="./examples.css">
+<script type="module" src="./examples.js"></script>
 </head>
 <body class="cp cp-front cp-home">
 <a class="rp-skip-link" href="#main">Skip to content</a>
@@ -22,9 +26,10 @@
   <div class="cp-wrap">
     <section class="cp-fp-hero" aria-labelledby="hero-title">
       <div class="cp-fp-copy">
-        <p class="cp-fp-tag"><b>Founding shops</b><span>Now welcoming independent brands</span></p>
+        <p class="cp-fp-tag"><b>Canada + US</b><span><a href="/fr/" lang="fr-CA">Français</a></span></p>
         <h1 id="hero-title">One home for everything you sell.</h1>
         <p class="cp-lede">Build an online shop, take bookings and sell in person. Manage orders and stock in one place.</p>
+        <p><a id="home-price" href="/pricing">Monthly pricing and usage costs →</a></p>
         <div class="cp-fp-actions"><a class="button primary cp-fp-go" href="#start">Join the waitlist <span aria-hidden="true">→</span></a><a class="cp-fp-more" href="#platform">Explore the platform <span aria-hidden="true">↓</span></a></div>
         <p class="cp-fp-svline">Run a salon, studio or lessons? <a href="/services">Colophon takes bookings too <span aria-hidden="true">→</span></a></p>
         <ul class="cp-fp-trust"><li>Free setup</li><li>No credit card</li><li>Built in Canada</li></ul>
@@ -48,6 +53,10 @@
   <div class="cp-fp-band" aria-hidden="true"><div class="cp-fp-track"><span>Sell online</span><span>Sell in person</span><span>One count of stock</span><span>Know what's working</span><span>Sell online</span><span>Sell in person</span><span>One count of stock</span><span>Know what's working</span><span>Sell online</span><span>Sell in person</span><span>One count of stock</span><span>Know what's working</span></div></div>
 
   <div class="cp-wrap">
+    <section id="examples" hidden aria-labelledby="examples-title">
+      <h2 id="examples-title">Try a sale or a booking.</h2>
+      <p>Choose a sample business. Watch one sale change what’s available online. No order or payment is created.</p>
+    </section>
     <section class="cp-fp-sec cp-fp-intro" id="platform" aria-labelledby="platform-title">
       <p class="cp-fp-eyebrow">01 / The platform</p>
       <h2 id="platform-title" class="cp-fp-big">Small business is already a lot. <em>Your software shouldn't be.</em></h2>
@@ -137,8 +146,8 @@
     <section class="cp-fp-sec" id="about" aria-labelledby="founding-title">
       <div class="cp-fp-join cp-dark">
         <div>
-          <p class="cp-fp-eyebrow">Founding shops</p>
-          <h2 id="founding-title">Get set up first, lock in a founding price, and have a say in what gets built next.</h2>
+          <p class="cp-fp-eyebrow">Getting started</p>
+          <h2 id="founding-title">Choose a starting point for your shop.</h2>
           <p class="cp-fp-aboutline">Colophon is built in Canada by a small independent press, for shops like yours. <a href="/pricing">See pricing</a></p>
         </div>
         <div>
@@ -161,19 +170,19 @@
 </main>
 <footer>
   <div class="cp-wrap"><div class="cp-fp-foot"><span><span class="cp-word">Colophon</span>Commerce for independent brands.</span>
-    <div class="cp-links"><a href="/help/">Help</a><a href="/status/">Status</a><a href="/trust/">Trust</a><a href="/pricing">Pricing</a><a href="/services">For salons, studios and teachers</a><a href="../terms/">Terms &amp; privacy</a></div></div></div>
+    <div class="cp-links"><a href="/bookshops/">Bookshops</a><a href="/retail/">Retail</a><a href="/fr/" lang="fr-CA">Français</a><a href="/account/#get-help">Contact</a><a href="/help/">Help</a><a href="/status/">Status</a><a href="/trust/">Trust</a><a href="/pricing">Pricing</a><a href="/services">For salons, studios and teachers</a><a href="../terms/">Terms &amp; privacy</a></div></div></div>
 </footer>
 <script type="module">
   import { handleSignup } from "./signup.js";
   import { firestoreStore } from "./firestoreStore.js";
   import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
-  import { loadPricing } from "./pricing.js";
+  import { homePricing } from "./examples.js";
   import { EMAIL, frontPageWords, handOff, showFrontPage } from "./frontPage.js";
 
   // Sign-up open: the email pill starts a free trial (the plans have their own page, /pricing). Anything else leaves today's waitlist.
   let signupUrl = "";
   if (PLANS_URL && SIGNUP_URL) {
-    loadPricing({ fetch, url: PLANS_URL }).then((view) => {
+    homePricing.then((view) => {
       if (!view) return;
       signupUrl = SIGNUP_URL;
       showFrontPage(document, frontPageWords({ open: true, openingAvailable: view.openingAvailable, trialDays: view.trialDays }), { signupUrl });
