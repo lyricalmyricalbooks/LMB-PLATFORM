@@ -60,7 +60,10 @@ describe("the week's classes", () => {
 
 describe("words", () => {
   it("says when a class runs, where, and how a person stands", () => {
-    expect(classTimesText(wheel)).toMatch(/^Mondays 6:00\sPM · Thursdays 6:00\sPM$/);
+    // Use the viewer's clock convention, including 24-hour time and Canadian a.m./p.m.
+    const six = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+      .format(Date.UTC(2026, 0, 1, 18)).replace(/\s/g, " ");
+    expect(classTimesText(wheel).replace(/\s/g, " ")).toBe("Mondays " + six + " · Thursdays " + six);
     expect(classTimesText({ classTimes: [] })).toBe("Any free time in your hours");
     expect(sessionPlace({ teacher: "Rui", room: "Studio" })).toBe("Rui · Studio");
     expect(sessionPlace({ teacher: "", room: "Studio" })).toBe("Studio");
