@@ -440,3 +440,14 @@ test("configured private imports issue a scoped URL and keep and remove the owne
   assert.deepEqual(calls.map(c => c.method), ["GET", "DELETE"]);
   assert.equal(calls[0].url.split("?")[0], calls[1].url);
 });
+
+test("account export needs both configured storage and outbound mail, with the default signer supported", async () => {
+  for (const [settings, expected] of [[{}, false], [{ EXPORT_BUCKET: "exports", GMAIL_SENDING: "off" }, false],
+    [{ EXPORT_BUCKET: "exports", GMAIL_SENDING: "on" }, true]]) {
+    const { world, outside } = build({ ...TEST_ENV, ...settings });
+    const token = outside.signIn({ uid: "uid-user", email: "owner@example.com" });
+    const res = await world.handle({ method: "GET", path: "/api/accounts/shops", headers: { authorization: "Bearer " + token } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.exportAvailable, expected);
+  }
+});

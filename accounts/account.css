@@ -72,3 +72,15 @@
   .account-page .cp-shop .cp-thumb { width: 40px; height: 40px; }
   .account-page .cp-shop .cp-actions > .primary { flex: 1 1 100%; }
 }
+
+.task-finder[hidden], .task-entry button[hidden], #task-results:empty, #task-summary:empty { display: none; }
+.account-page .task-finder { display: grid; gap: 10px; background: #dcf7eb; min-width: 0; }
+.account-page .task-finder[hidden] { display: none; }
+.task-finder label { font-weight: 700; }
+.task-entry { display: flex; gap: 8px; }
+.task-entry input { flex: 1; min-width: 0; font-size: 16px; }
+#task-results { display: grid; gap: 6px; max-height: 20rem; overflow: auto; padding: 3px; }
+#task-results:empty { display: none; }
+#task-results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border-radius: 14px; padding: 12px; min-height: 46px; background: var(--cl-card, white); color: inherit; white-space: normal; overflow-wrap: anywhere; }
+#task-results button:hover { background: #fff8dc; }
+#task-results small { font-size: .9rem; font-weight: 400; text-align: right; }

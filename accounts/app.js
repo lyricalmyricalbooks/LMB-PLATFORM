@@ -260,9 +260,72 @@ function refreshRecovery() {
   });
 }
 
+// Index only actions already rendered for this person's role. The original
+// control owns the request, shop ID and confirmation. Never store search text.
+const taskTerms = {
+  open: "enter ouvrir",
+  billing: "plan payment card invoices receipts abonnement paiement factures",
+  check: "health diagnostics verification",
+  team: "members staff invite equipe personnel",
+  export: "download export data donnees",
+  help: "contact support aide",
+};
+const foldTask = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+let taskIndex = [];
+let recentTasks = [];
+const query = $("#task-query");
+function indexTasks(shops) {
+  $("#task-finder").hidden = !shops.length;
+  query.value = "";
+  taskIndex = [];
+  if (!shops.length) { showTasks(); return; }
+  document.querySelectorAll("#shops .cp-shop").forEach((card, index) => {
+    const shop = shops[index];
+    if (!shop) return;
+    for (const control of card.querySelectorAll("[data-task]")) {
+      const kind = control.dataset.task;
+      const key = shop.shopId + "/" + kind;
+      const terms = foldTask([shop.shopId, shop.pressName, shop.freeAddress, shop.siteUrl, kind === "open" && shop.adminUrl && shop.role !== "author" ? "admin" : "",
+        shop.stockroomUrl, control.textContent, taskTerms[kind]].join(" "));
+      taskIndex.push({ key, terms, shop, control });
+      control.addEventListener("click", () => {
+        recentTasks = [key, ...recentTasks.filter(k => k !== key)].slice(0, 3);
+        query.value = "";
+        showTasks();
+      });
+    }
+  });
+  showTasks();
+}
+function showTasks() {
+  const words = foldTask(query.value).split(/\s+/).filter(Boolean);
+  const list = words.length ? taskIndex.filter(t => words.every(word => t.terms.includes(word)))
+    : recentTasks.map(key => taskIndex.find(t => t.key === key)).filter(Boolean);
+  $("#task-clear").hidden = !query.value;
+  $("#task-summary").textContent = words.length
+    ? (list.length ? list.length + (list.length === 1 ? " action" : " actions") : "No matching actions. Try a shop name or Get help.")
+    : (list.length ? "Recently used on this page" : "");
+  $("#task-results").replaceChildren(...list.map(({ control, shop }) => {
+    const item = el("button", { type: "button", disabled: control.disabled === true },
+      el("strong", { textContent: control.textContent }), el("small", { textContent: shop.pressName }));
+    item.addEventListener("click", () => {
+      if (control.isConnected && !control.disabled) control.click();
+    });
+    return item;
+  }));
+}
+query.addEventListener("input", showTasks);
+query.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" && $("#task-results button")) {
+    event.preventDefault();
+    $("#task-results button").focus();
+  }
+});
+$("#task-clear").addEventListener("click", () => { query.value = ""; showTasks(); query.focus(); });
+
 async function loadShops() {
   const user = auth.currentUser;
-  const { email, shops } = await api("GET", "/accounts/shops");
+  const { email, shops, exportAvailable } = await api("GET", "/accounts/shops");
   if (user !== auth.currentUser) return;
   myShops = shops;
   $("#me").textContent = $("#account-email").textContent = email;
@@ -273,16 +336,17 @@ async function loadShops() {
     button.textContent = enabled ? "Two-step sign-in is on" : "Turn on two-step sign-in";
   }
   $("#another").hidden = !shops.length;
-  $("#shops").replaceChildren(...(shops.length ? shops.map(shopCard) : [$("#first-shop").content.cloneNode(true)]));
+  $("#shops").replaceChildren(...(shops.length ? shops.map(shop => shopCard(shop, exportAvailable === true)) : [$("#first-shop").content.cloneNode(true)]));
   addIcons();
   renderLedger(shops);
+  indexTasks(shops);
   ready = true;
   show("shops");
   refreshRecovery();
   loadAccessRequests();
 }
 
-function shopCard(shop) {
+function shopCard(shop, exportAvailable) {
   const open = el("button", { type: "button", className: "primary", textContent: shop.role === "author" ? "Open the stockroom" : "Open" });
   open.addEventListener("click", async () => {
     open.disabled = true;
@@ -294,7 +358,9 @@ function shopCard(shop) {
       open.disabled = false;
     }
   });
-  const actions = el("div", { className: "cp-actions" }, shop.access === "closed" ? null : open);
+  open.dataset.task = "open";
+  const canEnter = shop.role === "author" ? shop.stockroomUrl : shop.adminUrl || shop.stockroomUrl;
+  const actions = el("div", { className: "cp-actions" }, shop.access === "closed" || !canEnter ? null : open);
   if (shop.role === "owner") {
     const team = el("button", { type: "button", textContent: "Team" });
     team.addEventListener("click", () => openTeam(shop).catch((failure) => showFailure(status, failure)));
@@ -305,9 +371,19 @@ function shopCard(shop) {
     checkShop.addEventListener("click", () => openCheck(shop));
     // The way out (Settings › Close shop in the shop's admin: download, close, what happens next).
     const close = el("a", { className: "button ghost", href: closeShopLink(shop), textContent: "Close this shop" });
-    actions.append(team, plan, checkShop, moreMenu(shop, [dataButton(shop), close]));
+    team.dataset.task = "team";
+    plan.dataset.task = "billing";
+    checkShop.dataset.task = "check";
+    const data = exportAvailable ? dataButton(shop) : el("a", {
+      className: "button ghost", textContent: "Ask about exporting data",
+      href: "?shop=" + encodeURIComponent(shop.shopId) + "&subject=Data%20export#get-help",
+    });
+    data.dataset.task = "export";
+    actions.append(team, plan, checkShop, moreMenu(shop, [data, close]));
   }
-  actions.append(el("a", { className: "shop-help", href: "?shop=" + encodeURIComponent(shop.shopId) + "#get-help", textContent: "Get help" }));
+  const help = el("a", { className: "shop-help", href: "?shop=" + encodeURIComponent(shop.shopId) + "#get-help", textContent: "Get help" });
+  help.dataset.task = "help";
+  actions.append(help);
   const where = standing(shop);
   // The website's address, or the stockroom's for a press with the stockroom alone.
   const place = shop.siteUrl ?? shop.stockroomUrl;
@@ -771,10 +847,13 @@ $("#retry").addEventListener("click", async () => { await openShops(); openHelpF
 
 onAuthStateChanged(auth, async (user) => {
   ready = false;
+  recentTasks = [];
+  indexTasks([]);
   accountNavigation(user, () => signOut(auth));
   if (!user) {
     status.textContent = "";
     myShops = [];
+    delete $("#reply-language").dataset.initialized;
     current = null;
     for (const form of document.querySelectorAll("main form")) form.reset();
     $("#setup-key").textContent = "";
