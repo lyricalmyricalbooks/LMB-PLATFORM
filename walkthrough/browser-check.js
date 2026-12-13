@@ -10,6 +10,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SETUP_ADMIN_FOLDER, startWalkthrough } from "./server.js";
+import { publicAccessibility } from "./publicAccessibility.js";
 import { START_SECTIONS } from "./startPage.js";
 
 /** What each page shows once it has loaded as its person: a selector that must become visible. */
@@ -456,6 +457,7 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
     }
     problems.push(...(await checkAccount(browser, walk, log)));
     problems.push(...(await checkFrontDoor(browser, walk, log)));
+    if (process.env.SETUP_ADMIN_REQUIRED) problems.push(...await publicAccessibility(browser, log));
   } finally {
     await browser.close();
     await walk.close();
