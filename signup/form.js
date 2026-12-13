@@ -216,6 +216,26 @@ export function countryFromTimeZone(zone) {
   return ZONE_COUNTRY.find(([pattern]) => pattern.test(zone))?.[1] ?? "";
 }
 
+// Keep the zone identifier, including daylight-saving rules, rather than the current UTC offset.
+export function validShopZone(zone) {
+  if (typeof zone !== "string" || !/^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; }
+}
+
+const fallbackZones = [
+  "America/St_Johns", "America/Halifax", "America/Toronto", "America/Winnipeg", "America/Regina",
+  "America/Edmonton", "America/Vancouver", "America/Whitehorse", "America/New_York", "America/Chicago",
+  "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu",
+];
+export function shopZoneChoices(country, saved, browserZone) {
+  if (!["CA", "US"].includes(country)) return { options: [], value: "" };
+  const domestic = zone => countryFromTimeZone(zone) === country;
+  const options = new Set([...(Intl.supportedValuesOf?.("timeZone") ?? []), ...fallbackZones].filter(domestic));
+  for (const zone of [saved, browserZone]) if (domestic(zone) && validShopZone(zone)) options.add(zone);
+  const value = [saved, browserZone].find(zone => options.has(zone)) ?? (country === "CA" ? "America/Toronto" : "America/New_York");
+  return { options: [...options].sort(), value };
+}
+
 // One product since 10 November 2026: every shop gets the website and the stockroom, so there is no plan to choose.
 export const PLAN_CHOICES = Object.freeze(["both"]);
 
@@ -287,10 +307,7 @@ export function checkSignup(input) {
   const paymentProvider = PAYMENT_PROVIDER_CHOICES.includes(input?.paymentProvider) ? input.paymentProvider : "stripe";
   if (paymentProvider === "square" && country && !SQUARE_COUNTRIES.includes(country)) problems.paymentProvider = squareWords(country);
   // The press's own time zone, read from its browser (app.js): its shop's day follows it. Left out when unreadable (Eastern time).
-  let timeZone = typeof input?.timeZone === "string" && /^[A-Za-z_]+\/[A-Za-z0-9_+\-/]{1,60}$/.test(input.timeZone) ? input.timeZone : null;
-  if (timeZone) {
-    try { new Intl.DateTimeFormat("en", { timeZone }); } catch { timeZone = null; }
-  }
+  const timeZone = validShopZone(input?.timeZone) ? input.timeZone : null;
   // "Anything else you'll sell?" (ALSO_SELLS): left out when nothing was picked.
   const alsoSells = cleanAlsoSells(input?.[ALSO_SELLS.id]);
   // "What do you sell? Pick all that fit." (PRODUCT_GROUPS): left out when nothing was picked.

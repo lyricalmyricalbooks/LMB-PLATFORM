@@ -4,7 +4,7 @@
 // framework (docs/decisions.md); Firebase's own browser library is loaded from Google for sign-in only. Every check the
 // page makes, the server makes again (signup/frontDoor.js).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
-import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
+import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, shopZoneChoices, isEmail, shopTypeOf } from "../signup/form.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
 import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
@@ -321,6 +321,15 @@ const showKind = () => {
   $("#new-includes").textContent = type === "services" ? "Bookings, website and bookkeeping" : type === "both" ? "Bookings, shop and stockroom" : "Shop and stockroom";
 };
 /** The note under the country, and the fee in the money that country's shops pay in. */
+function showZones(saved) {
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { options, value } = shopZoneChoices(startForm.country.value, saved, browserZone);
+  $("#shop-zone").replaceChildren(...options.map(zone => new Option(zone.split("/").slice(1).join(" / ").replaceAll("_", " "), zone)));
+  $("#shop-zone").value = value;
+  $("#zone-label").hidden = !options.length;
+}
+// Update before the form's bubbling input event saves the draft.
+startForm.country.addEventListener("input", () => showZones());
 function showCountry() {
   const code = startForm.country.value;
   const country = COUNTRIES[code];
@@ -349,7 +358,7 @@ function showCountry() {
 startForm.pressName.addEventListener("input", showName);
 startForm.addEventListener("change", (event) => {
   if (["does", "shopType", "catalogue"].includes(event.target.name)) showKind();
-  if (event.target.name === "country") showCountry();
+  if (event.target.name === "country") { showZones($("#shop-zone").value); showCountry(); }
 });
 // An answer given clears its own error line.
 startForm.addEventListener("change", (event) => {
@@ -392,7 +401,7 @@ function rememberStart(event) {
   if (event?.target.name === "termsAccepted") return;
   draftSync?.edit({
     pressName: startForm.pressName.value, country: startForm.country.value,
-    language: startForm.language.value, catalogue: startForm.catalogue.value,
+    language: startForm.language.value, timeZone: $("#shop-zone").value, catalogue: startForm.catalogue.value,
     shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
   });
 }
@@ -423,6 +432,7 @@ function fillAnswers() {
   showKind();
   // Not answered yet: start from the country the computer's clock is set to, when we can tell and serve it.
   startForm.country.value = Object.hasOwn(COUNTRIES, draft?.country) ? draft.country : press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  showZones(draft?.timeZone ?? press.timeZone);
   showName();
   showCountry();
   if (matching) rememberStart();
@@ -467,7 +477,7 @@ function checkAnswers(answers, { terms = true } = {}) {
 const readAnswers = () => {
   const shopType = pickedValue("shopType");
   const sells = shopType === "products" ? (startForm.catalogue.value || "other") : SERVICE_TYPES.includes(shopType) ? pickedValue("does") : "";
-  return { pressName: startForm.pressName.value.trim(), language: startForm.language.value, shopType, sells, sellsProducts: shopType === "both", country: startForm.country.value, termsAccepted: startForm.termsAccepted.checked };
+  return { pressName: startForm.pressName.value.trim(), language: startForm.language.value, timeZone: $("#shop-zone").value, shopType, sells, sellsProducts: shopType === "both", country: startForm.country.value, termsAccepted: startForm.termsAccepted.checked };
 };
 
 startForm.addEventListener("submit", (event) => {

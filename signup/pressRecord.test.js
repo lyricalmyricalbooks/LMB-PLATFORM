@@ -2,6 +2,7 @@
 // not seen for 60 days is marked for removal.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { shopZoneChoices } from "./form.js";
 import { MAX_DESIGN_BYTES, advanceStatus, newPressRecord, setupChange, setupExpired } from "./pressRecord.js";
 
 const NOW = new Date("2026-11-02T12:00:00Z");
@@ -95,4 +96,23 @@ test("a website designed before the store is made is kept whole, within a size",
   assert.equal(big.ok, false);
   assert.match(big.message, /too large/);
   assert.equal(record().design, null);
+});
+
+test("the shop clock follows the saved choice, then a domestic browser, then a regional default", () => {
+  assert.equal(shopZoneChoices("CA", "America/Vancouver", "America/Toronto").value, "America/Vancouver");
+  assert.equal(shopZoneChoices("US", "America/Vancouver", "America/Chicago").value, "America/Chicago");
+  assert.equal(shopZoneChoices("US", "", "Europe/London").value, "America/New_York");
+  assert.equal(shopZoneChoices("CA", "", "America/New_York").value, "America/Toronto");
+  assert.deepEqual(shopZoneChoices("", "", "America/New_York").options, []);
+  assert.ok(shopZoneChoices("US").options.includes("Pacific/Honolulu"));
+  assert.ok(shopZoneChoices("CA").options.includes("America/St_Johns"));
+});
+
+test("reject invalid and mismatched clocks, clear a previous country's zone on legacy updates", () => {
+  const shop = { ...record(), country: "CA", timeZone: "America/Edmonton" };
+  for (const timeZone of ["America/Atlantis", "America/Denver", "US/Invalid", 20]) {
+    assert.equal(setupChange(shop, { timeZone }).ok, false);
+  }
+  assert.deepEqual(setupChange(shop, { country: "US" }).fields, { country: "US", timeZone: "" });
+  assert.equal(setupChange(shop, { country: "US", timeZone: "America/Phoenix" }).ok, true);
 });
