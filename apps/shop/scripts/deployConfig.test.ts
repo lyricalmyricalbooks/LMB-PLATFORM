@@ -118,7 +118,7 @@ describe("the deploy and the checks use the same rules", () => {
   });
 
   it("the generated files are never committed", () => {
-    const ignore = read(".gitignore").split("\n");
+    const ignore = read(".gitignore").split(/\r?\n/);
     expect(ignore).toContain(`${OUT_DIR}/`);
     expect(ignore).toContain(CONFIG_FILE);
   });
