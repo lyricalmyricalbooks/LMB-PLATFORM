@@ -861,7 +861,7 @@ test("partial drafts are private, bounded, retryable and cannot create a trial o
   const save = (data, owner = ADA) => w.ask("POST", "/api/press/draft", data, owner);
   const mine = async () => (await w.ask("GET", "/api/press", {}, ADA)).body.presses[0];
   assert.equal((await save(payload, BEN)).status, 404);
-  for (const change of [{ country: "XX" }, { language: "de" }, { catalogue: "hair" }, { shopType: "anything" }, { does: "no" }, { pressName: "a".repeat(121) }]) {
+  for (const change of [{ country: "XX" }, { timeZone: "America/Atlantis" }, { language: "de" }, { catalogue: "hair" }, { shopType: "anything" }, { does: "no" }, { pressName: "a".repeat(121) }]) {
     assert.equal((await save({ ...payload, ...change })).status, 400);
   }
   assert.equal((await save(payload)).body.draftVersion, 1);
@@ -898,7 +898,7 @@ for (const [kind, sells] of [["bookshop", "books"], ["retail", "clothing"], ["se
         const w = world({ servicesShops: true });
         const pressId = await pressFor(w);
         const service = kind === "services";
-        const fields = { pressName: "Atelier Étoile", country, language };
+        const fields = { pressName: "Atelier Étoile", country, language, timeZone: country === "CA" ? "America/St_Johns" : "America/Phoenix" };
         const draft = { ...fields, shopType: service ? "services" : "products", catalogue: service ? "" : sells, does: service ? sells : "" };
         const post = (path, body) => w.ask("POST", "/api/press/" + path, { pressId, ...body }, ADA);
         assert.equal((await post("draft", { ...draft, draftVersion: 0 })).status, 200);
@@ -915,6 +915,7 @@ for (const [kind, sells] of [["bookshop", "books"], ["retail", "clothing"], ["se
         assert.equal(w.trials.length, 1);
         assert.equal(w.signupStores.signups.rows.size, 1);
         const shop = w.signupStores.signups.rows.get(shopId);
+        assert.equal(shop.timeZone, fields.timeZone);
         assert.deepEqual([shop.country, shop.currency, shop.language, shop.publishes, shop.plan], [country, currency, language, sells, "both"]);
         assert.deepEqual([w.trials[0].language, w.trials[0].country], [language, country]);
       });
