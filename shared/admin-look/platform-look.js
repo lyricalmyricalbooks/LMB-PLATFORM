@@ -14,7 +14,7 @@
       .then((answer) => {
         if (!answer || answer.signupOpen !== true) return;
         for (const button of buttons) {
-          button.textContent = "Start free trial";
+          button.textContent = answer.openingAvailable === false ? "Save your setup" : "Start free trial";
           button.setAttribute("href", "/join/");
         }
       })

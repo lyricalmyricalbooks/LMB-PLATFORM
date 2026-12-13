@@ -125,3 +125,16 @@ test("French pricing uses the same plan, trial length, examples and signup gate"
   const ids = source => [...source.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]).sort();
   assert.deepEqual(ids(fr), ids(page));
 });
+
+test("setup-only pricing retains costs and explains the deferred trial in both languages", async () => {
+  const answer = { ...await plansAnswer({ SIGNUP_OPEN: "true" }), openingAvailable: false };
+  for (const language of ["en", "fr-CA"]) {
+    const view = pricingView(answer, language);
+    const doc = fakeDocument();
+    assert.equal(view.openingAvailable, false);
+    assert.match(view.lede, language === "en" ? /creation is paused/ : /suspendue/);
+    assert.ok(view.examples.length);
+    renderPricing(doc, view, { signupUrl: "/join/" });
+    assert.equal(doc.ids.get("start-trial").textContent, language === "en" ? "Save your setup" : "Préparer ma boutique");
+  }
+});

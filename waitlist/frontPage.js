@@ -9,7 +9,7 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const HANDOFF_KEY = "colophon:join-email";
 
 /** What the page says in each state. `trialDays` comes only from the platform's plans answer. */
-export function frontPageWords({ open = false, trialDays = null } = {}) {
+export function frontPageWords({ open = false, openingAvailable = true, trialDays = null } = {}) {
   if (!open) {
     return {
       cta: "Join the waitlist",
@@ -21,6 +21,10 @@ export function frontPageWords({ open = false, trialDays = null } = {}) {
       consent: true,
     };
   }
+  if (!openingAvailable) return {
+    cta: "Save your setup", ctaShort: "Set up", go: "Plan your shop", build: "Plan your shop",
+    submit: "Save your setup", note: "Shop creation is paused. Save your details now without starting a trial.", consent: false,
+  };
   return {
     cta: "Start free trial",
     ctaShort: "Start trial",

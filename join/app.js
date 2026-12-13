@@ -136,13 +136,6 @@ async function sendCode() {
   holdResend();
 }
 
-// While sign-up is closed (the control room's "Anyone can sign up"), only invited emails can open a shop, so the page
-// says so before anyone answers the questions. Open, unreachable or unsure, the note stays hidden.
-fetch(`${API_BASE}/plans`)
-  .then((response) => (response.ok ? response.json() : null))
-  .then((answer) => { if (answer && answer.ok !== false && answer.signupOpen === false) $("#closed-note").hidden = false; })
-  .catch(() => { /* no note */ });
-
 // The email typed on the front page (waitlist/frontPage.js) is filled in, so the person only presses Continue.
 {
   let storage = null;
@@ -216,6 +209,17 @@ let plans = null;
 let pendingType = "";
 api("GET", "/plans").then((answer) => {
   plans = answer;
+  $("#closed-note").hidden = answer.signupOpen !== false;
+  if (answer.openingAvailable === false) {
+    document.title = "Save your setup · Colophon";
+    $(".cp-word small").textContent = "setup";
+    $("h1").textContent = "Plan your shop";
+    $("#story-lede").textContent = "Shop creation is paused. You can save your answers now. Your free trial won’t start until your shop is created.";
+    $(".fd-strip").hidden = true;
+    $(".fd-new-top .pill").textContent = "Setup only";
+    $(".fd-next li b").textContent = "Save your setup";
+    $(".fd-next li small").textContent = "Return to create your shop when opening resumes.";
+  }
   showTypes(answer?.servicesOpen === true || servicesShown);
   pickWantedType();
   termsVersion = plans?.termsVersion ?? "";

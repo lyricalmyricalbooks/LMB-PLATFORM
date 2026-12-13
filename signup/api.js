@@ -74,7 +74,7 @@ const header = (headers, name) => {
 };
 
 // `plusTax`: whether plan prices are shown "plus tax" (billing's BILLING_TAX), so the plan choices say so only when it is true.
-export function createApi({ signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, log = console.error }) {
+export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, log = console.error }) {
   const pathOf = (request) => String(request?.path ?? "").split("?")[0].replace(/\/+$/, "");
   const queryOf = (request) => String(request?.path ?? "").split("?")[1] ?? "";
   const routeOf = (request) => `${request?.method} ${pathOf(request)}`;
@@ -126,6 +126,7 @@ export function createApi({ signup, verifyIdToken, settings, routes = {}, public
         currency: settings.currency,
         productName: settings.platformName,
         signupOpen: now.signupOpen === true,
+        openingAvailable: openingAvailable === true,
         // The Services kind of shop shows at sign-up only while the control room has it on.
         servicesOpen: now.servicesShops === true,
         ...(percentOff > 0 ? { foundingOffer: { percentOff, presses: now.foundingOffer.presses } } : {}),

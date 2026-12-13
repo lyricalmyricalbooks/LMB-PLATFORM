@@ -93,3 +93,11 @@ test("the front page's styles stay under .cp-front and name no colour", () => {
   }
   assert.match(page, /<body class="cp cp-front cp-home">/);
 });
+
+test("closed registration still takes precedence when creation is paused", () => {
+  assert.equal(frontPageWords({ openingAvailable: false }).consent, true);
+  const words = frontPageWords({ open: true, openingAvailable: false });
+  assert.equal(words.submit, "Save your setup");
+  assert.match(words.note, /paused/);
+  assert.equal(words.consent, false);
+});

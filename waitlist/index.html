@@ -176,7 +176,7 @@
     loadPricing({ fetch, url: PLANS_URL }).then((view) => {
       if (!view) return;
       signupUrl = SIGNUP_URL;
-      showFrontPage(document, frontPageWords({ open: true, trialDays: view.trialDays }), { signupUrl });
+      showFrontPage(document, frontPageWords({ open: true, openingAvailable: view.openingAvailable, trialDays: view.trialDays }), { signupUrl });
       for (const link of document.querySelectorAll('.cp-fp-go[href="#start"], .cp-fp-arrow[href="#start"]')) link.href = signupUrl;
     });
   }

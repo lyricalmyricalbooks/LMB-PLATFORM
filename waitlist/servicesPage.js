@@ -9,15 +9,19 @@ export function servicesView(answer) {
   if (!answer || answer.ok === false) return { open: false, trialDays: null };
   const open = answer.signupOpen === true && answer.servicesOpen === true;
   const trialDays = Number.isInteger(answer.trialDays) && answer.trialDays > 0 ? answer.trialDays : null;
-  return { open, trialDays };
+  return { open, trialDays, ...(answer.openingAvailable === false ? { openingAvailable: false } : {}) };
 }
 
 /** What the buttons say and where they go. */
-export function servicesWords({ open = false, trialDays = null } = {}, { signupUrl = "" } = {}) {
+export function servicesWords({ open = false, openingAvailable = true, trialDays = null } = {}, { signupUrl = "" } = {}) {
   if (!open || !signupUrl) {
     return { cta: "Join the waitlist", ctaShort: "Join", href: "/#start", note: "Free setup · no card" };
   }
   const join = signupUrl.includes("?") ? `${signupUrl}&type=services` : `${signupUrl}?type=services`;
+  if (!openingAvailable) return {
+    cta: "Save your setup", ctaShort: "Set up", href: join,
+    note: "Shop creation is paused. Save your details now without starting a trial.",
+  };
   return {
     cta: "Start free trial",
     ctaShort: "Start trial",
