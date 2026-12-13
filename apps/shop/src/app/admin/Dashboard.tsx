@@ -1,3 +1,4 @@
+import { AdminShortcuts } from "./AdminShortcuts";
 import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
@@ -1139,6 +1140,9 @@ export function Dashboard() {
     <ShopWordsContext.Provider value={w}>
     <ShopSellsContext.Provider value={sellsAnswer}>
     <ToastProvider>
+      {!showEditor && !(activeTab === "settings" && settingsTab === "designer") && (
+        <AdminShortcuts pages={railMenu.flatMap(group => group.pages)} onNavigate={openMenuPage} appearance={appearance} />
+      )}
       <Dialog open={!!bookLinkProblem} onClose={() => setBookLinkProblem(null)} title={w("Couldn't open that book")} appearance={appearance}
         footer={<SecondaryButton data-autofocus onClick={() => setBookLinkProblem(null)}>Close</SecondaryButton>}>
         <p style={{ margin: 0 }}>{bookLinkProblem}</p>

@@ -59,3 +59,16 @@ describe("undoPlan", () => {
     expect(willChange(3)).toBe("3 products will change");
   });
 });
+
+it("previews changed and skipped titles and undoes kind fields without reverting new stock", async () => {
+  const { planKinds, undoPlan, applyKindFields } = await import("./bulkChanges");
+  const book = { id: "a", title: "Spring", format: "Hardcover", stock: 10 };
+  const other = { id: "b", title: "Autumn", kind: "ebook" };
+  const plan = planKinds([book, other], "ebook");
+  expect(plan.skipped.map(row => row.title)).toEqual(["Autumn"]);
+  expect(plan.changes.map(row => row.title)).toEqual(["Spring"]);
+  const next = applyKindFields(book, plan.changes[0]!.patch);
+  expect(next).toMatchObject({ kind: "ebook", format: "" });
+  const undo = undoPlan([book, other], plan);
+  expect(applyKindFields({ ...next, stock: 9 }, undo[0]!.patch)).toEqual({ ...book, stock: 9 });
+});

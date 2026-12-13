@@ -3,6 +3,9 @@
 // filters, exports and drag-to-arrange left with the redesign; each row keeps a ⋯ menu (edit, duplicate, view, post,
 // delete) because nothing else on the page deletes a product. v4 (12 November 2026): tick boxes and a bulk bar with Set
 // as draft. The mockup's Mark sold out is left out: sold out comes from stock counts, which the stockroom owns.
+import { shopNameFromSettings } from "../features/site/shopIdentity";
+import { usePublicSettings } from "./stockroom/shopSettingsHook";
+import { lineSheetRows, printLineSheet } from "./lineSheet";
 import { isBookKind, productKind } from "../../shared/productOptions";
 import { isExampleProduct } from "./exampleProducts";
 import { notSoldIn, REPORT_DAYS } from "./productReport";
@@ -27,7 +30,7 @@ import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { tableProducts } from "./tableEdit";
 import { BulkChangeDialog, type BulkKind } from "./BulkChangeDialog";
 import { shopTags } from "./productTags";
-import { undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
+import { applyKindFields, undoPlan, type BulkChange, type BulkPlan } from "./bulkChanges";
 import { isStockLinked } from "./inventoryLink";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories } from "../features/site/navItems";
@@ -68,6 +71,14 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Plan 10.23: "Products" for a shop that doesn't sell books (sells.ts).
   const w = useShopWords();
   const sells = useShopSells();
+  const shop = usePublicSettings();
+  const printProducts = (products: any[]) => {
+    if (!shop) { toast("Shop details are still loading. Try again in a moment."); return; }
+    const { rows, skipped } = lineSheetRows(products);
+    if (skipped.length) toast(`${skipped.length} left out. They need both a retail and a wholesale price.`);
+    if (!products.length) toast("There are no products in this view.");
+    if (rows.length) printLineSheet(rows, { name: shopNameFromSettings(shop), location: shop.location, terms: shop.wholesale?.terms });
+  };
   const [books, setBooks] = useState<any[]>([]);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -201,11 +212,15 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
 
   // Bulk bar › Put on sale / End sale (gap list item 5): writes only the four sale fields through the editor's
   // transactional save, one product at a time; failed rows stay ticked.
-  const savePatches = async (changes: { id: string; patch: Record<string, any> }[], done: (n: number) => string): Promise<string[]> => {
+  const savePatches = async (changes: { kindChange?: boolean; id: string; patch: Record<string, any> }[], done: (n: number) => string): Promise<string[]> => {
     const failedIds: string[] = [];
     for (const c of changes) {
       const b = books.find((x) => x.id === c.id);
-      try { await adminApi.updateBook(c.id, { title: b?.title, ...c.patch }, b); }
+      try {
+        if (!b) { failedIds.push(c.id); continue; }
+        if (c.kindChange) await adminApi.updateBook(c.id, applyKindFields(b, c.patch), b, { removeMissing: true });
+        else await adminApi.updateBook(c.id, { title: b.title, ...c.patch }, b);
+      }
       catch { failedIds.push(c.id); }
     }
     setPicked(new Set(failedIds));
@@ -293,6 +308,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       <PageActions>
         <ActionMenu label={w("More ways to add books")} text="More" actions={[
           { label: w("Add several at once"), onSelect: () => setSeveralOpen(true) },
+          { label: "Print line sheet", onSelect: () => printProducts(shownRows) },
           { label: "Import a spreadsheet", onSelect: () => setImportOpen(true) },
           ...(COMBINED ? [{ label: "Count stock", hint: "Stockroom", onSelect: () => { window.location.hash = "#inventory"; } }] : []),
         ]} />
@@ -363,6 +379,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <ActionMenu label="More actions for the selected products" actions={[
               { label: "Add to collection", onSelect: () => setCollecting(true) },
               { label: "Add a tag", onSelect: () => setBulkKind("tagAdd") },
+              { label: "Change kind", onSelect: () => setBulkKind("kind") },
+              { label: "Print line sheet", onSelect: () => printProducts(books.filter(b => picked.has(b.id))) },
               { label: "Remove a tag", onSelect: () => setBulkKind("tagRemove") },
               { label: "End sale", onSelect: () => void endSale() },
               { label: "Shipping rate", onSelect: () => setBulkKind("shipping") },
@@ -428,6 +446,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {bulkKind && <BulkChangeDialog kind={bulkKind} books={books.filter((b) => picked.has(b.id))} allBooks={books} onClose={() => setBulkKind(null)}
         onSave={async (plan) => {
           const said: Record<BulkKind, (n: string) => string> = {
+            kind: (n) => `Changed the kind of ${n}.`,
             publish: (n) => `Published ${n}.`, draft: (n) => `Moved ${n} to drafts. They're off the shop until you publish them.`,
             archive: (n) => `Archived ${n}.`, price: (n) => `Changed the price of ${n}.`, shipping: (n) => `Changed the shipping rate of ${n}.`,
             tagAdd: (n) => `Tagged ${n}.`, tagRemove: (n) => `Took the tag off ${n}.`,

@@ -1,3 +1,4 @@
+import { withKind } from "./bulkKind";
 import { sizeGuideStarter } from "./sizeGuideStarters";
 import { kindHint } from "./kindFieldHints";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
@@ -1259,12 +1260,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
   // Plan 10.3: a book keeps no `kind` (so a books shop's data is unchanged); anything else stores its kind, drops the
   // book format so shop cards don't say "Paperback" under a shirt, and gets it back on returning to Book.
-  const setKind = (kind: ProductKind) => setFormData((prev: any) => {
-    const next = { ...prev };
-    if (kind === "book") { delete next.kind; if (!next.format) next.format = "Paperback"; }
-    else { next.kind = kind; if (isBookKind(productKind(prev))) next.format = ""; }
-    return next;
-  });
+  const setKind = (kind: ProductKind) => setFormData((prev: any) => withKind(prev, kind));
   const toggleBoxSet = async (on: boolean) => {
     const parts = (formData.bundleItems || []).length;
     if (!on && parts) {
