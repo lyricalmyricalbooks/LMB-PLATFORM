@@ -53,6 +53,10 @@ Julian's own website and stockroom repos are never changed for the platform; the
 
 The plan behind all of this is the "Press platform build plan" doc.
 
+## Launch readiness
+
+Run `npm run --silent launch:inventory` to list published pages, platform module reachability, conditional services and the twelve launch journeys. See [the release checklist](docs/launch-readiness.md) for evidence and rollback.
+
 ## Checks
 
 ```bash

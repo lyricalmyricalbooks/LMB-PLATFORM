@@ -98,3 +98,12 @@ test("no rival is named on the page or in the pricing words", () => {
   const words = (page + readFileSync(new URL("./pricing.js", import.meta.url), "utf8") + INCLUDED.flat().join(" ")).toLowerCase();
   for (const rival of ["big cartel", "bigcartel", "shopify", "squarespace", "etsy", "wix", "woocommerce"]) assert.ok(!words.includes(rival), rival);
 });
+
+test("the estimator uses configured cents in each currency and accepts French decimals", async () => {
+  const { estimateCents } = await import("./estimate.js");
+  const { fees } = pricingView(await plansAnswer({ SIGNUP_OPEN: "true", PLAN_PRICE_BOTH: "625", PLAN_PRICE_BOTH_USD: "725" }));
+  assert.equal(estimateCents(fees, "CAD", "2.95"), 920);
+  assert.equal(estimateCents(fees, "USD", "2,95"), 1020);
+  for (const raw of ["", "-1", "1.002", "1e2", "1,2,3"]) assert.equal(estimateCents(fees, "USD", raw), null);
+  assert.equal(estimateCents({}, "USD", "0"), null);
+});

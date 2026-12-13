@@ -1,0 +1,37 @@
+# Launch readiness
+
+## Evidence before opening
+
+Run `npm test` and `npm run --silent launch:inventory` at the repository root. The inventory scans the platform's published HTML and module graph. It includes conditional service adapters, including some that have real implementations when configured. Treat unreferenced files, missing adjacent tests, empty links and placeholder wording as review candidates. This analysis cannot establish whether a browser control works, data persists or production is available. The shop and Stockroom need their own build, browser and rules checks.
+
+Use the twelve journey rows for supervised internal trials on isolated test shops. For each business, country and language combination, record the release, device, start time, help required and first completed test sale or booking. Include an interrupted signup, import, Studio edit, preview, publication, refund, account recovery and export. Require at least 11 of 12 independent dashboard arrivals and 10 of 12 independent transactions within an hour. Retest failures after fixes. Keep personal information out of review references.
+
+## Deployment boundaries
+
+Platform merges publish through the production workflow. Inspect its server step separately from site hosting. The test shop and the shared production shop release have distinct workflows. A change to the platform alone does not require a shared shop promotion.
+
+Keep DEPLOY_BILLING_MODE unset or set to test until the owner approves live verification. Never put payment keys in repository variables or logs. The live deploy path requires all of the following.
+
+- DEPLOY_BILLING_MODE set to live, LIVE_MODE_APPROVED set to true and LIVE_BILLING_PROJECT matching the deployment project.
+- Gmail sending on, an HTTPS platform address, a shared shop project and a shared domain.
+- Secret Manager bindings for stripe-platform-live-key, stripe-connect-webhook-secret-live and stripe-billing-webhook-secret-live. Keep the test merchant checkout bindings for shop setup. The jobs service does not receive webhook secrets.
+- Verify both webhook destinations in the correct mode and obtain explicit authorization before any real-money transaction. Confirm receipts, amounts, usage, refunds, payout reconciliation and event retries in both countries. Configuration checks cannot establish that funds moved correctly.
+
+## Recording sign-off
+
+Control Room → Messages → Launch checklist reads the platform Firestore document `platformState/launchEvidence`. Only authorized operators should record completed reviews. Keep the underlying reports in private storage. Record the exact platform project in `project` and API service K_REVISION in `revision`. Each field below holds an ISO timestamp `verifiedAt` and a short, non-sensitive `reference` using letters, digits, underscores or dashes. Do not enter credentials or customer data.
+
+| Field | Required evidence |
+| --- | --- |
+| transactions | Approved CAD and USD subscription, merchant sale, receipt, refund and reconciliation records |
+| journeys | All 12 journeys, first-time sessions, CI, browser, translations, accessibility, performance and support verification |
+| recovery | Backup restore, release rollback, shop isolation, recovery and preservation of existing data |
+| reviews | Private repository, production permissions, independent security, tax, privacy, agreements and legal review |
+| monitoring | A consecutive incident-free week on the candidate. Also supply ISO startedAt and numeric criticalIncidents equal to zero |
+| owner | Explicit owner approval for public registration after all other reviews |
+
+The checks display recorded attestations. They do not perform the reviews. An absent, future-dated or mismatched record cannot complete the checklist. An existing open test setting cannot open live registration. The first live opening requires matching evidence, live test shops, all required configuration, services and both markets. Closing signups remains available independently. Reopening after a new deployment requires fresh evidence. Leave the daily cap in place while assessing demand.
+
+## Recovery
+
+Close public signup if onboarding or billing fails. Keep existing shops accessible. Review the affected release and restore the prior known-good platform revision with its matching settings and secrets. Verify the API and jobs service separately and reconcile outstanding events before reopening. Never change the billing mode to work around a payment failure. For shop releases use the documented test-first rollback in [Updating the platform](updating.md). For setup alerts follow the [run book](run-book.md).

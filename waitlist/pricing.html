@@ -22,10 +22,21 @@
     <section aria-labelledby="pricing-page-title" class="cp-fp-sec">
       <div class="mark">Colophon · pricing</div>
       <h1 id="pricing-page-title" class="cp-fp-h2" style="font-size:clamp(32px,4.5vw,48px)">Pay for what your shop uses.</h1>
-      <p class="cp-lede" id="pricing-lede">No set plan price: your shop's running cost, at cost, plus a small flat fee. Free for 14 days, no card needed.</p>
+      <p class="cp-lede" id="pricing-lede">One monthly fee covers your shop and stockroom. Pay for usage at cost. Free for 14 days, no card needed.</p>
     </section>
     <section id="pricing" hidden class="cp-fp-sec" aria-label="What shops pay">
       <p id="pricing-founding" class="founding" hidden></p>
+      <div class="card" id="estimate" hidden>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+          <h2 data-word="title"></h2><button type="button" class="button" lang="fr-CA">Français</button>
+        </div>
+        <p class="hint" data-word="note"></p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:end;gap:1rem;margin:1.5rem 0">
+          <label><span data-word="market"></span><select id="market" style="width:100%;min-height:48px"><option value="CAD" data-word="canada"></option><option value="USD" data-word="us"></option></select></label>
+          <label><span data-word="cost"></span><input style="width:100%;min-height:48px" id="usage-cost" inputmode="decimal" maxlength="10" value="0"></label>
+        </div>
+        <p data-base></p><output for="market usage-cost" style="display:block;font-size:1.5rem;font-weight:700;line-height:1.3" aria-live="polite"></output>
+      </div>
       <div class="cp-grid3 plans" id="plan-cards"></div>
       <div class="card cp-plan-apps">
         <h2 id="pricing-plans-title" class="cp-plan-apps-title"></h2>
@@ -39,15 +50,17 @@
 </main>
 <footer>
   <div class="cp-wrap"><div class="cp-fp-foot"><span><span class="cp-word">Colophon</span>Commerce for independent brands.</span>
-    <div class="cp-links"><a href="/pricing">Pricing</a><a href="/terms/">Terms &amp; privacy</a></div></div></div>
+    <div class="cp-links"><a href="/help/">Help</a><a href="/status/">Status</a><a href="/trust/">Trust</a><a href="/pricing">Pricing</a><a href="/terms/">Terms &amp; privacy</a></div></div></div>
 </footer>
 <script type="module">
   import { PLANS_URL, SIGNUP_URL } from "/waitlist/config.js";
+  import { mountEstimate } from "/waitlist/estimate.js";
   import { loadPricing, renderPricing } from "/waitlist/pricing.js";
   if (PLANS_URL && SIGNUP_URL) {
     loadPricing({ fetch, url: PLANS_URL }).then((view) => {
       if (!renderPricing(document, view, { signupUrl: SIGNUP_URL })) return;
       document.getElementById("pricing-closed").hidden = true;
+      mountEstimate(document.getElementById("estimate"), view.fees);
     });
   }
 </script>

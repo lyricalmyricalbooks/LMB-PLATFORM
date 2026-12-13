@@ -63,6 +63,12 @@ export const PAYMENTS_SECRETS = Object.freeze([
   Object.freeze({ env: "STRIPE_CONNECT_WEBHOOK_SECRET_TEST", secret: "stripe-connect-webhook-secret-test", api: true, jobs: false }),
 ]);
 
+// Only the approved live deployment binds these. Test merchant checkout remains available for setup.
+export const LIVE_PAYMENT_SECRETS = Object.freeze([
+  { env: "STRIPE_PLATFORM_LIVE_KEY", secret: "stripe-platform-live-key", api: true, jobs: true },
+  { env: "STRIPE_CONNECT_WEBHOOK_SECRET_LIVE", secret: "stripe-connect-webhook-secret-live", api: true, jobs: false },
+]);
+
 /** Whether this environment holds the platform's Stripe test key (the shop maker's step waits without it). */
 export const hasTestKey = (env = {}) => Boolean(String(env.STRIPE_PLATFORM_TEST_KEY ?? "").trim());
 
@@ -77,6 +83,6 @@ export function refuseLiveKeys(env = {}) {
 export function liveKeysMissing(env = {}) {
   const missing = [];
   if (!String(env.STRIPE_PLATFORM_LIVE_KEY ?? "").trim()) missing.push("STRIPE_PLATFORM_LIVE_KEY");
-  if (!String(env.STRIPE_CONNECT_WEBHOOK_SECRET_LIVE ?? "").trim()) missing.push("STRIPE_CONNECT_WEBHOOK_SECRET_LIVE");
+  if (env.PLATFORM_ROLE !== "jobs" && !String(env.STRIPE_CONNECT_WEBHOOK_SECRET_LIVE ?? "").trim()) missing.push("STRIPE_CONNECT_WEBHOOK_SECRET_LIVE");
   return missing;
 }

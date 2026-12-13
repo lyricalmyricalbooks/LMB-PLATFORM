@@ -2,7 +2,7 @@
 
 The platform's server program, hosted in the platform project `lmb-platform-prod` (code plan 15.6). It runs the
 platform's own services for real: sign-up, accounts, billing, payments, email, the control room and every scheduled job.
-Everything here was built and tested on pretend Google and Stripe. Nothing has been deployed yet.
+Automated tests use simulated Google and Stripe services. Check the deployment workflow and the Control Room for current operational evidence.
 
 ## Two servers, one program
 
@@ -16,7 +16,7 @@ One program (`main.js`) starts as one of two Cloud Run services in Montréal (`n
 
 Plain `node:http`, no npm packages. Google sign-in tokens come from the machine's own metadata server
 (`metadata.js`), never from a key file. Keys come from Secret Manager, which Cloud Run hands to the program as settings.
-Stripe stays in test mode: the program refuses to start with `BILLING_MODE` other than `test` or with a live Stripe key.
+Billing defaults to test mode and rejects live Stripe credentials there. See [production readiness](../docs/launch-readiness.md) for the separate live deployment and public opening checks.
 
 ## The web door's addresses
 
@@ -130,7 +130,7 @@ Run them from the repo's top folder, signed in with `gcloud auth login` as an ow
 If the build in step 3 stops with a permissions error, give the project's Cloud Build account the
 "Artifact Registry Writer" and "Storage Object Viewer" roles once, then run step 3 again.
 
-Live payments need your go: that is a later change to `BILLING_MODE`, the live keys and the live event addresses.
+Live payments require separate approval and verified live event destinations. Keep test credentials for merchant setup.
 
 ## Email through Google
 

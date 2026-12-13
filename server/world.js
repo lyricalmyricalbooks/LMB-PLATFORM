@@ -1,5 +1,5 @@
 // The platform put together for real: the same pieces and the same web door as walkthrough/world.js, route for route,
-// with the platform project's Firestore, Google's sign-in check, Stripe in test mode and Gmail in place of the
+// with the platform project's Firestore, Google's sign-in check, Stripe in the configured billing mode and Gmail in place of the
 // pretend ones. `server/world.test.js` fails when a route of the practice door is missing here, so the two can't drift.
 //
 //   const world = hostedWorld({ env: process.env, fetch, token });
@@ -20,8 +20,7 @@
 //                               names it for the deploy
 //   TRIAL_TIPS_SECRET, CHECKUP_SECRET   signing phrases for the emails' "turn off" links (16+ characters each)
 //   LIMIT_PROXY_HOPS            how many of our own proxies add to x-forwarded-for (signup/limits.js proxyHops)
-//   BILLING_MODE                "test" (the default). The hosted server refuses "live", and live Stripe settings
-//                               (services/payments refuseLiveKeys), until Julian's go: every charge stays a test charge.
+//   BILLING_MODE                Defaults to test. Live requires an approved deployment and preflight.
 //   and the platform settings services/settings.js reads (PLATFORM_URL, SIGNUP_OPEN, prices…).
 //
 // Besides the door it answers the addresses that aren't signed-in calls:
@@ -186,6 +185,8 @@ export function liveModePreflight(env = {}) {
   const missing = [];
   if (String(env.LIVE_MODE_APPROVED ?? "").trim().toLowerCase() !== "true") missing.push("LIVE_MODE_APPROVED=true");
   missing.push(...liveKeysMissing(env));
+  if (env.PLATFORM_ROLE !== "jobs" && !readBillingConfig(env).webhookSecrets.length) missing.push("STRIPE_BILLING_WEBHOOK_SECRET");
+  if (!String(env.SHARED_SHOPS_DOMAIN ?? "").trim()) missing.push("SHARED_SHOPS_DOMAIN");
   if (String(env.GMAIL_SENDING ?? "").trim().toLowerCase() !== "on") missing.push("GMAIL_SENDING=on");
   if (!/^https:\/\/\S+/.test(String(env.PLATFORM_URL ?? "").trim())) missing.push("PLATFORM_URL (https)");
   if (!String(env.SHARED_SHOPS_PROJECT ?? "").trim()) missing.push("SHARED_SHOPS_PROJECT");
@@ -278,7 +279,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Replies by text (Y, C, M) come back to POST /api/texts/inbound, the address Twilio's number is set to post to.
   const texts = createTexts({ env, fetch, registry, log: firestoreTextLog(platform), replies: firestoreTextReplies(platform), inboundUrl: `${settings.platformUrl}/api/texts/inbound`, offered: offeredBy("sms-reminders"), now });
 
-  // Billing on Stripe's test mode (services/payments alone reads the key).
+  // Billing in the approved deployment mode (services/payments alone reads the key).
   const billingStores = firestoreBillingStores(platform);
   const billing = createBillingFromEnv({
     env, fetch, ...billingStores, registry, auditLog, email, now: nowMs,
@@ -314,7 +315,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
   const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
-  const startMaking = env.K_SERVICE ? (() => { const nudge = jobsNudge({ fetch, log }); return () => nudge("shop-maker"); })() : null;
+  let lastNudge = null;
+  const nudge = env.K_SERVICE ? jobsNudge({ fetch, log }) : null;
+  const startMaking = nudge ? async () => {
+    lastNudge = await nudge("shop-maker");
+    return lastNudge;
+  } : null;
   const frontDoor = createFrontDoor({ ...firestoreFrontDoorStores(platform), email, auth: signInLinkMaker, settings, now, signup, stagedFiles, making: (shopId) => shopMaker.progress(shopId), domainLookup, freeNameTaken: freeAddressTaken(registry), live,
     // On Cloud Run (K_SERVICE is set there), Open my shop runs the shop maker now instead of at the next minute (move 3).
     ...(startMaking ? { startMaking } : {}),
@@ -364,6 +370,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     // shows at once with what to run (control-room/supportAccess.js).
     ...testShopOwnerAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry }) };
   const room = createControlRoom({
+    env, lastNudgeOk: () => lastNudge,
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
     registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData,
@@ -380,7 +387,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),

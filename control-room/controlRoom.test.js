@@ -956,12 +956,14 @@ test("opening doctor, rescue actions, domain diagnostics, and breach 72h deadlin
     set: async (id, data) => signupMap.set(id, data),
   };
   const sentEmails = [];
-  const w = await world({ signups, email: { sendPlatform: async (m) => sentEmails.push(m) } });
+  const w = await world({ signups, email: { send: async (shopId, message) => sentEmails.push({ shopId, ...message }) } });
+  await w.registry.takeLock("stuck-shop", { runId: "expired", expiresAt: "2026-10-01T00:00:00Z" });
 
   const doctor = await w.ask(ADMIN, "GET", "/api/control/opening-doctor");
   assert.equal(doctor.status, 200);
   assert.ok(Array.isArray(doctor.body.checks));
   assert.equal(doctor.body.stuckSignups.length, 1);
+  assert.equal(doctor.body.expiredLocks[0].shopId, "stuck-shop");
   assert.equal(doctor.body.stuckSignups[0].shopId, "stuck-shop");
 
   const resumed = await w.ask(ADMIN, "POST", "/api/control/opening-rescue/force-resume", { shopId: "stuck-shop" });
@@ -971,6 +973,8 @@ test("opening doctor, rescue actions, domain diagnostics, and breach 72h deadlin
   const resent = await w.ask(ADMIN, "POST", "/api/control/opening-rescue/resend-welcome", { shopId: "ready-shop" });
   assert.equal(resent.status, 200);
   assert.equal(sentEmails.length, 1);
+  assert.equal(sentEmails[0].kind, "owner-welcome");
+  assert.equal(sentEmails[0].links.shopAdmin, "https://ready.shops.example/admin");
 
   const diag = await w.ask(ADMIN, "POST", "/api/control/domain-diagnostics", { shopId: ID, domain: "books.example" });
   assert.equal(diag.status, 200);

@@ -10,7 +10,7 @@ import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
 import { shopMatches } from "./shopSearch.js";
 import { findResults, GROUPS } from "./palette.js";
-import { googleSteps, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
+import { googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
 import { renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
@@ -1156,11 +1156,26 @@ async function loadLaunch() {
   const number = new Map(required.map((step, i) => [step.id, i + 1]));
   const todo = required.filter((step) => !step.done && step !== next);
   const done = required.filter((step) => step.done);
+  const report = launchChecks(launch, testShops);
+  launch.canOpen = report.every(check => check.id === "signup" || check.ready);
+  const groups = [...new Set(report.map(check => check.group))];
   fill(checks,
+    el("p", { className: "rp-hint", textContent: [launch.project, launch.revision, launch.mode, launch.checkedAt].filter(Boolean).join(" · ") }),
+    ...groups.map(group => {
+      const rows = report.filter(check => check.group === group);
+      const count = rows.filter(row => row.ready).length;
+      return el("details", { className: "cr-step", open: count < rows.length },
+        el("summary", { className: "cr-step-words", textContent: group + " · " + count + " of " + rows.length }),
+        ...rows.map(row => {
+          const review = launch.reviews?.[row.id];
+          const proof = review ? review.reference + " · " + review.verifiedAt : "Configuration checked " + (launch.checkedAt ?? "just now");
+          return el("p", { className: "cr-step-body", textContent: row.label + " — " + (row.ready ? proof : row.action) });
+        }));
+    }),
     el("div", { className: "cr-progress", role: "progressbar", ariaValueMin: "0", ariaValueMax: String(total), ariaValueNow: String(ready), ariaLabel: `${ready} of ${total} steps done` },
       el("span", { style: `width: ${Math.round((ready / total) * 100)}%` })),
     next ? nextStepTile(next, number.get(next.id), total, launch) : el("div", { className: "cr-next", dataset: { done: "" } },
-      el("p", { className: "cr-cap", textContent: "All done" }), el("h2", { className: "cr-next-title", textContent: "The platform is ready for brands" }),
+      el("p", { className: "cr-cap", textContent: "Setup complete" }), el("h2", { className: "cr-next-title", textContent: missing ? "Review outstanding launch checks" : "Launch checks passed" }),
       el("p", { className: "cr-next-why", textContent: "Try the sign-up as a brand below before you tell anyone." })),
     todo.length ? el("div", { className: "cr-todo-group" }, el("p", { className: "cr-cap", textContent: "After that" }),
       ...todo.map((step) => stepRow(step, number.get(step.id), launch))) : null,
@@ -1248,7 +1263,7 @@ function stepBody(step, launch, main) {
 function signupChoice(launch) {
   const choice = (open, words, hint) => {
     const on = launch.signupOpen === open;
-    const b = el("button", { type: "button", className: "cr-choice", ariaPressed: String(on), disabled: !open && !launch.invites },
+    const b = el("button", { type: "button", className: "cr-choice", ariaPressed: String(on), disabled: open && !on && launch.mode === "live" && !launch.canOpen },
       el("span", { className: "cr-choice-words", textContent: words }), el("span", { className: "rp-hint", textContent: hint }));
     b.addEventListener("click", async () => {
       if (on) return;

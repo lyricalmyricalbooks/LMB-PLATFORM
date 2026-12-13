@@ -120,6 +120,12 @@ failed, or the scratch copy could not be removed. A backup that does not restore
 4. A scratch database named `drill-<day>` that was not removed can be deleted from the shop's Google project by hand;
    the platform never removes any other database.
 
+### stuck-signups
+
+**What it means:** The nightly check found a shop waiting for help, queued or being made for at least ten minutes, or waiting for its address for two hours. The alert lists shop IDs and elapsed times.
+
+**What to do:** Open Sign-ups in the Control Room. Check the failing step and the current setup lock. Resolve the reported cause before using Force resume. Check that the shop opens once. For a ready shop, Resend welcome sends the owner their existing admin or stockroom link. Never create a second subscription to recover an opening.
+
 ### spending
 
 **What it means:** a shop's Google bill has reached its monthly budget. "failing" means the shop's costly jobs (photo

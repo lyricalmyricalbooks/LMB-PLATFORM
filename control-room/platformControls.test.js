@@ -13,7 +13,8 @@ import { fakeSignupStores, fakeVerifyIdToken } from "../signup/fakes.js";
 import { createApi } from "../signup/api.js";
 import { TEMPLATES } from "../services/email/templates.js";
 import { EMAIL_SETTING } from "../services/email/index.js";
-import { PAYMENTS_SECRETS } from "../services/payments/index.js";
+import { BILLING_SECRETS } from "../services/billing/index.js";
+import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
 
 const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
 const STRANGER = { uid: "uid-x", email: "someone@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
@@ -245,4 +246,45 @@ test("an invite promises the free trial days the control room set, not the serve
   const quiet = createInvites({ invites: w.inviteStore, email: w.email, settings, live: async () => { throw new Error("no answer"); } });
   await quiet.invite({ by: "admin@example.com", to: "bea@example.com" });
   assert.equal(w.email.list().at(-1).data.trialDays, settings.trialDays);
+});
+
+test("live public opening fails closed on unverified releases and incomplete observation periods", async () => {
+  const settingsStore = fakePlatformState();
+  const controls = createPlatformControls({
+    admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), settingsStore,
+    env: { BILLING_MODE: "live", PLATFORM_PROJECT: "prod", K_REVISION: "current" }, project: "prod",
+  });
+  const evidence = { project: "prod", revision: "previous", owner: { reference: "release-1", verifiedAt: "2026-01-10" },
+    monitoring: { reference: "week-1", startedAt: "2026-01-05", verifiedAt: "2026-01-10", criticalIncidents: 0 } };
+  await settingsStore.set("launchEvidence", evidence);
+  assert.deepEqual((await controls.launch(ADMIN)).reviews, {});
+  await settingsStore.set("launchEvidence", { ...evidence, revision: "current" });
+  assert.deepEqual(Object.keys((await controls.launch(ADMIN)).reviews), ["owner"]);
+  await assert.rejects(controls.saveSettings(ADMIN, { values: { signupOpen: true }, reason: "public launch" }), /Review Launch/);
+  assert.equal((await controls.launch(ADMIN)).signupOpen, false);
+});
+
+test("an approved production opening survives ordinary edits and can be closed without evidence", async () => {
+  const settingsStore = fakePlatformState();
+  const project = "launch-test";
+  const revision = "candidate";
+  const env = { PLATFORM_PROJECT: project, K_REVISION: revision, BILLING_MODE: "live", GMAIL_SENDING: "on", SERVICES_SHOPS: "true" };
+  for (const key of [...BILLING_SECRETS, ...PAYMENTS_SECRETS, ...LIVE_PAYMENT_SECRETS]) env[key.env] = "simulated";
+  const controls = createPlatformControls({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }),
+    settingsStore, project, env, testShops: async () => [{ status: "live" }] });
+  const verifiedAt = new Date(Date.now() - 1000).toISOString();
+  const evidence = { project, revision };
+  for (const key of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
+    evidence[key] = { reference: "check-" + key, verifiedAt };
+  }
+  Object.assign(evidence.monitoring, { startedAt: new Date(Date.now() - 8 * 86400000).toISOString(), criticalIncidents: 0 });
+  await settingsStore.set("launchEvidence", evidence);
+  const save = values => controls.saveSettings(ADMIN, { values, reason: "launch rehearsal" });
+  await save({ signupOpen: true });
+  await save({ signupDailyCap: 9 });
+  assert.equal((await controls.launch(ADMIN)).signupOpen, true);
+  await settingsStore.set("launchEvidence", {});
+  await save({ signupOpen: false });
+  assert.equal((await controls.launch(ADMIN)).signupOpen, false);
+  await assert.rejects(save({ signupOpen: true }), /Review Launch/);
 });

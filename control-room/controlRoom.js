@@ -340,6 +340,7 @@ export async function eachInTurn(items, limit, work) {
 }
 
 export function createControlRoom({
+  lastNudgeOk = () => null,
   registry, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
 }) {
   const at = () => now().toISOString();
@@ -1062,7 +1063,12 @@ export function createControlRoom({
     async openingDoctor(claims) {
       adminOf(claims, admins, now().getTime());
       const signupRows = signups?.list ? await signups.list() : [];
-      return diagnoseShopOpening({ env, signups: signupRows, now: now().getTime() });
+      const active = signupRows.filter(row => ["queued", "making", "waiting"].includes(row.status));
+      const locks = await Promise.all(active.map(async ({ shopId }) => {
+        const lock = await registry.readLock?.(shopId);
+        return lock && { shopId, expiresAt: lock.expiresAt };
+      }));
+      return diagnoseShopOpening({ env, signups: signupRows, locks, nudgeOk: lastNudgeOk(), now: now().getTime() });
     },
 
     /** Force-resume a stalled shop opening (clears expired lock and re-queues). */

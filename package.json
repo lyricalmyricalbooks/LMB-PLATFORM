@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
+    "launch:inventory": "node site/launchInventory.js",
     "demo": "node demo/run.js",
     "walkthrough": "node walkthrough/run.js",
     "walkthrough:all": "node walkthrough/run.js --with-demo",

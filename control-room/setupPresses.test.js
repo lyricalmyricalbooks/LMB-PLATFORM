@@ -110,7 +110,7 @@ test("the page has a Setting up page that loads the route, and both web doors se
 });
 
 test("how far through the setup guide: the shop's own steps, counted the same way", () => {
-  const ts = readFileSync(new URL("../apps/shop/src/setupMode/pages.ts", import.meta.url), "utf8");
+  const ts = readFileSync(new URL("../apps/shop/src/setupMode/pages.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const body = /export function guideSteps[\s\S]*?\n}\n/.exec(ts)[0];
   const shopIds = [...body.matchAll(/\bid: "([a-z]+)"/g)].map((m) => m[1]);
   const record = { plan: "", pressName: "", sells: "", country: "", look: "", moving: "", stagedImport: null, status: "setup" };

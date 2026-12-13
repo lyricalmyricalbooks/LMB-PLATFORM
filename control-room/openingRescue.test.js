@@ -5,10 +5,10 @@ import { fakeSignupStores } from "../signup/fakes.js";
 import { fakeRegistry } from "../setup/fakes.js";
 
 describe("Control Room stuck-shop rescue (O2.3)", () => {
-  it("inspects stale making rows, releases locks, and force-resumes to queued", async () => {
+  it("only releases expired locks before resuming setup", async () => {
     const stores = fakeSignupStores();
     const registry = fakeRegistry();
-    const email = { sent: [], async sendPlatform(m) { this.sent.push(m); } };
+    const email = { sent: [], async send(shopId, m) { this.sent.push({ shopId, ...m }); } };
     const nowMs = Date.parse("2026-12-06T12:00:00Z");
 
     await registry.createShop("moth-press", { shopId: "moth-press" });
@@ -22,11 +22,9 @@ describe("Control Room stuck-shop rescue (O2.3)", () => {
     });
 
     const rescue = createOpeningRescue({ signups: stores.signups, registry, email, now: () => new Date(nowMs) });
-    const inspected = await rescue.inspectStuck("moth-press");
-    assert.equal(inspected.staleMaking, true);
-    assert.equal(inspected.lockExpired, true);
-    assert.equal(inspected.recommendedAction, "force-resume");
-
+    const earlier = createOpeningRescue({ signups: stores.signups, registry, now: () => new Date(nowMs - 3600000) });
+    await assert.rejects(earlier.forceResume("moth-press"), /still running/);
+    assert.equal((await stores.signups.get("moth-press")).status, "making");
     const resumed = await rescue.forceResume("moth-press");
     assert.equal(resumed.status, "queued");
     assert.equal((await stores.signups.get("moth-press")).status, "queued");
@@ -36,7 +34,7 @@ describe("Control Room stuck-shop rescue (O2.3)", () => {
   it("resends welcome email only for ready shops", async () => {
     const stores = fakeSignupStores();
     const registry = fakeRegistry();
-    const email = { sent: [], async sendPlatform(m) { this.sent.push(m); } };
+    const email = { sent: [], async send(shopId, m) { this.sent.push({ shopId, ...m }); } };
     await stores.signups.set("moth-press", {
       shopId: "moth-press",
       ownerEmail: "owner@example.com",
@@ -49,5 +47,8 @@ describe("Control Room stuck-shop rescue (O2.3)", () => {
     const sent = await rescue.resendWelcome("moth-press");
     assert.equal(sent.ok, true);
     assert.equal(email.sent.length, 1);
+    assert.equal(email.sent[0].kind, "owner-welcome");
+    assert.equal(email.sent[0].links.shopAdmin, "https://moth-press.shops.example/admin");
+    assert.equal(email.sent[0].shopId, "moth-press");
   });
 });

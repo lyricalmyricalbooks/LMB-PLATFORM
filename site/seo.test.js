@@ -62,3 +62,16 @@ test("a build publishes the map, robots.txt and share picture, and tags the real
     .map((f) => read(f).match(/<meta name="description" content="([^"]*)"/)[1]);
   assert.equal(new Set(descriptions).size, descriptions.length, "every listed page has its own description");
 });
+
+test("each business has localized public guides with working alternates and conditional demos", async () => {
+  const { businessPages } = await import("./business.js");
+  const pages = businessPages({ demo: true });
+  for (const type of ["bookshops", "retail", "services"]) {
+    const guide = pages["/fr/" + type + "/index.html"];
+    assert.match(guide, /lang="fr-CA"/);
+    assert.match(guide, /hreflang="en"/);
+    assert.equal((guide.match(/<article>/g) ?? []).length, 3);
+    if (type !== "services") assert.match(pages["/" + type + "/index.html"], /demo\/\?starter=/);
+  }
+  assert.doesNotMatch(Object.values(businessPages({ demo: false })).join(""), /demo\/\?starter=/);
+});
