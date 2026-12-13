@@ -6,6 +6,7 @@ import {
   normalizeCodeInput,
   resolveStoreEntry,
   saveOnboardingDraft,
+  syncSetupDraft,
   shouldFallbackFromPopup,
 } from "./signInAssist.js";
 
@@ -54,4 +55,46 @@ it("only resumes recent drafts for the same business", () => {
   assert.equal(loadOnboardingDraft(tab, "one").shopType, "both");
   raw = JSON.stringify({ pressId: "one", savedAt: Date.now() - 86400001 });
   assert.equal(loadOnboardingDraft(tab, "one"), null);
+});
+
+it("queues edits during a slow save and submits only the newest confirmed version", async () => {
+  let finish;
+  const sent = [], states = [];
+  const sync = syncSetupDraft({ pressId: "p", notify: state => states.push(state), send: payload => {
+    sent.push(payload);
+    if (!payload.draftVersion) return new Promise(resolve => { finish = resolve; });
+    return { draftVersion: 2 };
+  } });
+  sync.edit({ pressName: "First" });
+  const first = sync.flush();
+  await Promise.resolve();
+  sync.edit({ pressName: "Latest" });
+  finish({ draftVersion: 1 });
+  await first;
+  await sync.flush();
+  assert.equal(await sync.prepare(), 2);
+  assert.deepEqual(sent.map(row => [row.pressName, row.draftVersion]), [["First", 0], ["Latest", 1]]);
+  assert.equal(states.at(-1), "saved");
+  sync.stop();
+});
+
+it("a draft conflict blocks submission, while an interrupted save can retry", async () => {
+  const states = [];
+  let status = 503;
+  const sync = syncSetupDraft({ pressId: "p", notify: state => states.push(state), send: async () => {
+    if (status) throw Object.assign(new Error(), { status });
+    return { draftVersion: 1 };
+  } });
+  sync.edit({ pressName: "Local" });
+  await sync.flush();
+  assert.equal(states.at(-1), "offline");
+  status = 0;
+  await sync.flush();
+  assert.equal(states.at(-1), "saved");
+  status = 409;
+  sync.edit({ pressName: "Another" });
+  await sync.flush();
+  assert.equal(states.at(-1), "conflict");
+  await assert.rejects(sync.prepare(), /Reload/);
+  sync.stop();
 });

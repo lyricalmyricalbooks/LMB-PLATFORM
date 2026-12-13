@@ -136,3 +136,14 @@ test("the warning email exists in English and French, with the date and the way 
   const fr = TEMPLATES_FR["setup-ending"](data, { settings });
   assert.match(fr.text, /encore 7 jours, jusqu'au 3 décembre 2026/);
 });
+
+test("daily cleanup removes expired partial drafts without resetting the version or saved answers", async () => {
+  const w = world(record({ draftVersion: 3, setupDraft: { pressName: "Old", expiresAt: new Date(day(1)).toISOString() } }));
+  await w.clock.sweep();
+  assert.equal(w.row().setupDraft.pressName, "Old");
+  w.at(day(1));
+  await w.clock.sweep();
+  assert.equal(w.row().setupDraft, null);
+  assert.equal(w.row().draftVersion, 3);
+  assert.equal(w.row().pressName, "Moth Press");
+});

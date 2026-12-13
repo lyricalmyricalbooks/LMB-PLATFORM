@@ -103,6 +103,23 @@ async function checkFrontDoor(browser, walk, log) {
       // Sign out sits in the header once signed in.
       if (!(await page.locator("header #sign-out").isVisible())) throw new Error("Sign out isn't in the header");
       await page.selectOption("#country", "CA");
+      await page.waitForFunction(() => document.getElementById("draft-status").textContent.startsWith("Saved for"), null, { timeout: 8000 });
+      // The second device has no cookies or local storage from the first one.
+      await page.check("#start-form input[name=termsAccepted]");
+      const second = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      try {
+        await second.route("**/*", route => route.request().url().startsWith(walk.url) ? route.continue() : route.abort());
+        const desktop = await second.newPage();
+        await desktop.goto(walk.url + "/join/?as=" + encodeURIComponent(address));
+        await desktop.locator("#view-start").waitFor({ timeout: 8000 });
+        if (await desktop.inputValue("[name=pressName]") !== "Front Door Press" ||
+            await desktop.inputValue("#country") !== "CA" ||
+            !await desktop.isChecked("[name=shopType][value=products]")) throw new Error("Setup did not resume on the second device");
+        if (await desktop.isChecked("[name=termsAccepted]")) throw new Error("Consent travelled with the draft");
+      } finally {
+        await second.close();
+      }
+      await page.uncheck("#start-form input[name=termsAccepted]");
       // Without the terms ticked, nothing is made.
       await page.click("#start-form button[type=submit]");
       await visible("#terms-error");

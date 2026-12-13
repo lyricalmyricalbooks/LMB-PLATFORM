@@ -6,7 +6,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
 import { COUNTRIES, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
-import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, saveOnboardingDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
+import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -351,19 +351,54 @@ startForm.addEventListener("change", (event) => {
   if (line && (event.target.type === "checkbox" ? event.target.checked : event.target.value)) line.hidden = true;
 });
 
-// A draft belongs to this tab and this business. Never restore consent or sign-in details.
-let draftStore;
+// Only the four editable setup answers travel between devices. Consent stays on this page.
+let draftStore, draftSync;
 try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
-function rememberStart() {
-  if (!press?.pressId) return;
-  saveOnboardingDraft(draftStore, {
-    pressId: press.pressId, pressName: startForm.pressName.value, country: startForm.country.value,
+const draftWords = {
+  saving: "Saving…",
+  saved: "Saved for 24 hours. Sign in on another device to continue.",
+  offline: "Couldn’t save to your account. Keep this tab open and try again.",
+  conflict: "Setup changed on another device. Loading the latest answers will replace your edits.",
+};
+function draftStatus(state) {
+  $("#draft-status").textContent = draftWords[state] ?? "";
+  $("#draft-retry").hidden = state !== "offline";
+  $("#draft-reload").hidden = state !== "conflict";
+}
+function beginDraft(record) {
+  draftSync?.stop();
+  draftSync = record.status === "setup" && !PREVIEW_SHOP ? syncSetupDraft({
+    pressId: record.pressId, version: record.draftVersion, storage: draftStore,
+    send: body => api("POST", "/press/draft", body), notify: draftStatus,
+  }) : null;
+}
+$("#draft-retry").onclick = () => draftSync?.flush();
+$("#draft-reload").onclick = () => {
+  draftSync?.stop();
+  clearOnboardingDraft(draftStore);
+  location.reload();
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) draftSync?.flush();
+});
+function rememberStart(event) {
+  if (event?.target.name === "termsAccepted") return;
+  draftSync?.edit({
+    pressName: startForm.pressName.value, country: startForm.country.value,
     shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
   });
 }
 startForm.addEventListener("input", rememberStart);
 function fillAnswers() {
-  const draft = loadOnboardingDraft(draftStore, press.pressId);
+  beginDraft(press);
+  const canOpen = press.openingAvailable !== false;
+  startForm.querySelector("button[type=submit]").textContent = canOpen ? "Start my free trial" : "Save my setup";
+  $("#start-note").textContent = canOpen ? "No card needed. We'll remind you before the trial ends."
+    : "New shops can’t open yet. You can save your answers now. Your trial won’t start today.";
+  const local = draftSync && loadOnboardingDraft(draftStore, press.pressId);
+  const matching = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0);
+  const draft = matching ? local : press.setupDraft;
+  draftStatus("");
   startForm.pressName.value = draft?.pressName ?? press.pressName ?? "";
   // A saved answer picks its shop type, and for Services or Both what the business does.
   const savedType = shopTypeOf(press.sells, press.sellsProducts);
@@ -380,6 +415,8 @@ function fillAnswers() {
   startForm.country.value = Object.hasOwn(COUNTRIES, draft?.country) ? draft.country : press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   showName();
   showCountry();
+  if (matching) rememberStart();
+  else if (press.setupDraft) $("#draft-status").textContent = "Restored your saved answers.";
   // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
   const keep = $("#keep-setup");
   keep.hidden = !(SETUP_ADMIN_URL && press.pressName);
@@ -466,15 +503,30 @@ startForm.addEventListener("submit", (event) => {
   }
   busy(startForm, $("#start-error"), async () => {
     const { termsAccepted, shopType: _type, ...change } = answers;
-    const { press: saved } = await api("POST", "/press/setup", { pressId: press.pressId, plan: TRIAL_PLAN, ...starterChange(), ...change });
-    press = saved;
+    const sync = draftSync;
+    const inputs = [...startForm.querySelectorAll("input,select")].filter(input => !input.disabled);
+    for (const input of inputs) input.disabled = true;
+    try {
+      const draftVersion = await sync?.prepare();
+      const { press: saved } = await api("POST", "/press/setup", { pressId: press.pressId, draftVersion, plan: TRIAL_PLAN, ...starterChange(), ...change });
+      if (sync !== draftSync) return;
+      press = saved;
+      beginDraft(saved);
+      draftStatus("");
+    } catch (error) {
+      if (error.status === 409) draftStatus("conflict");
+      throw error;
+    } finally {
+      for (const input of inputs) input.disabled = false;
+    }
     clearOnboardingDraft(draftStore);
     let opened;
     try {
-      opened = await api("POST", "/press/open", { pressId: press.pressId, plan: TRIAL_PLAN, termsAccepted, termsVersion });
+      opened = await api("POST", "/press/open", { pressId: press.pressId, draftVersion: press.draftVersion, plan: TRIAL_PLAN, termsAccepted, termsVersion });
     } catch (failure) {
       // Sign-up is by invite and this email has none: the answers are already saved, so the person joins the waitlist
       // and starts from here when the invite comes (25 November 2026: this used to be a red error under the button).
+      if (failure.status === 409) draftStatus("conflict");
       if (failure.status === 403 && failure.closed) return showInvite();
       throw failure;
     }
@@ -625,6 +677,9 @@ $("#making-retry").addEventListener("click", async () => {
 });
 
 $("#sign-out")?.addEventListener("click", async () => {
+  await draftSync?.flush();
+  draftSync?.stop();
+  draftSync = null;
   await signOut(auth);
   press = null;
   show("email");
