@@ -25,6 +25,7 @@ export function buildTaxLedger(sources, selectedYear) {
   const BOOKS = sources?.books || {};
   const states = sources?.states || {};
   const TAX_CENTER = sources?.taxCenter || {};
+  const base = TAX_CENTER.settings?.baseCurrency || 'CAD';
   const _fxRateCache = sources?.fxRateCache || {};
   let totalGrossSales = 0;
   let totalOperatingExpenses = 0;
@@ -53,7 +54,7 @@ export function buildTaxLedger(sources, selectedYear) {
         const hYear = h.date ? h.date.substring(0, 4) : '';
         if (selectedYear !== 'all' && hYear !== selectedYear) continue;
 
-        const fx = saleCadAmounts(h, cur, _fxRateCache);
+        const fx = saleCadAmounts(h, cur, _fxRateCache, base);
         const amt = fx.merchandise;
         const baseAmt = fx.merchandiseCad;
         totalGrossSales = roundCents(totalGrossSales + baseAmt);
@@ -65,7 +66,7 @@ export function buildTaxLedger(sources, selectedYear) {
           cat: 'Income',
           ref: h.num,
           invoiceNum: h.consignmentLink ? (h.invoiceNum || '') : '',
-          origCurrency: cur,
+          origCurrency: h.cur || cur,
           origAmount: amt,
           baseAmount: baseAmt,
           qty: h.qty || 1,
@@ -89,12 +90,12 @@ export function buildTaxLedger(sources, selectedYear) {
             desc: `Customer shipping paid (${b.title})`,
             cat: 'Income',
             ref: h.num,
-            origCurrency: 'CAD',
+            origCurrency: h.shippingCurrency || 'CAD',
             origAmount: shippingIncome,
             baseAmount: shippingBase,
             qty: 0,
             voided: false,
-            hasRateError: false,
+            hasRateError: fx.shippingMissing,
             isIncome: true,
             sourceType: 'shippingIncome',
             sourceId: bid,
@@ -122,7 +123,7 @@ export function buildTaxLedger(sources, selectedYear) {
         eBase = e.baseAmount;
       } else {
         // No stored CAD value: convert at the expense's own date's rate.
-        const eRate = datedCadRate(bookCur, e.date, _fxRateCache);
+        const eRate = datedCadRate(bookCur, e.date, _fxRateCache, base);
         eBase = roundCents((e.amount || 0) * eRate.rate);
         eRateMissing = eRate.missing;
       }
@@ -166,7 +167,7 @@ export function buildTaxLedger(sources, selectedYear) {
         // `amount` is always in the book's own currency; a payout paid in
         // another currency keeps that cash in `payment` for the audit trail.
         const pAmount = Number(p.amount) || 0;
-        const pFx = datedCadRate(cur, tDate, _fxRateCache);
+        const pFx = datedCadRate(cur, tDate, _fxRateCache, base);
         const pBase = roundCents(pAmount * pFx.rate);
         allLedger.push({
           date: tDate,
@@ -211,7 +212,7 @@ export function buildTaxLedger(sources, selectedYear) {
     // Use stored baseAmount when available to avoid re-conversion. Without one,
     // a rate already known for the expense's date gives the value; otherwise it
     // counts as 0 and is flagged until healExpenseRates fills it in.
-    const eFx = datedCadRate(eCur, e.date, _fxRateCache);
+    const eFx = datedCadRate(eCur, e.date, _fxRateCache, base);
     const eBase = e.baseAmount != null
       ? e.baseAmount
       : (e.fxMissing && eFx.estimated) || eFx.missing
@@ -250,9 +251,9 @@ export function buildTaxLedger(sources, selectedYear) {
  * for the expense's own date, else 0 (the ledger flags those until the rates are filled in) - never today's rate or a
  * silent 1:1.
  */
-export function expenseBaseAmount(e, fxRateCache = {}) {
+export function expenseBaseAmount(e, fxRateCache = {}, base = 'CAD') {
   if (e.baseAmount != null) return e.baseAmount;
-  const eFx = datedCadRate(e.currency || 'CAD', e.date, fxRateCache);
+  const eFx = datedCadRate(e.currency || 'CAD', e.date, fxRateCache, base);
   return (e.fxMissing && eFx.estimated) || eFx.missing
     ? 0
     : roundCents((e.amount || 0) * eFx.rate);
@@ -284,7 +285,7 @@ export function tripsSummary(taxCenter, fxRateCache = {}) {
     const t = (e.trip || '').trim();
     if (!t) return;
     const eCur = e.currency || 'CAD';
-    const eBase = expenseBaseAmount(e, fxRateCache);
+    const eBase = expenseBaseAmount(e, fxRateCache, taxCenter?.settings?.baseCurrency);
     const cat = canonicalExpenseCategory(e.cat, 'Other');
     if (!out[t]) out[t] = { total: 0, count: 0, latestDate: '', items: [], categories: {} };
     out[t].total += eBase;
@@ -328,7 +329,7 @@ export function tripsForYear(taxCenter, fxRateCache = {}, selectedYear = 'all') 
     const t = (e.trip || '').trim();
     if (!t) return;
     const eCur = e.currency || 'CAD';
-    const eBase = expenseBaseAmount(e, fxRateCache);
+    const eBase = expenseBaseAmount(e, fxRateCache, taxCenter?.settings?.baseCurrency);
     const cat = canonicalExpenseCategory(e.cat, 'Other');
     if (!out[t]) out[t] = { total: 0, count: 0, items: [], categories: {}, minDate: '', maxDate: '' };
     out[t].total += eBase;

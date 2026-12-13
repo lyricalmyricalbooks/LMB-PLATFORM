@@ -29,6 +29,7 @@ function inYear(date, yearFilter) {
 // (operating expenses EXCLUDE artist payouts, which are surfaced separately).
 export function computeCashFlowMetrics(sources, yearFilter) {
   const { books = {}, states = {}, taxCenter = {}, fxRateCache = {} } = sources || {};
+  const base = taxCenter?.settings?.baseCurrency || 'CAD';
   let grossSales = 0;
   let operatingExpenses = 0;
   let artistPayouts = 0;
@@ -50,7 +51,7 @@ export function computeCashFlowMetrics(sources, yearFilter) {
       const qty = h.qty || 1;
       // Merchandise at the sale's own date's rate; customer shipping is CAD
       // already (see lib/sale-fx.js). Matches the Tax Centre ledger line for line.
-      const fx = saleCadAmounts(h, cur, fxRateCache);
+      const fx = saleCadAmounts(h, cur, fxRateCache, base);
       const saleCad = roundCents(fx.merchandiseCad + fx.shippingCad);
       grossSales = roundCents(grossSales + saleCad);
       // Sales stay on their sale date for revenue reporting. Their cash is
@@ -69,7 +70,7 @@ export function computeCashFlowMetrics(sources, yearFilter) {
       if (e.baseAmount != null) {
         eBase = e.baseAmount;
       } else {
-        eBase = roundCents((e.amount || 0) * datedCadRate(e.currency || 'CAD', e.date, fxRateCache).rate);
+        eBase = roundCents((e.amount || 0) * datedCadRate(e.currency || 'CAD', e.date, fxRateCache, base).rate);
       }
       operatingExpenses += eBase;
     });
@@ -86,12 +87,12 @@ export function computeCashFlowMetrics(sources, yearFilter) {
       if (!inYear(p.date, yearFilter)) return;
       // `amount` is denominated in the book's own currency (a payout made in
       // another currency stores the foreign cash under `payment`).
-      const hRate = datedCadRate(cur, p.date, fxRateCache).rate;
+      const hRate = datedCadRate(cur, p.date, fxRateCache, base).rate;
       artistPayouts = roundCents(artistPayouts + (Number(p.amount) || 0) * hRate);
       artistDebtRecovered = roundCents(artistDebtRecovered + payoutDebtCollected(p) * hRate);
       if (p.settlement) {
         const receipt = p.settlement;
-        const cashRate = fxRateCache[`${receipt.cur}_CAD`] || 1;
+        const cashRate = fxRateCache[`${receipt.cur}_${base}`] || 1;
         const cash = receipt.balance.direction === 'to-publisher' ? receipt.balance.amount
           : receipt.balance.direction === 'to-artist' ? -receipt.balance.amount : 0;
         // Expenses it paid back are already operating expenses on their own
@@ -110,7 +111,7 @@ export function computeCashFlowMetrics(sources, yearFilter) {
     if (e.affectsCashFlow === false) return;
     const eCur = e.currency || 'CAD';
     // Same rule as the Tax Centre ledger (see _tcBuildLedger).
-    const eFx = datedCadRate(eCur, e.date, fxRateCache);
+    const eFx = datedCadRate(eCur, e.date, fxRateCache, base);
     const eBase = e.baseAmount != null
       ? e.baseAmount
       : (e.fxMissing && eFx.estimated) || eFx.missing

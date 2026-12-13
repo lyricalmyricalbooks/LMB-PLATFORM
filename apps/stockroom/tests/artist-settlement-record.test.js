@@ -1,3 +1,4 @@
+import { saleCadAmounts } from '../src/lib/sale-fx.js';
 import { describe, it, expect } from 'vitest';
 import { planArtistSettlement, applyArtistSettlement, undoArtistSettlement, artistSettlementStatement, artistSettlementIssues, planSettlementForPayment, pricedExpensesTag, pricedExpensesFromTag, expensesInSettleUp } from '../src/lib/artist-settlement.js';
 import { expensesWithSettlements } from '../src/lib/receipt-storage.js';
@@ -163,7 +164,7 @@ describe('a linked author settlement', () => {
     applyArtistSettlement(book, s, planArtistSettlement(book, s), { date: '2026-10-08', method: 'e-Transfer' });
     const source = appSource.match(/function downloadFullTaxSeasonExport\(\) \{([\s\S]*?)\n\}\n/)[1];
     let csv = '';
-    const deps = { document: { getElementById: () => ({ value: '2026' }) }, today: () => '2026-10-08',
+    const deps = { HOME_CURRENCY: 'CAD', saleCadAmounts, document: { getElementById: () => ({ value: '2026' }) }, today: () => '2026-10-08',
       csvCell, csvRow, dayLineRows, inPersonDailyLines, inPersonTaxOf, isInPersonSale, BOOK_LIST: [{ ...book, id: 'harbour' }], states: { harbour: s }, defaultState: () => ({}),
       getBookCurrencyCode, _fxRateCache: {}, isTestBook: () => false, isTestBookId: () => false,
       filterArtistEarningsByYear: () => 0, payoutNetted, TAX_CENTER: { businessExpenses: [] },

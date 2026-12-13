@@ -33,7 +33,7 @@ export function sourcesOf(records: StockroomRecords, dated: RateCache = keptRate
   return {
     books: Object.fromEntries(records.books.map((b) => [b.id, b])),
     states: structuredClone(records.states) as Record<string, Row>,
-    taxCenter,
+    taxCenter: { ...taxCenter, settings: { ...taxCenter.settings, baseCurrency: homeCurrency(taxCenter.settings?.baseCurrency) } },
     // The Tax centre's saved daily rates, then the rates for each sale's own date kept in this browser (taxRates.ts
     // fetches them). A foreign-currency sale with no dated rate yet is valued at the saved rate and says so (rateNotes).
     fxRateCache: { [`${SHOP_CURRENCY}_${SHOP_CURRENCY}`]: 1, ...(rates && typeof rates === "object" ? rates : {}), ...dated },

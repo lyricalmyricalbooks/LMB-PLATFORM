@@ -1,3 +1,4 @@
+import { HOME_CURRENCY } from './shop-profile.js';
 // Pure helpers for currency formatting and payment math.
 // Kept dependency-free so they can be imported anywhere and unit-tested
 // without a DOM or Firestore stub.
@@ -95,7 +96,7 @@ export const fmtD = (d) => {
 
 /** @param {Book | null | undefined} book @returns {string} */
 export function getBookCurrencyCode(book) {
-  const c = (book && book.currency) || 'EUR';
+  const c = (book && book.currency) || HOME_CURRENCY;
   return CURRENCY_SYMBOL_TO_CODE[c] || (String(c).length === 3 ? c : 'EUR');
 }
 

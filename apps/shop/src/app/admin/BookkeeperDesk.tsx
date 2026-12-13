@@ -1,3 +1,4 @@
+import { shopTimeZone } from "../../shared/shopTimeZone";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download, LogOut } from "lucide-react";
 import { hasStockroom, shopProfile } from "../../lib/shopProfile";
@@ -118,7 +119,7 @@ function SalesAndTax(): ReactNode {
 
   return (
         <div className="rp-stack" style={{ gap: 16 }}>
-          <SectionCard title="Sales and tax" description={`Paid orders, test orders left out. Amounts in ${MONEY_NAME}, by the day each order was placed in Toronto.`}>
+          <SectionCard title="Sales and tax" description={`Paid orders, test orders left out. Amounts in ${MONEY_NAME}, by the day each order was placed in ${shopTimeZone()}.`}>
             <div className="rp-stack" style={{ gap: 16 }}>
               <SelectField label="Period" value={period} onChange={(e) => setPeriod(e.target.value as BooksPeriod)} style={{ maxWidth: 240 }}>
                 {(Object.keys(PERIOD_WORDS) as BooksPeriod[]).map((p) => <option key={p} value={p}>{PERIOD_WORDS[p]}</option>)}

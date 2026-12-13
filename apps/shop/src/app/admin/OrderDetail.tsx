@@ -176,7 +176,7 @@ export function OrderDetail({
     const next = { ...refundRestockLines, [index]: copies };
     setRefundRestockLines(next);
     if (!takeOffAmount.current) return;
-    // In the payment's currency: line prices are in CAD, a US-dollar order is refunded in US dollars.
+    // In the payment's currency: line prices are in the shop currency, a US-dollar order is refunded in US dollars.
     const minor = copiesValueMinor(order, next);
     setRefundAmount(minor > 0 ? (minor / 100).toFixed(2) : "");
   };
@@ -1154,7 +1154,11 @@ export function OrderDetail({
               </div>
               {order.expectedAmountMinor != null && String(order.expectedCurrency || SHOP_CURRENCY).toUpperCase() !== SHOP_CURRENCY && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                  <dt>Charged in {String(order.expectedCurrency).toUpperCase()}</dt>
+                  <dt>Payment in {String(order.expectedCurrency).toUpperCase()}
+                    {Number.isFinite(Number(order.exchangeRate)) && Number(order.exchangeRate) > 0 && (
+                      <small style={{ display: "block" }}>1 {SHOP_CURRENCY} = {Number(order.exchangeRate)} {String(order.expectedCurrency).toUpperCase()}</small>
+                    )}
+                  </dt>
                   <dd className="rp-money" style={{ margin: 0 }}>{formatMinor(Number(order.expectedAmountMinor), order.expectedCurrency)}</dd>
                 </div>
               )}

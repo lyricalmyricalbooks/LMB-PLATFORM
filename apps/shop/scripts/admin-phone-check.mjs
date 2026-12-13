@@ -17,8 +17,17 @@ let failed = false;
 const check = (ok, what, detail = "") => { console.log(`  ${ok ? "✓" : "✗"} ${what}${ok || !detail ? "" : ` — ${detail}`}`); if (!ok) failed = true; };
 
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  console.log(`\n▸ ${PAGES.length} admin pages at 390 pixels wide`);
+  const width = Number(process.env.ADMIN_WIDTH || 390);
+  const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 600, isMobile: width < 600 });
+  const us = process.env.ADMIN_COUNTRY === "US";
+  if (process.env.ADMIN_COUNTRY) {
+    const { DEFAULT_SHOP_PROFILE } = await server.ssrLoadModule("/src/lib/shopProfile.ts");
+    await context.addInitScript(profile => { window.__SHOP_PROFILE__ = profile; }, {
+      ...DEFAULT_SHOP_PROFILE, shopId: us ? "test-press-us" : "test-press",
+      currency: us ? "USD" : "CAD", timeZone: us ? "America/Denver" : "America/Toronto",
+    });
+  }
+  console.log(`\n▸ ${PAGES.length} admin pages at ${width} pixels wide`);
   for (const hash of PAGES) {
     const page = await context.newPage();
     const crashes = [];
@@ -26,8 +35,16 @@ try {
     await page.route("**/*", (route) => (new URL(route.request().url()).origin === origin || route.request().url().startsWith("data:") ? route.continue() : route.abort()));
     await page.goto(`${base}/admin-fixture.html?page=${encodeURIComponent(hash)}`);
     await page.waitForSelector("main, [data-admin-theme], .admin-reso", { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => document.body.innerText.length > 50, undefined, { timeout: 15000 }).catch(() => {});
+    if (hash === "settings/general") await page.getByText("Country & currency", { exact: true }).first().waitFor({ timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => ({ width: window.innerWidth, scroll: document.documentElement.scrollWidth, text: document.body.innerText.length }));
+    if (hash === "settings/general" && process.env.ADMIN_COUNTRY) {
+      const text = await page.locator("body").innerText();
+      for (const word of us ? ["USD", "USPS", "America/Denver"] : ["CAD", "Canada Post", "America/Toronto"]) {
+        check(text.includes(word), "Settings shows " + word);
+      }
+    }
     check(m.text > 50, `${hash}: opens with content`, `${m.text} characters`);
     check(m.scroll <= m.width + 1, `${hash}: does not scroll sideways`, `${m.scroll}px of content in ${m.width}px`);
     check(crashes.length === 0, `${hash}: no page crash`, crashes.join(" | "));

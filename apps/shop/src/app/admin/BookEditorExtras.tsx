@@ -1,3 +1,4 @@
+import { shopTimeZone } from "../../shared/shopTimeZone";
 // Book editor sections for scheduled sales, paid add-ons, box sets and gift-card products.
 // State lives in BookEditor's formData; these components only edit their own fields.
 import { useMemo, useState } from "react";
@@ -35,7 +36,7 @@ export function SaleWindowFields({ form, set }: { form: any; set: Setter }) {
           hint="Leave blank to never end. The sale runs to the end of this day." error={problem || undefined} />
         <div className="be-stock-status" aria-live="polite">{badge}</div>
       </div>
-      <p className="rp-hint">Dates follow the shop's calendar (Toronto time). Outside these dates shoppers see and pay the regular price, without changing anything here.</p>
+      <p className="rp-hint">Dates follow the shop's calendar ({shopTimeZone()}). Outside these dates shoppers see and pay the regular price, without changing anything here.</p>
     </div>
   );
 }

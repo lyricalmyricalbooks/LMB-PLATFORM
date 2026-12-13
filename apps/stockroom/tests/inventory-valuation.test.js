@@ -100,6 +100,7 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     const factory = new Function(
       'today', 'BOOK_LIST', 'states', 'defaultState', 'getBookCurrencyCode', '_fxRateCache', 'csvCell', 'downloadCsv', 'showToast', 'TAX_CENTER', 'inventoryAdjustmentCsvRows', 'deriveStockBreakdown', 'fileStem',
       `
+        const HOME_CURRENCY = 'CAD';
         function isTestBook() { return false; }
         function calculateInventoryValuationData() { ${calcMatch[1]} }
         return function() { ${csvMatch[1]} }
@@ -151,6 +152,7 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     const factory = new Function(
       'BOOK_LIST', 'states', 'defaultState', 'getBookCurrencyCode', '_fxRateCache', 'deriveStockBreakdown',
       `
+        const HOME_CURRENCY = 'CAD';
         function isTestBook() { return false; }
         ${calcMatch[0]}
         return calculateInventoryValuationData;
