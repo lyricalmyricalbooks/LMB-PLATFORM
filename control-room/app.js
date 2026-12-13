@@ -885,8 +885,9 @@ function recordView(record) {
   const facts = [
     ["Owner", record.ownerEmail],
     ["Started", dateOnly(record.createdAt)],
+    ["Shop region", [record.region?.country, record.region?.currency, record.timeZone].filter(Boolean).join(" · ")],
     ["Address", record.siteUrl],
-    ["Plan", billing ? `${billing.plan ?? record.plan} · ${BILLING_WORDS[billing.status] ?? billing.status}${billing.currency && billing.currency !== "CAD" ? ` · billed in ${billing.currency}` : ""}${billing.trialEnd ? ` · trial ends ${dateOnly(billing.trialEnd)}` : ""}${billing.currentPeriodEnd ? ` · next payment ${dateOnly(billing.currentPeriodEnd)}` : ""} · ${billing.hasCard ? "card on file" : "no card yet"}${billing.cancelAtPeriodEnd ? " · cancelling" : ""}` : record.plan],
+    ["Plan", billing ? `${billing.plan ?? record.plan} · ${BILLING_WORDS[billing.status] ?? billing.status}${billing.currency ? ` · billed in ${billing.currency}` : ""}${billing.trialEnd ? ` · trial ends ${dateOnly(billing.trialEnd)}` : ""}${billing.currentPeriodEnd ? ` · next payment ${dateOnly(billing.currentPeriodEnd)}` : ""} · ${billing.hasCard ? "card on file" : "no card yet"}${billing.cancelAtPeriodEnd ? " · cancelling" : ""}` : record.plan],
     ["Sells", record.sells?.line ?? ""],
     ["Emails", EMAIL_LANGUAGE_WORDS[record.emailLanguage] ?? ""],
     ["Payments", connections.payments ? `${CARD_WORDS[connections.payments.provider] ?? connections.payments.provider ?? "?"}${connections.payments.connected ? ", connected" : ", not connected yet"}${connections.payments.payouts ? ` · payouts ${connections.payments.payouts}` : ""}` : "not set up yet"],
@@ -917,6 +918,7 @@ function recordView(record) {
     feeForm(record),
     el("h3", { className: "cr-section", textContent: "Time zone" }),
     timeZoneForm(record),
+    ...(record.region?.warnings ?? []).map(textContent => el("p", { className: "cr-warning", textContent })),
     ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes, bannedScan: record.bannedScan, onClear: async (key, button) => {
       button.disabled = true;
       try {
@@ -932,7 +934,9 @@ function recordView(record) {
 }
 
 // ── Today (plan 9.2): the numbers, then what needs you, each linking to its page. ──
-const money = (cents, currency) => new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(cents / 100);
+const money = (cents, currency) => ["CAD", "USD"].includes(currency)
+  ? (cents < 0 ? "-" : "") + (currency === "USD" ? "US$" : "CA$") + (Math.abs(cents) / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  : new Intl.NumberFormat("en", { style: "currency", currency }).format(cents / 100);
 
 // Your test shops (plan 9.10; two since 12 November 2026): the book shop and the general shop, only for you. Their
 // storefronts are behind the pause page. Each tile opens its shop and admin and puts its sample products back.

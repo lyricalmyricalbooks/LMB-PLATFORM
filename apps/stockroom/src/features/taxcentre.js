@@ -1,3 +1,4 @@
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 // Tax Centre — the ledger view, the trips panel, category breakdowns,
 // recurring expenses, and the tax-season exports.
 //
@@ -365,7 +366,7 @@ function downloadTaxReport() {
 
   const waiting = fin.fxWaitingCount || 0;
   if (waiting) {
-    const note = `${waiting} expense${waiting === 1 ? ' is' : 's are'} still waiting for an exchange rate \u2014 counted as 0 in the CAD totals, so they are not final.`;
+    const note = `${waiting} expense${waiting === 1 ? ' is' : 's are'} still waiting for an exchange rate \u2014 counted as 0 in the ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} totals, so they are not final.`;
     csv += csvRow([`${year}-12-31`, 'WARNING', '', '', note, '', 0, 0, 0, 0, 0]) + '\n';
     showToast(`\u26a0 ${note}`, 'warn', 7000);
   }
@@ -859,7 +860,7 @@ function _tcRenderRecurringSubscriptions() {
   if (!recBody) return;
 
   const now = new Date();
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const subs = TAX_CENTER.recurring || [];
 
   const summary = summarizeRecurring(subs, _fxRateCache, baseCurrency, now);
@@ -1262,7 +1263,7 @@ function tcUpdateTripSelectedPreview() {
 
   const summary = _tcGetTripsSummaryAll();
   const tripInfo = summary[val];
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   if (tripInfo) {
     preview.style.display = 'flex';
@@ -1323,7 +1324,7 @@ function tcFilterTripDropdown(inputId) {
 
   const filterText = (input.value || '').trim().toLowerCase();
   const summary = _tcGetTripsSummaryAll();
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   const allNames = Object.keys(summary).sort();
   const matched = allNames.filter(name => name.toLowerCase().includes(filterText));
@@ -1466,7 +1467,7 @@ function openPendingExpense(id, prefillTrip) {
   const set = (elId, val) => { const el = $(elId); if (el) el.value = val ?? ''; };
   set('tc-pending-desc', item?.desc);
   set('tc-pending-cat', item?.cat || 'Other');
-  setSelectCurrency($('tc-pending-cur'), item?.currency || TAX_CENTER.settings?.baseCurrency || 'CAD');
+  setSelectCurrency($('tc-pending-cur'), item?.currency || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY);
   set('tc-pending-amount', item?.estAmount || '');
   set('tc-pending-date', item?.expectedDate);
   set('tc-pending-remind', item?.remindOn);
@@ -1505,7 +1506,7 @@ async function savePendingExpense() {
     id: _tcPendingEditingId || Date.now(),
     desc,
     cat: $('tc-pending-cat')?.value || 'Other',
-    currency: $('tc-pending-cur')?.value || 'CAD',
+    currency: $('tc-pending-cur')?.value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY,
     estAmount: estAmount > 0 ? estAmount : 0,
     expectedDate: ($('tc-pending-date')?.value || '').trim(),
     remindOn: ($('tc-pending-remind')?.value || '').trim(),
@@ -1609,25 +1610,29 @@ function _tcRenderPendingPanel() {
     return;
   }
 
-  const cur = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const cur = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   // ⚡ Bolt Optimization: Loop fusion - Combine .reduce(), .filter(), and .map().join() passes
   // into a single imperative loop to eliminate intermediate array allocations
   let estTotal = 0;
+  let missingRates = 0;
   let withoutAmount = 0;
   let body = '';
 
   for (const { item, due } of rows) {
     const amt = Number(item.estAmount) || 0;
     if (amt) {
-      estTotal += amt * (_fxRateCache[`${(item.currency || 'CAD')}_${cur}`] || _fxRateCache[`${(item.currency || 'CAD')}_CAD`] || 1);
+      const from = item.currency || cur;
+      const rate = from === cur ? 1 : Number(_fxRateCache[`${from}_${cur}`]);
+      if (rate > 0) estTotal += amt * rate;
+      else missingRates++;
     } else {
       withoutAmount++;
     }
 
     const safeId = String(item.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const amount = amt
-      ? `<span class="tc-pending-amt">~${getSym(item.currency || 'CAD')}${amt.toFixed(2)}</span>`
+      ? `<span class="tc-pending-amt">~${getSym(item.currency || cur)}${amt.toFixed(2)}</span>`
       : `<span class="tc-pending-amt is-unknown">Amount unknown</span>`;
 
     let bits = '';
@@ -1664,6 +1669,7 @@ function _tcRenderPendingPanel() {
 
   const foot = `<div class="tc-pending-foot">
     <span>${rows.length} pending note${rows.length === 1 ? '' : 's'}${withoutAmount ? ` · ${withoutAmount} without an amount` : ''}</span>
+    ${missingRates ? `<span>${missingRates} excluded pending an exchange rate</span>` : ""}
     ${estTotal > 0 ? `<span>Estimated, not yet in your ledger: <b>${fmt(estTotal, cur)}</b></span>` : ''}
   </div>`;
 
@@ -2689,7 +2695,7 @@ function renderDeductionGaps() {
   renderCategoryMismatches();
 
   const out = findDeductionGaps(_dedContext());
-  const cur = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const cur = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   const total = $('tc-deductions-total');
   if (total) {
@@ -2765,7 +2771,7 @@ function renderCategoryMismatches() {
     hidden += 1;
     return false;
   });
-  const cur = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const cur = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   const total = $('tc-catcheck-total');
   if (total) total.textContent = findings.length ? String(findings.length) : '—';
@@ -2896,7 +2902,7 @@ function openTaxSeasonPreflightModal() {
   const yearSelect = $('tc-year') || $('tc-year-ledger');
   const year = yearSelect ? yearSelect.value : 'all';
   const isAllTime = (year === 'all');
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   const { totalGrossSales, totalOperatingExpenses, allLedger } = _tcBuildLedger(year);
 
@@ -2909,7 +2915,7 @@ function openTaxSeasonPreflightModal() {
   BOOK_LIST.forEach(book => {
     if (isTestBook(book) || isTestBookId(book.id)) return;
     const cur = getBookCurrencyCode(book);
-    if (cur && cur !== 'CAD' && !_fxRateCache[`${cur}_CAD`]) {
+    if (cur && cur !== baseCurrency && !_fxRateCache[`${cur}_${baseCurrency}`]) {
       rateWarnings.push({ title: book.title, cur });
     }
   });
@@ -2954,7 +2960,7 @@ function openTaxSeasonPreflightModal() {
           <span style="font-size:16px;line-height:1.2;">${hasRateErrors ? '⚠️' : '✓'}</span>
           <div style="flex:1;font-size:var(--text-sm);">
             <strong>${hasRateErrors ? 'Foreign Currency Exchange Rates Incomplete' : 'Foreign Currency Rates Verified'}</strong>
-            <div style="color:var(--text2);margin-top:2px;">${hasRateErrors ? `${rateWarnings.length || 'Some'} book(s) or entries use fallback 1.0 FX rate. Refresh rates to ensure tax totals match CRA/IRS filings.` : 'All foreign transactions properly converted to CAD base currency.'}</div>
+            <div style="color:var(--text2);margin-top:2px;">${hasRateErrors ? `${rateWarnings.length || 'Some'} books or entries need exchange rates. Refresh rates before using these totals.` : `All foreign transactions converted to ${baseCurrency}.`}</div>
           </div>
         </div>
 
@@ -3045,7 +3051,7 @@ function tcGalleryFilterChange() {
 
 function _tcAllReceiptItems() {
   const items = [];
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
 
   // Business Expenses
   (TAX_CENTER.businessExpenses || []).forEach(e => {
@@ -3126,7 +3132,7 @@ function _tcRenderReceiptGallery() {
     filtered = filtered.filter(i => `${i.desc} ${i.cat} ${i.trip} ${i.date} ${i.receiptRef}`.toLowerCase().includes(_tcGallerySearch));
   }
 
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const totalPages = Math.max(1, Math.ceil(filtered.length / TC_GALLERY_PAGE_SIZE));
   if (_tcGalleryPage >= totalPages) _tcGalleryPage = totalPages - 1;
   if (_tcGalleryPage < 0) _tcGalleryPage = 0;
@@ -3383,7 +3389,7 @@ function renderTaxCenter() {
   _tcRestoreLedgerPrefs();
   _tcRenderStatusHeaders();
 
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const yearSelect = $('tc-year');
   const selectedYear = yearSelect ? yearSelect.value : 'all';
 
@@ -3596,7 +3602,7 @@ function _tcRenderSelectedCashFlowBucket() {
       ? expenseRows
       : rows;
   const total = (items) => items.reduce((sum, item) => sum + (Number(item.baseAmount) || 0), 0);
-  const fmtSigned = (item) => `${item.isIncome ? '+' : '-'}${fmt(item.baseAmount || 0, data.baseCurrency || 'CAD')}`;
+  const fmtSigned = (item) => `${item.isIncome ? '+' : '-'}${fmt(item.baseAmount || 0, data.baseCurrency || HOME_CURRENCY)}`;
   const typeButton = (type, label, count) => `
     <button
       class="cf-detail-filter ${activeType === type ? 'is-active' : ''}"
@@ -3623,9 +3629,9 @@ function _tcRenderSelectedCashFlowBucket() {
         <button class="btn tiny ghost" type="button" onclick="tcClearCashFlowBucket()">Clear</button>
       </div>
       <div class="cf-detail-totals">
-        <span><b>Income</b>${escapeHtml(fmt(total(incomeRows), data.baseCurrency || 'CAD'))}</span>
-        <span><b>Expenses</b>${escapeHtml(fmt(total(expenseRows), data.baseCurrency || 'CAD'))}</span>
-        <span><b>Net</b>${escapeHtml(fmt((bucket.income || 0) - (bucket.expense || 0), data.baseCurrency || 'CAD'))}</span>
+        <span><b>Income</b>${escapeHtml(fmt(total(incomeRows), data.baseCurrency || HOME_CURRENCY))}</span>
+        <span><b>Expenses</b>${escapeHtml(fmt(total(expenseRows), data.baseCurrency || HOME_CURRENCY))}</span>
+        <span><b>Net</b>${escapeHtml(fmt((bucket.income || 0) - (bucket.expense || 0), data.baseCurrency || HOME_CURRENCY))}</span>
       </div>
       <div class="cf-detail-filters" aria-label="Filter selected period transactions">
         ${typeButton('all', 'All', rows.length)}
@@ -4262,7 +4268,7 @@ let _tcEditingRecurring = '';
 
 /** One dated price-adjustment row. */
 function _tcRateRowHtml(row = {}) {
-  const cur = $('rec-edit-cur')?.value || 'CAD';
+  const cur = $('rec-edit-cur')?.value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const amount = row.amount === 0 || row.amount ? String(row.amount) : '';
   return `
     <div class="rec-rate-row">
@@ -4340,7 +4346,7 @@ function removeRecurringRateChange(btn) {
 
 /** Keep the currency chip on each row honest when the currency select moves. */
 function _tcSyncRateCurrency() {
-  const cur = $('rec-edit-cur')?.value || 'CAD';
+  const cur = $('rec-edit-cur')?.value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   document.querySelectorAll('#rec-edit-rates .rec-rate-cur').forEach(el => { el.textContent = cur; });
 }
 
@@ -4378,7 +4384,7 @@ function openRecurringEditor(id = '', focus = '') {
 
   $('rec-edit-desc').value = sub?.desc || '';
   $('rec-edit-vendor').value = sub?.vendor || '';
-  setSelectCurrency($('rec-edit-cur'), sub?.currency || 'CAD');
+  setSelectCurrency($('rec-edit-cur'), sub?.currency || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY);
   $('rec-edit-amount').value = sub ? sub.amount : '';
   $('rec-edit-start').value = sub?.startDate || today();
   $('rec-edit-end').value = sub?.endDate || '';
@@ -4426,7 +4432,7 @@ function updateRecurringPreview() {
   if (!el) return;
   _tcSyncRateCurrency();
   const draft = _tcReadRecurringForm();
-  const baseCurrency = TAX_CENTER.settings?.baseCurrency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const amountLbl = $('rec-edit-amount-label');
   if (amountLbl) amountLbl.textContent = draft.rateChanges.length ? 'Starting amount' : 'Amount per period';
   if (!draft.amount || !draft.startDate) {
@@ -4490,7 +4496,7 @@ function _tcReadRecurringForm() {
     desc: ($('rec-edit-desc')?.value || '').trim(),
     vendor: ($('rec-edit-vendor')?.value || '').trim(),
     cat: $('rec-edit-cat')?.value || 'Other',
-    currency: $('rec-edit-cur')?.value || 'CAD',
+    currency: $('rec-edit-cur')?.value || TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY,
     amount: parseFloat($('rec-edit-amount')?.value) || 0,
     startDate: $('rec-edit-start')?.value || '',
     endDate: $('rec-edit-end')?.value || '',
@@ -4655,7 +4661,7 @@ function downloadTaxLedgerCSV() {
   // columns. renderTaxCenter() always runs when the Tax Center is visible, but
   // call it once here as a safety net if the stash is missing.
   if (!window._tcLedgerExport) renderTaxCenter();
-  const exportData = window._tcLedgerExport || { rows: [], baseCurrency: 'CAD' };
+  const exportData = window._tcLedgerExport || { rows: [], baseCurrency: HOME_CURRENCY };
   const { rows: data, baseCurrency } = exportData;
 
   if (!data.length) { showToast('Nothing to export for this filter'); return; }

@@ -169,11 +169,11 @@ test("the retired switches have no routes left", () => {
 });
 
 test("a shop's time zone moves its record, its saved profile and its registry row, with a log entry", async () => {
-  const record = { SHOP_CURRENCY: "USD" };
+  const record = { server: { SHOP_CURRENCY: "USD" } };
   const sets = [];
   const records = {
     get: async () => structuredClone(record),
-    set: async (shopId, data, { fields }) => { sets.push({ shopId, fields }); Object.assign(record, data); },
+    set: async (shopId, data, { fields }) => { sets.push({ shopId, fields }); assert.ok(fields.includes("server.SHOP_TIME_ZONE")); Object.assign(record.server, data.server); if (data.profile) record.profile = data.profile; },
   };
   const shared = new Set([ID]);
   const w = await world({ writeZone: zoneWriter({ recordsFor: async (id) => (shared.has(id) ? records : null) }) });
@@ -183,9 +183,9 @@ test("a shop's time zone moves its record, its saved profile and its registry ro
   const answer = await w.ask(ADMIN, "POST", "/api/control/time-zone", { shopId: ID, timeZone: "America/Los_Angeles", reason: "the press is in Portland, Oregon" });
   assert.equal(answer.status, 200);
   assert.deepEqual([answer.body.from, answer.body.to, answer.body.changed], ["America/Toronto", "America/Los_Angeles", true]);
-  assert.equal(record.SHOP_TIME_ZONE, "America/Los_Angeles", "the server's clock");
+  assert.equal(record.server.SHOP_TIME_ZONE, "America/Los_Angeles", "the server's clock");
   assert.equal(record.profile.timeZone, "America/Los_Angeles", "the pages' clock");
-  assert.equal(record.SHOP_CURRENCY, "USD", "the record's other fields are kept");
+  assert.equal(record.server.SHOP_CURRENCY, "USD", "the record's other fields are kept");
   assert.equal((await w.registry.getProfile(ID)).timeZone, "America/Los_Angeles", "a later publish keeps it");
   assert.equal((await w.registry.getShop(ID)).timeZone, "America/Los_Angeles");
   assert.equal((await w.room.shop(ADMIN, { shopId: ID })).timeZone, "America/Los_Angeles");
@@ -196,7 +196,7 @@ test("a shop's time zone moves its record, its saved profile and its registry ro
   await w.room.timeZone(ADMIN, { shopId: ID, timeZone: "America/Los_Angeles", reason: "checking it is still set" });
   assert.equal(sets.length, 1);
   await w.room.timeZone(ADMIN, { shopId: ID, timeZone: "America/Toronto", reason: "the press moved back to Toronto" });
-  assert.equal(record.SHOP_TIME_ZONE, "America/Toronto");
+  assert.equal(record.server.SHOP_TIME_ZONE, "America/Toronto");
   assert.equal("timeZone" in record.profile, false);
   assert.equal("timeZone" in (await w.registry.getProfile(ID)), false);
 

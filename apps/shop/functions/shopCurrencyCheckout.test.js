@@ -27,7 +27,7 @@ const PRICED = {
 };
 
 /** One shop's checkout. `saved` is its settings/exchangeRates document; `feed` what the rate feed answers (null = down). */
-function checkout({ currency, saved = null, feed = null }) {
+function checkout({ currency, saved = null, feed = null, destination = "US", pricing = PRICED }) {
   const intents = [];
   const fetched = [];
   const fetch = async (_url, init) => {
@@ -35,7 +35,7 @@ function checkout({ currency, saved = null, feed = null }) {
     intents.push(body);
     return { ok: true, status: 200, json: async () => ({ id: 'pi_new', client_secret: 'pi_new_secret', amount: body.args.params.amount, currency: body.args.params.currency }) };
   };
-  const order = { customer: { email: 'reader@example.com', address: { country: 'United States' } }, items: [{ id: 'book', quantity: 1 }] };
+  const order = { customer: { email: 'reader@example.com', address: { country: destination === 'CA' ? 'Canada' : 'United States' } }, items: [{ id: 'book', quantity: 1 }] };
   const orderRef = { get: async () => ({ exists: true, data: () => order }), update: async (data) => Object.assign(order, data) };
   const ratesRef = { get: async () => ({ data: () => saved ?? undefined }), set: async () => {} };
   const db = { collection: (name) => ({ doc: () => (name === 'settings' ? ratesRef : orderRef) }) };
@@ -53,9 +53,9 @@ function checkout({ currency, saved = null, feed = null }) {
     ALLOWED_ORIGINS: ['https://moth-press.web.app'],
     canViewOrder: () => true, checkoutCurrencyOf: (value) => checkoutCurrencyOf(value, currency), checkoutRefusal: () => null,
     clientIpOf: () => '203.0.113.1', db, FALLBACK_RATES: fallbackRatesFor(currency),
-    getCountryCode: () => 'US', getExchangeRates: createRateReader({ db, base: () => currency, fetchImpl: feedFetch, now: () => NOW, log: { warn: () => {} } }),
+    getCountryCode: () => destination, getExchangeRates: createRateReader({ db, base: () => currency, fetchImpl: feedFetch, now: () => NOW, log: { warn: () => {} } }),
     GiftCardError: class extends Error {}, orderRequestIdentity: async () => null, orderRequestKey: () => 'key', payments,
-    priceOrder: async () => ({ ...PRICED, settings: { payments: { testMode: false } } }),
+    priceOrder: async () => ({ ...pricing, settings: { payments: { testMode: false } } }),
     PricingError: class extends Error {}, publicErrorMessage: (err, fallback) => fallback, refusePreviousAttemptPaid: () => false,
     releaseSupersededAttempt: async () => null, reserveCheckout: async () => {},
     serverGeoCountry: () => null, StockHoldError: class extends Error {}, stripeIntentKey: () => 'intent-key',
@@ -201,5 +201,30 @@ describe('from sign-up to a shop that sells in US dollars', () => {
     expect(ca.profile.currency).toBeUndefined();
     expect(shopCurrencyOf(ca.profile.currency)).toBe('CAD');
     runInShop(ca.server, () => expect(shopCurrency()).toBe('CAD'));
+  });
+});
+
+describe('shop and buyer currency matrix', () => {
+  const { chargedTotalFmt } = realRequire('./emailMoney');
+  const { refundPlan } = realRequire('./partialRefund');
+  test.each([
+    ['test-press', 'CAD', 'CA', 'CAD', 1],
+    ['test-press', 'CAD', 'US', 'USD', 0.71],
+    ['test-press-us', 'USD', 'US', 'USD', 1],
+    ['test-press-us', 'USD', 'CA', 'CAD', 1.4],
+  ])('%s selling in %s to %s keeps order, confirmation and refund amounts consistent', async (id, currency, destination, paid, rate) => {
+    const config = configForShop(id, { server: { SHOP_CURRENCY: currency } }, {});
+    await runInShop({ id, config }, async () => {
+      // The price service and processor are isolated. These are fixture amounts, not regional tax rules.
+      const pricing = { ...PRICED, discount: 5, tax: 3, total: 48 };
+      const shop = checkout({ currency, destination, pricing, saved: fresh({ base: currency, cad: 1.4, usd: 0.71, eur: 0.9 }) });
+      const minor = Math.round(4800 * rate);
+      expect((await shop.pay({ currency: paid.toLowerCase() })).statusCode).toBe(200);
+      expect(shop.intent()).toMatchObject({ amount: minor, currency: paid.toLowerCase() });
+      expect(shop.order).toMatchObject({ total: 48, tax: 3, shipping: 10, discount: 5, exchangeRate: rate });
+      expect(chargedTotalFmt(shop.order)).toBe((paid === 'USD' ? 'US$' : 'CA$') + (minor / 100).toFixed(2));
+      expect(refundPlan(shop.order, 100)).toMatchObject({ kind: 'partial', amountMinor: 100, currency: paid });
+      expect(refundPlan(shop.order)).toMatchObject({ kind: 'full', amountMinor: minor, currency: paid });
+    });
   });
 });

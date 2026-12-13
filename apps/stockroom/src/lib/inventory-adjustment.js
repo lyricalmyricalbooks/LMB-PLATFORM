@@ -11,6 +11,7 @@ function validIsoDate(value) {
 }
 
 function commonRecord(input, type, endingValueNative) {
+  const base = input.baseCurrency === 'USD' ? 'USD' : 'CAD';
   const quantity = positiveWhole(input.quantity);
   if (!quantity) throw new Error('Quantity must be a positive whole number');
   if (!validIsoDate(input.date)) throw new Error('A valid valuation date is required');
@@ -18,7 +19,7 @@ function commonRecord(input, type, endingValueNative) {
   const unitCostNative = Number(input.unitCostNative);
   const fxRate = Number(input.fxRate);
   if (!(unitCostNative >= 0)) throw new Error('Original unit cost is required');
-  if (!(fxRate > 0)) throw new Error('A valid CAD exchange rate is required');
+  if (!(fxRate > 0)) throw new Error(`A valid ${base} exchange rate is required`);
   if (!String(input.reason || '').trim()) throw new Error('A reason is required');
   if (!String(input.evidence || '').trim()) throw new Error('Evidence is required');
 
@@ -36,14 +37,14 @@ function commonRecord(input, type, endingValueNative) {
     id: input.id,
     date: input.date,
     desc: type === 'section10'
-      ? `Section 10 inventory valuation — ${input.title}`
+      ? `${base === "CAD" ? "Section 10 inventory" : "Inventory"} valuation — ${input.title}`
       : `Inventory disposal — ${input.title}`,
     cat: 'Inventory Valuation Adjustment',
-    currency: 'CAD',
+    currency: base,
     amount: taxAdjustmentCAD,
     baseAmount: taxAdjustmentCAD,
     fxRate: 1,
-    ref: `ITA s.10 · ${input.title}`,
+    ref: `${base === "CAD" ? "ITA s.10" : "Inventory"} · ${input.title}`,
     receipt: '',
     receiptFiles: [],
     receiptExempt: true,
@@ -86,7 +87,7 @@ export function createInventoryDisposalExpense(input) {
   return commonRecord(input, 'physical-disposal', 0);
 }
 
-export function inventoryAdjustmentCsvRows(records) {
+export function inventoryAdjustmentCsvRows(records, base = 'CAD') {
   const rows = [[
     'Date', 'Type', 'Book', 'Quantity', 'Currency', 'Unit Cost',
     'NRV / Ending Value', 'FX to CAD', 'Original Cost CAD',
@@ -95,12 +96,15 @@ export function inventoryAdjustmentCsvRows(records) {
     'Reason', 'Evidence', 'Notes',
     'Physical Stock Changed',
   ]];
+  const mixed = (records || []).some(r => r?.inventoryAdjustment && (r.currency || 'CAD') !== base);
+  rows[0] = rows[0].map(label => label.replace(/CAD$/, mixed ? "in recorded currency" : base));
+  if (mixed) rows[0].push("Recorded currency");
   (records || []).forEach((record) => {
     const adjustment = record?.inventoryAdjustment;
     if (!adjustment) return;
     rows.push([
       record.date || '',
-      adjustment.type === 'physical-disposal' ? 'Physical disposal' : 'Section 10 valuation',
+      adjustment.type === 'physical-disposal' ? 'Physical disposal' : record.currency === 'USD' ? 'Inventory valuation' : 'Section 10 valuation',
       adjustment.title || '',
       adjustment.quantity,
       adjustment.currency || 'CAD',
@@ -117,6 +121,7 @@ export function inventoryAdjustmentCsvRows(records) {
       adjustment.notes || '',
       adjustment.physicalStockChanged ? 'Yes' : 'No',
     ]);
+    if (mixed) rows[rows.length - 1].push(record.currency || 'CAD');
   });
   return rows;
 }

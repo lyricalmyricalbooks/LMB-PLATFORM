@@ -1,3 +1,4 @@
+import { HOME_CURRENCY } from '../lib/shop-profile.js';
 // Inventory valuation — the publisher's stock-asset report (cost basis and
 // retail value of every unsold copy, on hand and out on consignment), its CSV
 // and printable versions, and the inventory adjustment form that records a
@@ -100,8 +101,9 @@ function calculateInventoryValuationData() {
     const compsDamaged = Math.max(0, printRun - totalUnsold - totalSold);
 
     const cur = getBookCurrencyCode(book);
-    const isCAD = cur === 'CAD';
-    const fxRate = isCAD ? 1 : (_fxRateCache[`${cur}_CAD`] || 1);
+    const isHome = cur === HOME_CURRENCY;
+    const savedRate = Number(_fxRateCache[`${cur}_${HOME_CURRENCY}`]);
+    const fxRate = isHome ? 1 : Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 0;
 
     const listPrice = parseFloat(book.listPrice || 0);
     const rawCost = parseFloat(book.productionCost || 0);
@@ -239,7 +241,7 @@ function setInventoryAdjustmentMode(mode) {
 
 function openInventoryWriteOffModal() {
   if (!window.IS_PUBLISHER || isAuthor()) return;
-  const items = calculateInventoryValuationData().items.filter(item => item.totalUnsold > 0);
+  const items = calculateInventoryValuationData().items.filter(item => item.totalUnsold > 0 && item.fxRate > 0);
   const select = $('wo-book-id');
   if (!select) return;
   select.innerHTML = items.map(item =>
@@ -262,7 +264,7 @@ function onWriteOffBookChange() {
   qty.max = String(available);
   qty.value = String(Math.min(Math.max(1, Number(qty.value) || 1), available));
   if ($('wo-unit-cost')) {
-    $('wo-unit-cost').textContent = `${item.unitCost.toFixed(2)} ${item.currency} · ${item.fxRate.toFixed(4)} CAD FX`;
+    $('wo-unit-cost').textContent = `${item.unitCost.toFixed(2)} ${item.currency} · ${item.fxRate.toFixed(4)} ${HOME_CURRENCY} FX`;
   }
   recalcWriteOffValue();
 }
@@ -279,7 +281,7 @@ function recalcWriteOffValue() {
     ? _priorSection10WriteDown(item.id, $('wo-date')?.value)
     : 0;
   const taxAdjustment = roundCents(closingWriteDown - priorWriteDown);
-  if ($('wo-total-deduction')) $('wo-total-deduction').textContent = `${taxAdjustment < 0 ? '−' : ''}$${Math.abs(taxAdjustment).toFixed(2)} CAD`;
+  if ($('wo-total-deduction')) $('wo-total-deduction').textContent = `${taxAdjustment < 0 ? '−' : ''}$${Math.abs(taxAdjustment).toFixed(2)} ${HOME_CURRENCY}`;
   if ($('wo-stock-effect')) {
     $('wo-stock-effect').textContent = _inventoryAdjustmentMode === 'valuation'
       ? `Physical stock stays at ${item.totalUnsold} unsold copies. This is a non-cash Tax Centre adjustment.`
@@ -305,7 +307,7 @@ async function submitInventoryWriteOff() {
     unitCostNative: item.unitCost,
     nrvPerUnitNative: Number($('wo-nrv')?.value),
     currency: item.currency,
-    fxRate: item.fxRate,
+    baseCurrency: HOME_CURRENCY, fxRate: item.fxRate,
     date: $('wo-date')?.value,
     reason: $('wo-reason')?.value,
     evidence: $('wo-evidence')?.value,
@@ -369,24 +371,25 @@ async function submitInventoryWriteOff() {
 
 function downloadInventoryValuationCSV() {
   const { items, totals } = calculateInventoryValuationData();
+  if (items.some(i => !i.fxRate && i.totalUnsold > 0)) return showToast("Refresh missing exchange rates before exporting stock value.", "warn");
   const esc = csvCell;
 
   let csv = 'Your Press Book Inventory Valuation Report\n';
   csv += 'Generated on: ' + today() + '\n';
   csv += `Active Titles: ${totals.totalTitles} | Total Unsold Units: ${totals.totalUnsoldUnits} (${totals.totalStockOnHand} Warehouse / ${totals.totalStockConsigned} Consigned)\n`;
-  csv += `Total Balance Sheet Inventory Asset Cost: CAD $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: CAD $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
+  csv += `Total Balance Sheet Inventory Asset Cost: ${HOME_CURRENCY} $${totals.totalAssetValueCostCAD.toFixed(2)} | Total Retail Value: ${HOME_CURRENCY} $${totals.totalAssetValueRetailCAD.toFixed(2)}\n\n`;
 
-  csv += 'Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (CAD),On-Hand Asset Value Cost (CAD),Consigned Asset Value Cost (CAD),TOTAL ASSET VALUE COST (CAD),TOTAL RETAIL VALUE (CAD),POTENTIAL GROSS PROFIT (CAD)\n';
+  csv += `Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (${HOME_CURRENCY}),On-Hand Asset Value Cost (${HOME_CURRENCY}),Consigned Asset Value Cost (${HOME_CURRENCY}),TOTAL ASSET VALUE COST (${HOME_CURRENCY}),TOTAL RETAIL VALUE (${HOME_CURRENCY}),POTENTIAL GROSS PROFIT (${HOME_CURRENCY})\n`;
 
   items.forEach(item => {
     csv += `${esc(item.id)},${esc(item.title)},${esc(item.isbn)},${esc(item.format)},${item.printRun},${item.stockOnHand},${item.stockConsigned},${item.totalUnsold},${item.totalSold},${esc(item.currency)},${item.unitCost.toFixed(2)},${item.listPrice.toFixed(2)},${item.unitMargin.toFixed(2)},${item.unitMarginPct.toFixed(1)}%,${item.fxRate.toFixed(4)},${item.onHandCostCAD.toFixed(2)},${item.consignedCostCAD.toFixed(2)},${item.totalCostCAD.toFixed(2)},${item.totalRetailCAD.toFixed(2)},${item.potentialGrossProfitCAD.toFixed(2)}\n`;
   });
 
-  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalStockOnHand},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},CAD,,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
+  csv += `TOTALS,"Total Active Titles: ${totals.totalTitles}",,,${totals.totalPrintRun},${totals.totalStockOnHand},${totals.totalStockConsigned},${totals.totalUnsoldUnits},${totals.totalSoldUnits},${HOME_CURRENCY},,,,,,${totals.totalOnHandCostCAD.toFixed(2)},${totals.totalConsignedCostCAD.toFixed(2)},${totals.totalAssetValueCostCAD.toFixed(2)},${totals.totalAssetValueRetailCAD.toFixed(2)},${totals.totalPotentialGrossProfitCAD.toFixed(2)}\n`;
 
-  const adjustmentRows = inventoryAdjustmentCsvRows(TAX_CENTER.businessExpenses);
+  const adjustmentRows = inventoryAdjustmentCsvRows(TAX_CENTER.businessExpenses, HOME_CURRENCY);
   if (adjustmentRows.length > 1) {
-    csv += '\nSECTION 10 VALUATIONS AND PHYSICAL DISPOSALS\n';
+    csv += '\nINVENTORY VALUATIONS AND PHYSICAL DISPOSALS\n';
     adjustmentRows.forEach(row => { csv += row.map(csvCell).join(',') + '\n'; });
   }
 
@@ -408,12 +411,14 @@ function openInventoryValuationModal() {
   const tfoot = $('iv-modal-table-foot');
   const historyEl = $('iv-adjustment-history');
 
-  if (costEl) costEl.textContent = `$${totals.totalAssetValueCostCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CAD`;
-  if (retailEl) retailEl.textContent = `$${totals.totalAssetValueRetailCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CAD`;
+  if (costEl) costEl.textContent = `$${totals.totalAssetValueCostCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY}`;
+  if (retailEl) retailEl.textContent = `$${totals.totalAssetValueRetailCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY}`;
   if (unitsEl) unitsEl.textContent = `${totals.totalUnsoldUnits.toLocaleString()} units`;
   if (subUnitsEl) subUnitsEl.textContent = `${totals.totalStockOnHand.toLocaleString()} Warehouse · ${totals.totalStockConsigned.toLocaleString()} Consigned`;
   if (marginEl) marginEl.textContent = `${totals.weightedAvgMarginPct.toFixed(1)}%`;
-  if (subMarginEl) subMarginEl.textContent = `$${totals.totalPotentialGrossProfitCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CAD Total Profit`;
+  if (subMarginEl) subMarginEl.textContent = `$${totals.totalPotentialGrossProfitCAD.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${HOME_CURRENCY} Total Profit`;
+
+  if (items.some(i => !i.fxRate && i.totalUnsold > 0) && subMarginEl) subMarginEl.textContent = "Stock without a rate is excluded. Refresh rates before using totals.";
 
   if (historyEl) {
     const records = (TAX_CENTER.businessExpenses || [])
@@ -429,7 +434,7 @@ function openInventoryValuationModal() {
       const latest = records[0];
       const detail = latest.inventoryAdjustment;
       const currentAdjustment = Number(detail.taxAdjustmentCAD ?? detail.writeDownCAD ?? 0);
-      historyEl.innerHTML = `<strong>${records.length} documented inventory adjustment${records.length === 1 ? '' : 's'}</strong><span>Latest: ${escapeHtml(latest.date || '—')} · ${escapeHtml(detail.title || '')} · closing write-down $${Number(detail.closingWriteDownCAD ?? detail.writeDownCAD ?? 0).toFixed(2)} CAD · current-year adjustment ${currentAdjustment < 0 ? '−' : ''}$${Math.abs(currentAdjustment).toFixed(2)} CAD. Reassess written-down inventory at each year end while copies remain on hand.</span>`;
+      historyEl.innerHTML = `<strong>${records.length} documented inventory adjustment${records.length === 1 ? '' : 's'}</strong><span>Latest: ${escapeHtml(latest.date || '—')} · ${escapeHtml(detail.title || '')} · closing write-down ${Number(detail.closingWriteDownCAD ?? detail.writeDownCAD ?? 0).toFixed(2)} ${escapeHtml(latest.currency || "CAD")} · current-year adjustment ${currentAdjustment < 0 ? '−' : ''}$${Math.abs(currentAdjustment).toFixed(2)} ${escapeHtml(latest.currency || "CAD")}. Reassess written-down inventory at each year end while copies remain on hand.</span>`;
     }
   }
 
@@ -470,8 +475,8 @@ function openInventoryValuationModal() {
         <td class="r">${totals.totalStockConsigned}</td>
         <td class="r" style="color:var(--gold);">${totals.totalUnsoldUnits}</td>
         <td class="r" colspan="2" style="font-size:var(--text-xs); color:var(--text3);">Weighted Margin: ${totals.weightedAvgMarginPct.toFixed(1)}%</td>
-        <td class="r" style="color:var(--gold); font-size:var(--text-base);">$${totals.totalAssetValueCostCAD.toFixed(2)} CAD</td>
-        <td class="r" style="color:var(--green); font-size:var(--text-base);">$${totals.totalAssetValueRetailCAD.toFixed(2)} CAD</td>
+        <td class="r" style="color:var(--gold); font-size:var(--text-base);">$${totals.totalAssetValueCostCAD.toFixed(2)} ${HOME_CURRENCY}</td>
+        <td class="r" style="color:var(--green); font-size:var(--text-base);">$${totals.totalAssetValueRetailCAD.toFixed(2)} ${HOME_CURRENCY}</td>
       </tr>
     `;
   }
@@ -481,6 +486,7 @@ function openInventoryValuationModal() {
 
 function printInventoryValuationReport() {
   const { items, totals } = calculateInventoryValuationData();
+  if (items.some(i => !i.fxRate && i.totalUnsold > 0)) return showToast("Refresh missing exchange rates before exporting stock value.", "warn");
   const printWin = window.open('', '_blank');
   if (!printWin) {
     showToast('⚠ Popup blocked. Allow popups to print report.', 'err');
@@ -497,8 +503,8 @@ function printInventoryValuationReport() {
       <td style="text-align:right;font-weight:bold;">${item.totalUnsold}</td>
       <td style="text-align:right;">${curSym}${item.unitCost.toFixed(2)}</td>
       <td style="text-align:right;">${curSym}${item.listPrice.toFixed(2)}</td>
-      <td style="text-align:right;font-weight:bold;">$${item.totalCostCAD.toFixed(2)} CAD</td>
-      <td style="text-align:right;font-weight:bold;color:var(--green);">$${item.totalRetailCAD.toFixed(2)} CAD</td>
+      <td style="text-align:right;font-weight:bold;">$${item.totalCostCAD.toFixed(2)} ${HOME_CURRENCY}</td>
+      <td style="text-align:right;font-weight:bold;color:var(--green);">$${item.totalRetailCAD.toFixed(2)} ${HOME_CURRENCY}</td>
     </tr>
   `;
   }).join('');
@@ -527,8 +533,8 @@ function printInventoryValuationReport() {
       <h1>Your Press — Inventory Valuation Report</h1>
       <div class="meta">Generated: ${today()} | Publisher Balance Sheet & Stock Audit</div>
       <div class="summary">
-        <div class="card"><div class="card-label">Asset Cost Basis (CAD)</div><div class="card-val">$${totals.totalAssetValueCostCAD.toFixed(2)}</div></div>
-        <div class="card"><div class="card-label">Retail MSRP Value (CAD)</div><div class="card-val">$${totals.totalAssetValueRetailCAD.toFixed(2)}</div></div>
+        <div class="card"><div class="card-label">Asset Cost Basis (${HOME_CURRENCY})</div><div class="card-val">$${totals.totalAssetValueCostCAD.toFixed(2)}</div></div>
+        <div class="card"><div class="card-label">Retail MSRP Value (${HOME_CURRENCY})</div><div class="card-val">$${totals.totalAssetValueRetailCAD.toFixed(2)}</div></div>
         <div class="card"><div class="card-label">Total Unsold Stock</div><div class="card-val">${totals.totalUnsoldUnits} units</div></div>
         <div class="card"><div class="card-label">Weighted Profit Margin</div><div class="card-val">${totals.weightedAvgMarginPct.toFixed(1)}%</div></div>
       </div>
@@ -541,8 +547,8 @@ function printInventoryValuationReport() {
             <th style="text-align:right;">Total Unsold</th>
             <th style="text-align:right;">Unit Cost</th>
             <th style="text-align:right;">MSRP</th>
-            <th style="text-align:right;">Cost Basis (CAD)</th>
-            <th style="text-align:right;">Retail Value (CAD)</th>
+            <th style="text-align:right;">Cost Basis (${HOME_CURRENCY})</th>
+            <th style="text-align:right;">Retail Value (${HOME_CURRENCY})</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -553,8 +559,8 @@ function printInventoryValuationReport() {
             <td style="text-align:right;">${totals.totalStockConsigned}</td>
             <td style="text-align:right;">${totals.totalUnsoldUnits}</td>
             <td colspan="2" style="text-align:right;">Weighted Margin: ${totals.weightedAvgMarginPct.toFixed(1)}%</td>
-            <td style="text-align:right;">$${totals.totalAssetValueCostCAD.toFixed(2)} CAD</td>
-            <td style="text-align:right;">$${totals.totalAssetValueRetailCAD.toFixed(2)} CAD</td>
+            <td style="text-align:right;">$${totals.totalAssetValueCostCAD.toFixed(2)} ${HOME_CURRENCY}</td>
+            <td style="text-align:right;">$${totals.totalAssetValueRetailCAD.toFixed(2)} ${HOME_CURRENCY}</td>
           </tr>
         </tfoot>
       </table>

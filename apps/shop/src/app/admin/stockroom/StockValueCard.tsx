@@ -1,3 +1,4 @@
+import { SHOP_CURRENCY, MONEY_SIGN } from "../moneySign";
 // Tax centre › Year-end stock value: what the unsold copies are worth (cost and retail, at home and with stores), its
 // spreadsheet, and the old stockroom's "Write down or dispose" form (stockValue.ts). A valuation is saved in the Tax
 // centre only; a disposal is saved there first, then the copies leave the book's stock (WRITING.md).
@@ -14,7 +15,7 @@ import { adjustable, adjustmentPreview, buildAdjustment, stockValue, stockValueC
 
 type Row = Record<string, any>;
 const todayText = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const cad = (n: number) => `$${n.toFixed(2)}`;
+const amount = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 const REASON = { valuation: "Obsolete edition or title", disposal: "Damaged or defective inventory" } as const;
 
 export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCenter, onState }: {
@@ -28,7 +29,7 @@ export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCen
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<SaveNote | null>(null);
   const expenses = (Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : []) as Row[];
-  const choices = items.filter((i) => i.totalUnsold > 0);
+  const choices = items.filter((i) => i.totalUnsold > 0 && i.fxRate > 0);
   const item = form ? items.find((i) => i.id === form.bookId) : undefined;
   const set = (patch: Partial<AdjustmentForm>) => { setForm((f) => (f ? { ...f, ...patch } : f)); setError(""); };
 
@@ -63,10 +64,11 @@ export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCen
   return (
     <SectionCard title="Year-end stock value" description="What your unsold copies are worth, at home and with stores."
       actions={<><SecondaryButton size="sm" onClick={download}>Download spreadsheet</SecondaryButton>{onTaxCenter && <SecondaryButton size="sm" disabled={!choices.length} onClick={start}>Write down or dispose</SecondaryButton>}</>}>
+      {items.some(i => !i.fxRate && i.totalUnsold > 0) && <p role="status">Stock without an exchange rate is excluded from money totals. Refresh rates before using this valuation.</p>}
       <div className="rp-grid-metrics">
         <MetricCard label="Unsold copies" value={String(totals.totalUnsoldUnits)} footer={`${totals.totalStockOnHand} at home, ${totals.totalStockConsigned} with stores`} />
-        <MetricCard label="Value at cost (CAD)" value={cad(totals.totalAssetValueCostCAD)} />
-        <MetricCard label="Value at retail (CAD)" value={cad(totals.totalAssetValueRetailCAD)} footer={`Average margin ${totals.weightedAvgMarginPct.toFixed(1)}%`} />
+        <MetricCard label={`Value at cost (${SHOP_CURRENCY})`} value={amount(totals.totalAssetValueCostCAD)} />
+        <MetricCard label={`Value at retail (${SHOP_CURRENCY})`} value={amount(totals.totalAssetValueRetailCAD)} footer={`Average margin ${totals.weightedAvgMarginPct.toFixed(1)}%`} />
       </div>
       <DataTable stackOnPhone caption="Stock value by title" rowKey={(i) => i.id} rows={items}
         empty={<EmptyState inline title="No titles yet" />}
@@ -75,8 +77,8 @@ export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCen
           { key: "h", header: "At home", numeric: true, render: (i) => i.stockOnHand },
           { key: "s", header: "With stores", numeric: true, render: (i) => i.stockConsigned },
           { key: "u", header: "Unit cost", numeric: true, render: (i) => `${i.unitCost.toFixed(2)} ${i.currency}` },
-          { key: "c", header: "At cost (CAD)", numeric: true, render: (i) => cad(i.totalCostCAD) },
-          { key: "r", header: "At retail (CAD)", numeric: true, render: (i) => cad(i.totalRetailCAD) },
+          { key: "c", header: `At cost (${SHOP_CURRENCY})`, numeric: true, render: (i) => !i.fxRate ? "Rate needed" : amount(i.totalCostCAD) },
+          { key: "r", header: `At retail (${SHOP_CURRENCY})`, numeric: true, render: (i) => !i.fxRate ? "Rate needed" : amount(i.totalRetailCAD) },
         ]} />
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
 
@@ -98,7 +100,7 @@ export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCen
             <TextField label="Evidence" placeholder="e.g. Photos, remainder quote, printer's note" value={form.evidence} onChange={(e) => set({ evidence: e.target.value })} />
             <TextField label="Notes (optional)" value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
             <p className="rp-money-note">
-              {mode === "valuation" ? "This year's tax adjustment" : "Cost taken off"}: {cad(adjustmentPreview(item, mode, form, expenses))} CAD.{" "}
+              {mode === "valuation" ? "This year's tax adjustment" : "Cost taken off"}: {amount(adjustmentPreview(item, mode, form, expenses))}.{" "}
               {mode === "valuation" ? `Stock stays at ${item.totalUnsold} unsold copies; this changes no money.` : `${form.qty || 0} of your own copies leave the stock for good.`}
             </p>
             {error && <p className="rp-sr-save" data-tone="error" role="alert">{error}</p>}

@@ -10,7 +10,9 @@
 /** The stockroom's own folder inside a shop's folder in the Realtime Database. database.rules.json names it too. */
 export const DATA_FOLDER = 'lyrical';
 
-export const DEFAULT_SHOP_PROFILE = Object.freeze({
+// A built-in profile omits these optional fields. A hosted shop may supply them.
+/** @typedef {{name?: string, currency?: 'USD' | 'CAD', payments?: {mode: 'own' | 'platform'}}} OptionalShopFields */
+const defaultProfile = Object.freeze({
   version: 1,
   shopId: 'lmb-test-stockroom',
   firebase: Object.freeze({
@@ -27,6 +29,9 @@ export const DEFAULT_SHOP_PROFILE = Object.freeze({
   apps: Object.freeze({ shop: false, stockroom: true }),
   stockroom: Object.freeze({ firestoreDatabase: 'stockroom', storageBucket: 'lmb-test-stockroom-stockroom' }),
 });
+
+/** @type {typeof defaultProfile & Readonly<OptionalShopFields>} */
+export const DEFAULT_SHOP_PROFILE = defaultProfile;
 
 const FIREBASE_KEYS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
 const text = (value) => typeof value === 'string' && value.trim() !== '';
@@ -75,6 +80,7 @@ export function parseShopProfile(value) {
   return {
     version: 1,
     shopId: value.shopId,
+    ...(value.currency === "USD" ? { currency: "USD" } : {}),
     ...(value.name !== undefined ? { name: value.name } : {}),
     // What the shop sells (plan 10.23). An answer of the wrong shape is left out, never a reason to refuse the profile.
     ...(typeof value.sells === 'string' && /^[a-z][a-z-]{1,30}$/.test(value.sells) ? { sells: value.sells } : {}),
@@ -122,7 +128,7 @@ export function hasWebsite(profile = shopProfile) {
 
 
 /** The profile the page opened with, or the test project when there is none. */
-export function readShopProfile(source = typeof window === 'undefined' ? undefined : window.__SHOP_PROFILE__) {
+export function readShopProfile(source = typeof window === 'undefined' ? undefined : /** @type {Window & {__SHOP_PROFILE__?: unknown}} */ (window).__SHOP_PROFILE__) {
   if (source === undefined) return DEFAULT_SHOP_PROFILE;
   const parsed = parseShopProfile(source);
   if (!parsed) {
@@ -133,6 +139,8 @@ export function readShopProfile(source = typeof window === 'undefined' ? undefin
 }
 
 export const shopProfile = readShopProfile();
+export const HOME_CURRENCY = shopProfile.currency === "USD" ? "USD" : "CAD";
+export const HOME_SIGN = HOME_CURRENCY === "USD" ? "US$" : "CA$";
 
 // The shared system (LMB-PLATFORM docs/shared-system.md): every shop lives in one Firebase project, each in its own
 // folder `shops/<shopId>`, in the Realtime Database, the stockroom's Firestore database and its file bucket. The shop id

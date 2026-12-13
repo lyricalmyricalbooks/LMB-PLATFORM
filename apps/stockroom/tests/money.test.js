@@ -141,8 +141,8 @@ describe('getBookCurrencyCode', () => {
   it('passes through a 3-letter code as-is', () => {
     expect(getBookCurrencyCode({ currency: 'NZD' })).toBe('NZD');
   });
-  it('falls back to EUR when book.currency is missing', () => {
-    expect(getBookCurrencyCode({})).toBe('EUR');
+  it('uses the shop currency when book.currency is missing', () => {
+    expect(getBookCurrencyCode({})).toBe('CAD');
   });
   it('falls back to EUR when book.currency is not 3 chars and not a known symbol', () => {
     expect(getBookCurrencyCode({ currency: 'XX' })).toBe('EUR');

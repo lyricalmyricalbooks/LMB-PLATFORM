@@ -1,3 +1,4 @@
+import { saleCadAmounts } from "@stockroom/sale-fx.js";
 // Tax centre › Tax-season export: the old stockroom's "Tax Season Export" file (features/tax-entries.js
 // downloadFullTaxSeasonExport), line for line, so a bookkeeper gets the same file from either app: revenue by book,
 // fair and in-person sales by day (the shop's bookkeeping columns, with the "Tax on in-person sales" setting), every
@@ -85,7 +86,9 @@ export function taxSeasonExport(input: TaxSeasonInput, year: string, { pressName
       if (h.voided || h.gratuity) continue;
       if (!isAllTime && (!h.date || !h.date.startsWith(year))) continue;
       sold += h.qty || 0;
-      revenue += (h.qty || 0) * (h.price || 0);
+      const sale = saleCadAmounts(h, cur, fx, SHOP_CURRENCY);
+      revenue += sale.merchandiseCad;
+      if (sale.missing) rateWarnings.set(book.id, { title: book.title, cur: h.cur || cur });
     }
     let expTotal = 0;
     for (const e of (s.expenses || []) as Row[]) {
@@ -100,11 +103,11 @@ export function taxSeasonExport(input: TaxSeasonInput, year: string, { pressName
     } else {
       shares = artistEarningsInYear(book, s, parseInt(year, 10));
     }
-    const revenueCAD = revenue * hRate;
+    const revenueBase = revenue;
     const sharesCAD = shares * hRate;
-    const net = revenueCAD - expTotal - sharesCAD;
-    flagRateIfMissing(book, cur, rawRate, revenue > 0 || shares > 0);
-    csv += `${esc(book.title)},${revenueCAD.toFixed(2)},${net.toFixed(2)},${sold}\n`;
+    const net = revenueBase - expTotal - sharesCAD;
+    flagRateIfMissing(book, cur, rawRate, shares > 0);
+    csv += `${esc(book.title)},${revenueBase.toFixed(2)},${net.toFixed(2)},${sold}\n`;
   }
 
   // Section 1b: fair and in-person sales as the shop's bookkeeping day lines.
@@ -119,7 +122,7 @@ export function taxSeasonExport(input: TaxSeasonInput, year: string, { pressName
       if (!isInPersonSale(h) || (!isAllTime && !h.date.startsWith(year))) continue;
       const amount = (h.qty || 0) * (h.price || 0);
       any = any || amount > 0;
-      inPersonSales.push({ date: h.date, amount: amount * (rawRate || 1) });
+      inPersonSales.push({ date: h.date, amount: saleCadAmounts(h, cur, fx, SHOP_CURRENCY).merchandiseCad });
     }
     flagRateIfMissing(book, cur, rawRate, any);
   }
@@ -131,7 +134,7 @@ export function taxSeasonExport(input: TaxSeasonInput, year: string, { pressName
 
   // Section 2: All Expenses & Payouts
   csv += "\n--- ALL EXPENSES & PAYOUTS ---\n";
-  csv += "Date,Book/Entity,Category,Description,Amount (CAD),Receipt Link\n";
+  csv += `Date,Book/Entity,Category,Description,Amount (${SHOP_CURRENCY}),Receipt Link\n`;
   for (const book of input.books) {
     const s = stateOf(book);
     const cur = getBookCurrencyCode(book);
@@ -175,14 +178,14 @@ export function taxSeasonExport(input: TaxSeasonInput, year: string, { pressName
 
   if (rateWarnings.size) {
     csv += "\n--- ⚠ FX RATE WARNINGS ---\n";
-    csv += `${esc("No saved CAD exchange rate for these books — their amounts above were exported UNCONVERTED (rate 1.0) and are NOT correct. Open the Tax centre while online so today's rates are saved, then export again.")}\n`;
+    csv += `${esc(`No saved ${SHOP_CURRENCY} exchange rate for these books — their amounts above were exported UNCONVERTED (rate 1.0) and are NOT correct. Open the Tax centre while online so today's rates are saved, then export again.`)}\n`;
     csv += "Book Title,Currency,Rate Used\n";
     rateWarnings.forEach((w) => { csv += `${esc(w.title)},${esc(w.cur)},1.00\n`; });
   }
   if (waitingExpenses.size) {
     const n = waitingExpenses.size;
     csv += "\n--- ⚠ EXPENSES WAITING FOR AN EXCHANGE RATE ---\n";
-    csv += `${esc(`${n} expense${n === 1 ? " is" : "s are"} still waiting for an exchange rate — counted as 0.00 CAD above, so the expense totals are NOT final. Open the Tax centre while online to fill them in, then export again.`)}\n`;
+    csv += `${esc(`${n} expense${n === 1 ? " is" : "s are"} still waiting for an exchange rate — counted as 0.00 ${SHOP_CURRENCY} above, so the expense totals are NOT final. Open the Tax centre while online to fill them in, then export again.`)}\n`;
   }
   return {
     text: "﻿" + csv,

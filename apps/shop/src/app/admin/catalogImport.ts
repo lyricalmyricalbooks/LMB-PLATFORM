@@ -1,3 +1,4 @@
+import { SHOP_CURRENCY } from "./moneySign";
 // Books › Import CSV. Pure: parses a spreadsheet, matches each row to a catalog book and
 // plans the changes. The caller previews the plan and writes it (BookImportDialog.tsx).
 //
@@ -30,8 +31,8 @@ export const IMPORT_COLUMNS: { field: ImportField; label: string; aliases: strin
   { field: "barcode", label: "Barcode / UPC", aliases: ["upc", "gtin", "barcode / upc", "upc code", "barcode number"] },
   { field: "status", label: "Status", aliases: ["status"] },
   { field: "isFeatured", label: "Featured", aliases: ["featured"] },
-  { field: "retailPrice", label: "Price", aliases: ["price", "retail price", "price cad", "price (cad)"] },
-  { field: "salePrice", label: "Sale price", aliases: ["sale price", "sale", "sale price cad", "sale price (cad)"] },
+  { field: "retailPrice", label: "Price", aliases: ["price", "retail price", "price cad", "price (cad)", "price usd"] },
+  { field: "salePrice", label: "Sale price", aliases: ["sale price", "sale", "sale price cad", "sale price (cad)", "sale price usd"] },
   { field: "stockLevel", label: "Stock", aliases: ["stock", "quantity", "qty", "inventory", "stock level"] },
   { field: "categories", label: "Categories", aliases: ["categories", "category", "shop categories", "collections"] },
   { field: "publisher", label: "Publisher", aliases: ["publisher", "imprint"] },
@@ -161,8 +162,14 @@ export function validIsbn(value: string): boolean {
 }
 
 /** "CA$12.50", "$12,50", "12.5" → 12.5. NaN when it isn't a price. */
-export function parseMoney(value: string): number {
-  let s = value.replace(/\s/g, "").replace(/^(CA|CAD|C)?\$/i, "").replace(/(CAD|\$)$/i, "");
+export function parseMoney(value: string, home = SHOP_CURRENCY): number {
+  let s = value.replace(/\s/g, "");
+  const prefix = s.match(/^(CAD|USD|CA\$|C\$|US\$)/i)?.[0];
+  const suffix = s.match(/(CAD|USD)$/i)?.[0];
+  for (const code of [prefix, suffix]) {
+    if (code && (code.toUpperCase().startsWith("U") ? "USD" : "CAD") !== home) return NaN;
+  }
+  s = s.slice(prefix?.length ?? 0, suffix ? -3 : undefined).replace(/^\$|\$$/g, "");
   if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
   // "1.250,00" and "1'250.00": a dot or an apostrophe between thousands, as files from Europe write them.
   else if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
@@ -259,6 +266,11 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
   const { fields, ignored, duplicates, unknown } = mapHeadings(table[0], opts.columns);
   const columnInfo = { unknownColumns: unknown, matchedFields: fields.filter((f): f is ImportField => !!f) };
   const problems: string[] = [];
+  fields.forEach((field, index) => {
+    if (field !== "retailPrice" && field !== "salePrice") return;
+    const code = headingKey(table[0][index]).match(/\b(cad|usd)\b/)?.[1].toUpperCase();
+    if (code && code !== SHOP_CURRENCY) problems.push(`Convert the ${code} prices to ${SHOP_CURRENCY} before importing.`);
+  });
   if (!fields.some(Boolean)) problems.push("None of the columns were recognised. Match them to fields, or use headings such as Title, Price and Stock.");
   if (duplicates.length) problems.push(`These columns appear twice: ${duplicates.join(", ")}. Remove the extra copy and try again.`);
   if (table.length - 1 > MAX_IMPORT_ROWS) problems.push(`The file has ${table.length - 1} rows; import up to ${MAX_IMPORT_ROWS} at a time.`);
@@ -348,11 +360,11 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
     }
     if (given("retailPrice")) {
       const n = parseMoney(value.retailPrice!);
-      if (Number.isNaN(n)) errors.push(`Price “${value.retailPrice}” isn't a number.`); else next.retailPrice = n;
+      if (Number.isNaN(n)) errors.push(`Price “${value.retailPrice}” isn't a number. Use ${SHOP_CURRENCY}.`); else next.retailPrice = n;
     }
     if (given("salePrice")) {
       const n = parseMoney(value.salePrice!);
-      if (Number.isNaN(n)) errors.push(`Sale price “${value.salePrice}” isn't a number.`);
+      if (Number.isNaN(n)) errors.push(`Sale price “${value.salePrice}” isn't a number. Use ${SHOP_CURRENCY}.`);
       else { next.salePrice = n; next.isOnSale = n > 0; }
     }
     if (given("stockLevel")) {
