@@ -10,24 +10,38 @@ const read = file => readFileSync(file, "utf8");
 const modulePattern = /\.m?js$/;
 const filesIn = folder => readdirSync(folder, { withFileTypes: true }).flatMap(entry => {
   const path = folder + "/" + entry.name;
-  if (entry.isDirectory()) return ["node_modules", "out", "look", "fixtures"].includes(entry.name) ? [] : filesIn(path);
-  return modulePattern.test(path) && !/(?:^fake|Fakes?\.)/i.test(entry.name) && !/\.(test|spec)\./.test(path) ? [path] : [];
+  if (entry.isDirectory()) return ["node_modules", "out", "look", "fixtures", "coverage", "dist"].includes(entry.name) ? [] : filesIn(path);
+  return modulePattern.test(path) && !/(?:^fake|\.fakes?\.|Fakes?\.)/i.test(entry.name) && !/\.(test|spec)\./.test(path) ? [path] : [];
 });
 
 export function inventory() {
   const published = neededFiles();
-  const modules = ["accounts", "clients", "control-room", "features", "google", "help", "join", "profile", "release-check", "server", "services", "setup", "signup", "status", "terms", "trust", "waitlist"].flatMap(filesIn);
+  const modules = ["accounts", "clients", "control-room", "features", "google", "help", "join", "profile", "release-check", "server", "services", "setup", "signup", "status", "terms", "trust", "waitlist", "experts", "demo", "walkthrough", "plain-words", "shared", "security", "site"].flatMap(filesIn);
   const reached = new Set();
   const sources = new Map(modules.map(file => [file, read(file)]));
   const visit = file => {
     if (reached.has(file) || !sources.has(file)) return;
     reached.add(file);
-    for (const ref of referencesIn(sources.get(file), ".js")) {
-      if (ref.startsWith(".")) visit(posix.join(posix.dirname(file), ref));
+    const source = sources.get(file);
+    const refs = referencesIn(source, ".js");
+    for (const match of source.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g)) refs.push(match[1]);
+    for (const ref of refs) {
+      if (!ref.startsWith(".")) continue;
+      const relative = posix.join(posix.dirname(file), ref);
+      const resolved = [relative, relative + ".js", relative + "/index.js"].find(candidate => sources.has(candidate));
+      if (resolved) visit(resolved);
     }
   };
-  for (const entry of [...published, "server/main.js", "server/deploy.js", "setup/make-test-shop.js", "release-check/run.js", "services/release-runner/run-shared.js"]) visit(entry);
-  for (const [file, source] of sources) if (/process\.argv\[1\]|^#!\/usr\/bin\/env node/m.test(source)) visit(file);
+  for (const entry of [...published, "server/main.js"]) visit(entry);
+  const commands = [...Object.values(JSON.parse(read("package.json")).scripts),
+    ...readdirSync(".github/workflows").filter(name => /\.ya?ml$/.test(name)).map(name => read(".github/workflows/" + name))];
+  for (const command of commands) {
+    for (const match of command.matchAll(/\bnode\s+(?:--[\w=-]+\s+)*(?:\.\/)?([\w./-]+\.m?js)\b/g)) visit(match[1]);
+  }
+  for (const [file, source] of sources) {
+    if ((source.includes("process.argv[1]") && source.includes("import.meta.url")) ||
+        /require\.main\s*===\s*module|^#!\/usr\/bin\/env node/m.test(source)) visit(file);
+  }
 
   const pages = Object.fromEntries([...published.filter(p => p.endsWith(".html")).map(p => [p, read(p)]),
     ...Object.entries(businessPages({ demo: true }))]);

@@ -4,6 +4,8 @@
 
 Run `npm test` and `npm run --silent launch:inventory` at the repository root. The inventory scans the platform's published HTML and module graph. It includes conditional service adapters, including some that have real implementations when configured. Treat unreferenced files, missing adjacent tests, empty links and placeholder wording as review candidates. This analysis cannot establish whether a browser control works, data persists or production is available. The shop and Stockroom need their own build, browser and rules checks.
 
+The root test `unused-modules.test.js` compares the inventory with the reviewed exceptions. The shop test `scripts/unusedFunctionsFiles.test.ts` follows the Functions entry point, migrations, manual scripts and direct platform loads. A new disconnected file or a retired exception fails CI. Connect the file to a real caller or document its specific purpose and keep it out of launch claims. Remove the exception when wiring or deleting it. These tests trace literal references only. Generated shared shop copies are checked by the shop build.
+
 Use the twelve journey rows for supervised internal trials on isolated test shops. For each business, country and language combination, record the release, device, start time, help required and first completed test sale or booking. Include an interrupted signup, import, Studio edit, preview, publication, refund, account recovery and export. Require at least 11 of 12 independent dashboard arrivals and 10 of 12 independent transactions within an hour. Retest failures after fixes. Keep personal information out of review references.
 
 ## Deployment boundaries
