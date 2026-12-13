@@ -1840,3 +1840,7 @@ The server (`functions/backupRestore.js`, action `backups` op `restore`) reads t
 deletes, keeps today's stock counts on products and sizes, never touches an order that still exists, saves replaced
 copies to `restores/<stamp>-<part>/before.ndjson.gz`, and writes one audit-log line. Applying is owner-only
 (`requireOwner`); a preview is any admin. Over 5,000 documents asks the shop to write to us.
+
+### 12 December 2026 — Catalogue actions and shortcuts
+
+Products › More prints a wholesale line sheet of the filtered list. The selection menu prints only selected products. A row needs both prices. Changing kind uses the same format rule as the single editor. Undo restores only kind and format, keeping newer unrelated fields. The dashboard listens for two-key navigation only for available menu destinations, outside Studio, product editing, fields and dialogs. The search component still handles Cmd/Ctrl+K.

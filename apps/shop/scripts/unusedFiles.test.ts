@@ -12,11 +12,7 @@ const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 
 /** Kept although no page reaches them. */
 const KEPT: Record<string, string> = {
-  "src/app/admin/bulkKind.ts": "tested rule for bulk kind changes, not wired yet",
-  "src/app/admin/lineSheet.ts": "tested line sheet builder, not wired yet",
   "src/app/admin/orderTabs.ts": "tested order tab rules, not wired yet",
-  "src/shared/documentKit.ts": "tested shared document rules, not wired yet",
-  "src/app/admin/stockroom/moneyDue.ts": "tested money-due list for the cash flow forecast and balance sheet, read by those pages once built",
   "src/app/admin/studio/themeReadability.ts": "test helper: the theme readability sweep",
   "src/app/admin/studio/themeCheck.ts": "test helper: every look and starter only sets keys Studio can change (Import a theme file left on 26 November 2026)",
   "src/app/admin/studio/starterScreens.ts": "the starter screen list, walked by scripts/starter-check.mjs (starter playbook part 1)",
@@ -24,7 +20,6 @@ const KEPT: Record<string, string> = {
   "src/app/admin/studio/studioPerf.bench.ts": "benchmark, run by hand",
   "src/shared/membershipRules.ts": "memberships rules the server uses now; the Members and Membership pages read it in M1c",
   "src/app/admin/bulkEditor.ts": "tested bulk catalog editor rules, ready for admin Products table wiring",
-  "src/app/admin/globalShortcuts.ts": "tested global admin keyboard shortcut matcher, ready for admin shell wiring",
   "src/app/admin/liveAlerts.ts": "tested operational alert prioritization rules, ready for admin header wiring",
   "src/app/admin/studio/appBlocks.ts": "tested Studio app block slot & payload validator",
   "src/app/admin/studio/collaboration.ts": "tested Studio 3-way draft merge & comment helpers",

@@ -22,3 +22,9 @@ describe("globalShortcuts", () => {
     expect(matchShortcut({ key: "?" })).toEqual({ action: "open_help", nextChord: null });
   });
 });
+
+it("never repurposes a modified second key", () => {
+  for (const flags of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+    expect(matchShortcut({ key: "c", pendingChord: "g", ...flags })).toEqual({ action: null, nextChord: null });
+  }
+});

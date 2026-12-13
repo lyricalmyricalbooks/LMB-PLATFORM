@@ -14,10 +14,15 @@ export const ADMIN_SHORTCUTS: ReadonlyArray<{ keys: string; label: string; actio
   { keys: "g p", label: "Go to Products", action: "go_products" },
   { keys: "g c", label: "Go to Customers", action: "go_customers" },
   { keys: "g a", label: "Go to Analytics", action: "go_analytics" },
-  { keys: "g s", label: "Go to Studio", action: "go_studio" },
+  { keys: "g s", label: "Go to Design", action: "go_studio" },
   { keys: "g b", label: "Go to Bookings", action: "go_bookings" },
   { keys: "?", label: "Keyboard shortcuts help", action: "open_help" },
 ];
+
+export const SHORTCUT_TABS: Record<AdminShortcutAction, string | null> = {
+  open_search: null, open_help: null, go_orders: "orders", go_products: "catalog", go_customers: "customers",
+  go_analytics: "analytics", go_studio: "design", go_bookings: "bookings",
+};
 
 const CHORD_MAP: Record<string, AdminShortcutAction> = {
   o: "go_orders",
@@ -40,6 +45,7 @@ export function matchShortcut(input: {
   key: string;
   metaKey?: boolean;
   ctrlKey?: boolean;
+  altKey?: boolean;
   shiftKey?: boolean;
   pendingChord?: string | null;
   target?: { tagName?: string; isContentEditable?: boolean } | null;
@@ -51,7 +57,7 @@ export function matchShortcut(input: {
     return { action: "open_search", nextChord: null };
   }
 
-  if (isEditableTarget(input.target)) {
+  if (input.metaKey || input.ctrlKey || input.altKey || isEditableTarget(input.target)) {
     return { action: null, nextChord: null };
   }
 

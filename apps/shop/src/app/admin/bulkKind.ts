@@ -21,7 +21,7 @@ export function withKind(book: any, kind: ProductKind): any {
     if (!next.format) next.format = "Paperback";
   } else {
     next.kind = kind;
-    if (isBookKind(productKind(book)) && !isBookKind(kind)) next.format = "";
+    if (isBookKind(productKind(book))) next.format = "";
   }
   return next;
 }
@@ -29,10 +29,10 @@ export function withKind(book: any, kind: ProductKind): any {
 /** What a kind change would touch: the products that change, and how many were already that kind. */
 export function planKindChange(books: any[], kind: ProductKind) {
   const changes: { book: any; next: any }[] = [];
-  let already = 0;
+  const alreadyTitles: string[] = [];
   for (const book of books) {
-    if (productKind(book) === kind) { already++; continue; }
+    if (productKind(book) === kind) { alreadyTitles.push(book.title || "Untitled"); continue; }
     changes.push({ book, next: withKind(book, kind) });
   }
-  return { changes, already };
+  return { changes, already: alreadyTitles.length, alreadyTitles };
 }

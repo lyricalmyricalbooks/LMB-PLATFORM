@@ -213,6 +213,7 @@ let termsVersion = "";
 // What /api/plans says: the fee in each billing currency, the founding offer and the countries open today. Until it
 // answers (or if it can't), the preview keeps its plain words and the country note says nothing about opening.
 let plans = null;
+let pendingType = "";
 api("GET", "/plans").then((answer) => {
   plans = answer;
   showTypes(answer?.servicesOpen === true || servicesShown);
@@ -263,8 +264,9 @@ let servicesShown = false;
 // else is picked yet. Runs once the plans answered, so the card is there.
 const WANTED_TYPE = /^[a-z]{1,20}$/.test(new URLSearchParams(location.search).get("type") ?? "") ? new URLSearchParams(location.search).get("type") : "";
 function pickWantedType() {
-  if (!WANTED_TYPE || startForm.querySelector("input[name=shopType]:checked")) return;
-  const input = startForm.querySelector(`input[name=shopType][value="${WANTED_TYPE}"]`);
+  if (pickedValue("shopType")) return;
+  const choices = [...startForm.querySelectorAll("input[name=shopType]")];
+  const input = choices.find((item) => item.value === pendingType) ?? choices.find((item) => item.value === WANTED_TYPE);
   if (!input) return;
   input.checked = true;
   showKind();
@@ -356,7 +358,7 @@ function rememberStart() {
   if (!press?.pressId) return;
   saveOnboardingDraft(draftStore, {
     pressId: press.pressId, pressName: startForm.pressName.value, country: startForm.country.value,
-    shopType: pickedValue("shopType"), does: pickedValue("does"),
+    shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
   });
 }
 startForm.addEventListener("input", rememberStart);
@@ -366,10 +368,13 @@ function fillAnswers() {
   // A saved answer picks its shop type, and for Services or Both what the business does.
   const savedType = shopTypeOf(press.sells, press.sellsProducts);
   const type = draft?.shopType ?? savedType;
+  pendingType = type;
+  startForm.termsAccepted.checked = false;
   // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
   showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
   for (const input of startForm.querySelectorAll("input[name=shopType]")) input.checked = input.value === type;
   for (const input of startForm.querySelectorAll("input[name=does]")) input.checked = SERVICE_TYPES.includes(type) && input.value === (draft?.does ?? press.sells);
+  if (plans) pickWantedType();
   showKind();
   // Not answered yet: start from the country the computer's clock is set to, when we can tell and serve it.
   startForm.country.value = Object.hasOwn(COUNTRIES, draft?.country) ? draft.country : press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);

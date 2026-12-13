@@ -2,13 +2,15 @@
 // which ticked products change (with a before → after line each), which are left out and why. The dialog shows the
 // plan as "N products will change" before anything is written, and Undo writes each product's old values back.
 // Pure; the page writes the patches through the editor's own save (adminApi.updateBook), one product at a time.
+import { productKind, type ProductKind } from "../../shared/productOptions";
+import { KIND_CHOICES, planKindChange } from "./bulkKind";
 import { approvalTypeOf } from "../../shared/typeApproval";
 import { isGiftCardProduct } from "../features/site/promotions";
 import { MONEY_SIGN } from "./moneySign";
 import { planPriceChange, type PriceMode } from "./bulkPricing";
 import { hasTag, tagsOf, withTag, withoutTag } from "./productTags";
 
-export type BulkChange = { id: string; title: string; from: string; to: string; patch: Record<string, any> };
+export type BulkChange = { kindChange?: boolean; id: string; title: string; from: string; to: string; patch: Record<string, any> };
 export type BulkSkip = { id: string; title: string; reason: string };
 export type BulkPlan = { changes: BulkChange[]; skipped: BulkSkip[] };
 
@@ -79,6 +81,29 @@ export function planTag(books: any[], tag: string, add: boolean): BulkPlan {
 /** "3 products will change" / "1 product will change". */
 export const willChange = (n: number) => `${n} product${n === 1 ? "" : "s"} will change`;
 
+export function planKinds(books: any[], target: ProductKind): BulkPlan {
+  const label = (kind: ProductKind) => KIND_CHOICES.find(c => c.kind === kind)?.label ?? kind;
+  const { changes } = planKindChange(books, target);
+  return {
+    changes: changes.map(({ book, next }) => ({
+      id: book.id, title: titleOf(book), from: label(productKind(book)), to: label(target), kindChange: true, patch: next,
+    })),
+    skipped: books.filter(book => productKind(book) === target).map(book => ({
+      id: book.id, title: titleOf(book), reason: "Already " + label(target),
+    })),
+  };
+}
+
+/** Preserve unrelated edits made since a kind change, including stock and pricing. */
+export function applyKindFields(loaded: any, source: Record<string, any>) {
+  const next = { ...loaded };
+  for (const key of ["kind", "format"]) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) next[key] = source[key];
+    else delete next[key];
+  }
+  return next;
+}
+
 /**
  * The patches that put back what a plan changed, read from the products as they were before it (`before`).
  * A field that wasn't there goes back to empty, so the product reads as it did.
@@ -88,6 +113,7 @@ export function undoPlan(before: any[], plan: BulkPlan): BulkChange[] {
   return plan.changes.flatMap((c) => {
     const b = byId.get(c.id);
     if (!b) return [];
+    if (c.kindChange) return [{ ...c, from: c.to, to: c.from, patch: b }];
     const patch: Record<string, any> = {};
     for (const key of Object.keys(c.patch)) patch[key] = b[key] === undefined ? (key === "status" ? "published" : key === "variants" || key === "tags" ? [] : "") : b[key];
     return [{ id: c.id, title: c.title, from: c.to, to: c.from, patch }];

@@ -12,9 +12,9 @@ describe("bulk kind change", () => {
     expect("kind" in next).toBe(false);
     expect(next.format).toBe("Paperback");
   });
-  it("book to e-book keeps the format and never touches other fields", () => {
+  it("book to e-book clears the print format and never touches other fields", () => {
     const book = { id: "a", title: "T", format: "Hardcover", price: 12 };
-    expect(withKind(book, "ebook")).toEqual({ ...book, kind: "ebook" });
+    expect(withKind(book, "ebook")).toEqual({ ...book, kind: "ebook", format: "" });
   });
   it("clothing to shoes keeps what was there", () => {
     expect(withKind({ id: "a", kind: "clothing", material: "cotton" }, "shoes")).toEqual({ id: "a", kind: "shoes", material: "cotton" });
@@ -22,6 +22,7 @@ describe("bulk kind change", () => {
   it("skips products that already are that kind and counts them", () => {
     const plan = planKindChange([{ id: "1" }, { id: "2", kind: "clothing" }, { id: "3", kind: "garbage" }], "clothing");
     expect(plan.already).toBe(1);
+    expect(plan.alreadyTitles).toEqual(["Untitled"]);
     expect(plan.changes.map(c => c.book.id)).toEqual(["1", "3"]);
   });
   it("does not change the originals", () => {

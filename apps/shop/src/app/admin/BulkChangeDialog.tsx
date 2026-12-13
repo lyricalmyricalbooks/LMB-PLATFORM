@@ -6,11 +6,13 @@ import { Checkbox, Dialog, PrimaryButton, SecondaryButton, SelectField, TextFiel
 import { adminApi } from "./api";
 import { MONEY_SIGN } from "./moneySign";
 import { shopTags } from "./productTags";
-import { planPrices, planShipping, planStatus, planTag, willChange, type BulkChange, type BulkPlan } from "./bulkChanges";
+import { KIND_CHOICES, isProductKind } from "./bulkKind";
+import { planKinds, planPrices, planShipping, planStatus, planTag, willChange, type BulkChange, type BulkPlan } from "./bulkChanges";
 
-export type BulkKind = "publish" | "draft" | "archive" | "price" | "shipping" | "tagAdd" | "tagRemove";
+export type BulkKind = "kind" | "publish" | "draft" | "archive" | "price" | "shipping" | "tagAdd" | "tagRemove";
 
 const TITLES: Record<BulkKind, { title: string; description: string; button: string }> = {
+  kind: { title: "Change kind", description: "Choose what these products are. Changing a book to another kind clears its format.", button: "Change kind" },
   publish: { title: "Publish", description: "Shoppers can see and buy these as soon as you confirm.", button: "Publish" },
   draft: { title: "Set as draft", description: "These come off your website until you publish them again.", button: "Set as draft" },
   archive: { title: "Archive", description: "Archived products leave your website and the main list, and keep their sales history.", button: "Archive" },
@@ -28,6 +30,7 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
   allBooks?: any[];
   onSave: (plan: BulkPlan) => Promise<void>;
 }) {
+  const [target, setTarget] = useState("");
   const [way, setWay] = useState<PriceWay>("up%");
   const [amount, setAmount] = useState("10");
   const [sizes, setSizes] = useState(true);
@@ -47,6 +50,7 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
   const priceProblem = kind === "price" && (amount.trim() === "" || !Number.isFinite(n) || n < 0 || (way.endsWith("%") && n > (way === "down%" ? 99 : 1000)))
     ? (way.endsWith("%") ? "Enter a percentage." : "Enter an amount of 0 or more.") : "";
   const plan: BulkPlan = useMemo(() => {
+    if (kind === "kind") return isProductKind(target) ? planKinds(books, target) : { changes: [], skipped: [] };
     if (kind === "publish") return planStatus(books, "published");
     if (kind === "draft") return planStatus(books, "draft");
     if (kind === "archive") return planStatus(books, "archived");
@@ -56,7 +60,7 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
     const mode = way === "set" ? "set" : way.endsWith("%") ? "percent" : "amount";
     const value = way.startsWith("down") ? -n : n;
     return planPrices(books, mode, value, sizes);
-  }, [kind, books, profiles, profileId, way, n, sizes, priceProblem, tag]);
+  }, [kind, target, books, profiles, profileId, way, n, sizes, priceProblem, tag]);
 
   const save = async () => { setSaving(true); try { await onSave(plan); } finally { setSaving(false); } };
   const t = TITLES[kind];
@@ -74,6 +78,12 @@ export function BulkChangeDialog({ kind, books, allBooks = books, onClose, onSav
           {saving ? "Saving…" : count ? `${t.button} (${count})` : t.button}
         </PrimaryButton>
       </>}>
+      {kind === "kind" && (
+        <SelectField label="Product kind" value={target} onChange={(event) => setTarget(event.target.value)}>
+          <option value="">Choose a kind</option>
+          {KIND_CHOICES.map(choice => <option key={choice.kind} value={choice.kind}>{choice.label}</option>)}
+        </SelectField>
+      )}
       {kind === "price" && (
         <div className="bc-controls">
           <SelectField label="Change" value={way} onChange={(e) => setWay(e.target.value as PriceWay)}>
