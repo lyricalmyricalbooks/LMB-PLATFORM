@@ -405,3 +405,34 @@ test("csp-report endpoint accepts POST reports and returns 204", async () => {
   });
   assert.equal(res.status, 204);
 });
+
+test("configured private imports issue a scoped URL and keep and remove the owner's file", async () => {
+  const outside = fakeOutside();
+  const calls = [];
+  const fetch = async (url, init) => {
+    if (url.endsWith(":signBlob")) return Response.json({ signedBlob: "YWJj" });
+    if (url.startsWith("https://storage.googleapis.com/")) {
+      calls.push({ url, method: init.method });
+      return Response.json({ size: "8" });
+    }
+    return outside.fetch(url, init);
+  };
+  const world = hostedWorld({ env: { ...TEST_ENV, IMPORT_BUCKET: "private-imports", IMPORT_SIGNER_ACCOUNT: "signer@example.com" },
+    fetch, token: outside.token, log: () => {} });
+  const post = (uid, path, body = {}) => world.handle({ method: "POST", path: "/api/press" + path,
+    headers: { authorization: "Bearer " + outside.signIn({ uid, email: uid + "@example.com" }) }, body, rawBody: JSON.stringify(body) });
+  const start = await post("owner", "");
+  assert.equal(start.status, 200);
+  const pressId = start.body.press.pressId;
+  const offer = await post("owner", "/import", { pressId, size: 8 });
+  assert.equal(offer.status, 200, JSON.stringify(offer.body));
+  assert.ok(offer.body.upload.url.includes("/private-imports/press-imports/" + pressId + "/"));
+  const file = { pressId, name: "sample.csv", rows: 1 };
+  assert.equal((await post("another", "/import/kept", file)).status, 404);
+  assert.equal(calls.length, 0);
+  const kept = await post("owner", "/import/kept", file);
+  assert.equal(kept.body.press.stagedImport.name, "sample.csv");
+  assert.equal((await post("owner", "/import/remove", { pressId })).status, 200);
+  assert.deepEqual(calls.map(c => c.method), ["GET", "DELETE"]);
+  assert.equal(calls[0].url.split("?")[0], calls[1].url);
+});

@@ -36,36 +36,45 @@ export function createGcsExportStorage({ bucket, serviceAccount, fetch = globalT
     },
 
     async signedUrl(objectPath, { expiresAt } = {}) {
-      if (!serviceAccount) throw new Error("GCS signedUrl needs serviceAccount");
-      const nowDate = now();
-      const expiryMs = expiresAt ? Date.parse(expiresAt) : nowDate.getTime() + 7 * 86_400_000;
-      const ttlSeconds = Math.min(7 * 86_400, Math.max(60, Math.floor((expiryMs - nowDate.getTime()) / 1000)));
-      const stamp = nowDate.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-      const datestamp = stamp.slice(0, 8);
-      const scope = `${datestamp}/auto/storage/goog4_request`;
-      const host = "storage.googleapis.com";
-      const canonicalUri = `/${encodeURIComponent(bucket)}/${encodeRfc3986Path(objectPath)}`;
-      const queryParams = new URLSearchParams([
-        ["X-Goog-Algorithm", "GOOG4-RSA-SHA256"],
-        ["X-Goog-Credential", `${serviceAccount}/${scope}`],
-        ["X-Goog-Date", stamp],
-        ["X-Goog-Expires", String(ttlSeconds)],
-        ["X-Goog-SignedHeaders", "host"],
-      ]);
-      queryParams.sort();
-      const canonicalQuery = queryParams.toString();
-      const canonicalRequest = ["GET", canonicalUri, canonicalQuery, `host:${host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n");
-      const stringToSign = ["GOOG4-RSA-SHA256", stamp, scope, sha256Hex(canonicalRequest)].join("\n");
-
-      const signRes = await fetch(IAM_SIGN_BLOB(serviceAccount), {
-        method: "POST",
-        headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ payload: Buffer.from(stringToSign, "utf8").toString("base64") }),
-      });
-      if (!signRes.ok) throw new Error(`IAM signBlob answered ${signRes.status}`);
-      const signJson = await signRes.json();
-      const signatureHex = Buffer.from(String(signJson.signedBlob ?? ""), "base64").toString("hex");
-      return `https://${host}${canonicalUri}?${canonicalQuery}&X-Goog-Signature=${signatureHex}`;
+      return signStorageRequest({ bucket, serviceAccount, fetch, token, nowDate: now(), expiresAt, objectPath, method: "GET" });
     },
   };
+}
+
+export async function signStorageRequest({ bucket, serviceAccount, fetch, token, nowDate, expiresAt, objectPath, method, headers = {} }) {
+  if (!serviceAccount) throw new Error("GCS signedUrl needs serviceAccount");
+  const expiryMs = expiresAt instanceof Date ? expiresAt.getTime() : expiresAt ? Date.parse(expiresAt) : nowDate.getTime() + 7 * 86_400_000;
+  const ttlSeconds = Math.min(7 * 86_400, Math.max(1, Math.floor((expiryMs - nowDate.getTime()) / 1000)));
+  const stamp = nowDate.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const datestamp = stamp.slice(0, 8);
+  const scope = `${datestamp}/auto/storage/goog4_request`;
+  const host = "storage.googleapis.com";
+  const canonicalUri = `/${encodeURIComponent(bucket)}/${encodeRfc3986Path(objectPath)}`;
+  if (!Number.isFinite(expiryMs) || expiryMs <= nowDate.getTime()) throw new Error("Invalid signed URL expiry");
+  const fields = { ...headers, host };
+  const names = Object.keys(fields).sort();
+  const signedHeaders = names.join(";");
+  const canonicalHeaders = names.map(name => name + ":" + fields[name] + "\n").join("");
+  const queryParams = new URLSearchParams([
+    ["X-Goog-Algorithm", "GOOG4-RSA-SHA256"],
+    ["X-Goog-Credential", `${serviceAccount}/${scope}`],
+    ["X-Goog-Date", stamp],
+    ["X-Goog-Expires", String(ttlSeconds)],
+    ["X-Goog-SignedHeaders", signedHeaders],
+  ]);
+  queryParams.sort();
+  const canonicalQuery = queryParams.toString();
+  const canonicalRequest = [method, canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, "UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = ["GOOG4-RSA-SHA256", stamp, scope, sha256Hex(canonicalRequest)].join("\n");
+
+  const signRes = await fetch(IAM_SIGN_BLOB(serviceAccount), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ payload: Buffer.from(stringToSign, "utf8").toString("base64") }),
+  });
+  if (!signRes.ok) throw new Error(`IAM signBlob answered ${signRes.status}`);
+  const signJson = await signRes.json();
+  const signatureHex = Buffer.from(String(signJson.signedBlob ?? ""), "base64").toString("hex");
+  if (!signatureHex) throw new Error("Missing storage signature");
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Goog-Signature=${signatureHex}`;
 }

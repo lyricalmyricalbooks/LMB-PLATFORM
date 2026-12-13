@@ -151,6 +151,7 @@ import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { timingSafeEqual } from "node:crypto";
 import { createCostReader } from "../services/costs/costs.js";
 import { createBigQueryCostFetcher } from "../clients/bigqueryCosts.js";
+import { createGcsImports } from "../clients/gcsImports.js";
 import { createGcsExportStorage } from "../clients/gcsExport.js";
 import { recordBudgetNotice } from "../services/health/spending.js";
 import { createDataExports, exportRoutes } from "../services/export/export.js";
@@ -311,7 +312,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...stores, registry, billing, email, auth: signInLinkMaker, settings, invites, admins: controlRoomAdmins(env), live, now,
   });
   // The front door (18.4): the six-digit code and each press's setup record, before any shop exists.
-  const stagedFiles = notConnectedClient(NOT_CONNECTED.stagedImports, ["uploadUrl", "stat", "read", "remove"]);
+  const importBucket = String(env.IMPORT_BUCKET ?? "").trim();
+  const importSigner = String(env.IMPORT_SIGNER_ACCOUNT ?? "").trim();
+  const stagedFiles = importBucket && importSigner
+    ? createGcsImports({ bucket: importBucket, serviceAccount: importSigner, fetch, token, now })
+    : notConnectedClient(NOT_CONNECTED.stagedImports, ["uploadUrl", "stat", "read", "remove"]);
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
   const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
@@ -341,7 +346,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // A press's own domain works for every shop in a shared project, the test shops' and the live one: each shop's
   // address goes in the address book of the project it lives in (`storesOf`). Only free addresses wait for the settings.
   const domains = sharedDomainService({ env, fetch, token, shared: storesOf, registry, auditLog, payments, email, presses, sellers: domainLookup, settings, ownDomainsOffered: offeredBy("custom-domains"), now });
-  const sharedRun = sharedShopRun({ env, fetch, token, payments: setupClient(payments), email, settings, registryFirestore: platform, addresses: domains });
+  const sharedRun = sharedShopRun({ env, fetch, token, stagedFiles, payments: setupClient(payments), email, settings, registryFirestore: platform, addresses: domains });
   const shopMaker = sharedRun
     ? createShopMaker({ signups: stores.signups, run: sharedRun, registry, repairs, line: signup, billing, steps: SHARED_STEP_PLAN, presses, domains, paused: () => rollout.paused("shop-provisioning"), afterMade: (shopId) => flagDesk?.applyToNewShop(shopId) ?? null, now })
     : createShopMaker({ signups: stores.signups, run: notConnectedFn(NOT_CONNECTED.shopMaking), registry, repairs, line: signup, billing, paused: () => rollout.paused("shop-provisioning"), now });
