@@ -28,7 +28,7 @@ const sectionOf = (name) => {
 
 test("every health alert has its own section saying what it means and what to do", () => {
   const names = alertNames();
-  assert.deepEqual(names, ["backup", "checkout", "drill", "errors", "pages", "spending", "webhook"]);
+  assert.deepEqual(names, ["backup", "checkout", "drill", "errors", "pages", "spending", "stuck-signups", "webhook"]);
   for (const name of names) {
     const section = sectionOf(name);
     assert.ok(section, `docs/run-book.md has no "### ${name}" section`);
@@ -37,7 +37,7 @@ test("every health alert has its own section saying what it means and what to do
   }
   // The alert template knows each one too, so no alert goes out unexplained.
   const templates = readFileSync(new URL("services/email/templates.js", root), "utf8");
-  for (const name of names) assert.match(templates, new RegExp(`\\b${name}:\\s*"`), `the health-alert template words ${name}`);
+  for (const name of names) assert.match(templates, new RegExp(`\\b${name}"?:\\s*"`), `the health-alert template words ${name}`);
 });
 
 test("the run book covers pausing a shop, refunding a fee, restoring a backup and stopping a release", () => {

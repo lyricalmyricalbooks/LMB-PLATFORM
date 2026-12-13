@@ -1,5 +1,5 @@
 // The platform put together for real: the same pieces and the same web door as walkthrough/world.js, route for route,
-// with the platform project's Firestore, Google's sign-in check, Stripe in test mode and Gmail in place of the
+// with the platform project's Firestore, Google's sign-in check, Stripe in the configured billing mode and Gmail in place of the
 // pretend ones. `server/world.test.js` fails when a route of the practice door is missing here, so the two can't drift.
 //
 //   const world = hostedWorld({ env: process.env, fetch, token });
@@ -20,8 +20,7 @@
 //                               names it for the deploy
 //   TRIAL_TIPS_SECRET, CHECKUP_SECRET   signing phrases for the emails' "turn off" links (16+ characters each)
 //   LIMIT_PROXY_HOPS            how many of our own proxies add to x-forwarded-for (signup/limits.js proxyHops)
-//   BILLING_MODE                "test" (the default). The hosted server refuses "live", and live Stripe settings
-//                               (services/payments refuseLiveKeys), until Julian's go: every charge stays a test charge.
+//   BILLING_MODE                Defaults to test. Live requires an approved deployment and preflight.
 //   and the platform settings services/settings.js reads (PLATFORM_URL, SIGNUP_OPEN, prices…).
 //
 // Besides the door it answers the addresses that aren't signed-in calls:

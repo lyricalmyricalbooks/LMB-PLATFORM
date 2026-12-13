@@ -1,3 +1,16 @@
+import { buildStuckSignupAlert, findStuckSignups } from "./stuckSignups.js";
+
+export async function alertStuckSignups({ signups, notify, alertTo, now = Date.now() }) {
+  const alert = buildStuckSignupAlert(findStuckSignups(await signups.list(), now));
+  if (!alert) return;
+  const at = new Date(now).toISOString();
+  await notify.sendPlatform({
+    kind: "health-alert", to: alertTo, idempotencyKey: "stuck-signups-" + at.slice(0, 10),
+    data: { shopId: "platform", pressName: "Colophon", check: "stuck-signups", state: "failing",
+      detail: [alert.title, ...alert.items].join("\n"), since: at },
+  });
+}
+
 // What "healthy" means for one platform shop (plan 4.3). Each check returns { ok, detail }; a check that can't be
 // made at all is a failure too ("couldn't check: …"), so a broken check never looks like a working shop.
 //

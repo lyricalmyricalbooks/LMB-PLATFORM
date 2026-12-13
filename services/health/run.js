@@ -21,7 +21,8 @@ import { republishStatus } from "../../status/publish.js";
 import { guardRelease } from "./releaseGuard.js";
 import { createEmailService } from "../email/index.js";
 import { withAlertFallback } from "./alertSink.js";
-import { healthChecks } from "./checks.js";
+import { firestoreSignupStores } from "../../clients/platformStores.js";
+import { alertStuckSignups, healthChecks } from "./checks.js";
 import { runBotCheckWatch } from "./botCheck.js";
 import { runNightlyBackups } from "./nightly.js";
 import { runRestoreDrill } from "./restoreDrill.js";
@@ -35,36 +36,29 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   const registry = firestoreRegistry(platform);
   // Each shop's data: its folder in the shared project once SHARED_SHOPS_PROJECT is set (clients/shared.js).
   const { shopDb } = shopStores({ env, fetch, token, rowOf: (shopId) => registry.getShop(shopId) });
-  if (job === "nightly") return runNightlyBackups({ registry, backups: googleClients({ fetch, token }).backups, shopDb, print });
-  if (job === "drill") {
-    const google = googleClients({ fetch, token });
-    const sentLog = firestoreSentLog(platform);
-  const baseNotify = createEmailService({ env, fetch, token, registry, sentLog });
-  const notify = withAlertFallback(baseNotify, {
-    webhookUrl: env.ALERT_WEBHOOK_URL,
-    fetch,
-    sentCountToday: () => sentLog.countSince?.("platform", new Date(Date.now() - 24 * 3600_000).toISOString()) ?? 0,
-  });
-    return runRestoreDrill({ registry, backups: google.backups, firestore: google.firestore, notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
-  }
-  if (job === "botcheck") {
-    const sentLog = firestoreSentLog(platform);
-  const baseNotify = createEmailService({ env, fetch, token, registry, sentLog });
-  const notify = withAlertFallback(baseNotify, {
-    webhookUrl: env.ALERT_WEBHOOK_URL,
-    fetch,
-    sentCountToday: () => sentLog.countSince?.("platform", new Date(Date.now() - 24 * 3600_000).toISOString()) ?? 0,
-  });
-    await runBotCheckWatch({ registry, google: googleClients({ fetch, token }), platformState: firestorePlatformState(platform), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
-    return { ok: true };
-  }
+  const nightly = job === "nightly"
+    ? await runNightlyBackups({ registry, backups: googleClients({ fetch, token }).backups, shopDb, print })
+    : null;
+  if (job === "nightly" && !env.HEALTH_ALERT_TO) return nightly;
   const sentLog = firestoreSentLog(platform);
   const baseNotify = createEmailService({ env, fetch, token, registry, sentLog });
   const notify = withAlertFallback(baseNotify, {
-    webhookUrl: env.ALERT_WEBHOOK_URL,
-    fetch,
+    webhookUrl: env.ALERT_WEBHOOK_URL, fetch,
     sentCountToday: () => sentLog.countSince?.("platform", new Date(Date.now() - 24 * 3600_000).toISOString()) ?? 0,
   });
+  if (job === "nightly") {
+    const { signups } = firestoreSignupStores(platform);
+    await alertStuckSignups({ signups, notify, alertTo: env.HEALTH_ALERT_TO });
+    return nightly;
+  }
+  if (job === "drill") {
+    const google = googleClients({ fetch, token });
+    return runRestoreDrill({ registry, backups: google.backups, firestore: google.firestore, notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
+  }
+  if (job === "botcheck") {
+    await runBotCheckWatch({ registry, google: googleClients({ fetch, token }), platformState: firestorePlatformState(platform), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
+    return { ok: true };
+  }
   const result = await runHealth({ registry, checks: healthChecks({ siteCheck: siteCheckClient({ fetch }), fetch, shopDb }), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
   // The public status page's summary, from the rows this run just updated (status/), keeping any active team note.
   const state = firestorePlatformState(platform);

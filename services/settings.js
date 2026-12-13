@@ -261,5 +261,10 @@ export const SETTINGS_RECORD = "settings";
 export async function liveSettings({ env = process.env, store } = {}) {
   const base = platformSettings(env);
   const saved = store ? await store.get(SETTINGS_RECORD) : null;
-  return saved?.values ? withSaved(base, saved.values) : base;
+  const current = saved?.values ? withSaved(base, saved.values) : base;
+  // An open sandbox or an environment default cannot authorize a production opening.
+  if (env.BILLING_MODE === "live" && (!env.PLATFORM_PROJECT || saved?.approvedSignupProject !== env.PLATFORM_PROJECT)) {
+    return { ...current, signupOpen: false };
+  }
+  return current;
 }

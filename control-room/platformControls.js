@@ -94,7 +94,13 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         if (value === defaults[path]) delete next[path];
         else next[path] = value;
       }
-      const after = editableValues(await liveSettings({ env, store: { get: async () => ({ values: next }) } }));
+      const liveMode = env.BILLING_MODE === "live";
+      const opening = values.signupOpen === true || (values.signupOpen === undefined && reset.includes("signupOpen") && defaults.signupOpen);
+      if (liveMode && !before.signupOpen && !opening) next.signupOpen = false;
+      const after = editableValues(await liveSettings({ env, store: { get: async () => ({
+        values: next, approvedSignupProject: env.PLATFORM_PROJECT,
+      }) } }));
+      if (liveMode && opening && (!project || env.PLATFORM_PROJECT !== project)) throw new ControlError(409, "Review Launch before opening registration. Missing deployment project.");
       // Enforce the same checks for the Settings form and the Launch page, including resets.
       if (env.BILLING_MODE === "live" && !before.signupOpen && after.signupOpen) {
         const readiness = await controls.launch(claims);
@@ -104,7 +110,9 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       }
       const changes = Object.keys(EDITABLE).filter((path) => before[path] !== after[path]).map((path) => ({ path, from: before[path], to: after[path] }));
       if (!changes.length) return { changed: [], values: after };
-      await settingsStore.set(SETTINGS_RECORD, { values: next, updatedAt: at(), updatedBy: by });
+      await settingsStore.set(SETTINGS_RECORD, { values: next, updatedAt: at(), updatedBy: by,
+        ...(liveMode && after.signupOpen ? { approvedSignupProject: project } : {}),
+      });
       await record({ by, what: "settings-changed", detail: { changes, reason: why } });
       return { changed: changes, values: after };
     },
@@ -125,6 +133,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         for (const id of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
           const item = evidence[id];
           const time = Date.parse(item?.verifiedAt);
+          if (typeof item?.reference !== "string" || typeof item.verifiedAt !== "string") continue;
           if (!Number.isFinite(time) || time > now().getTime() || !/^[a-zA-Z0-9_-]{1,60}$/.test(item?.reference ?? "")) continue;
           if (id === "monitoring" && !(time - Date.parse(item.startedAt) >= 7 * 86400000 && item.criticalIncidents === 0)) continue;
           reviews[id] = { verifiedAt: new Date(time).toISOString(), reference: item.reference };

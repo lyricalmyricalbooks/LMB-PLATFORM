@@ -101,3 +101,12 @@ test("US presses' fee and the tax code: set from the environment, checked, and t
   assert.match(EDITABLE["usdPrices.both"].label, /US presses/);
   assert.equal(withSaved(platformSettings({}), { "usdPrices.both": 700 }).usdPrices.both, 700);
 });
+
+test("live signup cannot inherit a test opening or a different project's approval", async () => {
+  const env = { BILLING_MODE: "live", PLATFORM_PROJECT: "prod", SIGNUP_OPEN: "true" };
+  const load = approvedSignupProject => liveSettings({ env, store: { get: async () => ({ values: { signupOpen: true }, approvedSignupProject }) } });
+  assert.equal((await liveSettings({ env })).signupOpen, false);
+  assert.equal((await load()).signupOpen, false);
+  assert.equal((await load("other")).signupOpen, false);
+  assert.equal((await load("prod")).signupOpen, true);
+});

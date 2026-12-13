@@ -6,17 +6,9 @@ use a pretend Stripe (`fakes.js`).
 
 ## Plans
 
-| Plan | Opens | Fee (default) |
-| --- | --- | --- |
-| `shop` | the shop | $5 CAD a month |
-| `stockroom` | the stockroom | $5 CAD a month |
-| `both` | the shop and the stockroom | $5 CAD a month |
+New shops get the website, Studio and stockroom together. The monthly platform fee defaults to $5 CAD in Canada and US$5 in the United States, plus usage at cost. The first trial defaults to 14 days without a card. The Control Room can change fees for new subscriptions. Read the effective amounts from the plans API.
 
-Fees, currency and the trial (14 days) are settings (`services/settings.js`: `PLAN_PRICE_SHOP`, `PLAN_PRICE_STOCKROOM`,
-`PLAN_PRICE_BOTH`, `PLATFORM_CURRENCY`, `TRIAL_DAYS`). Each fee lives in Stripe under a lookup key naming the plan,
-currency and amount (`colophon_both_cad_500_monthly`), made the first time it is needed. A new fee in the settings
-makes a new Stripe price; presses on the old one stay there until moved on purpose. Before 10 November 2026 the
-defaults were $29 / $19 / $39 (tests that need plans at different prices use `TIERED_PRICES_ENV` from `fakes.js`).
+The combined plan uses PLAN_PRICE_BOTH and PLAN_PRICE_BOTH_USD in cents. Older shop and stockroom records remain readable. Keep existing subscription prices unless an owner-approved migration changes them.
 
 ## Pay what you use (10 November 2026)
 

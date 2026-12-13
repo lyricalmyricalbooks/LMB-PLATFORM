@@ -25,3 +25,20 @@ describe("stuck-signup alerting (O6.1)", () => {
     assert.equal(buildStuckSignupAlert([]), null);
   });
 });
+
+it("alerts the operator once per batch without sending owner details", async () => {
+  const { alertStuckSignups } = await import("./checks.js");
+  const rows = [], messages = [];
+  const run = () => alertStuckSignups({ signups: { list: async () => rows },
+    notify: { sendPlatform: async m => messages.push(m) }, alertTo: "team@example.com", now: Date.parse("2026-12-01T18:00:00Z") });
+  await run();
+  assert.equal(messages.length, 0);
+  rows.push({ shopId: "one", status: "making", lastTryAt: "2026-12-01T17:40:00Z", ownerEmail: "private@example.com" },
+    { shopId: "two", status: "needs-help", error: "private" });
+  await run();
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].idempotencyKey, "stuck-signups-2026-12-01");
+  assert.match(messages[0].data.detail, /one .*20m/);
+  assert.match(messages[0].data.detail, /two .*needs-help/);
+  assert.doesNotMatch(JSON.stringify(messages), /private/);
+});
