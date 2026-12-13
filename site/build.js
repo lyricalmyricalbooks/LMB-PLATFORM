@@ -241,6 +241,7 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   const files = [];
   const listed = [];
   const guides = businessPages({ demo });
+  guides["/fr/help/index.html"] = readFileSync(join(root, "site/help.fr-CA.html"), "utf8");
   guides["/fr/pricing/index.html"] = readFileSync(join(root, "site/pricing.fr-CA.html"), "utf8");
   for (const [path, html] of Object.entries(guides)) {
     const target = join(publicDir, path);

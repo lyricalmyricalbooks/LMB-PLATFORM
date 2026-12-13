@@ -271,7 +271,8 @@ test("an approved production opening survives ordinary edits and can be closed w
   const env = { PLATFORM_PROJECT: project, K_REVISION: revision, BILLING_MODE: "live", GMAIL_SENDING: "on", SERVICES_SHOPS: "true" };
   for (const key of [...BILLING_SECRETS, ...PAYMENTS_SECRETS, ...LIVE_PAYMENT_SECRETS]) env[key.env] = "simulated";
   const controls = createPlatformControls({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }),
-    settingsStore, project, env, testShops: async () => [{ status: "live" }] });
+    settingsStore, project, env, testShops: async () => [{ status: "live", checkout: { ready: purchasesPassed } }] });
+  let purchasesPassed = false;
   const verifiedAt = new Date(Date.now() - 1000).toISOString();
   const evidence = { project, revision };
   for (const key of ["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"]) {
@@ -280,6 +281,8 @@ test("an approved production opening survives ordinary edits and can be closed w
   Object.assign(evidence.monitoring, { startedAt: new Date(Date.now() - 8 * 86400000).toISOString(), criticalIncidents: 0 });
   await settingsStore.set("launchEvidence", evidence);
   const save = values => controls.saveSettings(ADMIN, { values, reason: "launch rehearsal" });
+  await assert.rejects(save({ signupOpen: true }), /Test purchases and refunds/);
+  purchasesPassed = true;
   await save({ signupOpen: true });
   await save({ signupDailyCap: 9 });
   assert.equal((await controls.launch(ADMIN)).signupOpen, true);

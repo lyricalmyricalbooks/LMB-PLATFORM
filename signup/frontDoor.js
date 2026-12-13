@@ -34,8 +34,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { SignupError, randomSuffix } from "./signup.js";
 import { createSignInCode } from "./signInCode.js";
 import { createAccountStart } from "./accountStart.js";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
-import { COUNTRIES, PUBLISHES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
+import { LANGUAGE_CHOICES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
+import { COUNTRIES, PUBLISHES, SHOP_TYPES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
 import { readOldShop as readPublicShop } from "../services/moving/oldShop.js";
 import { domainProblem, normalDomain } from "../services/domains/names.js";
 import { sellerName } from "../services/domains/sellers.js";
@@ -43,6 +43,24 @@ import { FALLBACK_HANDLE, baseHandle, cleanHandle, freeAddressPreview, handlePro
 
 /** The page the front door lives on, under the platform's address. */
 export const START_PAGE = "join";
+
+// A partial answer is never a completed setup step or a record of consent.
+const DRAFT_CONFLICT = "Setup changed on another device. Reload the latest answers before continuing.";
+function draftFields(body) {
+  const { pressName, country, shopType, does, language, catalogue } = body;
+  if (typeof pressName !== "string" || pressName.length > 120 ||
+      !(country === "" || (typeof country === "string" && Object.hasOwn(COUNTRIES, country))) ||
+      !(language === undefined || LANGUAGE_CHOICES.includes(language)) ||
+      !(catalogue === undefined || catalogue === "" || PUBLISHES.options.some(item => item.id === catalogue && !isServiceSells(item.id))) ||
+      !(shopType === "" || SHOP_TYPES.some(type => type.id === shopType)) ||
+      !(does === "" || (typeof does === "string" && isServiceSells(does)))) {
+    throw new SignupError(400, "Check your business name, country and type.");
+  }
+  return { pressName, country, shopType,
+    ...(language !== undefined ? { language } : {}),
+    ...(catalogue !== undefined ? { catalogue: shopType === "products" ? catalogue : "" } : {}),
+    does: shopType === "services" || shopType === "both" ? does : "" };
+}
 
 /** What a press sees of its own record: never the owner's uid or the platform's own fields. */
 const shownRecord = (record, shopDomain = "") => ({
@@ -118,7 +136,16 @@ export const SOON_SAVED_WORDS = "It's first in line. New stores are being switch
 
 export function createFrontDoor({ presses, codes, email, auth, settings, stagedFiles, signup = null, making = null, now = () => new Date(), suffix = randomSuffix, random = null, readOldShop = readPublicShop, domainLookup = null, freeNameTaken = null, live = null, startMaking = null, makingOn = true }) {
   const isMakingOn = () => (typeof makingOn === "function" ? Boolean(makingOn()) : makingOn !== false);
-  const shown = (record) => shownRecord(record, settings?.shopAddressDomain ?? "");
+  const shown = (record) => {
+    const info = shownRecord(record, settings?.shopAddressDomain ?? "");
+    if (record.status === "setup" && !isMakingOn()) info.openingAvailable = false;
+    if (record.status === "setup" && record.draftVersion) {
+      info.draftVersion = record.draftVersion;
+      const draft = record.setupDraft;
+      if (draft && Date.parse(draft.expiresAt) > now().getTime()) info.setupDraft = draftFields(draft);
+    }
+    return info;
+  };
   // A name for the free address held by another press still setting up (or opening), or a shop that has it already.
   /** Endings tried, in order, to suggest a free name close to a taken one. */
   const NAME_ENDINGS = ["shop", "studio", "co", "2", "3"];
@@ -213,6 +240,31 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       return { presses: listed };
     },
 
+    async saveDraft(claims, body = {}) {
+      const record = await ownPress(claims, body.pressId);
+      const fields = draftFields(body);
+      const at = now();
+      const saved = await presses.update(record.pressId, current => {
+        const refused = setupRefusal(current, claims);
+        if (refused) return { row: null, result: refused };
+        if (holding(current, at.getTime())) return { row: null, result: { status: 409, message: OPENING_WORDS } };
+        const version = current.draftVersion ?? 0;
+        if (version !== body.draftVersion) {
+          // A successful write whose response was lost may be retried verbatim.
+          if (version === body.draftVersion + 1 && Date.parse(current.setupDraft?.expiresAt) > at.getTime() &&
+              Object.entries(fields).every(([key, value]) => current.setupDraft[key] === value)) {
+            return { row: null, result: { draftVersion: version } };
+          }
+          return { row: null, result: { status: 409, message: DRAFT_CONFLICT } };
+        }
+        const setupDraft = { ...fields, expiresAt: new Date(at.getTime() + 86400000).toISOString() };
+        return { row: { ...current, setupDraft, draftVersion: version + 1, lastSeenAt: at.toISOString() },
+          result: { draftVersion: version + 1 } };
+      });
+      if (saved.status) throw new SignupError(saved.status, saved.message);
+      return saved;
+    },
+
     async saveSetup(claims, body = {}) {
       const record = await ownPress(claims, body.pressId);
       const change = {};
@@ -239,9 +291,16 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         if (!current || current.ownerUid !== claims.uid) return { row: null, result: { ok: false, status: 404, message: "We couldn't find that press." } };
         // While Open my shop is running, the answers it is opening with stay as they are.
         if (holding(current, now().getTime())) return { row: null, result: { ok: false, status: 409, message: OPENING_WORDS } };
+        if ("draftVersion" in body && body.draftVersion !== (current.draftVersion ?? 0)) {
+          return { row: null, result: { ok: false, status: 409, message: DRAFT_CONFLICT } };
+        }
         const checked = setupChange(current, change);
         if (!checked.ok) return { row: null, result: { ...checked, status: 409 } };
         const updated = { ...current, ...checked.fields, lastSeenAt: now().toISOString() };
+        if ("draftVersion" in body || ["pressName", "country", "sells", "sellsProducts"].some(key => key in change)) {
+          updated.setupDraft = null;
+          updated.draftVersion = (current.draftVersion ?? 0) + 1;
+        }
         return { row: updated, result: { ok: true, press: shown(updated) } };
       });
       if (!saved.ok) throw new SignupError(saved.status, saved.message);
@@ -404,6 +463,9 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       const held = await presses.update(record.pressId, (current) => {
         const refused = setupRefusal(current, claims);
         if (refused) return { row: null, result: refused };
+        if ((current.draftVersion ?? 0) !== (body.draftVersion ?? record.draftVersion ?? 0)) {
+          return { row: null, result: { ok: false, status: 409, message: DRAFT_CONFLICT } };
+        }
         if (holding(current, Date.parse(hold))) return { row: null, result: { ok: false, status: 409, message: OPENING_WORDS } };
         return { row: { ...current, openingSince: hold }, result: { ok: true } };
       });
@@ -447,7 +509,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         if (!moved.ok) return { row: null, result: { ok: false, status: 409, message: moved.message } };
         const updated = {
           ...current, status: moved.status, plan, shopId: started.shopId, shopStatus: started.status, shopMessage: started.message ?? "",
-          openingSince: "", openedAt: now().toISOString(), lastSeenAt: now().toISOString(),
+          setupDraft: null, openingSince: "", openedAt: now().toISOString(), lastSeenAt: now().toISOString(),
         };
         return { row: updated, result: { ok: true, press: shown(updated) } };
       });
@@ -472,6 +534,7 @@ export const frontDoorPublicRoutes = (door) => ({
 export const frontDoorRoutes = (door) => ({
   "POST /api/press": (claims, request) => door.startPress(claims, request?.body ?? {}),
   "GET /api/press": (claims) => door.myPresses(claims),
+  "POST /api/press/draft": (claims, request) => door.saveDraft(claims, request.body ?? {}),
   "POST /api/press/setup": (claims, request) => door.saveSetup(claims, request.body ?? {}),
   "POST /api/press/import": (claims, request) => door.startImport(claims, request.body ?? {}),
   "POST /api/press/import/kept": (claims, request) => door.keepImport(claims, request.body ?? {}),

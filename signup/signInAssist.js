@@ -78,3 +78,55 @@ export async function resolveStoreEntry({ shopId, openUrl, switchFn, maxAttempts
   }
   return { url: openUrl || "../account/", signedIn: false };
 }
+
+// Serialize writes so a slow response cannot replace a newer edit in this tab.
+// The server compares versions again in its transaction, including on final submission.
+export function syncSetupDraft({ pressId, version = 0, storage, send, notify, delay = 600 }) {
+  let timer, pending, saving, stopped = false, conflict = false;
+  function persist() {
+    return saveOnboardingDraft(storage, { ...pending, pressId, draftVersion: version });
+  }
+  async function flush() {
+    clearTimeout(timer);
+    if (stopped || conflict || !pending) return;
+    if (saving) return saving;
+    const snapshot = pending;
+    saving = Promise.resolve().then(() => send({ ...snapshot, pressId, draftVersion: version })).then(answer => {
+      if (stopped) return;
+      if (answer.draftVersion !== version + 1) throw new Error("Missing draft confirmation");
+      version = answer.draftVersion;
+      if (snapshot === pending) {
+        pending = null;
+        clearOnboardingDraft(storage);
+        notify("saved");
+      } else persist();
+    }).catch(error => {
+      if (stopped) return;
+      conflict = error.status === 409;
+      notify(conflict ? "conflict" : "offline");
+    }).finally(() => {
+      saving = null;
+      if (!stopped && snapshot !== pending && pending && !conflict) timer = setTimeout(flush, delay);
+    });
+    return saving;
+  }
+  return {
+    edit(fields) {
+      if (stopped || conflict) return;
+      pending = fields;
+      persist();
+      notify("saving");
+      clearTimeout(timer);
+      timer = setTimeout(flush, delay);
+    },
+    flush,
+    async prepare() {
+      clearTimeout(timer);
+      await saving;
+      clearTimeout(timer);
+      if (stopped || conflict) throw new Error("Setup has changed. Reload the latest answers before continuing.");
+      return version;
+    },
+    stop() { stopped = true; clearTimeout(timer); },
+  };
+}

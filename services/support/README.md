@@ -31,3 +31,5 @@ the subject, the status (`open`, `answered`, `closed`) and every message.
 - Replies by email: a press who answers the email reaches the support address's mailbox, not the request. Bringing
   those replies in needs inbound email on the platform domain.
 - A Help button inside each shop's own admin. Today it is on the account page.
+
+See the [support desk guide](operations.md) for triage, incident updates and closure. Requests may carry a reply language (en or fr). Omitted preferences retain the existing shop default.

@@ -10,15 +10,20 @@ test("public readiness requires production checks, evidence, every test shop and
   const all = launch({ keys: keys(["stripe", "connect-events", "billing-events", "email"]), signupOpen: true,
     mode: "live", livePayments: true, servicesOpen: true, countries: ["CA", "US"],
     reviews: Object.fromEntries(["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"].map(id => [id, { reference: "review" }])) });
-  const tests = [{ status: "live" }, { status: "live" }];
+  const tests = ["books", "goods"].map(shopId => ({ shopId, status: "live", checkout: { ready: true, version: "v1", verifiedAt: "2026-12-12T00:00:00Z" } }));
   assert.equal(launchSummary(all, tests).missing, 0);
   for (const change of [{ signupOpen: false, invites: true }, { shopMaking: false }, { servicesOpen: false },
     { mode: "test" }, { livePayments: false }, { countries: ["CA"] }, { reviews: {} }]) {
     assert.ok(launchSummary({ ...all, ...change }, tests).missing > 0);
   }
   assert.equal(launchChecks(launch(), tests).find(c => c.id === "signup").ready, false);
-  assert.equal(launchSummary(all, []).missing, 1);
-  assert.equal(launchSummary(all, [...tests, { status: "creating" }]).missing, 1);
+  assert.equal(launchSummary(all, []).missing, 2);
+  assert.equal(launchSummary(all, [...tests, { status: "creating" }]).missing, 2);
+  assert.equal(launchSummary(all, [...tests, { status: "live", checkout: { ready: true, version: "v2" } }]).missing, 1);
+  const pending = launchChecks(all, [...tests, { shopId: "studio", status: "live", checkout: { ready: false, action: "Connect checkout." } }]);
+  assert.deepEqual(pending.filter(row => !row.ready).map(row => row.id), ["test-purchase"]);
+  assert.match(pending.find(row => row.id === "test-purchase").action, /studio.*Connect checkout/);
+  assert.match(launchChecks(all, tests).find(row => row.id === "test-purchase").proof, /books.*v1.*goods/);
 });
 
 test("each walkthrough step names only what it still waits for", () => {

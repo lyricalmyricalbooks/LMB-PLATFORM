@@ -956,6 +956,11 @@ async function loadTestShop() {
   // A test shop whose newest release check failed: named, so you know which one to open.
   todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
+  for (const shop of testShops) {
+    if (shop.checkout?.ready === false && shop.lastCheck?.ok !== false) {
+      todayExtras.checks.push({ kind: "update", words: shop.pressName + " — " + shop.checkout.action, go: "#test-shop" });
+    }
+  }
   renderToday();
   testLabShops = testShops;
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
@@ -1083,6 +1088,7 @@ async function updatesRow(lastUpdate = null) {
   const paused = state.releasesPaused;
   // The newest update didn't go through: real shops can't get it until the next merge passes (docs/updating.md).
   const failed = lastUpdate && !lastUpdate.ok;
+  const checked = testLabShops.length > 0 && testLabShops.every(shop => shop.checkout?.ready === true && shop.checkout.version === lastUpdate?.version);
   const failedWords = failed
     ? `${lastUpdate.version ?? "The newest update"}${lastUpdate.at ? `, ${new Date(lastUpdate.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""}: ${lastUpdate.error}`
     : "";
@@ -1101,9 +1107,10 @@ async function updatesRow(lastUpdate = null) {
   });
   return el("div", { className: "rp-card-body", style: "padding-top: 20px" },
     el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: "Updates to shops" }), paused ? pill("warning", "Paused") : pill("success", "Running")),
-    el("p", { className: "rp-hint", textContent: paused ? `Paused by ${paused.by}${paused.reason ? `: ${paused.reason}` : "."}` : "Every merge reaches both test shops by itself. Real shops get it when you send it, once both pass." }),
+    el("p", { className: "rp-hint", textContent: paused ? `Paused by ${paused.by}${paused.reason ? `: ${paused.reason}` : "."}` : "Each update goes to the test shops first. Send it to real shops after all checks pass." }),
     failed ? el("div", { className: "cr-row" }, pill("danger", "Last update failed"), el("p", { className: "rp-hint cr-grow", textContent: failedWords })) : null,
-    el("div", { className: "cr-actions" }, paused ? null : outLink(SEND_TO_SHOPS, "Send the update to shops", "secondary"), failed ? outLink(UPDATE_RUNS, "See what happened", "ghost") : null, flip));
+    checked ? null : el("p", { className: "rp-hint", textContent: "Verify a test purchase and refund on every test shop before sending this update." }),
+    el("div", { className: "cr-actions" }, paused || failed || !checked ? null : outLink(SEND_TO_SHOPS, "Send the update to shops", "secondary"), failed ? outLink(UPDATE_RUNS, "See what happened", "ghost") : null, flip));
 }
 
 // ── Launch: the keys and switches presses need, then the whole sign-up tried as a press. ──
@@ -1173,7 +1180,7 @@ async function loadLaunch() {
         ...rows.map(row => {
           const review = launch.reviews?.[row.id];
           const proof = review ? review.reference + " · " + review.verifiedAt : "Configuration checked " + (launch.checkedAt ?? "just now");
-          return el("p", { className: "cr-step-body", textContent: row.label + " — " + (row.ready ? proof : row.action) });
+          return el("p", { className: "cr-step-body", textContent: row.label + " — " + (row.ready ? row.proof || proof : row.action) });
         }));
     }),
     el("div", { className: "cr-progress", role: "progressbar", ariaValueMin: "0", ariaValueMax: String(total), ariaValueNow: String(ready), ariaLabel: `${ready} of ${total} steps done` },
@@ -2578,7 +2585,7 @@ function ticketCard(ticket) {
   const [, words] = TICKET_WORDS[ticket.status] ?? ["neutral", ticket.status];
   const who = ticket.pressName ?? setupNote(ticket) ?? ticket.email;
   const late = ticket.status === "open" && ticket.sla?.state === "breached";
-  const metaLine = [who, `asked ${ago(ticket.openedAt)} ago`, ticket.assignee ? `with ${ticket.assignee}` : null, ticket.status === "open" ? null : words.toLowerCase()].filter(Boolean).join(" · ");
+  const metaLine = [who, ticket.language === "fr" ? "Reply in French" : ticket.language === "en" ? "Reply in English" : null, `asked ${ago(ticket.openedAt)} ago`, ticket.assignee ? `with ${ticket.assignee}` : null, ticket.status === "open" ? null : words.toLowerCase()].filter(Boolean).join(" · ");
   return convo({
     title: ticket.subject,
     lines: [metaLine, ticket.pressName ? ticket.email : null],

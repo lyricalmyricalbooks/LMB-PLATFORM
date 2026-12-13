@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="./look/colophon.css">
 <link rel="stylesheet" href="./look/platform-pages.css">
 <script src="./look/platform-look.js"></script>
+<link rel="alternate" hreflang="fr-CA" href="/fr/help/">
+<link rel="alternate" hreflang="en" href="/help/">
+<style>.cp-help-hero{overflow-wrap:anywhere}.cp-help-hero .cp-chip[hidden]{display:none}.cp-search input{min-width:0}#change-language{display:inline-block;padding:10px 0}</style>
 </head>
 <body class="cp">
 <a class="rp-skip-link" href="#main">Skip to content</a>
@@ -19,6 +22,7 @@
   <nav aria-label="Colophon"><a href="/pricing">Pricing</a><a href="../account/">Sign in</a><a class="cp-nav-cta" data-signup-cta href="/#start">Join the waitlist</a></nav></div></header>
 <main id="main" tabindex="-1">
   <div class="cp-wrap"><div class="cp-help-hero">
+    <a id="change-language" lang="fr-CA" href="/fr/help/">Français</a>
     <h1 class="cp-title">How do I…?</h1>
     <label for="search" class="rp-sr-only">Search the answers</label>
     <div class="cp-search"><input type="search" id="search" placeholder="e.g. shipping, editions, old shop" autocomplete="off"><button type="button" class="ink" id="search-go">Search</button></div>
@@ -30,7 +34,7 @@
     <div><div id="answers" aria-live="polite"></div>
       <noscript><p class="empty">The answers don't show when your browser has scripts turned off. Turn them on and reload this page, or ask us from your account page.</p></noscript></div>
     <aside class="stack cp-sticky">
-      <div class="card cp-dark"><h3>Still stuck? Ask a person</h3><p class="hint">Answered in writing, usually within a day. You'll get it by email and on your account page.</p><div class="cp-actions cp-start"><a class="button" href="../account/#get-help">Get help from Colophon</a></div></div>
+      <div class="card cp-dark"><h3>Still stuck? Ask a person</h3><p class="hint">Tell us what you tried and what happened. Leave out passwords and payment details.</p><div class="cp-actions cp-start"><a class="button" href="../account/#get-help">Get help from Colophon</a></div></div>
       <div class="card" id="support"></div>
     </aside>
   </div></div></div>
@@ -40,31 +44,9 @@
     <div class="cp-links"><a href="../terms/">Terms &amp; privacy</a></div></div>
 </footer>
 <script type="module">
-  import { renderHelp, renderTopics } from "./page.js";
   import { renderSupport } from "./support.js";
-  import { SELLS, wordsFor } from "./sells.js";
+  import "./browser.js";
   document.getElementById("support").innerHTML = renderSupport();
-  const box = document.getElementById("answers");
-  const search = document.getElementById("search");
-  const query = new URLSearchParams(location.search);
-  // ?plan=shop|stockroom|both shows only the answers for that plan (the account page can link with it).
-  const plan = ["shop", "stockroom", "both"].includes(query.get("plan")) ? query.get("plan") : "both";
-  // ?sells=clothing (the shop's answer to "What do you sell?") words the answers for that shop; books is the default.
-  const sells = SELLS.includes(query.get("sells")) ? query.get("sells") : null;
-  const w = wordsFor(sells);
-  search.placeholder = w(search.placeholder);
-  for (const chip of document.querySelectorAll(".cp-chip")) chip.textContent = w(chip.textContent);
-  const draw = () => {
-    box.innerHTML = renderHelp({ search: search.value, plan, sells, openId: decodeURIComponent(location.hash.slice(1)) });
-    if (!search.value && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-  };
-  search.addEventListener("input", draw);
-  addEventListener("hashchange", draw);
-  document.getElementById("topics").innerHTML = renderTopics({ plan, sells });
-  // The topic sheets hide while searching; the answers that match show instead.
-  search.addEventListener("input", () => { document.getElementById("topics-wrap").hidden = Boolean(search.value); });
-  document.getElementById("search-go").addEventListener("click", () => { draw(); document.getElementById("answers").scrollIntoView({ behavior: "smooth" }); });
-  draw();
 </script>
 </body>
 </html>

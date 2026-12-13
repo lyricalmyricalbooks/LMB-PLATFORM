@@ -96,7 +96,7 @@
         </div>
         <div class="card shortcuts cp-tone-mint">
           <h3>Help &amp; support</h3>
-          <a class="shortcut" data-icon="book" href="../help/">Help centre</a>
+          <a class="shortcut" data-icon="book" id="support-help-link" href="../help/">Help centre</a>
           <a class="shortcut" data-icon="chat" id="open-help" href="#get-help">Contact Colophon</a>
         </div>
       </aside>
@@ -172,8 +172,13 @@
     <div class="account-board">
       <form id="help-form" class="card" novalidate>
         <h3>Contact Colophon</h3>
-        <p class="hint">We'll reply by email and here in your requests.</p>
+        <p class="hint">Read replies here in your requests. Leave out passwords, codes and card details.</p>
         <label>Which shop is it about?<select name="shopId" id="help-shop"></select></label>
+        <label>Reply language / Langue de réponse<select name="replyLanguage" id="reply-language">
+          <option value="">Shop default / Langue de la boutique</option>
+          <option value="en">English</option>
+          <option value="fr" lang="fr-CA">Français (Canada)</option>
+        </select></label>
         <label>In a few words<input name="subject" maxlength="150" required></label>
         <p class="error" data-problem="subject" role="alert" hidden></p>
         <label>What's happening?<textarea name="body" maxlength="5000" required></textarea></label>

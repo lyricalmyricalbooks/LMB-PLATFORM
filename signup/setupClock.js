@@ -57,7 +57,7 @@ export function setupClockDue(record, nowMs) {
 }
 
 /** The typed answers and kept file a cleared record no longer holds (pressRecord.js newPressRecord's fields). */
-const CLEARED = Object.freeze({ plan: "", pressName: "", sells: "", country: "", look: "", lookStyle: "", adminLook: "", moving: "", language: "",
+const CLEARED = Object.freeze({ setupDraft: null, plan: "", pressName: "", sells: "", country: "", look: "", lookStyle: "", adminLook: "", moving: "", language: "",
   domainChoice: "", freeName: "", domain: "", domainSeller: "", domainEasy: false, stagedImportPath: "", stagedImport: null, pendingImportPath: "" });
 
 export function createSetupClock({ presses, stagedFiles, email, settings, now = () => new Date() }) {
@@ -95,12 +95,17 @@ export function createSetupClock({ presses, stagedFiles, email, settings, now = 
     async sweep() {
       const tally = { warned: 0, cleared: 0, skipped: 0, failed: [] };
       for (const record of await presses.list()) {
-        const due = setupClockDue(record, now().getTime());
-        if (!due) {
-          tally.skipped += 1;
-          continue;
-        }
         try {
+          const at = now().getTime();
+          if (Date.parse(record.setupDraft?.expiresAt) <= at) {
+            await presses.update(record.pressId, current => Date.parse(current?.setupDraft?.expiresAt) <= at
+              ? { row: { ...current, setupDraft: null }, result: null } : { row: null, result: null });
+          }
+          const due = setupClockDue(record, at);
+          if (!due) {
+            tally.skipped += 1;
+            continue;
+          }
           if (due.action === "warn") {
             await warn(record, due);
             tally.warned += 1;

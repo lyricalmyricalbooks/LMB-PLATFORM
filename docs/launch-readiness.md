@@ -8,6 +8,12 @@ The root test `unused-modules.test.js` compares the inventory with the reviewed 
 
 Use the twelve journey rows for supervised internal trials on isolated test shops. For each business, country and language combination, record the release, device, start time, help required and first completed test sale or booking. Include an interrupted signup, import, Studio edit, preview, publication, refund, account recovery and export. Require at least 11 of 12 independent dashboard arrivals and 10 of 12 independent transactions within an hour. Retest failures after fixes. Keep personal information out of review references.
 
+## Test-shop checkout evidence
+
+A successful test-shop update may have skipped card transactions. Control Room checks the installed version and the latest release check on every test shop. Each purchase-dependent step must have passed, including payment, stock changes, email, administration and refund. Missing, outdated, waiting and failed checks leave public readiness incomplete.
+
+For a missing test publishable key, configure the matching Stripe test publishable key in the GitHub Actions repository variable STRIPE_TEST_PUBLISHABLE_KEY. Run Make the test shop, then Update the test shop. Confirm that every shop reports the same version and a completed purchase. Never use a live key for this procedure.
+
 ## Deployment boundaries
 
 Platform merges publish through the production workflow. Inspect its server step separately from site hosting. The test shop and the shared production shop release have distinct workflows. A change to the platform alone does not require a shared shop promotion.

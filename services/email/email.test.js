@@ -129,7 +129,9 @@ test("no platform file uses Resend any more (only the shop copies keep it for a 
       const path = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
         // apps/ are the shop copies, which keep their own Resend fallback for presses that bring their own key.
-        if (!["node_modules", ".git", ".claude"].includes(entry.name) && path !== "./apps") walk(path);
+        // A production build also copies those same shop bundles under the three hosted shells.
+        const shopBundle = /^\.\/site\/out\/public\/(app|design|demo)\/assets$/.test(path);
+        if (!shopBundle && !["node_modules", ".git", ".claude"].includes(entry.name) && path !== "./apps") walk(path);
       } else if (/\.(m?js)$/.test(entry.name) && !path.endsWith(".test.js") && readFileSync(path, "utf8").includes("RESEND_API_KEY")) offenders.push(path);
     }
   };

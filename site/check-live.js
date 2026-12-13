@@ -19,6 +19,7 @@ export const LIVE_PAGES = Object.freeze([
   ["/signup/", "Colophon"],
   ["/account/", "Your shops"],
   ["/account/billing", "Plan &amp; billing"],
+  ["/fr/help/", "Aide de Colophon"],
   ["/help/", "Colophon help"],
   ["/terms/", "Colophon terms"],
   ["/trust/", "Colophon"],

@@ -256,10 +256,11 @@ async function releaseProject(ctx, project, samples, version) {
   const { projectId } = project;
   const previous = usable((await deploy.deployed(projectId, "rules"))?.version);
   if (previous === version) {
-    const problems = await checkProject(ctx, project, samples, version);
+    const parts = await checkParts(ctx, project, samples, version);
+    const { problems, waiting } = parts.length ? { problems: parts } : await checkPurchase(ctx, project, samples, version);
     if (!problems.length) {
-      print(`${projectId} is already on ${version}.`);
-      return { status: "already-on", previous };
+      print(projectId + " is already on " + version + "." + (waiting ? " Test purchase pending. " + waiting : ""));
+      return { status: "already-on", previous, ...(waiting ? { waiting } : {}) };
     }
   }
   try {

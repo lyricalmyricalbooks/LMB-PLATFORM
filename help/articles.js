@@ -830,10 +830,11 @@ export function articlesFor(plan, sells = null, kind = null) {
 
 /** Articles whose question or answer has every word typed in the search box. */
 export function searchArticles(text, list = ARTICLES) {
-  const words = String(text || "").toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 1);
+  const fold = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[’']/g, " ");
+  const words = fold(String(text || "")).split(/[^a-z0-9]+/).filter(w => w.length > 1);
   if (!words.length) return [...list];
   return list.filter((a) => {
-    const hay = [a.question, ...a.answer, ...(a.where || [])].join(" ").toLowerCase();
+    const hay = fold([a.question, ...a.answer, ...(a.where || [])].join(" "));
     return words.every((w) => hay.includes(w));
   });
 }

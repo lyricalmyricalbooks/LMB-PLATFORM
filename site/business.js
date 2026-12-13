@@ -68,7 +68,7 @@ ${["adminThemes","pressroom","colophon","platform-pages"].map(file => '<link rel
 <div class="cp-fp-actions">
 ${demo && kind !== "services" ? `<a class="button primary" href="/demo/?starter=${sample}">${w.demo}</a>` : ""}
 <a class="button" href="${kind === "services" ? "/services" : "/#start"}">${w.more} →</a></div></main>
-<footer class="guide-nav"><a href="/help/">${w.help}</a><a href="/status/">${w.status}</a><a href="/terms/">${w.terms}</a></footer>
+<footer class="guide-nav"><a href="${french ? "/fr/help/" : "/help/"}">${w.help}</a><a href="/status/">${w.status}</a><a href="/terms/">${w.terms}</a></footer>
 </div></body></html>`;
     }
   }

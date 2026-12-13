@@ -17,7 +17,7 @@ const ADA = { uid: "uid-ada", email: "owner@example.com", email_verified: true }
 const BEN = { uid: "uid-ben", email: "ben@example.com", email_verified: true };
 const SETTINGS = { platformUrl: "https://platform.example", platformName: "Colophon", trialDays: 14, currency: "CAD" };
 
-function world({ billing = null, readOldShop, domainLookup, startMaking, makingOn } = {}) {
+function world({ servicesShops = false, billing = null, readOldShop, domainLookup, startMaking, makingOn } = {}) {
   const stores = fakeFrontDoorStores();
   // Open my shop (18.8) goes through sign-up's own start, with a pretend plan maker.
   const trials = [];
@@ -36,6 +36,7 @@ function world({ billing = null, readOldShop, domainLookup, startMaking, makingO
   const maker = createShopMaker({ signups: signupStores.signups, run: async () => ({ ok: true, ran: [] }), registry });
   const door = createFrontDoor({
     ...stores,
+    live: async () => ({ servicesShops }),
     stagedFiles: files,
     signup,
     making: (shopId) => maker.progress(shopId),
@@ -849,3 +850,74 @@ test("a press already in line while nothing makes shops reads as saved, not as a
   assert.ok(listed.openedAt);
   assert.deepEqual(listed.making, { status: "soon", done: 0, total: 1, now: "", message: SOON_SAVED_WORDS, canRetry: false });
 });
+
+test("partial drafts are private, bounded, retryable and cannot create a trial or save consent", async () => {
+  const w = world({ makingOn: false });
+  const first = (await w.ask("POST", "/api/press", {}, ADA)).body.press;
+  assert.equal(first.openingAvailable, false);
+  const pressId = first.pressId;
+  const fields = { pressName: "Éditions", country: "US", shopType: "both", does: "hair" };
+  const payload = { pressId, ...fields, draftVersion: 0, termsAccepted: true, plan: "both", status: "open" };
+  const save = (data, owner = ADA) => w.ask("POST", "/api/press/draft", data, owner);
+  const mine = async () => (await w.ask("GET", "/api/press", {}, ADA)).body.presses[0];
+  assert.equal((await save(payload, BEN)).status, 404);
+  for (const change of [{ country: "XX" }, { language: "de" }, { catalogue: "hair" }, { shopType: "anything" }, { does: "no" }, { pressName: "a".repeat(121) }]) {
+    assert.equal((await save({ ...payload, ...change })).status, 400);
+  }
+  assert.equal((await save(payload)).body.draftVersion, 1);
+  assert.equal((await save(payload)).body.draftVersion, 1);
+  const restored = await mine();
+  assert.deepEqual(restored.setupDraft, fields);
+  assert.equal(restored.pressName, "");
+  assert.equal(restored.status, "setup");
+  assert.equal(w.trials.length, 0);
+  assert.equal((await save({ ...payload, country: "CA" })).status, 409);
+  assert.equal((await w.ask("POST", "/api/press/setup", { pressId, draftVersion: 0, country: "CA" }, ADA)).status, 409);
+  w.tick(86400000);
+  assert.equal((await mine()).setupDraft, undefined);
+  const saved = await w.ask("POST", "/api/press/setup", { pressId, draftVersion: 1, pressName: "Final", country: "CA" }, ADA);
+  assert.equal(saved.body.press.draftVersion, 2);
+  assert.equal((await w.stores.presses.get(pressId)).setupDraft, null);
+  assert.equal((await save({ ...payload, draftVersion: 1 })).status, 409);
+});
+
+test("a new draft between confirmation and opening prevents a stale trial start", async () => {
+  const w = world();
+  const { pressId } = (await w.ask("POST", "/api/press", {}, ADA)).body.press;
+  await w.ask("POST", "/api/press/setup", { pressId, country: "CA", pressName: "Moth" }, ADA);
+  await w.ask("POST", "/api/press/draft", { pressId, country: "US", pressName: "Other", shopType: "products", does: "", draftVersion: 1 }, ADA);
+  const stale = await w.ask("POST", "/api/press/open", { pressId, draftVersion: 1, termsVersion: TERMS_VERSION, termsAccepted: true }, ADA);
+  assert.equal(stale.status, 409);
+  assert.equal(w.trials.length, 0);
+});
+
+for (const [kind, sells] of [["bookshop", "books"], ["retail", "clothing"], ["services", "lessons"]]) {
+  for (const [country, currency] of [["CA", "CAD"], ["US", "USD"]]) {
+    for (const language of ["en", "fr"]) {
+      test("setup through trial and retry · " + [kind, country, language].join(" · "), async () => {
+        const w = world({ servicesShops: true });
+        const pressId = await pressFor(w);
+        const service = kind === "services";
+        const fields = { pressName: "Atelier Étoile", country, language };
+        const draft = { ...fields, shopType: service ? "services" : "products", catalogue: service ? "" : sells, does: service ? sells : "" };
+        const post = (path, body) => w.ask("POST", "/api/press/" + path, { pressId, ...body }, ADA);
+        assert.equal((await post("draft", { ...draft, draftVersion: 0 })).status, 200);
+        const restored = (await w.ask("GET", "/api/press", {}, ADA)).body.presses[0];
+        assert.deepEqual(restored.setupDraft, draft);
+        const saved = await post("setup", { ...fields, sells, plan: "both", draftVersion: restored.draftVersion });
+        assert.equal(saved.status, 200);
+        const open = { ...OPEN, draftVersion: saved.body.press.draftVersion };
+        const result = await post("open", open);
+        assert.equal(result.status, 200);
+        const shopId = result.body.press.shopId;
+        assert.ok(shopId);
+        assert.equal((await post("open", open)).body.press.shopId, shopId);
+        assert.equal(w.trials.length, 1);
+        assert.equal(w.signupStores.signups.rows.size, 1);
+        const shop = w.signupStores.signups.rows.get(shopId);
+        assert.deepEqual([shop.country, shop.currency, shop.language, shop.publishes, shop.plan], [country, currency, language, sells, "both"]);
+        assert.deepEqual([w.trials[0].language, w.trials[0].country], [language, country]);
+      });
+    }
+  }
+}

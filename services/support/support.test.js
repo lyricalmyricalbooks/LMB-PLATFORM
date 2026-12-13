@@ -128,3 +128,20 @@ test("the support emails say what they should", () => {
   assert.match(fresh.text, /From ada@moth\.example \(Moth Press\)/);
   assert.equal(TEMPLATES["support-new"]({ ...data, followUp: true }, { settings, pressName: "" }).subject, "More on abc123: Stock");
 });
+
+test("support keeps the chosen language on retry and reply without rewriting merchant text", async () => {
+  for (const language of ["fr", "en", undefined, "other"]) {
+    const { ask, email, store } = world();
+    const input = { subject: "Livraison", body: "Où est ma commande?", requestId: "lang-00001", language };
+    const { body: { ticket } } = await ask(ADA, "POST", "/api/support/open", input);
+    const expected = language === "other" ? undefined : language;
+    assert.equal(store.tickets.get(ticket.id).language, expected);
+    await ask(ADA, "POST", "/api/support/open", { ...input, language: "en" });
+    const answer = await ask(ADMIN, "POST", "/api/control/support/answer", { id: ticket.id, body: "Votre commande est prête." });
+    assert.equal(answer.status, 200);
+    assert.equal(answer.body.ticket.language, expected);
+    const mail = email.list().filter(m => m.to === "ada@moth.example");
+    assert.deepEqual(mail.map(m => m.language), [expected, expected]);
+    assert.deepEqual(mail.map(m => m.data.body), [input.body, "Votre commande est prête."]);
+  }
+});
