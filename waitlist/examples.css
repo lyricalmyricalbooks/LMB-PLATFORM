@@ -1,0 +1,37 @@
+#examples{padding:clamp(18px,4vw,48px);margin:32px auto;background:#e8e4ff;color:#19281f;border-radius:32px;overflow-wrap:anywhere}
+#examples h2,.fr-home h1{font:700 clamp(2rem,4vw,3.8rem)/1.04 Archivo,system-ui,sans-serif;letter-spacing:-.05em;margin:0 0 12px}
+#examples p,.fr-home p{line-height:1.55;margin:10px 0 20px}
+.example-options{display:flex;flex-wrap:wrap;gap:8px}
+#examples button{cursor:pointer;line-height:1.3;font-family:inherit;font-size:1rem;font-weight:600;min-height:44px;border:1px solid #253929;border-radius:40px;padding:10px 16px;background:transparent;color:inherit}
+#examples button[aria-pressed=true],#examples .example-panel button:first-child{background:#163b2c;color:white}
+#examples button:focus-visible{outline:3px solid #8247d7;outline-offset:2px}
+#examples button:is(:disabled,[aria-disabled=true]){opacity:.58;cursor:default}
+.example-panel{margin-top:18px;background:#fff;border-radius:24px;padding:clamp(14px,3vw,32px);display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:24px}
+.example-panel h3{font-size:1.65rem;letter-spacing:-.03em;margin:8px 0 0}
+.example-panel a,#home-price{color:#144431;text-underline-offset:4px;text-decoration:underline;font-weight:650}
+.example-panel .example-options{grid-column:1/-1}
+.example-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.example-stats div{background:#baf4d7;border-radius:16px;padding:20px 12px}
+.example-stats div:nth-child(2){background:#ffe2c6}
+.example-stats div:last-child{background:#18392b;color:white}
+.example-stats strong{display:block;font-size:clamp(1.5rem,3vw,2.5rem);letter-spacing:-.04em;line-height:1.2}
+.fr-nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:24px 0}
+.fr-nav a:first-child{margin-right:auto}
+.fr-home{padding:clamp(24px,6vw,72px) 0 10px;max-width:850px}
+.fr-home h1{font-size:clamp(2.65rem,6vw,5.6rem)}
+.fr-home p{max-width:60ch}
+.fr-home .button{margin-top:24px}
+@media(max-width:800px){.example-panel{grid-template-columns:1fr}.example-stats div{padding:10px}.example-stats small{font-size:.78rem}.example-stats strong{font-size:1.4rem}}
+@media(max-width:480px){.example-stats{grid-template-columns:1fr}.example-stats div{display:flex;align-items:center;justify-content:space-between;gap:6px}#examples button{padding:9px 12px}.example-panel .example-options button{width:100%}}
+
+@media(min-width:1000px){
+  .fr-intro{display:grid;grid-template-columns:minmax(0, .94fr) minmax(0,1.06fr);align-items:center;gap:36px;padding:40px 0 54px}
+  .fr-intro .fr-home{padding:0}
+  .fr-intro h1{font-size:clamp(3.4rem,5.3vw,4.8rem)}
+  .fr-intro #examples{padding:26px;margin:0;width:100%}
+  .fr-intro #examples h2{font-size:2.15rem}
+  .fr-intro .example-panel{grid-template-columns:1fr;padding:20px;gap:16px}
+  .fr-intro #examples button{padding:9px 12px;font-size:.93rem}
+  .fr-intro .example-stats div{padding:16px 10px}
+  .fr-intro .example-stats strong{font-size:1.8rem}
+}

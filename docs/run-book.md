@@ -144,7 +144,7 @@ spent). "working again" means a new budget month started. Checkout, payment even
 3 December 2026: a sign-up sat on "Waiting" for good because the live server had no shop maker switched on
 (`SHARED_SHOPS_PROJECT` and `SHARED_SHOPS_DOMAIN` missing from `SERVER_SETTINGS`). The tell: signed in on /join/, `GET
 /api/press` shows `making.marks` of `{ address: 9, store: 15 }` (the old per-project steps) instead of the shared ones.
-Since then, while nothing makes shops, Open my shop starts no trial and queues nothing ("Your store starts soon"), and a
+Since then, while nothing makes shops, Open my shop starts no trial and queues nothing ("Shop creation is paused"), and a
 press already in line reads "Your store is saved." A store still queued 90 seconds after Open my shop reads "Your store is
 taking a while" with Try again, which queues it again and starts the shop maker at once (`signup/making.js` SLOW_QUEUE_MS).
 

@@ -57,7 +57,9 @@ export function headTags(published, html, base = SITE_URL) {
   const url = `${base}${path}`;
   const title = decode(html.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim() ?? "Colophon");
   const description = decode(html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i)?.[1] ?? "");
+  const french = path.startsWith("/fr/");
   const tags = [
+    `<meta property="og:locale" content="${french ? "fr_CA" : "en_CA"}">`,
     `<link rel="canonical" href="${attr(url)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Colophon">`,
@@ -67,7 +69,7 @@ export function headTags(published, html, base = SITE_URL) {
     `<meta property="og:image" content="${base}${SHARE_IMAGE}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
-    `<meta property="og:image:alt" content="Colophon: one home for everything you sell.">`,
+    `<meta property="og:image:alt" content="${french ? "Colophon · Votre boutique, en ligne et sur place." : "Colophon: one home for everything you sell."}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
   if (path === "/") tags.push(`<script type="application/ld+json">${JSON.stringify(businessLabel(base)).replace(/</g, "\\u003c")}</script>`);

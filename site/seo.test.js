@@ -56,6 +56,14 @@ test("a build publishes the map, robots.txt and share picture, and tags the real
   for (const p of ["/waitlist/", "/signup/", "/account/", "/control/", "/join/", "/404"]) assert.ok(!map.includes(`${SITE_URL}${p}<`), p);
   const read = (f) => readFileSync(join(out, "public", f), "utf8");
   assert.match(read("waitlist/index.html"), new RegExp(`rel="canonical" href="${SITE_URL}/"`));
+  for (const path of ["index.html", "fr/index.html"]) {
+    assert.match(read(path), /id="examples"/);
+    assert.match(read(path), /hreflang="fr-CA"/);
+    assert.match(read(path), /examples\.js/);
+  }
+  assert.match(read("fr/index.html"), /property="og:locale" content="fr_CA"/);
+  assert.ok(map.includes(SITE_URL + "/fr/<"));
+  assert.ok(read("examples.js").includes("homePricing"));
   assert.doesNotMatch(read("signup/index.html"), /canonical|og:title/);
   assert.doesNotMatch(read("404.html"), /canonical/);
   const descriptions = ["terms/index.html", "trust/index.html", "help/index.html", "status/index.html", "index.html", "pricing.html"]
