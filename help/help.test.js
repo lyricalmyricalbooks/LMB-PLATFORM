@@ -5,7 +5,27 @@ import { readFileSync } from "node:fs";
 import { ARTICLES, CHECKLIST_ANSWERS, RUN_ANSWERS, TOPICS, articlesFor, searchArticles } from "./articles.js";
 import { SUPPORT, renderSupport } from "./support.js";
 import { renderHelp, renderTopics } from "./page.js";
+import { TOPICS_FR, HELP_FR } from "./fr-CA.js";
 import { goodsWords } from "./sells.js";
+
+test("Canadian French covers every help article and topic", () => {
+  assert.deepEqual(Object.keys(HELP_FR).sort(), ARTICLES.map(a => a.id).sort());
+  assert.equal(TOPICS_FR.length, TOPICS.length);
+  for (const { id, question } of ARTICLES) {
+    const [title, body] = HELP_FR[id];
+    assert.ok(title.trim() && body.trim() && title !== question, id);
+    assert.doesNotMatch(title + body, /�/);
+  }
+});
+
+test("French help handles accents, business filters and untrusted queries", () => {
+  const search = "reservations";
+  const html = renderHelp({ fr: true, search });
+  assert.match(html, /id="take-bookings"/);
+  assert.match(renderHelp({ fr: true, search: "réservations" }), /id="take-bookings"/);
+  assert.doesNotMatch(renderHelp({ fr: true, kind: "services" }), /id="shipping"/);
+  assert.doesNotMatch(renderHelp({ fr: true, search: "<script>" }), /<script>/);
+});
 
 const words = (a) => [a.question, ...a.answer, ...(a.where || [])].join(" ");
 
@@ -186,10 +206,10 @@ test("search finds a worded answer by the shop's own words", () => {
 test("the help page's copy of the sells rules is the shared one, word for word, and the page reads ?sells=", () => {
   const copy = readFileSync(new URL("./sells.js", import.meta.url), "utf8");
   assert.equal(copy, readFileSync(new URL("../shared/sells/sells.js", import.meta.url), "utf8"), "copy shared/sells/sells.js to help/sells.js");
-  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  assert.match(page, /query\.get\("sells"\)/);
-  assert.match(page, /renderHelp\(\{[^}]*sells/);
-  assert.match(page, /renderTopics\(\{ plan, sells \}\)/);
+  const page = readFileSync(new URL("./browser.js", import.meta.url), "utf8");
+  assert.ok(page.includes('query.get("sells")'));
+  assert.ok(page.includes("const options = { plan, sells, kind, fr }"));
+  assert.ok(page.includes("renderTopics(options)") && page.includes("renderHelp({ ...options,"));
 });
 
 test("Help follows the shop's type: no booking answers for a product shop, no stock or shipping for services", () => {
