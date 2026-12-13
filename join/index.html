@@ -64,6 +64,7 @@
   /* Phone: the trial's facts in one strip above the form, where they help someone decide (the tile is desktop only). */
   .fd-strip { display: none; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 16px; padding: 0; }
   .fd-strip li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); font: 600 13px/1.2 var(--rp-font-body); color: var(--rp-text); }
+  .fd-strip[hidden] { display: none; }
   .fd-strip li:first-child { background: var(--cl-mint); color: var(--cl-on-tile, var(--rp-text)); }
   /* "Your new store": the address, the brand and what it sells, then the trial's facts. */
   .cp .fd-new { display: grid; gap: 14px; padding: 24px; position: sticky; top: 16px; margin-top: 64px; }

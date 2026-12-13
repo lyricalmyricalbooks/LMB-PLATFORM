@@ -60,6 +60,24 @@ async function checkFrontDoor(browser, walk, log) {
   };
   const visible = (selector) => page.locator(selector).waitFor({ state: "visible", timeout: 10_000 });
   try {
+    await step("availability before sign-in", async () => {
+      const paused = async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), openingAvailable: false } });
+      };
+      await page.route("**/api/plans", paused);
+      try {
+        await page.goto(walk.url + "/join/");
+        await visible("h1:text-is('Plan your shop')");
+        if (await page.isVisible(".fd-strip")) throw new Error("immediate trial advertised on phone");
+        await page.setViewportSize({ width: 1280, height: 850 });
+        await visible(".fd-new-top .pill:text-is('Setup only')");
+        if ((await page.innerText(".fd-next")).includes("About a minute")) throw new Error("promised immediate opening");
+      } finally {
+        await page.unroute("**/api/plans", paused);
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
+    });
     await step("the email screen", async () => {
       await page.goto(`${walk.url}/join/`);
       await visible("#email-form");

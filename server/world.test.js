@@ -44,6 +44,10 @@ test("the plans answer from the live settings in the platform's database", async
   assert.equal(answer.body.ok, true);
   assert.deepEqual(answer.body.plans.map((p) => p.plan).sort(), ["both"]);
   assert.equal(answer.body.signupOpen, true);
+  assert.equal(answer.body.openingAvailable, false);
+  const configured = build({ ...TEST_ENV, SHARED_SHOPS_PROJECT: "lmb-test-shop", SHARED_SHOPS_DOMAIN: "shops.example" });
+  const plans = await configured.world.handle({ method: "GET", path: "/api/plans", headers: {}, ip: "10.0.0.2" });
+  assert.equal(plans.body.openingAvailable, true);
   // The fair-use counter is the real one, in the platform project, keyed by a hash.
   assert.equal(outside.firestore.paths(TEST_PROJECT, "throttle/").length, 1);
   assert.deepEqual(outside.other, []);

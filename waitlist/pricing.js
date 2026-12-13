@@ -32,6 +32,8 @@ const includedFr = [
 
 export function pricingView(answer, locale = "en") {
   if (!answer || answer.ok === false || answer.signupOpen !== true || !Array.isArray(answer.plans)) return null;
+  const paused = answer.openingAvailable === false;
+  const availability = paused ? { openingAvailable: false } : {};
   const usage = answer.usage;
   const feeText = text(usage?.feeText);
   if (!feeText) return null;
@@ -52,9 +54,9 @@ export function pricingView(answer, locale = "en") {
     const fee = amount(feeText);
     const alert = text(usage.alertText);
     return {
-      locale, currency: text(answer.currency, 3) || "CAD", feeText: fee, fees: answer.fees, trialDays, sameFee: usage.sameFee !== false,
+      ...availability, locale, currency: text(answer.currency, 3) || "CAD", feeText: fee, fees: answer.fees, trialDays, sameFee: usage.sameFee !== false,
       lede: "Chaque mois, vous payez les frais d’utilisation au prix coûtant, plus " + fee + " pour Colophon. " +
-        (trialDays ? "Essai gratuit de " + trialDays + " jours, sans carte de crédit." : "Essai gratuit sans carte de crédit."),
+        (paused ? "La création de boutiques est suspendue. Enregistrez vos renseignements sans démarrer l’essai." : trialDays ? "Essai gratuit de " + trialDays + " jours, sans carte de crédit." : "Essai gratuit sans carte de crédit."),
       founding: founding ? "Les boutiques fondatrices paient " + amount(foundingFeeText) + " au lieu de " + fee +
         " tant que leur abonnement reste actif" + limit + "." : null,
       examples: examples.map(e => ({ ...e, name: frenchExamples[e.id][0], line: frenchExamples[e.id][1],
@@ -65,11 +67,11 @@ export function pricingView(answer, locale = "en") {
     };
   }
   return {
-    feeText,
+    ...availability, feeText,
     currency: text(answer.currency, 3) || "CAD",
     fees: answer.fees,
     sameFee: usage.sameFee !== false,
-    lede: `Each month you pay what your shop cost to run, at cost, plus ${feeText} for Colophon.${trialDays ? ` Free for ${trialDays} days, no card needed.` : " Free to try, no card needed."}`,
+    lede: `Each month you pay what your shop cost to run, at cost, plus ${feeText} for Colophon.${paused ? " Shop creation is paused. Save your details without starting a trial." : trialDays ? ` Free for ${trialDays} days, no card needed.` : " Free to try, no card needed."}`,
     trialDays,
     founding,
     examples,
@@ -93,7 +95,7 @@ export async function loadPricing({ fetch, url, locale }) {
 export function renderPricing(doc, view, { signupUrl }) {
   if (!view || !signupUrl) return false;
   const fr = view.locale === "fr-CA";
-  const trial = fr ? "Commencer l’essai gratuit" : "Start free trial";
+  const trial = view.openingAvailable === false ? (fr ? "Préparer ma boutique" : "Save your setup") : fr ? "Commencer l’essai gratuit" : "Start free trial";
   const el = (tag, props = {}, ...children) => {
     const node = Object.assign(doc.createElement(tag), props);
     node.append(...children);
@@ -121,7 +123,7 @@ export function renderPricing(doc, view, { signupUrl }) {
   doc.getElementById("pricing-note").textContent = view.note;
   const cta = doc.getElementById("cta");
   if (cta) Object.assign(cta, { href: signupUrl, textContent: trial });
-  doc.getElementById("start-trial").href = signupUrl;
+  Object.assign(doc.getElementById("start-trial"), { href: signupUrl, textContent: trial });
   doc.getElementById("pricing").hidden = false;
   return true;
 }

@@ -58,3 +58,11 @@ test("the front page links to the services page", () => {
   const front = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(front, /href="\/services"/);
 });
+
+test("service setup keeps the selected business without offering an unavailable trial", () => {
+  const view = servicesView({ signupOpen: true, servicesOpen: true, openingAvailable: false });
+  const words = servicesWords(view, { signupUrl: "/join/" });
+  assert.equal(words.href, "/join/?type=services");
+  assert.equal(words.cta, "Save your setup");
+  assert.match(words.note, /paused/);
+});
