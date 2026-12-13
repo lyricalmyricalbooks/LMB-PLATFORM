@@ -1,3 +1,4 @@
+import { CHECKS, cardPaymentsWaiting } from "../release-check/checks.js";
 import { regionalReview } from "./region.js";
 // The control room (code plan 2.8): the platform's own admin. It lists every shop with its plan, release version and
 // health, and lets a platform admin "act as this shop" for support, logging every use first.
@@ -340,6 +341,27 @@ export async function eachInTurn(items, limit, work) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, runner));
 }
 
+// An update can succeed without a card form. Require every purchase-dependent step
+// on the installed version, including refund and stock restoration.
+export function checkoutEvidence(row, profile, check, nowMs = Date.now()) {
+  const version = row.release?.version;
+  const at = check?.finishedAt;
+  const blocked = action => ({ ready: false, action });
+  if (row.status !== "live") return blocked("Bring the test shop online.");
+  if (row.testMode !== true) return blocked("Confirm that this shop uses test payments.");
+  const reason = cardPaymentsWaiting(profile);
+  if (reason) return blocked("Connect test checkout. " + reason + ".");
+  if (!version || check?.version !== version || !Number.isFinite(Date.parse(at)) || Date.parse(at) > nowMs) {
+    return blocked("Run the purchase check on the installed version.");
+  }
+  if (check.waiting || check.ok !== true || !Array.isArray(check.results) ||
+      !CHECKS.filter(step => step.needsPayment).every(step =>
+        check.results.some(result => result?.check === step.number && result.status === "passed"))) {
+    return blocked("Repeat the test purchase, order and refund checks.");
+  }
+  return { ready: true, verifiedAt: at, version };
+}
+
 export function createControlRoom({
   lastNudgeOk = () => null,
   registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
@@ -560,6 +582,7 @@ export function createControlRoom({
           storefrontUrl: siteUrl,
           adminUrl: siteUrl ? `${siteUrl}/admin/` : null,
           lastUpdate,
+          checkout: checkoutEvidence(row, profile, last, now().getTime()),
           lastCheck: last ? { ok: last.ok, at: last.finishedAt ?? null, version: last.version ?? null, failedCheck: last.failedCheck ?? null } : null,
           health: shopHealth({ row, profile, checks, repairs: repairs ? await repairs.open(row.shopId) : [] }),
           scenario: row.testScenario?.id ?? "live-paying",

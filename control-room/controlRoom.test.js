@@ -994,3 +994,22 @@ test("opening doctor, rescue actions, domain diagnostics, and breach 72h deadlin
   assert.equal(breachList.body.breaches[0].overdue, true);
   assert.ok(breachList.body.breaches[0].deadlineAt);
 });
+
+test("checkout evidence requires the installed release and all payment steps, even on a green run", async () => {
+  const { checkoutEvidence } = await import("./controlRoom.js");
+  const row = { status: "live", testMode: true, release: { version: "v2" } };
+  const stripe = { testPublishableKey: "pk_test_fakeExample123", accountId: "acct_test" };
+  const profile = { payments: { provider: "stripe", mode: "platform", stripe } };
+  const results = [2,3,4,5,6,7].map(check => ({ check, status: "passed" }));
+  const record = { version: "v2", ok: true, finishedAt: "2020-01-01T12:00:00Z", results };
+  assert.deepEqual(checkoutEvidence(row, profile, record), { ready: true, version: "v2", verifiedAt: record.finishedAt });
+  for (const change of [{ version: "v1" }, { waiting: "payment pending" }, { ok: false }, { results: results.slice(0, -1) }, { finishedAt: null }, { finishedAt: "2999-01-01T00:00:00Z" }]) {
+    assert.equal(checkoutEvidence(row, profile, { ...record, ...change }).ready, false);
+  }
+  assert.equal(checkoutEvidence({ ...row, testMode: false }, profile, record).ready, false);
+  delete stripe.testPublishableKey;
+  const blocked = checkoutEvidence(row, profile, record);
+  assert.equal(blocked.ready, false);
+  assert.match(blocked.action, /STRIPE_TEST_PUBLISHABLE_KEY/);
+  assert.doesNotMatch(JSON.stringify(blocked), /acct_test/);
+});

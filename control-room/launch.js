@@ -16,6 +16,13 @@ export function launchChecks(launch, testShops) {
   const tests = (Array.isArray(testShops) ? testShops : [testShops]).filter(Boolean);
   const add = (group, id, label, ready, action) => checks.push({ group, id, label, ready: ready === true, action });
   add("Internal setup", "test-shop", "Test shops", tests.length > 0 && tests.every(s => s.status === "live"), "Bring every test shop online.");
+  const blocked = tests.filter(shop => shop.checkout?.ready !== true);
+  const versions = new Set(tests.map(shop => shop.checkout?.version));
+  const checkoutReady = tests.length > 0 && !blocked.length && versions.size === 1;
+  const message = blocked.map(shop => (shop.pressName || shop.shopId || "Test shop") + " — " +
+    (shop.checkout?.action || "Run the purchase and refund checks.")).join(" ");
+  add("Internal setup", "test-purchase", "Test purchases and refunds", checkoutReady, message || (versions.size > 1 ? "Bring all test shops to the same version and repeat checkout." : "Run the checkout checks on all test shops."));
+  if (checkoutReady) checks.at(-1).proof = tests.map(shop => [shop.shopId, shop.checkout.version, shop.checkout.verifiedAt].filter(Boolean).join(" · ")).join(" / ");
   add("Internal setup", "shop-making", "Automatic shop creation", launch.shopMaking, "Connect the shared shop project and address.");
   add("Production payments", "live", "Live checkout and billing", launch.mode === "live" && launch.livePayments, "Verify the approved live deployment.");
   add("Public registration", "services", "Services registration", launch.servicesOpen, "Enable services in Settings after booking tests pass.");

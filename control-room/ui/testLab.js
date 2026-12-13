@@ -126,7 +126,7 @@ export function renderTestLabTile({
       pill(healthTone, healthLabel)),
     el("p", { className: "cr-test-meta" },
       el("span", { textContent: [shop.pressName, sellsWords(shop), shop.version].filter(Boolean).join(" · ") }),
-      el("span", { textContent: checkWords(shop.lastCheck) })),
+      el("span", { textContent: shop.checkout?.ready === false ? "Test checkout pending. " + shop.checkout.action : checkWords(shop.lastCheck) })),
     el("div", { className: "cr-journey", role: "group", ariaLabel: `Customer state for ${shop.pressName}` }, ...steps),
     el("div", { className: "cr-sandbox" },
       payoutSelect,

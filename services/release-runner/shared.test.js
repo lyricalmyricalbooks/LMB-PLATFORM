@@ -390,3 +390,10 @@ test("prepareTestShops runs before releaseProject on the test project only", asy
   const checkIndex = w.calls.findIndex(([k]) => k === "release-check");
   assert.ok(prepIndex >= 0 && prepIndex < checkIndex);
 });
+
+test("a repeated test-only release preserves a waiting purchase on the already installed version", async () => {
+  const { run } = await setup({ on: "1.1.0", broken: { "1.1.0": { [TEST_PROJECT]: "waiting" } } });
+  const result = await run("1.1.0", { projects: [{ projectId: TEST_PROJECT, test: true }], keepOnFailedCheck: true });
+  assert.equal(result.projects[0].status, "already-on");
+  assert.match(result.projects[0].waiting, /publishable key/);
+});
