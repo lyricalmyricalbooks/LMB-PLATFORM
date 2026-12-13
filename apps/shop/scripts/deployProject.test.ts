@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -7,6 +7,9 @@ import { deployProject } from './deployProject.mjs';
 
 // Plan 1.19: the deploy workflows take the Firebase project as an input instead of naming the test shop, and only
 // ever deploy to the shop profile's own project.
+// Git for Windows may put only git.exe on PATH. Use its Bash for the workflow dry runs.
+const gitBash = join(process.env.ProgramFiles || 'C:/Program Files', 'Git', 'bin', 'bash.exe');
+const bash = process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'bash';
 const root = join(__dirname, '..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
 const profileProject = read('public/shop-profile.js').match(/"projectId": "([^"]+)"/)![1];
@@ -99,7 +102,7 @@ describe('the deploy workflows take the project as an input', () => {
     const dryRun = (input: string) => {
       const env = join(temp, `env-${Math.random().toString(36).slice(2)}`);
       writeFileSync(env, '');
-      const result = spawnSync('bash', ['-c', stepScript(workflow, 'Firebase project')], {
+      const result = spawnSync(bash, ['-c', stepScript(workflow, 'Firebase project')], {
         cwd: root,
         encoding: 'utf8',
         env: { PATH: process.env.PATH, PROJECT_INPUT: input, GITHUB_ENV: env },
