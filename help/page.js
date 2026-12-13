@@ -36,7 +36,7 @@ function article(a, open, fr) {
 export function renderHelp({ search = "", plan = "both", openId = "", sells = null, kind = null, fr = false } = {}) {
   const found = searchArticles(search, answers(plan, sells, kind, fr));
   if (!found.length) {
-    if (fr) return '<p class="empty" role="status">Aucun résultat. Essayez moins de mots ou <a href="/account/#get-help">demandez de l’aide</a>.</p>';
+    if (fr) return '<p class="empty" role="status">Aucun résultat. Essayez moins de mots ou <a href="/account/?supportLanguage=fr#get-help">demandez de l’aide</a>.</p>';
     return `<p class="empty" role="status">No answer has all of those words. Try fewer words, or ask us: use <b>Get help from Colophon</b> on your account page.</p>`;
   }
   // A search says how many answers it found, so a short list doesn't look like a broken page.

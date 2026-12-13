@@ -79,7 +79,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       // Its two emails, keyed by the ticket, so sending them again never sends twice.
       const tell = async (ticket) => {
         const data = { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: ticket.messages[0].body, from: ticket.email };
-        await email.sendPlatform({ kind: "support-received", to: ticket.email, shopId: ticket.shopId, data, idempotencyKey: `support-${ticket.id}-received` });
+        await email.sendPlatform({ kind: "support-received", language: ticket.language, to: ticket.email, shopId: ticket.shopId, data, idempotencyKey: `support-${ticket.id}-received` });
         await email.sendPlatform({ kind: "support-new", to: settings.supportEmail, shopId: ticket.shopId, data, idempotencyKey: `support-${ticket.id}-new` });
       };
       const existing = await store.get(id);
@@ -94,6 +94,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
         throw new SignupError(429, `You've sent ${MAX_OPEN_PER_DAY} requests today. Add to one you've already sent, or try again tomorrow.`);
       }
       const ticket = {
+        ...(["en", "fr"].includes(input.language) ? { language: input.language } : {}),
         id, email: person.email, shopId, pressName, subject, status: "open", openedAt: at(), updatedAt: at(),
         messages: [{ from: "press", by: person.email, body, at: at() }],
       };
@@ -171,7 +172,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       Object.assign(ticket, { status: "answered", updatedAt: at() });
       await store.put(ticket.id, ticket);
       await email.sendPlatform({
-        kind: "support-reply", to: ticket.email, shopId: ticket.shopId,
+        kind: "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
         data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: text },
         idempotencyKey: `support-${ticket.id}-reply-${ticket.messages.length}`,
       });

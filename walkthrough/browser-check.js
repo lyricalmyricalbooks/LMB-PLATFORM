@@ -339,6 +339,18 @@ async function checkAccount(browser, walk, log) {
     await page.waitForSelector("#view-help");
     await page.goForward();
     await page.waitForSelector("#view-account");
+    await page.goto(walk.url + "/account/?as=owner@example.com&supportLanguage=fr#get-help");
+    await page.waitForSelector('#help-form[lang="fr-CA"]');
+    check(await page.inputValue("#reply-language") === "fr", "lost French support preference");
+    check((await page.getAttribute("#support-help-link", "href")).includes("/fr/help/"), "lost French help link");
+    await page.fill("#help-form input", "Aide pour la livraison");
+    await page.fill("#help-form textarea", "Comment ajouter une région de livraison?");
+    const sent = page.waitForRequest(r => r.url().endsWith("/api/support/open"));
+    await page.click("#help-form button");
+    check((await sent).postDataJSON().language === "fr", "missing support language");
+    await page.locator("#tickets").getByText("Aide pour la livraison", { exact: true }).first().waitFor();
+    await page.selectOption("#reply-language", "en");
+    await page.waitForSelector('#help-form[lang="en"]');
   } catch (error) {
     errors.push(error.message);
   } finally {

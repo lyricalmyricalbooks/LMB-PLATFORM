@@ -2585,7 +2585,7 @@ function ticketCard(ticket) {
   const [, words] = TICKET_WORDS[ticket.status] ?? ["neutral", ticket.status];
   const who = ticket.pressName ?? setupNote(ticket) ?? ticket.email;
   const late = ticket.status === "open" && ticket.sla?.state === "breached";
-  const metaLine = [who, `asked ${ago(ticket.openedAt)} ago`, ticket.assignee ? `with ${ticket.assignee}` : null, ticket.status === "open" ? null : words.toLowerCase()].filter(Boolean).join(" · ");
+  const metaLine = [who, ticket.language === "fr" ? "Reply in French" : ticket.language === "en" ? "Reply in English" : null, `asked ${ago(ticket.openedAt)} ago`, ticket.assignee ? `with ${ticket.assignee}` : null, ticket.status === "open" ? null : words.toLowerCase()].filter(Boolean).join(" · ");
   return convo({
     title: ticket.subject,
     lines: [metaLine, ticket.pressName ? ticket.email : null],

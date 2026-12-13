@@ -164,7 +164,7 @@ $("#link-form").addEventListener("submit", async (event) => {
     store(EMAIL_KEY, email);
     // The emailed link lands on /accounts/ without the original fragment.
     const destination = new URLSearchParams();
-    for (const key of ["shop", "subject"]) {
+    for (const key of ["shop", "subject", "supportLanguage"]) {
       if (params.has(key)) destination.set(key, params.get(key));
     }
     store(RETURN_KEY, ["#account", "#get-help"].includes(location.hash)
@@ -498,6 +498,11 @@ function openHelpFromLink() {
     return;
   }
   const params = new URLSearchParams(location.search);
+  const language = $("#reply-language");
+  if (!language.dataset.initialized) {
+    if (params.get("supportLanguage") === "fr") language.value = "fr";
+    language.dataset.initialized = "true";
+  }
   const subject = (params.get("subject") || "").slice(0, 150);
   if (subject) {
     params.delete("subject");
@@ -508,6 +513,7 @@ function openHelpFromLink() {
   const shopId = params.get("shop") ?? (myShops.length === 1 ? myShops[0].shopId : "");
   select.replaceChildren(new Option("Not about one shop", ""), ...myShops.map((shop) => new Option(shop.pressName, shop.shopId)));
   if (myShops.some((shop) => shop.shopId === shopId)) select.value = shopId;
+  updateHelpLink();
   show("help");
   refreshTickets();
 }
@@ -517,6 +523,28 @@ $("#help-shop").addEventListener("change", (event) => {
   url.searchParams.set("shop", event.target.value);
   history.replaceState(null, "", url);
 });
+
+function updateHelpLink() {
+  const french = $("#reply-language").value === "fr";
+  const link = $("#support-help-link");
+  link.href = french ? "../fr/help/" : "../help/";
+  link.textContent = french ? "Centre d’aide" : "Help centre";
+  const form = $("#help-form");
+  form.lang = french ? "fr-CA" : "en";
+  for (const [selector, en, fr] of [
+    ["h3", "Contact Colophon", "Communiquer avec Colophon"],
+    [".hint", "Read replies here in your requests. Leave out passwords, codes and card details.", "Consultez les réponses dans vos demandes. Omettez les mots de passe, les codes et les renseignements de carte."],
+    ["label:has(#help-shop)", "Which shop is it about?", "De quelle boutique s’agit-il?"],
+    ["label:has(input)", "In a few words", "Objet"],
+    ["label:has(textarea)", "What's happening?", "Que se passe-t-il?"],
+    ["button[type=submit]", "Send", "Envoyer"],
+    ["#help-shop option", "Not about one shop", "Aucune boutique en particulier"],
+  ]) {
+    const node = form.querySelector(selector);
+    if (node) node.firstChild.textContent = french ? fr : en;
+  }
+}
+$("#reply-language").addEventListener("change", updateHelpLink);
 
 function refreshTickets() {
   const user = auth.currentUser;
@@ -549,7 +577,7 @@ function ticketCard(ticket) {
     button.disabled = true;
     try {
       await api("POST", "/support/add", { id: ticket.id, body: more.body.value });
-      status.textContent = "Sent. We'll answer by email.";
+      status.textContent = "Saved. Check this request for replies.";
       refreshTickets();
     } catch (failure) {
       problem.textContent = failure.problems?.body ?? failure.message;
@@ -572,11 +600,14 @@ $("#help-form").addEventListener("submit", async (event) => {
   // The same id on a retry, so pressing Send twice makes one request.
   form.dataset.requestId ||= crypto.randomUUID();
   try {
-    await api("POST", "/support/open", { shopId: form.shopId.value || undefined, subject: form.subject.value, body: form.body.value, requestId: form.dataset.requestId });
-    status.textContent = "Sent. We've emailed you a copy, and we'll answer by email.";
+    const language = $("#reply-language").value;
+    await api("POST", "/support/open", { language: language || undefined, shopId: form.shopId.value || undefined, subject: form.subject.value, body: form.body.value, requestId: form.dataset.requestId });
+    status.textContent = language === "fr" ? "Demande enregistrée. Consultez vos demandes pour lire la réponse." : "Request saved. Check your requests for replies.";
     const selected = form.shopId.value;
     form.reset();
     form.shopId.value = selected;
+    $("#reply-language").value = language;
+    updateHelpLink();
     delete form.dataset.requestId;
     refreshTickets();
   } catch (failure) {
