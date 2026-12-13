@@ -381,3 +381,16 @@ test("an invite stops working once the owner who sent it is off the team or no l
   await w.accounts.setRole(OWNER, { shopId: SHOP, email: BEA.email, role: "staff" });
   await assert.rejects(w.accounts.accept(CAL, second), (e) => e.status === 410);
 });
+
+test("an author enters the chosen shared shop's stockroom, never the common project's hostname", async () => {
+  const w = world();
+  await w.accounts.invite(OWNER, { shopId: SHOP, email: BEA.email, role: "author" });
+  await w.accounts.accept(BEA, w.secretOf(BEA.email));
+  const row = w.registry.shops.get(SHOP);
+  w.registry.shops.set(SHOP, { ...row, shared: true });
+  const profile = w.registry.profiles.get(SHOP);
+  w.registry.profiles.set(SHOP, { ...profile, siteUrl: "https://moth.example/", firebase: { projectId: "lmb-test-shop" } });
+  assert.equal((await w.accounts.switchTo(BEA, SHOP)).url, "https://moth.example/stockroom/");
+  w.registry.profiles.set(SHOP, { ...profile, siteUrl: null });
+  await assert.rejects(w.accounts.switchTo(BEA, SHOP), { status: 409 });
+});

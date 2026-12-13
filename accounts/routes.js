@@ -13,10 +13,10 @@
 //   GET  /api/accounts/delete-check   what deleting my account would do, and which shops stop it (deletionRoutes)
 //   POST /api/accounts/delete-me      { confirmEmail }: deletes the signed-in person's account (deletionRoutes)
 
-export function accountRoutes(accounts) {
+export function accountRoutes(accounts, { exportAvailable = true } = {}) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return {
-    "GET /api/accounts/shops": (claims) => accounts.myShops(claims),
+    "GET /api/accounts/shops": async (claims) => ({ ...await accounts.myShops(claims), exportAvailable }),
     "POST /api/accounts/switch": (claims, request) => accounts.switchTo(claims, body(request).shopId),
     "POST /api/accounts/team": (claims, request) => accounts.team(claims, body(request).shopId),
     "POST /api/accounts/invite": (claims, request) => accounts.invite(claims, body(request)),

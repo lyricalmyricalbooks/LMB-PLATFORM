@@ -96,7 +96,7 @@ import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { shopPlanCopies } from "../services/billing/shopPlan.js";
 import { createClosingSweep } from "../services/billing/closing.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
-import { createEmailService, hasEmailSending } from "../services/email/index.js";
+import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
 import { liveSettings, platformSettings } from "../services/settings.js";
 import { createLimits } from "../signup/limits.js";
@@ -525,8 +525,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     }),
   } : null;
   const exportBucket = String(env.EXPORT_BUCKET ?? "").trim();
-  const exportStorage = exportBucket
-    ? createGcsExportStorage({ bucket: exportBucket, serviceAccount: String(env.EXPORT_SIGNER_ACCOUNT ?? mailAccount(env)).trim(), fetch, token, now })
+  const exportSigner = String(env.EXPORT_SIGNER_ACCOUNT ?? "").trim() || mailAccount(env);
+  const exportStorage = exportBucket && exportSigner
+    ? createGcsExportStorage({ bucket: exportBucket, serviceAccount: exportSigner, fetch, token, now })
     : notConnectedClient(NOT_CONNECTED.exportFiles, ["write", "signedUrl"]);
   const dataExports = createDataExports({
     shopData, stockroomData, storage: exportStorage, store: dataExportStore, registry, auditLog, activity, email,
@@ -582,7 +583,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       return retried;
     },
     ...frontDoorRoutes(frontDoor),
-    ...accountRoutes(accounts),
+    ...accountRoutes(accounts, { exportAvailable: Boolean(exportBucket && exportSigner && hasEmailSending(env)) }),
     ...deletionRoutes(deletion),
     ...billingRoutes({ billing, paymentWay, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now }),
     ...controlRoutes(room),

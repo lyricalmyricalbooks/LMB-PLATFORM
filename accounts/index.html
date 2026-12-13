@@ -75,6 +75,15 @@
           <div id="shop-alerts"></div>
           <div id="ledger" hidden></div>
         </div>
+        <section class="card task-finder" id="task-finder" hidden aria-label="Find a shop or task">
+          <label for="task-query">Find a shop or task</label>
+          <div class="task-entry">
+            <input type="search" id="task-query" autocomplete="off" placeholder="Shop name, billing, team…" aria-controls="task-results">
+            <button type="button" id="task-clear" hidden>Clear</button>
+          </div>
+          <p class="hint" id="task-summary" role="status"></p>
+          <div id="task-results"></div>
+        </section>
         <div id="shops" class="stack"></div>
         <template id="first-shop">
           <div class="card welcome">
@@ -96,7 +105,7 @@
         </div>
         <div class="card shortcuts cp-tone-mint">
           <h3>Help &amp; support</h3>
-          <a class="shortcut" data-icon="book" id="support-help-link" href="../help/">Help centre</a>
+          <a class="shortcut" data-icon="book" href="../help/">Help centre</a>
           <a class="shortcut" data-icon="chat" id="open-help" href="#get-help">Contact Colophon</a>
         </div>
       </aside>
@@ -187,7 +196,7 @@
       </form>
       <div class="stack">
         <div class="card shortcuts cp-tone-mint">
-          <a class="shortcut" data-icon="book" href="../help/">Help centre</a>
+          <a class="shortcut" data-icon="book" id="support-help-link" href="../help/">Help centre</a>
         </div>
         <h3>Your requests</h3>
         <div id="tickets" class="stack"></div>

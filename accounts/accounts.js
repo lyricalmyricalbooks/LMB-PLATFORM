@@ -80,6 +80,10 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
     const row = await registry.getShop(shopId);
     const profile = await registry.getProfile(shopId);
     const projectId = profile?.firebase?.projectId;
+    const site = profile?.siteUrl?.replace(/\/+$/, "");
+    const stockroom = row?.shared === true
+      ? (site ? site + "/stockroom/" : null)
+      : (projectId ? `https://${projectId}-stockroom.web.app` : null);
     return {
       pressName: row?.pressName ?? shopId,
       plan: row?.plan ?? null,
@@ -87,12 +91,11 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
       access: row?.billing?.access ?? null,
       // A stockroom-only press has no website, so no address is shown as if it were one.
       siteUrl: profile?.apps?.shop === false ? null : profile?.siteUrl ?? null,
-      adminUrl: profile?.siteUrl && profile.apps?.shop ? `${profile.siteUrl}/admin` : null,
+      adminUrl: site && profile.apps?.shop ? `${site}/admin` : null,
       // The shop's free address on the platform's shop domain (services/domains freeAddress.js), and whether it works yet.
       freeAddress: profile?.apps?.shop === false ? null : row?.freeAddress ?? null,
       freeAddressLive: Boolean(row?.freeAddress && (row.domains ?? []).some((d) => d?.name === row.freeAddress && d.state === "live")),
-      // The stockroom is its own Hosting site in the shop's project, `<project id>-stockroom` (docs/shop-setup.md).
-      stockroomUrl: projectId && profile.apps?.stockroom ? `https://${projectId}-stockroom.web.app` : null,
+      stockroomUrl: profile?.apps?.stockroom ? stockroom : null,
       // A plan change in progress: an app open on the plan but not built yet, and one that closes at the month's end.
       adding: row?.builtPlan && PLAN_APPS[row.plan] ? ["shop", "stockroom"].filter((app) => PLAN_APPS[row.plan][app] && !PLAN_APPS[row.builtPlan]?.[app]) : [],
       closing: row?.billing?.appsClosing?.apps?.length ? { apps: [...row.billing.appsClosing.apps], at: row.billing.appsClosing.at ?? null } : null,
