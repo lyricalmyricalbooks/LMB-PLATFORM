@@ -34,7 +34,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { SignupError, randomSuffix } from "./signup.js";
 import { createSignInCode } from "./signInCode.js";
 import { createAccountStart } from "./accountStart.js";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
+import { LANGUAGE_CHOICES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
 import { COUNTRIES, PUBLISHES, SHOP_TYPES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
 import { readOldShop as readPublicShop } from "../services/moving/oldShop.js";
 import { domainProblem, normalDomain } from "../services/domains/names.js";
@@ -47,14 +47,19 @@ export const START_PAGE = "join";
 // A partial answer is never a completed setup step or a record of consent.
 const DRAFT_CONFLICT = "Setup changed on another device. Reload the latest answers before continuing.";
 function draftFields(body) {
-  const { pressName, country, shopType, does } = body;
+  const { pressName, country, shopType, does, language, catalogue } = body;
   if (typeof pressName !== "string" || pressName.length > 120 ||
       !(country === "" || (typeof country === "string" && Object.hasOwn(COUNTRIES, country))) ||
+      !(language === undefined || LANGUAGE_CHOICES.includes(language)) ||
+      !(catalogue === undefined || catalogue === "" || PUBLISHES.options.some(item => item.id === catalogue && !isServiceSells(item.id))) ||
       !(shopType === "" || SHOP_TYPES.some(type => type.id === shopType)) ||
       !(does === "" || (typeof does === "string" && isServiceSells(does)))) {
     throw new SignupError(400, "Check your business name, country and type.");
   }
-  return { pressName, country, shopType, does: shopType === "services" || shopType === "both" ? does : "" };
+  return { pressName, country, shopType,
+    ...(language !== undefined ? { language } : {}),
+    ...(catalogue !== undefined ? { catalogue: shopType === "products" ? catalogue : "" } : {}),
+    does: shopType === "services" || shopType === "both" ? does : "" };
 }
 
 /** What a press sees of its own record: never the owner's uid or the platform's own fields. */

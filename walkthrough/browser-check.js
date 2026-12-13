@@ -103,6 +103,8 @@ async function checkFrontDoor(browser, walk, log) {
       // Sign out sits in the header once signed in.
       if (!(await page.locator("header #sign-out").isVisible())) throw new Error("Sign out isn't in the header");
       await page.selectOption("#country", "CA");
+      await page.selectOption("#catalogue", "books");
+      await page.selectOption("#language", "fr");
       await page.waitForFunction(() => document.getElementById("draft-status").textContent.startsWith("Saved for"), null, { timeout: 8000 });
       // The second device has no cookies or local storage from the first one.
       await page.check("#start-form input[name=termsAccepted]");
@@ -114,6 +116,8 @@ async function checkFrontDoor(browser, walk, log) {
         await desktop.locator("#view-start").waitFor({ timeout: 8000 });
         if (await desktop.inputValue("[name=pressName]") !== "Front Door Press" ||
             await desktop.inputValue("#country") !== "CA" ||
+            await desktop.inputValue("#catalogue") !== "books" ||
+            await desktop.inputValue("#language") !== "fr" ||
             !await desktop.isChecked("[name=shopType][value=products]")) throw new Error("Setup did not resume on the second device");
         if (await desktop.isChecked("[name=termsAccepted]")) throw new Error("Consent travelled with the draft");
       } finally {
@@ -146,7 +150,7 @@ async function checkFrontDoor(browser, walk, log) {
         if (phone) await page.setViewportSize(phone);
       }
       const [saved] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
-      if (saved?.status !== "open" || saved?.plan !== "both" || saved?.pressName !== "Front Door Press" || saved?.sells !== "other" || saved?.sellingToday || saved?.country !== "CA") throw new Error(`saved ${JSON.stringify(saved)}`);
+      if (saved?.status !== "open" || saved?.plan !== "both" || saved?.pressName !== "Front Door Press" || saved?.sells !== "books" || saved?.language !== "fr" || saved?.sellingToday || saved?.country !== "CA") throw new Error(`saved ${JSON.stringify(saved)}`);
       // Nothing picks a look at sign-up: it is chosen in the new shop's setup guide (25 November 2026, Julian).
       if (saved?.look) throw new Error(`sign-up picked a look for the shop: ${saved.look}`);
       const row = await walk.world.stores.signups.get(saved.shopId);

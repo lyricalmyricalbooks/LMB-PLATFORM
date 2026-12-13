@@ -1,6 +1,6 @@
 # Phase 32 · Resume a partial signup
 
-Save only the name, country, shop type and service choice on the signed-in owner's setup record. An unfinished answer is separate from the business profile. Keep consent, authentication details and payment data out of the draft. The last confirmed draft can be resumed for 24 hours. The daily setup sweep removes expired contents. A tab can retry unsent changes.
+Save only the name, country, shop type, catalogue or service choice and email language on the signed-in owner's setup record. An unfinished answer is separate from the business profile. Keep consent, authentication details and payment data out of the draft. The last confirmed draft can be resumed for 24 hours. The daily setup sweep removes expired contents. A tab can retry unsent changes.
 
 The server compares draftVersion in the press transaction and again when opening. An identical retry returns the previous confirmation. Conflicting writes stop and offer a reload. Older clients can still submit complete setup answers without a version.
 

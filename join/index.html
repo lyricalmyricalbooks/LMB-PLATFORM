@@ -177,12 +177,19 @@
         <div class="fd-types" id="type-choices"></div>
         <p class="hint" style="margin:0">You can change this later in your admin.</p></div>
       <p class="error" id="shopType-error" role="alert" hidden></p>
+      <label id="catalogue-group" hidden>What do you sell? (optional)
+        <select name="catalogue" id="catalogue"></select>
+        <span class="hint">Choose books for a bookshop or small press. You can add other product types later.</span>
+      </label>
       <div role="radiogroup" aria-labelledby="does-label" class="stack" style="gap:8px" id="does-group" hidden><p class="fd-sub" id="does-label">What do you do?</p>
         <div class="fd-chips" id="does-choices"></div></div>
       <p class="error" id="does-error" role="alert" hidden></p>
       <label>Where is your brand based?<select name="country" id="country"></select></label>
       <p class="hint" id="country-note">Sets your shop's currency and taxes.</p>
       <p class="error" id="country-error" role="alert" hidden></p>
+      <label>Colophon email language
+        <select name="language" id="language"><option value="">Automatic</option><option value="en">English</option><option value="fr" lang="fr-CA">Français (Canada)</option></select>
+      </label>
       <div class="hint"><span id="draft-status" role="status"></span>
         <button id="draft-retry" type="button" hidden>Try saving again</button>
         <button id="draft-reload" type="button" hidden>Load latest answers</button></div>

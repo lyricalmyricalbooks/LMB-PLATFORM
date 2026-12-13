@@ -4,7 +4,7 @@
 // framework (docs/decisions.md); Firebase's own browser library is loaded from Google for sign-in only. Every check the
 // page makes, the server makes again (signup/frontDoor.js).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
-import { COUNTRIES, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
+import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, isEmail, shopTypeOf } from "../signup/form.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
 import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
@@ -289,6 +289,8 @@ function showTypes(withServices) {
 $("#does-choices").replaceChildren(...SERVICE_SELLS.map((o) => choice("does", o.id, o.label)));
 $("#country").replaceChildren(new Option("Choose a country", ""), ...Object.entries(COUNTRIES).map(([code, c]) => new Option(c.name, code)));
 
+$("#catalogue").replaceChildren(new Option("Choose later", ""), ...PUBLISHES.options
+  .filter(item => !isServiceSells(item.id)).map(item => new Option(item.id === "books" ? "Books and small presses" : item.label, item.id)));
 const startForm = $("#start-form");
 showTypes(plans?.servicesOpen === true);
 /** The web address a brand name would get, as the preview shows it (the server picks the real one). */
@@ -304,10 +306,11 @@ const showKind = () => {
   const type = pickedValue("shopType");
   const takesBookings = SERVICE_TYPES.includes(type);
   const does = SERVICE_SELLS.find((o) => o.id === pickedValue("does"));
+  $("#catalogue-group").hidden = type !== "products";
   $("#does-group").hidden = !takesBookings;
   if (!takesBookings) $("#does-error").hidden = true;
   const doesLabel = does && does.id !== "services" ? does.label : "";
-  $("#new-kind").textContent = type === "products" ? "Product shop"
+  $("#new-kind").textContent = type === "products" ? ($("#catalogue").value === "books" ? "Bookshop" : "Product shop")
     : type === "services" ? (doesLabel || "Services")
     : type === "both" ? (doesLabel ? `${doesLabel} + products` : "Products and services") : "Your store";
   // A services shop's second side is its money, not a stockroom.
@@ -341,7 +344,7 @@ function showCountry() {
 }
 startForm.pressName.addEventListener("input", showName);
 startForm.addEventListener("change", (event) => {
-  if (["does", "shopType"].includes(event.target.name)) showKind();
+  if (["does", "shopType", "catalogue"].includes(event.target.name)) showKind();
   if (event.target.name === "country") showCountry();
 });
 // An answer given clears its own error line.
@@ -351,7 +354,7 @@ startForm.addEventListener("change", (event) => {
   if (line && (event.target.type === "checkbox" ? event.target.checked : event.target.value)) line.hidden = true;
 });
 
-// Only the four editable setup answers travel between devices. Consent stays on this page.
+// Only editable setup answers travel between devices. Consent stays on this page.
 let draftStore, draftSync;
 try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
 const draftWords = {
@@ -385,6 +388,7 @@ function rememberStart(event) {
   if (event?.target.name === "termsAccepted") return;
   draftSync?.edit({
     pressName: startForm.pressName.value, country: startForm.country.value,
+    language: startForm.language.value, catalogue: startForm.catalogue.value,
     shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
   });
 }
@@ -404,6 +408,8 @@ function fillAnswers() {
   const savedType = shopTypeOf(press.sells, press.sellsProducts);
   const type = draft?.shopType ?? savedType;
   pendingType = type;
+  startForm.language.value = draft?.language ?? press.language ?? "";
+  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : "");
   startForm.termsAccepted.checked = false;
   // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
   showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
@@ -453,14 +459,11 @@ function checkAnswers(answers, { terms = true } = {}) {
   return !first;
 }
 
-// `shopType` is the page's own; the server gets `sells` and `sellsProducts`. A product shop is "other" until its setup
-// guide asks what it sells (a product shop that already saved an answer, books included, keeps it); Services and Both
-// send what the business does, and Both says it sells products too.
+// Send one catalogue choice for product shops, and the booking category for services and mixed shops.
 const readAnswers = () => {
   const shopType = pickedValue("shopType");
-  const keptKinds = shopType === "products" && shopTypeOf(press?.sells) === "products";
-  const sells = shopType === "products" ? (keptKinds ? press.sells : "other") : SERVICE_TYPES.includes(shopType) ? pickedValue("does") : "";
-  return { pressName: startForm.pressName.value.trim(), shopType, sells, sellsProducts: shopType === "both", country: startForm.country.value, termsAccepted: startForm.termsAccepted.checked };
+  const sells = shopType === "products" ? (startForm.catalogue.value || "other") : SERVICE_TYPES.includes(shopType) ? pickedValue("does") : "";
+  return { pressName: startForm.pressName.value.trim(), language: startForm.language.value, shopType, sells, sellsProducts: shopType === "both", country: startForm.country.value, termsAccepted: startForm.termsAccepted.checked };
 };
 
 startForm.addEventListener("submit", (event) => {
