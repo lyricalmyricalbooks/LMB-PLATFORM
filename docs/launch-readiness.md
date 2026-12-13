@@ -43,3 +43,13 @@ The checks display recorded attestations. They do not perform the reviews. An ab
 ## Recovery
 
 Close public signup if onboarding or billing fails. Keep existing shops accessible. Review the affected release and restore the prior known-good platform revision with its matching settings and secrets. Verify the API and jobs service separately and reconcile outstanding events before reopening. Never change the billing mode to work around a payment failure. For shop releases use the documented test-first rollback in [Updating the platform](updating.md). For setup alerts follow the [run book](run-book.md).
+
+## Reviewing the inventory
+
+Run npm run --silent launch:inventory from the repository root. The exceptions list combines site/platformExceptions.json with apps/shop/scripts/functionExceptions.json. The platform and Functions reachability checks require exact membership. Remove an exception when its caller is connected. The three dispositions distinguish tools and legacy helpers, deferred features and work that needs integration. None is production evidence.
+
+The conditionalServices section pairs each adapter with its dependency, classification and verification task from site/serviceReadiness.json. Unavailable refers to the hosted server adapter. A separate release workflow can still work. Conditional requires environment configuration and verification. Optional integrations must remain unadvertised until verified.
+
+The initial review found three static fragment links needing runtime values. Account and Control Room setup-link elements receive a generated sign-in setup URI. The account installation support-link starts hidden and receives a mail link only when support details exist. Exercise these paths with controlled test identities. The two Control Room placeholder matches were CSS class names. The scanner now omits markup attributes from placeholder counts.
+
+Hosted support visits, shop two-step resets, shop sign-in summaries and emergency rollback remain unavailable without working adapters. Test-shop owner access is separate. Never count a hidden action as working recovery.

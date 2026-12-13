@@ -12,3 +12,17 @@ test("launch inventory includes the live paths and every required market journey
     assert.ok(result.pages.find(row => row.path === path)?.language, path);
   }
 });
+
+test("every exception and service has a review decision without asserting production readiness", () => {
+  const { exceptions, conditionalServices, pages } = inventory();
+  for (const item of exceptions) {
+    assert.ok(["deferred", "tooling", "requires-integration"].includes(item.disposition), item.path);
+    assert.ok(item.reason.trim(), item.path);
+  }
+  for (const service of conditionalServices) {
+    assert.ok(["unavailable", "conditional", "optional"].includes(service.adapter), service.id);
+    assert.equal(service.productionVerification, "pending");
+    assert.ok(service.gate.trim(), service.id);
+  }
+  assert.equal(pages.find(p => p.path === "control-room/index.html").placeholders, 0, "CSS classes are not visible placeholder copy");
+});

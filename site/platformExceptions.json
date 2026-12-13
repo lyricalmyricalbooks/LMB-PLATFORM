@@ -1,0 +1,126 @@
+{
+  "accounts/teamSync.js": {
+    "reason": "Team synchronization adapter pending shop integration",
+    "disposition": "requires-integration"
+  },
+  "control-room/taxThresholds.js": {
+    "reason": "Regional threshold rules awaiting review",
+    "disposition": "requires-integration"
+  },
+  "experts/directory.js": {
+    "reason": "Unpublished experts directory",
+    "disposition": "deferred"
+  },
+  "experts/page.js": {
+    "reason": "Inline import in the unpublished experts page",
+    "disposition": "deferred"
+  },
+  "experts/reviews.js": {
+    "reason": "Unpublished experts directory",
+    "disposition": "deferred"
+  },
+  "features/rollout.js": {
+    "reason": "Optional staged rollout policy",
+    "disposition": "deferred"
+  },
+  "plain-words/words.js": {
+    "reason": "Copy checks run by tests",
+    "disposition": "tooling"
+  },
+  "security/secretScan.js": {
+    "reason": "Repository checks run by tests",
+    "disposition": "tooling"
+  },
+  "services/apps/billing.js": {
+    "reason": "Deferred third-party marketplace billing",
+    "disposition": "deferred"
+  },
+  "services/apps/sandbox.js": {
+    "reason": "Deferred third-party marketplace isolation",
+    "disposition": "deferred"
+  },
+  "services/billing/retention.js": {
+    "reason": "Cancellation retention rules awaiting integration",
+    "disposition": "requires-integration"
+  },
+  "services/domains/loadBalancer.js": {
+    "reason": "Optional domain routing adapter",
+    "disposition": "requires-integration"
+  },
+  "services/klaviyo/client.js": {
+    "reason": "Optional marketing integration",
+    "disposition": "deferred"
+  },
+  "services/klaviyo/index.js": {
+    "reason": "Optional marketing integration",
+    "disposition": "deferred"
+  },
+  "services/moving/contentMigrator.js": {
+    "reason": "Pending guided page migration",
+    "disposition": "requires-integration"
+  },
+  "services/moving/extraMigrators.js": {
+    "reason": "Pending guided data migration",
+    "disposition": "requires-integration"
+  },
+  "services/moving/migrator.js": {
+    "reason": "Pending guided catalogue migration",
+    "disposition": "requires-integration"
+  },
+  "services/moving/oldPages.js": {
+    "reason": "Legacy page migration input",
+    "disposition": "requires-integration"
+  },
+  "services/moving/oldPosts.js": {
+    "reason": "Legacy post migration input",
+    "disposition": "requires-integration"
+  },
+  "services/moving/readinessAudit.js": {
+    "reason": "Pending migration preview",
+    "disposition": "requires-integration"
+  },
+  "services/social/commerce.js": {
+    "reason": "Deferred social commerce",
+    "disposition": "deferred"
+  },
+  "services/zapier/index.js": {
+    "reason": "Optional automation provider",
+    "disposition": "deferred"
+  },
+  "services/zapier/keys.mjs": {
+    "reason": "Optional automation provider",
+    "disposition": "deferred"
+  },
+  "shared/admin-look/platform-look.js": {
+    "reason": "Copied into each page by the design sync script",
+    "disposition": "tooling"
+  },
+  "signup/activationNudges.js": {
+    "reason": "Legacy onboarding reminder rules",
+    "disposition": "requires-integration"
+  },
+  "signup/onboarding.js": {
+    "reason": "Setup guidance awaiting integration",
+    "disposition": "requires-integration"
+  },
+  "waitlist/firestore-emulator.mjs": {
+    "reason": "Rules test harness",
+    "disposition": "tooling"
+  },
+  "walkthrough/site/build.js": {
+    "reason": "Manual walkthrough build",
+    "disposition": "tooling"
+  },
+  "walkthrough/stub/firebase-app.js": {
+    "reason": "Walkthrough runtime substitution",
+    "disposition": "tooling"
+  },
+  "walkthrough/stub/firebase-auth.js": {
+    "reason": "Walkthrough runtime substitution",
+    "disposition": "tooling"
+  },
+  "walkthrough/stub/waitlistStore.js": {
+    "reason": "Walkthrough runtime substitution",
+    "disposition": "tooling"
+  }
+}

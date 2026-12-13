@@ -92,6 +92,7 @@ export function createBackupAccess({ people = {}, admins = [], runBook, state, e
         role,
         seal: await openSeal(),
         releasesPaused: await runBook.releasesPaused(),
+        rollbackAvailable: runBook.rollbackAvailable === true,
         releaseWindow: releaseWindowAt(now()),
         statusNote: await runBook.statusNote(),
         backupPersonSet: Boolean(people.backupPerson),

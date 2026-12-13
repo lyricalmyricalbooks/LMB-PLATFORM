@@ -362,6 +362,15 @@ export function checkoutEvidence(row, profile, check, nowMs = Date.now()) {
   return { ready: true, verifiedAt: at, version };
 }
 
+function accessActions(client) {
+  const ready = fn => typeof fn === "function" && fn.available !== false;
+  return {
+    visit: ready(client?.supportSignIn),
+    reset: ready(client?.removeTwoStep),
+    safety: ready(client?.signInSafety),
+  };
+}
+
 export function createControlRoom({
   lastNudgeOk = () => null,
   registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
@@ -474,6 +483,7 @@ export function createControlRoom({
 
     /** Every shop, for the control room's list. */
     async shops(claims) {
+      // Availability is independent of authorization. Each handler still checks its caller.
       adminOf(claims, admins, now().getTime());
       const rows = await registry.listShops();
       const [facts, ringOverrides] = await Promise.all([shopFacts(rows), readRingOverrides(platformState)]);
@@ -486,6 +496,7 @@ export function createControlRoom({
           plan: row.plan ?? null,
           status: row.status ?? null,
           testShop: row.testShop === true,
+          accessActions: accessActions(shopAccess),
           version: row.release?.version ?? null,
           ring: row.testShop === true ? "test" : (ringOverrides[row.shopId]?.ring ?? "general"),
           access: row.billing?.access ?? null,
@@ -535,6 +546,7 @@ export function createControlRoom({
      */
     async actAs(claims, { shopId, reason, mode = "view", requestId } = {}) {
       const by = adminOf(claims, admins, now().getTime());
+      if (!accessActions(shopAccess).visit) throw new ControlError(503, "Support access is unavailable. No request was sent.");
       // "Make changes" waits for the press's yes (19.6): it asks them, or opens on an approved request, once.
       if (mode === "edit") return editVisit({ requests: accessRequests, shopAccess, log, reasonOf, shopOr404, minutes: ACT_AS_MINUTES, now }, by, { shopId, reason, requestId });
       const why = reasonOf(reason);
@@ -738,6 +750,7 @@ export function createControlRoom({
         plan: row.plan ?? null,
         status: row.status ?? null,
         testShop: row.testShop === true,
+        accessActions: accessActions(shopAccess),
         createdAt: row.createdAt ?? null,
         siteUrl: profile?.siteUrl ?? null,
         region: await regionalReview(row, profile, { shopData, stockroomData, envFiles, registry, realTimeZone, recordsFor }),
@@ -969,7 +982,7 @@ export function createControlRoom({
       if (!/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(address)) throw new ControlError(400, "Type the email address the person signs in with.");
       const row = await shopOr404(shopId);
       if (row.status !== "live") throw new ControlError(409, "That shop isn't live yet, so no one signs in to it.");
-      if (!shopAccess?.removeTwoStep) throw new ControlError(503, "The control room can't reach the shop's sign-in yet, so nothing was changed.");
+      if (!accessActions(shopAccess).reset) throw new ControlError(503, "The control room can't reach the shop's sign-in yet, so nothing was changed.");
       await log(shopId, "two-step-reset", { by, reason: why, email: address });
       const { found, removed } = await shopAccess.removeTwoStep(shopId, address);
       if (!found) throw new ControlError(404, `No one signs in to ${row.pressName ?? shopId} as ${address}. Nothing was changed.`);

@@ -1,0 +1,74 @@
+{
+  "shopMaking": {
+    "adapter": "conditional",
+    "gate": "Create an isolated shop and verify retry and provisioning time."
+  },
+  "deploys": {
+    "adapter": "unavailable",
+    "gate": "Verify the external deployment workflow and withhold unsupported in-server redeploys."
+  },
+  "supportSignIn": {
+    "adapter": "unavailable",
+    "gate": "Prove approved, scoped and expiring visits with audit logs."
+  },
+  "twoStepReset": {
+    "adapter": "unavailable",
+    "gate": "Verify account recovery authorization and a recorded reset on a test identity."
+  },
+  "signInSafety": {
+    "adapter": "unavailable",
+    "gate": "Verify shop-scoped sign-in summaries without exposing recovery codes."
+  },
+  "stagedImports": {
+    "adapter": "conditional",
+    "gate": "Verify owner-scoped upload, handoff, cancellation and expiry."
+  },
+  "exportFiles": {
+    "adapter": "conditional",
+    "gate": "Download as the owner, deny another shop and verify link expiry."
+  },
+  "projectDeletion": {
+    "adapter": "unavailable",
+    "gate": "Verify deletion of one tenant after retention without deleting the shared project."
+  },
+  "appDeletion": {
+    "adapter": "unavailable",
+    "gate": "Confirm one app's scoped data removal without changing other installations."
+  },
+  "rollBack": {
+    "adapter": "unavailable",
+    "gate": "Rehearse a compatible restore on an isolated shop and verify audit history."
+  },
+  "domains": {
+    "adapter": "conditional",
+    "gate": "Verify custom host ownership and certificate renewal."
+  },
+  "social": {
+    "adapter": "optional",
+    "gate": "Withhold unapproved channels until provider review and sync tests pass."
+  },
+  "bookkeeping": {
+    "adapter": "optional",
+    "gate": "Verify authorized sync and disconnection before offering this integration."
+  },
+  "selfChecks": {
+    "adapter": "unavailable",
+    "gate": "Prove a failed daily check alerts operators and can be retried."
+  },
+  "usageMeters": {
+    "adapter": "conditional",
+    "gate": "Measure traffic and storage independently on two shops."
+  },
+  "runningCosts": {
+    "adapter": "conditional",
+    "gate": "Reconcile metered usage to bills in CAD and USD."
+  },
+  "trialTips": {
+    "adapter": "conditional",
+    "gate": "Test delivery and opt-out with controlled inboxes."
+  },
+  "checkups": {
+    "adapter": "conditional",
+    "gate": "Confirm scheduled delivery and opt-out for each supported language."
+  }
+}

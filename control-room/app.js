@@ -641,7 +641,7 @@ function showShops() {
         const act = button("Act as", "ghost", { disabled: shop.status !== "live" });
         act.setAttribute("aria-label", `Act as ${shop.pressName ?? shop.shopId}, looking only`);
         act.addEventListener("click", (event) => (shop.testShop ? null : actAsShop(shop, "view", event.currentTarget)));
-        return el("div", { className: "cr-row-actions" }, open, shop.testShop ? testShopAdminButton(shop, "ghost", "Act as") : act);
+        return el("div", { className: "cr-row-actions" }, open, shop.testShop ? testShopAdminButton(shop, "ghost", "Act as") : shop.accessActions?.visit ? act : null);
       } },
     ],
   }));
@@ -1815,7 +1815,7 @@ function card(shop) {
   const change = button("Ask the press", "secondary", { disabled: shop.status !== "live" });
   const accessSlot = el("div", { className: "cr-access" });
   change.addEventListener("click", () => askThePress(shop, change, accessSlot));
-  if (shop.status === "live") showAccess(shop, accessSlot);
+  if (shop.status === "live" && shop.accessActions?.visit) showAccess(shop, accessSlot);
 
   // Self-checks now (2.11): what's off goes to the repair queue.
   const check = button("Check now", "secondary", { disabled: shop.status !== "live" });
@@ -1912,9 +1912,9 @@ function card(shop) {
     trouble ? el("div", { className: "cr-alert-box", dataset: { tone: shop.health.level === "problem" ? "bad" : "warn" } },
       ...shop.health.reasons.map((reason, i) => el("p", {}, i === 0 ? el("strong", { textContent: "Waiting on you: " }) : null, reason))) : null,
     shop.testShop
-      ? el("div", { className: "cr-drawer-actions" }, testShopAdminButton(shop, "primary", "Act as this shop"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, change, elementMenu(shop.pressName, [check, exportItem]))
-      : el("div", { className: "cr-drawer-actions" }, act, change, shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, elementMenu(shop.pressName, [check, exportItem])),
-    accessSlot,
+      ? el("div", { className: "cr-drawer-actions" }, testShopAdminButton(shop, "primary", "Act as this shop"), shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, shop.accessActions?.visit ? change : null, elementMenu(shop.pressName, [check, exportItem]))
+      : el("div", { className: "cr-drawer-actions" }, shop.accessActions?.visit ? act : null, shop.accessActions?.visit ? change : null, shop.siteUrl ? outLink(shop.siteUrl, "Open shop") : null, elementMenu(shop.pressName, [check, exportItem])),
+    shop.accessActions?.visit ? accessSlot : null,
     shopTodayNotes(shop),
   ];
   const factsCard = el("dl", { className: "cr-facts cr-facts-card" },
@@ -1997,12 +1997,12 @@ function card(shop) {
           id: "security",
           label: "Security & danger zone",
           render: () => [
-            shop.status === "live" ? el("h3", { className: "cr-section", textContent: "Sign-in safety" }) : null,
-            shop.status === "live" ? signInSafetySection(shop) : null,
+            shop.status === "live" && shop.accessActions?.safety ? el("h3", { className: "cr-section", textContent: "Sign-in safety" }) : null,
+            shop.status === "live" && shop.accessActions?.safety ? signInSafetySection(shop) : null,
             el("h3", { className: "cr-section", textContent: "Took their data" }),
             tookDataSection(shop),
             el("h3", { className: "cr-section cr-careful-head", textContent: "Careful actions" }),
-            el("div", { className: "cr-actions cr-careful" }, twoStep, closing),
+            el("div", { className: "cr-actions cr-careful" }, shop.accessActions?.reset ? twoStep : null, closing),
             el("p", { className: "rp-hint", textContent: "Each asks you to confirm first." }),
           ],
         },
@@ -2783,7 +2783,7 @@ async function loadEmergency() {
     shopPick.setAttribute("aria-label", "Shop to roll back");
     const version = el("input", { className: "rp-input", placeholder: "Release, like 1.4.0" });
     version.setAttribute("aria-label", "Release to go back to");
-    parts.push(card("Roll one shop back", "Puts one shop back on an earlier release. It's written in the shop's history.",
+    if (state.rollbackAvailable) parts.push(card("Roll one shop back", "Puts one shop back on an earlier release. It's written in the shop's history.",
       "No shop rolled back", "ok",
       opener("Choose shop…", shopPick, version,
         run("Roll this shop back", "/control/emergency/roll-back", async () => {
