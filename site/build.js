@@ -240,7 +240,9 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   mkdirSync(publicDir, { recursive: true });
   const files = [];
   const listed = [];
-  for (const [path, html] of Object.entries(businessPages({ demo }))) {
+  const guides = businessPages({ demo });
+  guides["/fr/pricing/index.html"] = readFileSync(join(root, "site/pricing.fr-CA.html"), "utf8");
+  for (const [path, html] of Object.entries(guides)) {
     const target = join(publicDir, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, withSeo(path, html));

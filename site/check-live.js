@@ -7,6 +7,13 @@ import { pathToFileURL } from "node:url";
 /** Each address and a piece of text its page must hold. */
 export const LIVE_PAGES = Object.freeze([
   ["/", "Colophon"],
+  ["/pricing", "Colophon pricing"],
+  ["/fr/pricing/", "Tarifs de Colophon"],
+  ["/bookshops/", "Bookshops and small presses"],
+  ["/retail/", "Independent retail"],
+  ["/fr/bookshops/", "Librairies et maisons"],
+  ["/fr/retail/", "Commerce de détail"],
+  ["/fr/services/", "Services et cours"],
   ["/services", "Colophon for services"],
   ["/join/", "Start your free trial"],
   ["/signup/", "Colophon"],

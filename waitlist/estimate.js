@@ -22,19 +22,15 @@ const copy = {
   },
 };
 
-export function mountEstimate(root, fees) {
+export function mountEstimate(root, fees, locale = "en-CA") {
   if (!root || ["CAD", "USD"].some(code => estimateCents(fees, code, "0") === null)) return;
   const market = root.querySelector("select");
   const cost = root.querySelector("input");
-  const language = root.querySelector("button");
   const result = root.querySelector("output");
-  let locale = navigator.language.startsWith("fr") ? "fr-CA" : "en-CA";
   function update() {
     root.lang = locale;
     const words = copy[locale];
     for (const item of root.querySelectorAll("[data-word]")) item.textContent = words[item.dataset.word];
-    language.textContent = locale === "fr-CA" ? "English" : "Français";
-    language.lang = locale === "fr-CA" ? "en" : "fr-CA";
     const currency = market.value;
     const format = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "code" });
     const cents = estimateCents(fees, currency, cost.value);
@@ -42,7 +38,6 @@ export function mountEstimate(root, fees) {
     root.querySelector("[data-base]").textContent = words.base + " · " + format.format(fees[currency].feeCents / 100);
     result.textContent = cents === null ? words.invalid : words.total + " · " + format.format(cents / 100);
   }
-  language.onclick = () => { locale = locale === "fr-CA" ? "en-CA" : "fr-CA"; update(); };
   market.onchange = () => { cost.value = "0"; update(); };
   cost.oninput = update;
   update();

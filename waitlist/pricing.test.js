@@ -25,7 +25,7 @@ function fakeDocument() {
     replaceChildren(...kids) { this.children = kids; },
     get text() { return [this.textContent, ...this.children.map((c) => (typeof c === "string" ? c : c.text))].join(""); },
   });
-  const ids = new Map(["pricing", "pricing-lede", "pricing-founding", "plan-cards", "pricing-plans-title", "pricing-plans", "pricing-note", "start-trial"].map((id) => [id, node("div")]));
+  const ids = new Map(["cta", "examples-title", "pricing", "pricing-lede", "pricing-founding", "plan-cards", "pricing-plans-title", "pricing-plans", "pricing-note", "start-trial"].map((id) => [id, node("div")]));
   return { ids, getElementById: (id) => ids.get(id), createElement: node };
 }
 
@@ -106,4 +106,22 @@ test("the estimator uses configured cents in each currency and accepts French de
   assert.equal(estimateCents(fees, "USD", "2,95"), 1020);
   for (const raw of ["", "-1", "1.002", "1e2", "1,2,3"]) assert.equal(estimateCents(fees, "USD", raw), null);
   assert.equal(estimateCents({}, "USD", "0"), null);
+});
+
+test("French pricing uses the same plan, trial length, examples and signup gate", async () => {
+  const answer = await plansAnswer({ SIGNUP_OPEN: "true", TRIAL_DAYS: "14", FOUNDING_PERCENT_OFF: "25" });
+  const view = pricingView(answer, "fr-CA");
+  assert.equal(pricingView({ ...answer, signupOpen: false }, "fr-CA"), null);
+  assert.match(view.lede, /14 jours, sans carte/);
+  assert.match(view.founding, /3,75 \$/);
+  assert.equal(view.examples[1].totalText, "7,53 $");
+  const doc = fakeDocument();
+  renderPricing(doc, view, { signupUrl: "/join/" });
+  assert.match(doc.ids.get("plan-cards").text, /Boutique moyenne/);
+  assert.match(doc.ids.get("plan-cards").text, /Commencer l’essai gratuit/);
+  assert.equal(doc.ids.get("pricing-plans-title").textContent, "Tout est inclus");
+  assert.equal(doc.ids.get("cta").href, "/join/");
+  const fr = readFileSync(new URL("../site/pricing.fr-CA.html", import.meta.url), "utf8");
+  const ids = source => [...source.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]).sort();
+  assert.deepEqual(ids(fr), ids(page));
 });

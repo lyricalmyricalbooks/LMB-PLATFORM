@@ -44,6 +44,7 @@ export function inventory() {
   }
 
   const pages = Object.fromEntries([...published.filter(p => p.endsWith(".html")).map(p => [p, read(p)]),
+    ["/fr/pricing/index.html", read("site/pricing.fr-CA.html")],
     ...Object.entries(businessPages({ demo: true }))]);
   return {
     pages: Object.entries(pages).map(([path, html]) => ({
