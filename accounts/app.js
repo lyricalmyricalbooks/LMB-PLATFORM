@@ -403,7 +403,7 @@ const dayCards = $("#day-cards");
 const dayNote = $("#day-note");
 function configureDay(shops) {
   dayRequest++;
-  const prior = dayPicker.value;
+  const prior = dayPicker.value || params.get("shop");
   const owned = shops.filter(s => s.role === "owner" && s.status === "live" && s.adminUrl && s.access !== "closed");
   dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
   $("#owner-day").hidden = !owned.length;
@@ -436,6 +436,14 @@ async function refreshDay() {
   const shortcuts = [[dayText("Orders", "Commandes"), "orders"], ["Catalogue", "catalog"], [dayText("Inventory", "Stocks"), "inventory"], ["Studio", "designer"]];
   const links = shortcuts.map(([label, tab]) => el("a", { href: shop.adminUrl + "/#" + tab, textContent: label }));
   links.push(el("a", { href: shop.adminUrl.replace(/\/admin$/, "/"), textContent: dayText("View shop", "Voir la boutique") }));
+  if (shop.billing) links.push(el("a", {
+    href: "/account/billing?shop=" + encodeURIComponent(shop.shopId) + "#invoice-title",
+    textContent: dayText("Invoices", "Factures"),
+  }));
+  links.push(el("a", {
+    href: "/account/?shop=" + encodeURIComponent(shop.shopId) + (dayFrench ? "&supportLanguage=fr" : "") + "#get-help",
+    textContent: dayText("Get help", "Obtenir de l’aide"),
+  }));
   $("#day-actions").replaceChildren(...links);
   const costBox = $("#day-cost");
   costBox.replaceChildren();
@@ -520,7 +528,12 @@ async function refreshDay() {
     if (dayRequest === request) dayRefresh.disabled = false;
   }
 }
-dayPicker.addEventListener("change", refreshDay);
+dayPicker.addEventListener("change", () => {
+  const url = new URL(location.href);
+  url.searchParams.set("shop", dayPicker.value);
+  history.replaceState(null, "", url);
+  refreshDay();
+});
 dayRefresh.addEventListener("click", refreshDay);
 
 async function loadShops() {

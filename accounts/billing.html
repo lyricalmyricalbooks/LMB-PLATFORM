@@ -24,10 +24,19 @@
 <main id="main" tabindex="-1" class="cp-main">
   <div class="cp-actions cp-start">
     <a href="/account/" class="return-link">← Your shops</a>
+    <button type="button" class="ghost" id="cost-language" lang="fr-CA">Français</button>
     <a id="back-to-admin" class="button" href="/account/" hidden>Back to shop admin</a>
   </div>
   <div class="cp-page-head"><p class="cp-kicker" id="press">Your shop</p><h1 class="cp-title">Plan &amp; billing</h1></div>
 
+  <div class="billing-switch" hidden>
+    <label for="billing-business">Business</label>
+    <select id="billing-business"></select>
+  </div>
+  <section id="view-choose" class="card stack" hidden>
+    <h2 tabindex="-1">Choose a business</h2>
+    <p class="hint"></p>
+  </section>
   <section id="view-loading" aria-live="polite">
     <p class="loading">Loading your plan…</p>
   </section>
@@ -48,6 +57,12 @@
   <section id="view-billing" class="stack" hidden aria-labelledby="plan-title">
     <h2 id="plan-title" tabindex="-1" class="rp-sr-only">Your plan</h2>
     <!-- The plan at a glance: price, the trial or the next bill, the card, where it stands. -->
+    <nav class="billing-jumps" aria-label="Billing sections">
+      <a href="#plan-card">Plan</a>
+      <a href="#card-button">Payment method</a>
+      <a href="#usage">Usage</a>
+      <a href="#invoice-title">Invoices</a>
+    </nav>
     <div class="cp-ledger" id="plan-ledger" style="--n:4"></div>
     <!-- When the shop is paused or a payment failed: what happened and the one button that fixes it. -->
     <div class="cp-alertline" id="plan-alert" role="alert" hidden><p id="plan-alert-words"></p><button type="button" class="primary" id="plan-alert-button">Add a card</button></div>
@@ -85,14 +100,13 @@
         <section class="card stack" id="usage" aria-labelledby="usage-title">
           <div class="usage-heading">
             <h3 id="usage-title" tabindex="-1">Usage and costs</h3>
-            <button type="button" class="ghost" id="cost-language" lang="fr-CA">Français</button>
           </div>
           <div id="usage-body" class="stack"><p>Loading costs…</p></div>
         </section>
         <section id="payment-way" class="card" hidden aria-label="How you pay"></section>
 
         <div class="card">
-          <h3 id="invoice-title">Invoices</h3>
+          <h3 id="invoice-title" tabindex="-1">Invoices</h3>
           <div id="invoices" class="stack"><p class="loading">Loading invoices…</p></div>
         </div>
       </div>
@@ -124,7 +138,16 @@
         <div class="card" id="cancel-card">
           <h3 id="cancel-title">Cancel plan</h3>
           <p id="cancel-words" class="hint"></p>
-          <p class="hint">Moving on? Download your shop first: in your shop's admin, open Settings › Close shop.</p>
+          <div id="export-options" class="stack" hidden>
+            <details id="export-review" hidden>
+              <summary>Get a copy of your data</summary>
+              <p class="hint" id="export-terms"></p>
+              <button type="button" id="export-request">Email the download link</button>
+              <p id="export-result" role="status"></p>
+            </details>
+            <a id="export-help" href="/account/#get-help">Ask about exporting data</a>
+          </div>
+          <p class="hint" id="download-reminder">Moving on? Download your shop first: in your shop's admin, open Settings › Close shop.</p>
           <div class="cp-actions cp-start">
             <button type="button" class="danger" id="cancel-button">Cancel plan</button>
             <button type="button" class="primary" id="keep-button" hidden>Keep my plan</button>

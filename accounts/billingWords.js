@@ -133,3 +133,45 @@ export function emailLanguageWords(emailLanguage) {
     ? "Automatic: your billing address is in Quebec, so our emails come in French with the English below."
     : "Automatic: our emails come in English, or in French and English if your billing address is in Quebec.";
 }
+
+export function planDateFr(date, short = false) {
+  if (!date) return "";
+  return new Intl.DateTimeFormat("fr-CA", {
+    timeZone: "America/Toronto", day: "numeric", month: short ? "short" : "long", ...(short ? {} : { year: "numeric" }),
+  }).format(new Date(date));
+}
+
+// Use the same state precedence as billingWords, including a paused shop with a scheduled cancellation.
+export function billingWordsFr(b, now = new Date()) {
+  const { state: key } = billingWords(b, now);
+  const until = planDateFr(b.cancelEndsAt ?? (b.status === "trialing" ? b.trialEnd : b.currentPeriodEnd));
+  const amount = b.price + (b.plusTax ? ", taxes en sus" : "");
+  const state = { Active: "Actif", Closed: "Fermé", Paused: "Suspendu", Cancelled: "Annulé",
+    "Free trial": "Essai gratuit", "Payment problem": "Problème de paiement" }[key];
+  let when = "";
+  if (key === "Closed") when = "Le forfait a pris fin. Vous pouvez télécharger les données de la boutique pendant les 90 jours suivant sa fermeture. Elles seront ensuite supprimées.";
+  else if (key === "Paused") when = b.hasCard ? "Votre boutique est suspendue jusqu’au règlement du paiement."
+    : "Votre boutique est suspendue. Ajoutez une carte dans les 60 jours pour la rouvrir avec toutes vos données.";
+  else if (key === "Cancelled") when = "Votre boutique reste ouverte jusqu’au " + until + ". Aucun autre paiement ne sera prélevé.";
+  else if (key === "Free trial") {
+    const left = b.trialDaysLeft ?? Math.max(0, Math.ceil((Date.parse(b.trialEnd) - now.getTime()) / 86400000));
+    when = "Il reste " + left + (left > 1 ? " jours" : " jour") + " à votre essai. "
+      + (b.hasCard ? "Premier paiement de " + amount + " le " + planDateFr(b.trialEnd) + "."
+        : "Ajoutez une carte pour garder votre boutique ouverte après le " + planDateFr(b.trialEnd) + ".");
+  } else if (key === "Payment problem") when = "Le dernier paiement a échoué. Mettez à jour votre carte pour garder votre boutique ouverte.";
+  else if (b.nextPaymentAt) when = "Prochain paiement de " + amount + " le " + planDateFr(b.nextPaymentAt) + ".";
+  const apps = (b.appsClosing?.apps ?? []).map(app => app === "shop" ? "le site Web" : "la gestion des stocks").join(" et ");
+  const closing = apps ? "Votre nouveau forfait ne comprend plus " + apps + ". L’accès prendra fin le "
+    + planDateFr(b.appsClosing.at) + ". Vous aurez ensuite 90 jours pour télécharger les données." : "";
+  const card = b.card ? (BRANDS[b.card.brand] || "Carte") + " se terminant par " + b.card.last4 + ", expiration "
+    + String(b.card.expMonth).padStart(2, "0") + "/" + b.card.expYear + "." : b.hasCard ? "Une carte est enregistrée."
+    : b.status === "trialing" ? "Aucune carte requise pendant l’essai. Ajoutez-en une pour garder votre boutique ouverte par la suite."
+      : "Aucune carte enregistrée. Ajoutez-en une pour garder votre boutique ouverte.";
+  const cancel = b.cancelAtPeriodEnd ? "Vous pouvez conserver votre forfait avant le " + until + "."
+    : b.access === "closed" ? "" : b.access === "paused" ? "La boutique restera fermée au public. Aucun autre paiement ne sera prélevé."
+      : "Votre boutique restera ouverte jusqu’au " + until + ". Aucun autre paiement ne sera prélevé. Vous pourrez conserver votre forfait jusque-là.";
+  const cancelAsk = "Annuler le forfait? " + (b.access === "paused" ? "La boutique restera fermée au public."
+    : "Votre boutique restera ouverte jusqu’au " + until + ", puis fermera.")
+    + " Vous aurez 90 jours après la fermeture pour télécharger vos données avant leur suppression.";
+  return { state, when, closing, keepClosing: apps ? "Conserver " + apps : "", card, cancel, cancelAsk };
+}

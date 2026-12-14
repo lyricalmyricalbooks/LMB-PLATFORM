@@ -1,5 +1,6 @@
 import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceExport } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
+import { billingChoices, billingDestination } from "./billingNavigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
 // plan and price, the trial's days left or the next payment, the card on file, changing plan with what changes and
 // the prorated amount, invoices with their PDFs, and cancelling or keeping the plan. Plain browser JavaScript with no
@@ -7,7 +8,7 @@ import { accountNavigation } from "./navigation.js";
 // shop's owner in.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
-import { DROP_CHOICES, LEAVING_CHOICES, billingWords, day, emailLanguageWords, planChangeWords, shortDay } from "./billingWords.js";
+import { DROP_CHOICES, LEAVING_CHOICES, billingWords, billingWordsFr, planDateFr, day, emailLanguageWords, planChangeWords, shortDay } from "./billingWords.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, signOut, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -41,7 +42,7 @@ async function api(path, body = {}) {
     body: JSON.stringify({ shopId, ...body }),
   });
   const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
-  if (!response.ok || answer.ok === false) throw new Error(answer.message || "Something went wrong.");
+  if (!response.ok || answer.ok === false) throw Object.assign(new Error(answer.message || "Something went wrong."), { status: response.status });
   return answer;
 }
 
@@ -66,9 +67,88 @@ let preference;
 try { preference = localStorage.getItem("colophon.day.language"); } catch { /* private browsing */ }
 let french = (params.get("lang") || preference || navigator.language || "en").startsWith("fr");
 const t = (en, fr) => french ? fr : en;
+const businessPicker = $("#billing-business");
+businessPicker.addEventListener("change", () => {
+  if (!businessPicker.value || businessPicker.value === shopId) return;
+  location.assign(billingDestination(businessPicker.value, location.hash, french));
+});
 const languageButton = $("#cost-language");
 let invoiceVersion = 0;
+const planCopy = billing => french ? billingWordsFr(billing) : billingWords(billing);
+const reasonsFr = {
+  price: "Le prix est trop élevé", "missing-feature": "Il manque une fonction importante",
+  "closed-press": "Mon entreprise ferme", moving: "Je change de service", other: "Autre raison",
+};
+function exportLanguage() {
+  $("#export-review summary").textContent = t("Get a copy of your data", "Obtenir une copie de vos données");
+  $("#export-request").textContent = t("Email the download link", "Envoyer le lien par courriel");
+  $("#export-help").textContent = t("Ask about exporting data", "Obtenir de l’aide pour l’exportation");
+  const query = new URLSearchParams({ shop: shopId, subject: t("Data export", "Exportation des données"), supportLanguage: t("en", "fr") });
+  $("#export-help").href = "/account/?" + query + "#get-help";
+  $("#export-terms").textContent = $("#press").textContent + " · " + t(
+    "We’ll email the download link to the shop owner. It works for seven days. You can request one copy per day. This does not cancel the plan.",
+    "Nous enverrons le lien de téléchargement au propriétaire de la boutique. Il sera valide sept jours. Une copie par jour est permise. Cette demande n’annule pas votre forfait.");
+}
+$("#export-request").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (button.disabled || !auth.currentUser || $("#export-review").hidden) return;
+  const user = auth.currentUser;
+  const result = $("#export-result");
+  button.disabled = true;
+  result.textContent = t("Preparing your copy…", "Préparation de votre copie…");
+  try {
+    const { emailedTo, expiresAt } = await api("/account/export");
+    if (user !== auth.currentUser) return;
+    result.textContent = t("Link sent to ", "Lien envoyé à ") + emailedTo
+      + (expiresAt ? t(". Expires on ", ". Expiration le ") + invoiceDate(expiresAt) : "") + ".";
+  } catch (error) {
+    if (user !== auth.currentUser) return;
+    result.textContent = error.status === 429
+      ? t(error.message, "Une copie a déjà été demandée. Vérifiez les courriels du propriétaire de la boutique.")
+      : t(error.message, "Impossible de préparer la copie. Réessayez ou demandez de l’aide.");
+    button.disabled = error.status === 429;
+  }
+});
+
+function planLabels() {
+  exportLanguage();
+  const labels = [
+    [".return-link", "← Your shops", "← Vos boutiques"],
+    ["#back-to-admin", "Back to shop admin", "Retour à l’administration"],
+    [".cp-page-head h1", "Plan & billing", "Forfait et facturation"],
+    ["#plan-title", "Your plan", "Votre forfait"], ["#plan-card h3", "Your plan", "Votre forfait"],
+    ["#card-card h3", "Card", "Carte"],
+    ["#card-card .note", "Cards are kept by our payment company. We never see the number.", "Notre fournisseur de paiement conserve les cartes. Nous ne voyons jamais le numéro complet."],
+    ["#language-title", "Language of our emails", "Langue de nos courriels"],
+    ["#language-choices legend", "Language of our emails", "Langue de nos courriels"],
+    ["#language-choices label span", "Automatic", "Automatique"], ["#language-save", "Save", "Enregistrer"],
+    ["#cancel-button", "Cancel plan", "Annuler le forfait"], ["#keep-button", "Keep my plan", "Conserver mon forfait"],
+    ["#cancel-confirm", "Cancel my plan", "Annuler mon forfait"], ["#cancel-back", "Go back", "Retour"],
+    ["#download-reminder", "Before leaving, download your data in shop admin under Settings › Close shop.",
+      "Avant de partir, téléchargez vos données dans l’administration sous Paramètres › Fermer la boutique."],
+    ["#leaving-choices legend", "Why are you leaving? (optional)", "Pourquoi partez-vous? (facultatif)"],
+    ['label[for="leaving-words"]', "Anything else to tell us? (optional)", "Avez-vous un commentaire? (facultatif)"],
+  ];
+  for (const [selector, en, fr] of labels) {
+    const node = $(selector);
+    node.textContent = t(en, fr);
+    node.lang = t("en-CA", "fr-CA");
+  }
+  for (const selector of ["#plan-ledger", "#plan-alert", "#plan-card", "#card-card", "#cancel-card", "#language-card"]) {
+    $(selector).lang = t("en-CA", "fr-CA");
+  }
+  for (const input of $("#leaving-choices").querySelectorAll("input")) {
+    const en = LEAVING_CHOICES.find(([key]) => key === input.value)?.[1];
+    input.nextElementSibling.textContent = t(en, reasonsFr[input.value]);
+  }
+}
 function costHeadings() {
+  planLabels();
+  $(".billing-switch").lang = $(".billing-jumps").lang = t("en-CA", "fr-CA");
+  $(".billing-switch label").textContent = t("Business", "Entreprise");
+  $(".billing-jumps").setAttribute("aria-label", t("Billing sections", "Sections de facturation"));
+  const titles = t(["Plan", "Payment method", "Usage", "Invoices"], ["Forfait", "Mode de paiement", "Utilisation", "Factures"]);
+  $(".billing-jumps").querySelectorAll("a").forEach((link, i) => { link.textContent = titles[i]; });
   $("#usage").lang = $("#invoice-title").parentElement.lang = t("en-CA", "fr-CA");
   $("#usage-title").textContent = t("Usage and costs", "Utilisation et coûts");
   $("#invoice-title").textContent = t("Invoices", "Factures");
@@ -82,6 +162,10 @@ languageButton.addEventListener("click", () => {
   french = !french;
   try { localStorage.setItem("colophon.day.language", t("en", "fr")); } catch { /* private browsing */ }
   costHeadings();
+  if (!current) return;
+  renderPlan(current);
+  $("#cancel-ask").textContent = planCopy(current).cancelAsk;
+  $("#language-words").textContent = languageNote(current.emailLanguage);
   loadUsage(draft);
   loadInvoices();
 });
@@ -119,10 +203,24 @@ function historyPanel(costs, money) {
 }
 
 async function load() {
-  if (!shopId) return fail("This page needs a shop. Open it from your shops page.");
+  if (!shopId) {
+    show("loading");
+    await loadPressName();
+    if (!auth.currentUser) return;
+    if (businessPicker.options.length > 1) {
+      $("#view-choose").lang = t("en-CA", "fr-CA");
+      $("#view-choose h2").textContent = t("Choose a business", "Choisir une entreprise");
+      $("#view-choose p").textContent = t("Select a business above to review its plan, usage and invoices.",
+        "Sélectionnez une entreprise pour consulter son forfait, son utilisation et ses factures.");
+      show("choose");
+    } else fail(t("Open billing from your shops page.", "Ouvrez la facturation à partir de vos boutiques."));
+    return;
+  }
   show("loading");
   const user = auth.currentUser;
   loadPressName();
+  $("#press").textContent = shopId;
+  exportLanguage();
   try {
     const { billing } = await api("/billing/status");
     if (user !== auth.currentUser) return;
@@ -131,6 +229,8 @@ async function load() {
     render(billing);
     show("billing");
     readyToKeep();
+    if (location.hash === "#invoice-title") $("#invoice-title").focus();
+    if (["#card-button", "#plan-card", "#language-card"].includes(location.hash)) $(location.hash).scrollIntoView();
     loadInvoices();
     loadPaymentWay();
     loadUsage();
@@ -242,9 +342,21 @@ async function loadPressName() {
     const user = auth.currentUser;
     const token = await user.getIdToken();
     const response = await fetch(`${API_BASE}/accounts/shops`, { headers: { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } });
-    const shop = (await response.json()).shops?.find((one) => one.shopId === shopId);
+    const { shops = [], exportAvailable } = await response.json();
+    if (user !== auth.currentUser) return;
+    const choices = billingChoices(shops);
+    const shop = shops.find(one => one.shopId === shopId && one.role === "owner");
+    businessPicker.replaceChildren(...choices.map(choice => new Option(choice.label, choice.id)));
+    if (!shop) businessPicker.prepend(new Option(t("Choose a business", "Choisir une entreprise"), ""));
+    businessPicker.value = shop?.shopId || "";
+    $(".billing-switch").hidden = choices.length <= (shop ? 1 : 0);
+    if (shop) $(".return-link").href = "/account/?shop=" + encodeURIComponent(shop.shopId);
     if (shop && user === auth.currentUser) {
       $("#press").textContent = shop.pressName;
+      $("#export-options").hidden = false;
+      $("#download-reminder").hidden = true;
+      $("#export-review").hidden = exportAvailable !== true;
+      exportLanguage();
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
       const back = $("#back-to-admin");
       if (back && typeof shop.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {
@@ -262,7 +374,7 @@ async function loadPressName() {
 const tileDay = (at) => shortDay(at, { year: false });
 
 function renderLedger(billing, words) {
-  const tax = billing.plusTax ? " + tax" : "";
+  const tax = billing.plusTax ? t(" + tax", " + taxes") : "";
   const cells = [["Plan", billing.price, `${billing.planName}, monthly${tax}`]];
   if (billing.access === "paused" || billing.access === "closed") cells.push(["Shop", words.state, billing.access === "paused" ? "kept for 60 days" : "90 days to download", "danger"]);
   else if (billing.status === "trialing") cells.push(["Free trial", `${billing.trialDaysLeft ?? 0} days`, `until ${day(billing.trialEnd)}`, "trial"]);
@@ -270,6 +382,20 @@ function renderLedger(billing, words) {
   else cells.push(["Status", words.state, billing.status === "past_due" ? "update your card" : "all paid up", billing.status === "past_due" ? "danger" : undefined]);
   cells.push(billing.nextPaymentAt ? ["Next bill", tileDay(billing.nextPaymentAt), `${billing.price}${tax}`] : ["Next bill", "None", billing.hasCard ? "nothing due" : "until a card is added"]);
   cells.push(billing.card ? ["Card", `•••• ${billing.card.last4}`, `runs out ${String(billing.card.expMonth).padStart(2, "0")}/${billing.card.expYear}`] : billing.hasCard ? ["Card", "On file", ""] : ["Card", "None", billing.status === "trialing" ? `needed before ${day(billing.trialEnd).replace(/, \d{4}$/, "")}` : "add one to keep the shop open", billing.status === "trialing" ? undefined : "danger"]);
+  if (french) {
+    const until = billing.cancelEndsAt ?? (billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd);
+    cells.length = 0;
+    cells.push(["Forfait", billing.price, "par mois" + tax]);
+    if (billing.access === "paused" || billing.access === "closed") cells.push(["Boutique", words.state, billing.access === "paused" ? "conservée 60 jours" : "90 jours pour télécharger", "danger"]);
+    else if (billing.cancelAtPeriodEnd) cells.push(["Fin du forfait", planDateFr(until, true), "annulation prévue", "warning"]);
+    else if (billing.status === "trialing") cells.push(["Essai gratuit", (billing.trialDaysLeft ?? 0) + (billing.trialDaysLeft === 1 ? " jour" : " jours"), "jusqu’au " + planDateFr(billing.trialEnd), "trial"]);
+    else cells.push(["État", words.state, billing.status === "past_due" ? "carte à mettre à jour" : "à jour", billing.status === "past_due" ? "danger" : undefined]);
+    cells.push(billing.nextPaymentAt && !billing.cancelAtPeriodEnd
+      ? ["Facture", planDateFr(billing.nextPaymentAt, true), billing.price + tax]
+      : ["Facture", "Aucune", billing.hasCard ? "" : "sans carte"]);
+    cells.push(billing.card ? ["Carte", "•••• " + billing.card.last4, "expire le " + String(billing.card.expMonth).padStart(2, "0") + "/" + billing.card.expYear]
+      : ["Carte", billing.hasCard ? "Enregistrée" : "Aucune", billing.hasCard || billing.cancelAtPeriodEnd ? "" : "ajoutez une carte"]);
+  }
   $("#plan-ledger").replaceChildren(...cells.map(([label, value, foot, tone]) => {
     const cell = el("div", {}, el("span", { className: "cp-kicker", textContent: label }), el("b", { textContent: value }), el("em", { textContent: foot }));
     if (tone) cell.dataset.tone = tone;
@@ -283,20 +409,20 @@ function renderLedger(billing, words) {
     // The first sentence in bold: what happened. The rest: what to do.
     const [first, ...rest] = words.when.split(/(?<=\.) /);
     $("#plan-alert-words").replaceChildren(el("b", { textContent: first }), rest.length ? ` ${rest.join(" ")}` : "");
-    $("#plan-alert-button").textContent = billing.hasCard ? "Change card" : "Add a card";
+    $("#plan-alert-button").textContent = billing.hasCard ? t("Change card", "Changer de carte") : t("Add a card", "Ajouter une carte");
   }
 }
 
 const TONES = { "Free trial": "info", Active: "success", Paused: "danger", Closed: "neutral", Cancelled: "warning", "Payment problem": "danger" };
 
-function render(billing) {
-  const words = billingWords(billing, new Date());
+function renderPlan(billing) {
+  const words = planCopy(billing);
   renderLedger(billing, words);
-  $("#plan-state").dataset.tone = TONES[words.state] ?? "";
+  $("#plan-state").dataset.tone = TONES[billingWords(billing).state] ?? "";
   $("#plan-state").textContent = words.state;
   $("#plan-price").textContent = billing.price;
-  $("#plan-per").textContent = billing.plusTax ? "a month, plus tax" : "a month";
-  $("#plan-name").textContent = `${billing.planName} plan`;
+  $("#plan-per").textContent = billing.plusTax ? t("a month, plus tax", "par mois, taxes en sus") : t("a month", "par mois");
+  $("#plan-name").textContent = french ? ({ both: "Boutique et gestion des stocks", shop: "Boutique", stockroom: "Gestion des stocks" }[billing.plan] || billing.planName) : `${billing.planName} plan`;
   $("#plan-when").textContent = words.when;
   // The red line over the page already says it word for word, so the plan card doesn't repeat it.
   $("#plan-when").hidden = !words.when || billing.access === "paused" || billing.status === "past_due";
@@ -306,13 +432,18 @@ function render(billing) {
   $("#keep-closing").hidden = !words.keepClosing;
   $("#plan-card").classList.toggle("warning", billing.access !== "open");
   $("#card-words").textContent = words.card;
-  $("#card-button").textContent = billing.hasCard ? "Change card" : "Add a card";
-  $("#cancel-title").textContent = billing.cancelAtPeriodEnd ? "Your plan is cancelled" : "Cancel plan";
+  $("#card-button").textContent = billing.hasCard ? t("Change card", "Changer de carte") : t("Add a card", "Ajouter une carte");
+  $("#cancel-title").textContent = billing.cancelAtPeriodEnd ? t("Your plan is cancelled", "Votre forfait est annulé") : t("Cancel plan", "Annuler le forfait");
   $("#cancel-words").textContent = words.cancel;
   const ended = billing.access === "closed";
   if (billing.cancelAtPeriodEnd || ended) $("#cancel-form").hidden = true;
   $("#cancel-button").hidden = billing.cancelAtPeriodEnd || ended || !$("#cancel-form").hidden;
   $("#keep-button").hidden = !billing.cancelAtPeriodEnd || ended;
+}
+
+function render(billing) {
+  renderPlan(billing);
+  const ended = billing.access === "closed";
   // One plan for every shop (10 November 2026): the form shows only for a shop still on an older plan, to move now.
   $("#change-form").hidden = ended || billing.plan === "both";
   $("#plan-choices").replaceChildren(el("legend", { className: "rp-sr-only", textContent: "Choose a plan" }), ...billing.plans.map((plan) => {
@@ -323,10 +454,19 @@ function render(billing) {
   resetPreview();
 }
 
+function languageNote(language) {
+  if (!french) return emailLanguageWords(language);
+  if (language?.choice === "fr") return "Vous et votre équipe recevrez nos courriels en français.";
+  if (language?.choice === "en") return "Vous et votre équipe recevrez nos courriels en anglais.";
+  return language?.sends === "fr+en" ? "Votre adresse de facturation est au Québec. Nos courriels seront en français, puis en anglais."
+    : "Nos courriels sont en anglais, ou en français et en anglais pour les adresses de facturation au Québec.";
+}
+
 function renderLanguage(emailLanguage) {
+  if (current) current.emailLanguage = emailLanguage;
   const choice = emailLanguage?.choice ?? "auto";
   for (const input of $("#language-form").querySelectorAll("input[name=language]")) input.checked = input.value === choice;
-  $("#language-words").textContent = emailLanguageWords(emailLanguage);
+  $("#language-words").textContent = languageNote(emailLanguage);
 }
 
 function resetPreview() {
@@ -402,7 +542,8 @@ async function loadInvoices() {
   const older = el("button", { type: "button" });
   const invoices = new Map();
   let after = null;
-  const coming = current?.nextPaymentAt ?? (current?.status === "trialing" && !current?.cancelAtPeriodEnd ? current.trialEnd : null);
+  const coming = current?.cancelAtPeriodEnd || current?.access === "closed" ? null
+    : current?.nextPaymentAt ?? (current?.status === "trialing" ? current.trialEnd : null);
   list.replaceChildren();
   if (coming) list.append(el("p", { className: "bill-next", textContent:
     t("Next bill", "Prochaine facture") + " · " + invoiceDate(coming) + " · " +
@@ -508,9 +649,9 @@ function closeCancelForm() {
 }
 
 $("#cancel-button").addEventListener("click", () => {
-  $("#cancel-ask").textContent = billingWords(current, new Date()).cancelAsk;
+  $("#cancel-ask").textContent = planCopy(current).cancelAsk;
   $("#leaving-choices").replaceChildren($("#leaving-choices legend"), ...LEAVING_CHOICES.map(([value, words]) =>
-    el("label", { className: "choice" }, el("input", { type: "radio", name: "reason", value }), el("span", { textContent: words }))));
+    el("label", { className: "choice" }, el("input", { type: "radio", name: "reason", value }), el("span", { textContent: t(words, reasonsFr[value]) }))));
   $("#leaving-words").value = "";
   $("#cancel-error").hidden = true;
   $("#cancel-button").hidden = true;
@@ -534,7 +675,7 @@ $("#cancel-form").addEventListener("submit", (event) => {
       return;
     }
     $("#cancel-form").hidden = true;
-    status.textContent = reason || words
+    status.textContent = french ? "Votre forfait est annulé. Consultez la date de fin ci-dessous." : reason || words
       ? "Your plan is cancelled. Thank you for telling us why. Your shop stays open until the date below, and you can keep your plan until then."
       : "Your plan is cancelled. Your shop stays open until the date below, and you can keep your plan until then.";
     await load();
@@ -547,13 +688,13 @@ $("#language-form").addEventListener("submit", (event) => {
     const language = $("#language-form").querySelector("input[name=language]:checked")?.value ?? "auto";
     const { emailLanguage } = await api("/billing/email-language", { language });
     renderLanguage(emailLanguage);
-    status.textContent = "Saved. Our emails to you and your team, for every shop on your account, use this language.";
+    status.textContent = t("Saved. Our emails to you and your team, for every shop on your account, use this language.", "Langue enregistrée pour les courriels de toutes les boutiques de votre compte.");
   });
 });
 
 $("#keep-button").addEventListener("click", (event) => act(event.currentTarget, async () => {
   await api("/billing/keep");
-  status.textContent = "Your plan carries on as before.";
+  status.textContent = t("Your plan carries on as before.", "Votre forfait est maintenu.");
   await load();
 }));
 
@@ -597,6 +738,17 @@ onAuthStateChanged(auth, (user) => {
   usageVersion++;
   invoiceVersion++;
   $("#invoices").replaceChildren();
+  $("#export-options").hidden = true;
+  $("#export-review").hidden = true;
+  $("#export-review").open = false;
+  $("#export-request").disabled = false;
+  $("#export-result").textContent = "";
+  $("#download-reminder").hidden = false;
+  businessPicker.replaceChildren();
+  $(".billing-switch").hidden = true;
+  $(".return-link").href = "/account/";
+  $("#press").textContent = "Your shop";
+  current = null;
   $("#usage-body").replaceChildren();
   accountNavigation(user, () => signOut(auth), shopId);
   $("#back-to-admin").hidden = true;
