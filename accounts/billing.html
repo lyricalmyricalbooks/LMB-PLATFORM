@@ -83,13 +83,16 @@
 
         <!-- Row 6.19 puts the "Two ways to pay" switch here (monthly, or pay as you sell), from the status's paymentWay. -->
         <section class="card stack" id="usage" aria-labelledby="usage-title">
-          <h3 id="usage-title" tabindex="-1">Usage and costs</h3>
+          <div class="usage-heading">
+            <h3 id="usage-title" tabindex="-1">Usage and costs</h3>
+            <button type="button" class="ghost" id="cost-language" lang="fr-CA">Français</button>
+          </div>
           <div id="usage-body" class="stack"><p>Loading costs…</p></div>
         </section>
         <section id="payment-way" class="card" hidden aria-label="How you pay"></section>
 
         <div class="card">
-          <h3>Invoices</h3>
+          <h3 id="invoice-title">Invoices</h3>
           <div id="invoices" class="stack"><p class="loading">Loading invoices…</p></div>
         </div>
       </div>

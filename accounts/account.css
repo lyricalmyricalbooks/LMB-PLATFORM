@@ -143,3 +143,23 @@
 #day-status a:hover, #day-status a:focus-visible { background: #ecf8ef; text-decoration: underline; }
 #day-status span { font-size: .875rem; }
 @media(max-width:500px) { #day-status:not(:empty) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+.usage-heading, .bill-row, .bill-links { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 12px; }
+.usage-heading h3, .bill-record h4, .usage-history h4 { margin:0; }
+.usage-history, .bill-record { padding:16px; border:1px solid var(--rp-border,#b4bcb5); border-radius:20px; overflow-wrap:anywhere; }
+.usage-month { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; margin-top:14px; font-size:.9rem; }
+.usage-month meter { grid-area:2 / 1 / auto / -1; display:block; width:100%; height:14px; }
+.usage-month meter::-webkit-meter-optimum-value { background:#236447; }
+.usage-month.projected meter::-webkit-meter-optimum-value { background:#a04a1c; }
+.usage-month strong, .bill-record strong { font-variant-numeric:tabular-nums; }
+.bill-record .bill-row + .bill-row { margin-top:8px; }
+.bill-record summary, .bill-links a { min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; }
+.bill-links { justify-content:flex-start; gap:4px 18px; }
+.bill-next { background:#e4f7eb; color:#173629; padding:14px; border-radius:16px; }
+#invoices [hidden] { display:none; }
+#invoices .hint:empty { display:none; }
+@media(max-width:460px) { .usage-line { flex-wrap:wrap; gap:4px 10px; } .usage-line strong { margin-left:auto; } }
+
+.bill-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:8px; }
+.bill-tools > * { min-width:0; max-width:100%; }
+.bill-tools button { grid-column:1/-1; white-space:normal; }

@@ -150,6 +150,7 @@ test("invoices come newest first with Stripe's PDF links; drafts and odd links a
   w.stripe.addInvoice("sub_someone_else");
   const list = await w.billing.invoices(SHOP);
   assert.deepEqual(list.map((i) => [i.amount, i.tax]), [["$44.07", "$5.07"], ["$39.00", ""], ["$39.00", ""]]);
+  assert.deepEqual([list[0].currency, list[0].totalCents, list[0].taxCents], ["CAD", 4407, 507]);
   assert.match(list[0].pdfUrl, /^https:\/\/pay\.stripe\.example\/invoice\/in_\w+\/pdf$/);
   assert.equal(list[2].pdfUrl, null);
 });
