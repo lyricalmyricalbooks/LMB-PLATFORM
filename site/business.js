@@ -44,7 +44,9 @@ export function businessPages({ demo }) {
       if (!french && kind === "services") continue; // Existing interactive services guide.
       const w = words[locale];
       const [name, title, description, ...steps] = w[kind];
-      const sample = kind === "bookshops" ? "juniper-catalogue&amp;style=acid&amp;sells=books" : "aurel-editorial&amp;style=cobalt&amp;sells=clothing";
+      const sample = kind === "bookshops" ? "juniper-catalogue&amp;style=acid&amp;sells=books&amp;kind=products"
+        : kind === "services" ? "starter-salon&amp;style=sage&amp;sells=beauty&amp;kind=services"
+        : "aurel-editorial&amp;style=cobalt&amp;sells=clothing&amp;kind=products";
       pages[(french ? fr : en) + "index.html"] = `<!doctype html>
 <html lang="${locale}" class="rp cp-page cl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,8 +68,8 @@ ${["adminThemes","pressroom","colophon","platform-pages"].map(file => '<link rel
 <main class="guide"><p class="cp-fp-eyebrow">${name}</p><h1>${title}</h1><p class="cp-lede">${description}</p>
 <div class="path">${steps.map(([label, body], i) => `<article><strong>0${i+1}</strong><h2>${label}</h2><p>${body}</p></article>`).join("")}</div>
 <div class="cp-fp-actions">
-${demo && kind !== "services" ? `<a class="button primary" href="/demo/?starter=${sample}">${w.demo}</a>` : ""}
-<a class="button" href="${kind === "services" ? "/services" : "/#start"}">${w.more} →</a></div></main>
+${demo ? `<a class="button primary" href="/demo/?starter=${sample}&amp;lang=${french ? "fr" : "en"}">${w.demo}</a>` : ""}
+<a class="button" href="${french ? "/fr/" : kind === "services" ? "/services" : "/#start"}">${w.more} →</a></div></main>
 <footer class="guide-nav"><a href="${french ? "/fr/help/" : "/help/"}">${w.help}</a><a href="/status/">${w.status}</a><a href="/terms/">${w.terms}</a></footer>
 </div></body></html>`;
     }

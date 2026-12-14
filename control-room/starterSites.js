@@ -179,6 +179,12 @@ export function createStarterSites({ admins, settingsStore, registry, auditLog, 
     },
 
     /** What the public starter library may list (no sign-in): the order, what's hidden and the hidden styles. */
+    async gallery() {
+      const rows = starterRows(await settingsStore.get(STARTERS_RECORD));
+      return { starters: rows.filter(row => row.state === "shown").map(({ id, name, styles }) => ({
+        id, name, styles: styles.filter(style => style.shown).map(({ id, name }) => ({ id, name })),
+      })) };
+    },
     async offered() {
       const doc = shopDocOf(await settingsStore.get(STARTERS_RECORD));
       return { choice: doc ? { order: doc.order, hidden: doc.hidden, known: doc.known, hiddenStyles: doc.hiddenStyles } : null };
@@ -206,5 +212,5 @@ export function starterSitesRoutes(desk) {
 
 /** The public route: the starter library on the platform site (apps/shop src/demoShop/starterLibrary.ts) reads it. */
 export function starterSitesPublicRoutes(desk) {
-  return { "GET /api/starters/offered": () => desk.offered() };
+  return { "GET /api/starters/offered": () => desk.offered(), "GET /api/starters/gallery": () => desk.gallery() };
 }

@@ -260,7 +260,10 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
       const kind = extname(file);
       if (kind === ".js") writeFileSync(target, liveConfig(file, readFileSync(join(root, file), "utf8"), { api, app }));
       else if (kind === ".html") {
-        const html = drawAhead(published, readFileSync(join(root, file), "utf8"));
+        let html = drawAhead(published, readFileSync(join(root, file), "utf8"));
+        if (demo && file === "waitlist/services.html") html = html.replace("<!-- booking-demo -->",
+          '<a class="button" href="/demo/?starter=starter-salon&amp;style=sage&amp;sells=beauty&amp;kind=services">Explore a sample booking site</a>');
+        if (demo && file === "join/index.html") html = html.replace('id="starter-gallery"', 'id="starter-gallery" data-demo="true"');
         if (isListed(published, html)) listed.push(canonicalPath(published));
         writeFileSync(target, withSeo(published, html));
       } else cpSync(join(root, file), target);

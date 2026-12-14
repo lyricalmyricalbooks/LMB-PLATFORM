@@ -176,6 +176,12 @@ test("the public starter library reads which starters are offered, with no sign-
   const route = starterSitesPublicRoutes(w.desk)["GET /api/starters/offered"];
   assert.deepEqual(await route({}), { choice: null });
   await w.ask(ADMIN, "/api/control/starters/save", { starters: choice({ "juniper-catalogue": { shown: false } }) });
+  const gallery = starterSitesPublicRoutes(w.desk)["GET /api/starters/gallery"];
+  const { starters } = await gallery({});
+  assert.equal(starters.some(s => s.id === "juniper-catalogue"), false);
+  assert.ok(starters.length > 0);
+  assert.deepEqual(Object.keys(starters[0]).sort(), ["id", "name", "styles"]);
+  assert.deepEqual(Object.keys(starters[0].styles[0]).sort(), ["id", "name"]);
   const { choice: offered } = await route({});
   assert.deepEqual(offered.hidden, ["juniper-catalogue"]);
   assert.deepEqual(offered.known, ALL);
