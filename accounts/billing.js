@@ -1,3 +1,4 @@
+import { alertAmount, costSummary } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
 // plan and price, the trial's days left or the next payment, the card on file, changing plan with what changes and
@@ -77,8 +78,81 @@ async function load() {
     readyToKeep();
     loadInvoices();
     loadPaymentWay();
+    loadUsage();
   } catch (failure) {
     if (user === auth.currentUser) fail(failure.message);
+  }
+}
+
+let usageVersion = 0;
+async function loadUsage() {
+  const version = ++usageVersion;
+  const user = auth.currentUser;
+  const body = $("#usage-body");
+  const stillHere = () => version === usageVersion && user === auth.currentUser;
+  const text = (words, className = "hint") => el("p", { className, textContent: words });
+  const line = (label, amount, hint) => el("div", { className: "usage-line" },
+    el("div", {}, el("span", { textContent: label }), hint ? text(hint) : null),
+    el("strong", { textContent: amount ?? "Pending" }));
+  body.replaceChildren(text("Loading costs…"));
+  try {
+    const { costs } = await api("/billing/costs");
+    if (!stillHere()) return;
+    const summary = costSummary(costs);
+    if (!summary) throw new Error("No usage record");
+    const { estimate, alert } = costs;
+    const breakdown = el("div", { className: "usage-lines" },
+      line("Monthly plan", estimate.fee?.text),
+      estimate.discount ? line("Plan discount", "−" + estimate.discount.text) : null,
+      line("Usage so far", costs.soFar?.text),
+      line("Projected usage for the month", costs.monthEnd?.text),
+      estimate.running && estimate.running.cents !== costs.monthEnd?.cents ? line("Usage after trial adjustment", estimate.running.text) : null,
+      costs.texts ? line("Text messages · separate charge", costs.texts.text, costs.texts.count + " messages") : null);
+    const usage = el("details", {}, el("summary", { textContent: "Usage breakdown and history" }));
+    for (const group of costs.groups ?? []) usage.append(line(group.words, group.text, group.used));
+    const previous = (costs.trend ?? []).filter(m => !m.now && m.cents !== null);
+    if (previous.length) {
+      usage.append(el("h4", { textContent: "Past usage charges" }));
+      for (const month of previous) usage.append(line(month.month, month.text));
+    }
+    if (!previous.length && !costs.groups?.length) usage.append(text("No measured usage or billing history yet."));
+    const amount = el("input", { type: "text", inputMode: "decimal", maxLength: 8, value: (alert.cents / 100).toFixed(2) });
+    const save = el("button", { type: "submit", textContent: "Save alert" });
+    const notice = el("p", { className: "hint", role: "status" });
+    const form = el("form", { className: "stack usage-alert" },
+      el("label", {}, "Monthly email alert (" + costs.currency + ")", amount),
+      text("Set the amount that triggers an email when the monthly plan and usage forecast passes it. Enter 0 to turn alerts off. This does not cap usage."),
+      save, notice);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!stillHere() || save.disabled) return;
+      const cents = alertAmount(amount.value);
+      if (cents === null) {
+        notice.textContent = "Enter an amount from 0 to 10000 with up to two decimal places.";
+        amount.focus();
+        return;
+      }
+      amount.disabled = save.disabled = true;
+      try {
+        const { costAlert } = await api("/billing/cost-alert", { cents });
+        if (!stillHere()) return;
+        amount.value = (costAlert.cents / 100).toFixed(2);
+        notice.textContent = costAlert.cents ? "Alert saved at " + costAlert.text + "." : "Monthly alert turned off.";
+        warning.hidden = !(cents && alert.watched && alert.watched.cents > cents);
+      } catch (error) {
+        if (stillHere()) notice.textContent = error.message;
+      } finally { amount.disabled = save.disabled = false; }
+    });
+    const warning = text("The full-month forecast is above your alert amount.", "pill");
+    warning.hidden = !alert.passing;
+    body.replaceChildren(el("div", { className: "usage-total" }, text(summary.label),
+      el("strong", { textContent: summary.amount }), text(summary.explanation)), breakdown, usage, warning, form);
+    if (location.hash === "#usage") $("#usage-title").focus();
+  } catch {
+    if (!stillHere()) return;
+    const again = el("button", { type: "button", textContent: "Retry costs" });
+    again.addEventListener("click", loadUsage);
+    body.replaceChildren(text("We couldn't load this shop’s usage. Your plan and invoices are still available."), again);
   }
 }
 
@@ -374,6 +448,8 @@ $("#change-confirm").addEventListener("click", (event) => act(event.currentTarge
 }));
 
 onAuthStateChanged(auth, (user) => {
+  usageVersion++;
+  $("#usage-body").replaceChildren();
   accountNavigation(user, () => signOut(auth), shopId);
   $("#back-to-admin").hidden = true;
   $("#back-to-admin").href = "/account/";

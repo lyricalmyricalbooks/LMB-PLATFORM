@@ -110,3 +110,19 @@
 #day-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 #day-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rp-border, #b4bcb5); border-radius: 32px; text-decoration: none; font-size: .9rem; font-weight: 600; }
 #day-actions a:hover, #day-actions a:focus-visible { background: #ffebcc; color: #1e211d; }
+
+.usage-total { background:#c4f4db; color:#143c2c; border-radius:20px; padding:18px; }
+.usage-total strong { font-size:clamp(1.65rem,3vw,2.2rem); line-height:1.35; letter-spacing:-.045em; }
+.account-page .usage-total .hint { color:inherit; margin:0; }
+.usage-line { display:flex; align-items:start; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--rp-border,#ddd); }
+.usage-line strong { flex-shrink:0; font-variant-numeric:tabular-nums; }
+#usage summary { display:flex; align-items:center; min-height:44px; font-weight:650; cursor:pointer; text-decoration:underline; }
+#usage details .hint { margin:3px 0; }
+.usage-alert { padding-top:6px; }
+.usage-alert input { display:block; max-width:100%; margin-top:6px; }
+#usage .pill[hidden] { display:none; }
+#usage .pill { white-space:normal; }
+
+.account-page .day-estimate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px; background:#e6e1ff; color:#2c2046; border-radius:16px; text-decoration:none; }
+.day-estimate span { font-size:.9rem; }
+.day-estimate:hover span { text-decoration:underline; }
