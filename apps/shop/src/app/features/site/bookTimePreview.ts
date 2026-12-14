@@ -11,7 +11,7 @@ export const SAMPLE_BOOKING_ID = "sample-booking";
 export const SAMPLE_BOOKING_KEY = "0".repeat(48);
 
 export const isBookingPreview = () => typeof window !== "undefined"
-  && new URLSearchParams(window.location.search).get("preview") === "true" && Boolean((window as any).__studioPreviewState);
+  && (isShopDemo() || new URLSearchParams(window.location.search).get("preview") === "true") && Boolean((window as any).__studioPreviewState);
 
 const SERVICES: BookingServiceView[] = [
   { id: "sample-visit", name: "Studio visit", description: "Sample service. Yours show here once you add them under Bookings.", minutes: 30, priceMinor: 0, payment: "free", location: "The studio", holdCard: true, lateFeeMinor: 1500, group: "Visits",
@@ -34,6 +34,20 @@ const SERVICES: BookingServiceView[] = [
 function previewState(): any {
   return typeof window === "undefined" ? null : (window as any).__studioPreviewState || null;
 }
+export function isShopDemo() {
+  return typeof window !== "undefined" && (window as any).__studioPreviewOnly === true
+    && ["CAD", "USD"].includes(previewState()?.demoCurrency);
+}
+
+export const DEMO_CONTACT = { name: "Alex Martin", email: "alex@example.com", phone: "4165550142" };
+
+function movedBooking(booking: BookingView, start: string): BookingView {
+  const delta = Date.parse(start) - Date.parse(booking.start);
+  const shift = (iso: string) => new Date(Date.parse(iso) + delta).toISOString();
+  return { ...booking, start, end: shift(booking.end),
+    visit: booking.visit?.map(part => ({ ...part, start: shift(part.start), end: shift(part.end) })) };
+}
+
 function services(): BookingServiceView[] {
   const own = previewState()?.starterServices;
   return Array.isArray(own) && own.length ? own : SERVICES;
@@ -126,9 +140,11 @@ function samplePack(nowMs: number, zone: string, currency: string): BookingPackV
 
 /** What the server would answer, from sample data. */
 export function previewAnswer(action: string, body: Record<string, any> = {}, currency = "CAD", nowMs = Date.now(), zone = shopTimeZone()): Record<string, any> {
+  const demo = isShopDemo();
+  if (demo) currency = previewState().demoCurrency;
   const today = dayOf(nowMs, zone);
   if (action === "bookingInfo") {
-    return { on: true, zone, currency, cancelHours: 24, maxDaysAhead: 60, today, services: services(), codes: true, giftCards: true, texts: true, promoTexts: true, birthday: true, hours: SAMPLE_HOURS, reviews: SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
+    return { on: true, zone, currency, cancelHours: 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: SAMPLE_HOURS, reviews: demo ? [] : SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
   }
   if (action === "bookingMemberBenefit") {
     return { ok: true, member: null };
@@ -158,16 +174,20 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     for (let i = 0; i < count; i++) {
       const day = addDays(from, i);
       // Sundays are closed and today is past, so the empty-day look is on show too.
-      days[day] = weekdayOf(day) === 0 || day <= today ? [] : TIMES.map((t) => new Date(zonedTime(day, t, zone)).toISOString());
+      const hours = SAMPLE_HOURS[weekdayOf(day)][0];
+      const minutes = serviceFor(body.serviceId).minutes;
+      const times = demo && hours ? TIMES.filter(t => zonedTime(day, t, zone) + minutes * 60_000 <= zonedTime(day, hours.end, zone)) : TIMES;
+      days[day] = !hours || day <= today ? [] : times.map((t) => new Date(zonedTime(day, t, zone)).toISOString());
     }
     const places = services().find((x) => x.id === body.serviceId)?.places || 0;
     if (places <= 1) return { on: true, days, fullDays: [] };
+    const required = demo ? Math.max(1, Number(body.guests) || 1) : 1;
     const left: Record<string, number> = {};
     const full: Record<string, string[]> = {};
     for (const [day, list] of Object.entries(days)) {
       list.forEach((iso, i) => { left[iso] = Math.min(places, CLASS_LEFT[i % CLASS_LEFT.length]); });
-      const gone = list.filter((iso) => left[iso] === 0);
-      if (gone.length) { full[day] = gone; days[day] = list.filter((iso) => left[iso] > 0); }
+      const gone = list.filter((iso) => left[iso] < required);
+      if (gone.length) { full[day] = gone; days[day] = list.filter((iso) => left[iso] >= required); }
     }
     return { on: true, days, fullDays: [], places, left, full };
   }
@@ -214,6 +234,15 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   }
   if (action === "bookingStart") {
     sample = sampleBooking(zone, currency, nowMs, body.serviceId, body.start, body.code, body.giftCard);
+    if (demo) {
+      const listed = serviceFor(body.serviceId);
+      const person = staff().find((p: typeof DEFAULT_STAFF[number]) => p.id === body.staffId);
+      const guests = listed.allowGroup && Number.isInteger(body.guests)
+        ? Math.max(1, Math.min(body.guests, listed.maxGroup || 4)) : 1;
+      sample = { ...sample, name: DEMO_CONTACT.name, email: DEMO_CONTACT.email,
+        staffId: person?.id, staffName: person?.name, guests, priceMinor: sample.priceMinor * guests,
+        askConfirm: false, canReview: false, canEarlier: false, form: undefined, formsLeft: undefined };
+    }
     sampleRun = [];
     // Ask me first (plan 4, 2.5): the sample becomes a request the shop has two days to answer.
     if (services().find((x) => x.id === body.serviceId)?.approval && !body.run) {
@@ -243,7 +272,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     });
     if (added.length) {
       let at = sample.end;
-      const visit = [{ serviceName: sample.serviceName, staffName: "", start: sample.start, end: sample.end }, ...added.map((sv: BookingServiceView) => {
+      const visit = [{ serviceName: sample.serviceName, staffName: sample.staffName || "", start: sample.start, end: sample.end }, ...added.map((sv: BookingServiceView) => {
         const start = at;
         at = new Date(Date.parse(start) + sv.minutes * 60_000).toISOString();
         return { serviceName: sv.name, staffName: "", start, end: at };
@@ -277,7 +306,10 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
       ? { ...sample, form: { id: "waiver", title: "Waiver", text: "I understand the treatment and take part at my own risk.", questions: [] }, formsLeft: 1 }
       : { ...sample, form: undefined, formsLeft: undefined, formSigned: new Date(nowMs).toISOString() };
   }
-  if (action === "bookingMove" && typeof body.start === "string") sample = { ...sampleBooking(zone, currency, nowMs, sample.serviceId, body.start, sample.discountCode), giftCardLast4: sample.giftCardLast4, giftMinor: sample.giftMinor };
+  if (action === "bookingMove" && typeof body.start === "string" && sample.canChange) {
+    sample = movedBooking(sample, body.start);
+    sampleRun = sampleRun.map(v => v.current ? { ...v, start: body.start } : v);
+  }
   // Paying what is left: no card page in the preview, it just shows as paid in full.
   if (action === "bookingPayRest") sample = { ...sample, canPayRest: false, restPaidMinor: sample.dueMinor || 0, dueMinor: 0, tipMinor: Number(body.tipMinor) || 0 };
   if (action === "bookingReview") sample = { ...sample, canReview: false, reviewed: true };
@@ -286,5 +318,5 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     sampleRun = sampleRun.map((v) => (v.current || body.andLater === true ? { ...v, status: "cancelled" } : v));
   }
   // A sample points balance, so Studio can style the loyalty points line.
-  return { booking: sample, ...(sampleRun.length ? { runVisits: sampleRun } : {}), points: { points: 65, toNext: 35, rewardMinor: 1000 } };
+  return { booking: sample, ...(sampleRun.length ? { runVisits: sampleRun } : {}), ...(!demo && { points: { points: 65, toNext: 35, rewardMinor: 1000 } }) };
 }
