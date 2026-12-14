@@ -53,7 +53,7 @@ export function createSignInCode({ store, sendEmail, now = () => new Date(), ran
 
   return {
     /** Sends a code. Returns { ok: true } whether or not the address is new, so the page can't tell. */
-    async send(address) {
+    async send(address, language) {
       const to = addressOf(address);
       const code = digits();
       const sent = await store.update(keyOf(to), (row) => {
@@ -65,7 +65,7 @@ export function createSignInCode({ store, sendEmail, now = () => new Date(), ran
         return { row: { ...kept, codes: [...kept.codes, entry], sentAt: [...kept.sentAt, at] }, result: true };
       });
       if (!sent) return plain(TOO_MANY_SENT);
-      await sendEmail({ to, code });
+      await sendEmail({ to, code, ...(language === "fr" ? { language } : {}) });
       return { ok: true };
     },
 

@@ -1,6 +1,6 @@
 // The front door (code plan 18.4; design handoff "Colophon platform", 10 November 2026): email, the six-digit code, then
 // three questions about the brand and the terms, and the store is made at once with a free trial of everything (shop
-// and stockroom). "Setting up your store…" follows the shop maker until the way into the store's admin is ready. New and returning presses come in the same way. Plain browser JavaScript with no
+// and stockroom). word("Setting up your store…") follows the shop maker until the way into the store's admin is ready. New and returning presses come in the same way. Plain browser JavaScript with no
 // framework (docs/decisions.md); Firebase's own browser library is loaded from Google for sign-in only. Every check the
 // page makes, the server makes again (signup/frontDoor.js).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
@@ -8,6 +8,13 @@ import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHO
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
 import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
+
+import { frenchWords, localizeJoin } from "./language.js";
+
+const french = localizeJoin(document, new URL(location.href), navigator.language);
+const word = key => french && Object.hasOwn(frenchWords, key) ? frenchWords[key] : key;
+const countryNames = french ? new Intl.DisplayNames(["fr-CA"], { type: "region" }) : null;
+const countryName = code => french && /^[A-Z]{2}$/.test(code) ? countryNames.of(code) : COUNTRIES[code]?.name;
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithEmailLink, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -17,13 +24,13 @@ const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
 const browserAdvice = shouldFallbackFromPopup("", navigator.userAgent);
 if (browserAdvice.fallback) {
-  $("#browser-note").textContent = browserAdvice.message + " You can also open this page in your usual browser.";
+  $("#browser-note").textContent = french ? "Si la fenêtre de connexion ne s’ouvre pas, utilisez votre courriel ou votre navigateur habituel." : browserAdvice.message + " You can also open this page in your usual browser.";
   $("#browser-note").hidden = false;
 }
 const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand", later: "brand", invite: "brand", soon: "brand" };
 // A press whose shop is opening or open is run from its admin, reached from the account page.
 const ACCOUNT_PAGE = "../account/";
-const STATUS_WORDS = { setup: "Not started", opening: "Being set up", open: "Open", expired: "Setup ran out" };
+const STATUS_WORDS = { setup: word("Not started"), opening: word("Being set up"), open: word("Open"), expired: word("Setup ran out") };
 const STEPS = ["signin", "brand"];
 
 let email = "";
@@ -32,7 +39,7 @@ let press = null;
 let signedInHere = false;
 
 // Pillar T4: Test-shop sign-up preview mode (?preview=<testShopId>).
-// Walks through brand questions and "Setting up your store…" safely without calling /api/signup or creating a real shop.
+// Walks through brand questions and word("Setting up your store…") safely without calling /api/signup or creating a real shop.
 const PREVIEW_SHOP = (() => {
   const raw = new URLSearchParams(window.location.search).get("preview");
   return raw && /^[a-z0-9-]+$/.test(raw) ? raw : null;
@@ -71,11 +78,11 @@ async function api(method, path, body) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw new Error("We couldn't reach Colophon. Check your connection and try again.");
+    throw new Error(word("We couldn't reach Colophon. Check your connection and try again."));
   }
-  const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
+  const answer = await response.json().catch(() => ({ ok: false, message: word("We couldn't reach Colophon. Check your connection and try again.") }));
   if (!response.ok || answer.ok === false) {
-    throw Object.assign(new Error(answer.message || "Something went wrong. Try again."), { status: response.status, closed: answer.closed === true });
+    throw Object.assign(new Error(word(answer.message) || word("Something went wrong. Try again.")), { status: response.status, closed: answer.closed === true });
   }
   return answer;
 }
@@ -102,15 +109,15 @@ $("#google").addEventListener("click", async () => {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
     if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment") {
-      status.textContent = "Your browser blocked the Google window. Enter your email above to get a 6-digit code instead.";
+      status.textContent = word("Your browser blocked the Google window. Enter your email above to get a 6-digit code instead.");
       $("#email-form").email.focus();
     } else if (error?.code !== "auth/popup-closed-by-user") {
-      status.textContent = "Google sign-in didn't finish. Try again, or use your email.";
+      status.textContent = word("Google sign-in didn't finish. Try again, or use your email.");
     }
   }
 });
 
-// After a code is sent, "Send a new code" waits half a minute: the first email is usually on its way, and each send counts
+// After a code is sent, word("Send a new code") waits half a minute: the first email is usually on its way, and each send counts
 // toward the five an hour.
 const RESEND_WAIT_SECONDS = 30;
 let resendTimer = 0;
@@ -122,7 +129,7 @@ function holdResend() {
   const tick = () => {
     again.hidden = left > 0;
     wait.hidden = left <= 0;
-    wait.textContent = `You can ask for a new code in ${left}s`;
+    wait.textContent = (french ? `Vous pourrez demander un nouveau code dans ${left} s` : `You can ask for a new code in ${left}s`);
     if (left-- <= 0) clearInterval(resendTimer);
   };
   tick();
@@ -130,7 +137,7 @@ function holdResend() {
 }
 
 async function sendCode() {
-  await api("POST", "/code/send", { email });
+  await api("POST", "/code/send", { email, ...(french ? { language: "fr" } : {}) });
   $("#code-email").textContent = email;
   $("#code-form").code.value = "";
   holdResend();
@@ -150,7 +157,7 @@ $("#email-form").addEventListener("submit", (event) => {
   const error = $("#email-error");
   const typed = form.email.value.trim();
   if (!isEmail(typed)) {
-    error.textContent = "Enter your email address.";
+    error.textContent = word("Enter your email address.");
     error.hidden = false;
     form.email.focus();
     return;
@@ -169,7 +176,7 @@ codeForm.addEventListener("submit", (event) => {
   const error = $("#code-error");
   const { digits: code, valid } = normalizeCodeInput(codeForm.code.value);
   if (!valid) {
-    error.textContent = "Enter the six numbers from the email.";
+    error.textContent = word("Enter the six numbers from the email.");
     error.hidden = false;
     codeForm.code.focus();
     return;
@@ -187,7 +194,7 @@ codeForm.code.addEventListener("input", () => {
 });
 $("#code-again").addEventListener("click", () => busy(codeForm, $("#code-error"), async () => {
   await sendCode();
-  status.textContent = `We sent a new code to ${email}.`;
+  status.textContent = (french ? `Nouveau code envoyé à ${email}.` : `We sent a new code to ${email}.`);
 }));
 $("#code-other").addEventListener("click", () => show("email"));
 
@@ -211,25 +218,25 @@ api("GET", "/plans").then((answer) => {
   plans = answer;
   $("#closed-note").hidden = answer.signupOpen !== false;
   if (answer.openingAvailable === false) {
-    document.title = "Save your setup · Colophon";
-    $(".cp-word small").textContent = "setup";
-    $("h1").textContent = "Plan your shop";
-    $("#story-lede").textContent = "Shop creation is paused. You can save your answers now. Your free trial won’t start until your shop is created.";
+    document.title = word("Save your setup · Colophon");
+    $(".cp-word small").textContent = word("setup");
+    $("h1").textContent = word("Plan your shop");
+    $("#story-lede").textContent = word("Shop creation is paused. You can save your answers now. Your free trial won’t start until your shop is created.");
     $(".fd-strip").hidden = true;
-    $(".fd-new-top .pill").textContent = "Setup only";
-    $(".fd-next li b").textContent = "Save your setup";
-    $(".fd-next li small").textContent = "Return to create your shop when opening resumes.";
+    $(".fd-new-top .pill").textContent = word("Setup only");
+    $(".fd-next li b").textContent = word("Save your setup");
+    $(".fd-next li small").textContent = word("Return to create your shop when opening resumes.");
   }
   showTypes(answer?.servicesOpen === true || servicesShown);
   pickWantedType();
   termsVersion = plans?.termsVersion ?? "";
   if (Number.isInteger(plans?.trialDays)) {
-    $("#new-days").textContent = `${plans.trialDays} days`;
-    $("#strip-days").textContent = `${plans.trialDays} days free`;
+    $("#new-days").textContent = (french ? `${plans.trialDays} jours` : `${plans.trialDays} days`);
+    $("#strip-days").textContent = (french ? `${plans.trialDays} jours gratuits` : `${plans.trialDays} days free`);
   }
   // Countries Colophon isn't open in yet say so in the list.
   if (Array.isArray(plans?.openCountries)) {
-    for (const option of $("#country").options) if (option.value && !plans.openCountries.includes(option.value)) option.textContent = `${COUNTRIES[option.value].name} (opening later)`;
+    for (const option of $("#country").options) if (option.value && !plans.openCountries.includes(option.value)) option.textContent = (french ? `${countryName(option.value)} (à venir)` : `${COUNTRIES[option.value].name} (opening later)`);
   }
   showCountry();
 }, () => {});
@@ -248,10 +255,10 @@ const STARTER_PICK = (() => {
   return pick;
 })();
 if (STARTER_PICK) {
-  $("#new-starter-name").textContent = STARTER_PICK.name || "your starter";
+  $("#new-starter-name").textContent = STARTER_PICK.name || word("your starter");
   $("#new-starter-link").href = `/demo/?${new URLSearchParams({ starter: STARTER_PICK.look, style: STARTER_PICK.lookStyle })}`;
   $("#new-starter").hidden = false;
-  $("#starter-pick-name").textContent = STARTER_PICK.name || "your starter";
+  $("#starter-pick-name").textContent = STARTER_PICK.name || word("your starter");
   $("#starter-pick-link").href = $("#new-starter-link").href;
   $("#starter-pick").hidden = false;
 }
@@ -283,29 +290,29 @@ function showTypes(withServices) {
   const box = $("#type-choices");
   box.dataset.count = String(types.length);
   box.replaceChildren(...types.map((t) => {
-    const tile = choice("shopType", t.id, t.label, t.line);
-    if (withServices) tile.append(Object.assign(document.createElement("span"), { className: "fd-tools", textContent: t.tools }));
+    const tile = choice("shopType", t.id, word(t.label), word(t.line));
+    if (withServices) tile.append(Object.assign(document.createElement("span"), { className: "fd-tools", textContent: word(t.tools) }));
     if (t.id === picked) tile.querySelector("input").checked = true;
     return tile;
   }));
 }
 // What a product shop sells is asked after the shop exists (the look step's "What do you sell?"; Settings › What you sell).
-$("#does-choices").replaceChildren(...SERVICE_SELLS.map((o) => choice("does", o.id, o.label)));
-$("#country").replaceChildren(new Option("Choose a country", ""), ...Object.entries(COUNTRIES).map(([code, c]) => new Option(c.name, code)));
+$("#does-choices").replaceChildren(...SERVICE_SELLS.map((o) => choice("does", o.id, word(o.label))));
+$("#country").replaceChildren(new Option(word("Choose a country"), ""), ...Object.keys(COUNTRIES).map((code) => new Option(countryName(code), code)));
 
-$("#catalogue").replaceChildren(new Option("Choose later", ""), ...PUBLISHES.options
-  .filter(item => !isServiceSells(item.id)).map(item => new Option(item.id === "books" ? "Books and small presses" : item.label, item.id)));
+$("#catalogue").replaceChildren(new Option(word("Choose later"), ""), ...PUBLISHES.options
+  .filter(item => !isServiceSells(item.id)).map(item => new Option(item.id === "books" ? word("Books and small presses") : word(item.label), item.id)));
 const startForm = $("#start-form");
 showTypes(plans?.servicesOpen === true);
 /** The web address a brand name would get, as the preview shows it (the server picks the real one). */
 const addressFor = (name) => `${(name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "yourbrand")}.web.app`;
 const showName = () => {
   const name = startForm.pressName.value.trim();
-  $("#new-name").textContent = name || "Your brand";
+  $("#new-name").textContent = name || word("Your brand");
   $("#new-address").textContent = $("#form-address").textContent = addressFor(name);
 };
 const pickedValue = (name) => startForm.querySelector(`input[name=${name}]:checked`)?.value ?? "";
-/** The preview's shop line, and "What do you do?" only for a shop that takes bookings. */
+/** The preview's shop line, and word("What do you do?") only for a shop that takes bookings. */
 const showKind = () => {
   const type = pickedValue("shopType");
   const takesBookings = SERVICE_TYPES.includes(type);
@@ -313,12 +320,12 @@ const showKind = () => {
   $("#catalogue-group").hidden = type !== "products";
   $("#does-group").hidden = !takesBookings;
   if (!takesBookings) $("#does-error").hidden = true;
-  const doesLabel = does && does.id !== "services" ? does.label : "";
-  $("#new-kind").textContent = type === "products" ? ($("#catalogue").value === "books" ? "Bookshop" : "Product shop")
+  const doesLabel = does && does.id !== "services" ? word(does.label) : "";
+  $("#new-kind").textContent = type === "products" ? ($("#catalogue").value === "books" ? word("Bookshop") : word("Product shop"))
     : type === "services" ? (doesLabel || "Services")
-    : type === "both" ? (doesLabel ? `${doesLabel} + products` : "Products and services") : "Your store";
+    : type === "both" ? (doesLabel ? (french ? `${doesLabel} + produits` : `${doesLabel} + products`) : word("Products and services")) : word("Your store");
   // A services shop's second side is its money, not a stockroom.
-  $("#new-includes").textContent = type === "services" ? "Bookings, website and bookkeeping" : type === "both" ? "Bookings, shop and stockroom" : "Shop and stockroom";
+  $("#new-includes").textContent = type === "services" ? word("Bookings, website and bookkeeping") : type === "both" ? word("Bookings, shop and stockroom") : word("Shop and stockroom");
 };
 /** The note under the country, and the fee in the money that country's shops pay in. */
 function showZones(saved) {
@@ -337,22 +344,24 @@ function showCountry() {
   const note = $("#country-note");
   if (country && Array.isArray(open) && !open.includes(code)) {
     const place = /^(United|Netherlands)/.test(country.name) ? `the ${country.name}` : country.name;
-    note.textContent = `Colophon isn't open in ${place} yet. We'll save your place and email you when it is.`;
+    note.textContent = (french ? `Colophon n’est pas encore offert dans ce pays. Nous réserverons votre place et vous écrirons dès l’ouverture.` : `Colophon isn't open in ${place} yet. We'll save your place and email you when it is.`);
   } else {
-    note.textContent = country ? `Sets your shop to ${country.currency} and local taxes.` : "Sets your shop's currency and taxes.";
+    note.textContent = country ? (french ? `Votre boutique utilisera la devise ${country.currency} et les taxes locales.` : `Sets your shop to ${country.currency} and local taxes.`) : word("Sets your shop's currency and taxes.");
   }
   // The fee is billed in US dollars for a US shop and Canadian dollars otherwise (services/billing/currencies.js).
   const fee = plans?.fees?.[code === "US" ? "USD" : "CAD"];
   if (!fee?.feeText) return;
-  const tax = plans.plusTax ? " + tax" : "";
-  $("#new-after").textContent = `${fee.feeText} a month + running cost${tax}`;
-  $("#strip-after").textContent = `Then ${fee.feeText} a month + running cost`;
+  const monthly = french && Number.isSafeInteger(fee.feeCents)
+    ? (fee.feeCents / 100).toLocaleString("fr-CA") + " $ " + (code === "US" ? "USD" : "CAD") : fee.feeText;
+  const tax = plans.plusTax ? word(" + tax") : "";
+  $("#new-after").textContent = (french ? `${monthly} par mois + utilisation${tax}` : `${fee.feeText} a month + running cost${tax}`);
+  $("#strip-after").textContent = (french ? `Puis ${monthly} par mois + utilisation` : `Then ${fee.feeText} a month + running cost`);
   const founding = fee.foundingFeeText && plans.foundingOffer;
   $("#new-founding-row").hidden = !founding;
   if (founding) {
     const first = plans.foundingOffer.presses;
-    $("#new-founding-label").textContent = first ? `First ${first} shops` : "Founding shops";
-    $("#new-founding").textContent = `${fee.foundingFeeText} a month`;
+    $("#new-founding-label").textContent = first ? (french ? `${first} premières boutiques` : `First ${first} shops`) : word("Founding shops");
+    $("#new-founding").textContent = (french ? `${fee.foundingFeeText} par mois` : `${fee.foundingFeeText} a month`);
   }
 }
 startForm.pressName.addEventListener("input", showName);
@@ -371,10 +380,10 @@ startForm.addEventListener("change", (event) => {
 let draftStore, draftSync;
 try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
 const draftWords = {
-  saving: "Saving…",
-  saved: "Saved for 24 hours. Sign in on another device to continue.",
-  offline: "Couldn’t save to your account. Keep this tab open and try again.",
-  conflict: "Setup changed on another device. Loading the latest answers will replace your edits.",
+  saving: word("Saving…"),
+  saved: word("Saved for 24 hours. Sign in on another device to continue."),
+  offline: word("Couldn’t save to your account. Keep this tab open and try again."),
+  conflict: word("Setup changed on another device. Loading the latest answers will replace your edits."),
 };
 function draftStatus(state) {
   $("#draft-status").textContent = draftWords[state] ?? "";
@@ -409,9 +418,9 @@ startForm.addEventListener("input", rememberStart);
 function fillAnswers() {
   beginDraft(press);
   const canOpen = press.openingAvailable !== false;
-  startForm.querySelector("button[type=submit]").textContent = canOpen ? "Start my free trial" : "Save my setup";
-  $("#start-note").textContent = canOpen ? "No card needed. We'll remind you before the trial ends."
-    : "New shops can’t open yet. You can save your answers now. Your trial won’t start today.";
+  startForm.querySelector("button[type=submit]").textContent = canOpen ? word("Start my free trial") : word("Save my setup");
+  $("#start-note").textContent = canOpen ? word("No card needed. We'll remind you before the trial ends.")
+    : word("New shops can’t open yet. You can save your answers now. Your trial won’t start today.");
   const local = draftSync && loadOnboardingDraft(draftStore, press.pressId);
   const matching = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0);
   const draft = matching ? local : press.setupDraft;
@@ -436,7 +445,7 @@ function fillAnswers() {
   showName();
   showCountry();
   if (matching) rememberStart();
-  else if (press.setupDraft) $("#draft-status").textContent = "Restored your saved answers.";
+  else if (press.setupDraft) $("#draft-status").textContent = word("Restored your saved answers.");
   // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
   const keep = $("#keep-setup");
   keep.hidden = !(SETUP_ADMIN_URL && press.pressName);
@@ -559,10 +568,10 @@ startForm.addEventListener("submit", (event) => {
 /** The country isn't open yet: the place and the answers are kept, and the person can pick another country. */
 function showLater() {
   // "the United Kingdom", "the Netherlands": a country's name as it reads inside a sentence.
-  const inSentence = (code) => { const name = COUNTRIES[code]?.name; return name && /^(United |Netherlands)/.test(name) ? `the ${name}` : name; };
-  $("#later-country").textContent = inSentence(press.country) ?? "your country";
+  const inSentence = (code) => { if (french) return countryName(code); const name = COUNTRIES[code]?.name; return name && /^(United |Netherlands)/.test(name) ? `the ${name}` : name; };
+  $("#later-country").textContent = inSentence(press.country) ?? word("your country");
   const open = (plans?.openCountries ?? []).map(inSentence).filter(Boolean);
-  if (open.length) $("#later-open").textContent = open.length > 1 ? `${open.slice(0, -1).join(", ")} and ${open.at(-1)}` : open[0];
+  if (open.length) $("#later-open").textContent = open.length > 1 ? (french ? `${open.slice(0, -1).join(", ")} et ${open.at(-1)}` : `${open.slice(0, -1).join(", ")} and ${open.at(-1)}`) : open[0];
   for (const spot of document.querySelectorAll(".fd-email-again")) spot.textContent = signedInEmail();
   show("later");
 }
@@ -587,10 +596,10 @@ async function showInvite() {
     await joinWaitlist({ email: signedInEmail(), starter: STARTER_PICK?.look ?? "" });
   } catch {
     // The press and its answers are saved on the platform either way; the invite list reads those too.
-    $("#invite-note").textContent = "Your answers are saved. We'll be in touch.";
+    $("#invite-note").textContent = word("Your answers are saved. We'll be in touch.");
   }
 }
-const signedInEmail = () => auth.currentUser?.email || email || press?.ownerEmail || "your email";
+const signedInEmail = () => auth.currentUser?.email || email || press?.ownerEmail || word("your email");
 
 // ── 4. Setting up your store: the shop maker's progress, until the way in is ready ──
 const overlay = $("#making");
@@ -618,17 +627,21 @@ function drawMaking(view) {
   if (view.openUrl) { go.href = view.openUrl; go.removeAttribute("aria-disabled"); } else { go.removeAttribute("href"); go.setAttribute("aria-disabled", "true"); }
   const securing = view.phase === "securing";
   $("#making-title").textContent = view.phase === "ready"
-    ? "Your store is ready."
+    ? word("Your store is ready.")
     : soon
-      ? "Your store is saved."
+      ? word("Your store is saved.")
       : securing
-        ? "Securing your web address…"
+        ? word("Securing your web address…")
         : view.phase === "stuck"
-          ? "Your store is taking a while"
-          : "Setting up your store…";
-  $("#making-hint").textContent = view.phase === "ready" ? "Your setup guide is waiting inside."
+          ? word("Your store is taking a while")
+          : word("Setting up your store…");
+  $("#making-hint").textContent = view.phase === "ready" ? word("Your setup guide is waiting inside.")
+    : french && view.phase !== "stuck" ? (soon || view.slow ? "Nous vous écrirons dès que votre boutique sera prête."
+      : securing ? "Votre boutique est créée. Nous sécurisons son adresse Web."
+        : view.phase === "queued" ? "Votre boutique est en attente. Vous recevrez un courriel pour y accéder."
+          : "La création prend environ une minute. Vous recevrez aussi un courriel pour accéder au guide.")
     : soon || view.slow ? view.message
-      : securing ? (view.message || "Your store is built. We're securing its padlock now, and we'll email you the moment it opens.")
+      : securing ? (view.message || word("Your store is built. We're securing its padlock now, and we'll email you the moment it opens."))
         : view.phase === "stuck" ? ""
           : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
             : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
@@ -676,7 +689,7 @@ function follow() {
 $("#making-retry").addEventListener("click", async () => {
   const retry = $("#making-retry");
   retry.disabled = true;
-  retry.textContent = "Trying again…";
+  retry.textContent = word("Trying again…");
   try {
     await api("POST", "/signup/retry", { shopId: press.shopId });
     // A fresh start: the slow-queue clock counts from this press, not the first one.
@@ -689,7 +702,7 @@ $("#making-retry").addEventListener("click", async () => {
     error.hidden = false;
   } finally {
     retry.disabled = false;
-    retry.textContent = "Try again";
+    retry.textContent = word("Try again");
   }
 });
 

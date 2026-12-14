@@ -166,8 +166,9 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
     now,
     random,
     // Each code is its own email: a new code replaces the stored one, so its email must never be skipped as a repeat.
-    sendEmail: ({ to, code }) => email.sendPlatform({
+    sendEmail: ({ to, code, language }) => email.sendPlatform({
       kind: "sign-in-code",
+      ...(language ? { language } : {}),
       to,
       data: { code },
       idempotencyKey: `signin-code/${createHash("sha256").update(to).digest("hex").slice(0, 32)}/${now().toISOString()}/${randomBytes(4).toString("hex")}`,
@@ -208,7 +209,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
   return {
     async sendCode(body = {}) {
       const to = addressOf(body.email);
-      const sent = await signInCode.send(to);
+      const sent = await signInCode.send(to, body.language);
       if (!sent.ok) throw new SignupError(429, sent.message);
       return {};
     },
