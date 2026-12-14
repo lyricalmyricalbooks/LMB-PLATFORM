@@ -345,8 +345,8 @@ function showOperatingStatus(shop, state) {
     open: dayText("Open", "Ouverte"), unknown: dayText("Check settings", "Vérifier les réglages"),
   };
   const domains = {
-    live: dayText("Connected", "Connectée"), waiting_dns: dayText("Waiting for DNS", "En attente du DNS"),
-    conflict: dayText("DNS conflict", "Conflit DNS"), securing: dayText("Securing", "Sécurisation en cours"),
+    live: dayText("Connected", "Connectée"), waiting_dns: dayText("Waiting for address records", "En attente des enregistrements"),
+    conflict: dayText("Address conflict", "Conflit d’adresse"), securing: dayText("Securing", "Sécurisation en cours"),
     missing: dayText("Missing", "Introuvable"), connecting: dayText("Connecting", "Connexion en cours"),
     unknown: dayText("Review address", "Vérifier l’adresse"),
   };
