@@ -49,16 +49,17 @@ async function showShop() {
     history.replaceState(null, "", url);
   }
   await import("../main");
-  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice);
+  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, params.get("lang") === "fr");
 }
 
 /**
  * The one thing on the page that isn't the shop: a small black pill saying it's a sample, with the way to start one.
  * Drawn outside the shop's own page (it isn't part of any shop), in the Colophon look.
  */
-function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string }) {
+function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string }, french: boolean) {
   const bar = document.createElement("aside");
-  bar.setAttribute("aria-label", "Sample shop");
+  bar.lang = french ? "fr-CA" : "en";
+  bar.setAttribute("aria-label", french ? "Boutique fictive" : "Sample shop");
   bar.dataset.demoBar = "";
   // Centred by its margins, not a shift: a shifted box only gets half the screen to grow into, so the words cut off.
   bar.style.cssText = "position:fixed;left:0;right:0;bottom:16px;margin:0 auto;width:max-content;z-index:2147483000;display:flex;align-items:center;gap:14px;"
@@ -67,14 +68,20 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   const words = document.createElement("span");
   words.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
   // On a phone the starter's name is left out, so the line never cuts off.
-  words.textContent = window.matchMedia("(max-width: 480px)").matches ? "A sample shop" : `A sample shop in ${starterName}`;
+  const small = window.matchMedia("(max-width: 480px)").matches;
+  words.textContent = french ? (small ? "Démo" : "Boutique fictive · " + starterName)
+    : small ? "A sample shop" : "A sample shop in " + starterName;
   const start = document.createElement("a");
   // Use this starter (round three phase 1): sign-up opens with this starter, in this style, already picked.
   const join = new URLSearchParams({ starter: picked.starter, style: picked.style, name: starterName });
+  const services = picked.sells === "studio" || picked.sells === "beauty";
+  join.set("type", picked.kind || (services ? "services" : "products"));
+  if (picked.sells === "books") join.set("catalogue", "books");
+  if (french) join.set("lang", "fr");
   start.href = `/join/?${join}`;
   start.dataset.useStarter = picked.starter;
-  start.textContent = "Use this starter";
-  start.style.cssText = "flex:none;padding:8px 16px;border-radius:999px;background:#a9e8c6;color:#111;text-decoration:none;font-weight:600";
+  start.textContent = french ? "Choisir ce modèle" : "Use this starter";
+  start.style.cssText = "flex:none;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 16px;border-radius:999px;background:#a9e8c6;color:#111;text-decoration:none;font-weight:600";
   bar.append(words, start);
   document.body.append(bar);
 }

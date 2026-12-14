@@ -856,12 +856,12 @@ test("partial drafts are private, bounded, retryable and cannot create a trial o
   const first = (await w.ask("POST", "/api/press", {}, ADA)).body.press;
   assert.equal(first.openingAvailable, false);
   const pressId = first.pressId;
-  const fields = { pressName: "Éditions", country: "US", shopType: "both", does: "hair" };
+  const fields = { pressName: "Éditions", country: "US", shopType: "both", does: "hair", look: "starter-salon", lookStyle: "blush" };
   const payload = { pressId, ...fields, draftVersion: 0, termsAccepted: true, plan: "both", status: "open" };
   const save = (data, owner = ADA) => w.ask("POST", "/api/press/draft", data, owner);
   const mine = async () => (await w.ask("GET", "/api/press", {}, ADA)).body.presses[0];
   assert.equal((await save(payload, BEN)).status, 404);
-  for (const change of [{ country: "XX" }, { timeZone: "America/Atlantis" }, { language: "de" }, { catalogue: "hair" }, { shopType: "anything" }, { does: "no" }, { pressName: "a".repeat(121) }]) {
+  for (const change of [{ look: "../other" }, { lookStyle: "bad style" }, { look: "" }, { country: "XX" }, { timeZone: "America/Atlantis" }, { language: "de" }, { catalogue: "hair" }, { shopType: "anything" }, { does: "no" }, { pressName: "a".repeat(121) }]) {
     assert.equal((await save({ ...payload, ...change })).status, 400);
   }
   assert.equal((await save(payload)).body.draftVersion, 1);

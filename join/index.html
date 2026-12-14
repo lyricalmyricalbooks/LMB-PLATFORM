@@ -112,6 +112,45 @@
   .cp-mast nav a { display:inline-flex; min-height:44px; align-items:center; }
   :lang(fr-CA) .fd-new, :lang(fr-CA) .choice { overflow-wrap:anywhere; }
   @media(max-width:600px) { .cp-mast > .cp-wrap { flex-wrap:wrap; } .cp-mast nav { justify-content:flex-start; } }
+  #starter-gallery { min-width:0; border-radius:20px; background:#f1f5ec; color:#173629; padding:16px; }
+  #starter-gallery summary { min-height:44px; cursor:pointer; font-weight:650; padding:10px 0; }
+  #starter-gallery p { font-size:.94rem; line-height:1.5; margin:6px 0 12px; }
+  #starter-gallery p:empty { display:none; }
+  #starter-gallery .sg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,164px),1fr)); gap:10px; }
+  #starter-gallery .sg-card { padding:10px; background:#fff; border:2px solid #ccd5cc; border-radius:17px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+  #starter-gallery .sg-card:has([aria-pressed=true]) { border-color:#16603c; background:#e2f8eb; }
+  #starter-gallery .sg-card strong { min-height:82px; display:grid; place-content:center; border-radius:10px; padding:8px; text-align:center; overflow-wrap:anywhere; font:bold 1.34rem/1.1 Georgia,serif; background:#f4e1d1; color:#442617; }
+  #starter-gallery .sg-card strong:is([data-style=sage],[data-style=mint],[data-style=olive],[data-style=acid]) { background:#d9ecbf; color:#243328; }
+  #starter-gallery .sg-card strong:is([data-style=night],[data-style=slate],[data-style=espresso],[data-style=walnut]) { background:#292825; color:#fcfcf2; }
+  #starter-gallery .sg-card strong:is([data-style=blueprint],[data-style=cobalt],[data-style=dusk]) { background:#203c90; color:white; }
+  #starter-gallery .sg-card strong:is([data-style=signal],[data-style=crimson],[data-style=berry],[data-style=oxblood]) { background:#8a223b; color:white; }
+  #starter-gallery .sg-card strong:is([data-style=sunny],[data-style=ochre],[data-style=harvest]) { background:#fbd581; color:#372916; }
+  #starter-gallery .sg-card small { flex:1; font-size:.86rem; line-height:1.45; }
+  #starter-gallery select, #starter-gallery button { min-width:0; max-width:100%; width:100%; min-height:44px; white-space:normal; }
+  #starter-gallery .sg-card button { background:#193d2e; color:white; border-radius:24px; }
+  #starter-gallery .sg-card button[aria-pressed=true] { background:#b1e8c9; color:#143c2c; }
+  #starter-gallery a { display:flex; min-height:44px; align-items:center; justify-content:center; color:#17492f; font-weight:600; }
+  #starter-gallery [hidden] { display:none; }
+  #starter-gallery .sg-controls { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; }
+  #starter-gallery .sg-controls button { flex:1 1 150px; }
+  .sg-preview { background:#fffdf6; color:#173629; width:min(1420px,96vw); height:94vh; height:94dvh; max-width:96vw; max-height:94dvh; border:0; border-radius:20px; padding:14px; margin:auto; box-sizing:border-box; }
+  .sg-preview[open] { display:flex; flex-direction:column; gap:8px; }
+  .sg-preview::backdrop { background:rgba(12,29,24,.72); }
+  body:has(.sg-preview[open]) { overflow:hidden; }
+  .sg-preview > div:not(.sg-viewport) { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .sg-preview strong { flex:1; font-size:1.05rem; }
+  .sg-preview button, .sg-preview select, .sg-preview a { width:auto; min-width:0; min-height:44px; font:inherit; font-size:.92rem; font-weight:600; border-radius:28px; padding:8px 14px; display:inline-flex; align-items:center; color:#183d2f; }
+  .sg-preview button, .sg-preview select { background:white; border:1px solid #9cae9f; cursor:pointer; }
+  .sg-preview button[aria-pressed=true] { background:#b5efcd; }
+  .sg-preview a + button { margin-left:auto; background:#153e30; color:white; }
+  .sg-preview > span:empty { display:none; }
+  .sg-viewport { background:#e5e9df; flex:1; min-height:160px; position:relative; overflow:hidden; border-radius:12px; }
+  .sg-viewport iframe { position:absolute; top:0; border:0; background:white; transform-origin:top left; max-width:none; max-height:none; }
+  @media(max-width:560px) {
+    .sg-preview { padding:10px; }
+    .sg-preview button, .sg-preview select, .sg-preview a { font-size:.84rem; padding:6px 9px; flex:1 1 auto; justify-content:center; }
+    .sg-preview strong { flex:1 1 60%; }
+  }
 </style>
 </head>
 <body class="cp">
@@ -189,6 +228,7 @@
       <div role="radiogroup" aria-labelledby="does-label" class="stack" style="gap:8px" id="does-group" hidden><p class="fd-sub" id="does-label">What do you do?</p>
         <div class="fd-chips" id="does-choices"></div></div>
       <p class="error" id="does-error" role="alert" hidden></p>
+      <div id="starter-gallery" hidden></div>
       <label>Where is your brand based?<select name="country" id="country"></select></label>
       <p class="hint" id="country-note">Sets your shop's currency and taxes.</p>
       <p class="error" id="country-error" role="alert" hidden></p>

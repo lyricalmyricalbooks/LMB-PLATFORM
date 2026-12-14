@@ -79,7 +79,9 @@ test("each business has localized public guides with working alternates and cond
     assert.match(guide, /lang="fr-CA"/);
     assert.match(guide, /hreflang="en"/);
     assert.equal((guide.match(/<article>/g) ?? []).length, 3);
-    if (type !== "services") assert.match(pages["/" + type + "/index.html"], /demo\/\?starter=/);
+    assert.match(guide, /&amp;lang=fr/);
+    if (type === "services") assert.match(guide, /starter=starter-salon.*kind=services/);
+    else assert.match(pages["/" + type + "/index.html"], /demo\/\?starter=/);
   }
   assert.doesNotMatch(Object.values(businessPages({ demo: false })).join(""), /demo\/\?starter=/);
 });

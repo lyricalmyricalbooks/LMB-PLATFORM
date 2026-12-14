@@ -47,7 +47,13 @@ export const START_PAGE = "join";
 // A partial answer is never a completed setup step or a record of consent.
 const DRAFT_CONFLICT = "Setup changed on another device. Reload the latest answers before continuing.";
 function draftFields(body) {
-  const { pressName, country, shopType, does, language, catalogue, timeZone } = body;
+  const { pressName, country, shopType, does, language, catalogue, timeZone, look, lookStyle } = body;
+  const id = value => typeof value === "string" && value.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
+  if (look !== undefined || lookStyle !== undefined) {
+    if (!(look === "" || id(look)) || !(lookStyle === "" || (look && id(lookStyle)))) {
+      throw new SignupError(400, "Pick a look from the choices.");
+    }
+  }
   if (typeof pressName !== "string" || pressName.length > 120 ||
       !(country === "" || (typeof country === "string" && Object.hasOwn(COUNTRIES, country))) ||
       !(timeZone === undefined || timeZone === "" || (validShopZone(timeZone) && countryFromTimeZone(timeZone) === country)) ||
@@ -58,6 +64,7 @@ function draftFields(body) {
     throw new SignupError(400, "Check your business name, country and type.");
   }
   return { pressName, country, shopType,
+    ...(look !== undefined ? { look, lookStyle } : {}),
     ...(timeZone !== undefined ? { timeZone } : {}),
     ...(language !== undefined ? { language } : {}),
     ...(catalogue !== undefined ? { catalogue: shopType === "products" ? catalogue : "" } : {}),

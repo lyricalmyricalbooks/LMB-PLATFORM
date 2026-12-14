@@ -9,6 +9,7 @@ import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
 import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 
+import { starterGallery, previewPath } from "./gallery.js";
 import { frenchWords, localizeJoin } from "./language.js";
 
 const french = localizeJoin(document, new URL(location.href), navigator.language);
@@ -254,17 +255,42 @@ const STARTER_PICK = (() => {
   if (pick) try { sessionStorage.setItem("colophon-starter", JSON.stringify(pick)); } catch { /* still used on this page */ }
   return pick;
 })();
-if (STARTER_PICK) {
-  $("#new-starter-name").textContent = STARTER_PICK.name || word("your starter");
-  $("#new-starter-link").href = `/demo/?${new URLSearchParams({ starter: STARTER_PICK.look, style: STARTER_PICK.lookStyle })}`;
-  $("#new-starter").hidden = false;
-  $("#starter-pick-name").textContent = STARTER_PICK.name || word("your starter");
-  $("#starter-pick-link").href = $("#new-starter-link").href;
-  $("#starter-pick").hidden = false;
+let chosenStarter = STARTER_PICK;
+let starters = [];
+const galleryRoot = $("#starter-gallery");
+function showStarter(type, catalogue, activity) {
+  const item = starters.find(entry => entry.id === chosenStarter?.look);
+  const visible = !!chosenStarter?.look && !press?.design && (!starters.length || !!item);
+  for (const id of ["new-starter", "starter-pick"]) {
+    $("#" + id).hidden = !visible;
+    if (!visible) continue;
+    $("#" + id + "-name").textContent = item?.name || chosenStarter.name || word("your starter");
+    const link = $("#" + id + "-link");
+    link.hidden = galleryRoot.dataset.demo !== "true";
+    link.href = previewPath(chosenStarter, type, catalogue, activity) + (french ? "&lang=fr" : "");
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
 }
-// Only a starter picked on a sample shop travels with the answers. The look is otherwise chosen after the shop exists, in
-// its setup guide (25 November 2026, Julian), so nothing here picks one for the person.
-const starterChange = () => (STARTER_PICK ? { look: STARTER_PICK.look, lookStyle: STARTER_PICK.lookStyle } : {});
+showStarter();
+const gallery = starterGallery(galleryRoot, french, pick => {
+  if (startForm.pressName.disabled) return;
+  chosenStarter = pick;
+  gallery.select(pick);
+  showStarter(pickedValue("shopType"), startForm.catalogue.value, pickedValue("does"));
+  rememberStart();
+});
+function refreshGallery() {
+  const type = pickedValue("shopType"), activity = pickedValue("does"), catalogue = startForm.catalogue.value;
+  gallery.render({ starters, type, activity, catalogue, pick: chosenStarter, designed: !!press?.design, pressId: press?.pressId });
+  showStarter(type, catalogue, activity);
+}
+api("GET", "/starters/gallery").then(answer => {
+  starters = (answer.starters ?? []).filter(s => s.styles?.length);
+  refreshGallery();
+}).catch(() => { galleryRoot.hidden = true; });
+const starterChange = () => chosenStarter && !press?.design
+  ? { look: chosenStarter.look, lookStyle: chosenStarter.lookStyle || "" } : {};
 
 // Product shop, Services or Both (shop types plan, 26 November 2026, Julian; signup/form.js SHOP_TYPES). What a product
 // shop sells (and whether it sells books, which turns the book tools on) is asked after the shop exists, in its setup
@@ -314,6 +340,7 @@ const showName = () => {
 const pickedValue = (name) => startForm.querySelector(`input[name=${name}]:checked`)?.value ?? "";
 /** The preview's shop line, and word("What do you do?") only for a shop that takes bookings. */
 const showKind = () => {
+  refreshGallery();
   const type = pickedValue("shopType");
   const takesBookings = SERVICE_TYPES.includes(type);
   const does = SERVICE_SELLS.find((o) => o.id === pickedValue("does"));
@@ -411,6 +438,7 @@ function rememberStart(event) {
   draftSync?.edit({
     pressName: startForm.pressName.value, country: startForm.country.value,
     language: startForm.language.value, timeZone: $("#shop-zone").value, catalogue: startForm.catalogue.value,
+    ...starterChange(),
     shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
   });
 }
@@ -424,6 +452,8 @@ function fillAnswers() {
   const local = draftSync && loadOnboardingDraft(draftStore, press.pressId);
   const matching = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0);
   const draft = matching ? local : press.setupDraft;
+  chosenStarter = press.design ? null : draft?.look !== undefined ? { look: draft.look, lookStyle: draft.lookStyle }
+    : press.look ? { look: press.look, lookStyle: press.lookStyle } : STARTER_PICK;
   draftStatus("");
   startForm.pressName.value = draft?.pressName ?? press.pressName ?? "";
   // A saved answer picks its shop type, and for Services or Both what the business does.
@@ -431,7 +461,8 @@ function fillAnswers() {
   const type = draft?.shopType ?? savedType;
   pendingType = type;
   startForm.language.value = draft?.language ?? press.language ?? "";
-  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : "");
+  const requestedBooks = new URLSearchParams(location.search).get("catalogue") === "books";
+  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : requestedBooks ? "books" : "");
   startForm.termsAccepted.checked = false;
   // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
   showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
@@ -444,7 +475,7 @@ function fillAnswers() {
   showZones(draft?.timeZone ?? press.timeZone);
   showName();
   showCountry();
-  if (matching) rememberStart();
+  if (matching || (!draft && chosenStarter?.look && !press.look)) rememberStart();
   else if (press.setupDraft) $("#draft-status").textContent = word("Restored your saved answers.");
   // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
   const keep = $("#keep-setup");
@@ -454,7 +485,7 @@ function fillAnswers() {
   const designed = $("#new-design");
   designed.hidden = !press.design;
   // A design made in the designer wins over a starter picked on a sample shop, so only one of the two shows.
-  $("#new-starter").hidden = !STARTER_PICK || !!press.design;
+  refreshGallery();
   designed.querySelector("a").href = designerUrl();
 }
 
@@ -593,7 +624,7 @@ async function showInvite() {
   show("invite");
   try {
     const { joinWaitlist } = await import("./waitlist.js");
-    await joinWaitlist({ email: signedInEmail(), starter: STARTER_PICK?.look ?? "" });
+    await joinWaitlist({ email: signedInEmail(), starter: chosenStarter?.look ?? "" });
   } catch {
     // The press and its answers are saved on the platform either way; the invite list reads those too.
     $("#invite-note").textContent = word("Your answers are saved. We'll be in touch.");
