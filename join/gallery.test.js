@@ -19,3 +19,12 @@ test("preview passes only the selected starter, style and sample business", () =
   assert.equal(previewPath(pick, "both", "", "hair"), "/demo/?starter=starter-salon&style=blush&kind=both&sells=beauty");
   assert.match(previewPath(pick, "products", "books"), /sells=books$/);
 });
+
+test("only supported signup countries reach the preview", () => {
+  const pick = { look: "juniper-catalogue", lookStyle: "blueprint" };
+  for (const country of ["CA", "US", "", "AU"]) {
+    const url = new URL(previewPath(pick, "products", "books", "", country), "https://example.org");
+    assert.equal(url.searchParams.get("country"), country === "CA" || country === "US" ? country : null);
+    assert.equal(url.searchParams.get("sells"), "books");
+  }
+});

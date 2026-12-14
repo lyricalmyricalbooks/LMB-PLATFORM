@@ -267,7 +267,7 @@ function showStarter(type, catalogue, activity) {
     $("#" + id + "-name").textContent = item?.name || chosenStarter.name || word("your starter");
     const link = $("#" + id + "-link");
     link.hidden = galleryRoot.dataset.demo !== "true";
-    link.href = previewPath(chosenStarter, type, catalogue, activity) + (french ? "&lang=fr" : "");
+    link.href = previewPath(chosenStarter, type, catalogue, activity, $("#country").value) + (french ? "&lang=fr" : "");
     link.target = "_blank";
     link.rel = "noopener noreferrer";
   }
@@ -282,7 +282,7 @@ const gallery = starterGallery(galleryRoot, french, pick => {
 });
 function refreshGallery() {
   const type = pickedValue("shopType"), activity = pickedValue("does"), catalogue = startForm.catalogue.value;
-  gallery.render({ starters, type, activity, catalogue, pick: chosenStarter, designed: !!press?.design, pressId: press?.pressId });
+  gallery.render({ starters, type, activity, catalogue, country: startForm.country.value, pick: chosenStarter, designed: !!press?.design, pressId: press?.pressId });
   showStarter(type, catalogue, activity);
 }
 api("GET", "/starters/gallery").then(answer => {
@@ -394,7 +394,7 @@ function showCountry() {
 startForm.pressName.addEventListener("input", showName);
 startForm.addEventListener("change", (event) => {
   if (["does", "shopType", "catalogue"].includes(event.target.name)) showKind();
-  if (event.target.name === "country") { showZones($("#shop-zone").value); showCountry(); }
+  if (event.target.name === "country") { showZones($("#shop-zone").value); showCountry(); refreshGallery(); }
 });
 // An answer given clears its own error line.
 startForm.addEventListener("change", (event) => {

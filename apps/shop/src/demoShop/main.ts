@@ -29,11 +29,12 @@ async function showShop() {
   try { saved = JSON.parse(sessionStorage.getItem(DEMO_KEY) || "null"); } catch { saved = null; }
   const fresh = params.has("starter") || embedded;
   const french = (params.get("lang") ?? (!fresh ? saved?.lang : null)) === "fr";
+  const country = (params.get("country") ?? (!fresh ? saved?.country : null)) === "US" ? "US" : "CA";
   if (fresh) saved = null;
   const choice = demoChoice({ starter: params.get("starter") || saved?.starter, style: params.get("style") || saved?.style, sells: params.get("sells") || saved?.sells, kind: params.get("kind") || saved?.kind, lead: params.get("lead") || saved?.lead });
-  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ ...choice, lang: french ? "fr" : "en" })); } catch { /* the starter is still shown */ }
+  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ ...choice, country, lang: french ? "fr" : "en" })); } catch { /* the starter is still shown */ }
 
-  const sample = demoDesign(choice, import.meta.env.BASE_URL, shopName);
+  const sample = demoDesign(choice, import.meta.env.BASE_URL, shopName, french);
   const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = french ? frenchSample(sample) : sample;
   document.documentElement.lang = french ? "fr-CA" : "en";
   document.title = name + (french ? " · Boutique fictive" : " · Sample shop");
@@ -46,7 +47,7 @@ async function showShop() {
   // A shop with services takes bookings, so its header, phone menu and footer show "Book a time" as a live one's do: a
   // booking starter, or any starter shown as Services or Both (its Book a time page shows the sample services).
   const takesBookings = choice.kind !== "products" && (bookingSamples.starterServices.length > 0 || choice.kind === "services" || choice.kind === "both");
-  win.__studioPreviewState = { settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
+  win.__studioPreviewState = { demoCurrency: country === "US" ? "USD" : "CAD", settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
 
   if (params.get("preview") !== "true") {
     const url = new URL(location.href);
@@ -55,14 +56,14 @@ async function showShop() {
     history.replaceState(null, "", url);
   }
   await import("../main");
-  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, french);
+  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, french, country);
 }
 
 /**
  * The one thing on the page that isn't the shop: a small black pill saying it's a sample, with the way to start one.
  * Drawn outside the shop's own page (it isn't part of any shop), in the Colophon look.
  */
-function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string; lead?: string }, french: boolean) {
+function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string; lead?: string }, french: boolean, country: string) {
   const bar = document.createElement("aside");
   bar.lang = french ? "fr-CA" : "en";
   bar.setAttribute("aria-label", french ? "Boutique fictive" : "Sample shop");
@@ -94,6 +95,7 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   other.setAttribute("aria-label", french ? "Preview in English" : "Voir l’aperçu en français");
   const destination = new URL(location.href);
   destination.searchParams.set("lang", french ? "en" : "fr");
+  destination.searchParams.set("country", country);
   destination.searchParams.set("starter", picked.starter);
   destination.searchParams.set("style", picked.style);
   if (picked.kind) destination.searchParams.set("kind", picked.kind);

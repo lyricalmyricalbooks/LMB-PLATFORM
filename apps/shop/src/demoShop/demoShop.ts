@@ -1,5 +1,6 @@
 // The live demo shops' rules (main.ts serves them): which starter, style and kind of shop an address asks for, and the
 // design and sample products it shows. Unknown answers fall back to the first starter, its own style and a clothing shop.
+import { bookshopDesign, bookshopName, demoEditions } from "./bookshop";
 import { STARTER_SITES } from "../app/admin/lookGallery";
 import { stylesFor, styledName, withStyle } from "../app/admin/studio/starterStyles";
 import { sampleShopBooks } from "../designFirst/beforeShop";
@@ -69,14 +70,16 @@ export const demoPages = starterSamplePages;
 export const demoShipping = sampleShipping;
 
 /** The design and sample products a demo shows, and its name ("Aurel Sand"). */
-export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] }; collections: any[] } {
+export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME, french = false): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] }; collections: any[] } {
   const sells = DEMO_SELLS[choice.sells];
   const theme = withStyle(libraryLook(choice.starter), choice.style);
   // With no name of the visitor's own, the starter's made-up brand fills the header, as a finished shop's name would.
-  const shopName = asked === DEMO_NAME ? theme?.content?.sampleBrand || DEMO_NAME : asked;
+  const reading = sells === "books" && (!choice.kind || choice.kind === "products");
+  const brand = reading ? bookshopName(choice.starter, french) : theme?.content?.sampleBrand;
+  const shopName = asked === DEMO_NAME ? brand || DEMO_NAME : asked;
   const shop = starterForShop(theme, choice.kind === "both" ? "both" : sells, choice.lead);
   const applied = applyStarter(defaultSettings().design, shop, getSectionMeta, wordsFor(sells), starterPhotos(sells, base), { sample: true });
-  const books = demoProducts(choice, sells);
+  const books = reading ? demoEditions(french ? 1 : 0) : demoProducts(choice, sells);
   // A finished shop has its shelves in Studio › Menus › Shop categories: the demo lists the sample products' shelves.
   const shelves = starterShelves(books);
   // The footer's line is the sample brand's own (its shop-page sentence), as a finished shop's would be; a real shop keeps
@@ -86,8 +89,13 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME): {
   const worded = withStarterWords({ ...applied, copy: { ...(applied.copy || {}), ...brandLine, siteName: shopName } }, sells);
   // The starting menu (Publications, Zines…) is a bookshop's: a demo always shows its own sample shelves instead, and a
   // shop with nothing to sell shows none.
-  const design = { ...worded, categories: shelves };
-  return { design: underBase(design, base), books: underBase(books, base), pages: demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples: underBase(starterBookingSamples(theme), base), collections: starterSampleCollections(books) };
+  const bookshop = reading ? bookshopDesign(worded, choice.starter, french ? 1 : 0) : null;
+  const design = { ...(bookshop?.design ?? worded), categories: shelves };
+  const collections = reading ? shelves.map(({ name }, i) => ({
+    id: "shelf-" + i, name, slug: ["fiction", "essays", "poetry"][i],
+    productIds: books.filter(b => b.categories.includes(name)).map(b => b.id),
+  })) : starterSampleCollections(books);
+  return { design: underBase(design, base), books: underBase(books, base), pages: bookshop?.pages ?? demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples: reading ? { starterServices: [], starterTeam: [] } : underBase(starterBookingSamples(theme), base), collections };
 }
 
 /**
