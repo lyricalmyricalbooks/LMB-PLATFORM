@@ -59,7 +59,12 @@ export function currencyForTimeZone(tz: string, shop: Currency = "CAD"): Currenc
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   // Every price in the shop is in its own currency (CAD, or USD for a shop that sells in US dollars); the rates below
   // are from that currency, so a shopper browsing in it sees the prices as they are.
-  const shop = shopCurrency();
+  // Demo prices are fictional list prices in the selected market. Keep visitor
+  // detection, saved shopper preferences and live exchange rates out of previews.
+  const sample = typeof window !== "undefined" && (window as any).__studioPreviewOnly === true
+    ? (window as any).__studioPreviewState : null;
+  const demoCurrency = sample?.demoCurrency === "USD" ? "USD" : sample?.demoCurrency === "CAD" ? "CAD" : null;
+  const shop = demoCurrency ?? shopCurrency();
   const FALLBACK_RATES = fallbackRatesFor(shop);
   const [currency, setCurrencyState] = useState<Currency>(shop);
   const [rates, setRates] = useState<Record<Currency, number>>(FALLBACK_RATES);
@@ -71,6 +76,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const setCurrency = (c: Currency) => {
     chosenRef.current = true;
     setCurrencyState(c);
+    if (demoCurrency) return;
     // Storage can be blocked (strict privacy settings, some in-app browsers): the choice still works for this visit.
     try { localStorage.setItem("fm_currency", c); } catch { /* not remembered */ }
   };
@@ -79,6 +85,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   // (features/site/visitorCurrency.ts, asked of the shop's server), with the time zone as the instant guess
   // while that answer arrives or when the platform can't tell.
   useEffect(() => {
+    if (demoCurrency) return;
     let saved: Currency | null = null;
     try { saved = localStorage.getItem("fm_currency") as Currency | null; } catch { /* storage blocked */ }
     if (saved && (SUPPORTED_DISPLAY_CURRENCIES as readonly string[]).includes(saved)) {
@@ -101,12 +108,13 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       if (!cancelled && fromCountry && !chosenRef.current) setCurrencyState(fromCountry);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [demoCurrency]);
 
   // Today's exchange rates: the shop's saved daily copy (the same numbers checkout charges), with a timeout and a
   // one-hour per-tab cache (features/site/exchangeRates.ts). A tab left open re-reads them every hour, so prices
   // follow the next day's rates without a reload. `ratesSource` says whether they are live, cached or the fallback.
   useEffect(() => {
+    if (demoCurrency) return;
     let cancelled = false;
     const refresh = () => loadRates().then(({ rates: next, source }) => {
       if (cancelled) return;
@@ -123,17 +131,19 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     refresh();
     const timer = setInterval(refresh, RATES_CACHE_MS / 4);
     return () => { cancelled = true; clearInterval(timer); };
-  }, []);
+  }, [demoCurrency]);
 
   const convertPrice = (priceInCAD: number) => {
     return priceInCAD * (rates[currency] || FALLBACK_RATES[currency]);
   };
 
-  const formatPrice = (priceInCAD: number) => {
-    const converted = convertPrice(priceInCAD);
-    const symbol = CURRENCY_SYMBOLS[currency];
-    return `${symbol}${formatCurrencyAmount(converted, currency)}`;
-  };
+  const sampleFormat = demoCurrency ? new Intl.NumberFormat(
+    sample.settings?.design?.language === "fr" ? "fr-CA" : demoCurrency === "USD" ? "en-US" : "en-CA",
+    { style: "currency", currency, currencyDisplay: "code" },
+  ) : null;
+  const display = (amount: number) => sampleFormat ? sampleFormat.format(amount)
+    : CURRENCY_SYMBOLS[currency] + formatCurrencyAmount(amount, currency);
+  const formatPrice = (priceInCAD: number) => display(convertPrice(priceInCAD));
 
   const getBookPrice = (book: any, ignoreSale: boolean = false) => {
     if (!book) return 0;
@@ -148,11 +158,10 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const formatBookPrice = (book: any, ignoreSale: boolean = false) => {
     const price = getBookPrice(book, ignoreSale);
-    const symbol = CURRENCY_SYMBOLS[currency];
     // Sold by the metre or the gram: the stored price is one step's, so shoppers see it per metre or per 100 g.
     const amount = soldAmount(book);
-    if (amount) return `${symbol}${formatCurrencyAmount(pricePerUnit(amount, price), currency)} / ${perLabel(amount)}`;
-    return `${symbol}${formatCurrencyAmount(price, currency)}`;
+    if (amount) return display(pricePerUnit(amount, price)) + " / " + perLabel(amount);
+    return display(price);
   };
 
   const getVariantPrice = (variant: any, parentBook?: any) => {
@@ -164,8 +173,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const formatVariantPrice = (variant: any, parentBook?: any) => {
     const price = getVariantPrice(variant, parentBook);
-    const symbol = CURRENCY_SYMBOLS[currency];
-    return `${symbol}${formatCurrencyAmount(price, currency)}`;
+    return display(price);
   };
 
   return (

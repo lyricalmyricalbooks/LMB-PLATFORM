@@ -21,8 +21,9 @@ export function suggested(starters, type, catalogue) {
   return [...starters].sort((a,b) => Number(ids.includes(b.id)) - Number(ids.includes(a.id)));
 }
 
-export function previewPath(pick, type, catalogue, activity) {
+export function previewPath(pick, type, catalogue, activity, country) {
   const query = new URLSearchParams({ starter: pick.look, style: pick.lookStyle });
+  if (country === "US" || country === "CA") query.set("country", country);
   if (type) {
     const products = ["books", "zines", "comics", "mixed"].includes(catalogue) ? "books"
       : ["clothing", "shoes"].includes(catalogue) ? "clothing" : "home";
@@ -62,6 +63,11 @@ export function starterGallery(root, french, choose) {
     language.add(new Option("English", "en"));
     language.add(new Option("Français", "fr"));
     language.value = french ? "fr" : "en";
+    const currency = make("select");
+    currency.setAttribute("aria-label", t("Sample currency", "Devise de l’aperçu"));
+    currency.add(new Option("CAD", "CA"));
+    currency.add(new Option("USD", "US"));
+    currency.value = context.country === "US" ? "US" : "CA";
     const viewport = make("div");
     viewport.className = "sg-viewport";
     const frame = make("iframe");
@@ -73,6 +79,7 @@ export function starterGallery(root, french, choose) {
       const url = new URL(view.href);
       url.searchParams.set("style", style.value);
       url.searchParams.set("lang", language.value);
+      url.searchParams.set("country", currency.value);
       frame.title = title.textContent + " · " + language.selectedOptions[0].textContent;
       outside.href = url.href;
       url.searchParams.set("embed", "1");
@@ -82,7 +89,7 @@ export function starterGallery(root, french, choose) {
     }
     const header = make("div"), footer = make("div");
     header.append(title, close);
-    footer.append(phone, wide, style, language, outside, use);
+    footer.append(phone, wide, style, language, currency, outside, use);
     viewport.append(frame);
     modal.append(header, footer, loading, viewport);
     document.body.append(modal);
@@ -101,7 +108,7 @@ export function starterGallery(root, french, choose) {
     const observer = new ResizeObserver(resize);
     phone.onclick = () => { mobile = true; resize(); };
     wide.onclick = () => { mobile = false; resize(); };
-    language.onchange = style.onchange = show;
+    currency.onchange = language.onchange = style.onchange = show;
     use.onclick = () => {
       if (select.isConnected) {
         select.value = style.value;
@@ -161,7 +168,7 @@ export function starterGallery(root, french, choose) {
       const use = button("");
       const choice = () => ({ look: entry.id, lookStyle: select.value, name: entry.name });
       const update = () => {
-        view.href = previewPath(choice(), type, catalogue, activity) + (french ? "&lang=fr" : "");
+        view.href = previewPath(choice(), type, catalogue, activity, context.country) + (french ? "&lang=fr" : "");
         title.dataset.style = select.value;
         styles.set(entry.id, select.value);
       };
