@@ -57,6 +57,11 @@ export function starterGallery(root, french, choose) {
     const outside = make("a", t("Open in new tab ↗", "Nouvel onglet ↗"));
     outside.target = "_blank";
     outside.rel = "noopener noreferrer";
+    const language = make("select");
+    language.setAttribute("aria-label", t("Preview language", "Langue de l’aperçu"));
+    language.add(new Option("English", "en"));
+    language.add(new Option("Français", "fr"));
+    language.value = french ? "fr" : "en";
     const viewport = make("div");
     viewport.className = "sg-viewport";
     const frame = make("iframe");
@@ -67,6 +72,8 @@ export function starterGallery(root, french, choose) {
     function show() {
       const url = new URL(view.href);
       url.searchParams.set("style", style.value);
+      url.searchParams.set("lang", language.value);
+      frame.title = title.textContent + " · " + language.selectedOptions[0].textContent;
       outside.href = url.href;
       url.searchParams.set("embed", "1");
       loading.textContent = t("Loading preview…", "Chargement de l’aperçu…");
@@ -75,7 +82,7 @@ export function starterGallery(root, french, choose) {
     }
     const header = make("div"), footer = make("div");
     header.append(title, close);
-    footer.append(phone, wide, style, outside, use);
+    footer.append(phone, wide, style, language, outside, use);
     viewport.append(frame);
     modal.append(header, footer, loading, viewport);
     document.body.append(modal);
@@ -94,7 +101,7 @@ export function starterGallery(root, french, choose) {
     const observer = new ResizeObserver(resize);
     phone.onclick = () => { mobile = true; resize(); };
     wide.onclick = () => { mobile = false; resize(); };
-    style.onchange = show;
+    language.onchange = style.onchange = show;
     use.onclick = () => {
       if (select.isConnected) {
         select.value = style.value;

@@ -11,6 +11,7 @@
 // The starter library (/demo/starters/ and /demo/starters/<id>, round three phase 2b) is served by the same page: it
 // draws itself (libraryPage.ts) and opens sample shops in frames, which leave out the sample bar (`frame=1`).
 import { demoDesign, demoChoice, demoShopName, demoShipping, DEMO_KEY } from "./demoShop";
+import { frenchSample } from "./sampleFrench";
 import { libraryRoute } from "./starterLibrary";
 
 const route = libraryRoute(location.pathname, import.meta.env.BASE_URL);
@@ -26,11 +27,16 @@ async function showShop() {
   const shopName = demoShopName(params.get("name"));
   let saved: Record<string, string> | null = null;
   try { saved = JSON.parse(sessionStorage.getItem(DEMO_KEY) || "null"); } catch { saved = null; }
+  const fresh = params.has("starter") || embedded;
+  const french = (params.get("lang") ?? (!fresh ? saved?.lang : null)) === "fr";
+  if (fresh) saved = null;
   const choice = demoChoice({ starter: params.get("starter") || saved?.starter, style: params.get("style") || saved?.style, sells: params.get("sells") || saved?.sells, kind: params.get("kind") || saved?.kind, lead: params.get("lead") || saved?.lead });
-  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify(choice)); } catch { /* the starter is still shown */ }
+  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ ...choice, lang: french ? "fr" : "en" })); } catch { /* the starter is still shown */ }
 
-  const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = demoDesign(choice, import.meta.env.BASE_URL, shopName);
-  document.title = `${name}: a sample shop`;
+  const sample = demoDesign(choice, import.meta.env.BASE_URL, shopName);
+  const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = french ? frenchSample(sample) : sample;
+  document.documentElement.lang = french ? "fr-CA" : "en";
+  document.title = name + (french ? " · Boutique fictive" : " · Sample shop");
   const win = window as any;
   win.__studioPreviewDesign = design;
   // `sells` makes the shop read as that kind of shop (its words, menu and banner), as a real shop's settings do. No draft
@@ -49,14 +55,14 @@ async function showShop() {
     history.replaceState(null, "", url);
   }
   await import("../main");
-  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, params.get("lang") === "fr");
+  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, french);
 }
 
 /**
  * The one thing on the page that isn't the shop: a small black pill saying it's a sample, with the way to start one.
  * Drawn outside the shop's own page (it isn't part of any shop), in the Colophon look.
  */
-function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string }, french: boolean) {
+function showSampleBar(starterName: string, picked: { starter: string; style: string; sells?: string; kind?: string; lead?: string }, french: boolean) {
   const bar = document.createElement("aside");
   bar.lang = french ? "fr-CA" : "en";
   bar.setAttribute("aria-label", french ? "Boutique fictive" : "Sample shop");
@@ -77,11 +83,28 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   const services = picked.sells === "studio" || picked.sells === "beauty";
   join.set("type", picked.kind || (services ? "services" : "products"));
   if (picked.sells === "books") join.set("catalogue", "books");
-  if (french) join.set("lang", "fr");
+  join.set("lang", french ? "fr" : "en");
   start.href = `/join/?${join}`;
   start.dataset.useStarter = picked.starter;
   start.textContent = french ? "Choisir ce modèle" : "Use this starter";
   start.style.cssText = "flex:none;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 16px;border-radius:999px;background:#a9e8c6;color:#111;text-decoration:none;font-weight:600";
-  bar.append(words, start);
+  const other = document.createElement("a");
+  other.textContent = french ? "EN" : "FR";
+  other.lang = french ? "en" : "fr-CA";
+  other.setAttribute("aria-label", french ? "Preview in English" : "Voir l’aperçu en français");
+  const destination = new URL(location.href);
+  destination.searchParams.set("lang", french ? "en" : "fr");
+  destination.searchParams.set("starter", picked.starter);
+  destination.searchParams.set("style", picked.style);
+  if (picked.kind) destination.searchParams.set("kind", picked.kind);
+  if (picked.sells) destination.searchParams.set("sells", picked.sells);
+  if (picked.lead) destination.searchParams.set("lead", picked.lead);
+  other.href = destination.href;
+  other.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:white;text-decoration:underline";
+  if (small) {
+    bar.style.gap = "4px";
+    bar.style.paddingLeft = "10px";
+  }
+  bar.append(words, other, start);
   document.body.append(bar);
 }
