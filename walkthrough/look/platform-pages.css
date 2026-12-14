@@ -228,7 +228,7 @@ html.cp-page { background: var(--rp-canvas); }
 .cp .cp-search input, .cp input[type=search] { min-height: 52px; border-radius: 999px !important; padding-inline: 22px; font-size: 17px; }
 .cp .cp-search button, .cp .cp-search .rp-btn { min-height: 52px; padding: 0 24px; background: var(--rp-primary); color: var(--rp-on-primary); }
 .cp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--rp-text-subtle); align-items: center; }
-.cp .cp-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--rp-surface-2); color: var(--cl-on-tile); font-weight: 600; text-decoration: none; }
+.cp .cp-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--rp-surface-2); color: var(--cl-on-tile); font-weight: 600; text-decoration: none; }
 .cp-chips .cp-chip:nth-of-type(4n+1) { background: var(--cl-mint); }
 .cp-chips .cp-chip:nth-of-type(4n+2) { background: var(--cl-apricot); }
 .cp-chips .cp-chip:nth-of-type(4n+3) { background: var(--cl-sky); }
