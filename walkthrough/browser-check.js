@@ -358,6 +358,10 @@ async function checkAccount(browser, walk, log) {
     await page.waitForSelector("#recovery-alerts button", { state: "detached" });
     const shop = page.locator(".cp-shop").first();
     await page.setViewportSize({ width: 320, height: 800 });
+    await page.waitForSelector("#day-cards .day-tile");
+    const orders = await page.getAttribute("#day-actions a:first-child", "href");
+    const studio = await page.getAttribute('#day-actions a[href$="#designer"]', "href");
+    check(orders.endsWith("/#orders") && orders.split("#")[0] === studio.split("#")[0], "daily shortcuts lost the selected shop");
     await page.fill("#task-query", "absent-task-12345");
     check(await page.locator("#task-results button").count() === 0, "unexpected search match");
     await page.click("#task-clear");

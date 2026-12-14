@@ -394,3 +394,37 @@ test("an author enters the chosen shared shop's stockroom, never the common proj
   w.registry.profiles.set(SHOP, { ...profile, siteUrl: null });
   await assert.rejects(w.accounts.switchTo(BEA, SHOP), { status: 409 });
 });
+
+test("owner day separates shops and excludes practice orders, history and cancelled appointments", async () => {
+  const w = world();
+  Object.assign(w.registry.shops.get(SHOP), { timeZone: "America/Los_Angeles", country: "US", currency: "USD" });
+  const paid = { createdAt: "2026-10-28T08:00:00.000Z", paymentStatus: "paid", total: 49.95 };
+  await w.shopData.set(SHOP, "orders/a", { ...paid, customerRequest: { status: "open" } });
+  await w.shopData.set(SHOP, "orders/b", { ...paid, isTest: true });
+  await w.shopData.set(SHOP, "orders/c", { ...paid, source: "import" });
+  await w.shopData.set(SHOP, "orders/d", { ...paid, createdAt: "2026-10-28T06:59:59.000Z" });
+  await w.shopData.set(OTHER, "orders/e", paid);
+  await w.shopData.set(SHOP, "platform/features", { bookings: true });
+  const start = "2026-10-29T01:00:00.000Z";
+  await w.shopData.set(SHOP, "bookings/a", { start, status: "confirmed", name: "Private" });
+  await w.shopData.set(SHOP, "bookings/b", { start, status: "cancelled" });
+  const request = (person) => w.ask(person, "POST", "/api/accounts/today", { shopId: SHOP });
+  assert.equal((await request(BEA)).status, 403);
+  const answer = await request(OWNER);
+  assert.equal(answer.status, 200);
+  const { today } = answer.body;
+  assert.equal(today.currency, "USD");
+  assert.deepEqual(today.sales, { state: "ready", paid: 1, grossCents: 4995, latest: paid.createdAt });
+  assert.deepEqual(today.requests, { state: "ready", count: 1, orderId: "a" });
+  assert.deepEqual(today.bookings, { state: "ready", confirmed: 1, next: start });
+  w.shopData.find = async () => { throw Error("unavailable"); };
+  assert.deepEqual((await request(OWNER)).body.today.sales, { state: "unavailable" });
+});
+
+test("the shop day uses local boundaries across daylight saving transitions", async () => {
+  const { businessDay } = await import("./ownerDay.js");
+  for (const [date, hours] of [["2026-03-08", 23], ["2026-11-01", 25]]) {
+    const { from, until } = businessDay(new Date(date + "T12:00:00Z"), "America/Toronto");
+    assert.equal(Date.parse(until) - Date.parse(from), hours * 3600000);
+  }
+});

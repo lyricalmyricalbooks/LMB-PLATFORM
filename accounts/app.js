@@ -323,6 +323,84 @@ query.addEventListener("keydown", event => {
 });
 $("#task-clear").addEventListener("click", () => { query.value = ""; showTasks(); query.focus(); });
 
+// Each request belongs to a single selection and sign-in. Discard late answers
+// after a shop switch or sign-out, even if the prior shop is selected again.
+let dayRequest = 0;
+const dayPicker = $("#day-shop");
+const dayRefresh = $("#day-refresh");
+const dayCards = $("#day-cards");
+const dayNote = $("#day-note");
+function configureDay(shops) {
+  dayRequest++;
+  const prior = dayPicker.value;
+  const owned = shops.filter(s => s.role === "owner" && s.status === "live" && s.adminUrl && s.access !== "closed");
+  dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
+  $("#owner-day").hidden = !owned.length;
+  dayCards.replaceChildren();
+  $("#day-actions").replaceChildren();
+  dayNote.textContent = "";
+  if (!owned.length) return;
+  if (owned.some(s => s.shopId === prior)) dayPicker.value = prior;
+  dayPicker.disabled = owned.length === 1;
+  refreshDay();
+}
+async function refreshDay() {
+  const request = ++dayRequest;
+  const shop = myShops.find(s => s.shopId === dayPicker.value && s.role === "owner");
+  if (!shop) return;
+  const shortcuts = [["Orders", "orders"], ["Catalogue", "catalog"], ["Inventory", "inventory"], ["Studio", "designer"]];
+  const links = shortcuts.map(([label, tab]) => el("a", { href: shop.adminUrl + "/#" + tab, textContent: label }));
+  links.push(el("a", { href: shop.adminUrl.replace(/\/admin$/, "/"), textContent: "View shop" }));
+  $("#day-actions").replaceChildren(...links);
+  const tile = (label, value, hint, tab, tone) => {
+    const link = el("a", { className: "day-tile " + tone, href: shop.adminUrl + "/#" + tab },
+      el("span", { textContent: label + " ↗" }), el("strong", { textContent: String(value) }),
+      el("small", { textContent: hint }));
+    return link;
+  };
+  dayRefresh.disabled = true;
+  dayNote.textContent = "";
+  dayCards.replaceChildren(el("p", { textContent: "Loading activity for " + shop.pressName + "…" }));
+  try {
+    const { today } = await api("POST", "/accounts/today", { shopId: shop.shopId });
+    if (dayRequest !== request) return;
+    const { sales, bookings, timeZone, currency } = today;
+    const clock = iso => new Date(iso).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
+    const tiles = [];
+    if (sales.state === "ready") {
+      const amount = sales.grossCents === null ? "—" : new Intl.NumberFormat(undefined, {
+        style: "currency", currency, currencyDisplay: "code",
+      }).format(sales.grossCents / 100);
+      tiles.push(tile("Paid order value", amount, sales.grossCents === null ? "Review order totals" : "Before refunds", "orders", "day-mint"),
+        tile("Paid orders", sales.paid, sales.latest ? "Last placed at " + clock(sales.latest) : "View orders", "orders", "day-ink"));
+    } else {
+      tiles.push(tile("Orders", "View orders", sales.state === "large" ? "High volume · open the full list" : "Summary unavailable", "orders", "day-mint"));
+    }
+    if (bookings) {
+      const ready = bookings.state === "ready";
+      tiles.push(tile("Confirmed bookings", ready ? bookings.confirmed : "Calendar", ready
+        ? (bookings.next ? "Next at " + clock(bookings.next) : "No more today")
+        : (bookings.state === "large" ? "View the full day" : "Summary unavailable"), "bookings", "day-peach"));
+    }
+    const requests = today.requests;
+    if (requests?.state === "ready" && requests.count > 0) {
+      const target = requests.orderId ? "orders/" + encodeURIComponent(requests.orderId) : "orders";
+      tiles.push(tile("Open requests", requests.count, "Returns or cancellations · all dates", target, "day-peach"));
+    } else if (requests && requests.state !== "ready") {
+      tiles.push(tile("Customer requests", "Check orders", "Open the full list", "orders", "day-peach"));
+    }
+    dayCards.replaceChildren(...tiles);
+    dayNote.textContent = "Online shop · " + today.day + " · " + timeZone.replaceAll("_", " ") + " · Updated " + clock(today.asOf);
+  } catch {
+    if (dayRequest !== request) return;
+    dayCards.replaceChildren(tile("Shop activity", "Open shop", "Summary unavailable. Refresh to try again.", "overview", "day-mint"));
+  } finally {
+    if (dayRequest === request) dayRefresh.disabled = false;
+  }
+}
+dayPicker.addEventListener("change", refreshDay);
+dayRefresh.addEventListener("click", refreshDay);
+
 async function loadShops() {
   const user = auth.currentUser;
   const { email, shops, exportAvailable } = await api("GET", "/accounts/shops");
@@ -340,6 +418,7 @@ async function loadShops() {
   addIcons();
   renderLedger(shops);
   indexTasks(shops);
+  configureDay(shops);
   ready = true;
   show("shops");
   refreshRecovery();
@@ -849,6 +928,7 @@ onAuthStateChanged(auth, async (user) => {
   ready = false;
   recentTasks = [];
   indexTasks([]);
+  configureDay([]);
   accountNavigation(user, () => signOut(auth));
   if (!user) {
     status.textContent = "";
