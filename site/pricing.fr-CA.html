@@ -47,7 +47,7 @@
         <ul id="pricing-plans" class="cp-plan-apps-list"></ul>
       </div>
       <p>Le traitement des paiements est facturé séparément. Votre fournisseur de services de paiement déduit ses frais de vos ventes. Vérifiez ses tarifs avant d’accepter des paiements.</p>
-      <a class="rp-sr-only" id="start-trial" href="/join/">Commencer l’essai gratuit</a>
+      <a class="rp-sr-only" id="start-trial" href="/join/?lang=fr">Commencer l’essai gratuit</a>
       <p class="note cp-plans-note" id="pricing-note">Prix en dollars canadiens, taxes en sus.</p>
     </section>
     <section id="pricing-closed" class="cp-fp-sec"><div class="card"><h3>Les tarifs seront affichés à l’ouverture des inscriptions.</h3><p>Inscrivez-vous à la liste d’attente sur la <a href="/">page d’accueil</a> pour recevoir un courriel.</p></div></section>
@@ -63,7 +63,7 @@
   import { loadPricing, renderPricing } from "/waitlist/pricing.js";
   if (PLANS_URL && SIGNUP_URL) {
     loadPricing({ fetch, url: PLANS_URL, locale: document.documentElement.lang }).then((view) => {
-      if (!renderPricing(document, view, { signupUrl: SIGNUP_URL })) return;
+      if (!renderPricing(document, view, { signupUrl: SIGNUP_URL + (SIGNUP_URL.includes("?") ? "&" : "?") + "lang=fr" })) return;
       document.getElementById("pricing-closed").hidden = true;
       mountEstimate(document.getElementById("estimate"), view.fees, document.documentElement.lang === "fr-CA" ? "fr-CA" : "en-CA");
     });

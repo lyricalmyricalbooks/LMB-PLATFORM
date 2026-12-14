@@ -108,12 +108,16 @@
   @media (min-width: 901px) { .fd-addr { display: none; } }
   @media (max-width: 900px) { .fd { grid-template-columns: minmax(0, 1fr); } .cp .fd-new { display: none; } .fd-strip { display: flex; } }
   @media (max-width: 480px) { .cp .fd-overlay { padding: 24px 20px; } }
+  .cp-mast nav { display:flex; flex-wrap:wrap; justify-content:flex-end; gap: 4px 12px; }
+  .cp-mast nav a { display:inline-flex; min-height:44px; align-items:center; }
+  :lang(fr-CA) .fd-new, :lang(fr-CA) .choice { overflow-wrap:anywhere; }
+  @media(max-width:600px) { .cp-mast > .cp-wrap { flex-wrap:wrap; } .cp-mast nav { justify-content:flex-start; } }
 </style>
 </head>
 <body class="cp">
 <a class="rp-skip-link" href="#main">Skip to content</a>
 <header class="cp-mast"><div class="cp-wrap"><a class="cp-word" href="/">Colophon<small>free trial</small></a>
-  <nav aria-label="Colophon"><a href="/pricing">Pricing</a><button type="button" class="ghost" id="sign-out" hidden>Sign out</button></nav></div></header>
+  <nav aria-label="Colophon"><a href="/pricing">Pricing</a><a id="join-language" lang="fr-CA" href="?lang=fr">Français</a><button type="button" class="ghost" id="sign-out" hidden>Sign out</button></nav></div></header>
 <div class="cp-wrap">
 <main id="main" tabindex="-1" class="cp-main fd">
   <div class="fd-left">

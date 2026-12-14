@@ -87,10 +87,22 @@ function runDigest({ notifications = {}, marks = null, failSend = false } = {}) 
     sendEmail: async (mail) => { if (failSend) throw new Error("down"); sent.push(mail); },
     weeklySummaryEnabled: () => false, fairDayEmailEnabled: () => false,
   });
-  return handler().then(() => ({ writes, sent }));
+  return handler().then(() => ({
+    writes: writes.filter(w => w.path !== "systemStatus/ownerMorning"), sent,
+    morning: writes.find(w => w.path === "systemStatus/ownerMorning")?.data,
+  }));
 }
 
 describe("the 8am email", () => {
+  it("counts every low edition even if already reported and never depends on delivery", async () => {
+    const { morning } = await runDigest({ marks: { "tee::s": "out", moth: "low" } });
+    expect(morning).toEqual({
+      asOf: expect.any(String), stock: { low: 1, out: 1 },
+      shipping: { unshipped: 0, delayed: 0, labels: 0, limited: false },
+    });
+    expect((await runDigest({ failSend: true })).morning.stock).toEqual(morning.stock);
+    expect((await runDigest({ notifications: { shopAlerts: { lowStock: false } } })).morning.stock).toBeNull();
+  });
   it("sends Running low on a day with no orders to chase, then saves the marks", async () => {
     const { sent, writes } = await runDigest();
     expect(sent).toHaveLength(1);

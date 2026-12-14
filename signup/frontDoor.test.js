@@ -922,3 +922,12 @@ for (const [kind, sells] of [["bookshop", "books"], ["retail", "clothing"], ["se
     }
   }
 }
+
+test("the sign-in email follows the signup screen language for this request only", async () => {
+  const w = world();
+  for (const language of ["fr", "unexpected", undefined]) {
+    const sent = await w.ask("POST", "/api/code/send", { email: "owner@example.com", language });
+    assert.equal(sent.status, 200);
+    assert.equal(w.sent.at(-1).language, language === "fr" ? "fr" : undefined);
+  }
+});

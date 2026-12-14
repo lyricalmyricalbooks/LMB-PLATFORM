@@ -80,7 +80,9 @@ function showOffer(plans) {
   }
   if (!fr) return;
   const link = document.querySelector("#fr-start");
-  link.href = SIGNUP_URL;
+  const signup = new URL(SIGNUP_URL, document.baseURI);
+  signup.searchParams.set("lang", "fr");
+  link.href = signup.href;
   link.textContent = plans.openingAvailable !== false ? "Commencer" : "Préparer ma boutique";
   const trial = Number.isInteger(plans.trialDays) && plans.trialDays > 0 ? "Essai gratuit de " + plans.trialDays + " jours sans carte de crédit." : "";
   document.querySelector("#fr-note").textContent = (plans.openingAvailable !== false ? "" : "La création de boutiques est suspendue. Vous pouvez enregistrer vos renseignements sans démarrer l’essai. ") + trial;

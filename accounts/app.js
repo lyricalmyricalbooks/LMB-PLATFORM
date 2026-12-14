@@ -491,6 +491,26 @@ async function refreshDay() {
     } else if (requests && requests.state !== "ready") {
       tiles.push(tile(dayText("Customer requests", "Demandes de la clientèle"), dayText("Check orders", "Vérifier les commandes"), dayText("Open the full list", "Voir la liste complète"), "orders", "day-peach"));
     }
+    const morning = today.morning;
+    if (morning) {
+      const at = new Date(morning.asOf).toLocaleString(locale, { timeZone, weekday: "short", hour: "numeric", minute: "2-digit" });
+      const { stock, shipping } = morning;
+      if (stock && (stock.low || stock.out)) {
+        tiles.push(tile(dayText("Stock alerts", "Alertes de stock"), stock.low + stock.out,
+          stock.out + dayText(" sold out · ", " en rupture · ") + stock.low + dayText(" low · ", " à réapprovisionner · ") + at,
+          "inventory", "day-peach"));
+      }
+      if (shipping && (shipping.unshipped || shipping.delayed || shipping.labels || shipping.limited)) {
+        const notes = [
+          shipping.unshipped && shipping.unshipped + dayText(" awaiting shipment", " à expédier"),
+          shipping.delayed && shipping.delayed + dayText(" delayed in transit", " en retard"),
+          shipping.labels && shipping.labels + dayText(" label checks", " étiquettes à vérifier"),
+          shipping.limited && dayText("Partial list", "Liste partielle"), at,
+        ].filter(Boolean);
+        tiles.push(tile(dayText("Shipping follow-up", "Suivi des expéditions"),
+          dayText("Review orders", "Voir les commandes"), notes.join(" · "), "orders", "day-peach"));
+      }
+    }
     dayCards.replaceChildren(...tiles);
     dayNote.textContent = dayText("Online shop · ", "Boutique en ligne · ") + today.day + " · " + timeZone.replaceAll("_", " ") + dayText(" · Updated ", " · Mise à jour à ") + clock(today.asOf);
   } catch {
