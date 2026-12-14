@@ -17,6 +17,19 @@ const whole = (n) => new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 }
 const sized = (gb) => (gb >= 1 ? `${new Intl.NumberFormat("en-CA", { maximumFractionDigits: 1 }).format(gb)} GB` : `${whole(gb * 1000)} MB`);
 const count = (n, one, many) => `${whole(n)} ${Math.round(n) === 1 ? one : many}`;
 
+function frenchUse(id, meters) {
+  const number = value => Math.round(value).toLocaleString("fr-CA");
+  const size = gb => gb >= 1 ? gb.toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " Go" : number(gb * 1000) + " Mo";
+  const m = key => amountOf(meters?.[key]);
+  if (id === "visitors" && m("egressGb")) return size(m("egressGb")) + " de pages et de photos affichées"
+    + (m("fileGb") ? ", dont " + size(m("fileGb")) + " de téléchargements" : "");
+  if (id === "storage" && m("storageGb")) return size(m("storageGb")) + " de fichiers conservés";
+  if (id === "records" && m("reads") + m("writes")) return "Environ " + number(m("reads") + m("writes")) + " lectures et enregistrements";
+  if (id === "work" && m("invocations")) return number(m("invocations")) + (Math.round(m("invocations")) === 1 ? " tâche exécutée" : " tâches exécutées");
+  if (id === "emails" && m("emails")) return number(m("emails")) + (Math.round(m("emails")) === 1 ? " courriel envoyé" : " courriels envoyés");
+  return "";
+}
+
 /** The groups a press sees, each made of the meters it adds up, with the words for how much was used. */
 export const COST_GROUPS = Object.freeze([
   // fileGb is the part of the traffic that was bought files handed out (Digital D3), already inside egressGb.
@@ -37,7 +50,7 @@ export const COST_GROUPS = Object.freeze([
 export function costGroups(meters = {}, rate = 1, total = null, sizeShare = 1) {
   const groups = COST_GROUPS.map((group) => {
     const micros = group.kinds.reduce((sum, kind) => sum + amountOf(meters?.[kind]) * (UNIT_PRICES[kind]?.micros ?? 0) * (SIZE_KEYS.includes(kind) ? sizeShare : 1), 0);
-    return { id: group.id, words: group.words, used: group.used(meters ?? {}), cents: Math.round((micros / 10_000) * rate) };
+    return { id: group.id, words: group.words, used: group.used(meters ?? {}), usedFr: frenchUse(group.id, meters), cents: Math.round((micros / 10_000) * rate) };
   });
   if (Number.isInteger(total)) {
     // Rounding (and a reconciled month's shared-out costs) land on the biggest group, so the rows sum to the total.

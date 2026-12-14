@@ -148,6 +148,7 @@ export function sampleInvoices(row, settings, now = new Date(), count = 3) {
       number: num,
       date,
       covers: { from: prevDate, to: date },
+      currency, totalCents, taxCents, paidCents: totalCents, remainingCents: 0,
       amount: money(totalCents),
       tax: taxCents ? money(taxCents) : "",
       status: "paid",

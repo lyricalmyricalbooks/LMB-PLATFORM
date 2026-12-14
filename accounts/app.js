@@ -445,7 +445,7 @@ async function refreshDay() {
     costBox.append(bill);
     api("POST", "/billing/costs", { shopId: shop.shopId }).then(({ costs }) => {
       if (dayRequest !== request) return;
-      const summary = costSummary(costs);
+      const summary = costSummary(costs, dayFrench);
       if (!summary) return;
       bill.firstChild.textContent = summary.label + dayText(" · Estimate before tax ↗", " · Estimation avant taxes ↗");
       bill.lastChild.textContent = summary.amount === "Trial" ? dayText("Trial", "Essai")

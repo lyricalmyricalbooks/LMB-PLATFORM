@@ -1,4 +1,4 @@
-import { alertAmount, costSummary } from "./costView.js";
+import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceExport } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
 // plan and price, the trial's days left or the next payment, the card on file, changing plan with what changes and
@@ -62,6 +62,61 @@ $("#google").addEventListener("click", async () => {
 $("#retry").addEventListener("click", () => load());
 
 let current = null;
+let preference;
+try { preference = localStorage.getItem("colophon.day.language"); } catch { /* private browsing */ }
+let french = (params.get("lang") || preference || navigator.language || "en").startsWith("fr");
+const t = (en, fr) => french ? fr : en;
+const languageButton = $("#cost-language");
+let invoiceVersion = 0;
+function costHeadings() {
+  $("#usage").lang = $("#invoice-title").parentElement.lang = t("en-CA", "fr-CA");
+  $("#usage-title").textContent = t("Usage and costs", "Utilisation et coûts");
+  $("#invoice-title").textContent = t("Invoices", "Factures");
+  languageButton.lang = t("fr-CA", "en");
+  languageButton.textContent = t("Français", "English");
+  languageButton.setAttribute("aria-label", t("Afficher les coûts et les factures en français", "Show costs and invoices in English"));
+}
+costHeadings();
+languageButton.addEventListener("click", () => {
+  const draft = $(".usage-alert input")?.value;
+  french = !french;
+  try { localStorage.setItem("colophon.day.language", t("en", "fr")); } catch { /* private browsing */ }
+  costHeadings();
+  loadUsage(draft);
+  loadInvoices();
+});
+
+function downloadReport(name, data) {
+  const url = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" }));
+  const link = el("a", { href: url, download: "colophon-" + shopId + "-" + name + ".csv" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function historyPanel(costs, money) {
+  const months = usageHistory(costs);
+  if (!months.length && !costs.groups?.length) return null;
+  const box = el("section", { className: "usage-history" },
+    el("h4", { textContent: t("Monthly usage", "Utilisation mensuelle") }));
+  const max = Math.max(1, ...months.map(m => m.cents));
+  for (const month of months) {
+    const name = monthLabel(month.month, french);
+    const bar = el("meter", { min: 0, max, value: month.cents });
+    bar.setAttribute("aria-hidden", "true");
+    box.append(el("div", { className: "usage-month" + (month.now ? " projected" : "") },
+      el("span", { textContent: name + (month.now ? t(" · forecast", " · prévision") : "") }),
+      bar, el("strong", { textContent: money(month) })));
+  }
+  box.append(el("p", { className: "hint", textContent: t(
+    "Available months only. Usage excludes the plan and taxes. The forecast is an estimate.",
+    "Seuls les mois disponibles sont affichés. L’utilisation exclut le forfait et les taxes. La prévision est une estimation.") }));
+  const download = el("button", { type: "button", textContent: t("Download usage CSV", "Télécharger l’utilisation en CSV") });
+  download.addEventListener("click", () => {
+    downloadReport(costs.month, usageExport(costs, french));
+  });
+  box.append(download);
+  return box;
+}
 
 async function load() {
   if (!shopId) return fail("This page needs a shop. Open it from your shops page.");
@@ -85,7 +140,7 @@ async function load() {
 }
 
 let usageVersion = 0;
-async function loadUsage() {
+async function loadUsage(draft) {
   const version = ++usageVersion;
   const user = auth.currentUser;
   const body = $("#usage-body");
@@ -93,66 +148,76 @@ async function loadUsage() {
   const text = (words, className = "hint") => el("p", { className, textContent: words });
   const line = (label, amount, hint) => el("div", { className: "usage-line" },
     el("div", {}, el("span", { textContent: label }), hint ? text(hint) : null),
-    el("strong", { textContent: amount ?? "Pending" }));
-  body.replaceChildren(text("Loading costs…"));
+    el("strong", { textContent: amount ?? t("Pending", "En attente") }));
+  body.replaceChildren(text(t("Loading costs…", "Chargement des coûts…")));
   try {
     const { costs } = await api("/billing/costs");
     if (!stillHere()) return;
-    const summary = costSummary(costs);
+    const summary = costSummary(costs, french);
+    const money = value => costMoney(value, costs.currency, french);
     if (!summary) throw new Error("No usage record");
     const { estimate, alert } = costs;
     const breakdown = el("div", { className: "usage-lines" },
-      line("Monthly plan", estimate.fee?.text),
-      estimate.discount ? line("Plan discount", "−" + estimate.discount.text) : null,
-      line("Usage so far", costs.soFar?.text),
-      line("Projected usage for the month", costs.monthEnd?.text),
-      estimate.running && estimate.running.cents !== costs.monthEnd?.cents ? line("Usage after trial adjustment", estimate.running.text) : null,
-      costs.texts ? line("Text messages · separate charge", costs.texts.text, costs.texts.count + " messages") : null);
-    const usage = el("details", {}, el("summary", { textContent: "Usage breakdown and history" }));
-    for (const group of costs.groups ?? []) usage.append(line(group.words, group.text, group.used));
-    const previous = (costs.trend ?? []).filter(m => !m.now && m.cents !== null);
-    if (previous.length) {
-      usage.append(el("h4", { textContent: "Past usage charges" }));
-      for (const month of previous) usage.append(line(month.month, month.text));
-    }
-    if (!previous.length && !costs.groups?.length) usage.append(text("No measured usage or billing history yet."));
-    const amount = el("input", { type: "text", inputMode: "decimal", maxLength: 8, value: (alert.cents / 100).toFixed(2) });
-    const save = el("button", { type: "submit", textContent: "Save alert" });
+      line(t("Monthly plan", "Forfait mensuel"), money(estimate.fee)),
+      estimate.discount ? line(t("Plan discount", "Réduction sur le forfait"), "−" + money(estimate.discount)) : null,
+      line(t("Usage so far", "Utilisation à ce jour"), money(costs.soFar)),
+      line(t("Projected usage for the month", "Utilisation prévue pour le mois"), money(costs.monthEnd)),
+      estimate.running && estimate.running.cents !== costs.monthEnd?.cents ? line(t("Usage after trial adjustment", "Utilisation après ajustement pour l’essai"), money(estimate.running)) : null,
+      costs.texts ? line(t("Text messages · separate charge", "Messages texte · frais distincts"), money(costs.texts), costs.texts.count + " messages") : null);
+    const usage = el("details", {}, el("summary", { textContent: t("Usage breakdown", "Détail de l’utilisation") }));
+    for (const group of costs.groups ?? []) usage.append(line(groupLabel(group, french), money(group), french ? group.usedFr : group.used));
+    if (!costs.groups?.length) usage.append(text(t("No measured usage yet.", "Aucune utilisation mesurée pour le moment.")));
+    const amount = el("input", { type: "text", inputMode: "decimal", maxLength: 8, value: draft ?? (alert.cents / 100).toFixed(2).replace(".", t(".", ",")) });
+    const save = el("button", { type: "submit", textContent: t("Save alert", "Enregistrer l’alerte") });
     const notice = el("p", { className: "hint", role: "status" });
     const form = el("form", { className: "stack usage-alert" },
-      el("label", {}, "Monthly email alert (" + costs.currency + ")", amount),
-      text("Set the amount that triggers an email when the monthly plan and usage forecast passes it. Enter 0 to turn alerts off. This does not cap usage."),
+      el("label", {}, t("Monthly email alert (", "Alerte mensuelle par courriel (") + costs.currency + ")", amount),
+      text(t("Set the amount that triggers an email when the monthly plan and usage forecast passes it. Enter 0 to turn alerts off. This does not cap usage.", "Recevez un courriel si le coût prévu du forfait et de l’utilisation dépasse ce montant. Entrez 0 pour désactiver les alertes. L’utilisation ne sera pas limitée.")),
       save, notice);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (!stillHere() || save.disabled) return;
       const cents = alertAmount(amount.value);
       if (cents === null) {
-        notice.textContent = "Enter an amount from 0 to 10000 with up to two decimal places.";
+        notice.textContent = t("Enter an amount from 0 to 10000 with up to two decimal places.", "Entrez un montant de 0 à 10 000 avec au plus deux décimales.");
         amount.focus();
         return;
       }
-      amount.disabled = save.disabled = true;
+      amount.disabled = save.disabled = languageButton.disabled = true;
       try {
         const { costAlert } = await api("/billing/cost-alert", { cents });
         if (!stillHere()) return;
-        amount.value = (costAlert.cents / 100).toFixed(2);
-        notice.textContent = costAlert.cents ? "Alert saved at " + costAlert.text + "." : "Monthly alert turned off.";
+        amount.value = (costAlert.cents / 100).toFixed(2).replace(".", t(".", ","));
+        notice.textContent = costAlert.cents ? t("Alert saved at ", "Alerte enregistrée à ") + money(costAlert) + "." : t("Monthly alert turned off.", "Alerte mensuelle désactivée.");
         warning.hidden = !(cents && alert.watched && alert.watched.cents > cents);
       } catch (error) {
-        if (stillHere()) notice.textContent = error.message;
-      } finally { amount.disabled = save.disabled = false; }
+        if (stillHere()) notice.textContent = t(error.message, "Impossible d’enregistrer l’alerte. Réessayez.");
+      } finally { amount.disabled = save.disabled = languageButton.disabled = false; }
     });
-    const warning = text("The full-month forecast is above your alert amount.", "pill");
+    const comparison = el("p", { className: "hint", role: "status" });
+    const compare = () => {
+      const limit = alertAmount(amount.value);
+      const watch = alert.watched?.cents;
+      comparison.textContent = "";
+      if (!limit || !Number.isSafeInteger(watch)) return;
+      const difference = money({ cents: Math.abs(limit - watch) });
+      comparison.textContent = watch > limit
+        ? t("Forecast exceeds this amount by ", "La prévision dépasse ce montant de ") + difference
+        : t("Room below this amount at the current pace · ", "Marge prévue sous ce montant · ") + difference;
+    };
+    amount.addEventListener("input", compare);
+    compare();
+    form.insertBefore(comparison, save);
+    const warning = text(t("The full-month forecast is above your alert amount.", "La prévision mensuelle dépasse le seuil de votre alerte."), "pill");
     warning.hidden = !alert.passing;
     body.replaceChildren(el("div", { className: "usage-total" }, text(summary.label),
-      el("strong", { textContent: summary.amount }), text(summary.explanation)), breakdown, usage, warning, form);
-    if (location.hash === "#usage") $("#usage-title").focus();
+      el("strong", { textContent: summary.amount }), text(summary.explanation)), breakdown, usage, ...[historyPanel(costs, money)].filter(Boolean), warning, form);
+    if (draft === undefined && location.hash === "#usage") $("#usage-title").focus();
   } catch {
     if (!stillHere()) return;
-    const again = el("button", { type: "button", textContent: "Retry costs" });
-    again.addEventListener("click", loadUsage);
-    body.replaceChildren(text("We couldn't load this shop’s usage. Your plan and invoices are still available."), again);
+    const again = el("button", { type: "button", textContent: t("Retry costs", "Réessayer") });
+    again.addEventListener("click", () => loadUsage(draft));
+    body.replaceChildren(text(t("We couldn't load this shop’s usage. Your plan and invoices are still available.", "Impossible de charger l’utilisation. Votre forfait et vos factures restent accessibles.")), again);
   }
 }
 
@@ -273,38 +338,119 @@ function resetPreview() {
 }
 $("#plan-choices").addEventListener("change", resetPreview);
 
-const INVOICE_WORDS = { paid: ["Paid", "success"], open: ["Due", "warning"], uncollectible: ["Not paid", "danger"], void: ["Cancelled", "neutral"], draft: ["Coming up", "neutral"] };
+const INVOICE_WORDS = {
+  paid: ["Paid", "Payée", "success"], open: ["Due", "À payer", "warning"],
+  uncollectible: ["Not paid", "Impayée", "danger"], void: ["Cancelled", "Annulée", "neutral"],
+  draft: ["Coming up", "À venir", "neutral"],
+};
+
+function invoiceDate(value) {
+  return value ? new Intl.DateTimeFormat(t("en-CA", "fr-CA"), {
+    timeZone: "America/Toronto", day: "numeric", month: "short", year: "numeric",
+  }).format(new Date(value)) : "";
+}
+
+function invoiceCard(invoice) {
+  const [en, fr, tone] = INVOICE_WORDS[invoice.status] ?? [invoice.status, invoice.status, "neutral"];
+  const label = invoice.number || invoiceDate(invoice.date) || t("Invoice", "Facture");
+  const pill = el("span", { className: "pill", textContent: t(en, fr) });
+  pill.dataset.tone = tone;
+  const card = el("article", { className: "bill-record" },
+    el("div", { className: "bill-row" }, el("h4", { textContent: label }), pill),
+    el("div", { className: "bill-row" }, el("span", { textContent: invoiceDate(invoice.date) }),
+      el("strong", { textContent: invoice.amount })));
+  if (invoice.covers?.from && invoice.covers?.to) {
+    card.append(el("p", { className: "hint", textContent: invoiceDate(invoice.covers.from) + " – " + invoiceDate(invoice.covers.to) }));
+  }
+  const paper = invoice.paper;
+  if (paper?.lines?.length) {
+    const details = el("details", {}, el("summary", { textContent: t("View charges", "Voir les frais") }));
+    const line = (name, amount) => details.append(el("div", { className: "usage-line" },
+      el("span", { textContent: name }), el("strong", { textContent: amount })));
+    for (const item of paper.lines) line(item.words, item.amount);
+    line(t("Subtotal", "Sous-total"), paper.subtotal);
+    if (paper.discount) line(t("Discount", "Réduction"), "−" + paper.discount);
+    for (const tax of paper.taxes ?? []) line(tax.words === "Tax" ? t("Tax", "Taxe") : tax.words, tax.amount);
+    line(t("Total", "Total") + " · " + paper.currency, paper.total);
+    line(t("Paid", "Montant payé") + (paper.paidAt ? " · " + invoiceDate(paper.paidAt) : ""), paper.paid);
+    line(t("Balance due", "Solde à payer"), paper.due);
+    card.append(details);
+  }
+  const links = el("div", { className: "bill-links" });
+  for (const [href, title] of [[invoice.pdfUrl, t("Download PDF", "Télécharger le PDF")],
+    [invoice.pageUrl, t("Open invoice", "Ouvrir la facture")]]) {
+    if (!/^https:\/\//i.test(href ?? "")) continue;
+    const link = el("a", { href, textContent: title, target: "_blank", rel: "noopener noreferrer" });
+    link.setAttribute("aria-label", title + " · " + label);
+    links.append(link);
+  }
+  if (links.childElementCount) card.append(links);
+  return card;
+}
 
 async function loadInvoices() {
+  const version = ++invoiceVersion;
+  const user = auth.currentUser;
+  const active = () => user === auth.currentUser && version === invoiceVersion;
   const list = $("#invoices");
-  try {
-    const { invoices } = await api("/billing/invoices");
-    const rows = invoices.map((invoice) => {
-      const date = invoice.date ? shortDay(invoice.date) : "";
-      const pdf = invoice.pdfUrl ? el("a", { href: invoice.pdfUrl, textContent: "PDF", target: "_blank", rel: "noopener" }) : null;
-      if (pdf) pdf.setAttribute("aria-label", `Invoice ${invoice.number || date} as a PDF`);
-      const [word, tone] = INVOICE_WORDS[invoice.status] ?? [invoice.status, "neutral"];
-      const pill = el("span", { className: "pill", textContent: word });
-      pill.dataset.tone = tone;
-      return el("tr", {}, el("td", { textContent: date }), el("td", { textContent: invoice.number || "—" }), el("td", { className: "cp-amount", textContent: invoice.amount }), el("td", {}, pill), el("td", {}, pdf));
-    });
-    // The bill that's coming, so a new shop sees when its first one lands instead of an empty box.
-    const coming = current?.nextPaymentAt ?? (current?.status === "trialing" && !current?.cancelAtPeriodEnd ? current.trialEnd : null);
-    if (coming) {
-      const pill = el("span", { className: "pill", textContent: current.hasCard ? "Coming up" : "Needs a card" });
-      pill.dataset.tone = current.hasCard ? "neutral" : "warning";
-      rows.unshift(el("tr", {}, el("td", { textContent: shortDay(coming) }), el("td", { textContent: "Next bill" }), el("td", { className: "cp-amount", textContent: current.price }), el("td", {}, pill), el("td")));
-    }
-    if (!rows.length) {
-      list.replaceChildren(el("p", { className: "empty", textContent: "No invoices yet. Your first one comes with your first payment." }));
-      return;
-    }
-    const head = el("tr", {}, ...["Date", "Invoice", "Amount", "State", ""].map((word, i) => el("th", { scope: "col", textContent: word, className: i === 2 ? "cp-amount" : "" })));
-    list.replaceChildren(el("div", { className: "cp-table-wrap" }, el("table", { className: "cp-table" }, el("caption", { className: "rp-sr-only", textContent: "Your invoices" }), el("thead", {}, head), el("tbody", {}, ...rows))),
-      ...(invoices.length ? [] : [el("p", { className: "hint", textContent: "Every invoice is emailed to you as well." })]));
-  } catch (failure) {
-    list.replaceChildren(el("p", { className: "error", textContent: `We couldn't load your invoices: ${failure.message}` }));
+  const filter = el("select");
+  filter.setAttribute("aria-label", t("Filter invoices", "Filtrer les factures"));
+  filter.append(new Option(t("All invoices", "Toutes les factures"), ""));
+  for (const [value, [en, fr]] of Object.entries(INVOICE_WORDS)) filter.append(new Option(t(en, fr), value));
+  const records = el("div", { className: "stack" });
+  const note = el("p", { className: "hint", role: "status" });
+  const older = el("button", { type: "button" });
+  const invoices = new Map();
+  let after = null;
+  const coming = current?.nextPaymentAt ?? (current?.status === "trialing" && !current?.cancelAtPeriodEnd ? current.trialEnd : null);
+  list.replaceChildren();
+  if (coming) list.append(el("p", { className: "bill-next", textContent:
+    t("Next bill", "Prochaine facture") + " · " + invoiceDate(coming) + " · " +
+    (current.hasCard ? t("Plan", "Forfait") : t("Needs a card", "Carte requise")) + " · " + current.price }));
+  const search = el("input", { type: "search", placeholder: t("Invoice number", "Numéro de facture") });
+  search.setAttribute("aria-label", search.placeholder);
+  const download = el("button", { type: "button", hidden: true });
+  const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, download);
+  list.append(tools, records, note, older);
+  const matchesFilter = () => [...invoices.values()].filter(item =>
+    (!filter.value || item.status === filter.value)
+    && String(item.number || "").toLowerCase().includes(search.value.trim().toLowerCase()));
+  download.addEventListener("click", () => {
+    if (active()) downloadReport("invoices", invoiceExport(matchesFilter(), french));
+  });
+  search.addEventListener("input", draw);
+  function draw() {
+    const matches = matchesFilter();
+    tools.hidden = !invoices.size;
+    download.hidden = !matches.length || matches.some(item => !Number.isSafeInteger(item.totalCents));
+    download.textContent = t("Download displayed invoices", "Télécharger les factures affichées") + " · CSV (" + matches.length + ")";
+    records.replaceChildren(...matches.map(invoiceCard));
+    filter.hidden = !invoices.size;
+    note.textContent = matches.length ? "" : invoices.size || after
+      ? t("No matching invoices in the loaded history.", "Aucune facture correspondante dans l’historique chargé.")
+      : t("No invoices yet. Your first one comes with your first payment.", "Votre première facture sera disponible lors de votre premier paiement.");
   }
+  filter.addEventListener("change", draw);
+  async function more() {
+    if (!active() || older.disabled) return;
+    older.disabled = true;
+    older.textContent = t("Loading invoices…", "Chargement des factures…");
+    try {
+      const page = await api("/billing/invoices", after ? { after } : {});
+      if (!active()) return;
+      for (const invoice of page.invoices) invoices.set(invoice.id || invoice.number || invoices.size, invoice);
+      after = page.more && page.after && page.after !== after ? page.after : null;
+      older.hidden = !after;
+      older.textContent = t("Load older invoices", "Charger les factures précédentes");
+      draw();
+    } catch {
+      if (!active()) return;
+      note.textContent = t("We couldn’t load these invoices.", "Impossible de charger ces factures.");
+      older.textContent = t("Try again", "Réessayer");
+    } finally { older.disabled = false; }
+  }
+  older.addEventListener("click", more);
+  await more();
 }
 
 // How the shop pays (6.19): monthly, or a share of website sales up to the plan's price. Stays hidden when the door
@@ -449,6 +595,8 @@ $("#change-confirm").addEventListener("click", (event) => act(event.currentTarge
 
 onAuthStateChanged(auth, (user) => {
   usageVersion++;
+  invoiceVersion++;
+  $("#invoices").replaceChildren();
   $("#usage-body").replaceChildren();
   accountNavigation(user, () => signOut(auth), shopId);
   $("#back-to-admin").hidden = true;
