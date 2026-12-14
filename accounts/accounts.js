@@ -19,6 +19,7 @@
 //   shopBackup    optional: async (shopId) -> ISO time of the shop's last nightly copy, or null ("Check my shop", 14.3)
 //   email         sendPlatform({ kind, to, data, idempotencyKey, shopId }) (services/email)
 import { createHash, randomBytes } from "node:crypto";
+import { ownerDay } from "./ownerDay.js";
 import { personOf, SignupError } from "../signup/signup.js";
 import { ROLES, ROLE_WORDS } from "./roles.js";
 import { ownerTwoStepProblem } from "./twoStep.js";
@@ -107,7 +108,16 @@ export function createAccounts({ accounts, memberships, invites, registry, shopD
   return {
     roleIn,
 
-    /** Every shop the signed-in person belongs to, for the shop switcher. */
+    /** Owner-only totals, limited to the selected business. */
+    async today(claims, shopId) {
+      await ownerOnly(claims, shopId);
+      const row = await registry.getShop(shopId);
+      if (row?.status !== "live" || row.plan === "stockroom" || row.billing?.access === "closed") {
+        throw new SignupError(409, "Daily shop activity is unavailable for this shop.");
+      }
+      return { today: await ownerDay({ shopId, row, shopData, now: now() }) };
+    },
+
     async myShops(claims) {
       const person = personOf(claims);
       const account = (await accounts.get(person.accountId)) ?? { shops: {} };

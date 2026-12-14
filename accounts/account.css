@@ -84,3 +84,29 @@
 #task-results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border-radius: 14px; padding: 12px; min-height: 46px; background: var(--cl-card, white); color: inherit; white-space: normal; overflow-wrap: anywhere; }
 #task-results button:hover { background: #fff8dc; }
 #task-results small { font-size: .9rem; font-weight: 400; text-align: right; }
+
+#owner-day { min-width: 0; }
+.day-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.day-head h3 { margin: 0; font-size: 1.55rem; letter-spacing: -.04em; }
+.day-head #day-shop { flex: 1 1 160px; width: auto; min-width: 0; max-width: 100%; font-weight: 600; }
+.day-head #day-shop:disabled { opacity: 1; color: inherit; }
+#day-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,172px),1fr)); gap: 10px; }
+.account-page .day-tile { display: flex; gap: 8px; flex-direction: column; align-items: start; min-width: 0; padding: 18px; border-radius: 22px; color: #17271e; text-decoration: none; overflow-wrap: anywhere; }
+.day-tile span { font-size: .875rem; font-weight: 600; }
+.day-tile strong { font-size: clamp(1.45rem,2.25vw,2rem); line-height: 1.1; letter-spacing: -.05em; }
+.day-tile small { margin-top: auto; font-size: .85rem; }
+.day-tile:hover span, .day-tile:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.account-page .day-ink { background: #1b3128; color: #fff; }
+.day-mint { background: #a9e8c6; }
+.day-peach { background: #ffdbb7; }
+#day-note { margin: 10px 0 0; overflow-wrap: anywhere; }
+@media(max-width:500px) {
+  .day-head #day-shop { order: 3; flex-basis: 100%; }
+  #day-refresh { margin-left: auto; }
+  .account-page .day-tile { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; padding: 14px 16px; }
+  .day-tile strong { grid-row: 1/3; grid-column: 2; max-width: 43vw; }
+}
+
+#day-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+#day-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rp-border, #b4bcb5); border-radius: 32px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+#day-actions a:hover, #day-actions a:focus-visible { background: #ffebcc; color: #1e211d; }

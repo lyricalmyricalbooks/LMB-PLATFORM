@@ -75,6 +75,16 @@
           <div id="shop-alerts"></div>
           <div id="ledger" hidden></div>
         </div>
+        <section id="owner-day" hidden aria-labelledby="day-title">
+          <div class="day-head">
+            <h3 id="day-title">Today</h3>
+            <select id="day-shop" aria-label="Show activity for"></select>
+            <button type="button" id="day-refresh">Refresh</button>
+          </div>
+          <div id="day-cards" aria-live="polite"></div>
+          <p class="hint" id="day-note"></p>
+          <nav id="day-actions" aria-label="Shop shortcuts"></nav>
+        </section>
         <section class="card task-finder" id="task-finder" hidden aria-label="Find a shop or task">
           <label for="task-query">Find a shop or task</label>
           <div class="task-entry">
