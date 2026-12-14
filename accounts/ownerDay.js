@@ -1,3 +1,5 @@
+import { mainAddress, normalDomain } from "../services/domains/names.js";
+import { savedSetup } from "../signup/onboarding.js";
 // Read-only summaries for one authorized shop. Never send buyer or appointment records to the switcher.
 const LIMIT = 250;
 const DAY = 86400000;
@@ -19,6 +21,28 @@ export function businessDay(now, timeZone) {
     until: boundary(middle, middle + 2 * DAY, ms => key(ms) !== today) };
 }
 
+// Return only display states. Never serialize processor IDs, DNS records or shop settings.
+function operatingStatus(row, settings) {
+  const address = mainAddress(row);
+  const domain = Array.isArray(row.domains) && row.domains.find(d => normalDomain(d?.name) === address);
+  const payments = row.payments;
+  const stripe = payments?.provider === "stripe" && Boolean(payments.accountId);
+  const square = payments?.provider === "square";
+  const schedule = payments?.payoutSchedule?.interval;
+  return {
+    visibility: !settings ? "unknown" : settings.maintenance?.enabled || settings.maintenanceMode ? "paused"
+      : settings.design?.showUnderConstruction ? "building" : "open",
+    address: row.shared && !row.freeAddress && !domain ? null : address,
+    domain: ["live", "waiting_dns", "conflict", "securing", "missing", "connecting"].includes(domain?.state)
+      ? domain.state : "unknown",
+    cards: square ? Boolean(payments.locationId)
+      : stripe && typeof payments.chargesEnabled === "boolean" ? payments.chargesEnabled : null,
+    payouts: stripe && typeof payments.payoutsEnabled === "boolean" ? payments.payoutsEnabled : null,
+    schedule: stripe && payments.payoutsEnabled === true && ["manual", "daily", "weekly", "monthly"].includes(schedule)
+      ? schedule : null,
+  };
+}
+
 export async function ownerDay({ shopId, row, shopData, now }) {
   const timeZone = row.timeZone || "America/Toronto";
   const { day, from, until } = businessDay(now, timeZone);
@@ -35,7 +59,7 @@ export async function ownerDay({ shopId, row, shopData, now }) {
     } catch { return { state: "unavailable" }; }
   }
 
-  const [sales, bookings, requests] = await Promise.all([
+  const [sales, bookings, requests, setup, settings] = await Promise.all([
     load("orders", "createdAt", new Date(now.getTime() + 1).toISOString(), orders => {
       const paid = orders.filter(o => o.paymentStatus === "paid");
       // Order totals are in the store's base currency. Never sum provider settlement amounts.
@@ -68,6 +92,14 @@ export async function ownerDay({ shopId, row, shopData, now }) {
         return { state: "ready", count: active.length, orderId: active.length === 1 ? active[0].id : null };
       } catch { return { state: "unavailable" }; }
     })(),
+    (async () => {
+      try { return savedSetup(await shopData.get(shopId, "firstWeek/start"), row); }
+      catch { return null; }
+    })(),
+    (async () => {
+      try { return await shopData.get(shopId, "settings/website"); }
+      catch { return null; }
+    })(),
   ]);
-  return { ...result, sales, bookings, requests };
+  return { ...result, sales, bookings, requests, setup, status: operatingStatus(row, settings) };
 }

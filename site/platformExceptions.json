@@ -99,10 +99,6 @@
     "reason": "Legacy onboarding reminder rules",
     "disposition": "requires-integration"
   },
-  "signup/onboarding.js": {
-    "reason": "Setup guidance awaiting integration",
-    "disposition": "requires-integration"
-  },
   "waitlist/firestore-emulator.mjs": {
     "reason": "Rules test harness",
     "disposition": "tooling"
