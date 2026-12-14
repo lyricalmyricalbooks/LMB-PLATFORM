@@ -1,3 +1,4 @@
+import { costSummary } from "./costView.js";
 import { accountNavigation, addIcons, markCurrent } from "./navigation.js";
 // The account page (accounts/index.html): one sign-in, every shop the person belongs to, and each shop's team for its
 // owners. An invite link (?invite=…) is accepted once the invited address signs in. Plain browser JavaScript with no
@@ -338,6 +339,7 @@ function configureDay(shops) {
   $("#owner-day").hidden = !owned.length;
   dayCards.replaceChildren();
   $("#day-actions").replaceChildren();
+  $("#day-cost").replaceChildren();
   dayNote.textContent = "";
   if (!owned.length) return;
   if (owned.some(s => s.shopId === prior)) dayPicker.value = prior;
@@ -352,6 +354,20 @@ async function refreshDay() {
   const links = shortcuts.map(([label, tab]) => el("a", { href: shop.adminUrl + "/#" + tab, textContent: label }));
   links.push(el("a", { href: shop.adminUrl.replace(/\/admin$/, "/"), textContent: "View shop" }));
   $("#day-actions").replaceChildren(...links);
+  const costBox = $("#day-cost");
+  costBox.replaceChildren();
+  if (shop.billing) {
+    const bill = el("a", { className: "day-estimate", href: "/account/billing?shop=" + encodeURIComponent(shop.shopId) + "#usage" },
+      el("span", { textContent: "Plan and usage ↗" }), el("strong", { textContent: "View costs" }));
+    costBox.append(bill);
+    api("POST", "/billing/costs", { shopId: shop.shopId }).then(({ costs }) => {
+      if (dayRequest !== request) return;
+      const summary = costSummary(costs);
+      if (!summary) return;
+      bill.firstChild.textContent = summary.label + " · Estimate before tax ↗";
+      bill.lastChild.textContent = summary.amount;
+    }).catch(() => { /* The link remains usable when metering is unavailable. */ });
+  }
   const tile = (label, value, hint, tab, tone) => {
     const link = el("a", { className: "day-tile " + tone, href: shop.adminUrl + "/#" + tab },
       el("span", { textContent: label + " ↗" }), el("strong", { textContent: String(value) }),
