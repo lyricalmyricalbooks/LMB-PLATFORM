@@ -126,3 +126,20 @@
 .account-page .day-estimate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px; background:#e6e1ff; color:#2c2046; border-radius:16px; text-decoration:none; }
 .day-estimate span { font-size:.9rem; }
 .day-estimate:hover span { text-decoration:underline; }
+
+#day-setup:not(:empty) { padding: 18px; margin-bottom: 12px; background: #ecf8ef; color: #17271e; border-radius: 22px; }
+.guide-next { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
+.guide-next strong { font-size: 1.18rem; letter-spacing: -.03em; }
+.account-page #day-setup a, #day-setup summary { display: inline-flex; align-items: center; min-height: 44px; color: #154731; cursor: pointer; }
+.account-page .guide-next a { background: #193d2e; color: white !important; padding: 8px 16px; border-radius: 24px; text-decoration: none; }
+.account-page .guide-next a:hover { text-decoration: underline; }
+#day-setup progress { width: 100%; height: 12px; accent-color: #226247; display: block; margin-top: 12px; }
+#day-setup summary { display: list-item; line-height: 1.5; padding: 10px 0; font-weight: 600; }
+#day-setup ol { padding-left: 1.6rem; margin: 0; }
+#day-setup li span { display: inline-block; padding: 8px 0; }
+
+#day-status:not(:empty) { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,156px),1fr)); margin: 14px 0; }
+#day-status a { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--rp-border,#b4bcb5); border-radius: 18px; text-decoration: none; overflow-wrap: anywhere; }
+#day-status a:hover, #day-status a:focus-visible { background: #ecf8ef; text-decoration: underline; }
+#day-status span { font-size: .875rem; }
+@media(max-width:500px) { #day-status:not(:empty) { grid-template-columns: repeat(2,minmax(0,1fr)); } }

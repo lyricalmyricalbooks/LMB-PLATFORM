@@ -1,5 +1,20 @@
 import { freeAddressPreview } from "../services/domains/freeAddress.js";
 
+import { TIPS } from "../services/trial-tips/index.js";
+import { sellsBooks, sellsOf } from "../shared/sells/sells.js";
+
+// Preserve the shop guide's order and completion rules, including optional tasks.
+// Never send the first-week document or merchant-supplied URLs to the dashboard.
+export function savedSetup(start, profile) {
+  const progress = start?.progress;
+  if (!Array.isArray(progress?.steps) || !Array.isArray(progress.done)) return null;
+  const done = new Set(progress.done);
+  const steps = [...new Set(progress.steps)]
+    .filter(id => typeof id === "string" && Object.hasOwn(TIPS, id))
+    .map(id => ({ id, hash: TIPS[id].hash, done: done.has(id) }));
+  return steps.length ? { books: sellsBooks(sellsOf(start, profile)), steps } : null;
+}
+
 export const ONBOARDING_STEPS = Object.freeze([
   { id: "add-first-product", label: "Add your first item or import your list", minutes: 5 },
   { id: "preview-website", label: "Preview your shop behind its staging address", minutes: 4 },

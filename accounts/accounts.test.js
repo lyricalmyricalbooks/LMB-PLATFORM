@@ -408,11 +408,25 @@ test("owner day separates shops and excludes practice orders, history and cancel
   const start = "2026-10-29T01:00:00.000Z";
   await w.shopData.set(SHOP, "bookings/a", { start, status: "confirmed", name: "Private" });
   await w.shopData.set(SHOP, "bookings/b", { start, status: "cancelled" });
+  Object.assign(w.registry.shops.get(SHOP), {
+    mainDomain: "shop.example.org", domains: [{ name: "shop.example.org", state: "securing" }],
+    payments: { provider: "stripe", accountId: "private", chargesEnabled: true, payoutsEnabled: true, payoutSchedule: { interval: "weekly" } },
+  });
+  await w.shopData.set(SHOP, "settings/website", { design: { showUnderConstruction: true } });
+  await w.shopData.set(SHOP, "firstWeek/start", { sells: "clothing", privateNote: "private", progress: {
+    steps: ["look", "hours", "look", "unknown", "__proto__"], done: ["look", "unknown"],
+  } });
   const request = (person) => w.ask(person, "POST", "/api/accounts/today", { shopId: SHOP });
   assert.equal((await request(BEA)).status, 403);
   const answer = await request(OWNER);
   assert.equal(answer.status, 200);
   const { today } = answer.body;
+  assert.deepEqual(today.status, {
+    visibility: "building", address: "shop.example.org", domain: "securing", cards: true, payouts: true, schedule: "weekly",
+  });
+  assert.deepEqual(today.setup, { books: false, steps: [
+    { id: "look", hash: "designer", done: true }, { id: "hours", hash: "bookings", done: false },
+  ] });
   assert.equal(today.currency, "USD");
   assert.deepEqual(today.sales, { state: "ready", paid: 1, grossCents: 4995, latest: paid.createdAt });
   assert.deepEqual(today.requests, { state: "ready", count: 1, orderId: "a" });

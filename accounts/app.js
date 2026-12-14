@@ -327,6 +327,76 @@ $("#task-clear").addEventListener("click", () => { query.value = ""; showTasks()
 // Each request belongs to a single selection and sign-in. Discard late answers
 // after a shop switch or sign-out, even if the prior shop is selected again.
 let dayRequest = 0;
+const dayLanguage = $("#day-language");
+let dayFrench = (stored("colophon.day.language") || navigator.language || "en").startsWith("fr");
+const dayText = (en, fr) => dayFrench ? fr : en;
+dayLanguage.addEventListener("click", () => {
+  dayFrench = !dayFrench;
+  store("colophon.day.language", dayText("en", "fr"));
+  refreshDay();
+});
+const statusBox = $("#day-status");
+function showOperatingStatus(shop, state) {
+  if (!state) return;
+  const entry = (title, value, section) => el("a", { href: shop.adminUrl + "/#settings/" + section },
+    el("span", { textContent: title + " ↗" }), el("strong", { textContent: value }));
+  const visibility = {
+    building: dayText("Under construction", "En construction"), paused: dayText("Maintenance", "En maintenance"),
+    open: dayText("Open", "Ouverte"), unknown: dayText("Check settings", "Vérifier les réglages"),
+  };
+  const domains = {
+    live: dayText("Connected", "Connectée"), waiting_dns: dayText("Waiting for DNS", "En attente du DNS"),
+    conflict: dayText("DNS conflict", "Conflit DNS"), securing: dayText("Securing", "Sécurisation en cours"),
+    missing: dayText("Missing", "Introuvable"), connecting: dayText("Connecting", "Connexion en cours"),
+    unknown: dayText("Review address", "Vérifier l’adresse"),
+  };
+  const schedule = {
+    manual: dayText("Manual", "Manuels"), daily: dayText("Daily", "Chaque jour"),
+    weekly: dayText("Weekly", "Chaque semaine"), monthly: dayText("Monthly", "Chaque mois"),
+  };
+  const review = dayText("Check provider", "Vérifier auprès du fournisseur");
+  const enabled = dayText("Enabled", "Activés");
+  statusBox.replaceChildren(
+    entry(dayText("Storefront setting", "État de la vitrine"), visibility[state.visibility], "general"),
+    entry(state.address || dayText("Web address", "Adresse Web"), domains[state.domain], "general"),
+    entry(dayText("Card payments", "Paiements par carte"), state.cards === null ? review
+      : state.cards ? enabled : dayText("Not enabled", "Désactivés"), "payments"),
+    entry(dayText("Payouts", "Virements"), state.payouts === null ? review
+      : state.payouts ? schedule[state.schedule] || enabled : dayText("Paused", "Suspendus"), "payments"));
+}
+const setupBox = $("#day-setup");
+function showSetup(shop, setup) {
+  if (!setup?.steps?.length) return;
+  const labels = {
+    logo: dayText("Add your logo", "Ajouter votre logo"), look: dayText("Customize your storefront", "Personnaliser votre vitrine"),
+    "add-books": setup.books ? dayText("Add your first book", "Ajouter votre premier livre") : dayText("Add your first product", "Ajouter votre premier produit"),
+    "bring-books": dayText("Import your catalogue", "Importer votre catalogue"), "import-spreadsheet": dayText("Import a spreadsheet", "Importer une feuille de calcul"),
+    "add-services": dayText("Add your first service", "Ajouter votre premier service"), hours: dayText("Set your availability", "Définir vos disponibilités"),
+    "booking-page": dayText("Enable online booking", "Activer la réservation en ligne"), shipping: dayText("Set shipping rates", "Fixer les frais de livraison"),
+    taxes: dayText("Review sales tax", "Vérifier les taxes de vente"), policies: dayText("Add store policies", "Ajouter vos politiques"), payments: dayText("Connect payments", "Configurer les paiements"),
+    address: dayText("Choose your web address", "Choisir votre adresse Web"), practice: dayText("Try a practice checkout", "Passer une commande d’essai"),
+    open: dayText("Review and open your shop", "Vérifier et ouvrir votre boutique"), switch: dayText("Check old links", "Vérifier les anciens liens"),
+    google: dayText("Set up Google", "Configurer Google"), channels: dayText("Choose sales channels", "Choisir les canaux de vente"), tell: dayText("Share your shop", "Faire connaître votre boutique"),
+    "first-order": dayText("Manage your first order", "Gérer votre première commande"), more: dayText("Expand your catalogue", "Élargir votre catalogue"),
+  };
+  const steps = setup.steps.filter(step => Object.hasOwn(labels, step.id));
+  const next = steps.find(step => !step.done);
+  if (!next) return;
+  const completed = steps.filter(step => step.done).length;
+  const link = step => el("a", { href: shop.adminUrl + "/#" + step.hash, textContent: labels[step.id] });
+  const meter = el("progress", { max: steps.length, value: completed });
+  meter.setAttribute("aria-label", dayText("Shop guide progress", "Progression de la configuration"));
+  const list = el("ol");
+  for (const step of steps) {
+    list.append(el("li", {}, step.done ? el("span", { textContent: dayText("✓ Done · ", "✓ Terminé · ") + labels[step.id] }) : link(step)));
+  }
+  setupBox.replaceChildren(
+    el("div", { className: "guide-next" }, el("strong", { textContent: dayText("Continue setup", "Poursuivre la configuration") }), link(next)),
+    meter,
+    el("details", {}, el("summary", { textContent: dayText("Shop guide · ", "Guide de la boutique · ") + completed + dayText(" of ", " sur ") + steps.length + dayText(" complete", " terminées") }),
+      el("p", { className: "hint", textContent: dayText("Includes optional tasks. Refresh after making changes in your shop.", "Certaines étapes sont facultatives. Actualisez après avoir modifié votre boutique.") }), list));
+}
+
 const dayPicker = $("#day-shop");
 const dayRefresh = $("#day-refresh");
 const dayCards = $("#day-cards");
@@ -338,6 +408,8 @@ function configureDay(shops) {
   dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
   $("#owner-day").hidden = !owned.length;
   dayCards.replaceChildren();
+  setupBox.replaceChildren();
+  statusBox.replaceChildren();
   $("#day-actions").replaceChildren();
   $("#day-cost").replaceChildren();
   dayNote.textContent = "";
@@ -347,25 +419,37 @@ function configureDay(shops) {
   refreshDay();
 }
 async function refreshDay() {
+  setupBox.replaceChildren();
+  statusBox.replaceChildren();
   const request = ++dayRequest;
   const shop = myShops.find(s => s.shopId === dayPicker.value && s.role === "owner");
   if (!shop) return;
-  const shortcuts = [["Orders", "orders"], ["Catalogue", "catalog"], ["Inventory", "inventory"], ["Studio", "designer"]];
+  const locale = dayText("en-CA", "fr-CA");
+  $("#owner-day").lang = locale;
+  $("#day-title").textContent = dayText("Today", "Aujourd’hui");
+  dayLanguage.lang = dayText("fr-CA", "en");
+  dayLanguage.textContent = dayText("Français", "English");
+  dayLanguage.setAttribute("aria-label", dayText("Afficher le résumé en français", "Show today’s summary in English"));
+  dayPicker.setAttribute("aria-label", dayText("Show activity for", "Afficher l’activité de"));
+  dayRefresh.textContent = dayText("Refresh", "Actualiser");
+  $("#day-actions").setAttribute("aria-label", dayText("Shop shortcuts", "Raccourcis de la boutique"));
+  const shortcuts = [[dayText("Orders", "Commandes"), "orders"], ["Catalogue", "catalog"], [dayText("Inventory", "Stocks"), "inventory"], ["Studio", "designer"]];
   const links = shortcuts.map(([label, tab]) => el("a", { href: shop.adminUrl + "/#" + tab, textContent: label }));
-  links.push(el("a", { href: shop.adminUrl.replace(/\/admin$/, "/"), textContent: "View shop" }));
+  links.push(el("a", { href: shop.adminUrl.replace(/\/admin$/, "/"), textContent: dayText("View shop", "Voir la boutique") }));
   $("#day-actions").replaceChildren(...links);
   const costBox = $("#day-cost");
   costBox.replaceChildren();
   if (shop.billing) {
     const bill = el("a", { className: "day-estimate", href: "/account/billing?shop=" + encodeURIComponent(shop.shopId) + "#usage" },
-      el("span", { textContent: "Plan and usage ↗" }), el("strong", { textContent: "View costs" }));
+      el("span", { textContent: dayText("Plan and usage ↗", "Forfait et utilisation ↗") }), el("strong", { textContent: dayText("View costs", "Voir les coûts") }));
     costBox.append(bill);
     api("POST", "/billing/costs", { shopId: shop.shopId }).then(({ costs }) => {
       if (dayRequest !== request) return;
       const summary = costSummary(costs);
       if (!summary) return;
-      bill.firstChild.textContent = summary.label + " · Estimate before tax ↗";
-      bill.lastChild.textContent = summary.amount;
+      bill.firstChild.textContent = summary.label + dayText(" · Estimate before tax ↗", " · Estimation avant taxes ↗");
+      bill.lastChild.textContent = summary.amount === "Trial" ? dayText("Trial", "Essai")
+        : summary.amount === "Pending" ? dayText("Pending", "En attente") : summary.amount;
     }).catch(() => { /* The link remains usable when metering is unavailable. */ });
   }
   const tile = (label, value, hint, tab, tone) => {
@@ -376,40 +460,42 @@ async function refreshDay() {
   };
   dayRefresh.disabled = true;
   dayNote.textContent = "";
-  dayCards.replaceChildren(el("p", { textContent: "Loading activity for " + shop.pressName + "…" }));
+  dayCards.replaceChildren(el("p", { textContent: dayText("Loading activity for ", "Chargement des activités de ") + shop.pressName + "…" }));
   try {
     const { today } = await api("POST", "/accounts/today", { shopId: shop.shopId });
     if (dayRequest !== request) return;
+    showSetup(shop, today.setup);
+    showOperatingStatus(shop, today.status);
     const { sales, bookings, timeZone, currency } = today;
-    const clock = iso => new Date(iso).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
+    const clock = iso => new Date(iso).toLocaleTimeString(locale, { timeZone, hour: "numeric", minute: "2-digit" });
     const tiles = [];
     if (sales.state === "ready") {
-      const amount = sales.grossCents === null ? "—" : new Intl.NumberFormat(undefined, {
+      const amount = sales.grossCents === null ? "—" : new Intl.NumberFormat(locale, {
         style: "currency", currency, currencyDisplay: "code",
       }).format(sales.grossCents / 100);
-      tiles.push(tile("Paid order value", amount, sales.grossCents === null ? "Review order totals" : "Before refunds", "orders", "day-mint"),
-        tile("Paid orders", sales.paid, sales.latest ? "Last placed at " + clock(sales.latest) : "View orders", "orders", "day-ink"));
+      tiles.push(tile(dayText("Paid order value", "Valeur des commandes payées"), amount, sales.grossCents === null ? dayText("Review order totals", "Vérifier les montants") : dayText("Before refunds", "Avant remboursements"), "orders", "day-mint"),
+        tile(dayText("Paid orders", "Commandes payées"), sales.paid, sales.latest ? dayText("Last placed at ", "Dernière commande à ") + clock(sales.latest) : dayText("View orders", "Voir les commandes"), "orders", "day-ink"));
     } else {
-      tiles.push(tile("Orders", "View orders", sales.state === "large" ? "High volume · open the full list" : "Summary unavailable", "orders", "day-mint"));
+      tiles.push(tile(dayText("Orders", "Commandes"), dayText("View orders", "Voir les commandes"), sales.state === "large" ? dayText("High volume · open the full list", "Volume élevé · voir la liste complète") : dayText("Summary unavailable", "Résumé indisponible"), "orders", "day-mint"));
     }
     if (bookings) {
       const ready = bookings.state === "ready";
-      tiles.push(tile("Confirmed bookings", ready ? bookings.confirmed : "Calendar", ready
-        ? (bookings.next ? "Next at " + clock(bookings.next) : "No more today")
-        : (bookings.state === "large" ? "View the full day" : "Summary unavailable"), "bookings", "day-peach"));
+      tiles.push(tile(dayText("Confirmed bookings", "Réservations confirmées"), ready ? bookings.confirmed : dayText("Calendar", "Calendrier"), ready
+        ? (bookings.next ? dayText("Next at ", "Prochaine à ") + clock(bookings.next) : dayText("No more today", "Aucune autre aujourd’hui"))
+        : (bookings.state === "large" ? dayText("View the full day", "Voir toute la journée") : dayText("Summary unavailable", "Résumé indisponible")), "bookings", "day-peach"));
     }
     const requests = today.requests;
     if (requests?.state === "ready" && requests.count > 0) {
       const target = requests.orderId ? "orders/" + encodeURIComponent(requests.orderId) : "orders";
-      tiles.push(tile("Open requests", requests.count, "Returns or cancellations · all dates", target, "day-peach"));
+      tiles.push(tile(dayText("Open requests", "Demandes en cours"), requests.count, dayText("Returns or cancellations · all dates", "Retours ou annulations · toutes les dates"), target, "day-peach"));
     } else if (requests && requests.state !== "ready") {
-      tiles.push(tile("Customer requests", "Check orders", "Open the full list", "orders", "day-peach"));
+      tiles.push(tile(dayText("Customer requests", "Demandes de la clientèle"), dayText("Check orders", "Vérifier les commandes"), dayText("Open the full list", "Voir la liste complète"), "orders", "day-peach"));
     }
     dayCards.replaceChildren(...tiles);
-    dayNote.textContent = "Online shop · " + today.day + " · " + timeZone.replaceAll("_", " ") + " · Updated " + clock(today.asOf);
+    dayNote.textContent = dayText("Online shop · ", "Boutique en ligne · ") + today.day + " · " + timeZone.replaceAll("_", " ") + dayText(" · Updated ", " · Mise à jour à ") + clock(today.asOf);
   } catch {
     if (dayRequest !== request) return;
-    dayCards.replaceChildren(tile("Shop activity", "Open shop", "Summary unavailable. Refresh to try again.", "overview", "day-mint"));
+    dayCards.replaceChildren(tile(dayText("Shop activity", "Activité de la boutique"), dayText("Open shop", "Ouvrir la boutique"), dayText("Summary unavailable. Refresh to try again.", "Résumé indisponible. Actualisez pour réessayer."), "overview", "day-mint"));
   } finally {
     if (dayRequest === request) dayRefresh.disabled = false;
   }
