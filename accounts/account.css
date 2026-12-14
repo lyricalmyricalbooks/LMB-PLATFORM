@@ -163,3 +163,11 @@
 .bill-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:8px; }
 .bill-tools > * { min-width:0; max-width:100%; }
 .bill-tools button { grid-column:1/-1; white-space:normal; }
+
+.billing-switch:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
+.billing-switch label { font-weight:650; }
+.billing-switch select { min-width:0; max-width:100%; width:auto; flex:1 1 200px; }
+.billing-jumps { display:flex; gap:6px; flex-wrap:wrap; }
+.billing-jumps a { padding:10px 14px; min-height:44px; display:flex; align-items:center; border-radius:24px; background:#e4f7eb; color:#173629; font-weight:600; text-decoration:none; }
+.billing-jumps a:hover, .billing-jumps a:focus-visible { text-decoration:underline; }
+#invoice-title, #usage, #card-button, #plan-card { scroll-margin-top:90px; }

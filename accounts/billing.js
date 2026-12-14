@@ -1,5 +1,6 @@
 import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceExport } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
+import { billingChoices, billingDestination } from "./billingNavigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
 // plan and price, the trial's days left or the next payment, the card on file, changing plan with what changes and
 // the prorated amount, invoices with their PDFs, and cancelling or keeping the plan. Plain browser JavaScript with no
@@ -66,9 +67,19 @@ let preference;
 try { preference = localStorage.getItem("colophon.day.language"); } catch { /* private browsing */ }
 let french = (params.get("lang") || preference || navigator.language || "en").startsWith("fr");
 const t = (en, fr) => french ? fr : en;
+const businessPicker = $("#billing-business");
+businessPicker.addEventListener("change", () => {
+  if (!businessPicker.value || businessPicker.value === shopId) return;
+  location.assign(billingDestination(businessPicker.value, location.hash, french));
+});
 const languageButton = $("#cost-language");
 let invoiceVersion = 0;
 function costHeadings() {
+  $(".billing-switch").lang = $(".billing-jumps").lang = t("en-CA", "fr-CA");
+  $(".billing-switch label").textContent = t("Business", "Entreprise");
+  $(".billing-jumps").setAttribute("aria-label", t("Billing sections", "Sections de facturation"));
+  const titles = t(["Plan", "Payment method", "Usage", "Invoices"], ["Forfait", "Mode de paiement", "Utilisation", "Factures"]);
+  $(".billing-jumps").querySelectorAll("a").forEach((link, i) => { link.textContent = titles[i]; });
   $("#usage").lang = $("#invoice-title").parentElement.lang = t("en-CA", "fr-CA");
   $("#usage-title").textContent = t("Usage and costs", "Utilisation et coûts");
   $("#invoice-title").textContent = t("Invoices", "Factures");
@@ -119,10 +130,23 @@ function historyPanel(costs, money) {
 }
 
 async function load() {
-  if (!shopId) return fail("This page needs a shop. Open it from your shops page.");
+  if (!shopId) {
+    show("loading");
+    await loadPressName();
+    if (!auth.currentUser) return;
+    if (businessPicker.options.length > 1) {
+      $("#view-choose").lang = t("en-CA", "fr-CA");
+      $("#view-choose h2").textContent = t("Choose a business", "Choisir une entreprise");
+      $("#view-choose p").textContent = t("Select a business above to review its plan, usage and invoices.",
+        "Sélectionnez une entreprise pour consulter son forfait, son utilisation et ses factures.");
+      show("choose");
+    } else fail(t("Open billing from your shops page.", "Ouvrez la facturation à partir de vos boutiques."));
+    return;
+  }
   show("loading");
   const user = auth.currentUser;
   loadPressName();
+  $("#press").textContent = shopId;
   try {
     const { billing } = await api("/billing/status");
     if (user !== auth.currentUser) return;
@@ -131,6 +155,8 @@ async function load() {
     render(billing);
     show("billing");
     readyToKeep();
+    if (location.hash === "#invoice-title") $("#invoice-title").focus();
+    if (["#card-button", "#plan-card", "#language-card"].includes(location.hash)) $(location.hash).scrollIntoView();
     loadInvoices();
     loadPaymentWay();
     loadUsage();
@@ -242,7 +268,15 @@ async function loadPressName() {
     const user = auth.currentUser;
     const token = await user.getIdToken();
     const response = await fetch(`${API_BASE}/accounts/shops`, { headers: { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } });
-    const shop = (await response.json()).shops?.find((one) => one.shopId === shopId);
+    const { shops = [] } = await response.json();
+    if (user !== auth.currentUser) return;
+    const choices = billingChoices(shops);
+    const shop = shops.find(one => one.shopId === shopId && one.role === "owner");
+    businessPicker.replaceChildren(...choices.map(choice => new Option(choice.label, choice.id)));
+    if (!shop) businessPicker.prepend(new Option(t("Choose a business", "Choisir une entreprise"), ""));
+    businessPicker.value = shop?.shopId || "";
+    $(".billing-switch").hidden = choices.length <= (shop ? 1 : 0);
+    if (shop) $(".return-link").href = "/account/?shop=" + encodeURIComponent(shop.shopId);
     if (shop && user === auth.currentUser) {
       $("#press").textContent = shop.pressName;
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
@@ -597,6 +631,11 @@ onAuthStateChanged(auth, (user) => {
   usageVersion++;
   invoiceVersion++;
   $("#invoices").replaceChildren();
+  businessPicker.replaceChildren();
+  $(".billing-switch").hidden = true;
+  $(".return-link").href = "/account/";
+  $("#press").textContent = "Your shop";
+  current = null;
   $("#usage-body").replaceChildren();
   accountNavigation(user, () => signOut(auth), shopId);
   $("#back-to-admin").hidden = true;

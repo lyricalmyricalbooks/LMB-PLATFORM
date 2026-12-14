@@ -19,7 +19,7 @@ export function accountNavigation(user, logout, shopId = null) {
   exit.addEventListener("click", logout);
   options.append(link("Account settings", home + "#account"), exit);
   menu.append(avatar, options);
-  nav.append(link("Your shops", "/account/"), link("Account", home + "#account"), link("Help", help), menu);
+  nav.append(link("Your shops", shopId ? "/account/?shop=" + encodeURIComponent(shopId) : "/account/"), link("Account", home + "#account"), link("Help", help), menu);
 }
 
 export function markCurrent(view) {
