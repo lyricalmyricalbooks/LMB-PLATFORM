@@ -171,3 +171,9 @@
 .billing-jumps a { padding:10px 14px; min-height:44px; display:flex; align-items:center; border-radius:24px; background:#e4f7eb; color:#173629; font-weight:600; text-decoration:none; }
 .billing-jumps a:hover, .billing-jumps a:focus-visible { text-decoration:underline; }
 #invoice-title, #usage, #card-button, #plan-card { scroll-margin-top:90px; }
+
+#export-options[hidden], #export-review[hidden] { display:none; }
+#export-options { padding:14px; background:#ecf8ef; color:#173629; border-radius:18px; margin:14px 0; overflow-wrap:anywhere; }
+#export-review summary, #export-help { min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; }
+#export-request { max-width:100%; white-space:normal; }
+#export-result:empty { display:none; }
