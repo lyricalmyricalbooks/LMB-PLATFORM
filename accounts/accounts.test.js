@@ -442,3 +442,15 @@ test("the shop day uses local boundaries across daylight saving transitions", as
     assert.equal(Date.parse(until) - Date.parse(from), hours * 3600000);
   }
 });
+
+test("morning counts omit stale reports, unknown fields and invalid numbers", async () => {
+  const { morningCounts } = await import("./ownerDay.js");
+  const now = new Date("2026-12-12T16:00:00Z");
+  const snapshot = { asOf: "2026-12-12T13:00:00.000Z", stock: { low: 2, out: 1, titles: ["private"] },
+    shipping: { unshipped: 1, delayed: 2, labels: 0, limited: true, customer: "private" } };
+  assert.deepEqual(morningCounts(snapshot, now), { asOf: snapshot.asOf, stock: { low: 2, out: 1 },
+    shipping: { unshipped: 1, delayed: 2, labels: 0, limited: true } });
+  assert.equal(morningCounts(snapshot, new Date("2026-12-14")), null);
+  assert.equal(morningCounts(snapshot, new Date("2026-12-11")), null);
+  assert.equal(morningCounts({ ...snapshot, stock: { low: -1, out: 0 } }, now).stock, null);
+});

@@ -45,6 +45,8 @@ function scheduledJobs({
       const permitOn = permitEmailEnabled(notificationSettings) && isWatchDay(nowMs, shopTimeZone());
       if (!ordersOn && !lowOn && !permitOn) return;
       let digest = { total: 0, unshipped: [], stuck: [], labelChecks: [] };
+      // Reuse the existing bounded scans. No customer data, product IDs or alert delivery marks.
+      const morning = { asOf: new Date(nowMs).toISOString(), stock: null, shipping: null };
       if (ordersOn) {
         // Bounded: paid orders of the last DIGEST_WINDOW_DAYS (newest first, at most DIGEST_ORDER_LIMIT), and the private
         // record only for orders that are still open, so reads no longer grow with every order the shop has ever taken.
@@ -58,6 +60,12 @@ function scheduledJobs({
           for (const snap of await db.getAll(...refs)) if (snap.exists) ops.set(snap.id, snap.data());
         }
         digest = buildOrderDigest(orders, ops);
+        const real = orders.filter(o => !o.isTest && !o.sandboxPayment && !o.practice && !o.practiceOrder && o.source !== "import");
+        const work = real.length === orders.length ? digest : buildOrderDigest(real, ops);
+        morning.shipping = {
+          unshipped: work.unshipped.length, delayed: work.stuck.length, labels: work.labelChecks.length,
+          limited: orders.length >= DIGEST_ORDER_LIMIT,
+        };
       }
       // Running low: each product (or edition) once when it reaches the low-stock line, again if it sells out.
       let low = { fresh: [], marks: null };
@@ -69,9 +77,18 @@ function scheduledJobs({
           ]);
           const books = booksSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           const rows = lowStockRows(books, lowStockLine(websiteSnap.exists ? websiteSnap.data() : {}));
+          const out = rows.filter(row => row.state === "out").length;
+          morning.stock = { low: rows.length - out, out };
           low = newlyLow(rows, marksSnap.exists ? marksSnap.data()?.items || {} : {});
         } catch (err) {
           console.error("Running-low check failed", err);
+        }
+      }
+      if (ordersOn || lowOn) {
+        try {
+          await db.collection("systemStatus").doc("ownerMorning").set(morning);
+        } catch (err) {
+          console.error("Could not save morning counts", err);
         }
       }
       // Sales tax permit (plan step 8): a US shop is told once a year per state when it passes that state's line.

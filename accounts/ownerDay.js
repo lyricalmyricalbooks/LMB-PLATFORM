@@ -21,6 +21,20 @@ export function businessDay(now, timeZone) {
     until: boundary(middle, middle + 2 * DAY, ms => key(ms) !== today) };
 }
 
+// Never imply a missed scan means the inventory is healthy. Allow for daylight saving changes.
+export function morningCounts(snapshot, now) {
+  const time = Date.parse(snapshot?.asOf);
+  if (!Number.isFinite(time) || time > now.getTime() || now.getTime() - time > 26 * 3600000) return null;
+  const { stock, shipping } = snapshot;
+  const counts = (...values) => values.every(n => Number.isSafeInteger(n) && n >= 0);
+  return {
+    asOf: new Date(time).toISOString(),
+    stock: counts(stock?.low, stock?.out) ? { low: stock.low, out: stock.out } : null,
+    shipping: counts(shipping?.unshipped, shipping?.delayed, shipping?.labels)
+      ? { unshipped: shipping.unshipped, delayed: shipping.delayed, labels: shipping.labels, limited: shipping.limited === true } : null,
+  };
+}
+
 // Return only display states. Never serialize processor IDs, DNS records or shop settings.
 function operatingStatus(row, settings) {
   const address = mainAddress(row);
@@ -54,12 +68,12 @@ export async function ownerDay({ shopId, row, shopData, now }) {
         where: [[field, ">=", from], [field, "<", end]], limit: LIMIT + 1,
       });
       if (rows.length > LIMIT) return { state: "large" };
-      const real = rows.map(item => item.data).filter(data => data && !data.isTest && !data.sandboxPayment && data.source !== "import");
+      const real = rows.map(item => item.data).filter(data => data && !data.isTest && !data.sandboxPayment && !data.practice && !data.practiceOrder && data.source !== "import");
       return { state: "ready", ...summarize(real) };
     } catch { return { state: "unavailable" }; }
   }
 
-  const [sales, bookings, requests, setup, settings] = await Promise.all([
+  const [sales, bookings, requests, setup, settings, morning] = await Promise.all([
     load("orders", "createdAt", new Date(now.getTime() + 1).toISOString(), orders => {
       const paid = orders.filter(o => o.paymentStatus === "paid");
       // Order totals are in the store's base currency. Never sum provider settlement amounts.
@@ -88,7 +102,7 @@ export async function ownerDay({ shopId, row, shopData, now }) {
           where: [["customerRequest.status", "==", "open"]], limit: 51,
         });
         if (open.length > 50) return { state: "large" };
-        const active = open.filter(({ data }) => !data.archivedAt && !data.isTest && !data.sandboxPayment && data.source !== "import");
+        const active = open.filter(({ data }) => !data.archivedAt && !data.isTest && !data.sandboxPayment && !data.practice && !data.practiceOrder && data.source !== "import");
         return { state: "ready", count: active.length, orderId: active.length === 1 ? active[0].id : null };
       } catch { return { state: "unavailable" }; }
     })(),
@@ -100,6 +114,10 @@ export async function ownerDay({ shopId, row, shopData, now }) {
       try { return await shopData.get(shopId, "settings/website"); }
       catch { return null; }
     })(),
+    (async () => {
+      try { return morningCounts(await shopData.get(shopId, "systemStatus/ownerMorning"), now); }
+      catch { return null; }
+    })(),
   ]);
-  return { ...result, sales, bookings, requests, setup, status: operatingStatus(row, settings) };
+  return { ...result, sales, bookings, requests, setup, morning, status: operatingStatus(row, settings) };
 }
