@@ -793,7 +793,7 @@ export default function BookDetail() {
   const returnToChoices = () => {
     const panel = infoColumnRef.current;
     const section = panel?.querySelector<HTMLElement>(book?.variants?.length && !selectedVariant
-      ? "[data-purchase-choice=variant]" : isGiftCard ? "[data-purchase-choice=gift]" : "[data-purchase-choice=extras]");
+      ? '[data-studio-label="Option choices"], [data-studio-label="Edition choices"]' : isGiftCard ? '.fm-pdp-giftcard' : '.fm-pdp-addons');
     const target = section?.querySelector<HTMLElement>("select:enabled, button:enabled, input:enabled:not([type=hidden]), textarea:enabled, [tabindex='0']") || buyEl;
     target?.focus({ preventScroll: true });
     (section || target)?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
@@ -1254,14 +1254,14 @@ export default function BookDetail() {
         if (!(book.variants && book.variants.length > 0)) return null;
         if (usesOptionPicker(book)) {
           return <Fragment key={block.id}>
-                  <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-purchase-choice="variant" data-studio-label="Option choices">
+                  <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-studio-label="Option choices">
                     <OptionPicker design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"} />
                   </div>
           </Fragment>;
         }
         return <Fragment key={block.id}>
                   {book.variants && book.variants.length > 0 && (
-                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-purchase-choice="variant" data-studio-label="Edition choices">
+                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
                       <span id="pdp-format-label" className="fm-pdp-meta">{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
                       {editionDropdown ? (
                         <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
@@ -1316,7 +1316,7 @@ export default function BookDetail() {
         if (isOutOfStock || !addOns.length) return null;
         return <Fragment key={block.id}>
                   {!isOutOfStock && (
-                    <div data-purchase-choice="extras" className="w-full"><AddOnPicker
+                    <AddOnPicker
                       design={regionDesign}
                       addOns={addOns}
                       picks={addOnPicks}
@@ -1324,7 +1324,7 @@ export default function BookDetail() {
                       error={addOnError}
                       formatPrice={formatPrice}
                       unitPrice={catalogUnitPrice(book, selectedVariant || undefined)}
-                    /></div>
+                    />
                   )}
         </Fragment>;
       }
@@ -1332,7 +1332,7 @@ export default function BookDetail() {
         if (!(isGiftCard && !isOutOfStock)) return null;
         return <Fragment key={block.id}>
                   {isGiftCard && !isOutOfStock && (
-                    <div data-purchase-choice="gift" className="w-full"><GiftCardForm design={regionDesign} value={giftForm} onChange={(next) => { setGiftForm(next); setGiftError(""); }} error={giftError} /></div>
+                    <GiftCardForm design={regionDesign} value={giftForm} onChange={(next) => { setGiftForm(next); setGiftError(""); }} error={giftError} />
                   )}
         </Fragment>;
       }
