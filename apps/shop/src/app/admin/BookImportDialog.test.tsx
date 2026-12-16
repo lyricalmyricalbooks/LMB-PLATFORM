@@ -31,6 +31,29 @@ const books = [{ id: "b1", title: "Salt Hours", isbn: "9780306406157", retailPri
 const flush = async () => { for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); }); };
 
 describe("BookImportDialog", () => {
+  it("adds only new drafts when updates are excluded", async () => {
+    const onDone = vi.fn();
+    const host = document.createElement("div"); document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(h(BookImportDialog, { books, onClose: () => {}, onDone })));
+
+    const csv = "ISBN,Title,Price,Stock\n9780306406157,,26,7\n,New Moon,15,\n,Bad,abc,\n";
+    const file = new File([csv], "books.csv", { type: "text/csv" });
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    await flush();
+
+    const toggle = [...document.querySelectorAll("label")].find(l => l.textContent?.includes("Add new items only"))!.querySelector("input")!;
+    act(() => toggle.click());
+    expect(document.body.textContent).toContain("1 update skipped");
+    const before = api.updateBook.mock.calls.length;
+    await act(async () => [...document.querySelectorAll("button")].find(b => /Import 1 book/.test(b.textContent || ""))!.click());
+    await flush();
+    expect(api.updateBook.mock.calls.length).toBe(before);
+    expect(onDone).toHaveBeenCalledWith([expect.any(String)]);
+  });
+
   it("previews a file, imports only good rows and hands back the new drafts", async () => {
     const onDone = vi.fn();
     const host = document.createElement("div"); document.body.append(host);

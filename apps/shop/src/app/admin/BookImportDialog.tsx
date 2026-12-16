@@ -89,7 +89,8 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
     });
     return out;
   }, [source]);
-  const work = plan ? plan.rows.filter(r => r.action === "create" || r.action === "update") : [];
+  const [onlyNew, setOnlyNew] = useState(false);
+  const work = plan ? plan.rows.filter(r => r.action === "create" || (!onlyNew && r.action === "update")) : [];
 
   const replan = (src: typeof source, mode: "leave" | "set", cols = columns, display = true) => {
     if (!src) return;
@@ -182,7 +183,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
     // Plan 3.2: each saved book's old shop addresses, so old product links keep working.
     const linked: { oldPaths: string[]; bookId: string }[] = [];
     // The first real product clears the example products, once for the whole file.
-    if (work.some(r => r.action === "create")) await adminApi.clearExampleProducts().catch(() => {});
+    if (!onlyNew && work.some(r => r.action === "create")) await adminApi.clearExampleProducts().catch(() => {});
     // A few at a time: a catalog of a couple of thousand saves in minutes, and a failure stops nothing else.
     await runPool(work, SAVE_AT_ONCE, async (row) => {
       try {
@@ -208,7 +209,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
     if (made.length || changed.length) await adminApi.recordAuditLog("catalog", `Imported ${fileName || "a file"}: ${made.length} added as drafts, ${changed.length} updated`).catch(() => {});
     let addedLinks: string[] = [];
     // Books that were already up to date still get their old links.
-    for (const row of plan?.rows || []) if (row.action === "unchanged" && row.bookId && oldPaths.has(row.line)) linked.push({ oldPaths: oldPaths.get(row.line)!, bookId: row.bookId });
+    for (const row of plan?.rows || []) if (!onlyNew && row.action === "unchanged" && row.bookId && oldPaths.has(row.line)) linked.push({ oldPaths: oldPaths.get(row.line)!, bookId: row.bookId });
     if (linked.length) {
       try {
         const next = importRedirects(await adminApi.getRedirects(), linked);
@@ -298,11 +299,17 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
           : <div className="rp-stack">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} aria-live="polite">
                 <StatusBadge tone="info">{plan.counts.create} new</StatusBadge>
-                <StatusBadge tone="primary">{plan.counts.update} to update</StatusBadge>
+                <StatusBadge tone="primary">{onlyNew ? plan.counts.update + (plan.counts.update === 1 ? (fr ? " modification ignorée" : " update skipped") : (fr ? " modifications ignorées" : " updates skipped")) : plan.counts.update + " to update"}</StatusBadge>
                 <StatusBadge tone="neutral">{plan.counts.unchanged} unchanged</StatusBadge>
                 {plan.counts.error > 0 && <StatusBadge tone="danger">{plan.counts.error} with problems (skipped)</StatusBadge>}
               </div>
-              <p className="rp-hint" style={{ margin: 0 }}>Everything comes in as your file has it, so check prices and descriptions before you open.</p>
+              <label style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
+                <input type="checkbox" disabled={busy} checked={onlyNew} onChange={e => setOnlyNew(e.target.checked)} />
+                <span>{fr ? "Ajouter uniquement les nouveaux articles" : "Add new items only"}
+                  <span className="rp-hint" style={{ display: "block" }}>{fr ? "Les articles reconnus, leurs stocks et leurs liens restent inchangés." : "Keep matched items, their stock and their links unchanged."}</span>
+                </span>
+              </label>
+              {!onlyNew && <p className="rp-hint" style={{ margin: 0 }}>Everything comes in as your file has it, so check prices and descriptions before you open.</p>}
               <SelectField label="Stock numbers in the file" value={stockMode} disabled={busy}
                 hint="Sales since the file was exported would be undone by its stock numbers, so they are only used when you choose to."
                 onChange={e => { const mode = e.target.value as "leave" | "set"; setStockMode(mode); replan(source, mode); }}>
@@ -314,7 +321,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
               {photoCheckLine(photoCheck) && <p className="rp-hint" role="status" style={{ margin: 0 }}>{w(photoCheckLine(photoCheck))}</p>}
               {readNotes.map(n => <p key={n} className="rp-hint" style={{ margin: 0 }}>{w(n)}</p>)}
               {moved && moved.notices.map(n => <p key={n} className="rp-hint" style={{ margin: 0 }}>{noteWords(n, w)}</p>)}
-              <ImportPreviewRows plan={plan} />
+              <ImportPreviewRows plan={onlyNew ? { ...plan, rows: plan.rows.filter(row => row.action !== "update") } : plan} />
             </div>)}
 
         {results && <div className="rp-stack" role="status">
