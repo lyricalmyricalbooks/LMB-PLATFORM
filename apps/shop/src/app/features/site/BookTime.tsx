@@ -25,7 +25,7 @@ import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { type BookingPerson,
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
-  dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, whenText, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
+  dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,
   peopleFor, sharedLocation, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, shownLength, pageSearch, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
 } from "./bookTimeRules";
@@ -738,7 +738,7 @@ function NewBooking({ c }: { c: Copy }) {
             </button>
           </form>
           <aside {...regionProps("bookingsSummary")} className="fm-track-card p-6 fm-track-ledger">
-            <Row label={c("bookTimeWhen")} value={whenText(start, end, view)} />
+            <Row label={c("bookTimeWhen")} value={bookingRange(start, end, view)} />
             {course && <Row label={c("bookTimeCourseDates", { count: course.length })} value={courseDateLines(course, zone).join(" · ")} />}
             {chosen && <Row label={c("bookTimeWith")} value={chosen.name} />}
             {also.length > 0 && <Row label={c("bookTimeAlsoHeading")} value={also.flatMap((a) => {
@@ -1123,7 +1123,7 @@ function PackPage({ code, c }: { code: string; c: Copy }) {
         <Row label={c("bookTimeWhat")} value={pack.serviceName} />
         <Row label={c("bookTimePackCode")} value={`••••${pack.last4}`} />
         <Row label={c("bookTimePackUntil")} value={pack.expiresOn ? longDayText(pack.expiresOn) : c("bookTimePackNoEnd")} />
-        {pack.coming.length > 0 && <Row label={c("bookTimePackComing")} value={pack.coming.map((iso) => whenText(iso, iso, zone).split(", ").slice(0, 2).join(", ")).join(" · ")} />}
+        {pack.coming.length > 0 && <Row label={c("bookTimePackComing")} value={pack.coming.map((iso) => answerByText(iso, zone)).join(" · ")} />}
         <div className="fm-track-total">
           <span className="fm-track-mono">{c("bookTimePackLeft")}</span>
           <strong translate="no">{c("bookTimePackLeftValue", { left: pack.left, visits: pack.visits })}</strong>
@@ -1688,7 +1688,7 @@ function EarlierOffer({ id, ekey, c }: { id: string; ekey: string; c: Copy }) {
       setBusy(false);
     }
   };
-  const when = (start: string, minutes: number) => whenText(start, new Date(Date.parse(start) + minutes * 60_000).toISOString(), zone);
+  const when = (start: string, minutes: number) => bookingRange(start, new Date(Date.parse(start) + minutes * 60_000).toISOString(), zone);
   if (state === "loading") return <Loading c={c} />;
   if (state === "failed") {
     return (
@@ -1789,6 +1789,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
   const zone = info?.zone || shopTimeZone();
   const startMs = Date.parse(booking.start);
   const endMs = Date.parse(booking.end);
+  const comparison = newStart ? movePreview(booking.start, booking.end, newStart, zone, booking.clientZone) : null;
   const canMove = booking.canChange && booking.canMove !== false && !!info?.on && !!info.today;
   const lastDay = info?.today ? addDays(info.today, Math.max(0, (info.maxDaysAhead || 60) - 1)) : "";
   const requested = booking.status === "requested";
@@ -1897,9 +1898,9 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
 
       <div {...regionProps("bookingsConfirmation")} className="fm-track-card p-6 sm:p-8 fm-track-ledger">
         <Row label={c("bookTimeWhat")} value={`${booking.serviceName} · ${lengthText(booking.minutes)}`} />
-        <Row label={c("bookTimeWhen")} value={whenText(booking.start, booking.end, zone)} />
+        <Row label={c("bookTimeWhen")} value={bookingRange(booking.start, booking.end, zone)} />
         {booking.clientZone && zonesDiffer(booking.clientZone, zone, startMs) && (
-          <Row label={c("bookTimeWhenYours", { zone: zoneName(booking.clientZone) })} value={whenText(booking.start, booking.end, booking.clientZone)} />
+          <Row label={c("bookTimeWhenYours", { zone: zoneName(booking.clientZone) })} value={bookingRange(booking.start, booking.end, booking.clientZone)} />
         )}
         {!!booking.guests && booking.guests > 1 && <Row label={c("bookTimePartySize")} value={String(booking.guests)} />}
         {!!booking.courseStarts?.length && <Row label={c("bookTimeCourseDates", { count: booking.courseStarts.length })} value={courseDateLines(booking.courseStarts, zone).join(" · ")} />}
@@ -2017,8 +2018,17 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         <div {...regionProps("bookingsTimes")} className="fm-track-card p-5 sm:p-8">
           <h2 className="fm-track-display text-3xl mb-6">{c("bookTimeMoveTitle")}</h2>
           <TimePicker guests={booking.guests} serviceId={booking.serviceId} extras={(booking.extras || []).map((x) => x.id)} length={booking.lengthId || ""} staffId={booking.staffId} zone={zone} today={info.today} lastDay={lastDay} picked={newStart} onPick={setNewStart} c={c} />
+          <div role="status" aria-atomic="true">
+            {comparison?.map(({ clock, current, proposed }) => (
+              <div key={clock} className="fm-track-ledger my-5">
+                {clock !== zone && <p className="fm-track-mono">{c("bookTimeMoveLocal")}</p>}
+                <Row label={c("bookTimeMoveCurrent")} value={current} />
+                <Row label={c("bookTimeMoveProposed")} value={proposed} />
+              </div>
+            ))}
+          </div>
           <div className="fm-book-actions">
-            <button type="button" className="fm-track-btn" disabled={!newStart || busy} onClick={() => void act("bookingMove", { start: newStart })}>
+            <button type="button" className="fm-track-btn" disabled={!comparison || busy} onClick={() => void act("bookingMove", { start: newStart })}>
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} {newStart ? c("bookTimeMoveSave", { time: timeText(newStart, zone) }) : c("bookTimeMoveTitle")}
             </button>
             <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setMode("view"); setNewStart(""); }}>{c("bookTimeKeep")}</button>

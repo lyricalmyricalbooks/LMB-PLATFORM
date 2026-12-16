@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { expect, test, vi } from "vitest";
 import { AccountBookings } from "./AccountBookings";
 import { functionFetch } from "../../lib/functionsBase";
-import { bookingRange } from "./bookTimeRules";
+import { bookingRange, movePreview } from "./bookTimeRules";
 
 vi.mock("../../lib/functionsBase", () => ({ functionFetch: vi.fn() }));
 vi.mock("./bookingsLive", () => ({ useBookingsLive: () => true }));
@@ -46,4 +46,14 @@ test("keeps visits on failure and ignores an old account's late refresh", async 
   expect(host.textContent).toContain("Second visit");
   expect(host.textContent).not.toContain("Late visit");
   act(() => root.unmount());
+});
+
+test("rescheduling compares both clocks and preserves elapsed time over a date boundary", () => {
+  const rows = movePreview(start, end, "2027-01-03T04:30:00Z", "UTC", "America/Toronto")!;
+  expect(rows.map(row => row.clock)).toEqual(["UTC", "America/Toronto"]);
+  expect(rows[0].current).toContain("2026");
+  expect(rows[1].proposed).toMatch(/2027.*2027/);
+  expect(rows[0].proposed).not.toMatch(/2027.*2027/);
+  expect(movePreview(start, end, start, "UTC", "UTC")).toHaveLength(1);
+  expect(movePreview(start, end, "", "UTC")).toBeNull();
 });

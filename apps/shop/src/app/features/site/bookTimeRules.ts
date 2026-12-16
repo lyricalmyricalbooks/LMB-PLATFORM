@@ -320,6 +320,19 @@ export function answerByText(iso: string, zone: string): string {
   return `${day}, ${timeText(iso, zone)}`;
 }
 
+export function movePreview(start: string, end: string, next: string, zone: string, clientZone?: string) {
+  const duration = Date.parse(end) - Date.parse(start);
+  const from = Date.parse(next);
+  if (!Number.isFinite(from) || !Number.isFinite(duration) || duration <= 0) return null;
+  const nextEnd = new Date(from + duration).toISOString();
+  const local = cleanZone(clientZone);
+  return [zone, ...(local && local !== zone ? [local] : [])].map(clock => ({
+    clock,
+    current: bookingRange(start, end, clock),
+    proposed: bookingRange(next, nextEnd, clock),
+  }));
+}
+
 export function bookingRange(start: string, end: string, zone: string): string {
   const locale = frenchBooking() ? "fr-CA" : undefined;
   const date = (iso: string) => new Date(iso).toLocaleDateString(locale, {
