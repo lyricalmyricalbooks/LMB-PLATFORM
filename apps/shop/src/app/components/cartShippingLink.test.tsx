@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { CartShippingPreview } from "./CartShippingPreview";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+import { functionFetch } from "../lib/functionsBase";
+import { parcelSignature, saveCartDestination } from "../features/site/cartDestination";
+vi.mock("../lib/functionsBase", () => ({ functionFetch: vi.fn() }));
 const cart = [{ id: "a", quantity: 1 }];
 const price = (n: number) => `$${n}`;
 function draw(design: any) {
@@ -46,4 +49,23 @@ describe("shipping estimate behind a link", () => {
     const { host } = draw({ cartDrawerShippingPreviewLayout: "link" });
     expect(host.querySelector("form")).not.toBeNull();
   });
+});
+
+it("retains a returned shopper's service on refresh and requests a new choice after repricing", async () => {
+  const rate = { id: "rush", name: "Express", price: 15 };
+  saveCartDestination({ country: "Canada", postalCode: "M6G 3H1", rate: { ...rate, signature: parcelSignature(cart) } });
+  const { host, root } = draw({});
+  const refresh = async (amount: number) => {
+    vi.mocked(functionFetch).mockResolvedValueOnce(new Response(JSON.stringify({
+      quotes: [{ id: "slow", name: "Standard", price: 5 }, { ...rate, price: amount }]
+    })));
+    await act(async () => { host.querySelector("form")!.requestSubmit(); });
+  };
+  await refresh(15);
+  expect(host.querySelectorAll("input[type=radio]")[1]).toHaveProperty("checked", true);
+  await refresh(20);
+  expect(host.querySelector("input:checked")).toBeNull();
+  expect(host.textContent).toContain("Your shipping estimate has changed");
+  act(() => root.unmount());
+  sessionStorage.clear();
 });
