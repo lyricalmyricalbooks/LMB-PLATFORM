@@ -737,6 +737,27 @@ export default function BookDetail() {
   const limitLeft = book ? limitRoom(cart, { id: book.id, variantId: selectedVariant?.id || null, productLimit: productLimitOf(book), sizeLimit: sizeLimitOf(selectedVariant) }) : Infinity;
   const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft));
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
+  const quantityControls = () => (
+    <div className="fm-pdp-qty" data-amount={amount ? amount.unit : undefined}>
+      <button
+        type="button"
+        onClick={() => setQty((q) => Math.max(qtyMin, q - 1))}
+        aria-label={getCopy(settings?.design, "ariaQtyDown")}
+        disabled={qty <= qtyMin}
+      >
+        <Minus size={14} />
+      </button>
+      <output aria-live="polite">{amount ? amountText(book, Math.max(qty, qtyMin)) : qty}</output>
+      <button
+        type="button"
+        onClick={() => setQty((q) => Math.min(qtyMax, Math.max(q, qtyMin) + 1))}
+        aria-label={getCopy(settings?.design, "ariaQtyUp")}
+        disabled={qty >= qtyMax}
+      >
+        <Plus size={14} />
+      </button>
+    </div>
+  );
   // The sticky bar shows only after the real Add to bag button has scrolled out of view (and not while it is below the fold).
   const [buyEl, setBuyEl] = useState<HTMLElement | null>(null);
   const [buyGone, setBuyGone] = useState(false);
@@ -768,6 +789,16 @@ export default function BookDetail() {
   const isGiftCard    = isGiftCardProduct(book);
   const isBoxSet      = isBundle(book);
   const addOns        = bookAddOns(book);
+  const reviewChoices = Boolean((book?.variants?.length && !selectedVariant) || isGiftCard || addOns.length);
+  const returnToChoices = () => {
+    const panel = infoColumnRef.current;
+    const section = panel?.querySelector<HTMLElement>(book?.variants?.length && !selectedVariant
+      ? "[data-purchase-choice=variant]" : isGiftCard ? "[data-purchase-choice=gift]" : "[data-purchase-choice=extras]");
+    const target = section?.querySelector<HTMLElement>("select:enabled, button:enabled, input:enabled:not([type=hidden]), textarea:enabled, [tabindex='0']") || buyEl;
+    target?.focus({ preventScroll: true });
+    (section || target)?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+  };
+
   // Loading photos ahead, at the size the main photo uses (same srcset/sizes, so the browser picks the same copy):
   //  • a photo saved without its size is loaded now, so adaptive frames know its shape before it is shown;
   //  • the rest of the gallery loads once the shopper reaches for the photos (pointer over them, a touch or keyboard
@@ -1223,14 +1254,14 @@ export default function BookDetail() {
         if (!(book.variants && book.variants.length > 0)) return null;
         if (usesOptionPicker(book)) {
           return <Fragment key={block.id}>
-                  <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-studio-label="Option choices">
+                  <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-purchase-choice="variant" data-studio-label="Option choices">
                     <OptionPicker design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"} />
                   </div>
           </Fragment>;
         }
         return <Fragment key={block.id}>
                   {book.variants && book.variants.length > 0 && (
-                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
+                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-purchase-choice="variant" data-studio-label="Edition choices">
                       <span id="pdp-format-label" className="fm-pdp-meta">{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
                       {editionDropdown ? (
                         <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
@@ -1285,7 +1316,7 @@ export default function BookDetail() {
         if (isOutOfStock || !addOns.length) return null;
         return <Fragment key={block.id}>
                   {!isOutOfStock && (
-                    <AddOnPicker
+                    <div data-purchase-choice="extras" className="w-full"><AddOnPicker
                       design={regionDesign}
                       addOns={addOns}
                       picks={addOnPicks}
@@ -1293,7 +1324,7 @@ export default function BookDetail() {
                       error={addOnError}
                       formatPrice={formatPrice}
                       unitPrice={catalogUnitPrice(book, selectedVariant || undefined)}
-                    />
+                    /></div>
                   )}
         </Fragment>;
       }
@@ -1301,7 +1332,7 @@ export default function BookDetail() {
         if (!(isGiftCard && !isOutOfStock)) return null;
         return <Fragment key={block.id}>
                   {isGiftCard && !isOutOfStock && (
-                    <GiftCardForm design={regionDesign} value={giftForm} onChange={(next) => { setGiftForm(next); setGiftError(""); }} error={giftError} />
+                    <div data-purchase-choice="gift" className="w-full"><GiftCardForm design={regionDesign} value={giftForm} onChange={(next) => { setGiftForm(next); setGiftError(""); }} error={giftError} /></div>
                   )}
         </Fragment>;
       }
@@ -1333,27 +1364,7 @@ export default function BookDetail() {
                     }${productCtaWidth === "full" ? " fm-pdp-cta" : ""}`}
                     data-icons={productCtaWidth === "full" ? (showPdpWishlist ? 1 : 0) + (showSocialShare ? 1 : 0) : undefined}
                   >
-                    {qtyStepper && !isOutOfStock && !isComingSoon && (
-                      <div className="fm-pdp-qty" data-amount={amount ? amount.unit : undefined}>
-                        <button
-                          type="button"
-                          onClick={() => setQty((q) => Math.max(qtyMin, q - 1))}
-                          aria-label={getCopy(settings?.design, "ariaQtyDown")}
-                          disabled={qty <= qtyMin}
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <output aria-live="polite">{amount ? amountText(book, Math.max(qty, qtyMin)) : qty}</output>
-                        <button
-                          type="button"
-                          onClick={() => setQty((q) => Math.min(qtyMax, Math.max(q, qtyMin) + 1))}
-                          aria-label={getCopy(settings?.design, "ariaQtyUp")}
-                          disabled={qty >= qtyMax}
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-                    )}
+                    {qtyStepper && !isOutOfStock && !isComingSoon && quantityControls()}
                     <m.button
                       ref={setBuyEl}
                       data-section="buttons"
@@ -2121,6 +2132,7 @@ export default function BookDetail() {
                   </div>
                 </div>
               </div>
+              {qtyStepper && !reviewChoices && quantityControls()}
               <button
                 type="button"
                 className="fm-pdp-sticky-btn custom-btn"
@@ -2131,14 +2143,10 @@ export default function BookDetail() {
                   "--btn-shadow": "none",
                   borderRadius: buttonRadius,
                 } as React.CSSProperties}
-                onClick={() => {
-                  // Choices the bar can't show (edition, add-ons, gift-card form): take the shopper back to the real button.
-                  const needsChoices = (book.variants?.length && !selectedVariant) || isGiftCard || addOns.length > 0;
-                  if (needsChoices) { buyEl?.scrollIntoView({ behavior: "smooth", block: "center" }); handleAddToCart(); return; }
-                  handleAddToCart();
-                }}
+                disabled={added}
+                onClick={reviewChoices ? returnToChoices : handleAddToCart}
               >
-                {added
+                {reviewChoices ? getCopy(settings?.design, "quickAddChoose") : added
                   ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
                   : <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
               </button>
