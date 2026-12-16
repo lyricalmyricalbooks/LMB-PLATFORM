@@ -32,3 +32,5 @@
   .rp .cls-class { flex-direction: column; }
 }
 @media (pointer: coarse) { .rp .cls-session { min-height: var(--rp-touch); } }
+
+.rp .cls-sessions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
