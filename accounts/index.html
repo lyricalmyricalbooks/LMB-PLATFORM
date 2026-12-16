@@ -93,9 +93,10 @@
         <section class="card task-finder" id="task-finder" hidden aria-label="Find a shop or task">
           <label for="task-query">Find a shop or task</label>
           <div class="task-entry">
-            <input type="search" id="task-query" autocomplete="off" placeholder="Shop name, billing, team…" aria-controls="task-results">
+            <input type="search" id="task-query" aria-keyshortcuts="Control+k Meta+k" autocomplete="off" placeholder="Shop name, billing, team…" aria-controls="task-results">
             <button type="button" id="task-clear" hidden>Clear</button>
           </div>
+          <div id="task-filters"></div>
           <p class="hint" id="task-summary" role="status"></p>
           <div id="task-results"></div>
         </section>
