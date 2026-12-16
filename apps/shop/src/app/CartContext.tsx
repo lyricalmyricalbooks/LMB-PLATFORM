@@ -21,6 +21,8 @@ export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCa
   /** The page already shows the pick (a Build a box panel): add without opening the bag or a notice. */
   quiet?: boolean };
 
+export type CartChange = { before: CartItem; after?: CartItem };
+
 export interface CartItem {
   id: string;
   variantId?: string;
@@ -148,13 +150,13 @@ export function lineQuantityCap(stockLimit?: number): number {
  * longer be bought removed. `changed` lists what moved so checkout can tell the shopper.
  * Exported for tests.
  */
-export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[]; changed: boolean; removed: string[]; repriced: string[] } {
+export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange[]): { cart: CartItem[]; changed: boolean; removed: string[]; repriced: string[] } {
   const byId = new Map((books || []).map((b: any) => [b.id, b]));
   const out: CartItem[] = [];
   const removed: string[] = [];
   const repriced: string[] = [];
   let changed = false;
-  const drop = (line: CartItem) => { removed.push(line.title || line.id); changed = true; };
+  const drop = (line: CartItem) => { changes?.push({ before: line }); removed.push(line.title || line.id); changed = true; };
   for (const line of cart) {
     const book = byId.get(line.id);
     const variant = line.variantId ? (book?.variants || []).find((v: any) => v.id === line.variantId) : undefined;
@@ -210,9 +212,14 @@ export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[];
     if (bundleCount > 0) { next.bundle = true; next.bundleCount = bundleCount; }
     next.lineKey = cartLineKey(next);
     // A limit per order set since the bag was saved: lines of the same product share it, earlier lines first.
-    const room = Math.min(next.quantity, limitRoom(out, next));
+    const allocated = stockLimit === 999 ? 0 : out.reduce((n, previous) =>
+      n + (sameEdition(previous, next.id, next.variantId) ? previous.quantity : 0), 0);
+    const room = Math.min(next.quantity, limitRoom(out, next), lineQuantityCap(lineStock(stockLimit, allocated)));
     if (room < Math.max(1, least)) { drop(line); continue; }
     if (room !== next.quantity) { next.quantity = room; changed = true; }
+    if (next.quantity !== line.quantity || Math.abs(price - line.price) > 0.0001 || !sameJson(amount, line.amount)) {
+      changes?.push({ before: line, after: next });
+    }
     out.push(next);
   }
   return { cart: changed ? out : cart, changed, removed, repriced };
