@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesSearch, searchScore } from "./bookSearch";
+import { searchVariantId, matchesSearch, searchScore } from "./bookSearch";
 
 const hobbit = { title: "The Hobbit", authorName: "J. R. R. Tolkien", isbn: "978-0-261-10221-7", categories: ["Fantasy"] };
 const cafe = { title: "Café Society", subtitle: "Poems", authorName: "Zoë Ng" };
@@ -28,4 +28,19 @@ describe("bookSearch", () => {
   it("matches everything when empty", () => {
     expect(matchesSearch(hobbit, "  ")).toBe(true);
   });
+});
+
+it("matches a single made option and ranks exact identifiers first", () => {
+  const item = { title: "Cœur", variants: [
+    { id: "a", sku: "BL-001", options: { Colour: "Blue", Size: "Medium" } },
+    { id: "b", isbn: "978-1234567890", options: { Colour: "Red", Size: "Large" } },
+    { id: "c", sku: "ZZ-432", notMade: true },
+  ] };
+  expect(matchesSearch(item, "coeur blue medium")).toBe(true);
+  expect(matchesSearch(item, "blue large")).toBe(false);
+  expect(searchVariantId(item, "bl001")).toBe("a");
+  expect(searchVariantId(item, "9781234567890")).toBe("b");
+  expect(searchVariantId(item, "ZZ432")).toBeNull();
+  expect(searchVariantId({ variants: [item.variants[0], item.variants[0]] }, "BL-001")).toBeNull();
+  expect(searchScore(item, "bl001")).toBeGreaterThan(searchScore({ title: "BL001" }, "bl001"));
 });

@@ -1,5 +1,5 @@
 import { isLiveBook } from "./liveBook";
-import { searchScore } from "./bookSearch";
+import { searchScore, searchVariantId } from "./bookSearch";
 import { searchResultsPath } from "./searchResultsLink";
 import { displayPrice } from "./displayPrice";
 import { regionProps } from "./storefrontRegions";
@@ -15,7 +15,7 @@ import { getCopy } from "./storeCopy";
 import { funnelApi } from "../../lib/commerce";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { gridPhotoSizes, photoSrcSet, smallPhotoUrl } from "./photoSources";
-import { productHref } from "../../lib/productHref";
+import { productHref, withVariant } from "../../lib/productHref";
 
 type Book = any;
 
@@ -131,6 +131,7 @@ export function SearchOverlay({
   // Only books shoppers can open and buy (no drafts, archived or not-yet-released titles).
   const liveBooks = useMemo(() => (books || []).filter(b => isLiveBook(b as any)), [books]);
   const trimmed = query.trim();
+  const hitLink = (book: Book) => productHref(bookSlug(book)) + withVariant("", searchVariantId(book, trimmed));
 
   const { results, totalMatches } = useMemo(() => {
     if (!trimmed) return { results: [] as any[], totalMatches: 0 };
@@ -284,7 +285,7 @@ export function SearchOverlay({
                     id={`fm-search-opt-${b.id}`}
                     role="option"
                     aria-selected={idx === active}
-                    to={productHref(bookSlug(b))}
+                    to={hitLink(b)}
                     onClick={close}
                     onMouseEnter={() => setActive(idx)}
                     className={`fm-search-hit -mx-2 grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3.5 border-2 p-2 text-white ${idx === active ? "border-white bg-white/5" : ""}`}
@@ -406,7 +407,7 @@ export function SearchOverlay({
                   else if (e.key === "Enter") {
                     e.preventDefault();
                     const hit = results[Math.min(active, results.length - 1)];
-                    if (hit) { remember(); navigate(productHref(bookSlug(hit))); onClose(); }
+                    if (hit) { remember(); navigate(hitLink(hit)); onClose(); }
                   }
                 }}
                 placeholder={c("searchPlaceholder")}
