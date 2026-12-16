@@ -511,6 +511,15 @@ service cloud.firestore {
             && request.resource.data.progress.keys().hasOnly(["steps", "done", "at"])
             && request.resource.data.progress.steps is list && request.resource.data.progress.steps.size() <= 20
             && request.resource.data.progress.done is list && request.resource.data.progress.done.size() <= 20));
+        // A saved column selection for the signup spreadsheet. No catalogue or stock writes here.
+        match /columnDrafts/{digest} {
+          allow get: if docId == "handover" && isAdmin();
+          allow create, update: if docId == "handover" && isAdmin()
+            && digest.matches('^[a-f0-9]{64}$')
+            && request.resource.data.keys().hasOnly(["matches"])
+            && request.resource.data.matches is string
+            && request.resource.data.matches.size() <= 4096;
+        }
         // `firstWeek/handover/parts/{n}` (code plan 18.9): the product file the press kept in setup, in pieces, written once
         // by the platform's setup step 20 (Admin SDK). The admin reads it to bring the file in with the Books importer.
         match /parts/{part} {
