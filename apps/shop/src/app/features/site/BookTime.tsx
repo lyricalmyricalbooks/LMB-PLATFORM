@@ -1801,8 +1801,9 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
 
   const fullyPaid = booking.paid || (!!booking.restPaidMinor && !booking.dueMinor);
   // Booked visits of the run after this one: cancelling can take them too.
-  const here = runVisits.findIndex((v) => v.current);
-  const laterLeft = here < 0 ? 0 : runVisits.slice(here + 1).filter((v) => v.status === "confirmed").length;
+  const later = runVisits.filter(v => !v.current && v.status === "confirmed" && Date.parse(v.start) > startMs);
+  const reviewedLater = later.filter(v => v.canCancelWithRun === true).map(({ id, start }) => ({ id, start }));
+  const laterLeft = reviewedLater.length;
   const tipPercents = booking.tipPercents || [];
   const asksTip = (booking.canPayRest || booking.canTip) && tipPercents.length > 0 && !booking.tipMinor;
   const tipMinor = asksTip ? tipMinorOf(tipPick, booking.priceMinor) : 0;
@@ -1857,7 +1858,9 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
       if (answer.runVisits) setRunVisits(answer.runVisits);
       setMode("view");
       setNewStart("");
-      setNotice(action === "bookingMove" ? c("bookTimeMoved") : "");
+      const kept = body.andLater && answer.runVisits?.some((visit: RunVisit) =>
+        visit.status === "confirmed" && reviewedLater.some(item => item.id === visit.id));
+      setNotice(action === "bookingMove" ? c("bookTimeMoved") : kept ? c("bookTimeCancelChanged") : "");
     } catch (err: any) {
       setError(err?.code === "taken" ? c("bookTimeTaken") : err?.code === "too_late" ? c("bookTimeTooLate") : c("bookTimeError"));
       if (err?.code === "taken") setNewStart("");
@@ -2061,6 +2064,15 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         <div className="fm-track-notice" data-tone="warning" role="alertdialog" aria-labelledby="bt-cancel-q">
           <div>
             <p id="bt-cancel-q"><strong>{c("bookTimeCancelSure")}</strong></p>
+            <p>{booking.serviceName} · {bookingRange(booking.start, booking.end, zone)}</p>
+            {later.length > 0 && <div className="my-3 space-y-2">
+              <p>{c("bookTimeCancelScope")}</p>
+              <ul className="list-disc pl-5">
+                {later.map(visit => <li key={visit.id}>
+                  {new Date(visit.start).toLocaleString(bookingLocale().locale, { timeZone: zone, dateStyle: "full", timeStyle: "short" })} · {c(visit.canCancelWithRun ? "bookTimeCancelIncluded" : "bookTimeCancelKept")}
+                </li>)}
+              </ul>
+            </div>}
             {!isShopDemo() && booking.payment === "card" && booking.paid && <p>{c("bookTimeCancelRefund")}</p>}
             {booking.payment === "deposit" && booking.depositPaid && <p>{c("bookTimeCancelDepositRefund")}</p>}
             {booking.payment === "pack" && <p>{c("bookTimePackCancelBack")}</p>}
@@ -2070,7 +2082,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} {c(laterLeft ? "bookTimeCancelJustThis" : "bookTimeCancelYes")}
             </button>
             {laterLeft > 0 && (
-              <button type="button" className="fm-track-btn" disabled={busy} onClick={() => void act("bookingCancel", { andLater: true })}>
+              <button type="button" className="fm-track-btn" disabled={busy} onClick={() => void act("bookingCancel", { andLater: true, reviewedLater })}>
                 {c("bookTimeCancelLater", { count: laterLeft })}
               </button>
             )}

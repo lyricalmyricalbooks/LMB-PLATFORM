@@ -1529,6 +1529,8 @@ function bookingActions({
     return { taken: [], ids: made };
   }
 
+  const untouchedRunVisit = (v) => v.status === "confirmed" && !(v.paid || v.depositPaid || cardTaken(v) > 0 || tipTaken(v) > 0 || v.readerOpen || v.restOpen);
+
   /** The other visits of a booking's run, earliest first (for its page and for cancelling the rest). */
   async function runVisits(b) {
     if (!b.series?.id) return [];
@@ -1543,7 +1545,7 @@ function bookingActions({
   async function runOf(id, b, key) {
     if (!b.series?.id || !key || hash(key) !== b.manageKeyHash) return {};
     const list = await runVisits(b);
-    return { runVisits: list.filter((v) => v.manageKeyHash === b.manageKeyHash).map((v) => ({ id: v.id, start: v.start, status: v.status, current: v.id === id })) };
+    return { runVisits: list.filter((v) => v.manageKeyHash === b.manageKeyHash).map((v) => ({ id: v.id, start: v.start, status: v.status, current: v.id === id, canCancelWithRun: Date.parse(v.start) > Date.parse(b.start) && untouchedRunVisit(v) })) };
   }
 
   /**
@@ -1551,17 +1553,19 @@ function bookingActions({
    * A visit something was paid on since (by card, the rest, a tip, or marked paid at the shop) is left for the shop to
    * refund or keep on its own (`skipped`).
    */
-  async function cancelLater(id, b, by, at) {
-    const untouched = (v) => v.status === "confirmed" && !(v.paid || v.depositPaid || cardTaken(v) > 0 || tipTaken(v) > 0 || v.readerOpen || v.restOpen);
+  async function cancelLater(id, b, by, at, reviewed = null) {
     let cancelled = 0;
     let skipped = 0;
     for (const v of await runVisits(b)) {
       if (v.id === id || v.status !== "confirmed" || Date.parse(v.start) <= Date.parse(b.start)) continue;
       const { id: vid, ...vb } = v;
-      if (!untouched(vb)) { skipped += 1; continue; }
+      const eligible = (candidate) => untouchedRunVisit(candidate) &&
+        (!reviewed || (candidate.manageKeyHash === b.manageKeyHash && candidate.series?.id === b.series?.id &&
+          reviewed.get(vid) === candidate.start && candidate.start === vb.start));
+      if (!eligible(vb)) { skipped += 1; continue; }
       // Checked again inside the cancel itself: a payment that lands between the read and the write keeps the visit.
       const written = await freeTime(vid, vb, { status: "cancelled", cancelledAt: at, cancelledBy: by, updatedAt: at,
-        history: [...(vb.history || []), { at, what: "cancelled with the rest of the run", by }].slice(-20) }, { still: untouched });
+        history: [...(vb.history || []), { at, what: "cancelled with the rest of the run", by }].slice(-20) }, { still: eligible });
       if (!written) { skipped += 1; continue; }
       await syncCalendar(vid, { ...vb, ...written });
       cancelled += 1;
@@ -3087,7 +3091,11 @@ function bookingActions({
           return fail(res, 409, `This booking can't be cancelled online within ${settings.cancelHours} hours of its start. Please contact the shop.`, "too_late");
         }
         // "Cancel this and the later visits" on a standing appointment, with the run's own key: its later visits go too.
-        const cancelled = await cancelByCustomer(id, b, { andLater: req.body?.andLater === true && hash(key) === b.manageKeyHash });
+        const scope = req.body?.reviewedLater;
+        const reviewed = scope === undefined ? null : new Map(
+          (Array.isArray(scope) ? scope.slice(0, 30) : []).filter(v => typeof v?.id === "string" && typeof v.start === "string").map(v => [v.id, v.start])
+        );
+        const cancelled = await cancelByCustomer(id, b, { andLater: req.body?.andLater === true && hash(key) === b.manageKeyHash, reviewed });
         if (!cancelled) return fail(res, 502, "Your refund couldn't be started, so the booking is still on. Please try again in a minute.");
         return res.status(200).json({ booking: publicBooking(id, cancelled.next, settings, nowMs), ...(await runOf(id, cancelled.next, key)) });
       }
@@ -4501,7 +4509,7 @@ function bookingActions({
    * calendar and the client told. `andLater` also cancels a standing appointment's later visits. Answers null, with the
    * booking still on, when the refund couldn't be started.
    */
-  async function cancelByCustomer(id, b, { andLater = false, how = "" } = {}) {
+  async function cancelByCustomer(id, b, { andLater = false, reviewed = null, how = "" } = {}) {
     b = await settleRest(id, b);
     let refund = null;
     try { refund = await refundBooking(id, b); } catch (err) {
@@ -4513,7 +4521,7 @@ function bookingActions({
       history: [...(b.history || []), { at, what: `${refund ? "cancelled and refunded" : "cancelled"}${how}`, by: "customer" }].slice(-20) };
     const written = await freeTime(id, b, changes);
     const next = await syncCalendar(id, { ...b, ...written });
-    const alsoCancelled = andLater ? (await cancelLater(id, b, "customer", at)).cancelled : 0;
+    const alsoCancelled = andLater ? (await cancelLater(id, b, "customer", at, reviewed)).cancelled : 0;
     const refundText = backWords(b, { refunded: !!refund, giftBack: true, packBack: true, later: alsoCancelled });
     await tellCustomer(id, next, "cancelled", { refundText });
     return { next, refund, refundText };

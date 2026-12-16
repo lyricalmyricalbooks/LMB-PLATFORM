@@ -3726,6 +3726,21 @@ describe("standing appointments", () => {
     expect(t.emails.at(-2).html).toContain("2 later visits are cancelled too");
   });
 
+  test("a reviewed cancellation skips paid visits and appointments moved since review", async () => {
+    const t = await runSetup();
+    const r = await t.pub({ action: "bookingStart", serviceId: "cut", start: at("2026-11-17", "10:00"), ...CUSTOMER, run: RUN });
+    const { id, key } = r.body;
+    const view = async () => (await t.pub({ action: "bookingView", id, key })).body.runVisits;
+    const visits = await view();
+    expect(visits.map(v => v.canCancelWithRun)).toEqual([false, true, true, true]);
+    await t.adm({ op: "paidAtShop", id: visits[2].id });
+    expect((await view())[2].canCancelWithRun).toBe(false);
+    const moved = await t.pub({ action: "bookingMove", id: visits[1].id, key, start: at("2026-12-23", "11:00") });
+    expect(moved.statusCode).toBe(200);
+    const result = await t.pub({ action: "bookingCancel", id, key, andLater: true, reviewedLater: visits.slice(1) });
+    expect(result.body.runVisits.map(v => v.status)).toEqual(["cancelled", "confirmed", "confirmed", "cancelled"]);
+  });
+
   test("a later visit already paid at the shop stays on when the run is cancelled", async () => {
     const t = await runSetup();
     const r = await t.pub({ action: "bookingStart", serviceId: "cut", start: at("2026-11-17", "10:00"), ...CUSTOMER, run: RUN });
