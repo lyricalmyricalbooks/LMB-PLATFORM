@@ -106,9 +106,7 @@ function BookTimeContent() {
       </nav>}
       <main className={`max-w-3xl mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
         {isShopDemo() && <aside className="fm-track-notice mb-5" role="note">
-          {bookingLocale().locale?.startsWith("fr")
-            ? "Démonstration · Utilisez les coordonnées fictives fournies. Aucun rendez-vous réel, aucun paiement et aucun courriel."
-            : "Demo · Use the sample contact details provided. No real appointments, charges or emails."}
+          {c("bookTimeDemoNotice")}
         </aside>}
         {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
@@ -554,7 +552,7 @@ function NewBooking({ c }: { c: Copy }) {
               <p className="fm-track-mono w-full" aria-hidden="true">{c("bookTimePartyQuestion")}</p>
               <div className="flex items-center gap-3">
                 <button type="button" className="fm-book-arrow" disabled={guests <= 1} aria-label={c("bookTimeFewerPeople")} onClick={() => { setGuests((g) => Math.max(1, g - 1)); setStart(""); }}>−</button>
-                <strong className="fm-track-mono">{guests} {bookingLocale().locale?.startsWith("fr") ? (guests === 1 ? "personne" : "personnes") : (guests === 1 ? "person" : "people")}</strong>
+                <strong className="fm-track-mono">{c(guests === 1 ? "bookTimePartySingle" : "bookTimePartyMany", { count: guests })}</strong>
                 <button type="button" className="fm-book-arrow" disabled={guests >= (listed.maxGroup || 4)} aria-label={c("bookTimeMorePeople")} onClick={() => { setGuests((g) => Math.min(listed.maxGroup || 4, g + 1)); setStart(""); }}>+</button>
                 {guests > 1 && service.priceMinor > 0 && <span className="text-sm fm-muted">{c("bookTimePartyTotal", { price: moneyText(service.priceMinor * guests, currency) })}</span>}
               </div>
@@ -729,7 +727,7 @@ function NewBooking({ c }: { c: Copy }) {
             {asksFirst && <p className="text-sm leading-6 fm-muted">{c("bookTimeRequestNote")}</p>}
             <button type="submit" className="fm-track-btn w-full" disabled={busy}>
               {busy ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {c("bookTimeBooking")}</>
-                : isShopDemo() ? (bookingLocale().locale?.startsWith("fr") ? "Simuler la réservation" : "Simulate booking")
+                : isShopDemo() ? c("bookTimeDemoSubmit")
                 : asksFirst ? c("bookTimeRequestSend")
                 : pack ? (service.holdCard ? c("bookTimeSaveCard") : c("bookTimePackBook"))
                 : paysUpFront(priced) && !payNow ? c("bookTimeGiftBook")
@@ -1884,8 +1882,8 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         </div>
         <p className="mt-4 text-base leading-7 fm-muted" role="status">
           {isShopDemo() ? (booking.status === "cancelled"
-            ? (bookingLocale().locale?.startsWith("fr") ? "Réservation fictive annulée." : "Sample booking cancelled.")
-            : (bookingLocale().locale?.startsWith("fr") ? "Essayez de déplacer ou d’annuler cette réservation fictive." : "Try changing the time or cancelling this sample booking."))
+            ? c("bookTimeDemoCancelled")
+            : c("bookTimeDemoManage"))
             : booking.status === "confirmed" ? c("bookTimeConfirmedText", { email: booking.email })
             : requested ? c("bookTimeRequestText", { email: booking.email, when: answerByText(booking.answerBy || booking.start, zone) })
             : booking.status === "held" ? c("bookTimeHeldText")
@@ -1921,7 +1919,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         <div className="fm-track-total">
           <span className="fm-track-mono">{c("bookTimePaid")}</span>
           <strong translate="no">{isShopDemo() && booking.refunded
-            ? [moneyText(booking.priceMinor, booking.currency), bookingLocale().locale?.startsWith("fr") ? "· remboursement simulé" : "· simulated refund"].join(" ")
+            ? c("bookTimeDemoRefund", { amount: moneyText(booking.priceMinor, booking.currency) })
             : booking.payment === "pack" ? c("bookTimePackPaid") : booking.priceMinor > 0 ? (fullyPaid ? c("bookTimePaidAmount", { amount: moneyText(booking.priceMinor, booking.currency) }) : moneyText(booking.priceMinor, booking.currency)) : c("bookTimeFree")}</strong>
         </div>
         {booking.status !== "cancelled" && !fullyPaid && booking.depositPaid && (
