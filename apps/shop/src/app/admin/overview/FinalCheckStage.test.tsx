@@ -63,7 +63,7 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
     await flush();
     expect(text()).toContain("Your shop is open");
     expect(text()).not.toContain("couldn't be opened");
-    await act(async () => { button("Open my shop")!.click(); });
+    await act(async () => { button("Save progress")!.click(); });
     await flush();
     expect(props.onOpenShop).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(2);
@@ -123,5 +123,40 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
     expect(onJumpStep).toHaveBeenCalledWith("shipping");
     act(() => button("Open Security")!.click());
     expect(onOpen).toHaveBeenCalledWith("security");
+  });
+});
+
+describe("Practice before opening", () => {
+  it("lets service owners simulate, change and cancel without opening or sending an order", async () => {
+    const { cleanBookingSettings, cleanService } = await import("../../../shared/bookingTimes");
+    const settings = cleanBookingSettings({ minNoticeHours: 0, hours: Array(7).fill([{ start: "08:00", end: "18:00" }]) });
+    const service = cleanService({ name: "Consultation", minutes: 45, priceMinor: 6000, payment: "deposit", depositMinor: 1500 }, "visit");
+    vi.doMock("../bookingsApi", () => ({ readBookingSetup: async () => ({ settings, services: [service] }) }));
+    try {
+      const props = await mount({ services: true });
+      expect(button("Try one")).toBeUndefined();
+      await act(async () => button("Français")!.click());
+      await act(async () => button("Essayer une réservation")!.click());
+      await flush();
+      expect(text()).toContain("Consultation");
+      expect(text()).toContain("15,00");
+      expect(text()).toContain("45,00");
+      await act(async () => button("Simuler la réservation")!.click());
+      expect(text()).toContain("Réservation d’essai confirmée");
+      await act(async () => button("Changer l’heure")!.click());
+      const times = [...document.querySelectorAll("select")].at(-1)!;
+      await act(async () => { times.selectedIndex = 1; times.dispatchEvent(new Event("change", { bubbles: true })); });
+      await act(async () => button("Simuler la réservation")!.click());
+      await act(async () => button("Annuler la réservation d’essai")!.click());
+      expect(text()).toContain("Réservation d’essai annulée");
+      expect(props.onOpenShop).not.toHaveBeenCalled();
+      expect(props.onDone).not.toHaveBeenCalled();
+    } finally { vi.doUnmock("../bookingsApi"); }
+  });
+
+  it("offers both rehearsals to mixed shops", async () => {
+    await mount({ mixed: true });
+    expect(button("Try a booking")).toBeDefined();
+    expect(button("Try one")).toBeDefined();
   });
 });
