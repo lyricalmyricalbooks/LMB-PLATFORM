@@ -1,3 +1,4 @@
+import { OrderRefresh } from "./OrderRefresh";
 import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
 import { publicApi } from "../../lib/publicApi";
@@ -7,7 +8,7 @@ import { useSEO } from "../../lib/seo";
 import { regionProps } from "./storefrontRegions";
 import { normalizeOrderNumber } from "./orderNumber";
 import { getTrackingUrl } from "../../lib/tracking";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, Package, Truck, CheckCircle2, MapPin, Loader2, Download, ExternalLink } from "lucide-react";
 import { TRACKING_CSS } from "./trackingStyle";
@@ -113,7 +114,7 @@ function OrderTrackingContent() {
     const key = (params.get("key") || savedOrderAccess(linkedId) || "").trim();
     if (key) {
       rememberOrderAccess(linkedId, key);
-      window.history.replaceState(null, "", `${window.location.pathname}?orderId=${encodeURIComponent(linkedId)}`);
+      window.history.replaceState(null, "", `${window.location.pathname}?orderId=${encodeURIComponent(linkedId)}${window.location.hash === "#" + REQUESTS_ANCHOR ? window.location.hash : ""}`);
     }
     if (!linkedId) return;
     setOrderIdInput(linkedId);
@@ -200,8 +201,10 @@ function OrderTrackingContent() {
   // A payment link (the shop made this order to pay) is checked too, so Pay now hides while a payment is confirming.
   const canRecheck = Boolean(order && order.paymentStatus !== "paid" && order.paymentStatus !== "pending" && !ended
     && (/stripe/i.test(String(order.paymentMethod || "")) || payLinkState(order) === "pay"));
+  const paymentCheck = useRef(0);
   const recheckPayment = async () => {
     if (!orderKey || rechecking) return;
+    const ticket = ++paymentCheck.current;
     setRechecking(true);
     setRecheckError("");
     try {
@@ -212,14 +215,19 @@ function OrderTrackingContent() {
       });
       if (!response.ok) throw new CopyError(settings?.design, "trackError");
       const result = await response.json();
+      if (ticket !== paymentCheck.current) return;
       setAwaitingWebhook(result.awaitingWebhook === true);
       const fresh: any = await publicApi.getPublicOrder(orderKey, access);
-      if (fresh) setOrder(fresh);
+      if (ticket === paymentCheck.current && fresh && (fresh.id || fresh.orderId) === orderKey) {
+        setOrder((current: any) => current === order ? fresh : current);
+      }
     } catch (err) {
-      setRecheckError(copyErrorText(err, settings?.design, "trackError"));
+      if (ticket === paymentCheck.current) setRecheckError(copyErrorText(err, settings?.design, "trackError"));
     } finally {
-      setRechecking(false);
-      setRecheckDone(true);
+      if (ticket === paymentCheck.current) {
+        setRechecking(false);
+        setRecheckDone(true);
+      }
     }
   };
   useEffect(() => {
@@ -227,6 +235,8 @@ function OrderTrackingContent() {
     setRecheckDone(false);
     setRecheckError("");
     if (canRecheck) recheckPayment();
+    else setRechecking(false);
+    return () => { paymentCheck.current++; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderKey]);
 
@@ -338,9 +348,13 @@ function OrderTrackingContent() {
           ) : (
             /* The order slip */
             <m.div key="order-display" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <button type="button" onClick={() => setOrder(null)} className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer">
                 <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackAnother")}
               </button>
+                {!canRecheck && !rechecking && <OrderRefresh key={orderKey} orderKey={orderKey} access={access} design={settings?.design}
+                  onFresh={fresh => setOrder((current: any) => current === order ? fresh : current)} />}
+              </div>
 
               <SlipHeader {...regionProps("trackingSummary")} className="fm-track-card p-6 sm:p-10">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
@@ -553,7 +567,7 @@ function OrderTrackingContent() {
               </section>
 
               <AddToOrderBox design={settings?.design} order={order} access={access} books={books || []} />
-              <OrderRequestBox design={settings?.design} order={order} access={access} onUpdated={setOrder} returns={settings?.returns} />
+              <OrderRequestBox design={settings?.design} order={order} access={access} onUpdated={updated => setOrder((current: any) => current && (current.id || current.orderId) === orderKey ? updated : current)} returns={settings?.returns} />
 
               <p {...regionProps("trackingHelp")} className="text-center text-sm leading-6 fm-muted">{getCopy(settings?.design, "trackHelp")}</p>
             </m.div>
