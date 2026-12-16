@@ -6,7 +6,7 @@ import { CartShippingPreview } from "./CartShippingPreview";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 import { functionFetch } from "../lib/functionsBase";
-import { parcelSignature, saveCartDestination } from "../features/site/cartDestination";
+import { readCartDestination, parcelSignature, saveCartDestination } from "../features/site/cartDestination";
 vi.mock("../lib/functionsBase", () => ({ functionFetch: vi.fn() }));
 const cart = [{ id: "a", quantity: 1 }];
 const price = (n: number) => `$${n}`;
@@ -70,4 +70,19 @@ it("retains a returned shopper's service on refresh and requests a new choice af
   expect(host.textContent).toContain("Your shipping estimate has changed");
   act(() => root.unmount());
   sessionStorage.clear();
+});
+
+it("clears the saved destination and ignores a late estimate response", async () => {
+  saveCartDestination({ country: "Canada", postalCode: "M6G 3H1" });
+  const { host, root } = draw({});
+  let finish!: (response: Response) => void;
+  vi.mocked(functionFetch).mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }));
+  act(() => host.querySelector("form")!.requestSubmit());
+  act(() => host.querySelector<HTMLButtonElement>('form button[type="button"]')!.click());
+  await act(async () => { finish(new Response(JSON.stringify({ quotes: [{ id: "rush", name: "Express", price: 5 }] }))); });
+  expect(readCartDestination()).toBeNull();
+  expect(host.querySelector<HTMLInputElement>('input[autocomplete="postal-code"]')?.value).toBe("");
+  expect(host.querySelector("fieldset")).toBeNull();
+  expect(document.activeElement).toBe(host.querySelector("select"));
+  act(() => root.unmount());
 });

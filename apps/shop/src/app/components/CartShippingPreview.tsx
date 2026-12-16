@@ -4,15 +4,18 @@ import { functionFetch } from "../lib/functionsBase";
 import { getCopy } from "../features/site/storeCopy";
 import { COUNTRIES } from "../features/site/shippingZones";
 import { guessCountryName } from "../features/site/countryPicker";
-import { preferredShipping, parcelSignature, readCartDestination, saveCartDestination } from "../features/site/cartDestination";
+import { clearCartDestination, preferredShipping, parcelSignature, readCartDestination, saveCartDestination } from "../features/site/cartDestination";
 import { bestFirst } from "../features/site/FulfillmentMethodPicker";
 import type { ShippingQuote } from "../features/site/shippingEngine";
+
+const defaultCountry = () => [guessCountryName()].find(name => name && COUNTRIES.some(value => value.name === name)) || homeCountryName();
 
 export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: { cart: any[]; design: any; formatPrice: (price: number) => string; onEstimate: (price: number | null) => void }) {
   const id = useId();
   const [saved] = useState(readCartDestination);
+  const [remembered, setRemembered] = useState(Boolean(saved));
   // Same first guess checkout makes (browser language), not a fixed country.
-  const [country, setCountry] = useState(() => saved?.country || [guessCountryName()].find(name => name && COUNTRIES.some(value => value.name === name)) || homeCountryName());
+  const [country, setCountry] = useState(() => saved?.country || defaultCountry());
   const [postalCode, setPostalCode] = useState(saved?.postalCode || "");
   const [quotes, setQuotes] = useState<ShippingQuote[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "digital">("idle");
@@ -37,6 +40,7 @@ export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: {
       // Keep a superseded quote as a comparison only until the shopper picks a replacement.
       const sameDestination = previous?.country === country && previous.postalCode === postalCode.trim();
       if (!sameDestination || preferred === null || body.digitalOnly) saveCartDestination({ country, postalCode });
+      setRemembered(true);
       setQuotes(rates);
       setStatus(body.digitalOnly ? "digital" : "ready");
       setSelected(choice?.id || "");
@@ -60,7 +64,17 @@ export function CartShippingPreview({ cart, design, formatPrice, onEstimate }: {
     <form className="flex flex-col items-start gap-3 [&>div]:w-full" data-clarity-mask="true" onSubmit={event => { event.preventDefault(); estimate(); }}>
       <div><label className="block fm-bag-meta" htmlFor={`${id}-country`}>{c("cartEstimateCountry")}</label><select ref={countryBox} id={`${id}-country`} className="fm-bag-input w-full mt-2" value={country} onChange={event => setCountry(event.target.value)} autoComplete="country-name">{COUNTRIES.map(value => <option key={value.code} value={value.name}>{value.name}</option>)}</select></div>
       <div><label className="block fm-bag-meta" htmlFor={`${id}-postal`}>{c("cartEstimatePostal")}</label><input id={`${id}-postal`} className="fm-bag-input w-full mt-2" autoComplete="postal-code" maxLength={20} required value={postalCode} onChange={event => setPostalCode(event.target.value)} /></div>
+      <div className="flex flex-wrap items-center gap-3">
       <button type="submit" className="fm-bag-upsell-btn min-h-[44px] px-4" disabled={status === "loading" || !postalCode.trim()}>{c(status === "loading" ? "cartEstimateLoading" : "cartEstimateButton")}</button>
+      {(remembered || postalCode) && <button type="button" className="fm-bag-meta min-h-[44px] underline underline-offset-4" onClick={() => {
+        request.current++;
+        clearCartDestination();
+        setRemembered(false);
+        setCountry(defaultCountry());
+        setPostalCode("");
+        countryBox.current?.focus();
+      }}>{c("cartEstimateClear")}</button>}
+      </div>
     </form>
     {status === "ready" && <fieldset className="space-y-2"><legend className="fm-bag-meta">{c("cartEstimateOptions")}</legend>{quotes.length > 0 && !selected && <p role="status">{c("coDeliveryReviewEstimate")}</p>}{quotes.map(quote => <label key={quote.id} className="fm-bag-row fm-bag-meta min-h-[44px]"><span><input type="radio" name="cart-shipping-preview" checked={selected === quote.id} onChange={() => { setSelected(quote.id); saveCartDestination({ country, postalCode, rate: { id: quote.id, name: quote.name, price: quote.price, signature, deliveryDays: String(quote.deliveryDays ?? "") } }); onEstimate(quote.price); }} /> {quote.name}
         {quote.deliveryDays && <span className="block text-sm" data-delivery-estimate>{c("coEstimated").replace("{days}", String(quote.deliveryDays))}</span>}

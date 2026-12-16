@@ -27,6 +27,9 @@ export function preferredShipping(destination: CartDestination | null, signature
 }
 
 const KEY = "lm-cart-destination-v1";
+export function clearCartDestination() {
+  try { sessionStorage.removeItem(KEY); } catch { /* The cart can still reset its local fields. */ }
+}
 export function readCartDestination(): CartDestination | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
