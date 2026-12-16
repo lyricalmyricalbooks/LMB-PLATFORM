@@ -160,7 +160,7 @@ export function FinalCheckStage({
           {t("Tip: try a practice order first. No money moves.", "Essayez une commande d’essai sans frais avant d’ouvrir.")}{" "}
           <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try one", "Essayer une commande")}</button>
         </p>}
-        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your storefront public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}</p>
+        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your website public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}</p>
 
         {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
       </div>
