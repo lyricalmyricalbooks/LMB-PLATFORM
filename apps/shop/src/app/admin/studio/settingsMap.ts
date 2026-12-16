@@ -389,6 +389,8 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Tax receipts", match: /^supportReceipt/ },
   ],
   "Bookings page": [
+    { title: "Sample bookings", match: /^bookTimeDemo/ },
+    { title: "Attendance confirmation", match: /^bookTimeConfirm/ },
     { title: "Choosing a service and time", match: /^bookTime(Eyebrow|Title|Subtitle|Closed|Loading|LoadError|Retry|Step|Free|PayAtShop|Select|Change|Earlier|Later|NoTimes|ShowLater|Morning|Afternoon|Evening|Zone|Continue|Back|ChooseLocation|LocationLabel|NextAvailable)/ },
     { title: "Classes & waiting list", match: /^bookTime(ClassSize|ClassMinimum|PlacesLeft|LastPlace|Full|DayFull|Wait)/ },
     { title: "First-visit price", match: /^bookTime(IntroPrice|IntroNote|PayIntro)/ },
