@@ -5,6 +5,7 @@ import { regionProps } from "./features/site/storefrontRegions";
 import { TRACKING_CSS } from "./features/site/trackingStyle";
 import { consentAllows } from "./lib/consent";
 import { trackLink } from "./features/site/orderStatus";
+import { shippingTerms } from "./features/site/shippingSelection";
 import { liveCheckoutRates } from "./features/site/canadaPostRates";
 import { resolveSurfaceDesign } from "./features/site/surfaceDesign";
 import { applyFavicon } from "./features/site/favicon";
@@ -607,7 +608,14 @@ export function Checkout() {
   const [availableRates, setAvailableRates] = useState<any[]>([]);
   // The physical free gift (if any) for the shipping quotes below; set once the discount is known.
   const freeGiftRef = useRef<null | { id: string; variantId?: string; price: number; quantity: number; shippingProfileId: string | null; weightGrams: number | null }>(null);
-  const [fulfillmentSelection, setFulfillmentSelection] = useState<FulfillmentSelection>({ method: "shipping", optionId: "" });
+  const [requestedFulfillment, setFulfillmentSelection] = useState<FulfillmentSelection>({ method: "shipping", optionId: "" });
+  const [chosenTerms, setChosenTerms] = useState<string | null>(null);
+  const termsChanged = chosenTerms !== null && requestedFulfillment.method === "shipping" &&
+    !!requestedFulfillment.optionId && shippingTerms(availableRates, requestedFulfillment.optionId) !== chosenTerms;
+  const fulfillmentSelection = termsChanged ? { ...requestedFulfillment, optionId: "" } : requestedFulfillment;
+  useEffect(() => {
+    if (termsChanged) setFulfillmentSelection(current => ({ ...current, optionId: "" }));
+  }, [termsChanged]);
   // Pickup times (Bookings › Hours & rules › Pickup times): asked once pickup is chosen; the chosen time travels with the
   // selection as `pickupAt` and the server checks it again (features/site/pickupTimes.ts).
   const [pickupTimes, setPickupTimes] = useState<PickupTimes | null>(null);
@@ -916,16 +924,19 @@ export function Checkout() {
   // selected (typing the address replaces the quotes and clears the old pick).
   // Once they choose, a later address or cart change leaves the selection empty
   // so a different price is never swapped in behind their explicit choice.
-  const shopperChoseShipping = useRef(false);
   const preferred = preferredShipping(cartDestination.current, parcelSignature(cart), customer.address, availableRates);
-  const reviewEstimate = preferred === "" && !shopperChoseShipping.current && fulfillmentSelection.method === "shipping" && availableRates.length > 0 && !shippoRatesLoading;
+  const reviewEstimate = (chosenTerms !== null ? !fulfillmentSelection.optionId : preferred === "") && fulfillmentSelection.method === "shipping" && availableRates.length > 0 && !shippoRatesLoading;
   const selectFulfillment = (value: FulfillmentSelection) => {
     // Only a picked shipping rate counts; switching tabs (e.g. to local delivery) is not a choice.
-    if (value.method === "shipping" && value.optionId) shopperChoseShipping.current = true;
+    if (value.method === "shipping" && value.optionId) {
+      const terms = shippingTerms(availableRates, value.optionId);
+      if (!terms) return;
+      setChosenTerms(terms);
+    }
     setFulfillmentSelection(value);
   };
   useEffect(() => {
-    if (shopperChoseShipping.current || fulfillmentSelection.method !== "shipping" || shippoRatesLoading) return;
+    if (chosenTerms !== null || fulfillmentSelection.method !== "shipping" || shippoRatesLoading) return;
     if (preferred !== null) {
       if (fulfillmentSelection.optionId !== preferred) setFulfillmentSelection(current => ({ ...current, optionId: preferred }));
       return;
@@ -934,7 +945,7 @@ export function Checkout() {
       const cheapest = [...availableRates].sort(bestFirst)[0];
       setFulfillmentSelection(current => ({ ...current, optionId: cheapest.id || cheapest.name }));
     }
-  }, [availableRates, fulfillmentSelection, preferred, shippoRatesLoading]);
+  }, [availableRates, fulfillmentSelection, preferred, shippoRatesLoading, chosenTerms]);
 
   // A US address's full rate (state, county, city, districts), asked from the server that will charge it, once the
   // shopper has typed a ZIP code. Until it answers the statewide rate shows; the server's charge is the same either way.
