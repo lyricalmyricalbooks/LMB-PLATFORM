@@ -1,3 +1,5 @@
+import { historyPage, PAGE_SIZE } from "./orderHistoryPage";
+import { OrderHistorySearch } from "./OrderHistorySearch";
 import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
 import { homeCountryName } from "../../../lib/shopProfile";
 import { finishEmailLinkSignIn } from "./emailLinkSignIn";
@@ -30,6 +32,8 @@ import {
   doc,
   getDoc,
   limit,
+  startAfter,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../../../lib/firebase";
 import { 
@@ -91,6 +95,10 @@ function AccountContent() {
   const TitleBar = useInStoreChrome() ? "div" : "header";
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
+  const [remaining, setRemaining] = useState<any[]>([]);
+  const [moreState, setMoreState] = useState<"idle" | "loading" | "error">("idle");
+  const historyVersion = useRef(0);
   const [orders, setOrders] = useState<any[]>([]);
   const [playing, setPlaying] = useState<PlayTarget | null>(null);
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
@@ -192,6 +200,10 @@ function AccountContent() {
       // previous customer's orders, downloads or address (or save that address to the new account).
       if (activeUid.current !== (u?.uid || null)) {
         activeUid.current = u?.uid || null;
+        historyVersion.current++;
+        setCursor(null);
+        setRemaining([]);
+        setMoreState("idle");
         setOrders([]);
         setProfile(null);
         setDigitalItems({});
@@ -211,7 +223,9 @@ function AccountContent() {
   async function loadCustomerData(u: User) {
     setLoadingData(true);
     setOrdersError(false);
-    const stale = () => activeUid.current !== u.uid;
+    setMoreState("idle");
+    const version = ++historyVersion.current;
+    const stale = () => activeUid.current !== u.uid || version !== historyVersion.current;
     try {
       const profRef = doc(db, "customers", u.uid);
       const profSnap = await getDoc(profRef);
@@ -248,15 +262,18 @@ function AccountContent() {
           collection(db, "orders"),
           where("customer.email", "==", u.email),
           orderBy("createdAt", "desc"),
-          limit(50),
+          limit(PAGE_SIZE + 1),
         );
         const snap = await getDocs(q);
-        const loadedOrders = snap.docs
+        const page = historyPage(snap.docs, []);
+        const loadedOrders = page.rows
           .map(d => ({ id: d.id, ...d.data() }))
           .filter((order: any) => order.isTest !== true && !isAbandonedCheckout(order));
         if (stale()) return;
+        setCursor(page.next);
+        setRemaining([]);
         setOrders(loadedOrders);
-        checkDigitalAssets(loadedOrders, u.uid);
+        checkDigitalAssets(loadedOrders, u.uid, version);
       } catch {
         const fallbackQuery = query(
           collection(db, "orders"),
@@ -266,11 +283,12 @@ function AccountContent() {
         const loadedOrders = snap.docs
           .map(d => ({ id: d.id, ...(d.data() as any) }))
           .filter((order: any) => order.isTest !== true && !isAbandonedCheckout(order))
-          .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
-          .slice(0, 50);
+          .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
         if (stale()) return;
-        setOrders(loadedOrders);
-        checkDigitalAssets(loadedOrders, u.uid);
+        setCursor(null);
+        setRemaining(loadedOrders.slice(PAGE_SIZE));
+        setOrders(loadedOrders.slice(0, PAGE_SIZE));
+        checkDigitalAssets(loadedOrders.slice(0, PAGE_SIZE), u.uid, version);
       }
     } catch (err) {
       console.error("Failed to load account data", err);
@@ -282,7 +300,33 @@ function AccountContent() {
 
   // Scan order items for secure digital eBook versions
   // ⚡ Bolt: Eliminate N+1 queries by gathering unique book IDs and fetching them concurrently.
-  async function checkDigitalAssets(loadedOrders: any[], uid: string) {
+  async function loadOlderOrders() {
+    if (!user || moreState === "loading" || (!cursor && !remaining.length)) return;
+    const version = historyVersion.current;
+    setMoreState("loading");
+    try {
+      let batch = remaining.slice(0, PAGE_SIZE);
+      if (cursor) {
+        const snap = await getDocs(query(collection(db, "orders"),
+          where("customer.email", "==", user.email), orderBy("createdAt", "desc"),
+          startAfter(cursor), limit(PAGE_SIZE + 1)));
+        if (version !== historyVersion.current || user.uid !== activeUid.current) return;
+        const page = historyPage(snap.docs, orders);
+        batch = page.rows.map(d => ({ id: d.id, ...d.data() }))
+          .filter((order: any) => order.isTest !== true && !isAbandonedCheckout(order));
+        setCursor(page.next);
+      } else {
+        setRemaining(remaining.slice(PAGE_SIZE));
+      }
+      setOrders(current => [...current, ...batch]);
+      void checkDigitalAssets(batch, user.uid, version);
+      setMoreState("idle");
+    } catch {
+      if (version === historyVersion.current) setMoreState("error");
+    }
+  }
+
+  async function checkDigitalAssets(loadedOrders: any[], uid: string, version: number) {
     const assetMap: Record<string, DigitalEntry[]> = {};
 
     // 1. Gather unique item IDs
@@ -312,7 +356,7 @@ function AccountContent() {
       const entries = digitalEntries(order, booksById);
       if (entries.length > 0) assetMap[order.id] = entries;
     }
-    if (activeUid.current === uid) setDigitalItems(assetMap);
+    if (activeUid.current === uid && version === historyVersion.current) setDigitalItems(current => ({ ...current, ...assetMap }));
   }
 
   // Passwordless Email Link triggers
@@ -806,7 +850,7 @@ function AccountContent() {
         )}
 
         {/* Order History Details View */}
-        <section {...regionProps("accountHistory")} className="glass-card border border-white/5 rounded-[2.5rem] p-10">
+        <section {...regionProps("accountHistory")} className="glass-card border border-white/5 rounded-[2.5rem] p-4 sm:p-10">
           <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase mb-8">{getCopy(settings?.design, "accountHistory")}</h2>
           {loadingData ? (
             <div className="py-20 flex flex-col items-center justify-center space-y-4">
@@ -820,14 +864,15 @@ function AccountContent() {
                 {getCopy(settings?.design, "accountHistoryRetry")}
               </button>
             </div>
-          ) : orders.length === 0 ? (
+          ) : orders.length === 0 && !cursor && !remaining.length ? (
             <div className="py-16 text-center space-y-3">
               <Package size={32} className="mx-auto fm-muted" strokeWidth={1.2} />
               <p className="text-white/40 text-xs font-bold tracking-widest uppercase">{getCopy(settings?.design, "accountHistoryEmpty")}</p>
             </div>
           ) : (
+            <OrderHistorySearch key={user?.uid} orders={orders} design={settings?.design}>{matches => (
             <ul className="space-y-6">
-              {orders.map(o => {
+              {matches.map(o => {
                 const isExpanded = expandedOrderId === o.id;
                 const orderDigitalAssets = digitalItems[o.id] || [];
                 
@@ -1094,7 +1139,14 @@ function AccountContent() {
                 );
               })}
             </ul>
+            )}</OrderHistorySearch>
           )}
+          {!loadingData && (cursor || remaining.length > 0) && <div className="mt-5 text-center">
+            {moreState === "error" && <p role="alert">{getCopy(settings?.design, "accountHistoryMoreError")}</p>}
+            <button type="button" disabled={moreState === "loading"} onClick={loadOlderOrders} className="min-h-[44px] underline">
+              {getCopy(settings?.design, moreState === "loading" ? "accountHistoryLoading" : "accountHistoryOlder")}
+            </button>
+          </div>}
         </section>
 
         {user && (
