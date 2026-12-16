@@ -134,7 +134,7 @@ export function packFromSearch(search: string, name: "pack" | "usepack" = "pack"
   return raw.length === 12 ? raw.match(/.{4}/g)!.join("-") : "";
 }
 /** "16 December 2026" for a shop day. */
-export const longDayText = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+export const longDayText = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 /** A gift card the server accepted: its last four, what it pays now and what is left for the card page. */
 export type BookingGift = { code: string; last4: string; giftMinor: number; payNowMinor: number };
 /** A discount code the server accepted for one service: what it takes off, the price after it and what is paid now. */
@@ -149,6 +149,7 @@ export function withCode<S extends BookingServiceView>(service: S, code: Booking
   return { ...service, priceMinor: code.priceMinor, ...(service.payment === "deposit" ? { depositMinor: code.payNowMinor, depositPercent: 0 } : {}) };
 }
 export type BookingView = {
+  guests?: number;
   id: string; serviceId: string; serviceName: string; minutes: number; location: string; /** A Google Meet link, for a video-call service. */ meetUrl?: string; /** An online visit booked from another time zone: the client's own (plan 4, 2.9). */ clientZone?: string; start: string; end: string;
   /** Who takes it, when the shop lists people. */
   staffId?: string; staffName?: string;
@@ -218,9 +219,11 @@ export const paysUpFront = (s: Pick<BookingServiceView, "payment" | "priceMinor"
 /** A service that takes only a deposit when booked, the rest at the visit. */
 export const takesDeposit = (s: Pick<BookingServiceView, "payment" | "priceMinor" | "depositMinor" | "depositPercent">) => s.payment === "deposit" && upFrontMinor(s) > 0 && upFrontMinor(s) < s.priceMinor;
 
+const frenchBooking = () => typeof document !== "undefined" && /^fr(-|$)/i.test(document.documentElement.lang);
+
 export function moneyText(minor: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(minor / 100);
+    return new Intl.NumberFormat(frenchBooking() ? "fr-CA" : undefined, { style: "currency", currency }).format(minor / 100);
   } catch {
     return `${(minor / 100).toFixed(2)} ${currency}`;
   }
@@ -231,6 +234,7 @@ export function lengthText(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (!h) return `${m} min`;
+  if (frenchBooking()) return m ? `${h} h ${m} min` : `${h} h`;
   return m ? `${h} hr ${m} min` : `${h} hr`;
 }
 
@@ -289,7 +293,7 @@ export function groupTimes(times: string[], zone: string): { group: TimeGroup; t
   return (["morning", "afternoon", "evening"] as const).filter((g) => groups[g].length).map((g) => ({ group: g, times: groups[g] }));
 }
 
-export const timeText = (iso: string, zone: string) => new Date(iso).toLocaleTimeString(undefined, { timeZone: zone, hour: "numeric", minute: "2-digit" });
+export const timeText = (iso: string, zone: string) => new Date(iso).toLocaleTimeString(frenchBooking() ? "fr-CA" : undefined, { timeZone: zone, hour: "numeric", minute: "2-digit" });
 
 /** The browser's own time zone, "" when it can't say (plan 4, 2.9). */
 export function browserZone(): string {
@@ -301,30 +305,30 @@ export function slotText(iso: string, view: string, shop: string): string {
   const time = timeText(iso, view);
   const ms = Date.parse(iso);
   if (view === shop || dayOf(ms, view) === dayOf(ms, shop)) return time;
-  return `${time} ${new Date(iso).toLocaleDateString(undefined, { timeZone: view, weekday: "short" })}`;
+  return `${time} ${new Date(iso).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: view, weekday: "short" })}`;
 }
 
 /** "Tuesday 17 November, 10:00 – 11:00". */
 /** A course's dates, one line each: "Saturday, November 28, 6:00 PM". */
 export function courseDateLines(starts: readonly string[], zone: string): string[] {
-  return starts.map((iso) => `${new Date(iso).toLocaleDateString(undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" })}, ${timeText(iso, zone)}`);
+  return starts.map((iso) => `${new Date(iso).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" })}, ${timeText(iso, zone)}`);
 }
 
 /** "Friday 20 November, 3:00 PM": when the shop answers a request by. */
 export function answerByText(iso: string, zone: string): string {
-  const day = new Date(iso).toLocaleDateString(undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
+  const day = new Date(iso).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
   return `${day}, ${timeText(iso, zone)}`;
 }
 
 export function whenText(start: string, end: string, zone: string): string {
-  const day = new Date(start).toLocaleDateString(undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
+  const day = new Date(start).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
   return `${day}, ${timeText(start, zone)} – ${timeText(end, zone)}`;
 }
 
 /** A day pill's parts: short weekday, day number, short month. */
 export function dayParts(day: string): { weekday: string; date: string; month: string } {
   const d = new Date(`${day}T12:00:00Z`);
-  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, { timeZone: "UTC", ...o });
+  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: "UTC", ...o });
   return { weekday: f({ weekday: "short" }), date: String(d.getUTCDate()), month: f({ month: "short" }) };
 }
 
@@ -333,7 +337,7 @@ export function monthLabel(days: string[]): string {
   if (!days.length) return "";
   const a = new Date(`${days[0]}T12:00:00Z`);
   const b = new Date(`${days[days.length - 1]}T12:00:00Z`);
-  const f = (d: Date, month: "long" | "short") => d.toLocaleDateString(undefined, { timeZone: "UTC", month });
+  const f = (d: Date, month: "long" | "short") => d.toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: "UTC", month });
   return f(a, "long") === f(b, "long") ? `${f(a, "long")} ${b.getUTCFullYear()}` : `${f(a, "short")} – ${f(b, "short")} ${b.getUTCFullYear()}`;
 }
 

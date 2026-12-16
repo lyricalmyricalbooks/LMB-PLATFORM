@@ -11,7 +11,8 @@ import { starterPhotos } from "../app/admin/studio/starterPhotos";
 import { withStarterWords } from "../app/admin/sells";
 import { shopKind, wordsFor } from "../shared/shopSells";
 import { libraryLook } from "../app/admin/lookGallery";
-import { sampleShipping, starterBookingSamples, starterSamplePages, starterShelves } from "../app/admin/studio/starterWalkthrough";
+import { demoAppointments } from "./appointments";
+import { sampleShipping, starterSamplePages, starterShelves } from "../app/admin/studio/starterWalkthrough";
 import { starterSampleCollections } from "../app/admin/studio/presetContent";
 
 export const DEMO_KEY = "colophon-demo-shop";
@@ -95,7 +96,9 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME, fr
     id: "shelf-" + i, name, slug: ["fiction", "essays", "poetry"][i],
     productIds: books.filter(b => b.categories.includes(name)).map(b => b.id),
   })) : starterSampleCollections(books);
-  return { design: underBase(design, base), books: underBase(books, base), pages: bookshop?.pages ?? demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples: reading ? { starterServices: [], starterTeam: [] } : underBase(starterBookingSamples(theme), base), collections };
+  const appointments = !reading && (choice.starter !== "starter-commission" || choice.kind === "services" || choice.kind === "both");
+  const bookingSamples = appointments ? underBase(demoAppointments(theme, choice.starter, french), base) : { starterServices: [], starterTeam: [] };
+  return { design: underBase(design, base), books: underBase(books, base), pages: bookshop?.pages ?? demoPages(shop), name: styledName(theme), sells, shopName, bookingSamples, collections };
 }
 
 /**

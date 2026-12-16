@@ -20,7 +20,7 @@ import { GlobalSections, TemplateSections } from "../../components/sectionRender
 import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
 import { addDays, bookingIcs, bookingReserveJsonLd, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
-import { isBookingPreview } from "./bookTimePreview";
+import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { type BookingPerson,
@@ -105,6 +105,9 @@ function BookTimeContent() {
         </div>
       </nav>}
       <main className={`max-w-3xl mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+        {isShopDemo() && <aside className="fm-track-notice mb-5" role="note">
+          {c("bookTimeDemoNotice")}
+        </aside>}
         {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
@@ -161,7 +164,7 @@ function NewBooking({ c }: { c: Copy }) {
     });
     return withVisit(first, more);
   }, [listed, info, staffId, picked.join(","), alsoKey, lengthId]);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", note: "", textOk: false, promoOk: false, month: "", day: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", ...(isShopDemo() ? DEMO_CONTACT : {}), note: "", textOk: false, promoOk: false, month: "", day: "" });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<{ name?: string; email?: string; address?: string; answers?: Record<string, string> }>({});
   // A visit at the client's place (plan 4, 2.8): where to go.
@@ -549,7 +552,7 @@ function NewBooking({ c }: { c: Copy }) {
               <p className="fm-track-mono w-full" aria-hidden="true">{c("bookTimePartyQuestion")}</p>
               <div className="flex items-center gap-3">
                 <button type="button" className="fm-book-arrow" disabled={guests <= 1} aria-label={c("bookTimeFewerPeople")} onClick={() => { setGuests((g) => Math.max(1, g - 1)); setStart(""); }}>−</button>
-                <strong className="fm-track-mono">{guests} {guests === 1 ? "person" : "people"}</strong>
+                <strong className="fm-track-mono">{c(guests === 1 ? "bookTimePartySingle" : "bookTimePartyMany", { count: guests })}</strong>
                 <button type="button" className="fm-book-arrow" disabled={guests >= (listed.maxGroup || 4)} aria-label={c("bookTimeMorePeople")} onClick={() => { setGuests((g) => Math.min(listed.maxGroup || 4, g + 1)); setStart(""); }}>+</button>
                 {guests > 1 && service.priceMinor > 0 && <span className="text-sm fm-muted">{c("bookTimePartyTotal", { price: moneyText(service.priceMinor * guests, currency) })}</span>}
               </div>
@@ -574,7 +577,8 @@ function NewBooking({ c }: { c: Copy }) {
       {step === "time" && listed && !!listed.packVisits && !usePack && !also.length && <PackOffer service={listed} currency={currency} c={c} />}
 
       {step === "details" && service && start && (() => {
-        const priced = withCode(withTax(service), applied);
+        const total = isShopDemo() && service.allowGroup ? { ...service, priceMinor: service.priceMinor * guests } : service;
+        const priced = withCode(withTax(total), applied);
         const taxMinor = applied ? applied.taxMinor || 0 : service.taxMinor || 0;
         // What the card page asks for now: what is paid when booked, less any gift card; nothing with a pack.
         const payNow = pack ? 0 : gift ? gift.payNowMinor : upFrontMinor(priced);
@@ -718,11 +722,12 @@ function NewBooking({ c }: { c: Copy }) {
                 onRemove={() => setGift(null)} maxLength={40}
                 onTry={async (typed) => { quotedFor.current = form.email.trim().toLowerCase(); setGift({ ...(await ask("bookingGiftCard", { serviceId: service.id, ...alsoBody, extras: picked, ...(staffId ? { staffId } : {}), giftCard: typed, email: form.email.trim(), ...(applied ? { code: applied.code } : {}) }) as Omit<BookingGift, "code">), code: typed }); }} />
             )}
-            {payNow > 0 && <p className="text-sm leading-6 fm-muted">{c("bookTimePayNote", { minutes: 10 })}</p>}
+            {!isShopDemo() && payNow > 0 && <p className="text-sm leading-6 fm-muted">{c("bookTimePayNote", { minutes: 10 })}</p>}
             {service.holdCard && <p className="text-sm leading-6 fm-muted" translate="no">{c("bookTimeCardAgree", { fee: moneyText(service.lateFeeMinor || 0, currency), hours: info.cancelHours ?? 24 })}</p>}
             {asksFirst && <p className="text-sm leading-6 fm-muted">{c("bookTimeRequestNote")}</p>}
             <button type="submit" className="fm-track-btn w-full" disabled={busy}>
               {busy ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {c("bookTimeBooking")}</>
+                : isShopDemo() ? c("bookTimeDemoSubmit")
                 : asksFirst ? c("bookTimeRequestSend")
                 : pack ? (service.holdCard ? c("bookTimeSaveCard") : c("bookTimePackBook"))
                 : paysUpFront(priced) && !payNow ? c("bookTimeGiftBook")
@@ -1432,7 +1437,7 @@ function WaitForm({ serviceId, wait, zone, c, onClose, onOpen }: {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  const longDay = new Date(`${wait.day}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+  const longDay = new Date(`${wait.day}T12:00:00Z`).toLocaleDateString(bookingLocale().locale, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const when = wait.start ? `${longDay}, ${timeText(wait.start, zone)}` : longDay;
 
   if (done) return <div className="fm-track-notice mb-6" role="status"><p>{c("bookTimeWaitDone")}</p></div>;
@@ -1876,7 +1881,10 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
           <span className="fm-track-stamp" data-state={stamp} data-book-cancelled={booking.status === "cancelled" ? "" : undefined}>{booking.serviceName}</span>
         </div>
         <p className="mt-4 text-base leading-7 fm-muted" role="status">
-          {booking.status === "confirmed" ? c("bookTimeConfirmedText", { email: booking.email })
+          {isShopDemo() ? (booking.status === "cancelled"
+            ? c("bookTimeDemoCancelled")
+            : c("bookTimeDemoManage"))
+            : booking.status === "confirmed" ? c("bookTimeConfirmedText", { email: booking.email })
             : requested ? c("bookTimeRequestText", { email: booking.email, when: answerByText(booking.answerBy || booking.start, zone) })
             : booking.status === "held" ? c("bookTimeHeldText")
               : booking.declined ? c("bookTimeDeclinedText")
@@ -1893,6 +1901,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         {booking.clientZone && zonesDiffer(booking.clientZone, zone, startMs) && (
           <Row label={c("bookTimeWhenYours", { zone: zoneName(booking.clientZone) })} value={whenText(booking.start, booking.end, booking.clientZone)} />
         )}
+        {!!booking.guests && booking.guests > 1 && <Row label={c("bookTimePartySize")} value={String(booking.guests)} />}
         {!!booking.courseStarts?.length && <Row label={c("bookTimeCourseDates", { count: booking.courseStarts.length })} value={courseDateLines(booking.courseStarts, zone).join(" · ")} />}
         {booking.visit && booking.visit.length > 1
           ? booking.visit.map((p, i) => <Row key={i} label={timeText(p.start, zone)} value={p.staffName ? `${p.serviceName} (${p.staffName})` : p.serviceName} />)
@@ -1909,7 +1918,9 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         {!!booking.packLast4 && <Row label={c("bookTimePackLabelRow")} value={c("bookTimePackVisit", { last4: booking.packLast4, visit: booking.packVisit || 1, visits: booking.packVisits || 1 })} />}
         <div className="fm-track-total">
           <span className="fm-track-mono">{c("bookTimePaid")}</span>
-          <strong translate="no">{booking.payment === "pack" ? c("bookTimePackPaid") : booking.priceMinor > 0 ? (fullyPaid ? c("bookTimePaidAmount", { amount: moneyText(booking.priceMinor, booking.currency) }) : moneyText(booking.priceMinor, booking.currency)) : c("bookTimeFree")}</strong>
+          <strong translate="no">{isShopDemo() && booking.refunded
+            ? c("bookTimeDemoRefund", { amount: moneyText(booking.priceMinor, booking.currency) })
+            : booking.payment === "pack" ? c("bookTimePackPaid") : booking.priceMinor > 0 ? (fullyPaid ? c("bookTimePaidAmount", { amount: moneyText(booking.priceMinor, booking.currency) }) : moneyText(booking.priceMinor, booking.currency)) : c("bookTimeFree")}</strong>
         </div>
         {booking.status !== "cancelled" && !fullyPaid && booking.depositPaid && (
           <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{c("bookTimeDepositPaid", { deposit: moneyText(booking.depositMinor || 0, booking.currency), rest: moneyText(booking.dueMinor || 0, booking.currency) })}</p>
@@ -1979,10 +1990,10 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} {c("bookTimeTipAdd", { amount: moneyText(tipMinor, booking.currency) })}
             </button>
           )}
-          <div className="fm-book-actions">
+          {!isShopDemo() && <div className="fm-book-actions">
             <button type="button" className="fm-track-btn" onClick={download}><CalendarPlus size={16} aria-hidden="true" /> {c("bookTimeAddCalendar")}</button>
             <a className="fm-track-btn fm-track-btn-ghost" href={googleCalendarLink({ title: booking.serviceName, start: startMs, end: endMs, location: booking.location })} target="_blank" rel="noopener noreferrer">{c("bookTimeGoogle")}</a>
-          </div>
+          </div>}
           {booking.canChange ? (
             <div className="fm-book-actions">
               {canMove && <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer" onClick={() => { setMode("move"); setError(""); setNotice(""); }}>{c("bookTimeMove")}</button>}
@@ -1991,7 +2002,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
           ) : <p className="text-sm leading-6 fm-muted">{c("bookTimeTooLate")}</p>}
           {booking.canChange && <p className="text-sm leading-6 fm-muted">{c("bookTimeCancelRule", { hours: booking.cancelHours })}</p>}
           {booking.form && <FirstVisitForm key={booking.form.id || "form"} form={booking.form} left={booking.formsLeft} id={id} manageKey={manageKey} onSigned={setBooking} c={c} />}
-          {booking.formSigned && <p className="text-sm leading-6 fm-muted">{c("bookTimeFormSigned", { date: new Date(booking.formSigned).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
+          {booking.formSigned && <p className="text-sm leading-6 fm-muted">{c("bookTimeFormSigned", { date: new Date(booking.formSigned).toLocaleDateString(bookingLocale().locale, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
           {booking.canEarlier && (
             <label {...regionProps("bookingsEarlier")} className="fm-book-extra fm-book-earlier">
               <input type="checkbox" checked={!!booking.earlier} disabled={busy} onChange={(e) => void wantEarlier(e.target.checked)} />
@@ -2005,7 +2016,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
       {booking.status === "confirmed" && mode === "move" && info?.today && (
         <div {...regionProps("bookingsTimes")} className="fm-track-card p-5 sm:p-8">
           <h2 className="fm-track-display text-3xl mb-6">{c("bookTimeMoveTitle")}</h2>
-          <TimePicker serviceId={booking.serviceId} extras={(booking.extras || []).map((x) => x.id)} length={booking.lengthId || ""} staffId={booking.staffId} zone={zone} today={info.today} lastDay={lastDay} picked={newStart} onPick={setNewStart} c={c} />
+          <TimePicker guests={booking.guests} serviceId={booking.serviceId} extras={(booking.extras || []).map((x) => x.id)} length={booking.lengthId || ""} staffId={booking.staffId} zone={zone} today={info.today} lastDay={lastDay} picked={newStart} onPick={setNewStart} c={c} />
           <div className="fm-book-actions">
             <button type="button" className="fm-track-btn" disabled={!newStart || busy} onClick={() => void act("bookingMove", { start: newStart })}>
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} {newStart ? c("bookTimeMoveSave", { time: timeText(newStart, zone) }) : c("bookTimeMoveTitle")}
@@ -2037,7 +2048,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         <div className="fm-track-notice" data-tone="warning" role="alertdialog" aria-labelledby="bt-cancel-q">
           <div>
             <p id="bt-cancel-q"><strong>{c("bookTimeCancelSure")}</strong></p>
-            {booking.payment === "card" && booking.paid && <p>{c("bookTimeCancelRefund")}</p>}
+            {!isShopDemo() && booking.payment === "card" && booking.paid && <p>{c("bookTimeCancelRefund")}</p>}
             {booking.payment === "deposit" && booking.depositPaid && <p>{c("bookTimeCancelDepositRefund")}</p>}
             {booking.payment === "pack" && <p>{c("bookTimePackCancelBack")}</p>}
           </div>
@@ -2063,7 +2074,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
 /** "America/Toronto" → "Eastern Time" in the shopper's language; the place name if the browser can't name it. */
 function zoneName(zone: string): string {
   try {
-    const name = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: "longGeneric" }).formatToParts(new Date())
+    const name = new Intl.DateTimeFormat(bookingLocale().locale, { timeZone: zone, timeZoneName: "longGeneric" }).formatToParts(new Date())
       .find((p) => p.type === "timeZoneName")?.value;
     if (name && !/^GMT/.test(name)) return name;
   } catch { /* fall through */ }
