@@ -83,6 +83,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "cartEstimateCountry", label: "Shipping preview · Country", default: "Country" },
       { key: "cartEstimatePostal", label: "Shipping preview · Postal", default: "Postal / ZIP code" },
       { key: "cartEstimateButton", label: "Shipping preview · Button", default: "Estimate shipping" },
+      { key: "cartEstimateClear", label: "Shipping preview · Clear destination", default: "Clear destination" },
       { key: "cartEstimateOpen", label: "Shipping preview · Link that opens it (when shown behind a link)", default: "Estimate shipping" },
       { key: "cartEstimateLoading", label: "Shipping preview · Loading", default: "Checking shipping…" },
       { key: "cartEstimateOptions", label: "Shipping preview · Options", default: "Estimated shipping options" },

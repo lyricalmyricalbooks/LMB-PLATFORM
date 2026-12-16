@@ -50,6 +50,7 @@ export const FRENCH_COPY: Record<string, string> = {
   cartEstimateCountry: "Pays",
   cartEstimatePostal: "Code postal / ZIP",
   cartEstimateButton: "Estimer la livraison",
+  cartEstimateClear: "Effacer la destination",
   cartEstimateOpen: "Estimer la livraison",
   cartEstimateLoading: "Vérification de la livraison…",
   cartEstimateOptions: "Options de livraison estimées",
