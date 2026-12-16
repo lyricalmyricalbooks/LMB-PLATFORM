@@ -1853,7 +1853,8 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
     setBusy(true);
     setError("");
     try {
-      const answer = await ask(action, { id, key: manageKey, ...body });
+      const reviewedVisit = { start: booking.start, end: booking.end, status: booking.status };
+      const answer = await ask(action, { id, key: manageKey, ...body, reviewedVisit });
       setBooking(answer.booking);
       if (answer.runVisits) setRunVisits(answer.runVisits);
       setMode("view");
@@ -1862,6 +1863,13 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
         visit.status === "confirmed" && reviewedLater.some(item => item.id === visit.id));
       setNotice(action === "bookingMove" ? c("bookTimeMoved") : kept ? c("bookTimeCancelChanged") : "");
     } catch (err: any) {
+      if (err?.code === "visit_changed") {
+        setMode("view");
+        setNewStart("");
+        setNotice(c("bookTimeMoveChanged"));
+        await load();
+        return;
+      }
       setError(err?.code === "taken" ? c("bookTimeTaken") : err?.code === "too_late" ? c("bookTimeTooLate") : c("bookTimeError"));
       if (err?.code === "taken") setNewStart("");
     } finally {

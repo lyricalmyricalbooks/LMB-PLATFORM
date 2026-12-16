@@ -1706,6 +1706,7 @@ export const FRENCH_COPY: Record<string, string> = {
   bookTimeMoveCurrent: "Rendez-vous actuel",
   bookTimeMoveProposed: "Rendez-vous proposé",
   bookTimeMoveLocal: "Votre heure",
+  bookTimeMoveChanged: "Ce rendez-vous a changé pendant votre consultation. Votre demande n’a pas été appliquée. Vérifiez les détails à jour avant de réessayer.",
   bookTimeMoveTitle: "Choisissez un nouveau moment",
   bookTimeMoveSave: "Déplacer à {time}",
   bookTimeMoved: "Votre réservation a été déplacée. Nous vous avons envoyé la nouvelle heure.",

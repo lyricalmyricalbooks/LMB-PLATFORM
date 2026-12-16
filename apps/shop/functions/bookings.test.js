@@ -3726,6 +3726,26 @@ describe("standing appointments", () => {
     expect(t.emails.at(-2).html).toContain("2 later visits are cancelled too");
   });
 
+  test("a stale appointment review cannot cancel or move the newly scheduled visit", async () => {
+    const t = await runSetup();
+    const r = await t.pub({ action: "bookingStart", serviceId: "cut", start: at("2026-11-17", "10:00"), ...CUSTOMER, run: RUN });
+    const { id, key } = r.body;
+    const { start, end, status } = (await t.pub({ action: "bookingView", id, key })).body.booking;
+    const reviewedVisit = { start, end, status };
+    const changed = at("2026-12-23", "11:00");
+    expect((await t.pub({ action: "bookingMove", id, key, start: changed, reviewedVisit })).statusCode).toBe(200);
+    const sent = t.emails.length;
+    for (const action of ["bookingCancel", "bookingMove"]) {
+      const result = await t.pub({ action, id, key, start, reviewedVisit, andLater: true });
+      expect(result.statusCode).toBe(409);
+      expect(result.body.code).toBe("visit_changed");
+    }
+    expect(t.emails).toHaveLength(sent);
+    const view = await t.pub({ action: "bookingView", id, key });
+    expect(view.body.booking.start).toBe(changed);
+    expect(view.body.runVisits.every(v => v.status === "confirmed")).toBe(true);
+  });
+
   test("a reviewed cancellation skips paid visits and appointments moved since review", async () => {
     const t = await runSetup();
     const r = await t.pub({ action: "bookingStart", serviceId: "cut", start: at("2026-11-17", "10:00"), ...CUSTOMER, run: RUN });

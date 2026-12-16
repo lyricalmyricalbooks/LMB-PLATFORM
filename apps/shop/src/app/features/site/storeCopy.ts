@@ -1311,6 +1311,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "bookTimeMoveCurrent", label: "Rescheduling · Current", default: "Current appointment" },
       { key: "bookTimeMoveProposed", label: "Rescheduling · Proposed", default: "Proposed appointment" },
       { key: "bookTimeMoveLocal", label: "Rescheduling · Local", default: "Your time" },
+      { key: "bookTimeMoveChanged", label: "Appointment changed during review", default: "This appointment changed while you were reviewing it. Your request was not applied. Check the updated details before trying again." },
       { key: "bookTimeMoveTitle", label: "Change time heading", default: "Pick a new time" },
       { key: "bookTimeMoveSave", label: "Move button", default: "Move to {time}", hint: "Use {time} for the new time." },
       { key: "bookTimeMoved", label: "Moved notice", default: "Your booking has moved. We've emailed the new time." },
