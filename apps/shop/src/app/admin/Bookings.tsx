@@ -69,7 +69,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   const [blocking, setBlocking] = useState<{ start?: string; staffId?: string } | null>(null);
   const [blockShown, setBlockShown] = useState<BlockedBand | null>(null);
   const [switching, setSwitching] = useState(false);
-  const [showRequests, setShowRequests] = useState(false);
+  const [showRequests, setShowRequests] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("bookingRequests") === "1");
   // Week, team day, month or list, remembered on this computer.
   const [view, setView] = useState<CalendarView>(() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "list" || v === "day" || v === "month" ? v : "week"; } catch { return "week"; } });
   const [month, setMonth] = useState(() => monthStartOf(today()));

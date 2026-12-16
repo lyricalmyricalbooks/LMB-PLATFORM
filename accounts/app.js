@@ -399,6 +399,7 @@ function showSetup(shop, setup) {
 
 const dayPicker = $("#day-shop");
 const dayRefresh = $("#day-refresh");
+const priorities = $("#day-priorities");
 const dayCards = $("#day-cards");
 const dayNote = $("#day-note");
 function configureDay(shops) {
@@ -408,6 +409,8 @@ function configureDay(shops) {
   dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
   $("#owner-day").hidden = !owned.length;
   dayCards.replaceChildren();
+  priorities.hidden = true;
+  priorities.replaceChildren();
   setupBox.replaceChildren();
   statusBox.replaceChildren();
   $("#day-actions").replaceChildren();
@@ -418,7 +421,50 @@ function configureDay(shops) {
   dayPicker.disabled = owned.length === 1;
   refreshDay();
 }
+// Save only known action identifiers. Always rebuild links from the current owner's shop.
+function shortcutPicker(shop, nav) {
+  const options = [
+    ["customers", dayText("Customers", "Clientèle")],
+    ["analytics", dayText("Reports", "Rapports")],
+    ["discounts", dayText("Discounts", "Réductions")],
+    ["collections", dayText("Collections", "Collections")],
+    ["settings/shipping", dayText("Shipping", "Livraison")],
+    ["settings/payments", dayText("Payments", "Paiements")],
+    ["settings/team", dayText("Team", "Équipe")],
+    ["settings/data", dayText("Data and exports", "Données et exportations")],
+  ];
+  if (shop.stockroomUrl) options.unshift(["stockroom", "Stockroom"]);
+  const key = "colophon.shortcuts." + JSON.stringify([auth.currentUser?.uid, shop.shopId]);
+  const selected = new Set(stored(key).split(","));
+  const picker = el("details", { className: "shortcut-picker" },
+    el("summary", { textContent: dayText("Customize shortcuts", "Personnaliser les raccourcis") }));
+  const message = el("small", { role: "status" });
+  const choices = el("div", { className: "shortcut-choices" });
+  const save = () => {
+    const value = options.map(([id]) => id).filter(id => selected.has(id)).join(",");
+    store(key, value);
+    message.textContent = stored(key) === value
+      ? dayText("Saved on this device for this shop.", "Enregistré sur cet appareil pour cette boutique.")
+      : dayText("Changes only apply until refresh.", "Modifications valides jusqu’à l’actualisation.");
+  };
+  for (const [id, label] of options) {
+    const link = el("a", { href: id === "stockroom" ? shop.stockroomUrl : shop.adminUrl + "/#" + id, textContent: label });
+    const input = el("input", { type: "checkbox", checked: selected.has(id) });
+    const update = () => {
+      if (input.checked) { selected.add(id); nav.insertBefore(link, picker); }
+      else { selected.delete(id); link.remove(); }
+    };
+    input.addEventListener("change", () => { update(); save(); });
+    choices.append(el("label", {}, input, document.createTextNode(label)));
+    if (input.checked) nav.append(link);
+  }
+  picker.append(choices, message);
+  nav.append(picker);
+}
+
 async function refreshDay() {
+  priorities.hidden = true;
+  priorities.replaceChildren();
   setupBox.replaceChildren();
   statusBox.replaceChildren();
   const request = ++dayRequest;
@@ -445,6 +491,7 @@ async function refreshDay() {
     textContent: dayText("Get help", "Obtenir de l’aide"),
   }));
   $("#day-actions").replaceChildren(...links);
+  shortcutPicker(shop, $("#day-actions"));
   const costBox = $("#day-cost");
   costBox.replaceChildren();
   if (shop.billing) {
@@ -492,9 +539,25 @@ async function refreshDay() {
         ? (bookings.next ? dayText("Next at ", "Prochaine à ") + clock(bookings.next) : dayText("No more today", "Aucune autre aujourd’hui"))
         : (bookings.state === "large" ? dayText("View the full day", "Voir toute la journée") : dayText("Summary unavailable", "Résumé indisponible")), "bookings", "day-peach"));
     }
+    const followUps = [];
+    const follow = (title, hint, href) => followUps.push(el("a", { href },
+      el("strong", { textContent: title }), el("span", { textContent: hint + " ↗" })));
+    const admin = shop.adminUrl + "/#";
+    if (bookings) {
+      $("#day-actions .shortcut-picker").before(el("a", { href: admin + "bookings", textContent: dayText("Calendar", "Calendrier") }));
+      const pending = bookings.approvals;
+      if (pending?.state === "ready" && pending.count > 0) {
+        const deadline = new Date(pending.answerBy).toLocaleString(locale, { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        follow(dayText("Booking requests", "Demandes de réservation") + " · " + pending.count,
+          dayText("First reply due by ", "Première réponse avant le ") + deadline, shop.adminUrl + "/?bookingRequests=1#bookings");
+      } else if (pending && pending.state !== "ready") {
+        follow(dayText("Check booking requests", "Vérifier les demandes de réservation"), dayText("Open calendar", "Ouvrir le calendrier"), shop.adminUrl + "/?bookingRequests=1#bookings");
+      }
+    }
     const requests = today.requests;
     if (requests?.state === "ready" && requests.count > 0) {
       const target = requests.orderId ? "orders/" + encodeURIComponent(requests.orderId) : "orders";
+      follow(dayText("Returns and cancellations", "Retours et annulations"), dayText("Review requests", "Examiner les demandes") + " · " + requests.count, admin + target);
       tiles.push(tile(dayText("Open requests", "Demandes en cours"), requests.count, dayText("Returns or cancellations · all dates", "Retours ou annulations · toutes les dates"), target, "day-peach"));
     } else if (requests && requests.state !== "ready") {
       tiles.push(tile(dayText("Customer requests", "Demandes de la clientèle"), dayText("Check orders", "Vérifier les commandes"), dayText("Open the full list", "Voir la liste complète"), "orders", "day-peach"));
@@ -518,6 +581,13 @@ async function refreshDay() {
         tiles.push(tile(dayText("Shipping follow-up", "Suivi des expéditions"),
           dayText("Review orders", "Voir les commandes"), notes.join(" · "), "orders", "day-peach"));
       }
+    }
+    const snapshot = morning ? new Date(morning.asOf).toLocaleString(locale, { timeZone, weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+    if (morning?.shipping?.delayed) follow(dayText("Delayed shipments", "Expéditions en retard") + " · " + morning.shipping.delayed, dayText("Review orders", "Voir les commandes") + " · " + snapshot, admin + "orders");
+    if (morning?.stock?.out) follow(dayText("Out of stock", "Ruptures de stock") + " · " + morning.stock.out, dayText("Review inventory", "Vérifier les stocks") + " · " + snapshot, admin + "inventory");
+    if (followUps.length) {
+      priorities.replaceChildren(el("h4", { id: "priority-title", textContent: dayText("Needs attention", "À traiter") }), ...followUps);
+      priorities.hidden = false;
     }
     dayCards.replaceChildren(...tiles);
     dayNote.textContent = dayText("Online shop · ", "Boutique en ligne · ") + today.day + " · " + timeZone.replaceAll("_", " ") + dayText(" · Updated ", " · Mise à jour à ") + clock(today.asOf);

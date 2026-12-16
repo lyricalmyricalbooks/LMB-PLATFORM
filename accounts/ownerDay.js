@@ -91,10 +91,22 @@ export async function ownerDay({ shopId, row, shopData, now }) {
         const features = await shopData.get(shopId, "platform/features");
         if (features?.bookings !== true) return null;
       } catch { return { state: "unavailable" }; }
-      return load("bookings", "start", until, rows => {
+      const schedule = load("bookings", "start", until, rows => {
         const times = rows.filter(b => b.status === "confirmed" && !b.noShow).map(b => b.start).sort();
         return { confirmed: times.length, next: times.find(t => t >= now.toISOString()) ?? null };
       });
+      // Requests can be for another day. Only send the count and earliest reply deadline.
+      let approvals;
+      try {
+        const rows = await shopData.find(shopId, "bookings", { where: [["status", "==", "requested"]], limit: 51 });
+        if (rows.length > 50) approvals = { state: "large" };
+        else {
+          const deadlines = rows.map(r => r.data).filter(b => b.status === "requested" && !b.isTest && !b.sandboxPayment && !b.practice && !b.practiceOrder && b.source !== "import")
+            .map(b => Date.parse(b.answerBy || b.start)).filter(ms => ms > now.getTime());
+          if (deadlines.length) approvals = { state: "ready", count: deadlines.length, answerBy: new Date(Math.min(...deadlines)).toISOString() };
+        }
+      } catch { approvals = { state: "unavailable" }; }
+      return { ...await schedule, ...(approvals && { approvals }) };
     })(),
     (async () => {
       try {
