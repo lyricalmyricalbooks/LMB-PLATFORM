@@ -431,6 +431,15 @@ test("owner day separates shops and excludes practice orders, history and cancel
   assert.deepEqual(today.sales, { state: "ready", paid: 1, grossCents: 4995, latest: paid.createdAt });
   assert.deepEqual(today.requests, { state: "ready", count: 1, orderId: "a" });
   assert.deepEqual(today.bookings, { state: "ready", confirmed: 1, next: start });
+  const pending = { status: "requested", start: "2026-11-03T10:00:00.000Z", answerBy: "2026-10-30T17:00:00.000Z", name: "Private client" };
+  await w.shopData.set(SHOP, "bookings/pending", pending);
+  await w.shopData.set(SHOP, "bookings/later", { ...pending, answerBy: "2026-10-31T17:00:00.000Z" });
+  await w.shopData.set(SHOP, "bookings/expired", { ...pending, answerBy: "2026-10-01T17:00:00.000Z" });
+  await w.shopData.set(SHOP, "bookings/test", { ...pending, isTest: true });
+  await w.shopData.set(OTHER, "bookings/other", pending);
+  const refreshed = (await request(OWNER)).body.today;
+  assert.deepEqual(refreshed.bookings.approvals, { state: "ready", count: 2, answerBy: pending.answerBy });
+  assert.equal(JSON.stringify(refreshed).includes("Private client"), false);
   w.shopData.find = async () => { throw Error("unavailable"); };
   assert.deepEqual((await request(OWNER)).body.today.sales, { state: "unavailable" });
 });
