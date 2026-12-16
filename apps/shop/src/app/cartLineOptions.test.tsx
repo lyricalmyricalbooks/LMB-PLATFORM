@@ -141,3 +141,20 @@ describe("scheduled sales", () => {
     expect(catalogUnitPrice({ isOnSale: true, salePrice: 10, retailPrice: 20, saleStartsAt: "2026-10-08" }, undefined, now)).toBe(10);
   });
 });
+
+describe("saved bag changes", () => {
+  it("shares remaining stock between lines with different extras and reports drops without mutating the bag", () => {
+    const original = sanitizeCart([
+      { id: "night", title: "Night", price: 20, quantity: 2, photoUrl: "" },
+      { id: "night", title: "Night", price: 25, quantity: 2, photoUrl: "", addOns: [{ id: "signed", label: "Signed by the author", price: 5 }] },
+      { id: "gone", title: "Gone", price: 10, quantity: 1, photoUrl: "" },
+    ]);
+    const changes: import("./CartContext").CartChange[] = [];
+    const live = [{ ...book, trackInventory: true, stockLevel: 3 }];
+    const updated = repriceCart(original, live, changes);
+    expect(original.map(line => line.quantity)).toEqual([2, 2, 1]);
+    expect(updated.cart.map(line => line.quantity)).toEqual([2, 1]);
+    expect(changes.map(change => [change.before.id, change.after?.quantity])).toEqual([["night", 1], ["gone", undefined]]);
+    expect(repriceCart(updated.cart, live).changed).toBe(false);
+  });
+});

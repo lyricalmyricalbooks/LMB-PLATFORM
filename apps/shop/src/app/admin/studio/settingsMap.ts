@@ -448,6 +448,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Currency picker & Back to top", match: /^(footerCurrency|backToTop)/ },
   ],
   Cart: [
+    { title: "Review bag changes", match: /^cartReview/ },
     { title: "Bag heading, rows & total", match: /^cart(Title|Empty|Count|Close|Each|Remove|Subtotal|Shipping|Total|Checkout|Delivery|Continue|OnlyAvailable|Qty|Decrease|Increase|Preorder|AddOn|GiftCard|BoxSet)/ },
     { title: "Free-shipping bar & suggestion", match: /^cart(FreeShip|Upsell)/ },
     { title: "Shipping cost preview", match: /^cartEstimate/ },

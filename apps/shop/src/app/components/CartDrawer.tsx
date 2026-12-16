@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { m, AnimatePresence } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
-import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart } from "../CartContext";
+import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart, type CartChange } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
 import { bagGoesWellWith, dailyBagSuggestion } from "../features/site/bagSuggestion";
 import { cartUpsellPicks } from "../features/site/smartMerchandising";
@@ -74,15 +74,19 @@ export function CartDrawer() {
   const updateQuantity: typeof shopper.updateQuantity = (...args) => { if (!isSample) shopper.updateQuantity(...args); };
   const removeFromCart: typeof shopper.removeFromCart = (...args) => { if (isSample) setSampleRemoved(true); else shopper.removeFromCart(...args); };
   const addToCart: typeof shopper.addToCart = ((...args: Parameters<typeof shopper.addToCart>) => (isSample ? false : shopper.addToCart(...args))) as typeof shopper.addToCart;
-  // A bag saved earlier shows today's prices and stock caps once the live catalog has loaded,
-  // so its subtotal matches checkout. Lines that can no longer be bought are left for checkout,
-  // which removes them and tells the shopper why. Never in a Studio preview (draft catalog).
+  // The same live calculation as checkout. Apply invisible metadata changes automatically,
+  // but let the shopper review removals, quantity changes and prices first.
+  const revision = useMemo(() => {
+    if (!fresh || !books?.length || !cart.length || isSample || inEditorPreview()
+      || new URLSearchParams(window.location.search).get("preview") === "true") return null;
+    const changes: CartChange[] = [];
+    const next = repriceCart(cart, books, changes);
+    return next.changed ? { changes, cart: next.cart } : null;
+  }, [fresh, books, cart, isSample, location.search]);
   useEffect(() => {
-    if (!fresh || !books?.length || !cart.length) return;
-    if (new URLSearchParams(window.location.search).get("preview") === "true") return;
-    const next = repriceCart(cart, books);
-    if (next.changed && next.removed.length === 0) setCart(next.cart);
-  }, [fresh, books, cart]);
+    if (revision && !revision.changes.length) setCart(revision.cart);
+  }, [revision]);
+  const review = revision?.changes.length ? revision : null;
   const { formatPrice } = useCurrency();
   // Remove acts at once; the toast's Undo puts the same line (quantity, extras, gift details) back where it was.
   const cartRef = useRef(cart);
@@ -499,6 +503,25 @@ export function CartDrawer() {
             {/* Summary ledger + checkout */}
             {cart.length > 0 && (
               <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag total & checkout" className="fm-bag-pad fm-bag-summary pt-5 pb-6 space-y-4">
+                {review ? <>
+                  <div role="status" className="space-y-2">
+                    <strong>{getCopy(design, "cartReviewTitle")}</strong>
+                    <ul style={{ maxHeight: "24dvh", overflowY: "auto", overflowWrap: "anywhere" }} className="space-y-2">
+                      {review.changes.map(({ before, after }, index) => {
+                        const title = [before.title, before.variantName].filter(Boolean).join(" · ");
+                        const describe = (line: typeof before) => [lineAmountText(line) || line.quantity, formatPrice(line.price * line.quantity)].join(" · ");
+                        return <li key={index}>{after
+                          ? getCopy(design, "cartReviewLine", { title, before: describe(before), after: describe(after) })
+                          : getCopy(design, "cartReviewRemove", { title })}</li>;
+                      })}
+                    </ul>
+                    <strong>{getCopy(design, "cartReviewSubtotal", { amount: formatPrice(review.cart.reduce((sum, line) => sum + line.price * line.quantity, 0)) })}</strong>
+                  </div>
+                  <button type="button" className="fm-bag-cta w-full" onClick={() => {
+                    if (askTerms) agreeTerms(false);
+                    setCart(review.cart);
+                  }}>{getCopy(design, review.cart.length ? "cartReviewApply" : "cartReviewClear")}</button>
+                </> : <>
                 {showShipBy && <CartShipBy design={design} />}
                 {showSummary && (
                   <div className="space-y-2">
@@ -547,6 +570,7 @@ export function CartDrawer() {
                   {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
                 </button>
                 {showDeliveryNote && <p className="fm-bag-meta text-center" style={{ textTransform: "none", letterSpacing: "0.02em" }}>{getCopy(design, "cartDeliveryNote")}</p>}
+                </>}
               </div>
             )}
           </m.div>

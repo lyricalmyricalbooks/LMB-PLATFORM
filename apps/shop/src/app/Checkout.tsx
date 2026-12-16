@@ -10,7 +10,7 @@ import { resolveSurfaceDesign } from "./features/site/surfaceDesign";
 import { applyFavicon } from "./features/site/favicon";
 import React, { useState, useEffect, useMemo, useReducer, useRef } from "react";
 import { Link } from "react-router";
-import { useCart, catalogUnitPrice, repriceCart } from "./CartContext";
+import { useCart, catalogUnitPrice, repriceCart, type CartChange } from "./CartContext";
 import { sameOrderLines } from "./features/site/orderLines";
 import { amountIn, orderMoney, orderChargedTotal, totalNeedsConfirming } from "./features/site/orderMoney";
 import { cardAttemptKey, intentIdOf, mayHaveGoneThrough, paymentSettled, reusableCardOrder, type PendingCardOrder } from "./features/site/cardAttempt";
@@ -498,11 +498,12 @@ export function Checkout() {
   // the catalog the server will charge from, and say what changed.
   useEffect(() => {
     if (catalogState !== "ready" || !cart.length) return;
-    const next = repriceCart(cart, books);
+    const changes: CartChange[] = [];
+    const next = repriceCart(cart, books, changes);
     if (!next.changed) return;
     setCart(next.cart);
-    if (next.removed.length || next.repriced.length) {
-      setNotice({ tone: "info", text: c("coBagUpdated", { items: [...next.removed, ...next.repriced].join(", ") }) });
+    if (changes.length) {
+      setNotice({ tone: "info", text: c("coBagUpdated", { items: changes.map(({ before }) => [before.title || before.id, before.variantName].filter(Boolean).join(" · ")).join(", ") }) });
     }
   }, [catalogState, books, cart]);
 
