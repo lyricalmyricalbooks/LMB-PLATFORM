@@ -3084,6 +3084,12 @@ function bookingActions({
         }
         return res.status(200).json({ booking: publicBooking(id, { ...b, reviewId: reviewRef.id }, settings, nowMs) });
       }
+      // Reject stale review screens before any refund, cancellation or schedule change.
+      const reviewedVisit = req.body?.reviewedVisit;
+      if ((action === "bookingMove" || action === "bookingCancel") && b.status !== "cancelled" &&
+          reviewedVisit !== undefined && (reviewedVisit?.start !== b.start || reviewedVisit?.end !== b.end || reviewedVisit?.status !== b.status)) {
+        return fail(res, 409, "The appointment changed. Review the current details.", "visit_changed");
+      }
       if (action === "bookingCancel") {
         if (b.status === "cancelled") return res.status(200).json({ booking: publicBooking(id, b, settings, nowMs), ...(await runOf(id, b, key)) });
         // A request the owner hasn't answered can always be withdrawn: nothing was paid and nothing confirmed.
