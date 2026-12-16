@@ -851,6 +851,7 @@ export const FRENCH_COPY: Record<string, string> = {
   coContact: "Coordonnées",
   coShipTo: "Livrer à",
   coYourLocation: "Votre emplacement",
+  coDeliveryReviewEstimate: "Votre estimation de livraison a changé. Choisissez une option de livraison à jour pour continuer.",
   coDelivery: "Livraison",
   coDeliveryTag: "",
   coPayment: "Payer",
