@@ -119,4 +119,30 @@ describe("OnboardingWizard and WizardCelebration", () => {
     expect(isTourSuppressedForVisit()).toBe(true);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it("shares only the public address and routes mixed owners to their calendar", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const onDone = vi.fn(), onOpen = vi.fn();
+    act(() => root!.render(h(WizardCelebration, { address: "https://shop.example/?preview=true#private", mixed: true, onOpen, onDone })));
+    const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+    expect(host.textContent).not.toContain("preview=true");
+    expect(button("View orders")).toBeDefined();
+    await act(async () => { button("Create QR code")!.click(); await vi.dynamicImportSettled(); });
+    expect(host.querySelector("a[download]")?.getAttribute("href")).toMatch(/^data:image\/gif;base64,/);
+    act(() => button("Français")!.click());
+    act(() => button("Ouvrir le calendrier")!.click());
+    expect(onOpen).toHaveBeenCalledWith("bookings");
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits order and sharing actions for a service shop without a usable address", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(h(WizardCelebration, { address: "", services: true, onOpen: vi.fn(), onDone: vi.fn() })));
+    expect(host.textContent).toContain("Open calendar");
+    expect(host.textContent).not.toMatch(/View orders|Copy link|Visit your shop/);
+  });
 });

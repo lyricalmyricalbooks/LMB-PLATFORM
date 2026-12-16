@@ -323,6 +323,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         >
           <WizardCelebration
             address={shopAddress}
+            mixed={shopKindOf(doc) === "both"}
+            onOpen={onOpen}
             shopName={shopName}
             services={servicesOnly(doc)}
             onDone={() => setCelebrate(false)}
