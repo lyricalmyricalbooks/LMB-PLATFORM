@@ -513,7 +513,7 @@ service cloud.firestore {
             && request.resource.data.progress.done is list && request.resource.data.progress.done.size() <= 20));
         // A saved column selection for the signup spreadsheet. No catalogue or stock writes here.
         match /columnDrafts/{digest} {
-          allow get: if docId == "handover" && isAdminReader();
+          allow get: if docId == "handover" && isAdmin();
           allow create, update: if docId == "handover" && isAdmin()
             && digest.matches('^[a-f0-9]{64}$')
             && request.resource.data.keys().hasOnly(["matches"])
