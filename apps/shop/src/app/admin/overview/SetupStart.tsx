@@ -11,6 +11,7 @@ import { SetupGuideCard } from "./SetupGuideCard";
 import { PressDetailsStage } from "./PressDetailsStage";
 import { policiesToFill } from "../pressDetails";
 import { currentSells } from "../sells";
+import { QuickFirstService } from "./QuickFirstService";
 import { BringShopStage } from "./BringShopStage";
 import type { BringMarker } from "../bringShop";
 import { usePlatformStarters } from "../platformStarters";
@@ -200,7 +201,10 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         setDoc({ ...doc, bring, ...(lateFile ? { done: { ...doc.done, setupFile: bring.at } } : {}) });
         advanceAfter("bring");
       };
-      return <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} sells={currentSells(doc)} onBookCreated={onBookCreated} />;
+      return <>
+        {shopKindOf(doc) === "both" && <QuickFirstService onCalendar={() => onOpen?.("bookings")} />}
+        <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} sells={currentSells(doc)} onBookCreated={onBookCreated} />
+      </>;
     }
     if (step === "services") {
       // A services shop's step 2: what clients can book. Recorded where the products step is, so it never shows twice.
@@ -270,6 +274,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
           readiness={readiness}
           address={publicAddress(settings)}
           services={servicesOnly(doc)}
+          mixed={shopKindOf(doc) === "both"}
           platform={platform}
           onJumpStep={(target) => setSelectedStep(target)}
           stepNumber={(target) => (steps.includes(target) ? steps.indexOf(target) + 1 : null)}

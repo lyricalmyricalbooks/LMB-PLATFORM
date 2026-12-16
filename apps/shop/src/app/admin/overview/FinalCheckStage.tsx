@@ -1,3 +1,4 @@
+import { PracticeBooking } from "./PracticeBooking";
 import { jumpWhenShown } from "../settingsLayout";
 import { useState } from "react";
 import { LoadingState, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
@@ -29,6 +30,23 @@ export function wizardStepForBlocker(
   return null;
 }
 
+const frenchTasks: Record<string, [string, string]> = {
+  payments: ["Activer les paiements par carte", "Pour que votre clientèle puisse payer en ligne"],
+  "card-account": ["Terminer la connexion du compte de paiement", "Pour recevoir les versements dans votre compte bancaire"],
+  shipping: ["Fixer les frais de livraison", "Les frais sont affichés avant le paiement"],
+  policies: ["Ajouter les politiques de la boutique", "Précisez les conditions de retour ou d’annulation"],
+  books: ["Ajouter un premier article", "Choisissez un article disponible à la vente"],
+  services: ["Vérifier les services", "Ajoutez un service actif avec sa durée et son prix"],
+  hours: ["Définir vos heures", "Les rendez-vous seront proposés durant ces heures"],
+  "booking-page": ["Activer la réservation en ligne", "Pour que votre clientèle puisse choisir un créneau"],
+  contact: ["Ajouter vos coordonnées", "Indiquez comment vous joindre"],
+  details: ["Vérifier les renseignements de la boutique", "Complétez votre profil"],
+  "mailing-address": ["Ajouter votre adresse postale", "Elle figurera au bas de vos courriels"],
+  email: ["Configurer les courriels", "Pour envoyer les reçus à votre clientèle"],
+  "colophon-terms": ["Accepter les conditions de Colophon", "Cette étape est requise avant l’ouverture"],
+  "sign-in": ["Vérifier la sécurité de votre compte", "Vérifiez la connexion en deux étapes et les codes de secours"],
+};
+
 export function FinalCheckStage({
   readiness,
   address,
@@ -39,6 +57,7 @@ export function FinalCheckStage({
   onJumpStep,
   stepNumber,
   services = false,
+  mixed = false,
   platform = null,
 }: {
   readiness: ReadinessItem[] | null;
@@ -52,14 +71,17 @@ export function FinalCheckStage({
   /** The step's number in this shop's opener, so a fix reads "Go to step 4". */
   stepNumber?: (step: RunStep) => number | null;
   services?: boolean;
+  mixed?: boolean;
   platform?: "stripe" | "square" | null;
 }) {
   const w = useShopWords();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const title = "Open your shop";
-  if (readiness === null) return <SectionCard title={title} collapsible={false}><LoadingState label="Checking your shop…" /></SectionCard>;
+  const [fr, setFr] = useState(() => typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang || navigator.language));
+  const t = (en: string, french: string) => fr ? french : en;
+  const title = t("Open your shop", "Ouvrir votre boutique");
+  if (readiness === null) return <SectionCard title={title} collapsible={false}><LoadingState label={t("Checking your shop…", "Vérification de votre boutique…")} /></SectionCard>;
 
   const blockers = openBlockers(readiness);
   // Not required to open, but worth doing first: today, protecting the owner's own sign-in.
@@ -74,7 +96,7 @@ export function FinalCheckStage({
         if (!(await onOpenShop())) throw new Error("not opened");
         setIsOpen(true);
       } catch {
-        setError("Your shop couldn't be opened yet. Check the list above and try again.");
+        setError(t("Your shop couldn't be opened yet. Check the list above and try again.", "Impossible d’ouvrir votre boutique. Vérifiez la liste et réessayez."));
         setBusy(false);
         return;
       }
@@ -82,7 +104,7 @@ export function FinalCheckStage({
     try {
       await onDone({ at: new Date().toISOString(), opened: true });
     } catch {
-      setError("Your shop is open, but this step couldn't be saved. Check your connection and press the button again.");
+      setError(t("Your shop is open, but this step couldn't be saved. Check your connection and press the button again.", "Votre boutique est ouverte. Pour enregistrer cette étape, vérifiez votre connexion et réessayez."));
       setBusy(false);
     }
   };
@@ -94,51 +116,57 @@ export function FinalCheckStage({
   };
 
   const todoRow = (item: ReadinessItem) => {
-    const words = openerTodoWords(item, services, w);
+    const translated = fr && frenchTasks[item.id];
+    const words = translated ? { title: translated[0], why: translated[1] } : openerTodoWords(item, services, w);
     const target = onJumpStep ? wizardStepForBlocker(item.id, { services, platform }) : null;
     const n = target && stepNumber ? stepNumber(target) : null;
     return (
       <li key={item.id} data-final-todo={item.id}>
         <span><strong>{words.title}</strong>{words.why && <span className="rp-hint">{words.why}</span>}</span>
-        <SecondaryButton size="sm" onClick={() => fixItem(item)}>{n ? `Go to step ${n}` : item.action}</SecondaryButton>
+        <SecondaryButton size="sm" onClick={() => fixItem(item)}>{n ? t(`Go to step ${n}`, `Aller à l’étape ${n}`) : t(item.action, "Vérifier")}</SecondaryButton>
       </li>
     );
   };
-  const intro = blockers.length === 0
+  const intro = fr ? (blockers.length ? "Avant d’ouvrir, terminez les étapes ci-dessous." : "Tout est prêt. Votre site deviendra public à l’ouverture.")
+    : services ? (blockers.length ? "Complete these steps before clients can book." : "You’re ready to open for bookings.")
+    : blockers.length === 0
     ? "Everything you need is in place. Shoppers can buy as soon as you open."
     : `${blockers.length === 1 ? "One thing" : `${blockers.length} things`} before shoppers can buy. Everything else can wait.`;
 
   return (
-    <SectionCard title={blockers.length ? "Almost there" : title} description={intro} collapsible={false}>
+    <SectionCard title={blockers.length ? t("Almost there", "Encore quelques étapes") : title} description={intro} collapsible={false}>
       <div style={{ display: "grid", gap: 18 }}>
+        <button type="button" className="rp-link-btn" style={{ justifySelf: "end" }} onClick={() => setFr(!fr)} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button>
         {blockers.length > 0
-          ? <ul className="rp-run-todo" aria-label="Still to do before you open">{blockers.map(todoRow)}</ul>
-          : <StatusBadge tone="success">Ready to open</StatusBadge>}
+          ? <ul className="rp-run-todo" aria-label={t("Still to do before you open", "À faire avant l’ouverture")}>{blockers.map(todoRow)}</ul>
+          : <StatusBadge tone="success">{t("Ready to open", "Tout est prêt")}</StatusBadge>}
 
         {recommended.length > 0 && (
-          <section aria-label="Worth doing first">
-            <h3 className="rp-card-title" style={{ fontSize: "var(--rp-text-base)", margin: "0 0 8px" }}>Worth doing first</h3>
+          <section aria-label={t("Worth doing first", "Avant de commencer")}>
+            <h3 className="rp-card-title" style={{ fontSize: "var(--rp-text-base)", margin: "0 0 8px" }}>{t("Worth doing first", "Avant de commencer")}</h3>
             <ul className="rp-run-todo">{recommended.map(todoRow)}</ul>
           </section>
         )}
 
         {address && (
           <div className="rp-run-fact">
-            <span style={{ minWidth: 0 }}><span className="rp-run-fact-label">Opens at</span><span className="rp-mono" style={{ overflowWrap: "anywhere" }}>{address.replace(/^https?:\/\//, "")}</span></span>
-            <SecondaryButton size="sm" onClick={() => { onOpen?.("general"); window.location.hash = "#settings/general/details"; jumpWhenShown("gs-domain"); }}>Change</SecondaryButton>
+            <span style={{ minWidth: 0 }}><span className="rp-run-fact-label">{t("Opens at", "Adresse de la boutique")}</span><span className="rp-mono" style={{ overflowWrap: "anywhere" }}>{address.replace(/^https?:\/\//, "")}</span></span>
+            <SecondaryButton size="sm" onClick={() => { onOpen?.("general"); window.location.hash = "#settings/general/details"; jumpWhenShown("gs-domain"); }}>{t("Change", "Modifier")}</SecondaryButton>
           </div>
         )}
 
-        <p className="rp-hint" style={{ margin: 0 }} data-practice-tip="">
-          Tip: try a practice order first. No money moves.{" "}
-          <button type="button" className="rp-link-btn" onClick={() => onOpen?.("payments")}>Try one</button>
-        </p>
+        {(services || mixed) && <PracticeBooking locale={fr ? "fr-CA" : "en-CA"} t={t} onEdit={() => onOpen?.("bookings")} />}
+        {!services && <p className="rp-hint" style={{ margin: 0 }} data-practice-tip="">
+          {t("Tip: try a practice order first. No money moves.", "Essayez une commande d’essai sans frais avant d’ouvrir.")}{" "}
+          <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try one", "Essayer une commande")}</button>
+        </p>}
+        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your website public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}</p>
 
         {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
       </div>
       <WizardActions
-        primary={{ label: busy ? "Opening…" : "Open my shop", disabled: busy || blockers.length > 0, onClick: () => void open() }}
-        later={{ label: LATER_LABEL, disabled: busy, onClick: onFinishLater }}
+        primary={{ label: busy ? t("Opening…", "Ouverture…") : isOpen ? t("Save progress", "Enregistrer la progression") : t("Open my shop", "Ouvrir ma boutique"), disabled: busy || blockers.length > 0, onClick: () => void open() }}
+        later={{ label: t(LATER_LABEL, "Plus tard"), disabled: busy, onClick: onFinishLater }}
       />
     </SectionCard>
   );

@@ -1,3 +1,5 @@
+import { QuickFirstService } from "./QuickFirstService";
+import type { BookingService } from "../../../shared/bookingTimes";
 import { useState } from "react";
 import type { BringMarker } from "../bringShop";
 import { bookable, type BookingsFacts } from "../servicesSetup";
@@ -18,6 +20,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
   onDone: (marker: BringMarker) => Promise<void>;
   onOpen?: (tab: string) => void;
 }) {
+  const [created, setCreated] = useState<BookingService>();
   const w = useShopWords();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,8 +35,10 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
     return <SectionCard title="Your services" collapsible={false}><LoadingState label="Opening your calendar…" /></SectionCard>;
   }
   const ready = bookable(bookings);
+  if (created && !ready.some(s => s.id === created.id)) ready.push(created);
   return (
     <SectionCard title="Your services" description={w("Add what clients can book: a name, how long it takes and a price. You can add more any time.")} collapsible={false}>
+      {bookings && ready.length === 0 && <QuickFirstService onSaved={setCreated} onCalendar={() => onOpen?.("bookings")} />}
       {ready.length > 0 && (
         <ul data-services-ready aria-label="Your services so far" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {ready.slice(0, 5).map(s => (
