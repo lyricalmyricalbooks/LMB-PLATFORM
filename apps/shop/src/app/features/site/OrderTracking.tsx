@@ -1,3 +1,4 @@
+import { ParcelNumber } from "./ParcelNumber";
 import { OrderRefresh } from "./OrderRefresh";
 import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
@@ -458,7 +459,7 @@ function OrderTrackingContent() {
                     <div>
                       <p className="fm-track-mono">{getCopy(settings?.design, "trackLogisticsEyebrow")}</p>
                       <p className="fm-track-display text-2xl mt-2">{getCopy(settings?.design, "trackCarrier")}</p>
-                      <p className="text-sm fm-muted mt-2">{getCopy(settings?.design, "trackInTransit")} <code className="font-mono">{order.trackingNumber}</code>{order.trackingCarrier ? ` (${order.trackingCarrier.toUpperCase()})` : ""}</p>
+                      <p className="text-sm fm-muted mt-2">{getCopy(settings?.design, "trackInTransit")} {order.trackingNumber && <ParcelNumber key={order.trackingNumber} number={String(order.trackingNumber)} design={settings?.design} />}{order.trackingCarrier ? ` (${order.trackingCarrier.toUpperCase()})` : ""}</p>
                     </div>
                     <a href={carrierTrackingUrl} target="_blank" rel="noopener noreferrer" className="fm-track-btn shrink-0">
                       {getCopy(settings?.design, "trackShipment")} <ExternalLink size={14} aria-hidden="true" />
@@ -477,7 +478,7 @@ function OrderTrackingContent() {
                       <li key={part.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b fm-track-rule">
                         <div className="min-w-0">
                           <p className="text-sm">{(part.lines || []).map((l: any) => `${l.quantity} × ${l.title}`).join(", ")}</p>
-                          <p className="text-sm fm-muted mt-1">{part.trackingCarrier} · <code className="font-mono">{part.trackingNumber}</code></p>
+                          <p className="text-sm fm-muted mt-1">{part.trackingCarrier} · {part.trackingNumber && <ParcelNumber key={part.trackingNumber} number={String(part.trackingNumber)} design={settings?.design} />}</p>
                         </div>
                         {part.trackingNumber && (
                           <a href={getTrackingUrl(part.trackingCarrier || "", part.trackingNumber, part.trackingUrl)} target="_blank" rel="noopener noreferrer" className="fm-track-btn shrink-0">
