@@ -273,54 +273,152 @@ const taskTerms = {
 };
 const foldTask = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 let taskIndex = [];
+const calendars = new WeakSet();
 let recentTasks = [];
 const query = $("#task-query");
+function shopDestinations(shop) {
+  if (shop.role !== "owner" || shop.status !== "live" || shop.access === "closed") return [];
+  const items = [];
+  if (shop.adminUrl) {
+    items.push(
+      ["today", "Switch to Today", "Afficher aujourd’hui", "dashboard switch business changer boutique tableau de bord"],
+      ["designer", "Studio", "Studio", "design customize website theme site personnaliser vitrine"],
+      ["orders", "Orders", "Commandes", "shipping returns refunds livraison retours remboursements"],
+      ["catalog", "Catalogue", "Catalogue", "products books import produits livres"],
+      ["inventory", "Inventory", "Stocks", "stock levels quantites"],
+      ["customers", "Customers", "Clientèle", "clients contacts"],
+      ["analytics", "Reports", "Rapports", "sales ventes statistiques"],
+      ["discounts", "Discounts", "Réductions", "coupons promotions"],
+      ["collections", "Collections", "Collections", "categories"],
+      ["settings/shipping", "Shipping settings", "Paramètres de livraison", "rates pickup tarifs cueillette"],
+      ["settings/payments", "Payments", "Paiements", "cards payouts cartes versements"],
+      ["settings/data", "Data and exports", "Données et exportations", "download sauvegarde"]
+    );
+  }
+  if (calendars.has(shop)) items.push(["bookings", "Calendar", "Calendrier", "bookings appointments services reservations rendez-vous"]);
+  if (shop.stockroomUrl) items.push(["stockroom", "Stockroom", "Stockroom", "pos till caisse ventes en personne"]);
+  return items;
+}
+
+function rememberTask(key) {
+  recentTasks = [key, ...recentTasks.filter(k => k !== key)].slice(0, 5);
+  query.value = "";
+  showTasks();
+}
+
+function selectBusiness(shop) {
+  if (!Array.from(dayPicker.options).some(option => option.value === shop.shopId)) return;
+  dayPicker.value = shop.shopId;
+  dayPicker.dispatchEvent(new Event("change"));
+  dayPicker.focus({ preventScroll: true });
+  $("#owner-day").scrollIntoView({ block: "start" });
+}
+
+function taskLanguage() {
+  const label = dayText("Find a shop or task", "Trouver une boutique ou une tâche");
+  $("#task-finder").lang = dayText("en", "fr-CA");
+  $("#task-finder").setAttribute("aria-label", label);
+  $("#task-finder label").textContent = label;
+  query.placeholder = dayText("Shop name, Studio, orders…", "Boutique, Studio, commandes…");
+  $("#task-clear").textContent = dayText("Clear", "Effacer");
+}
+
+function taskFilters() {
+  const buttons = [];
+  for (const id of ["today", "designer", "stockroom", "orders", "bookings"]) {
+    const match = taskIndex.find(task => task.target?.[0] === id);
+    if (!match || (id === "today" && dayPicker.options.length < 2)) continue;
+    const label = dayText(match.target[1], match.target[2]);
+    const button = el("button", { type: "button", textContent: label });
+    button.addEventListener("click", () => {
+      query.value = label;
+      showTasks();
+      query.focus();
+      query.select();
+    });
+    buttons.push(button);
+  }
+  $("#task-filters").replaceChildren(...buttons);
+}
 function indexTasks(shops) {
   $("#task-finder").hidden = !shops.length;
   query.value = "";
   taskIndex = [];
-  if (!shops.length) { showTasks(); return; }
+  if (!shops.length) { $("#task-filters").replaceChildren(); showTasks(); return; }
   document.querySelectorAll("#shops .cp-shop").forEach((card, index) => {
     const shop = shops[index];
     if (!shop) return;
+    for (const target of shopDestinations(shop)) {
+      const terms = foldTask([shop.shopId, shop.pressName, shop.freeAddress, ...target].join(" "));
+      taskIndex.push({ key: shop.shopId + "/screen/" + target[0], terms, shop, target });
+    }
     for (const control of card.querySelectorAll("[data-task]")) {
       const kind = control.dataset.task;
       const key = shop.shopId + "/" + kind;
       const terms = foldTask([shop.shopId, shop.pressName, shop.freeAddress, shop.siteUrl, kind === "open" && shop.adminUrl && shop.role !== "author" ? "admin" : "",
-        shop.stockroomUrl, control.textContent, taskTerms[kind]].join(" "));
+        control.textContent, taskTerms[kind]].join(" "));
       taskIndex.push({ key, terms, shop, control });
-      control.addEventListener("click", () => {
-        recentTasks = [key, ...recentTasks.filter(k => k !== key)].slice(0, 3);
-        query.value = "";
-        showTasks();
-      });
+      control.addEventListener("click", () => rememberTask(key));
     }
   });
   showTasks();
 }
 function showTasks() {
+  taskLanguage();
   const words = foldTask(query.value).split(/\s+/).filter(Boolean);
   const list = words.length ? taskIndex.filter(t => words.every(word => t.terms.includes(word)))
+    .sort((a, b) => Number(b.shop.shopId === dayPicker.value) - Number(a.shop.shopId === dayPicker.value))
     : recentTasks.map(key => taskIndex.find(t => t.key === key)).filter(Boolean);
   $("#task-clear").hidden = !query.value;
   $("#task-summary").textContent = words.length
-    ? (list.length ? list.length + (list.length === 1 ? " action" : " actions") : "No matching actions. Try a shop name or Get help.")
-    : (list.length ? "Recently used on this page" : "");
-  $("#task-results").replaceChildren(...list.map(({ control, shop }) => {
-    const item = el("button", { type: "button", disabled: control.disabled === true },
-      el("strong", { textContent: control.textContent }), el("small", { textContent: shop.pressName }));
+    ? (list.length ? list.length + (list.length === 1 ? " action" : " actions") : dayText("No matching actions. Try a shop name or Get help.", "Aucun résultat. Essayez le nom de la boutique ou Aide."))
+    : (list.length ? dayText("Recently used on this page", "Actions récentes sur cette page") : "");
+  const labels = { open: "Ouvrir", billing: "Facturation", check: "Vérifier la boutique", team: "Équipe", export: "Exporter", help: "Aide" };
+  $("#task-results").replaceChildren(...list.map(({ control, shop, target, key }) => {
+    const label = target ? dayText(target[1], target[2]) : (dayFrench && labels[control.dataset.task]) || control.textContent;
+    const item = el("button", { type: "button", disabled: control?.disabled === true },
+      el("strong", { textContent: label }), el("small", { textContent: shop.pressName }));
     item.addEventListener("click", () => {
-      if (control.isConnected && !control.disabled) control.click();
+      if (control) {
+        if (control.isConnected && !control.disabled) control.click();
+        return;
+      }
+      if (!myShops.includes(shop) || !shopDestinations(shop).some(([id]) => id === target[0])) return;
+      rememberTask(key);
+      if (target[0] === "today") return selectBusiness(shop);
+      location.assign(target[0] === "stockroom" ? shop.stockroomUrl : shop.adminUrl + "/#" + target[0]);
     });
     return item;
   }));
 }
 query.addEventListener("input", showTasks);
-query.addEventListener("keydown", event => {
-  if (event.key === "ArrowDown" && $("#task-results button")) {
+$("#task-finder").addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") {
     event.preventDefault();
-    $("#task-results button").focus();
+    query.value = "";
+    showTasks();
+    query.focus();
+    return;
   }
+  const buttons = [...document.querySelectorAll("#task-results button:enabled")];
+  if (event.target === query && event.key === "Enter" && query.value.trim() && buttons.length === 1) {
+    event.preventDefault();
+    buttons[0].click();
+    return;
+  }
+  if (!["ArrowUp", "ArrowDown"].includes(event.key) || !buttons.length) return;
+  event.preventDefault();
+  const index = buttons.indexOf(event.target);
+  if (event.key === "ArrowUp") (index === 0 ? query : buttons.at(index < 0 ? -1 : index - 1)).focus();
+  else buttons[(index + 1) % buttons.length].focus();
+});
+document.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) return;
+  if (!query.getClientRects().length || document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  query.focus();
+  query.select();
 });
 $("#task-clear").addEventListener("click", () => { query.value = ""; showTasks(); query.focus(); });
 
@@ -332,6 +430,8 @@ let dayFrench = (stored("colophon.day.language") || navigator.language || "en").
 const dayText = (en, fr) => dayFrench ? fr : en;
 dayLanguage.addEventListener("click", () => {
   dayFrench = !dayFrench;
+  taskFilters();
+  showTasks();
   store("colophon.day.language", dayText("en", "fr"));
   refreshDay();
 });
@@ -404,7 +504,7 @@ const dayCards = $("#day-cards");
 const dayNote = $("#day-note");
 function configureDay(shops) {
   dayRequest++;
-  const prior = dayPicker.value || params.get("shop");
+  const prior = dayPicker.value || new URL(location.href).searchParams.get("shop") || stored("colophon.today." + auth.currentUser?.uid);
   const owned = shops.filter(s => s.role === "owner" && s.status === "live" && s.adminUrl && s.access !== "closed");
   dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
   $("#owner-day").hidden = !owned.length;
@@ -544,6 +644,15 @@ async function refreshDay() {
       el("strong", { textContent: title }), el("span", { textContent: hint + " ↗" })));
     const admin = shop.adminUrl + "/#";
     if (bookings) {
+      if (!calendars.has(shop) && myShops.includes(shop)) {
+        calendars.add(shop);
+        const target = shopDestinations(shop).find(([id]) => id === "bookings");
+        if (target) {
+          taskIndex.push({ key: shop.shopId + "/screen/bookings", terms: foldTask([shop.shopId, shop.pressName, shop.freeAddress, ...target].join(" ")), shop, target });
+          taskFilters();
+          if (query.value && !$("#task-results").contains(document.activeElement)) showTasks();
+        }
+      }
       $("#day-actions .shortcut-picker").before(el("a", { href: admin + "bookings", textContent: dayText("Calendar", "Calendrier") }));
       const pending = bookings.approvals;
       if (pending?.state === "ready" && pending.count > 0) {
@@ -599,6 +708,8 @@ async function refreshDay() {
   }
 }
 dayPicker.addEventListener("change", () => {
+  store("colophon.today." + auth.currentUser?.uid, dayPicker.value);
+  showTasks();
   const url = new URL(location.href);
   url.searchParams.set("shop", dayPicker.value);
   history.replaceState(null, "", url);
@@ -622,8 +733,9 @@ async function loadShops() {
   $("#shops").replaceChildren(...(shops.length ? shops.map(shop => shopCard(shop, exportAvailable === true)) : [$("#first-shop").content.cloneNode(true)]));
   addIcons();
   renderLedger(shops);
-  indexTasks(shops);
   configureDay(shops);
+  indexTasks(shops);
+  taskFilters();
   ready = true;
   show("shops");
   refreshRecovery();
