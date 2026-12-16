@@ -1,3 +1,4 @@
+import { correctionSheet, importIssues } from "./importCorrections";
 import { fileKey, matchSession, packMatches, unpackMatches } from "./catalogueDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
@@ -232,6 +233,30 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
 
   const failed = results?.filter(r => !r.ok) || [];
 
+  const issues = importIssues(plan?.rows ?? [], failed);
+  const skipped = issues.filter(i => i.skipped).length;
+  const corrections = issues.length > 0 && <section className="rp-stack" style={{ gap: 8 }}>
+    <strong>{fr ? "Lignes à vérifier" : "Rows to review"} · {issues.length}</strong>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <SecondaryButton size="sm" disabled={busy} onClick={() => {
+        const headings = fr ? ["Ligne", "Titre", "État", "Problème"] : ["Line", "Title", "Status", "Problem"];
+        const rows = issues.map(i => [String(i.line), i.title, i.skipped
+          ? (fr ? "Ignorée" : "Skipped") : (fr ? "Enregistrement non confirmé" : "Save unconfirmed"), w(i.reason)]);
+        saveFile("import-review.xlsx", toXlsx([headings, ...rows], fr ? "Vérification" : "Review"), XLSX_TYPE);
+      }}>{fr ? "Télécharger le rapport" : "Download issue report"}</SecondaryButton>
+      {!!skipped && source && !moved && <SecondaryButton size="sm" disabled={busy} onClick={() =>
+        saveFile("import-corrections.xlsx", toXlsx(correctionSheet(source.text, issues), "Corrections"), XLSX_TYPE)}>
+        {fr ? "Télécharger les lignes ignorées" : "Download skipped rows"} ({skipped})
+      </SecondaryButton>}
+    </div>
+    {!!skipped && <p className="rp-hint" style={{ margin: 0 }}>{moved
+      ? (fr ? "Corrigez les produits dans le fichier original pour conserver leurs variantes." : "Correct the original export to keep product variants together.")
+      : (fr ? "Corrigez les lignes ignorées et importez ce fichier séparément. Vérifiez les doublons avant de continuer." : "Correct the skipped rows and import that sheet separately. Check for duplicates before saving.")}</p>}
+    {!!failed.length && <p className="rp-hint" style={{ margin: 0 }}>{fr
+      ? "Vérifiez les enregistrements non confirmés dans votre catalogue avant de réessayer."
+      : "Check unconfirmed saves in your catalogue before retrying. These rows are excluded from the correction sheet."}</p>}
+  </section>;
+
   const footer = results
     ? <PrimaryButton onClick={onClose}>Done</PrimaryButton>
     : <>
@@ -321,6 +346,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
               {photoCheckLine(photoCheck) && <p className="rp-hint" role="status" style={{ margin: 0 }}>{w(photoCheckLine(photoCheck))}</p>}
               {readNotes.map(n => <p key={n} className="rp-hint" style={{ margin: 0 }}>{w(n)}</p>)}
               {moved && moved.notices.map(n => <p key={n} className="rp-hint" style={{ margin: 0 }}>{noteWords(n, w)}</p>)}
+              {corrections}
               <ImportPreviewRows plan={onlyNew ? { ...plan, rows: plan.rows.filter(row => row.action !== "update") } : plan} />
             </div>)}
 
@@ -328,13 +354,14 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
           <StatusBadge tone={failed.length ? "warning" : "success"}>
             {results.length - failed.length} of {results.length} saved{failed.length ? ` · ${failed.length} not saved` : ""}
           </StatusBadge>
+          {corrections}
           {failed.length > 0 && <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>
-            {failed.map(r => <li key={r.line}>Line {r.line} · {r.title}: {r.message} Import the file again to retry; rows already saved show as unchanged.</li>)}
+            {failed.map(r => <li key={r.line}>Line {r.line} · {r.title}: {r.message}</li>)}
           </ul>}
           {links && <p className="rp-hint" style={{ margin: 0 }}>
             {oldLinksMessage(links)}
           </p>}
-          {(plan?.counts.create || 0) > 0 && <p className="rp-hint" style={{ margin: 0 }}>{w("New books are drafts and are now selected in the catalog. Choose")} <strong>Publish</strong> to review and put them on sale.</p>}
+          {!!lastRun?.created.length && <p className="rp-hint" style={{ margin: 0 }}>{w("New books are drafts and are now selected in the catalog. Choose")} <strong>Publish</strong> to review and put them on sale.</p>}
           {lastRun && <ImportTakeBack run={lastRun} label="Not what you wanted?" onDone={() => onDone([])} />}
         </div>}
       </div>
