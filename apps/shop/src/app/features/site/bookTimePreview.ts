@@ -251,7 +251,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     if (body.run && typeof body.start === "string") {
       const run = fitRun({ everyWeeks: Math.max(1, Number(body.run.everyWeeks) || 1), visits: Math.max(2, Number(body.run.visits) || 2) });
       sample = { ...sample, run: { visit: 1, visits: run.visits, everyWeeks: run.everyWeeks } };
-      sampleRun = sampleRunStarts(body.start, run, zone).map((start, n) => ({ id: n ? `${SAMPLE_BOOKING_ID}-${n + 1}` : SAMPLE_BOOKING_ID, start, status: "confirmed" as const, ...(n ? {} : { current: true }) }));
+      sampleRun = sampleRunStarts(body.start, run, zone).map((start, n) => ({ id: n ? `${SAMPLE_BOOKING_ID}-${n + 1}` : SAMPLE_BOOKING_ID, start, canCancelWithRun: n > 0, status: "confirmed" as const, ...(n ? {} : { current: true }) }));
     }
     // A length chosen of a service offered in several: its minutes and price, named in the service.
     const sized = (services().find((x) => x.id === body.serviceId)?.lengths || []).find((l) => l.id === body.length);
@@ -315,7 +315,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   if (action === "bookingReview") sample = { ...sample, canReview: false, reviewed: true };
   if (action === "bookingCancel") {
     sample = { ...sample, status: "cancelled", canChange: false, refunded: sample.paid || !!sample.depositPaid };
-    sampleRun = sampleRun.map((v) => (v.current || body.andLater === true ? { ...v, status: "cancelled" } : v));
+    sampleRun = sampleRun.map((v) => (v.current || (body.andLater === true && (!Array.isArray(body.reviewedLater) || body.reviewedLater.some((item: RunVisit) => item.id === v.id && item.start === v.start))) ? { ...v, status: "cancelled" } : v));
   }
   // A sample points balance, so Studio can style the loyalty points line.
   return { booking: sample, ...(sampleRun.length ? { runVisits: sampleRun } : {}), ...(!demo && { points: { points: 65, toNext: 35, rewardMinor: 1000 } }) };

@@ -438,7 +438,7 @@ export type VisitReview = { authorName: string; rating: number; body: string; se
 /** A standing appointment the client picked: every `everyWeeks` weeks, `visits` times. */
 export type BookingRun = { everyWeeks: number; visits: number };
 /** One visit of a run as the booking page lists it (`current`: the booking on screen). */
-export type RunVisit = { id: string; start: string; status: "held" | "confirmed" | "cancelled"; current?: boolean };
+export type RunVisit = { canCancelWithRun?: boolean; id: string; start: string; status: "held" | "confirmed" | "cancelled"; current?: boolean };
 
 /** The "how often" choices: 1 to 12 weeks apart. */
 export const RUN_WEEK_CHOICES = Array.from({ length: MAX_RUN_WEEKS }, (_, i) => i + 1);
