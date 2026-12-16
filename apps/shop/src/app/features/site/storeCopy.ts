@@ -1712,6 +1712,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "coShipTo", label: "Section: address", default: "Ship to" },
       { key: "coYourLocation", label: "Section: address (e-book-only orders: country & province for tax)", default: "Your location" },
       { key: "coDelivery", label: "Section: delivery choices", default: "Delivery" },
+      { key: "coDeliveryReviewEstimate", label: "Changed shipping estimate", default: "Your shipping estimate has changed. Choose a current delivery option to continue." },
       { key: "coDeliveryTag", label: "Small tag beside the Delivery heading", default: "", hint: "Leave blank to hide, e.g. “Live Canada Post rates”." },
       { key: "coPayment", label: "Section: payment", default: "Pay" },
       { key: "coSignedIn", label: "Signed-in label", default: "Signed in" },

@@ -13,7 +13,8 @@ import type { PickupTimes } from "./pickupTimes";
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 type PickerProps = React.ComponentProps<typeof FulfillmentMethodPicker>;
 
-export function CheckoutDeliveryStep({ c, mark, checkoutDesign, physicalItems, fulfillmentSelection, selectFulfillment, availableRates, localQuotes, availableFulfillmentMethods, perishable = false, shippoRatesLoading, formatPrice, pickupNeedsAddress, labelsAbove, pinnedCountryCodes, customer, setCustomer, selectedLocalQuote, pickupTime }: {
+export function CheckoutDeliveryStep({ reviewEstimate, c, mark, checkoutDesign, physicalItems, fulfillmentSelection, selectFulfillment, availableRates, localQuotes, availableFulfillmentMethods, perishable = false, shippoRatesLoading, formatPrice, pickupNeedsAddress, labelsAbove, pinnedCountryCodes, customer, setCustomer, selectedLocalQuote, pickupTime }: {
+  reviewEstimate?: boolean;
   c: Copy; mark: (key: string) => string | null; checkoutDesign: any; physicalItems: unknown[];
   fulfillmentSelection: FulfillmentSelection; selectFulfillment: (value: FulfillmentSelection) => void;
   availableRates: PickerProps["shippingQuotes"]; localQuotes: PickerProps["localQuotes"]; availableFulfillmentMethods: FulfillmentSelection["method"][];
@@ -28,6 +29,7 @@ export function CheckoutDeliveryStep({ c, mark, checkoutDesign, physicalItems, f
   return (
     <section className="fm-co-section">
       <SectionHead marker={mark("delivery")} title={c("coDelivery")} tag={c("coDeliveryTag")} />
+      {reviewEstimate && <p role="status" className="fm-co-note">{c("coDeliveryReviewEstimate")}</p>}
       {perishable && <p className="fm-co-note" role="status" {...regionProps("checkoutPerishable")}>{availableFulfillmentMethods.length ? c("coPerishableNote") : c("coPerishableNoWay")}</p>}
       {physicalItems.length > 0 && <FulfillmentMethodPicker
         method={fulfillmentSelection.method}

@@ -342,7 +342,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Search box & search window", match: /^(filterSearch|search)/ },
   ],
   Checkout: [
-    { title: "Steps & headings", match: /^co(Brand|Return|Secure|Progress|Step|PageTitle|Contact$|YourLocation|Delivery$|DeliveryTag|Payment$)/ },
+    { title: "Steps & headings", match: /^co(Brand|Return|Secure|Progress|Step|PageTitle|Contact$|YourLocation|Delivery$|DeliveryReviewEstimate|DeliveryTag|Payment$)/ },
     { title: "Order slip", match: /^co(Summary|ShowSummary|HideSummary|ItemCount|LineQty|Slip)/ },
     { title: "Contact & address fields", match: /^co(SignedIn|Google|Email|Name|Address|Country|City|State|Zip|Phone|Bill|EnterAddress)/ },
     { title: "Shipping, pickup & delivery", match: /^co(Ship|Fulfillment|Rates|ArrivesBy|FreeShip|Packed|Pickup|Carrier|Estimated|Free$|NoShipping|Perishable|Preorder|TaxLater|Duties)/ },

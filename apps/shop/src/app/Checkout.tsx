@@ -1,4 +1,4 @@
-import { readCartDestination, prefillCartAddress } from "./features/site/cartDestination";
+import { parcelSignature, preferredShipping, readCartDestination, prefillCartAddress } from "./features/site/cartDestination";
 import { freeDownloadNewsShown } from "./features/site/freeDownloadNews";
 import { orderAcquisition } from "./lib/visitSource";
 import { regionProps } from "./features/site/storefrontRegions";
@@ -917,17 +917,24 @@ export function Checkout() {
   // Once they choose, a later address or cart change leaves the selection empty
   // so a different price is never swapped in behind their explicit choice.
   const shopperChoseShipping = useRef(false);
+  const preferred = preferredShipping(cartDestination.current, parcelSignature(cart), customer.address, availableRates);
+  const reviewEstimate = preferred === "" && !shopperChoseShipping.current && fulfillmentSelection.method === "shipping" && availableRates.length > 0 && !shippoRatesLoading;
   const selectFulfillment = (value: FulfillmentSelection) => {
     // Only a picked shipping rate counts; switching tabs (e.g. to local delivery) is not a choice.
     if (value.method === "shipping" && value.optionId) shopperChoseShipping.current = true;
     setFulfillmentSelection(value);
   };
   useEffect(() => {
-    if (availableRates.length && fulfillmentSelection.method === "shipping" && !fulfillmentSelection.optionId && !shopperChoseShipping.current) {
+    if (shopperChoseShipping.current || fulfillmentSelection.method !== "shipping" || shippoRatesLoading) return;
+    if (preferred !== null) {
+      if (fulfillmentSelection.optionId !== preferred) setFulfillmentSelection(current => ({ ...current, optionId: preferred }));
+      return;
+    }
+    if (availableRates.length && !fulfillmentSelection.optionId) {
       const cheapest = [...availableRates].sort(bestFirst)[0];
       setFulfillmentSelection(current => ({ ...current, optionId: cheapest.id || cheapest.name }));
     }
-  }, [availableRates, fulfillmentSelection]);
+  }, [availableRates, fulfillmentSelection, preferred, shippoRatesLoading]);
 
   // A US address's full rate (state, county, city, districts), asked from the server that will charge it, once the
   // shopper has typed a ZIP code. Until it answers the statewide rate shows; the server's charge is the same either way.
@@ -2214,7 +2221,7 @@ export function Checkout() {
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
 
             {!digitalOnly && (
-            <CheckoutDeliveryStep c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
+            <CheckoutDeliveryStep reviewEstimate={reviewEstimate} c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
               availableRates={availableRates} localQuotes={localQuotes} availableFulfillmentMethods={availableFulfillmentMethods} perishable={physicalItems.length > 0 && parcelLimits.perishable} shippoRatesLoading={shippoRatesLoading} formatPrice={formatPrice}
               pickupNeedsAddress={pickupNeedsAddress} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} customer={customer} setCustomer={setCustomer} selectedLocalQuote={selectedLocalQuote}
               pickupTime={{ times: pickupTimes, loading: pickupTimesLoading, value: pickupAt, invalid: pickupTimeError, onChange: (iso) => { setPickupAt(iso); if (iso) setPickupTimeError(false); } }} />
