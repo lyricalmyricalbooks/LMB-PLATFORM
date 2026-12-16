@@ -25,7 +25,7 @@ import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { type BookingPerson,
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
-  dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
+  dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, cancellationDeadline, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,
   peopleFor, sharedLocation, withPicked, pricedPicks, asPerson, withLengthPick, cardPrice, shownLength, pageSearch, groupServices, lengthLabel, type BookingLengthView, canJoinVisit, visitChoices, withVisit, type VisitPick, showNoteBox, ratesDiffer, type BookingExtraView, RUN_WEEK_CHOICES, runVisitChoices, fitRun, type BookingRun, type RunVisit,
 } from "./bookTimeRules";
@@ -294,6 +294,7 @@ function NewBooking({ c }: { c: Copy }) {
   // With someone picked (`?with=`), only what they do.
   const offered = wanted.person ? servicesFor(info, wanted.person) : info.services;
   const steps: Step[] = offered.length > 1 ? ["service", "time", "details"] : ["time", "details"];
+  const cutoff = cancellationDeadline(start, info.cancelHours, view);
   const end = start && service ? new Date(Date.parse(start) + service.minutes * 60_000).toISOString() : "";
   // The people who do this service (none when the shop lists nobody), and the one picked.
   const people = service ? peopleFor(info, service.id) : [];
@@ -764,7 +765,8 @@ function NewBooking({ c }: { c: Copy }) {
             <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 mt-5 cursor-pointer" onClick={() => setStep("time")}>
               <ArrowLeft size={14} aria-hidden="true" /> {c("bookTimeChange")}
             </button>
-            {typeof info.cancelHours === "number" && <p className="mt-4 text-sm leading-6 fm-muted">{c("bookTimeCancelRule", { hours: info.cancelHours })}</p>}
+            {cutoff ? <p className="mt-4 text-sm leading-6 fm-muted">{c("bookTimeCancelDeadline", { date: cutoff })}</p>
+              : typeof info.cancelHours === "number" && <p className="mt-4 text-sm leading-6 fm-muted">{c("bookTimeCancelRule", { hours: info.cancelHours })}</p>}
           </aside>
         </div>
       ); })()}
@@ -1789,6 +1791,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
   const zone = info?.zone || shopTimeZone();
   const startMs = Date.parse(booking.start);
   const endMs = Date.parse(booking.end);
+  const cutoff = booking.canChange ? cancellationDeadline(booking.start, booking.cancelHours, booking.clientZone || zone) : "";
   const comparison = newStart ? movePreview(booking.start, booking.end, newStart, zone, booking.clientZone) : null;
   const canMove = booking.canChange && booking.canMove !== false && !!info?.on && !!info.today;
   const lastDay = info?.today ? addDays(info.today, Math.max(0, (info.maxDaysAhead || 60) - 1)) : "";
@@ -2001,7 +2004,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
               <button type="button" data-book-cancel className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer" onClick={() => { setMode("cancel"); setError(""); setNotice(""); }}>{c("bookTimeCancel")}</button>
             </div>
           ) : <p className="text-sm leading-6 fm-muted">{c("bookTimeTooLate")}</p>}
-          {booking.canChange && <p className="text-sm leading-6 fm-muted">{c("bookTimeCancelRule", { hours: booking.cancelHours })}</p>}
+          {booking.canChange && <p className="text-sm leading-6 fm-muted">{cutoff ? c(canMove ? "bookTimeCancelMoveDeadline" : "bookTimeCancelDeadline", { date: cutoff }) : c("bookTimeCancelRule", { hours: booking.cancelHours })}</p>}
           {booking.form && <FirstVisitForm key={booking.form.id || "form"} form={booking.form} left={booking.formsLeft} id={id} manageKey={manageKey} onSigned={setBooking} c={c} />}
           {booking.formSigned && <p className="text-sm leading-6 fm-muted">{c("bookTimeFormSigned", { date: new Date(booking.formSigned).toLocaleDateString(bookingLocale().locale, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
           {booking.canEarlier && (

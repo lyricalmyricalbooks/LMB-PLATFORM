@@ -320,6 +320,17 @@ export function answerByText(iso: string, zone: string): string {
   return `${day}, ${timeText(iso, zone)}`;
 }
 
+/** The server measures notice in elapsed hours, even across a daylight saving change. */
+export function cancellationDeadline(start: string, hours: number | undefined, zone: string): string {
+  if (typeof hours !== "number" || !Number.isInteger(hours) || hours < 0 || hours > 336) return "";
+  const cutoff = Date.parse(start) - hours * 3_600_000;
+  if (!Number.isFinite(cutoff) || !cleanZone(zone)) return "";
+  return new Intl.DateTimeFormat(frenchBooking() ? "fr-CA" : undefined, {
+    timeZone: zone, year: "numeric", month: "long", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "shortOffset",
+  }).format(cutoff);
+}
+
 export function movePreview(start: string, end: string, next: string, zone: string, clientZone?: string) {
   const duration = Date.parse(end) - Date.parse(start);
   const from = Date.parse(next);

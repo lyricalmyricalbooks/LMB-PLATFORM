@@ -1590,6 +1590,8 @@ export const FRENCH_COPY: Record<string, string> = {
   bookTimePay: "Payer {amount} et réserver",
   bookTimeBooking: "Réservation…",
   bookTimePayNote: "Vous paierez sur une page de paiement sécurisée. Votre moment est retenu {minutes} minutes pendant le paiement.",
+  bookTimeCancelDeadline: "Date limite pour annuler en ligne : {date}",
+  bookTimeCancelMoveDeadline: "Date limite pour annuler ou déplacer le rendez-vous en ligne : {date}",
   bookTimeCancelRule: "Vous pouvez annuler ou déplacer en ligne jusqu'à {hours} heures avant.",
   bookTimeCodeOpen: "Vous avez un code de réduction?",
   bookTimeCodeLabel: "Code de réduction",
