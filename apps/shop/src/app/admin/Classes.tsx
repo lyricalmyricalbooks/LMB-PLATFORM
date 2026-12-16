@@ -133,15 +133,21 @@ export function Classes() {
                   </header>
                   {rows === null ? <div className="bkg-skeleton" aria-hidden /> : sessions.length === 0 ? (
                     <p className="bkg-day-empty">{closed ? "Closed" : "No classes"}</p>
-                  ) : sessions.map((s) => (
-                    <button key={s.key} type="button" className="cls-session" data-full={s.people.length >= s.places || undefined} data-past={s.past || undefined} onClick={() => setOpenKey(s.key)}>
-                      <span className="bkg-slot-time">{timeText(s.start, ZONE)}</span>
-                      <span className="bkg-slot-who">{s.name}</span>
-                      {sessionPlace(s) && <span className="cls-session-place">{sessionPlace(s)}</span>}
-                      <span className="bkg-class-count"><Users size={13} aria-hidden /> {s.people.length >= s.places ? "Full" : classCount(s.people.length, s.places)}</span>
-                      <span className="bkg-class-bar" aria-hidden><i style={{ width: `${Math.min(100, Math.round((s.people.length / s.places) * 100))}%` }} /></span>
-                    </button>
-                  ))}
+                  ) : (
+                    <ul className="cls-sessions" aria-label={dayText(d, "long")}>
+                      {sessions.map((s) => (
+                        <li key={s.key}>
+                            <button type="button" className="cls-session" data-full={s.people.length >= s.places || undefined} data-past={s.past || undefined} onClick={() => setOpenKey(s.key)}>
+                              <span className="bkg-slot-time">{timeText(s.start, ZONE)}</span>
+                              <span className="bkg-slot-who">{s.name}</span>
+                              {sessionPlace(s) && <span className="cls-session-place">{sessionPlace(s)}</span>}
+                              <span className="bkg-class-count"><Users size={13} aria-hidden /> {s.people.length >= s.places ? "Full" : classCount(s.people.length, s.places)}</span>
+                              <span className="bkg-class-bar" aria-hidden><i style={{ width: `${Math.min(100, Math.round((s.people.length / s.places) * 100))}%` }} /></span>
+                            </button>
+                                </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               ))}
             </div>
