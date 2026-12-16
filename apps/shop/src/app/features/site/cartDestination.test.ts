@@ -30,6 +30,10 @@ test("only a unique unchanged live rate can resume the shopper's choice", () => 
   saveCartDestination({ country: "Canada", postalCode: "M6G 3H1", rate });
   const saved = readCartDestination();
   expect(preferredShipping(saved, signature, address, [rate])).toBe("fast");
+  const timed = { country: "Canada", postalCode: "M6G 3H1", rate: { ...rate, deliveryDays: "2" } };
+  expect(preferredShipping(timed, signature, address, [{ ...rate, deliveryDays: "4" }])).toBe("");
+  expect(preferredShipping(timed, signature, address, [rate])).toBe("");
+  expect(preferredShipping(timed, signature, address, [{ ...rate, deliveryDays: "2" }])).toBe("fast");
   for (const rates of [[], [rate, rate], [{ ...rate, price: 16 }], [{ ...rate, name: "Standard" }]]) {
     expect(preferredShipping(saved, signature, address, rates)).toBe("");
   }

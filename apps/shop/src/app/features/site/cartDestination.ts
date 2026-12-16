@@ -1,5 +1,5 @@
 import { findCountry } from "./shippingZones";
-type PreviewRate = { id: string; name: string; price: number; signature: string };
+type PreviewRate = { id: string; name: string; price: number; signature: string; deliveryDays?: string };
 export type CartDestination = { country: string; postalCode: string; rate?: PreviewRate };
 export function parcelSignature(cart: { id: string; variantId?: string | null; quantity: number }[]) {
   return JSON.stringify(cart.map(item => ({ id: item.id, variantId: item.variantId || null, quantity: item.quantity })));
@@ -9,12 +9,12 @@ function validRate(rate: unknown): rate is PreviewRate {
   const r = rate as PreviewRate;
   return !!r && typeof r.id === "string" && !!r.id && r.id.length <= 256 &&
     typeof r.name === "string" && !!r.name && r.name.length <= 256 &&
-    Number.isFinite(r.price) && r.price >= 0 && typeof r.signature === "string" && r.signature.length <= 32768;
+    (r.deliveryDays === undefined || typeof r.deliveryDays === "string") && Number.isFinite(r.price) && r.price >= 0 && typeof r.signature === "string" && r.signature.length <= 32768;
 }
 
 // A saved estimate is only a preference. Only an exact, unique live option may supply its ID.
 export function preferredShipping(destination: CartDestination | null, signature: string,
-  address: { country?: string; zip?: string }, rates: { id: string; name: string; price: number }[]) {
+  address: { country?: string; zip?: string }, rates: { id: string; name: string; price: number; deliveryDays?: string }[]) {
   const rate = destination?.rate;
   if (!destination || !validRate(rate) || rate.signature !== signature) return null;
   const postal = (value: string) => value.replace(/\s/g, "").toUpperCase();
@@ -23,7 +23,7 @@ export function preferredShipping(destination: CartDestination | null, signature
       postal(destination.postalCode) !== postal(address.zip || "")) return "";
   const matching = rates.filter(r => r.id === rate.id);
   const live = matching[0];
-  return matching.length === 1 && live.name === rate.name && live.price === rate.price ? live.id : "";
+  return matching.length === 1 && live.name === rate.name && live.price === rate.price && (!rate.deliveryDays || rate.deliveryDays === String(live.deliveryDays ?? "")) ? live.id : "";
 }
 
 const KEY = "lm-cart-destination-v1";
