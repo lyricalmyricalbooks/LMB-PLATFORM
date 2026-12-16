@@ -2274,6 +2274,23 @@ export const adminApi = {
     const snap = await getDoc(doc(db, "firstWeek", "handover"));
     return snap.exists() ? (snap.data() as import("./setupHandover").SetupHandover) : null;
   },
+  setupMatches: {
+    async read(key: string) {
+      const snap = await getDoc(doc(db, "firstWeek", "handover", "columnDrafts", key));
+      return snap.exists() ? String(snap.data().matches) : null;
+    },
+    async save(key: string, previous: string | null, next: string) {
+      const ref = doc(db, "firstWeek", "handover", "columnDrafts", key);
+      return runTransaction(firestore, async tx => {
+        const snap = await tx.get(ref);
+        const current = snap.exists() ? snap.data().matches : null;
+        if (current === next) return true;
+        if (current !== previous) return false;
+        tx.set(ref, { matches: next });
+        return true;
+      });
+    },
+  },
   /** The kept product file's text, put back together from its `parts` pieces. Throws when a piece is missing. */
   getSetupHandoverFile: async (parts: number) => {
     const snaps = await Promise.all(Array.from({ length: parts }, (_, n) => getDoc(doc(db, "firstWeek", "handover", "parts", String(n)))));

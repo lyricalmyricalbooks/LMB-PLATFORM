@@ -1,3 +1,4 @@
+import { fileKey, matchSession, packMatches, unpackMatches } from "./catalogueDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { adminApi } from "./api";
@@ -90,9 +91,10 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
   }, [source]);
   const work = plan ? plan.rows.filter(r => r.action === "create" || r.action === "update") : [];
 
-  const replan = (src: typeof source, mode: "leave" | "set", cols = columns) => {
+  const replan = (src: typeof source, mode: "leave" | "set", cols = columns, display = true) => {
     if (!src) return;
     const next = planShopMove(src.text, books, src.shopCategories, { stockMode: mode, shippingProfiles: src.profiles, linkedBookIds: src.linkedBookIds, columns: cols, newKind }, { keepOptions });
+    if (!display) return next.plan;
     setPlan(next.plan); setMoved(next.moved); setOldPaths(next.oldPaths);
     return next.plan;
   };
@@ -100,10 +102,30 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
   const [recalled, setRecalled] = useState(0);
 
   // Only the newest file (or sheet) chosen may fill the preview: an earlier read that finishes later is dropped.
+  const [conflict, setConflict] = useState(false);
+  const [draftNote, setDraftNote] = useState("");
+  const draft = useRef<ReturnType<typeof matchSession> | null>(null);
+  const version = useRef(0);
+  const fr = typeof document !== "undefined" && document.documentElement.lang.startsWith("fr");
+  async function saveChoices(next: Record<string, ImportField>) {
+    if (!draft.current || !plan?.unknownColumns) return;
+    const token = ++version.current;
+    setDraftNote(fr ? "Enregistrement…" : "Saving matches…");
+    try {
+      const saved = await draft.current(packMatches(plan.unknownColumns, next));
+      if (token !== version.current) return;
+      setConflict(!saved);
+      setDraftNote(saved ? (fr ? "Correspondances enregistrées pour ce fichier." : "Matches saved for this setup file.")
+        : (fr ? "Modifié ailleurs. Rouvrez le fichier avant de continuer." : "Changed elsewhere. Reopen the setup file before continuing."));
+    } catch {
+      if (token === version.current) setDraftNote(fr ? "Échec de l’enregistrement. Réessayez." : "Matches couldn’t be saved. Try again.");
+    }
+  }
   const readSeq = useRef(0);
-  async function choose(file: File | undefined, notes: string[] = [], sheet?: string) {
+  async function choose(file: File | undefined, notes: string[] = [], sheet?: string, mode = stockMode) {
     if (!file) return;
     const seq = ++readSeq.current;
+    setConflict(false); version.current++; draft.current = null; setDraftNote("");
     setReadNotes(notes);
     setReadError(""); setPlan(null); setMoved(null); setOldPaths(new Map()); setLinks(null); setResults(null); setFileName(file.name); if (!sheet) setBook(null);
     if (file.size > MAX_FILE_BYTES) { setReadError("That file is larger than 5 MB. Split it into smaller files and import them one at a time."); return; }
@@ -118,11 +140,30 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
       const src = { text: text.text, shopCategories, profiles: (profiles as any[]).map(p => p.id), linkedBookIds };
       setSource(src);
       // Headings matched in an earlier import are matched the same way again (plan 23.41).
-      const first = replan(src, stockMode, {});
-      const recalledCols = rememberedColumns(first?.unknownColumns ?? []);
+      const first = replan(src, mode, {}, false);
+      const headings = first?.unknownColumns ?? [];
+      let recalledCols = rememberedColumns(headings);
+      if (file === initialFile && headings.length) {
+        recalledCols = {};
+        try {
+          const key = await fileKey(src.text, headings);
+          const previous = await adminApi.setupMatches.read(key);
+          if (seq !== readSeq.current) return;
+          if (previous !== null) {
+            recalledCols = unpackMatches(headings, first?.matchedFields ?? [], previous);
+            setDraftNote(fr ? "Correspondances restaurées. Vérifiez les lignes avant l’importation." : "Saved matches restored. Review the rows before importing.");
+          } else {
+            setDraftNote(fr ? "Les correspondances seront enregistrées automatiquement." : "Column matches will save automatically.");
+          }
+          draft.current = matchSession(adminApi.setupMatches, key, previous);
+        } catch {
+          if (seq !== readSeq.current) return;
+          setDraftNote(fr ? "Reprise indisponible. Vérifiez chaque colonne." : "Couldn’t load saved matches. Review each column.");
+        }
+      }
       const count = Object.keys(recalledCols).length;
       setColumns(recalledCols); setRecalled(count);
-      if (count) replan(src, stockMode, recalledCols);
+      replan(src, mode, recalledCols);
     } catch (err) {
       if (seq === readSeq.current) setReadError(readProblem(err));
     }
@@ -194,7 +235,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
     ? <PrimaryButton onClick={onClose}>Done</PrimaryButton>
     : <>
         <SecondaryButton disabled={busy} onClick={onClose}>Cancel</SecondaryButton>
-        <PrimaryButton disabled={busy || !work.length} onClick={run}>
+        <PrimaryButton disabled={busy || conflict || !work.length} onClick={run}>
           {busy ? `Importing ${progress} of ${work.length}…` : work.length ? w(`Import ${work.length} book${work.length === 1 ? "" : "s"}`) : "Nothing to import"}
         </PrimaryButton>
       </>;
@@ -237,11 +278,16 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
           </div>}
         </>}
 
+        {conflict && initialFile && !results && <SecondaryButton disabled={busy} onClick={() => {
+          setStockMode("leave");
+          void choose(initialFile, [], undefined, "leave");
+        }}>{fr ? "Recharger les correspondances enregistrées" : "Reload saved matches"}</SecondaryButton>}
+        {draftNote && !results && !moved && <p role="status" className="rp-hint">{draftNote}</p>}
         {readError && <p role="alert" className="rp-hint" style={{ color: "var(--rp-danger)", margin: 0 }}>{readError}</p>}
 
         {plan && !results && !moved && (plan.unknownColumns?.length ?? 0) > 0 && (
-          <ColumnMatch columns={shown} unknown={plan.unknownColumns!} samples={samples} chosen={columns} used={plan.matchedFields ?? []} disabled={busy} recalled={recalled}
-            onChange={(next) => { setColumns(next); setRecalled(0); replan(source, stockMode, next); }} />
+          <ColumnMatch columns={shown} unknown={plan.unknownColumns!} samples={samples} chosen={columns} used={plan.matchedFields ?? []} disabled={busy || conflict} recalled={recalled}
+            onChange={(next) => { void saveChoices(next); setColumns(next); setRecalled(0); replan(source, stockMode, next); }} />
         )}
 
         {plan && !results && (plan.problems.length
