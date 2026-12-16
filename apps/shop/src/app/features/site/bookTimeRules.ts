@@ -320,6 +320,16 @@ export function answerByText(iso: string, zone: string): string {
   return `${day}, ${timeText(iso, zone)}`;
 }
 
+export function bookingRange(start: string, end: string, zone: string): string {
+  const locale = frenchBooking() ? "fr-CA" : undefined;
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, {
+    timeZone: zone, day: "numeric", month: "long", year: "numeric", weekday: "long",
+  });
+  const from = date(start);
+  const to = date(end);
+  return from + ", " + timeText(start, zone) + " – " + (from === to ? "" : to + ", ") + timeText(end, zone) + " · " + zone.replaceAll("_", " ");
+}
+
 export function whenText(start: string, end: string, zone: string): string {
   const day = new Date(start).toLocaleDateString(frenchBooking() ? "fr-CA" : undefined, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
   return `${day}, ${timeText(start, zone)} – ${timeText(end, zone)}`;

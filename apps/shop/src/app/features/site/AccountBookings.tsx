@@ -11,9 +11,9 @@ import { getCopy } from "./storeCopy";
 import { regionProps } from "./storefrontRegions";
 import { functionFetch } from "../../lib/functionsBase";
 import { isBookingPreview, previewAnswer } from "./bookTimePreview";
-import { whenText } from "./bookTimeRules";
+import { bookingRange } from "./bookTimeRules";
 import { useBookingsLive } from "./bookingsLive";
-import { bookingIcs } from "../../../shared/bookingTimes";
+import { bookingIcs, cleanZone } from "../../../shared/bookingTimes";
 
 export type MyBooking = {
   id: string; serviceId: string; serviceName: string; start: string; end: string; location?: string; staffName?: string;
@@ -49,7 +49,7 @@ export function bookingStateKey(b: Pick<MyBooking, "status" | "noShow" | "declin
 export function AccountBookings({ design, user }: { design: any; user: User }) {
   const { pathname } = useLocation();
   const live = useBookingsLive();
-  return wantsBookingsCard(pathname, live || isBookingPreview()) ? <BookingsCard design={design} user={user} focus={/\/account\/bookings\/?$/.test(pathname)} /> : null;
+  return wantsBookingsCard(pathname, live || isBookingPreview()) ? <BookingsCard key={user.uid} design={design} user={user} focus={/\/account\/bookings\/?$/.test(pathname)} /> : null;
 }
 
 function BookingsCard({ design, user, focus }: { design: any; user: User; focus: boolean }) {
@@ -61,19 +61,39 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
   const [problem, setProblem] = useState("");
   const ref = useRef<HTMLElement>(null);
 
+  const request = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updated, setUpdated] = useState(false);
   const load = () => {
+    const ticket = ++request.current;
+    setRefreshing(true);
+    setUpdated(false);
+    setProblem("");
     setFailed(false);
-    askMine("bookingMine", {}, user).then((a) => setData(a as MyBookings)).catch(() => setFailed(true));
+    askMine("bookingMine", {}, user).then(a => {
+      if (ticket !== request.current) return;
+      setData(a as MyBookings);
+      setUpdated(Boolean(data));
+    }).catch(() => {
+      if (ticket === request.current) setFailed(true);
+    }).finally(() => {
+      if (ticket === request.current) setRefreshing(false);
+    });
   };
-  useEffect(load, [user.uid]);
+  useEffect(() => {
+    load();
+    return () => { request.current++; };
+  }, [user.uid]);
   useEffect(() => { if (focus) ref.current?.scrollIntoView({ block: "start" }); }, []);
 
   const open = async (b: MyBooking) => {
     // Studio's preview has sample bookings only, with no page behind them.
     if (opening || isBookingPreview()) return;
+    const ticket = request.current;
     setOpening(b.id); setProblem("");
     try {
       const answer = await askMine("bookingOpen", { id: b.id }, user);
+      if (ticket !== request.current) return;
       if (typeof answer.path === "string" && answer.path.startsWith("/book?")) { navigate(answer.path); return; }
       setProblem("accountBookingsOpenProblem");
     } catch {
@@ -88,12 +108,15 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
 
   const row = (b: MyBooking, past: boolean) => {
     const state = bookingStateKey(b, past);
+    const zone = cleanZone(b.clientZone) || data!.zone;
+    const dual = zone !== data!.zone;
     const where = b.online ? c("accountBookingsOnline") : b.location || "";
     return (
       <li key={b.id} className="fm-acb-row">
         <div className="fm-acb-main">
           <p className="fm-acb-name">{b.serviceName}{state && <span className="fm-acb-state">{c(state)}</span>}</p>
-          <p className="fm-acb-when">{whenText(b.start, b.end, b.clientZone || data!.zone)}</p>
+          <p className="fm-acb-when">{dual && c("accountBookingsClientTime") + " · "}{bookingRange(b.start, b.end, zone)}</p>
+          {dual && <p className="fm-acb-meta">{c("accountBookingsShopTime")} · {bookingRange(b.start, b.end, data!.zone)}</p>}
           {(b.staffName || where) && <p className="fm-acb-meta">{[b.staffName ? c("accountBookingsWith", { name: b.staffName }) : "", where].filter(Boolean).join(" · ")}</p>}
         </div>
         <div className="fm-acb-actions">
@@ -111,7 +134,7 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
             </button>
           )}
           {!past && (
-            <button type="button" className="fm-track-btn" disabled={!!opening} aria-busy={opening === b.id} onClick={() => open(b)}>
+            <button type="button" className="fm-track-btn" disabled={!!opening || refreshing} aria-busy={opening === b.id} onClick={() => open(b)}>
               {opening === b.id ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}{c("accountBookingsOpen")}
             </button>
           )}
@@ -122,10 +145,16 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
   };
 
   return (
-    <section ref={ref} id="bookings" {...regionProps("accountBookings")} className="glass-card border border-white/5 rounded-[2.5rem] p-10 space-y-5 scroll-mt-24">
+    <section ref={ref} id="bookings" {...regionProps("accountBookings")} className="glass-card border border-white/5 rounded-[2.5rem] p-5 sm:p-10 space-y-5 scroll-mt-24">
       <style>{ACCOUNT_BOOKINGS_CSS}</style>
       <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">{c("accountBookingsHeading")}</h2>
-      {failed ? (
+      {data && <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={refreshing || !!opening} onClick={load}>
+          {c(refreshing ? "accountBookingsLoading" : "accountBookingsRefresh")}
+        </button>
+        <span role="status" className="text-sm">{failed ? c("accountBookingsStale") : updated ? c("accountBookingsUpdated") : ""}</span>
+      </div>}
+      {failed && !data ? (
         <div role="alert" className="space-y-3">
           <p className="text-sm fm-danger-text">{c("accountBookingsLoadProblem")}</p>
           <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={load}>{c("accountBookingsRetry")}</button>
