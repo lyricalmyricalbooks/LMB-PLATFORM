@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { expect, test, vi } from "vitest";
 import { AccountBookings } from "./AccountBookings";
 import { functionFetch } from "../../lib/functionsBase";
-import { bookingRange, movePreview } from "./bookTimeRules";
+import { cancellationDeadline, bookingRange, movePreview } from "./bookTimeRules";
 
 vi.mock("../../lib/functionsBase", () => ({ functionFetch: vi.fn() }));
 vi.mock("./bookingsLive", () => ({ useBookingsLive: () => true }));
@@ -56,4 +56,13 @@ test("rescheduling compares both clocks and preserves elapsed time over a date b
   expect(rows[0].proposed).not.toMatch(/2027.*2027/);
   expect(movePreview(start, end, start, "UTC", "UTC")).toHaveLength(1);
   expect(movePreview(start, end, "", "UTC")).toBeNull();
+});
+
+test("cancellation uses elapsed hours across spring daylight saving and handles zero notice", () => {
+  const visit = "2027-03-14T14:00:00Z";
+  const zone = "America/Toronto";
+  expect(cancellationDeadline(visit, 24, zone)).toMatch(/9:00.*GMT-5/);
+  expect(cancellationDeadline(visit, 0, zone)).toMatch(/10:00.*GMT-4/);
+  expect(cancellationDeadline("", 24, zone)).toBe("");
+  expect(cancellationDeadline(visit, undefined, zone)).toBe("");
 });

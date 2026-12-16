@@ -1217,6 +1217,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "bookTimePay", label: "Book button (paid)", default: "Pay {amount} and book", hint: "Use {amount} for the price." },
       { key: "bookTimeBooking", label: "Book button (working)", default: "Booking…" },
       { key: "bookTimePayNote", label: "Card payment note", multiline: true, default: "You'll pay on a secure card page. Your time is held for {minutes} minutes while you pay.", hint: "Use {minutes} for how long the time is held." },
+      { key: "bookTimeCancelDeadline", label: "Cancellation deadline", default: "Online cancellation deadline: {date}", hint: "Use {date} for the date, time and UTC offset." },
+      { key: "bookTimeCancelMoveDeadline", label: "Change deadline", default: "Deadline to cancel or reschedule online: {date}", hint: "Use {date} for the date, time and UTC offset." },
       { key: "bookTimeCancelRule", label: "Cancel rule", default: "You can cancel or move it online up to {hours} hours before.", hint: "Use {hours} for the shop's cancel rule." },
       { key: "bookTimeCodeOpen", label: "Discount code link", default: "Have a discount code?" },
       { key: "bookTimeCodeLabel", label: "Discount code box", default: "Discount code" },
