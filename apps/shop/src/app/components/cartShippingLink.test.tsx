@@ -52,7 +52,7 @@ describe("shipping estimate behind a link", () => {
 });
 
 it("retains a returned shopper's service on refresh and requests a new choice after repricing", async () => {
-  const rate = { id: "rush", name: "Express", price: 15 };
+  const rate = { id: "rush", name: "Express", price: 15, deliveryDays: "2–3" };
   saveCartDestination({ country: "Canada", postalCode: "M6G 3H1", rate: { ...rate, signature: parcelSignature(cart) } });
   const { host, root } = draw({});
   const refresh = async (amount: number) => {
@@ -62,6 +62,8 @@ it("retains a returned shopper's service on refresh and requests a new choice af
     await act(async () => { host.querySelector("form")!.requestSubmit(); });
   };
   await refresh(15);
+  expect(host.querySelector("[data-delivery-estimate]")?.textContent).toContain("2–3 business days");
+  expect(host.querySelectorAll("[data-delivery-estimate]")).toHaveLength(1);
   expect(host.querySelectorAll("input[type=radio]")[1]).toHaveProperty("checked", true);
   await refresh(20);
   expect(host.querySelector("input:checked")).toBeNull();
