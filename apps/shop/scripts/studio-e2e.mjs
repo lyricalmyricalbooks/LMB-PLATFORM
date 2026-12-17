@@ -2291,8 +2291,10 @@ await check("mode button names what it does, and the inspector keeps its tab and
   await showList(page);
   await labels.first().click();
   await page.locator(".studio-inspector").getByRole("tab", { name: "Style" }).click();
-  // Pick the other section in the preview while the settings stay open.
-  await page.frameLocator("iframe").first().locator("[data-fm-section]").nth(1).click({ timeout: 10000 });
+  // Click section padding so the newsletter's inline text editor cannot intercept the selection.
+  const preview = page.frameLocator("iframe").first().locator("[data-fm-section]");
+  const moved = await preview.nth(1).getAttribute("data-fm-section");
+  await preview.nth(1).click({ position: { x: 8, y: 8 }, timeout: 10000 });
   await page.locator(".studio-inspector-actions").getByRole("button", { name: "Move down" }).and(page.locator("[disabled]")).waitFor({ timeout: 5000 });
   const selected = await page.locator(".studio-inspector").getByRole("tab", { name: "Style" }).getAttribute("aria-selected");
   if (selected !== "true") throw new Error("the inspector went back to Content when another section of the same kind was selected");
@@ -2300,6 +2302,14 @@ await check("mode button names what it does, and the inspector keeps its tab and
   if (!(await actions.getByRole("button", { name: "Move down" }).isDisabled())) throw new Error("Move down is enabled on the last section");
   await actions.getByRole("button", { name: "Move up" }).click();
   await page.waitForFunction(() => document.querySelector('.studio-inspector-actions button[aria-label="Move up"]')?.disabled === true, null, { timeout: 5000 });
+  const position = page.locator(".studio-inspector").getByRole("combobox", { name: "Section position" });
+  if (!moved) throw new Error("Missing section identifier");
+  const selectedSection = page.frameLocator("iframe").first().locator(`[data-fm-section="${moved}"]`);
+  await selectedSection.and(preview.first()).waitFor({ timeout: 10000 });
+  await position.selectOption("1");
+  await selectedSection.and(preview.nth(1)).waitFor({ timeout: 10000 });
+  await position.selectOption("0");
+  await selectedSection.and(preview.first()).waitFor({ timeout: 10000 });
   // Clicking the rail tab you are on goes back to its list.
   await rail(page, "Page").click();
   await page.locator(".studio-outline .studio-tree-label").first().waitFor({ timeout: 5000 });

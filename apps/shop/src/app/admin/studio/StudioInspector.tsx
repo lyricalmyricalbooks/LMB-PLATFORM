@@ -9,7 +9,7 @@ import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
 import { SECTION_TABS, sectionStyleFields, type SectionTab } from "./sectionStyleSchema";
 import { StudioSectionStyle } from "./StudioSectionStyle";
-import { IconButton, SecondaryButton, useFocusTrap, usePrompt } from "../riso/components";
+import { IconButton, SelectField, SecondaryButton, useFocusTrap, usePrompt } from "../riso/components";
 import { findBlock, freshBlockIds, insertBlockAfter, mapBlock, removeBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
 import { blockLabel } from "./StudioOutline";
@@ -17,7 +17,7 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
+export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
@@ -34,6 +34,7 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
   /** A section still as the starter wrote it (`sample: true`): keep it as it is, or start it blank (plan "Starters on a real shop", part 4). */
   starterName?: string; onKeepSample?: () => void; onBlankSample?: () => void;
   /** Move the section one place up/down on its page, and whether there is room to (Move up / Move down buttons). */
+  positions?: { id: string; label: string }[]; onPosition?: (index: number) => void;
   onMoveSection?: (direction: -1 | 1) => void; sectionRoom?: { up: boolean; down: boolean };
   /** Flexible composition: whether its blocks are being arranged on the preview's grid (3.0 phase 3). */
   arranging?: boolean; onArrange?: (on: boolean) => void;
@@ -155,6 +156,18 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
       {SECTION_TABS.map(t => <button role="tab" aria-selected={tab === t.id} key={t.id} onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
     </div>}
     <div className="studio-inspector-body">
+      {!block && positions && positions.length > 1 && onPosition && (() => {
+        const fr = /^fr/i.test(document.documentElement.lang);
+        const current = positions.findIndex(item => item.id === section.id);
+        if (current < 0) return null;
+        return <SelectField label={fr ? "Position de la section" : "Section position"} value={String(current)}
+          onChange={event => onPosition(Number(event.target.value))}>
+          {positions.map((item, index) => <option key={item.id} value={String(index)}>
+            {index + 1} / {positions.length} · {index === current ? (fr ? "Position actuelle" : "Current position") :
+              (index < current ? (fr ? "Avant " : "Before ") : (fr ? "Après " : "After ")) + item.label}
+          </option>)}
+        </SelectField>;
+      })()}
       {(tab === "style" || (tab === "content" && (search || allFieldCount > 6))) && <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
       {tab === "content" && <>
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
