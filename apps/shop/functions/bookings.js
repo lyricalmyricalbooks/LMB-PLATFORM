@@ -1299,8 +1299,8 @@ function bookingActions({
     const returnGift = giftBack && changes?.status === "cancelled" && b.giftCard?.id && !b.giftCard.returned && giftMinor > 0;
     const gift = returnGift ? db.collection("giftCards").doc(b.giftCard.id) : null;
     // A pack's visit goes back onto the pack, once, unless the shop keeps it (packBack: false).
-    const returnPack = packBack && changes?.status === "cancelled" && b.pack?.id && !b.pack.returned;
-    const pack = returnPack ? packs().doc(b.pack.id) : null;
+    const cancelPack = changes?.status === "cancelled" && b.pack?.id && !b.pack.returned;
+    const pack = cancelPack ? packs().doc(b.pack.id) : null;
     const returnMember = changes?.status === "cancelled" && b.membershipPerk?.kind === "included" && !b.membershipPerk.returned && b.membershipPerk.membershipId && b.membershipPerk.monthYm;
     const memberUsageRef = returnMember ? memberUsageDoc(b.membershipPerk.membershipId, b.membershipPerk.monthYm) : null;
     const written = await db.runTransaction(async (tx) => {
@@ -1313,7 +1313,8 @@ function bookingActions({
       const fresh = gift || pack || memberUsageRef || still ? (await tx.get(bookings().doc(id))).data() : null;
       if (still && !(fresh && still(fresh))) return null;
       const putBack = !!giftSnap?.exists && !fresh?.giftCard?.returned;
-      const visitBack = !!packSnap?.exists && !fresh?.pack?.returned && (packSnap.data()?.uses || []).some((u) => u.bookingId === id && !u.returned);
+      const activeUse = !!packSnap?.exists && !fresh?.pack?.returned && (packSnap.data()?.uses || []).some((u) => u.bookingId === id && !u.returned);
+      const visitBack = activeUse && packBack;
       const memberBack = !!memberUsageRef && !fresh?.membershipPerk?.returned;
       if (codeSnap?.exists) tx.set(code, { usageCount: Math.max(0, (Number(codeSnap.data()?.usageCount) || 0) - 1) }, { merge: true });
       if (putBack) {
@@ -1321,9 +1322,10 @@ function bookingActions({
         const at = now().toISOString();
         tx.set(gift, { balanceMinor: Math.floor(Number(card.balanceMinor) || 0) + giftMinor, history: withHistory(card, { type: "refunded", minor: giftMinor, bookingId: id, at }), updatedAt: at }, { merge: true });
       }
-      if (visitBack) {
+      if (activeUse) {
         const at = now().toISOString();
-        tx.set(pack, { uses: (packSnap.data().uses || []).map((u) => (u.bookingId === id && !u.returned ? { ...u, returned: true, returnedAt: at } : u)), updatedAt: at }, { merge: true });
+        const outcome = visitBack ? { returned: true, returnedAt: at } : { cancelledAt: at };
+        tx.set(pack, { uses: (packSnap.data().uses || []).map((u) => (u.bookingId === id && !u.returned ? { ...u, ...outcome } : u)), updatedAt: at }, { merge: true });
       }
       if (memberBack) {
         const curUsed = Math.max(0, Number(memberUsageSnap?.exists ? memberUsageSnap.data()?.used : 0) || 0);
@@ -1374,6 +1376,7 @@ function bookingActions({
     // The booking's own processing time moves with it (kept on the booking when it was made, plan 4, 1.5).
     const checked = { ...service, minutes, processAfter: b.processAfter || 0, processMinutes: b.processMinutes || 0, gapBefore: b.gapBefore || 0 };
     const moved = await db.runTransaction(async (tx) => {
+      const pass = b.pack?.id && !b.pack.returned ? await tx.get(packs().doc(b.pack.id)) : null;
       const snaps = await Promise.all(all.map((d) => tx.get(dayRef(d))));
       const nowMs = now().getTime();
       const nearby = snaps.filter((_, i) => newDays.includes(all[i]));
@@ -1399,6 +1402,7 @@ function bookingActions({
         ...(resized ? { minutes } : {}),
         ...staffChange, history: [...(b.history || []), { at: new Date(nowMs).toISOString(), what, by }].slice(-20),
       };
+      if (pass?.exists) updatePassVisit(tx, pass, b.pack.id, id, changes);
       tx.set(bookings().doc(id), changes, { merge: true });
       return changes;
     });
@@ -1431,6 +1435,7 @@ function bookingActions({
     const all = [...new Set([...oldDays, ...newDays])];
     const keys = oldSpans.map((x) => x.key);
     const moved = await db.runTransaction(async (tx) => {
+      const pass = b.pack?.id && !b.pack.returned ? await tx.get(packs().doc(b.pack.id)) : null;
       const snaps = await Promise.all(all.map((d) => tx.get(dayRef(d))));
       const nowMs = now().getTime();
       const busy = busyFrom(snaps.filter((_, i) => newDays.includes(all[i])), nowMs, keys);
@@ -1457,6 +1462,7 @@ function bookingActions({
         staffId: "", staffName: "", roomId: "", roomName: "", ...assigned[0].record, parts: nextParts,
         history: [...(b.history || []), { at, what: `moved from ${b.start}`, by }].slice(-20),
       };
+      if (pass?.exists) updatePassVisit(tx, pass, b.pack.id, id, changes);
       tx.set(bookings().doc(id), changes, { merge: true });
       return changes;
     });
@@ -1465,6 +1471,15 @@ function bookingActions({
   }
 
   // ── Standing appointments (Services plan 2, B1) ─────────────────────────────────────────────────────────────────
+
+  function updatePassVisit(tx, pass, packId, id, changes) {
+    const uses = pass.data().uses || [];
+    const active = u => u.bookingId === id && !u.returned;
+    if (uses.some(active)) tx.set(packs().doc(packId), {
+      uses: uses.map(u => active(u) ? { ...u, start: changes.start } : u),
+      updatedAt: changes.updatedAt,
+    }, { merge: true });
+  }
 
   /**
    * Whether each of a run's later visits (`starts`, milliseconds) is free: with `staffId` (or anyone who does the service),
@@ -1998,7 +2013,7 @@ function bookingActions({
       last4: p.last4 || "", serviceId: p.serviceId, serviceName: p.serviceName || "", visits: p.visits || 0, left: packLeft(p),
       status: p.status, expiresOn: p.expiresOn || null, priceMinor: p.priceMinor || 0, currency: p.currency,
       // The visits booked with it that are still to come.
-      coming: (p.uses || []).filter((u) => !u.returned && Date.parse(u.start || "") > nowMs).map((u) => u.start).sort(),
+      coming: (p.uses || []).filter((u) => !u.returned && !u.cancelledAt && Date.parse(u.start || "") > nowMs).map((u) => u.start).sort(),
     };
   }
   async function loadPack(code) {
