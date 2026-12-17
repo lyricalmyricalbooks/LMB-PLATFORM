@@ -1,0 +1,1 @@
+Phase 35 • Keep prepaid schedules current when visits move or are cancelled. Retain spent credits on late cancellations. Run the bookings server suite and preview a move and both cancellation policies. Release Shop functions and restore the previous version for rollback. Existing records are not backfilled.
