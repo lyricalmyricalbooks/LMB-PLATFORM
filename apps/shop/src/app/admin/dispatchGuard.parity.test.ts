@@ -25,6 +25,8 @@ const cases: Array<[string, any, any?]> = [
   ["shipped", { fulfillmentStatus: "shipped" }],
   ["delivered", { fulfillmentStatus: "delivered" }],
   ["completed", { status: "completed" }],
+  ["open cancellation", { customerRequest: { type: "cancel", status: "open" } }],
+  ["handled cancellation", { customerRequest: { type: "cancel", status: "handled" } }],
   ["open return", { customerRequest: { type: "return", status: "open" } }],
   ["handled return", { customerRequest: { type: "return", status: "handled" } }],
   ["dispute open", { disputeStatus: "needs_response" }],
@@ -48,8 +50,9 @@ describe("inventory-app dispatch refuses what Orders › Dispatch refuses", () =
       expect(fromApp).toBe(admin);
     });
   }
-  it("stricter: an open cancel request stops it (the owner can't see it from the inventory app)", () => {
+  it("open cancellation blocks both label purchase and external dispatch", () => {
     const order: any = { ...base(), customerRequest: { type: "cancel", status: "open" } };
+    expect(srv.labelProblem(order, {})).toMatch(/cancellation/);
     expect(srv.externalDispatchProblem(order, {})).toMatch(/asked to cancel/);
   });
   it("stricter: a website label purchase in progress stops it (no second paid label)", () => {

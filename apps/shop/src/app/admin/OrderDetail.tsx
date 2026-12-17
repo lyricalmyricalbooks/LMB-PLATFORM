@@ -1,3 +1,4 @@
+import { shopTimeZone } from "../../shared/shopTimeZone";
 import { HOME_CARRIER } from "./moneySign";
 import "./fulfillment.css";
 import { plainError } from "./plainError";
@@ -153,6 +154,9 @@ export function OrderDetail({
   const [editAddress, setEditAddress] = useState<any>(null);
   const [emailLog, setEmailLog] = useState<any[] | null>(null);
   const [emailLogFailed, setEmailLogFailed] = useState(false);
+  const requestFr = /^fr(-|$)/i.test(document.documentElement.lang);
+  const requestTime = (value: string) => Number.isFinite(Date.parse(value))
+    ? new Date(value).toLocaleString(requestFr ? "fr-CA" : "en-CA", { timeZone: shopTimeZone() }) : "";
   const orderIdRef = useRef(orderId);
   orderIdRef.current = orderId;
   const loadEmailLog = () => {
@@ -507,7 +511,7 @@ export function OrderDetail({
         await adminApi.resolvePaymentMismatch(orderId);
         toast.success("Marked as resolved");
       } else if (action === "requestHandled") {
-        await adminApi.updateOrder(orderId, { customerRequest: { ...order.customerRequest, status: "handled", handledAt: new Date().toISOString() } });
+        await adminApi.handleCancellationRequest(orderId, order.customerRequest.createdAt, requestFr);
         toast.success("Request marked handled.");
       } else if (action === "restockRefunded") {
         const result = await adminApi.restockRefundedOrder(orderId);
@@ -931,21 +935,18 @@ export function OrderDetail({
           </SectionCard>
         )}
         {order.customerRequest?.type === "return" && (order.customerRequest.status === "open" || order.returnProgress) && <ReturnWorkbench key={`${order.id}-${order.returnProgress?.state || "requested"}`} order={order} onUpdated={loadOrder} />}
-        {order.customerRequest?.status === "open" && order.customerRequest.type !== "return" && (
-          <SectionCard title={order.customerRequest.type === "cancel" ? "Customer asks to cancel" : "Customer asks to return"}>
-            <p className="fw-summary">
-              Asked {new Date(order.customerRequest.createdAt).toLocaleString()}.
-              {order.customerRequest.type === "cancel"
-                ? " Cancel or refund it from More order actions, or reply to explain why it has already gone out."
-                : " Agree the return with the customer, then refund from More order actions when the books are back."}
-            </p>
+        {order.customerRequest?.type === "cancel" && (
+          <SectionCard title={requestFr ? "Demande d’annulation" : "Cancellation request"}>
+            <p className="fw-summary">{requestFr ? "Reçue le " : "Received "}{requestTime(order.customerRequest.createdAt)}</p>
             {order.customerRequest.message && <blockquote className="fw-summary">“{order.customerRequest.message}”</blockquote>}
-            <SecondaryButton
-              disabled={working}
-              onClick={() => setConfirmAction("requestHandled")}
-            >
-              Mark request handled
-            </SecondaryButton>
+            {order.customerRequest.status === "open" ? <>
+              <p className="fw-summary">{requestFr
+                ? "Préparation suspendue. Si vous acceptez, annulez ou remboursez la commande dans les autres actions. Sinon, expliquez votre décision au client avant de reprendre la préparation."
+                : "Fulfilment paused. If you agree, cancel or refund from More order actions. Otherwise, explain your decision to the customer before resuming fulfilment."}</p>
+              <SecondaryButton disabled={working} onClick={() => setConfirmAction("requestHandled")}>
+                {requestFr ? "Marquer comme traitée" : "Mark request handled"}
+              </SecondaryButton>
+            </> : <p>{requestFr ? "Demande traitée " : "Request handled "}{requestTime(order.customerRequest.handledAt)}</p>}
           </SectionCard>
         )}
       </div>
@@ -1745,9 +1746,11 @@ export function OrderDetail({
       />
       <ConfirmDialog
         open={confirmAction === "requestHandled"}
-        title="Mark the customer's request handled?"
-        confirmLabel="Mark handled"
-        message="The request leaves Needs attention and can't be reopened. Nothing is cancelled, refunded or emailed — do that from More order actions first if you agreed to it."
+        title={requestFr ? "Marquer la demande comme traitée?" : "Mark the customer's request handled?"}
+        confirmLabel={requestFr ? "Marquer comme traitée" : "Mark handled"}
+        message={requestFr
+          ? "La préparation pourra reprendre si la commande est active. Cette action n’annule pas la commande, ne rembourse rien et n’envoie aucun courriel."
+          : "Fulfilment can resume if the order is active. This does not cancel the order, issue a refund or email the customer."}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />

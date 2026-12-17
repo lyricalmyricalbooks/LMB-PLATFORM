@@ -122,6 +122,7 @@ export function dispatchProblem(o: any): string {
  const q = queueOf(o);
  if (fulfillmentMethod(o) !== "shipping") return "Pickup and local delivery orders aren't sent by a carrier.";
  if (q === "In transit" || q === "Completed") return "This order has already shipped.";
+ if (o.customerRequest?.type === "cancel" && o.customerRequest.status === "open") return "The customer asked to cancel this order. Answer their request in the website's Orders before shipping.";
  if (o.customerRequest?.type === "return" && o.customerRequest.status === "open") return "Finish the open return before shipping the order.";
  if (disputeOpen(o)) return `This payment is disputed. Don't ship until the dispute is settled in ${providerName()}.`;
  if (refundFailed(o)) return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";
