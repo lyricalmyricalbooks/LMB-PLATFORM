@@ -1179,6 +1179,30 @@ function WaitingDialog({ day, list, onClose, onRemoved }: { day: string; list: W
 // ── Figures ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Every pack of visits sold: who has visits left, which ones run out soon, and Close (with a refund) for one. */
+function PackActivity({ pack }: { pack: PackRow }) {
+  if (!pack.uses?.length) return null;
+  const french = /^fr(-|$)/i.test(document.documentElement.lang);
+  const dates = new Intl.DateTimeFormat(french ? "fr-CA" : "en-CA", {
+    dateStyle: "medium", timeStyle: "short", timeZone: ZONE,
+  });
+  return <details style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+    <summary style={{ cursor: "pointer", paddingBlock: 10 }}>
+      {french ? "Historique des crédits de visite" : "Visit credit history"} ({pack.uses.length})
+    </summary>
+    <p>{ZONE}</p>
+    <ol>
+      {[...pack.uses].reverse().map((use, index) => (
+        <li key={use.bookingId + index} style={{ paddingBlock: 6 }}>
+          {use.start && Number.isFinite(Date.parse(use.start)) && <time dateTime={use.start}>{dates.format(new Date(use.start))} · </time>}
+          {use.returned ? (french ? "Crédit remis au solde" : "Credit returned")
+            : use.retained ? (french ? "Annulation sans remise de crédit" : "Cancelled without a credit")
+            : (french ? "Crédit utilisé" : "Credit applied")}
+        </li>
+      ))}
+    </ol>
+  </details>;
+}
+
 function PacksPanel() {
   const [rows, setRows] = useState<PackRow[] | null>(null);
   const [error, setError] = useState("");
@@ -1210,6 +1234,7 @@ function PacksPanel() {
               </span>
               <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
               {p.status === "active" && p.left > 0 ? <GhostButton onClick={() => setClosing(p)}>Close</GhostButton> : <span aria-hidden />}
+              <PackActivity pack={p} />
             </li>
           ); })}
         </ul>

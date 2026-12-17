@@ -3736,7 +3736,7 @@ function bookingActions({
             visits: p.visits || 0, left: packLeft(p), status: p.status, priceMinor: p.priceMinor || 0, currency: p.currency, expiresOn: p.expiresOn || null,
             paidAt: p.paidAt || null, refundMinor: p.refund?.amountMinor || 0,
             ...(p.taxMinor > 0 ? { taxMinor: p.taxMinor, taxLines: Array.isArray(p.taxLines) ? p.taxLines : [] } : {}),
-            uses: (p.uses || []).map((u) => ({ bookingId: u.bookingId, start: u.start || null, returned: !!u.returned })),
+            uses: (p.uses || []).map((u) => ({ bookingId: u.bookingId, start: u.start || null, returned: !!u.returned, ...(u.cancelledAt && !u.returned ? { retained: true } : {}) })),
           })),
         });
       }
