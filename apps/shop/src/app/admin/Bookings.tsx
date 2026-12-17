@@ -1,4 +1,4 @@
-import { bookingAmountMinor } from "./bookingAmount";
+import { bookingAmountMinor, serviceAmountMinor } from "./bookingAmount";
 // Admin › Orders › Bookings (beta, 14 November 2026; tasks/todo/2026-11-14-bookings-beta.md). The week's bookings, the
 // services customers can book and the opening hours, in the Colophon bento look (bookings.css, tokens only). Shown only
 // when the platform turned Bookings on for the shop (Dashboard.tsx hides the page otherwise). Reads come from the shop's
@@ -2750,9 +2750,10 @@ function FeeDialog({ booking: b, onClose, onCharge }: { booking: Booking; onClos
   const [amount, setAmount] = useState((most / 100).toFixed(2));
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
-  const minor = Math.round(Number(amount) * 100);
+  const minor = bookingAmountMinor(amount) ?? 0;
   const amountProblem = !amount || !Number.isFinite(minor) || minor < 50 ? `Type an amount of at least ${moneyText(50, b.currency)}.` : minor > most ? `Up to ${moneyText(most, b.currency)}, the fee they agreed to.` : "";
   const save = async () => {
+    if (saving || amountProblem) return;
     setSaving(true); setProblem("");
     try { await onCharge(minor); } catch (e: any) { setProblem(e?.message || "That didn't go through. Please try again."); } finally { setSaving(false); }
   };
@@ -2761,7 +2762,7 @@ function FeeDialog({ booking: b, onClose, onCharge }: { booking: Booking; onClos
       footer={<><SecondaryButton onClick={onClose}>Not now</SecondaryButton><PrimaryButton onClick={() => void save()} busy={saving} disabled={!!amountProblem}>{amountProblem ? "Charge fee" : `Charge ${moneyText(minor, b.currency)}`}</PrimaryButton></>}>
       <div className="bkg-form">
         <TextField label={`Amount (${b.currency})`} hint="You can charge less than the full fee." inputMode="decimal" placeholder="0.00"
-          value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} error={amount ? amountProblem || undefined : undefined} />
+          value={amount} onChange={(e) => setAmount(e.target.value)} error={amount ? amountProblem || undefined : undefined} />
         {problem && <p className="bkg-error" role="alert">{problem}</p>}
       </div>
     </Dialog>
@@ -3328,20 +3329,21 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
       const { pay, depositUnit, deposit, lateFee, cost, costMinor: _cost, price: _price, pack, packCount, packPrice, packLasts, intro, extraRows: rows, lengthRows: sizes, areasText, ...rest } = form;
       // Lengths only for one-to-one services; the rows that have minutes, with the first one's time and price as the service's.
       const lengths = rest.places > 1 || (rest.courseDates || []).length ? [] : sizes.filter((x) => Number(x.minutes) > 0).map((x) => ({
-        id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes)), priceMinor: Math.round(Number(x.price || 0) * 100),
+        id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes)), priceMinor: serviceAmountMinor(x.price, "Option price"),
       }));
       const sized = lengths.length >= 2;
       if (sized && lengths.some((l) => l.priceMinor > 0) && lengths.some((l) => l.priceMinor < 50)) throw new Error("Give every length a price of at least 0.50, or leave them all blank for free.");
-      const priceMinor = sized ? lengths[0].priceMinor : Math.round(Number(form.price || 0) * 100);
+      const priceMinor = sized ? lengths[0].priceMinor : serviceAmountMinor(form.price, "Price");
       if (sized) rest.minutes = lengths[0].minutes;
       const sellPack = pack && priceMinor > 0;
       const holdCard = form.holdCard && !paidInFull && !square;
       const share = pay === "deposit" && priceMinor > 0;
+      if (share && depositUnit === "percent" && !/^\d+$/.test(deposit)) throw new Error("Enter a whole percentage for the deposit.");
       await bookingsAdmin("saveService", { service: {
         ...rest, priceMinor, payment: priceMinor > 0 ? pay : "free",
-        depositMinor: share && depositUnit === "amount" ? Math.round(Number(deposit || 0) * 100) : 0,
+        depositMinor: share && depositUnit === "amount" ? serviceAmountMinor(deposit, "Deposit") : 0,
         depositPercent: share && depositUnit === "percent" ? Math.round(Number(deposit || 0)) : 0,
-        holdCard, lateFeeMinor: holdCard ? Math.round(Number(lateFee || 0) * 100) : 0,
+        holdCard, lateFeeMinor: holdCard ? serviceAmountMinor(lateFee, "Late fee") : 0,
         meet: !!rest.meet && rest.places <= 1,
         // A visit at the client's place: one-to-one only, with the postal code starts it travels to.
         atClient: !!rest.atClient && rest.places <= 1 && !(rest.courseDates || []).length,
@@ -3356,17 +3358,17 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         // Time before is one person's set-up or travel: a class or course never sends it.
         gapBefore: rest.places <= 1 && !(rest.courseDates || []).length ? rest.gapBefore || 0 : 0,
         chargeTax: priceMinor > 0 && !!rest.chargeTax,
-        costMinor: priceMinor > 0 ? Math.round(Number(cost || 0) * 100) : 0,
+        costMinor: priceMinor > 0 ? serviceAmountMinor(cost, "Cost") : 0,
         packVisits: sellPack ? Number(packCount) || 0 : 0,
-        packPriceMinor: sellPack ? Math.round(Number(packPrice || 0) * 100) : 0,
+        packPriceMinor: sellPack ? serviceAmountMinor(packPrice, "Pack price") : 0,
         packDays: sellPack ? Number(packLasts) || 0 : 0,
         packAnyClass: sellPack && !!rest.packAnyClass,
-        introPriceMinor: priceMinor > 0 ? Math.round(Number(intro || 0) * 100) : 0,
+        introPriceMinor: priceMinor > 0 ? serviceAmountMinor(intro, "Introductory price") : 0,
         priceShown: priceMinor > 0 && (rest.priceShown === "from" || (rest.priceShown === "varies" && pay !== "full")) ? rest.priceShown : undefined,
         lengthAtLeast: !!rest.lengthAtLeast,
         lengths: sized ? lengths : [],
         extras: rest.places > 1 || (rest.courseDates || []).length ? [] : rows.filter((x) => x.name.trim()).map((x) => ({
-          id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes || 0)), priceMinor: priceMinor > 0 ? Math.round(Number(x.price || 0) * 100) : 0,
+          id: x.id, name: x.name.trim(), minutes: Math.round(Number(x.minutes || 0)), priceMinor: priceMinor > 0 ? serviceAmountMinor(x.price, "Option price") : 0,
         })),
       } });
       toast.success(asClass ? (service.id ? "Class saved" : "Class added") : service.id ? "Service saved" : "Service added");
@@ -3396,7 +3398,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         )}
         {!group && !course && <ProcessingFields minutes={form.minutes} after={form.processAfter || 0} length={form.processMinutes || 0}
           onChange={(after, length) => setForm((f) => ({ ...f, processAfter: after, processMinutes: length }))} />}
-        {!lengthRows.length && <TextField label={`Price (${SHOP_CURRENCY})`} hint="Leave blank for free." inputMode="decimal" placeholder="0.00" value={form.price} onChange={(e) => set("price", e.target.value.replace(/[^\d.]/g, ""))} />}
+        {!lengthRows.length && <TextField label={`Price (${SHOP_CURRENCY})`} hint="Leave blank for free." inputMode="decimal" placeholder="0.00" value={form.price} onChange={(e) => set("price", e.target.value.replaceAll(",", "."))} />}
         {!group && !course && (
           <fieldset className="bkg-questions">
             <legend>Lengths and prices <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></legend>
@@ -3407,7 +3409,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
               <div key={x.id} className="bkg-question bkg-extra">
                 <div className="bkg-question-row">
                   <TextField label={`Length ${i + 1} (minutes)`} type="number" inputMode="numeric" min={5} max={480} step={5} placeholder="60" value={x.minutes} onChange={(e) => setLength(i, { minutes: e.target.value })} />
-                  <TextField label={`Price (${SHOP_CURRENCY})`} inputMode="decimal" placeholder="0.00" value={x.price} onChange={(e) => setLength(i, { price: e.target.value.replace(/[^\d.]/g, "") })} />
+                  <TextField label={`Price (${SHOP_CURRENCY})`} inputMode="decimal" placeholder="0.00" value={x.price} onChange={(e) => setLength(i, { price: e.target.value.replaceAll(",", ".") })} />
                   <button type="button" className="bkg-question-remove" aria-label={`Remove length ${i + 1}`} onClick={() => setForm((f) => { const rows = f.lengthRows.filter((_, j) => j !== i); return { ...f, lengthRows: rows, ...(rows[0] ? { price: rows[0].price, minutes: Number(rows[0].minutes) || f.minutes } : {}) }; })}><Trash2 size={16} aria-hidden /></button>
                 </div>
                 <TextField label="Name (optional)" placeholder={Number(x.minutes) > 0 ? lengthName({ name: "", minutes: Number(x.minutes) }) : "Full session"} value={x.name} maxLength={40} onChange={(e) => setLength(i, { name: e.target.value })} />
@@ -3434,7 +3436,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
               <div className="bkg-two">
                 <TextField label={form.depositUnit === "percent" ? "Deposit (% of the price)" : `Deposit (${SHOP_CURRENCY})`} inputMode="decimal" placeholder={form.depositUnit === "percent" ? "25" : "0.00"} value={form.deposit}
                   hint={depositHint(form.price, form.deposit, form.depositUnit)}
-                  onChange={(e) => set("deposit", e.target.value.replace(form.depositUnit === "percent" ? /\D/g : /[^\d.]/g, ""))} />
+                  onChange={(e) => set("deposit", form.depositUnit === "percent" ? e.target.value : e.target.value.replaceAll(",", "."))} />
                 <SelectField label="Deposit is" value={form.depositUnit} onChange={(e) => { set("depositUnit", e.target.value as "amount" | "percent"); set("deposit", ""); }}>
                   <option value="amount">An amount</option>
                   <option value="percent">A share of the price</option>
@@ -3461,7 +3463,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
         {Number(form.price) > 0 && (
           <TextField label={`First-visit price (${SHOP_CURRENCY}, optional)`} inputMode="decimal" placeholder="0.00" value={form.intro}
             hint={Number(form.intro) > 0 ? `People who have never booked with you pay this the first time, then ${moneyText(Math.round(Number(form.price) * 100), SHOP_CURRENCY)}.` : "An intro offer for people who have never booked with you."}
-            onChange={(e) => set("intro", e.target.value.replace(/[^\d.]/g, ""))} />
+            onChange={(e) => set("intro", e.target.value.replaceAll(",", "."))} />
         )}
         {Number(form.price) > 0 && (
           <fieldset className="bkg-questions">
@@ -3480,7 +3482,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
                     .map((n) => <option key={n} value={n}>{n} visits</option>)}
                 </SelectField>
                 <TextField label={`Pack price (${SHOP_CURRENCY})`} inputMode="decimal" placeholder="0.00" value={form.packPrice}
-                  onChange={(e) => set("packPrice", e.target.value.replace(/[^\d.]/g, ""))} />
+                  onChange={(e) => set("packPrice", e.target.value.replaceAll(",", "."))} />
                 <SelectField label="Use within" value={form.packLasts} onChange={(e) => set("packLasts", e.target.value)}>
                   {[0, 30, 60, 90, 180, 365, MAX_PACK_DAYS].concat(PACK_DAY_CHOICES.includes(Number(form.packLasts)) ? [] : [Number(form.packLasts)])
                     .map((d) => <option key={d} value={d}>{packDaysText(d)}</option>)}
@@ -3503,7 +3505,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
                 {form.holdCard && (
                   <TextField label={`Fee for a missed booking (${SHOP_CURRENCY})`} inputMode="decimal" placeholder="0.00" value={form.lateFee}
                     hint={Number(form.price) > 0 ? `Up to the price, ${moneyText(Math.round(Number(form.price) * 100), SHOP_CURRENCY)}. Customers see it before they book.` : `Up to ${moneyText(MAX_FREE_LATE_FEE, SHOP_CURRENCY)}. Customers see it before they book.`}
-                    onChange={(e) => set("lateFee", e.target.value.replace(/[^\d.]/g, ""))} />
+                    onChange={(e) => set("lateFee", e.target.value.replaceAll(",", "."))} />
                 )}
               </>
             )}
@@ -3521,7 +3523,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
           <TextField label={`Product used per visit (${SHOP_CURRENCY}, optional)`} inputMode="decimal" placeholder="0.00" value={form.cost}
             hint="Like colour or wax. Team pay takes it off before working out commission. Clients never see it."
             error={Number(form.cost) > Number(form.price) ? "It can't cost more than the price." : undefined}
-            onChange={(e) => set("cost", e.target.value.replace(/[^\d.]/g, ""))} />
+            onChange={(e) => set("cost", e.target.value.replaceAll(",", "."))} />
         )}
         {!form.atClient && <TextField label="Where (optional)" placeholder="The studio, 12 Ink Lane" value={form.location} onChange={(e) => set("location", e.target.value)} />}
         {(rooms.length > 0 || form.roomId) && (
@@ -3676,7 +3678,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
                 <TextField label={`Extra ${i + 1}`} placeholder="Deep conditioning" value={x.name} maxLength={80} onChange={(e) => setExtra(i, { name: e.target.value })} />
                 <div className="bkg-question-row">
                   <TextField label="Adds minutes" type="number" inputMode="numeric" min={0} max={MAX_EXTRA_MINUTES} step={5} placeholder="0" value={x.minutes} onChange={(e) => setExtra(i, { minutes: e.target.value })} />
-                  {Number(form.price) > 0 && <TextField label="Adds to the price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" value={x.price} onChange={(e) => setExtra(i, { price: e.target.value })} />}
+                  {Number(form.price) > 0 && <TextField label="Adds to the price" inputMode="decimal" placeholder="0.00" value={x.price} onChange={(e) => setExtra(i, { price: e.target.value.replaceAll(",", ".") })} />}
                   <button type="button" className="bkg-question-remove" aria-label={`Remove extra ${i + 1}`} onClick={() => set("extraRows", extraRows.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden /></button>
                 </div>
               </div>

@@ -1,0 +1,1 @@
+Phase 36 • Accept decimal commas on service prices, deposits, extras and late fees. Reject malformed values before saving or charging. Verify bookingAmount, bookingsPacks and bookingsView tests. Preview 12,50 in Shop without charging. Deploy Shop and restore the previous bundle for rollback. No migration.
