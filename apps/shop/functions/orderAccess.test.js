@@ -55,3 +55,14 @@ test('return progress reveals instructions but never inspection or admin identit
   const view = publicOrderView('A', { ...order, returnProgress: { state: 'inspected', instructions: 'Return address', actor: 'admin', inspection: [{ private: true }], internalNote: 'secret' } });
   expect(view.returnProgress).toEqual({ state: 'inspected', instructions: 'Return address' });
 });
+
+test("customers see replacement names and counts without internal exchange details", () => {
+  const view = publicOrderView("A", { items: [{ title: "Shirt" }], returnProgress: { state: "completed" },
+    exchanges: [{ actor: "staff@example.org", lines: [
+      { index: 0, toVariantId: "internal", toName: "Medium", quantity: 2, restocked: 1 },
+      { index: 99, toName: "Missing", quantity: 4 },
+    ] }],
+  });
+  expect(view.returnProgress).toEqual({ state: "completed", exchanged: true, replacements: [{ index: 0, quantity: 2, name: "Medium" }] });
+  expect(view.exchanges).toBeUndefined();
+});

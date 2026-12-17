@@ -1767,7 +1767,7 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "parcelPresets"), { presets, updatedAt: new Date().toISOString() });
   },
 
-  refundOrder: async (orderId: string, options?: { reason?: string; restock?: boolean; amountMinor?: number | null; restockLines?: { index: number; quantity: number }[] }) => {
+  refundOrder: async (orderId: string, options?: { returnRevision?: string; reason?: string; restock?: boolean; amountMinor?: number | null; restockLines?: { index: number; quantity: number }[] }) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin to refund an order.");
 
@@ -1780,6 +1780,7 @@ export const adminApi = {
       body: JSON.stringify({
         orderId,
         reason: options?.reason || "Admin refund",
+        ...(options?.returnRevision ? { returnRevision: options.returnRevision } : {}),
         restock: options?.restock !== false,
         ...(options?.amountMinor != null ? { amountMinor: options.amountMinor } : {}),
         ...(options?.restockLines ? { restockLines: options.restockLines } : {}),

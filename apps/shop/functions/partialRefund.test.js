@@ -108,3 +108,32 @@ test("a refund request in the wrong shape is refused before anything is touched 
   // What the admin sends today still works, extra keys included.
   expect((await app.call({ reason: "Damaged", restock: false, amountMinor: null, restockLines: null, extra: 1 })).code).toBe(200);
 });
+
+test("return review rejects stale balances and inspections before claiming or contacting the provider", async () => {
+  const { returnRevision } = require("./shared/returnReview");
+  const app = harness();
+  const order = app.docs.orders.A;
+  order.customerRequest = { type: "return", status: "open" };
+  order.returnProgress = { state: "inspected" };
+  const record = { state: "inspected", inspection: [
+    { index: 0, id: "a", quantity: 1, ordered: 2, condition: "resellable", restockQuantity: 1 },
+    { index: 1, id: "b", quantity: 0, ordered: 1, condition: "not_returned", restockQuantity: 0 },
+  ] };
+  app.docs["order-operations"] = { A: { returnCase: record } };
+  const request = { amountMinor: 2000, returnRevision: returnRevision(order, record) };
+  order.refundedAmountMinor = 100;
+  expect((await app.call(request)).code).toBe(409);
+  delete order.refundedAmountMinor;
+  record.inspection[0].condition = "damaged";
+  expect((await app.call(request)).code).toBe(409);
+  expect(app.refunds).toHaveLength(0);
+  expect(order.refundRequest).toBeUndefined();
+  expect(app.docs.books.a.stockLevel).toBe(3);
+  record.inspection[0].condition = "resellable";
+  expect((await app.call(request)).code).toBe(200);
+  expect(app.refunds).toHaveLength(1);
+  expect(app.docs.books.a.stockLevel).toBe(4);
+  expect(app.docs.books.b.stockLevel).toBe(3);
+  expect((await app.call(request)).code).toBe(409);
+  expect(app.refunds).toHaveLength(1);
+});

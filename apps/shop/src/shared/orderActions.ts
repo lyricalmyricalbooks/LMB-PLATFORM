@@ -15,6 +15,7 @@ export type OrderActionBody = Infer<typeof orderActionBody>;
  */
 export const refundOrderBody = object({
   orderId,
+  returnRevision: optional(string({ min: 1, max: 100000 })),
   reason: optional(string({ max: 2000 })),
   restock: optional(boolean()),
   amountMinor: optional(nullable(number({ int: true }))),

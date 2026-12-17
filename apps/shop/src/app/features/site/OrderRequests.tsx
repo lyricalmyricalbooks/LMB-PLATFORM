@@ -36,10 +36,16 @@ export type AccountRequestLine =
  * The account's line for one order (self-serve returns): how a return is going, that a request was received, or the
  * buttons to ask, by the same rules as the order page's requests box (requestOptions, the per-shop Take returns switch).
  */
+function progressKey(order: any) {
+  const progress = order.returnProgress;
+  const exchanged = progress.state === "completed" && (progress.exchanged || order.exchanges?.length);
+  return exchanged ? "trackReturn_exchanged" : "trackReturn_" + progress.state;
+}
+
 export function accountRequestLine(order: any, returns: any = null, now: number = Date.now()): AccountRequestLine | null {
   if (!order) return null;
   const progress = order.returnProgress;
-  if (progress?.state) return { kind: "progress", key: `trackReturn_${progress.state}` };
+  if (progress?.state) return { kind: "progress", key: progressKey(order) };
   if (order.customerRequest?.status === "open") return { kind: "open", key: order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn" };
   const options = requestOptions(order, returns, now);
   if (!options.cancel && !options.return) return null;
@@ -65,10 +71,14 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
   const progress = order?.returnProgress;
   if (progress) return <section id={REQUESTS_ANCHOR} {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
     <p className="fm-track-mono">{getCopy(design, "trackReturnHeading")}</p>
-    <p role="status">{getCopy(design, `trackReturn_${progress.state}`)}</p>
+    <p role="status">{getCopy(design, progressKey(order))}</p>
+    {progress.exchanged && progress.replacements?.length > 0 && <ul className="space-y-2">
+      {progress.replacements.map((line: { index: number; quantity: number; name: string }) =>
+        <li key={line.index}>{line.quantity} × {[order.items?.[line.index]?.title, line.name].filter(Boolean).join(" · ")}</li>)}
+    </ul>}
     {progress.instructions && <p className="whitespace-pre-wrap text-sm leading-6">{progress.instructions}</p>}
     <ol className="list-none p-0 space-y-2">
-      {["approved", "received", "inspected"].filter(step => progress[`${step}At`]).map(step => <li key={step}>{getCopy(design, `trackReturn_${step}`)} · {new Date(progress[`${step}At`]).toLocaleDateString()}</li>)}
+      {["approved", "received", "inspected"].filter(step => step !== progress.state && progress[`${step}At`]).map(step => <li key={step}>{getCopy(design, `trackReturnHistory_${step}`)} · {new Date(progress[`${step}At`]).toLocaleDateString()}</li>)}
     </ol>
   </section>;
   if (!open && !options.cancel && !options.return) return null;

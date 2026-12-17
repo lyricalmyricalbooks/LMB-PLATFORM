@@ -1,10 +1,21 @@
 // Pure return transitions. Stock and refunds stay in the verified refund path.
-const { isPhysicalItem } = require("./shared/localFulfillment");
+const { returnLines: physicalLines, inspectedSummary, returnRevision } = require("./shared/returnReview");
 const fail = message => { const error = new Error(message); error.status = 409; throw error; };
-function physicalLines(order) {
-  return (order.items || []).map((item, index) => ({ ...item, index })).filter(item => isPhysicalItem({ ...item, format: item.format || item.variantName || "" }));
+function checkReturnReview(order, current, revision, resolving = false) {
+  if (revision === undefined) return; // Existing clients and ordinary refunds.
+  if (revision !== returnRevision(order, current) || order.customerRequest?.status !== "open" || order.customerRequest?.type !== "return")
+    fail("The return changed. Reload the order and review it again.");
+  if (resolving && (order.returnProgress?.state !== "inspected" || current?.state !== "inspected" ||
+      !inspectedSummary(physicalLines(order), current.inspection))) fail("Reload and check the inspection before resolving the return.");
 }
 function returnTransition(order, current, action, input, now, actor) {
+  if (action === "dismiss") {
+    if (order.customerRequest?.type !== "return" || order.customerRequest.status !== "open" ||
+        (current?.state || "requested") !== "requested" || order.refundRequest) {
+      fail("Reload the order before closing this request.");
+    }
+    return { state: "closed", closedFrom: "requested", closedAt: now, updatedAt: now, actor };
+  }
   if (!["approved", "rejected", "received", "inspected", "closed"].includes(action)) fail("Invalid return action.");
   if (order.customerRequest?.type !== "return") fail("This order has no return request.");
   // A request the shop already closed (marked handled or declined) is never reopened by a later click.
@@ -84,4 +95,4 @@ function returnRestockItems(order, returnCase) {
     return { id: row.id, variantId: row.variantId, quantity: row.restockQuantity ?? (row.condition === "resellable" ? row.quantity : 0), ...components };
   }).filter(row => row.quantity > 0);
 }
-module.exports = { physicalLines, returnTransition, publicReturn, returnRestockItems, unsentItems };
+module.exports = { checkReturnReview, physicalLines, returnTransition, publicReturn, returnRestockItems, unsentItems };

@@ -626,3 +626,25 @@ ul.fw-problems {
 @media (max-width: 767px) {
   .rp-page-actions:has(.fw-toolbar), .rp-page-actions-slot:has(> .fw-toolbar), .rp-page-actions-slot > .fw-toolbar { width: 100%; }
 }
+
+/* Return review uses the order page's theme and stacks inside narrow side panels. */
+.rt-workbench, .rt-workbench fieldset { min-width: 0; }
+.rt-inspection { border: 0; padding: 0; margin: 0; }
+.rt-inspection legend, .rt-line summary { font-weight: 650; }
+.rt-line { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--rp-divider); border-radius: 16px; overflow-wrap: anywhere; }
+.rt-line summary { cursor: pointer; padding-block: 6px; }
+.rt-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rt-metrics, .rt-fields { display: grid; gap: 12px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.rt-metrics > div { border-radius: 14px; padding: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.rt-metrics dt { font-size: 13px; }
+.rt-metrics dd { margin: 6px 0 0; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rt-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); align-items: start; }
+.rt-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rt-actions label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.rt-workbench button { white-space: normal; height: auto; min-height: 44px; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .rt-workbench .rt-actions > button { width: 100%; }
+  .rt-workbench .fw-return-steps { flex-wrap: wrap; }
+  .rt-workbench .rt-line { padding: 12px; }
+}
+.rt-manual { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }

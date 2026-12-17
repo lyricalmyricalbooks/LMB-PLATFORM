@@ -58,3 +58,15 @@ test("a refund before the rest ships never restocks copies already sent in a par
   expect(returnRestockItems({ ...order, partShipments: [] }, null)).toBe(order.items);
   expect(returnRestockItems({ ...order, fulfillmentStatus: "shipped" }, null)).toBe(order.items);
 });
+
+test("dismissing a new request cannot overwrite an approval or a pending refund", () => {
+  expect(advance(null, "dismiss")).toMatchObject({ state: "closed", closedFrom: "requested" });
+  expect(() => advance({ state: "approved" }, "dismiss")).toThrow(/Reload/);
+  expect(() => returnTransition({ ...order, refundRequest: {} }, null, "dismiss", {}, "now", "admin")).toThrow(/Reload/);
+});
+
+test("gift cards and electronic downloads are excluded from physical inspection", () => {
+  const { physicalLines } = require("./returns");
+  const mixed = { items: [{ productType: "giftCard" }, { giftCard: true }, { format: "PDF" }, ...order.items] };
+  expect(physicalLines(mixed).map(line => line.index)).toEqual([3, 4]);
+});
