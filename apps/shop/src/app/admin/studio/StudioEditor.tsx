@@ -1705,7 +1705,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     restoreScrollFor.current = id;
     setLeftTab(id); setStyleFocus(null); setSelectedId(null); setBlockId(null); setSelectedElement(null);
   };
-  /** Moves the selected section one place on its page (shortcut and the inspector's Move up / Move down). */
+  const positionSection = (to: number) => {
+    if (!selected || busy === "discard" || !Number.isInteger(to) || to < 0 || to >= sections.length) return;
+    const id = selected.id;
+    setList(list => moveSection(list, list.findIndex(item => item.id === id), to),
+      { label: `Move ${sectionTitle(selected).label} to position ${to + 1}` });
+  };
   const moveSelectedSection = (direction: -1 | 1) => {
     if (!selected) return;
     const index = sections.findIndex(x => x.id === selected.id), to = index + direction;
@@ -2789,6 +2794,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
             onPatch={patchSelected} onDuplicate={() => dupSection(selected.id)} onDelete={() => delSection(selected.id)}
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
+            onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: sectionTitle(item).label }))}
             onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
