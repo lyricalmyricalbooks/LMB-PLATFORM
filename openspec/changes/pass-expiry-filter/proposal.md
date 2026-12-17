@@ -1,0 +1,1 @@
+Phase 35 • Filter open, expiring and inactive packs alongside customer search. Verify inclusive shop dates and exhausted packs with bookingsPacks and bookingsView. Deploy Shop or restore the previous bundle. No migration.

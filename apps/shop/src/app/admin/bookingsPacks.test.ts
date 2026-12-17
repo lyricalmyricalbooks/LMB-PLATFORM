@@ -32,3 +32,13 @@ describe("packs of visits in the admin", () => {
     expect(packList(rows, { today: "2026-11-16", query: "four".slice(-4) }).map((p) => p.id)).toEqual(["four"]);
   });
 });
+
+it("orders usable expiring passes by deadline and combines status with search", () => {
+  const today = "2026-11-16";
+  const rows = [pack("last", { expiresOn: "2026-11-30" }), pack("now", { expiresOn: today }),
+    pack("spent", { expiresOn: today, left: 0 }), pack("later", { expiresOn: "2026-12-01" })];
+  expect(packList(rows, { today, filter: "soon" }).map(p => p.id)).toEqual(["now", "last"]);
+  expect(packList(rows, { today, filter: "soon", query: "last" })).toEqual([rows[0]]);
+  expect(packList(rows, { today, filter: "inactive" })).toEqual([rows[2]]);
+  expect(packList(rows, { today, filter: "open" })).toHaveLength(3);
+});

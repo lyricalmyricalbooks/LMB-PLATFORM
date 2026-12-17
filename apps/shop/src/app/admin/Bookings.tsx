@@ -1204,6 +1204,8 @@ function PackActivity({ pack }: { pack: PackRow }) {
 }
 
 function PacksPanel() {
+  const [filter, setFilter] = useState<import("./bookingsView").PackFilter>("all");
+  const fr = /^fr(-|$)/i.test(document.documentElement.lang);
   const [rows, setRows] = useState<PackRow[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -1211,7 +1213,7 @@ function PacksPanel() {
   const load = () => bookingsAdmin<{ packs: PackRow[] }>("packs").then((a) => { setRows(a.packs || []); setError(""); }).catch((e) => setError(e?.message || "Packs couldn't be loaded."));
   useEffect(() => { void load(); }, []);
   const now = today();
-  const list = useMemo(() => packList(rows || [], { query, today: now }), [rows, query, now]);
+  const list = useMemo(() => packList(rows || [], { query, today: now, filter }), [rows, query, now, filter]);
   const openCount = (rows || []).filter((p) => packState(p, now).tone !== "neutral").length;
   const visitsLeft = (rows || []).filter((p) => packState(p, now).tone !== "neutral").reduce((n, p) => n + Math.max(0, p.left), 0);
   if (error && !rows) return <ErrorState title="Packs couldn't be opened" description={error} onRetry={() => void load()} />;
@@ -1220,8 +1222,17 @@ function PacksPanel() {
   return (
     <div className="bkg-list bkg-packs">
       <p className="bkg-list-count">{openCount} open {openCount === 1 ? "pack" : "packs"} · {visitsLeft} {visitsLeft === 1 ? "visit" : "visits"} still to book</p>
-      {rows.length > 6 && <FilterBar><div className="rp-grow"><SearchField label="Find a pack" placeholder="Name, email or the code's last four" value={query} onChange={(e) => setQuery(e.target.value)} /></div></FilterBar>}
-      {list.length === 0 ? <EmptyState inline title="No packs match" description="Try another name, or clear the search." /> : (
+      <FilterBar>
+        <div className="rp-grow"><SearchField label={fr ? "Rechercher un forfait" : "Find a pack"} placeholder={fr ? "Nom, courriel, service ou fin du code" : "Name, email, service or last four"} value={query} onChange={e => setQuery(e.target.value)} /></div>
+        <SelectField label={fr ? "État du forfait" : "Pack status"} hideLabel value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
+          <option value="all">{fr ? "Tous les forfaits" : "All packs"}</option>
+          <option value="open">{fr ? "Actifs" : "Open"}</option>
+          <option value="soon">{fr ? "Expiration dans les 14 jours" : "Expiring within 14 days"}</option>
+          <option value="inactive">{fr ? "Inactifs" : "Inactive"}</option>
+        </SelectField>
+        {(query || filter !== "all") && <GhostButton onClick={() => { setFilter("all"); setQuery(""); }}>{fr ? "Effacer les filtres" : "Clear filters"}</GhostButton>}
+      </FilterBar>
+      {list.length === 0 ? <EmptyState inline title={fr ? "Aucun forfait trouvé" : "No packs match"} description={fr ? "Modifiez ou effacez les filtres." : "Change or clear the filters."} /> : (
         <ul className="bkg-list-day bkg-pack-rows">
           {list.map((p) => { const state = packState(p, now); return (
             <li key={p.id} className="bkg-pack-row" data-ended={state.tone === "neutral" || undefined}>
@@ -1230,7 +1241,7 @@ function PacksPanel() {
               <span className="bkg-pack-left">
                 <strong>{packLeftText(p)}</strong>
                 <span className="bkg-pack-meter" aria-hidden>{Array.from({ length: p.visits }, (_, i) => <i key={i} data-used={i >= p.left || undefined} />)}</span>
-                <small>{p.expiresOn ? `Book by ${new Date(`${p.expiresOn}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}` : "No end date"}</small>
+                <small>{p.expiresOn ? `${fr ? "Réserver au plus tard le" : "Book by"} ${new Date(`${p.expiresOn}T12:00:00Z`).toLocaleDateString(fr ? "fr-CA" : "en-CA", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}` : fr ? "Sans date de fin" : "No end date"}</small>
               </span>
               <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
               {p.status === "active" && p.left > 0 ? <GhostButton onClick={() => setClosing(p)}>Close</GhostButton> : <span aria-hidden />}
