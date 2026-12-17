@@ -1,154 +1,208 @@
 import "./fulfillment.css";
 import { BANK_TRANSFER } from "./moneySign";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
-import { isDigitalItem } from "./fulfillment";
-import { RETURN_STEPS, chargedOf, formatMinor, parseMoneyToMinor, refundableMinor, returnStepLabel, returnStepsDone, returnedValueMinor } from "./orderLines";
-import { ReturnExchange } from "./ReturnExchange";
-import { SectionCard, TextArea, TextField, SelectField, PrimaryButton, SecondaryButton, GhostButton, ConfirmDialog } from "./riso/components";
-import { useShopWords } from "./shopWords";
+import { chargedOf, parseMoneyToMinor, refundableMinor, refundedMinor, returnStepsDone, returnedValueMinor } from "./orderLines";
+import { inspectedSummary, returnLines, returnRevision, type InspectionRow } from "../../shared/returnReview";
+import { ReturnExchange, type ExchangeLine } from "./ReturnExchange";
+import { ReturnInspection, InspectionSummary } from "./ReturnInspection";
+import { SectionCard, TextArea, TextField, PrimaryButton, SecondaryButton, GhostButton, Dialog } from "./riso/components";
 
-type Row = { quantity: string; condition: string; restockQuantity?: string };
-// An empty box means "not entered yet", never zero.
-const whole = (text: string | undefined) => (text != null && /^\d+$/.test(text.trim()) ? Number(text) : null);
+type Action = "approved" | "received" | "inspected" | "rejected" | "close" | "closed" | "refund";
+type Review = { action: Action; revision: string; rows?: InspectionRow[]; amount?: number; instructions: string };
 
 export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: () => Promise<void> }) {
-  const w = useShopWords();
+  const fr = /^fr(-|$)/i.test(document.documentElement.lang);
+  const t = (en: string, french: string) => fr ? french : en;
   const saved = order.operations?.returnCase;
-  const state = order.returnProgress?.state || "requested";
-  const [instructions, setInstructions] = useState(saved?.instructions || "");
-  const [inspection, setInspection] = useState<Record<number, Row>>({});
+  const state: string = order.returnProgress?.state || "requested";
+  const [instructions, setInstructions] = useState<string>(saved?.instructions || "");
+  const [review, setReview] = useState<Review | null>(null);
+  const [manualPaid, setManualPaid] = useState(false);
+  const manual = !order.stripePaymentIntentId && !order.paypalCaptureId &&
+    !/stripe|square|card|paypal|apple|google/i.test(String(order.paymentMethod || ""));
   const [busy, setBusy] = useState(false);
-  const [confirmRefund, setConfirmRefund] = useState(false);
-  const [confirmClose, setConfirmClose] = useState(false);
-  const [confirmCloseApproved, setConfirmCloseApproved] = useState(false);
-  const [confirmDecline, setConfirmDecline] = useState(false);
-  const lines = (order.items || []).map((item: any, index: number) => ({ ...item, index })).filter((item: any) => !isDigitalItem({ ...item, format: item.format || item.variantName }));
-  // After inspection: did every copy come back? Then the full order is refunded (as before); otherwise the returned books' value.
-  const inspected: any[] = Array.isArray(saved?.inspection) ? saved.inspection : [];
-  const everythingBack = inspected.length > 0 && inspected.every((row: any) => Number(row.quantity) === Number(row.ordered ?? order.items?.[row.index]?.quantity));
-  const suggested = returnedValueMinor(order, Object.fromEntries(inspected.map((row: any) => [row.index, Number(row.quantity) || 0])));
-  const currency = chargedOf(order).currency;
-  const [amount, setAmount] = useState(() => (suggested / 100).toFixed(2));
-  const amountMinor = parseMoneyToMinor(amount);
-  const amountError = amountMinor == null || amountMinor <= 0 ? "Enter an amount like 12.50." : amountMinor > refundableMinor(order) ? `At most ${formatMinor(refundableMinor(order), currency)}.` : "";
-
-  const swapFor = async (swaps: { index: number; toVariantId: string; quantity: number }[]) => {
+  const [issue, setIssue] = useState("");
+  const [refreshNeeded, setRefreshNeeded] = useState(false);
+  const lock = useRef(false);
+  const lines = returnLines(order);
+  const inspected: InspectionRow[] = Array.isArray(saved?.inspection) ? saved.inspection : [];
+  const summary = inspectedSummary(lines, inspected);
+  const revision = returnRevision(order, saved);
+  const suggested = returnedValueMinor(order, Object.fromEntries(inspected.map(row => [row.index, Number(row.quantity) || 0])));
+  const { currency, minor: charged } = chargedOf(order);
+  const money = (minor: number) => new Intl.NumberFormat(fr ? "fr-CA" : "en-CA", { style: "currency", currency, currencyDisplay: "code" }).format(minor / 100);
+  const balance = refundableMinor(order);
+  const [custom, setCustom] = useState<string | null>(null);
+  const amount = custom ?? (suggested / 100).toFixed(2).replace(".", fr ? "," : ".");
+  const amountMinor = summary?.missing === 0 ? balance : parseMoneyToMinor(amount);
+  const amountError = amountMinor == null || amountMinor <= 0 ? t("Enter a positive amount like 12.50.", "Entrez un montant positif, par exemple 12,50.")
+    : amountMinor > balance ? "Maximum " + money(balance) : "";
+  const full = amountMinor === balance;
+  const exchanged = state === "completed" && order.exchanges?.length > 0;
+  const blocked = busy || refreshNeeded || !!order.refundRequest;
+  const steps = returnStepsDone(state);
+  const stepNames = fr ? ["Décision", "Réception", "Inspection", "Résolution"] : ["Decision", "Receipt", "Inspection", "Resolution"];
+  const title: Record<Action, string> = {
+    approved: t("Approve and publish instructions", "Approuver et publier les instructions"),
+    received: t("Record parcel received", "Confirmer la réception du colis"),
+    inspected: t("Save inspection", "Enregistrer l’inspection"),
+    rejected: t("Decline with explanation", "Refuser avec explication"),
+    close: t("Close request without a return", "Fermer la demande sans retour"),
+    closed: t("Close return without a refund", "Fermer le retour sans remboursement"),
+    refund: t("Confirm refund", "Confirmer le remboursement"),
+  };
+  const start = (action: Action, rows?: InspectionRow[]) => {
+    setManualPaid(false);
+    if (!blocked) setReview({ action, rows, revision, instructions: instructions.trim(), amount: amountMinor ?? undefined });
+  };
+  const reload = async () => {
     setBusy(true);
-    try {
-      await adminApi.manageReturn(order.id, "exchange", { swaps });
-      toast.success("Swapped. Send the new items to the customer.");
-      await onUpdated();
-    } catch (error: any) { toast.error(error.message || "Could not swap."); }
+    try { await onUpdated(); setRefreshNeeded(false); setIssue(""); }
+    catch { setIssue(t("Could not reload this order.", "Impossible de recharger la commande.")); }
     finally { setBusy(false); }
   };
-  const run = async (action: string) => {
-    if (busy || (action === "refund" && !everythingBack && amountError)) return;
+  const submit = async (input: Review | { action: "exchange"; swaps: ExchangeLine[]; revision: string }) => {
+    if (lock.current || blocked || (input.action === "refund" && manual && !manualPaid)) return;
+    if (input.revision !== revision || (input.action === "refund" && (!summary || amountError || input.amount !== amountMinor))) {
+      setReview(null);
+      setIssue(t("Details changed. Review the order again.", "Les détails ont changé. Vérifiez la commande de nouveau."));
+      return;
+    }
+    lock.current = true;
+    setReview(null);
+    setIssue("");
     setBusy(true);
     try {
-      if (action === "refund") {
-        await adminApi.refundOrder(order.id, everythingBack
-          ? { reason: "Customer return", restock: true }
-          : { reason: "Customer return (partial)", restock: true, amountMinor });
+      if (input.action === "refund") {
+        await adminApi.refundOrder(order.id, { returnRevision: revision, reason: full ? "Customer return" : "Customer return (partial)", restock: true, amountMinor: input.amount });
+      } else if (input.action === "close") {
+        await adminApi.manageReturn(order.id, "dismiss", { returnRevision: revision });
+      } else {
+        const details = input.action === "exchange" ? { swaps: input.swaps } : { instructions: input.instructions, inspection: input.rows };
+        await adminApi.manageReturn(order.id, input.action, { ...details, returnRevision: revision });
       }
-      // Nothing to send back (e-book order, goodwill refund): close the request without a return.
-      else if (action === "close") await adminApi.updateOrder(order.id, { customerRequest: { ...order.customerRequest, status: "handled", handledAt: new Date().toISOString() } });
-      else await adminApi.manageReturn(order.id, action, {
-        instructions,
-        inspection: lines.map((item: any) => {
-          const row = inspection[item.index] || { quantity: "", condition: "" };
-          return { index: item.index, quantity: whole(row.quantity), condition: row.condition, ...(row.condition === "mixed" ? { restockQuantity: whole(row.restockQuantity) } : {}) };
-        }),
-      });
-      toast.success(action === "refund" ? "Refund recorded; provider status determines completion." : action === "close" || action === "closed" ? "Request closed." : "Return updated.");
+      toast.success(input.action === "refund" ? t("Refund submitted. Check payment status.", "Remboursement soumis. Vérifiez le paiement.") : t("Return updated.", "Retour mis à jour."));
+      setRefreshNeeded(true);
       await onUpdated();
-    } catch (error: any) { toast.error(error.message || "Could not update return."); }
-    finally { setBusy(false); }
+    } catch (error: any) {
+      setRefreshNeeded(true);
+      setIssue(error?.message || t("Could not verify the update.", "Impossible de vérifier la mise à jour."));
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
   };
-  const set = (index: number, patch: Partial<Row>) => setInspection(previous => ({ ...previous, [index]: { quantity: "", condition: "", ...(previous[index] as Row | undefined), ...patch } }));
-  const lineOk = (item: any) => {
-    const row = inspection[item.index];
-    const qty = whole(row?.quantity);
-    if (qty == null || qty > Number(item.quantity)) return false;
-    if (qty === 0) return true;
-    if (!["resellable", "damaged", "mixed"].includes(row?.condition || "")) return false;
-    if (row?.condition !== "mixed") return true;
-    const restock = whole(row.restockQuantity);
-    return restock != null && restock <= qty;
+  const labels: Record<string, string> = {
+    requested: t("Review the request", "Examiner la demande"),
+    approved: t("Waiting for the parcel", "En attente du colis"),
+    received: t("Inspect received items", "Inspecter les articles reçus"),
+    inspected: t("Choose a refund or exchange", "Choisir un remboursement ou un échange"),
+    rejected: t("Return declined", "Retour refusé"),
+    closed: t("Closed without a refund", "Fermé sans remboursement"),
+    refund_pending: t("Refund processing", "Remboursement en cours"),
+    completed: exchanged ? t("Exchange completed", "Échange effectué") : t("Refund completed", "Remboursement effectué"),
   };
-  const totalBack = lines.reduce((n: number, item: any) => n + (whole(inspection[item.index]?.quantity) || 0), 0);
-  const completeInspection = lines.length > 0 && lines.every(lineOk) && totalBack > 0;
-  const missing = lines.reduce((n: number, item: any) => n + Math.max(0, Number(item.quantity) - (whole(inspection[item.index]?.quantity) ?? Number(item.quantity))), 0);
+  const declinedOrApproved = review?.action === "approved" || review?.action === "rejected";
+  const stale = review && review.revision !== revision;
+  const showInstructions = (text: string) => <p className="rt-message">{text}</p>;
 
-  const stepsDone = returnStepsDone(state);
-  return <SectionCard title="Customer return" description={returnStepLabel(state)}>
-    <div className="rp-stack">
-      {stepsDone >= 0 && <ol className="fw-return-steps" aria-label="Return progress">
-        {RETURN_STEPS.map((name, i) => <li key={name} data-done={i < stepsDone || undefined} aria-current={i === stepsDone ? "step" : undefined}>
-          <span className="fw-return-step-mark" aria-hidden>{i < stepsDone ? "✓" : i + 1}</span>{name}
-          <span className="rp-sr-only">{i < stepsDone ? " (done)" : i === stepsDone ? " (current step)" : ""}</span>
+  return <SectionCard title={t("Customer return", "Retour client")} description={labels[state]}>
+    <div className="rp-stack rt-workbench">
+      {steps >= 0 && <ol className="fw-return-steps" aria-label={t("Return progress", "Étapes du retour")}>
+        {stepNames.map((name, i) => <li key={name} data-done={i < steps || undefined} aria-current={i === steps ? "step" : undefined}>
+          <span className="fw-return-step-mark" aria-hidden>{i < steps ? "✓" : i + 1}</span>{name}
+          <span className="rp-sr-only">{i < steps ? t(" (done)", " (terminé)") : i === steps ? t(" (current step)", " (étape actuelle)") : ""}</span>
         </li>)}
       </ol>}
-      {order.customerRequest?.message && <div className="fw-notice" style={{ margin: 0 }}><div><span className="rp-label">Customer wrote</span><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{order.customerRequest.message}</p></div></div>}
-      <p className="rp-hint">{w("When every book comes back, the whole order is refunded (shipping, tax and digital items too). When only some come back, you refund what they're worth — you can change the amount. Only inspected, resellable printed copies go back to stock.")}</p>
+      {order.customerRequest?.message && <div className="rt-line">
+        <strong>{t("Customer message", "Message du client")}</strong>{showInstructions(order.customerRequest.message)}
+      </div>}
+      {order.refundRequest && state !== "refund_pending" && <p role="status">{t("Refund already requested. Check payment history before continuing.", "Remboursement déjà demandé. Vérifiez l’historique des paiements.")}</p>}
+      {issue && <p role="alert" className="rt-message">{issue}</p>}
+      {refreshNeeded && !busy && <div className="rt-line">
+        <p>{t("Reload to verify the latest status before taking another action.", "Rechargez la commande pour vérifier son état avant de poursuivre.")}</p>
+        <SecondaryButton onClick={reload}>{t("Reload order", "Recharger la commande")}</SecondaryButton>
+      </div>}
       {state === "requested" && <>
-        <TextArea label="Instructions for the customer, or why you are declining" hint="Include the return address, packing instructions, deadline and who pays postage. These appear on the secure order tracking page." maxLength={3000} value={instructions} onChange={event => setInstructions(event.target.value)} />
-        {!lines.length && <p className="rp-hint">{w("This order has no printed books to send back. Refund it from More order actions if you agree, then close the request.")}</p>}
-        <div className="fw-actions" style={{ marginTop: 0 }}>
-          <PrimaryButton disabled={busy || !instructions.trim() || !lines.length} onClick={() => run("approved")}>Approve and publish instructions</PrimaryButton>
-          <SecondaryButton disabled={busy || !instructions.trim()} onClick={() => setConfirmDecline(true)}>Decline with explanation</SecondaryButton>
+        <TextArea label={t("Return instructions or reason for declining", "Instructions de retour ou motif du refus")}
+          hint={t("Include the address, packing instructions, deadline and who pays postage. The customer sees this on their tracking page.", "Indiquez l’adresse, les consignes d’emballage, la date limite et qui paie les frais de retour. Ce texte sera visible sur la page de suivi.")}
+          maxLength={3000} value={instructions} onChange={e => setInstructions(e.target.value)} />
+        <p className="rp-hint">{instructions.length} / 3000</p>
+        {!lines.length && <p>{t("No physical items to return. Use order actions for any refund, then close the request.", "Aucun article physique à retourner. Effectuez le remboursement dans les actions de la commande, puis fermez la demande.")}</p>}
+        <div className="rt-actions">
+          <PrimaryButton disabled={blocked || !instructions.trim() || !lines.length} onClick={() => start("approved")}>{title.approved}</PrimaryButton>
+          <SecondaryButton disabled={blocked || !instructions.trim()} onClick={() => start("rejected")}>{title.rejected}</SecondaryButton>
+          <GhostButton disabled={blocked} onClick={() => start("close")}>{title.close}</GhostButton>
         </div>
-        {!instructions.trim() && lines.length > 0 && <p className="rp-hint" style={{ margin: 0 }}>Write the instructions (or your reason for declining) first.</p>}
-        <div><GhostButton size="sm" disabled={busy} onClick={() => setConfirmClose(true)}>Close request without a return</GhostButton></div>
       </>}
-      {saved?.instructions && state !== "requested" && <p style={{ whiteSpace: "pre-wrap" }}>{saved.instructions}</p>}
-      {state === "approved" && <PrimaryButton disabled={busy} onClick={() => run("received")}>Record parcel received</PrimaryButton>}
-      {state === "received" && <>
-        {lines.map((item: any) => <div key={item.index} className="rp-stack">
-          <strong>{item.title}{item.variantName ? ` · ${item.variantName}` : ""} · {item.quantity} ordered</strong>
-          <TextField label="Copies received" type="number" min={0} max={item.quantity} step={1} placeholder="Not entered" value={inspection[item.index]?.quantity ?? ""}
-            error={whole(inspection[item.index]?.quantity) != null && Number(whole(inspection[item.index]?.quantity)) > Number(item.quantity) ? `At most ${item.quantity}.` : undefined}
-            hint={whole(inspection[item.index]?.quantity) != null && Number(whole(inspection[item.index]?.quantity)) < Number(item.quantity) ? `${Number(item.quantity) - Number(whole(inspection[item.index]?.quantity))} not returned.` : undefined}
-            onChange={event => set(item.index, { quantity: event.target.value })} />
-          {whole(inspection[item.index]?.quantity) !== 0 && <SelectField label="Condition" value={inspection[item.index]?.condition || ""} onChange={event => set(item.index, { condition: event.target.value })}>
-            <option value="">Choose condition</option><option value="resellable">Resellable — restock on refund</option><option value="damaged">Damaged — do not restock</option><option value="mixed">Mixed condition — select resellable count</option>
-          </SelectField>}
-          {inspection[item.index]?.condition === "mixed" && whole(inspection[item.index]?.quantity) !== 0 && <TextField label="Resellable copies to restock" type="number" min={0} max={item.quantity} step={1} placeholder="Not entered" value={inspection[item.index]?.restockQuantity ?? ""} onChange={event => set(item.index, { restockQuantity: event.target.value })} />}
-        </div>)}
-        {missing > 0 && completeInspection && <p className="rp-hint" role="status">{missing} cop{missing === 1 ? "y" : "ies"} not returned — this will be a partial return.</p>}
-        <PrimaryButton disabled={busy || !completeInspection} onClick={() => run("inspected")}>Save inspection</PrimaryButton>
+      {saved?.instructions && state !== "requested" && showInstructions(saved.instructions)}
+      {state === "approved" && <PrimaryButton disabled={blocked} onClick={() => start("received")}>{title.received}</PrimaryButton>}
+      {state === "received" && <ReturnInspection lines={lines} busy={blocked} fr={fr} review={rows => start("inspected", rows)} />}
+      {summary && <>
+        <InspectionSummary lines={lines} rows={inspected} fr={fr} />
+        <details className="rt-line">
+          <summary>{t("Inspection by item", "Inspection par article")}</summary>
+          {inspected.map(row => <p key={row.index}>{[order.items[row.index]?.title, order.items[row.index]?.variantName].filter(Boolean).join(" · ")} · {row.quantity} / {order.items[row.index]?.quantity} {t("returned", "retournés")}</p>)}
+        </details>
       </>}
-      {inspected.length > 0 && <ul>{inspected.map((line: any) => <li key={line.index}>{order.items[line.index]?.title} · {line.quantity} of {line.ordered ?? order.items[line.index]?.quantity} back · {line.restockQuantity ?? (line.condition === "resellable" ? line.quantity : 0)} to restock on refund</li>)}</ul>}
-      {state === "inspected" && (everythingBack
-        ? <PrimaryButton disabled={busy} onClick={() => setConfirmRefund(true)}>Refund and restock eligible copies</PrimaryButton>
-        : <>
-          <TextField label={`Refund for the returned books (${currency})`} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} error={amountError || undefined}
-            hint={`Suggested from the returned books' prices: ${formatMinor(suggested, currency)}. Up to ${formatMinor(refundableMinor(order), currency)} can be refunded.`} />
-          <PrimaryButton disabled={busy || !!amountError} onClick={() => setConfirmRefund(true)}>{w("Refund returned books and restock eligible copies")}</PrimaryButton>
-        </>)}
-      {state === "inspected" && <ReturnExchange order={order} inspected={inspected} busy={busy} onExchange={swapFor} />}
-      {["approved", "received", "inspected"].includes(state) && <div><GhostButton size="sm" disabled={busy} onClick={() => setConfirmCloseApproved(true)}>Close return without a refund</GhostButton></div>}
-      {state === "closed" && <p role="status">Closed without a refund. Nothing was restocked.</p>}
-      {state === "refund_pending" && <p role="status">The provider is processing the refund. Inventory has already been handled; do not refund again.</p>}
-      {state === "completed" && (order.exchanges?.length
-        ? <p role="status">Swapped for another version. Stock has been updated once; send the new items to the customer.</p>
-        : <p role="status">Refund completed. Returned inventory has been handled once.</p>)}
+      {state === "inspected" && (!summary ? <p role="alert">{t("The inspection does not match this order. Reload and verify the return.", "L’inspection ne correspond pas à la commande. Rechargez et vérifiez le retour.")}</p> : <>
+        <dl className="rt-metrics">
+          <div><dt>{t("Charged", "Montant facturé")}</dt><dd>{money(charged)}</dd></div>
+          <div><dt>{t("Already refunded", "Déjà remboursé")}</dt><dd>{money(refundedMinor(order))}</dd></div>
+          <div><dt>{t("Refundable", "Remboursable")}</dt><dd>{money(balance)}</dd></div>
+        </dl>
+        {balance > 0 && !order.refundRequest ? <>
+          {summary.missing > 0 && <div className="rt-fields">
+            <TextField label={t("Refund amount", "Montant à rembourser") + " (" + currency + ")"} inputMode="decimal" value={amount}
+              onChange={e => setCustom(e.target.value)} error={amountError || undefined}
+              hint={t("Based on returned item prices. Check discounts and taxes.", "Selon le prix des articles retournés. Vérifiez les rabais et les taxes.")} />
+            <SecondaryButton onClick={() => setCustom(null)}>{t("Use suggested amount", "Utiliser la suggestion")} · {money(suggested)}</SecondaryButton>
+          </div>}
+          {!amountError && <p role="status">{full
+            ? t("This refunds the entire remaining balance, including any shipping, taxes and digital items.", "Le solde complet sera remboursé, y compris la livraison, les taxes et les articles numériques.")
+            : t("Refundable after this payment", "Solde remboursable après cette opération") + " · " + money(balance - (amountMinor || 0))}</p>}
+          <PrimaryButton disabled={blocked || !!amountError} onClick={() => start("refund")}>{t("Review refund", "Vérifier le remboursement")} {!amountError && money(amountMinor!)}</PrimaryButton>
+        </> : <p role="status">{t("Check the payment history before continuing.", "Vérifiez l’historique des paiements avant de continuer.")}</p>}
+        {!order.refundRequest && <ReturnExchange key={revision} order={order} inspected={inspected} fr={fr} busy={blocked}
+          onExchange={swaps => submit({ action: "exchange", revision, swaps })} />}
+      </>)}
+      {["approved", "received", "inspected"].includes(state) && <GhostButton disabled={blocked || !!order.refundRequest} onClick={() => start("closed")}>{title.closed}</GhostButton>}
+      {state === "refund_pending" && <p role="status">{t("The provider is processing this refund. Do not submit it again.", "Le fournisseur traite le remboursement. Ne le soumettez pas de nouveau.")}</p>}
+      {exchanged && <div className="rt-line">
+        <strong>{t("Replacements to send", "Articles de remplacement à expédier")}</strong>
+        {order.exchanges.at(-1)?.lines?.map((line: any) => <p key={line.index}>{line.quantity} × {order.items[line.index]?.title} → {line.toName || line.toVariantId}</p>)}
+      </div>}
     </div>
-    <ConfirmDialog open={confirmRefund}
-      title={everythingBack ? "Refund the full order?" : "Refund the returned books?"}
-      message={everythingBack
-        ? `The full payment will be refunded. Inspected resellable physical copies will be returned to inventory once; damaged copies will stay out of stock. For cash or ${BANK_TRANSFER}, send the money back first: this action only records the manual refund.`
-        : `${formatMinor(amountMinor || 0, currency)} will be refunded and the order stays paid. Inspected resellable copies go back to stock once. For cash or ${BANK_TRANSFER}, send the money back first: this only records it.`}
-      confirmLabel={everythingBack ? "Refund full order" : "Refund returned books"} onCancel={() => setConfirmRefund(false)} onConfirm={() => { setConfirmRefund(false); run("refund"); }} />
-    <ConfirmDialog open={confirmCloseApproved} title="Close this return without a refund?" confirmLabel="Close return"
-      message="Use this when the parcel never arrived or you decided not to refund. The request leaves Needs attention and the customer is told it is closed. No money moves and nothing is restocked; you can still refund from More order actions later."
-      onCancel={() => setConfirmCloseApproved(false)} onConfirm={() => { setConfirmCloseApproved(false); run("closed"); }} />
-    <ConfirmDialog open={confirmDecline} title="Decline this return?" confirmLabel="Decline return"
-      message="Your explanation is published on the customer's secure order tracking page and the request is closed. This can't be undone; no money moves and nothing is restocked."
-      onCancel={() => setConfirmDecline(false)} onConfirm={() => { setConfirmDecline(false); run("rejected"); }} />
-    <ConfirmDialog open={confirmClose} title="Close this request without a return?" confirmLabel="Close request"
-      message="The customer's request is marked handled and can't be reopened. No money moves and nothing is restocked — refund from More order actions first if you agreed to one."
-      onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); run("close"); }} />
+    {review && <Dialog open title={title[review.action]} onClose={() => setReview(null)}
+      footer={<><SecondaryButton data-autofocus onClick={() => setReview(null)}>{t("Go back", "Retour")}</SecondaryButton>
+        <PrimaryButton disabled={blocked || !!stale || (review.action === "refund" && manual && !manualPaid)} onClick={() => submit(review)}>{title[review.action]}</PrimaryButton></>}>
+      <div className="rp-stack">
+        <strong>{t("Order", "Commande")} · {order.orderId || order.id}</strong>
+        {stale && <p role="alert">{t("This order changed. Go back and review it again.", "La commande a changé. Revenez en arrière pour la vérifier.")}</p>}
+        {declinedOrApproved && <>
+          <p>{t("This text will appear on the customer’s tracking page.", "Ce texte sera affiché sur la page de suivi du client.")}</p>
+          {showInstructions(review.instructions)}
+        </>}
+        {review.action === "received" && <p>{t("Record receipt now and inspect the contents next. Inventory will stay unchanged.", "Confirmez la réception, puis inspectez le contenu. Le stock restera inchangé.")}</p>}
+        {review.action === "inspected" && review.rows && <>
+          <InspectionSummary lines={lines} rows={review.rows} fr={fr} />
+          {review.rows.map(row => <p key={row.index}>{[order.items[row.index]?.title, order.items[row.index]?.variantName].filter(Boolean).join(" · ")} · {row.quantity} {t("received", "reçus")} · {row.restockQuantity} {t("resellable", "revendables")}</p>)}
+          <p>{t("Saving locks this inspection. Stock changes only when you resolve the return.", "Une fois enregistrée, cette inspection sera verrouillée. Le stock changera seulement au règlement du retour.")}</p>
+        </>}
+        {review.action === "refund" && <>
+          <strong>{money(review.amount!)} · {full ? t("Entire balance", "Solde complet") : t("Partial refund", "Remboursement partiel")}</strong>
+          <InspectionSummary lines={lines} rows={inspected} fr={fr} />
+          <p>{t("Only resellable returns go back to stock. This closes the return.", "Seuls les articles revendables seront remis en stock. Le retour sera fermé.")}</p>
+          {manual ? <div className="rt-line">
+            <p>{t("For cash or " + BANK_TRANSFER + ", return the funds first. This records the manual refund.", "Pour un paiement en espèces ou par virement, remettez d’abord les fonds au client. Cette action consigne le remboursement manuel.")}</p>
+            <label className="rt-manual"><input type="checkbox" checked={manualPaid} onChange={e => setManualPaid(e.target.checked)} />
+              {t("I already returned this amount to the customer.", "J’ai déjà remis ce montant au client.")}</label>
+          </div> : <p>{t("The payment provider will process the refund. Do not send a separate payment.", "Le fournisseur de paiement traitera le remboursement. N’envoyez pas un paiement distinct.")}</p>}
+        </>}
+        {["close", "closed", "rejected"].includes(review.action) && <p>{t("This closes the request without a refund or inventory changes.", "La demande sera fermée sans remboursement ni modification du stock.")}</p>}
+      </div>
+    </Dialog>}
   </SectionCard>;
 }

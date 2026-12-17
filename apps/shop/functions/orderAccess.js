@@ -23,6 +23,14 @@ const pick = (value, keys) => Object.fromEntries(keys.filter(k => value && Objec
 function publicOrderView(id, order) {
   const out = { id, ...pick(order, PUBLIC_FIELDS) };
   if (order.returnProgress) out.returnProgress = pick(order.returnProgress, ["state", "instructions", "approvedAt", "receivedAt", "inspectedAt", "rejectedAt", "closedAt", "updatedAt"]);
+  // An exchange completes the return without a refund. Never forward staff identity or inventory data.
+  if (out.returnProgress?.state === "completed" && Array.isArray(order.exchanges) && order.exchanges.length) {
+    const exchange = order.exchanges.at(-1);
+    out.returnProgress.exchanged = true;
+    out.returnProgress.replacements = (Array.isArray(exchange?.lines) ? exchange.lines : [])
+      .filter(line => Number.isInteger(line?.index) && order.items?.[line.index] && Number.isInteger(line.quantity) && line.quantity > 0)
+      .map(line => ({ index: line.index, quantity: line.quantity, name: typeof line.toName === "string" ? line.toName : "" }));
+  }
   out.customer = pick(order.customer, ["name", "email", "phone"]);
   out.customer.address = pick(order.customer?.address, ["street", "unit", "city", "state", "zip", "country"]);
   out.items = (order.items || []).map(item => pick(item, ["id", "variantId", "variantName", "title", "price", "quantity", "photoUrl", "preorder", "releaseDate", "digital", "isDigital", "format", "addOns", "bundle", "components", "giftCard", "giftCardDetails", "promoGift", "amount"]));

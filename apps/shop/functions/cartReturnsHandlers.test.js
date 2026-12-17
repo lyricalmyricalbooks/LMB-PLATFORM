@@ -60,3 +60,26 @@ test("an inspected return can be swapped for another size: stock moves once, not
   expect((await app.call("manageReturn", { action: "exchange", swaps: [{ index: 0, toVariantId: "l", quantity: 1 }] })).code).toBe(409);
   expect(app.docs.books.a.variants.find(v => v.id === "l").stock).toBe(3);
 });
+
+test("stale customer instructions cannot close a newly approved return", async () => {
+  const app = harness();
+  const { returnRevision } = require("./shared/returnReview");
+  const revision = returnRevision(app.docs.orders.A);
+  const approve = await app.call("manageReturn", { action: "approved", instructions: "Return in store", returnRevision: revision });
+  expect(approve.code).toBe(200);
+  const stale = await app.call("manageReturn", { action: "dismiss", returnRevision: revision });
+  expect(stale.code).toBe(409);
+  expect(app.docs.orders.A.customerRequest.status).toBe("open");
+  expect(app.docs.orders.A.returnProgress.state).toBe("approved");
+});
+
+test("dismissal closes a new request without a refund or stock change", async () => {
+  const app = harness();
+  const { returnRevision } = require("./shared/returnReview");
+  const result = await app.call("manageReturn", { action: "dismiss", returnRevision: returnRevision(app.docs.orders.A) });
+  expect(result.code).toBe(200);
+  expect(app.docs.orders.A.returnProgress.state).toBe("closed");
+  expect(app.docs.orders.A.customerRequest.status).toBe("handled");
+  expect(app.docs.books.a.stockLevel).toBe(3);
+  expect(app.refunds).toEqual([]);
+});

@@ -15,6 +15,7 @@ exports.orderActionBody = (0, edge_1.object)({ orderId: exports.orderId });
  */
 exports.refundOrderBody = (0, edge_1.object)({
     orderId: exports.orderId,
+    returnRevision: (0, edge_1.optional)((0, edge_1.string)({ min: 1, max: 100000 })),
     reason: (0, edge_1.optional)((0, edge_1.string)({ max: 2000 })),
     restock: (0, edge_1.optional)((0, edge_1.boolean)()),
     amountMinor: (0, edge_1.optional)((0, edge_1.nullable)((0, edge_1.number)({ int: true }))),

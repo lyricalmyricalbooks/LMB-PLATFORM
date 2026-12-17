@@ -66,3 +66,14 @@ test("a product that doesn't track stock swaps without a stock check", () => {
   expect(plan.lines[0].toVariantId).toBe("l");
   expect(plan.updates).toEqual([]);
 });
+
+test("exchange lines share the same replacement inventory", () => {
+  const o = order();
+  o.items.push({ ...o.items[0] });
+  const row = { ...returned().inspection[0], quantity: 2, restockQuantity: 2 };
+  const record = returned({ inspection: [row, { ...row, index: 1 }] });
+  const swaps = [...swap({ quantity: 2 }), ...swap({ index: 1, quantity: 2 })];
+  expect(() => planExchange(o, record, swaps, books())).toThrow(/only 3 left/);
+  swaps[1].quantity = 1;
+  expect(planExchange(o, record, swaps, books()).lines).toHaveLength(2);
+});

@@ -21,7 +21,7 @@ function planExchange(order, returnCase, swaps, books) {
   if (returnCase?.state !== "inspected") fail("Receive and inspect the returned items before exchanging them.");
   if (!Array.isArray(swaps) || !swaps.length || swaps.length > 20) fail("Choose what to send in exchange.");
   const get = id => books.get(id);
-  const seen = new Set();
+  const seen = new Set(), reserved = new Map();
   const lines = [], restock = [], send = [];
   for (const swap of swaps) {
     const row = (returnCase.inspection || []).find(r => r.index === swap?.index);
@@ -40,7 +40,10 @@ function planExchange(order, returnCase, swaps, books) {
     if (!to) fail("Choose another version of the same product.");
     if (to.id === item.variantId) fail("Choose a different version from the one that came back.");
     if (priceOf(book, to) !== priceOf(book, from)) fail("The new version costs a different price. Refund the return and let the customer buy it instead.");
-    if (book.trackInventory && stockOf(to) < quantity) fail(`${to.name || "That version"} has only ${stockOf(to)} left.`);
+    const target = JSON.stringify([item.id, to.id]);
+    const needed = (reserved.get(target) || 0) + quantity;
+    reserved.set(target, needed);
+    if (book.trackInventory && stockOf(to) < needed) fail(`${to.name || "That version"} has only ${stockOf(to)} left.`);
     const back = Math.min(quantity, Number(row.restockQuantity) || 0);
     if (back > 0) restock.push({ id: item.id, variantId: item.variantId || null, quantity: back });
     send.push({ id: item.id, variantId: to.id, quantity });

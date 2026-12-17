@@ -31,3 +31,12 @@ describe("the account's request line", () => {
     expect(accountRequestLine({ ...delivered, returnProgress: { state: "received" } }, on, now)).toEqual({ kind: "progress", key: "trackReturn_received" });
   });
 });
+
+it("distinguishes exchanges from refunds on account and tracking records", () => {
+  const returnProgress = { state: "completed" };
+  for (const order of [{ returnProgress, exchanges: [{ lines: [] }] }, { returnProgress: { ...returnProgress, exchanged: true } }]) {
+    expect(accountRequestLine(order)).toEqual({ kind: "progress", key: "trackReturn_exchanged" });
+  }
+  expect(accountRequestLine({ returnProgress })?.kind).toBe("progress");
+  expect(accountRequestLine({ returnProgress })).toMatchObject({ key: "trackReturn_completed" });
+});

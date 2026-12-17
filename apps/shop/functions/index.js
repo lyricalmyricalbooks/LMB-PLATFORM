@@ -96,7 +96,7 @@ const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
 const { encodeAcquisition } = require("./acquisition");
-const { returnTransition, publicReturn, returnRestockItems } = require("./returns");
+const { checkReturnReview, returnTransition, publicReturn, returnRestockItems } = require("./returns");
 const { refundRetrySuffix, refundPlan, refundedSoFar, restockLinesFor, withoutRestocked, partialRefundKey } = require("./partialRefund");
 const { leftTheShop, restockRefundedOrder } = require("./refundRestock");
 const { orderRequestProblem, orderRequestRecord, privacyRequestRecord } = require("./customerRequests");
@@ -3289,6 +3289,7 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
       if (!orderSnap.exists) { const error = new Error("Order not found."); error.status = 404; throw error; }
       const order = orderSnap.data(), ops = opsSnap.data() || {};
       const now = new Date().toISOString();
+      checkReturnReview(order, ops.returnCase, req.body.returnRevision, action === "exchange");
       if (action === "exchange") {
         // Swap for another size (plan 10.22): the returned copies go back, the new version comes off the shelf, no money moves.
         const wanted = (Array.isArray(swaps) ? swaps : []).map(swap => ({ id: (order.items || [])[swap?.index]?.id, quantity: 1 })).filter(row => row.id);
@@ -3313,7 +3314,7 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
       if (next === ops.returnCase) return publicReturn(next);
       const progress = publicReturn(next);
       tx.set(opsRef, { ...ops, returnCase: next, updatedAt: now, activity: [...(ops.activity || []), { type: "event", message: `Return ${action}.`, createdAt: now, actor: user.email || user.uid }] });
-      tx.update(orderRef, { returnProgress: progress, customerRequest: { ...order.customerRequest, status: ["rejected", "closed"].includes(action) ? "handled" : "open" }, updatedAt: now });
+      tx.update(orderRef, { returnProgress: progress, customerRequest: { ...order.customerRequest, status: ["rejected", "closed"].includes(next.state) ? "handled" : "open" }, updatedAt: now });
       return progress;
     });
     res.status(200).json({ progress });
@@ -3366,13 +3367,16 @@ exports.refundOrder = onBrowserRequest(
           const error = new Error("Receive and inspect the returned books before refunding this return."); error.status = 409; throw error;
         }
         // Never more than was charged; an amount reaching what is left is today's full refund.
+        const reviewOps = body.returnRevision === undefined ? null :
+          (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
+        if (reviewOps) checkReturnReview(current, reviewOps.returnCase, body.returnRevision, true);
         plan = refundPlan(current, amountMinor);
         partialLines = []; fromReturn = false;
         if (plan.kind === "partial") {
           fromReturn = current.returnProgress?.state === "inspected";
           if (fromReturn && restock !== false) {
             // A partial return: the inspected resellable copies go back, as for a full return refund.
-            const ops = (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
+            const ops = reviewOps || (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
             partialLines = restockLinesFor(current, (ops.returnCase?.inspection || []).map(row => ({ index: row.index, quantity: row.restockQuantity ?? (row.condition === "resellable" ? row.quantity : 0) })));
           } else if (!fromReturn) partialLines = restockLinesFor(current, restockLines);
         }

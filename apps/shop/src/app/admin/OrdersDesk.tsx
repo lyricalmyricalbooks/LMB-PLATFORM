@@ -1,3 +1,4 @@
+import { ReturnsQueue } from "./ReturnsQueue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { US_SHOP } from "./moneySign";
 import { OrderDetail } from "./OrderDetail";
@@ -240,6 +241,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "completed", label: "Done", count: orders ? phoneCounts.completed : "–" },
           { id: "all", label: "All", count: orders ? phoneCounts.all : "–" },
         ]} />
+        <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
         <SearchField label="Find an order" placeholder={w("Name, order or book")} value={search}
           onChange={(e) => (shipping ? setQuery(e.target.value) : setGridQuery(e.target.value))} />
         {only ? (
@@ -377,6 +379,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "shipped", label: "Shipped", count: orders ? listCounts.shipped : "–", note: "Sent or delivered" },
           { id: "all", label: "All", count: orders ? listCounts.all : "–", note: "Every order" },
         ]} />
+        <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <Toolbar>
           <div className="rp-grow"><SearchField label="Find an order" placeholder={goods ? w("Order, name, email or product") : "Order, name, email, book or ISBN"} value={gridQuery}
             onChange={(e) => { setGridQuery(e.target.value); setPicked(new Set()); }} /></div>
