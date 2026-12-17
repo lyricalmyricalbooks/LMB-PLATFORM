@@ -1,3 +1,4 @@
+import { bookingAmountMinor } from "./bookingAmount";
 // Admin › Orders › Bookings (beta, 14 November 2026; tasks/todo/2026-11-14-bookings-beta.md). The week's bookings, the
 // services customers can book and the opening hours, in the Colophon bento look (bookings.css, tokens only). Shown only
 // when the platform turned Bookings on for the shop (Dashboard.tsx hides the page otherwise). Reads come from the shop's
@@ -1263,10 +1264,11 @@ function ClosePackDialog({ pack: p, onClose, onClosed }: { pack: PackRow; onClos
   const [part, setPart] = useState("");
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
-  const partMinor = Math.round(Number(part) * 100);
-  const partProblem = choice !== "part" ? "" : !part || !Number.isFinite(partMinor) || partMinor <= 0 ? "Type how much to refund." : partMinor > p.priceMinor ? `Up to ${moneyText(p.priceMinor, p.currency)}.` : "";
+  const partMinor = bookingAmountMinor(part) ?? 0;
+  const partProblem = choice !== "part" ? "" : partMinor <= 0 ? (/^fr(-|$)/i.test(document.documentElement.lang) ? "Entrez un montant positif, par exemple 12,50." : "Enter a positive amount, such as 12.50.") : partMinor > p.priceMinor ? `Up to ${moneyText(p.priceMinor, p.currency)}.` : "";
   const refundMinor = choice === "unused" ? unused : choice === "none" ? 0 : partMinor;
   const save = async () => {
+    if (saving || partProblem) return;
     setSaving(true); setProblem("");
     try {
       await bookingsAdmin("packClose", { id: p.id, refundMinor });
@@ -1293,7 +1295,7 @@ function ClosePackDialog({ pack: p, onClose, onClosed }: { pack: PackRow; onClos
         </fieldset>
         {choice === "part" && (
           <TextField label={`Amount to refund (${p.currency})`} inputMode="decimal" placeholder="0.00" autoFocus
-            value={part} onChange={(e) => setPart(e.target.value.replace(/[^\d.]/g, ""))} error={part ? partProblem || undefined : undefined} />
+            value={part} onChange={(e) => setPart(e.target.value)} error={part ? partProblem || undefined : undefined} />
         )}
         {problem && <p className="bkg-error" role="alert">{problem}</p>}
       </div>
@@ -2809,10 +2811,11 @@ function CancelDialog({ booking: b, laterVisits = 0, onClose, onCancel }: { book
   const [packBack, setPackBack] = useState(true);
   const deposit = b.payment === "deposit";
   const paid = moneyText(onCard, b.currency);
-  const partMinor = Math.round(Number(part) * 100);
-  const partProblem = choice !== "part" ? "" : !part || !Number.isFinite(partMinor) || partMinor <= 0 ? "Type how much to refund." : partMinor >= onCard ? `For ${paid} or more, choose Refund all.` : "";
+  const partMinor = bookingAmountMinor(part) ?? 0;
+  const partProblem = choice !== "part" ? "" : partMinor <= 0 ? (/^fr(-|$)/i.test(document.documentElement.lang) ? "Entrez un montant positif, par exemple 12,50." : "Enter a positive amount, such as 12.50.") : partMinor >= onCard ? `For ${paid} or more, choose Refund all.` : "";
   const refundMinor = choice === "all" ? onCard : choice === "none" ? 0 : partMinor;
   const save = async () => {
+    if (saving || partProblem) return;
     setSaving(true); setProblem("");
     try { await onCancel(refundMinor, gift > 0 && giftBack, packVisit && packBack, laterVisits > 0 && andLater); } catch (e: any) { setProblem(e?.message || "That didn't save. Please try again."); } finally { setSaving(false); }
   };
@@ -2839,7 +2842,7 @@ function CancelDialog({ booking: b, laterVisits = 0, onClose, onCancel }: { book
         {gift > 0 && <Toggle label={`Put ${moneyText(gift, b.currency)} back on their gift card (ending ${b.giftCard?.last4 || ""})`} checked={giftBack} onChange={setGiftBack} />}
         {choice === "part" && onCard > 0 && (
           <TextField label={`Amount to refund (${b.currency})`} hint={`Up to ${paid}. The rest stays with you.`} inputMode="decimal" placeholder="0.00" autoFocus
-            value={part} onChange={(e) => setPart(e.target.value.replace(/[^\d.]/g, ""))} error={part ? partProblem || undefined : undefined} />
+            value={part} onChange={(e) => setPart(e.target.value)} error={part ? partProblem || undefined : undefined} />
         )}
         {problem && <p className="bkg-error" role="alert">{problem}</p>}
       </div>
