@@ -1,3 +1,4 @@
+import { scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
@@ -118,12 +119,14 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
     e.preventDefault(); menu.open = true; menu.querySelector<HTMLButtonElement>("div button")?.focus();
   };
   const [query, setQuery] = useState("");
+  useSectionSchedule(sections);
   const [scope, setScope] = useState("all");
   const fr = /^fr/i.test(document.documentElement.lang);
   const searching = Boolean(query.trim()) || scope !== "all";
   const matches = sections.filter(s => {
     if (scope === "sample" && !s.sample) return false;
     if (scope === "hidden" && s.visible !== false) return false;
+    if (scope === "issues" && !scheduleIssue(s.settings)) return false;
     if (scope === "scheduled" && !s.settings?.showFrom && !s.settings?.showUntil) return false;
     if (scope === "missing" && s.visible !== false && !sectionPreviewNote(s, device, undefined, templateId)) return false;
     return outlineMatches(s, query, getSectionMeta(s.type)?.label);
@@ -155,6 +158,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
         <option value="all">{fr ? "Toutes les sections" : "All sections"}</option>
         <option value="sample">{fr ? "Contenu de démonstration" : "Sample content"}</option>
         <option value="hidden">{fr ? "Sections masquées" : "Hidden sections"}</option>
+        <option value="issues">{fr ? "Horaires à vérifier" : "Schedules to review"}</option>
         <option value="scheduled">{fr ? "Avec un horaire" : "Scheduled sections"}</option>
         <option value="missing">{fr ? "Absentes de cet aperçu" : "Missing from this preview"}</option>
       </SelectField>

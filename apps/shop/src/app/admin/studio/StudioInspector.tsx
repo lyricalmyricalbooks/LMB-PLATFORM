@@ -1,3 +1,5 @@
+import { scheduleIssue } from "../../features/site/sectionSchedule";
+import { SHOP_TZ } from "../../features/site/shopTime";
 import type { ComponentProps } from "react";
 import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
@@ -272,6 +274,20 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
           <p className="studio-hint">{section.visible === false ? "Hidden everywhere. Shoppers don't see this section." : "Shown. Use the switches below to hide it on some screen sizes or outside a date window."}</p>
           <button className="studio-link-button" onClick={onToggle}>{section.visible === false ? "Show this section" : "Hide this section everywhere"}</button>
         </div>
+        {(() => {
+          const fr = /^fr/i.test(document.documentElement.lang);
+          const { showFrom, showUntil } = section.settings;
+          const issue = scheduleIssue(section.settings);
+          return <div className="studio-control-card">
+            <strong>{fr ? "Fuseau horaire de la boutique" : "Shop time zone"} · {SHOP_TZ}</strong>
+            {issue && <p role="alert">{issue === "order"
+              ? (fr ? "La fin doit suivre le début." : "The end must be after the start.")
+              : issue === "skipped" ? (fr ? "Cette heure est omise lors du changement d’heure." : "The clocks skip this time. Choose another time.")
+              : (fr ? "Vérifiez les dates." : "Check the dates.")}</p>}
+            {issue === "order" && showFrom !== showUntil && <SecondaryButton onClick={() => onPatch({ showFrom: showUntil, showUntil: showFrom }, { label: "Swap schedule dates" })}>{fr ? "Inverser les dates" : "Swap dates"}</SecondaryButton>}
+            {(showFrom || showUntil) && <SecondaryButton onClick={() => onPatch({ showFrom: undefined, showUntil: undefined }, { label: "Clear schedule" })}>{fr ? "Effacer l’horaire" : "Clear schedule"}</SecondaryButton>}
+          </div>;
+        })()}
         <StudioSectionStyle fields={styleFields} tab="visibility" settings={section.settings} search="" onPatch={onPatch} />
       </>}
       {tab === "layout" && <>

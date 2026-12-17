@@ -28,7 +28,7 @@ export function scheduleProblems(entry: { kind: ScheduleKind; startAt: string | 
   const out: string[] = [];
   // Toronto skips an hour when the clocks go forward in March. Such a time is refused, not quietly moved.
   const skipped = (label: string, local?: string) => (local && isNonexistentTorontoTime(local)
-    ? [`${label} time ${local.replace("T", " ")} doesn't exist in Toronto: the clocks jump from 2:00 a.m. to 3:00 a.m. that day. Choose 3:00 a.m. or later, or before 2:00 a.m.`] : []);
+    ? [`${label} time ${local.replace("T", " ")} doesn't exist in ${SHOP_TZ === "America/Toronto" ? "Toronto" : SHOP_TZ}. Choose a time outside the clock change.`] : []);
   const gap = [...skipped("The start", entry.startLocal), ...(entry.kind === "campaign" ? skipped("The end", entry.endLocal) : [])];
   if (gap.length) return gap;
   const start = Date.parse(String(entry.startAt || ""));

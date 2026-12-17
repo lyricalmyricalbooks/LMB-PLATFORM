@@ -1,3 +1,4 @@
+import { SHOP_TZ as scheduleZone } from "../../features/site/shopTime";
 // Studio actions › Schedule publishing (Studio 3.5): publish the draft or a saved theme at a set time, or run a
 // campaign (a look from … until …, then the shop switches back). Entries are admin-only `themeSchedule` documents the
 // server scheduler runs every 15 minutes (functions/themeSchedule.js); times are Toronto time.
@@ -117,7 +118,7 @@ export function StudioSchedule(p: Props) {
 
   return (
     <Dialog open={p.open} onClose={p.onClose} size="lg" title="Schedule publishing"
-      description="Publish a design at a set time, or run a campaign that switches back by itself. Times are Toronto time.">
+      description={`Publish a design at a set time, or run a campaign that switches back by itself. Shop time · ${scheduleZone}`}>
       <div className="studio-schedule" data-studio-panel="schedule">
         {unavailable ? (
           <p className="studio-share-note" role="status">Scheduling isn't switched on for your shop yet. Try again later, or contact support.</p>

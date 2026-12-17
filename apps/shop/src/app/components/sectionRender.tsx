@@ -1,3 +1,4 @@
+import { useSectionSchedule } from "../features/site/sectionSchedule";
 import { sampleBanner } from "../features/site/sampleBanner";
 export { sampleBanner, SAMPLE_BANNER_TYPES } from "../features/site/sampleBanner";
 import { reportClientError } from "../lib/errorReport";
@@ -305,6 +306,7 @@ export function SectionList({
   design,
 }: SectionListProps) {
   const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
+  useSectionSchedule(sections);
   const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
   const page = useSectionPage();
   // `{{shop.name}}` in any section field is the site name (Text & labels › Site & sharing, plan 1.16).
