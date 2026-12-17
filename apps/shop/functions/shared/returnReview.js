@@ -41,9 +41,10 @@ function inspectedSummary(lines, rows) {
     return received ? { ordered, received, restock, damaged: received - restock, missing: ordered - received } : null;
 }
 // A comparison token only. All amounts and inventory decisions still come from the order.
-function returnRevision(order, record) {
-    return JSON.stringify([
+function returnRevision(order, record, legacy = false) {
+    return (legacy ? "" : "v2:") + JSON.stringify([
         order.returnProgress?.state || "requested", order.returnProgress?.updatedAt, order.customerRequest?.status, order.customerRequest?.requestedAt, order.customerRequest?.updatedAt,
+        ...(legacy ? [] : [Array.isArray(order.customerRequest?.items) ? order.customerRequest.items.map((item) => [item.index, item.quantity]) : null]),
         order.paymentStatus, order.paymentMethod, !!order.stripePaymentIntentId, !!order.paypalCaptureId, order.expectedCurrency, order.checkoutCurrency, order.expectedAmountMinor, order.total,
         order.refundedAmountMinor || 0, !!order.refundRequest, record?.state, record?.updatedAt,
         returnLines(order).map(x => [x.index, x.id, x.variantId, x.quantity]),

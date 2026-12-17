@@ -147,3 +147,22 @@ test("keyboard draft edits never publish before staff confirm the exact customer
   expect(adminApi.manageReturn).not.toHaveBeenCalled();
   expect(field.value).toBe("Return to the store");
 });
+
+test("itemized returns leave requested quantities blank and require fresh confirmation of differences", async () => {
+  await show({ ...order, returnProgress: { state: "received" }, operations: {},
+    customerRequest: { ...order.customerRequest, items: [{ index: 0, quantity: 1 }] } });
+  await click("Set blank unrequested");
+  expect([...fields()].map(x => x.value)).toEqual(["", "0"]);
+  enter(fields()[0], "2");
+  const select = document.querySelector("select")!;
+  act(() => { select.value = "resellable"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  await click("Review inspection");
+  expect(button("Save inspection").disabled).toBe(true);
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("(+1)");
+  act(() => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!.click());
+  expect(button("Save inspection").disabled).toBe(false);
+  await click("Go back");
+  await click("Review inspection");
+  expect(button("Save inspection").disabled).toBe(true);
+  expect(adminApi.manageReturn).not.toHaveBeenCalled();
+});

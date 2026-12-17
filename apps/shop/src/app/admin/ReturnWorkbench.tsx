@@ -6,7 +6,8 @@ import { adminApi } from "./api";
 import { chargedOf, parseMoneyToMinor, refundableMinor, refundedMinor, returnStepsDone, returnedValueMinor } from "./orderLines";
 import { inspectedSummary, returnLines, returnRevision, type InspectionRow } from "../../shared/returnReview";
 import { ReturnExchange, type ExchangeLine } from "./ReturnExchange";
-import { ReturnInspection, InspectionSummary } from "./ReturnInspection";
+import { requestedItems } from "../../shared/returnRequests";
+import { ReturnDifferences, ReturnInspection, InspectionSummary } from "./ReturnInspection";
 import { SectionCard, TextArea, TextField, PrimaryButton, SecondaryButton, GhostButton, Dialog } from "./riso/components";
 
 type Action = "approved" | "received" | "inspected" | "rejected" | "close" | "closed" | "refund";
@@ -27,6 +28,11 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
   const [refreshNeeded, setRefreshNeeded] = useState(false);
   const lock = useRef(false);
   const lines = returnLines(order);
+  const requestRows = requestedItems(order, order.customerRequest?.items);
+  const requested = requestRows ? new Map(requestRows.map(row => [row.index, row.quantity])) : null;
+  const [checkedParcel, setCheckedParcel] = useState(false);
+  const discrepancy = review?.action === "inspected" && requested &&
+    review.rows?.some(row => row.quantity !== (requested.get(row.index) || 0));
   const inspected: InspectionRow[] = Array.isArray(saved?.inspection) ? saved.inspection : [];
   const summary = inspectedSummary(lines, inspected);
   const revision = returnRevision(order, saved);
@@ -55,6 +61,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
   };
   const start = (action: Action, rows?: InspectionRow[]) => {
     setManualPaid(false);
+    setCheckedParcel(false);
     if (!blocked) setReview({ action, rows, revision, instructions: instructions.trim(), amount: amountMinor ?? undefined });
   };
   const reload = async () => {
@@ -64,7 +71,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
     finally { setBusy(false); }
   };
   const submit = async (input: Review | { action: "exchange"; swaps: ExchangeLine[]; revision: string }) => {
-    if (lock.current || blocked || (input.action === "refund" && manual && !manualPaid)) return;
+    if (lock.current || blocked || (discrepancy && !checkedParcel) || (input.action === "refund" && manual && !manualPaid)) return;
     if (input.revision !== revision || (input.action === "refund" && (!summary || amountError || input.amount !== amountMinor))) {
       setReview(null);
       setIssue(t("Details changed. Review the order again.", "Les détails ont changé. Vérifiez la commande de nouveau."));
@@ -146,8 +153,9 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
       </>}
       {saved?.instructions && state !== "requested" && showInstructions(saved.instructions)}
       {state === "approved" && <PrimaryButton disabled={blocked} onClick={() => start("received")}>{title.received}</PrimaryButton>}
-      {state === "received" && <ReturnInspection lines={lines} busy={blocked} fr={fr} review={rows => start("inspected", rows)} />}
+      {state === "received" && <ReturnInspection requested={requested} lines={lines} busy={blocked} fr={fr} review={rows => start("inspected", rows)} />}
       {summary && <>
+        <ReturnDifferences lines={lines} rows={inspected} requested={requested} fr={fr} />
         <InspectionSummary lines={lines} rows={inspected} fr={fr} />
         <details className="rt-line">
           <summary>{t("Inspection by item", "Inspection par article")}</summary>
@@ -184,7 +192,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
     </div>
     {review && <Dialog open title={title[review.action]} onClose={() => setReview(null)}
       footer={<><SecondaryButton data-autofocus onClick={() => setReview(null)}>{t("Go back", "Retour")}</SecondaryButton>
-        <PrimaryButton disabled={blocked || !!stale || (review.action === "refund" && manual && !manualPaid)} onClick={() => submit(review)}>{title[review.action]}</PrimaryButton></>}>
+        <PrimaryButton disabled={blocked || !!stale || (!!discrepancy && !checkedParcel) || (review.action === "refund" && manual && !manualPaid)} onClick={() => submit(review)}>{title[review.action]}</PrimaryButton></>}>
       <div className="rp-stack">
         <strong>{t("Order", "Commande")} · {order.orderId || order.id}</strong>
         {stale && <p role="alert">{t("This order changed. Go back and review it again.", "La commande a changé. Revenez en arrière pour la vérifier.")}</p>}
@@ -195,6 +203,11 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
         {review.action === "received" && <p>{t("Record receipt now and inspect the contents next. Inventory will stay unchanged.", "Confirmez la réception, puis inspectez le contenu. Le stock restera inchangé.")}</p>}
         {review.action === "inspected" && review.rows && <>
           <InspectionSummary lines={lines} rows={review.rows} fr={fr} />
+          <ReturnDifferences lines={lines} rows={review.rows} requested={requested} fr={fr} />
+          {discrepancy && <label className="rt-manual">
+            <input type="checkbox" checked={checkedParcel} onChange={e => setCheckedParcel(e.target.checked)} />
+            {t("I verified the differences against the parcel.", "J’ai vérifié les écarts avec le contenu du colis.")}
+          </label>}
           {review.rows.map(row => <p key={row.index}>{[order.items[row.index]?.title, order.items[row.index]?.variantName].filter(Boolean).join(" · ")} · {row.quantity} {t("received", "reçus")} · {row.restockQuantity} {t("resellable", "revendables")}</p>)}
           <p>{t("Saving locks this inspection. Stock changes only when you resolve the return.", "Une fois enregistrée, cette inspection sera verrouillée. Le stock changera seulement au règlement du retour.")}</p>
         </>}

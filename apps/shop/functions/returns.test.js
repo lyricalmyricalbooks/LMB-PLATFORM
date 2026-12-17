@@ -70,3 +70,13 @@ test("gift cards and electronic downloads are excluded from physical inspection"
   const mixed = { items: [{ productType: "giftCard" }, { giftCard: true }, { format: "PDF" }, ...order.items] };
   expect(physicalLines(mixed).map(line => line.index)).toEqual([3, 4]);
 });
+
+test("itemized review detects changed requests and accepts existing review clients", () => {
+  const { checkReturnReview } = require("./returns");
+  const { returnRevision } = require("./shared/returnReview");
+  const current = { ...order, customerRequest: { ...order.customerRequest, items: [{ index: 0, quantity: 1 }] } };
+  const token = returnRevision(current, null);
+  expect(() => checkReturnReview(current, null, returnRevision(current, null, true))).not.toThrow();
+  current.customerRequest.items[0].quantity = 2;
+  expect(() => checkReturnReview(current, null, token)).toThrow(/changed/);
+});

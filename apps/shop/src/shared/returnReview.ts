@@ -36,9 +36,10 @@ export function inspectedSummary(lines: ReturnLine[], rows: InspectionRow[]) {
 }
 
 // A comparison token only. All amounts and inventory decisions still come from the order.
-export function returnRevision(order: any, record: any): string {
-  return JSON.stringify([
+export function returnRevision(order: any, record: any, legacy = false): string {
+  return (legacy ? "" : "v2:") + JSON.stringify([
     order.returnProgress?.state || "requested", order.returnProgress?.updatedAt, order.customerRequest?.status, order.customerRequest?.requestedAt, order.customerRequest?.updatedAt,
+    ...(legacy ? [] : [Array.isArray(order.customerRequest?.items) ? order.customerRequest.items.map((item: { index: number; quantity: number }) => [item.index, item.quantity]) : null]),
     order.paymentStatus, order.paymentMethod, !!order.stripePaymentIntentId, !!order.paypalCaptureId, order.expectedCurrency, order.checkoutCurrency, order.expectedAmountMinor, order.total,
     order.refundedAmountMinor || 0, !!order.refundRequest, record?.state, record?.updatedAt,
     returnLines(order).map(x => [x.index, x.id, x.variantId, x.quantity]),
