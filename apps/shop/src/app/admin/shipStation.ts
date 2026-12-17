@@ -173,7 +173,7 @@ const BATCH_QUEUE: Record<BatchKind, string> = { pack: "Ready to pack", ship: "R
  */
 export function batchOf(orders: any[], picked: ReadonlySet<string>, kind: BatchKind): { act: any[]; skipped: number } {
   const chosen = orders.filter((o) => picked.has(o.id));
-  const act = chosen.filter((o) => !o.isTest && queueOf(o) === BATCH_QUEUE[kind] && (kind !== "ship" || !("problem" in batchDispatchFields(o))));
+  const act = chosen.filter((o) => !o.isTest && (!o.shipsWith || kind === "deliver") && queueOf(o) === BATCH_QUEUE[kind] && (kind !== "ship" || !("problem" in batchDispatchFields(o))));
   return { act, skipped: chosen.length - act.length };
 }
 

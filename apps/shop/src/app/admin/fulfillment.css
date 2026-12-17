@@ -655,3 +655,7 @@ ul.fw-problems {
 .od-return-controls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
 .od-return-link { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; text-align: left; overflow-wrap: anywhere; border: 0; border-top: 1px solid var(--rp-divider); padding: 12px 0; min-height: 44px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .od-return-link:hover strong { text-decoration: underline; }
+
+.od-linked-row { display:grid; gap:8px; border-top:1px solid var(--rp-divider); padding:12px 0; overflow-wrap:anywhere; }
+.od-linked-row > div { display:flex; flex-wrap:wrap; gap:8px; }
+.od-linked-row button { min-height:44px; white-space:normal; max-width:100%; }

@@ -1,3 +1,4 @@
+import { LinkedOrders } from "./LinkedOrders";
 import { ReturnsQueue } from "./ReturnsQueue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { US_SHOP } from "./moneySign";
@@ -195,7 +196,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   // From the covers page: open the order in the station (it stays open even when it isn't in the queue).
   const openInStation = (id: string) => { pickLayout("desk"); open(id); };
   // The pick list covers every order still to pack, whatever the search box holds.
-  const toPack = useMemo(() => stationQueue(orders || [], "", showTest).filter((o) => deskQueue(o) === "Ready to pack"), [orders, showTest]);
+  const toPack = useMemo(() => stationQueue(orders || [], "", showTest).filter((o) => !o.shipsWith && deskQueue(o) === "Ready to pack"), [orders, showTest]);
   const printPickList = () => { if (toPack.length) void printPackingBatch(toPack, true, { goods }, adminApi.getPackingAdditions, toast.error); };
 
   const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
@@ -242,6 +243,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "all", label: "All", count: orders ? phoneCounts.all : "–" },
         ]} />
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
+        <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
         <SearchField label="Find an order" placeholder={w("Name, order or book")} value={search}
           onChange={(e) => (shipping ? setQuery(e.target.value) : setGridQuery(e.target.value))} />
         {only ? (
@@ -380,6 +382,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "all", label: "All", count: orders ? listCounts.all : "–", note: "Every order" },
         ]} />
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
+        <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <Toolbar>
           <div className="rp-grow"><SearchField label="Find an order" placeholder={goods ? w("Order, name, email or product") : "Order, name, email, book or ISBN"} value={gridQuery}
             onChange={(e) => { setGridQuery(e.target.value); setPicked(new Set()); }} /></div>
