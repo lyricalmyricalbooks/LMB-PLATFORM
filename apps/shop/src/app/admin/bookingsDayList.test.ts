@@ -52,3 +52,18 @@ describe("who's coming on a day", () => {
     expect(slots.find((s) => s.kind === "class")).toMatchObject({ serviceId: "class", places: 8 });
   });
 });
+
+it("keeps simultaneous rooms separate and omits private details from attendance exports", () => {
+  const groups = dayList([...day, b("extra", { roomName: "Bleue", staffName: "Éva", locationName: "Québec" })], ZONE, true);
+  expect(groups).toHaveLength(3);
+  const html = daySheetHtml(groups, { title: "Présences", attendance: true, fr: true });
+  const csv = dayListRows(groups, true, true);
+  expect(csv[0]).toEqual(["Heure", "Service", "Nom", "État", "Présence"]);
+  for (const output of [html, JSON.stringify(csv)]) {
+    expect(output).toContain("Québec · Éva · Bleue");
+    expect(output).toContain("À confirmer");
+    for (const value of ["@example.com", "555 0100", "Bringing a friend", "Experience", "Gratuit", "Paiement"]) expect(output).not.toContain(value);
+  }
+  expect(daySheetHtml(groups, { title: "Liste", fr: true })).toContain("Gratuit");
+  expect(dayListRows(groups, false, true)[0]).toContain("Téléphone");
+});

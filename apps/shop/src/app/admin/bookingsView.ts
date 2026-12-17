@@ -28,6 +28,22 @@ export function daySlots(list: readonly Booking[], placesOf: (serviceId: string)
   return out;
 }
 
+function dayPaymentFr(b: Booking): string {
+  const amount = (minor: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: b.currency || "CAD" }).format(minor / 100);
+  if (b.payment === "pack") return b.pack?.returned ? "Visite remise au forfait" : "Forfait" + (b.pack?.visit && b.pack.visits ? " · visite " + b.pack.visit + " de " + b.pack.visits : "");
+  const taken = cardTaken(b);
+  if (b.refund?.amountMinor) return "Remboursement de " + amount(b.refund.amountMinor) + (b.refund.amountMinor < taken ? " sur " + amount(taken) : "");
+  if (b.payment === "free") return "Gratuit";
+  if (b.rest?.amountMinor) return "Payé en ligne · " + amount(taken);
+  if (b.paid) return "Payé · " + amount(b.priceMinor);
+  if (b.clearing && b.status === "held" && !taken) return "Paiement bancaire en traitement";
+  if (b.payment === "deposit") return b.depositPaid
+    ? "Acompte de " + amount(b.depositMinor || 0) + " payé · solde sur place de " + amount(balanceDue(b))
+    : b.status === "held" ? "Paiement de l’acompte en cours" : "Acompte impayé";
+  if (b.payment === "card") return b.status === "held" ? "Paiement en cours" : "Impayé";
+  return "À payer sur place · " + amount(b.priceMinor);
+}
+
 /** One person on a day's list of who is coming. */
 export type DayListPerson = { id: string; name: string; phone: string; email: string; payment: string; note: string; answers: { label: string; answer: string }[]; tag: string };
 /** One start on that list: a class with everyone in it, or a single visit. */
@@ -37,24 +53,28 @@ export type DayListGroup = { key: string; time: string; serviceName: string; peo
  * Who is coming on one day, in time order, for the door: each start with its people, their contact details, what is
  * paid or still owed, their note and their answers. `list` is one day of `byDay` (cancelled bookings already left out).
  */
-export function dayList(list: readonly Booking[], zone: string): DayListGroup[] {
+export function dayList(list: readonly Booking[], zone: string, fr = false): DayListGroup[] {
   const groups = new Map<string, DayListGroup>();
   for (const b of [...list].sort((x, y) => x.start.localeCompare(y.start) || x.serviceName.localeCompare(y.serviceName))) {
     if (b.status === "cancelled") continue;
-    const key = `${b.serviceId}|${b.start}`;
-    if (!groups.has(key)) groups.set(key, { key, time: timeText(b.start, zone), serviceName: b.serviceName, people: [] });
+    const key = JSON.stringify([b.serviceId, b.start, b.locationId || b.locationName, b.staffId || b.staffName, b.roomId || b.roomName]);
+    if (!groups.has(key)) groups.set(key, { key, time: fr ? new Intl.DateTimeFormat("fr-CA", { timeZone: zone, timeStyle: "short" }).format(new Date(b.start)) : timeText(b.start, zone), serviceName: [b.serviceName, b.locationName, b.staffName, b.roomName].filter(Boolean).join(" · "), people: [] });
     groups.get(key)!.people.push({
-      id: b.id, name: b.customer.name, phone: b.customer.phone || "", email: b.customer.email, payment: paymentText(b), note: b.note || "",
-      answers: (b.answers || []).filter((a) => a.answer), tag: b.status === "held" ? "Not confirmed yet" : b.status === "requested" ? "Waiting for your answer" : b.noShow ? "No-show" : "",
+      id: b.id, name: b.customer.name, phone: b.customer.phone || "", email: b.customer.email, payment: fr ? dayPaymentFr(b) : paymentText(b), note: b.note || "",
+      answers: (b.answers || []).filter((a) => a.answer), tag: b.status === "held" ? (fr ? "À confirmer" : "Not confirmed yet") : b.status === "requested" ? (fr ? "En attente de réponse" : "Waiting for your answer") : b.noShow ? (fr ? "Absence" : "No-show") : "",
     });
   }
   return [...groups.values()];
 }
 
 /** The same list as spreadsheet rows, a header first. Each question the day's services ask gets its own column. */
-export function dayListRows(groups: readonly DayListGroup[]): string[][] {
+export function dayListRows(groups: readonly DayListGroup[], attendance = false, fr = false): string[][] {
+  if (attendance) return [
+    fr ? ["Heure", "Service", "Nom", "État", "Présence"] : ["Time", "Service", "Name", "Status", "Here"],
+    ...groups.flatMap(g => g.people.map(p => [g.time, g.serviceName, p.name, p.tag, ""])),
+  ];
   const questions = [...new Set(groups.flatMap((g) => g.people.flatMap((p) => p.answers.map((a) => a.label))))];
-  const rows = [["Time", "Service", "Name", "Phone", "Email", "Payment", "Note", ...questions]];
+  const rows = [fr ? ["Heure", "Service", "Nom", "Téléphone", "Courriel", "Paiement", "Note", ...questions] : ["Time", "Service", "Name", "Phone", "Email", "Payment", "Note", ...questions]];
   for (const g of groups) for (const p of g.people) {
     rows.push([g.time, g.serviceName, p.name, p.phone, p.email, p.tag ? `${p.payment} (${p.tag})` : p.payment, p.note, ...questions.map((q) => p.answers.find((a) => a.label === q)?.answer || "")]);
   }
