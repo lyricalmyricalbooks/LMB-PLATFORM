@@ -22,6 +22,7 @@ function labelProblem(order, operations = {}) {
  // Tracking an app sent (appRequests.js) is a label bought elsewhere too: a second one would be paid for twice.
  if (/^app:/.test(String(order.trackingSource || "")) && order.trackingNumber) return `A shipping app already added tracking ${order.trackingNumber} to this order. Use that label, or remove its tracking before buying another.`;
  if (operations.labelPurchasePending) return "A label purchase is pending. Check Shippo before attempting another purchase.";
+ if (order.customerRequest?.type === "cancel" && order.customerRequest.status === "open") return "Resolve the cancellation request before buying a label.";
  if (order.customerRequest?.type === "return" && order.customerRequest.status === "open") return "Finish the open return before buying a label.";
  if (order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded"].includes(String(order.disputeStatus))) return `This payment is disputed. Don't buy a label until the dispute is settled in ${cardName()}.`;
  { const review = reviewProblem(order, operations); if (review) return review; }
@@ -48,7 +49,6 @@ function externalDispatchProblem(order, operations = {}) {
  if (shippingMethod(order) !== "shipping") return "Pickup and local delivery orders aren't sent by a carrier.";
  if (alreadyDispatched(order)) return "This order has already shipped.";
  if (order.customerRequest?.type === "return" && order.customerRequest.status === "open") return "Finish the open return before shipping the order.";
- // Stricter than Orders › Dispatch: the owner can't see the customer's request from the inventory app.
  if (order.customerRequest?.status === "open") return "The customer asked to cancel this order. Answer their request in the website's Orders before shipping.";
  if (disputeOpen(order)) return `This payment is disputed. Don't ship until the dispute is settled in ${cardName()}.`;
  if (order.paymentStatus === "paid" && order.refund?.status === "failed") return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";

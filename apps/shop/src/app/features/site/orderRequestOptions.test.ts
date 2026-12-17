@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountRequestLine, requestOptions } from "./OrderRequests";
+import { cancellationUpdate, requestTimeline, accountRequestLine, requestOptions } from "./OrderRequests";
 
 const now = Date.parse("2026-11-10T12:00:00Z");
 const delivered = { paymentStatus: "paid", status: "delivered", fulfillmentStatus: "delivered", deliveredAt: "2026-11-01T12:00:00Z", items: [{ id: "tee", quantity: 1 }] };
@@ -39,4 +39,19 @@ it("distinguishes exchanges from refunds on account and tracking records", () =>
   }
   expect(accountRequestLine({ returnProgress })?.kind).toBe("progress");
   expect(accountRequestLine({ returnProgress })).toMatchObject({ key: "trackReturn_completed" });
+});
+
+it("distinguishes a review from actual cancellation and keeps later returns available", () => {
+  const customerRequest = { type: "cancel", status: "handled", createdAt: "2026-03-01", handledAt: "2026-03-02" };
+  const order = { customerRequest, status: "paid" };
+  expect(cancellationUpdate(order)).toBe("trackReqReviewed");
+  expect(accountRequestLine(order)?.kind).toBe("ask");
+  expect(accountRequestLine({ ...order, status: "cancelled" })).toEqual({ kind: "progress", key: "trackReqCancelled" });
+  expect(requestTimeline(order).map(e => e.key)).toEqual(["trackReqSubmitted", "trackReqHandled"]);
+  expect(cancellationUpdate({ ...order, returnProgress: { state: "received" } })).toBeNull();
+});
+
+it("orders return milestones and skips missing or malformed dates", () => {
+  expect(requestTimeline({ returnProgress: { state: "inspected", approvedAt: "bad", receivedAt: "2026-02-01", updatedAt: "2026-02-03" } }).map(e => e.key))
+    .toEqual(["trackReturnHistory_received", "trackReturnHistory_inspected"]);
 });

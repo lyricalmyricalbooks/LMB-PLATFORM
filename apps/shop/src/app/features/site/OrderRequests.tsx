@@ -11,6 +11,7 @@ import { regionProps } from "./storefrontRegions";
 import { returnDeadline, returnRequestProblem, returnSettings } from "../../../shared/returnRequests";
 
 export function returnTime(iso: string) {
+  if (!Number.isFinite(Date.parse(iso))) return "";
   return new Intl.DateTimeFormat(/^fr/i.test(document.documentElement.lang) ? "fr-CA" : "en-CA", {
     timeZone: shopTimeZone(), dateStyle: "long", timeStyle: "long",
   }).format(new Date(iso));
@@ -52,13 +53,42 @@ function progressKey(order: any) {
   return exchanged ? "trackReturn_exchanged" : "trackReturn_" + progress.state;
 }
 
+export function cancellationUpdate(order: any) {
+  const request = order?.customerRequest;
+  if (request?.type !== "cancel" || request.status !== "handled" || order.returnProgress) return null;
+  return order.status === "cancelled" ? "trackReqCancelled" : "trackReqReviewed";
+}
+
+export function requestTimeline(order: any) {
+  const request = order?.customerRequest;
+  const progress = order?.returnProgress;
+  const events: { key: string; time: string }[] = [];
+  function add(key: string, time?: string) {
+    if (time && Number.isFinite(Date.parse(time))) events.push({ key, time });
+  }
+  if (request?.type === "return" || (request?.type === "cancel" && !progress)) {
+    add("trackReqSubmitted", request.createdAt);
+    if (!progress && request.status === "handled") add("trackReqHandled", request.handledAt);
+  }
+  if (progress) {
+    for (const step of ["approved", "received", "inspected"]) {
+      add("trackReturnHistory_" + step, progress[step + "At"] || (progress.state === step && progress.updatedAt));
+    }
+    if (!["approved", "received", "inspected"].includes(progress.state)) add("trackReqUpdated", progress.updatedAt);
+  }
+  return events.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+}
+
 export function accountRequestLine(order: any, returns: any = null, now: number = Date.now()): AccountRequestLine | null {
   if (!order) return null;
   const progress = order.returnProgress;
   if (progress?.state) return { kind: "progress", key: progressKey(order) };
   if (order.customerRequest?.status === "open") return { kind: "open", key: order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn" };
   const options = requestOptions(order, returns, now);
-  if (!options.cancel && !options.return) return null;
+  if (!options.cancel && !options.return) {
+    const key = cancellationUpdate(order);
+    return key ? { kind: "progress", key } : null;
+  }
   const deadline = options.return ? returnDeadline(order, returnSettings(returns)) : null;
   return { kind: "ask", cancel: options.cancel, return: options.return, deadline };
 }
@@ -84,6 +114,11 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
   const deadline = options.return ? returnDeadline(order, returnSettings(returns)) : null;
   const open = order?.customerRequest?.status === "open";
   const progress = order?.returnProgress;
+  const update = cancellationUpdate(order);
+  const events = requestTimeline(order);
+  const history = events.length > 0 && <ol className="list-none p-0 space-y-2 text-sm fm-muted">
+    {events.map(event => <li key={event.key}>{getCopy(design, event.key)} · <time dateTime={event.time}>{returnTime(event.time)}</time></li>)}
+  </ol>;
   if (progress) return <section id={REQUESTS_ANCHOR} {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
     <p className="fm-track-mono">{getCopy(design, "trackReturnHeading")}</p>
     <p role="status">{getCopy(design, progressKey(order))}</p>
@@ -92,11 +127,9 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
         <li key={line.index}>{line.quantity} × {[order.items?.[line.index]?.title, line.name].filter(Boolean).join(" · ")}</li>)}
     </ul>}
     {progress.instructions && <p className="whitespace-pre-wrap text-sm leading-6">{progress.instructions}</p>}
-    <ol className="list-none p-0 space-y-2">
-      {["approved", "received", "inspected"].filter(step => step !== progress.state && progress[`${step}At`]).map(step => <li key={step}>{getCopy(design, `trackReturnHistory_${step}`)} · {new Date(progress[`${step}At`]).toLocaleDateString()}</li>)}
-    </ol>
+    {history}
   </section>;
-  if (!open && !options.cancel && !options.return) return null;
+  if (!open && !update && !options.cancel && !options.return) return null;
 
   const send = async () => {
     if (!type || busy || invalid) return;
@@ -115,6 +148,7 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
       }
       setType("");
       setMessage("");
+      setSelected({});
       if (body.order) onUpdated(body.order);
     } catch {
       setError(getCopy(design, "trackReqError"));
@@ -126,11 +160,13 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
   return (
     <section id={REQUESTS_ANCHOR} {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
       <p className="fm-track-mono">{getCopy(design, "trackReqHeading")}</p>
+      {update && <p role="status">{getCopy(design, update)}</p>}
+      {history}
       {open ? (
         <div><p role="status" className="text-sm leading-6">{getCopy(design, order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn")}</p>
           {order.customerRequest.items?.map((row: {index:number; quantity:number}) => <p key={row.index}>{row.quantity} × {[order.items[row.index]?.title, order.items[row.index]?.variantName].filter(Boolean).join(" · ")}</p>)}
         </div>
-      ) : !type ? (
+      ) : !options.cancel && !options.return ? null : !type ? (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-3">
             {options.cancel && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setType("cancel")}>{getCopy(design, "trackReqCancel")}</button>}

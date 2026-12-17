@@ -1214,6 +1214,10 @@ export const adminApi = {
       const now = new Date().toISOString();
       if (o.paymentStatus !== "paid" || o.status === "cancelled" || o.isTest === true || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) throw new Error("Only active paid production orders can be prepared.");
       let message = "";
+      if (["pack", "dispatch", "ship_part", "local_transition"].includes(action) &&
+          o.customerRequest?.status === "open" && o.customerRequest.type === "cancel") {
+        throw new Error("Resolve the cancellation request before preparing this order.");
+      }
       if (action === "review") {
         if (queueOf(o) === "In transit" || queueOf(o) === "Completed") throw new Error("This order has already shipped.");
         if (addressIssues(o).length) throw new Error(addressIssues(o).join(" "));
@@ -1671,6 +1675,19 @@ export const adminApi = {
 
     rememberOrderAccess(orderId, trackingKey);
     return orderId;
+  },
+
+  handleCancellationRequest: async (id: string, createdAt: string, fr: boolean) => {
+    await runTransaction(firestore, async tx => {
+      const ref = doc(db, "orders", id);
+      const snap = await tx.get(ref);
+      const request = snap.data()?.customerRequest;
+      if (!createdAt || request?.type !== "cancel" || request.status !== "open" || request.createdAt !== createdAt) {
+        throw new Error(fr ? "La demande a changé. Rechargez la commande." : "The request changed. Reload the order.");
+      }
+      const now = new Date().toISOString();
+      tx.update(ref, { "customerRequest.status": "handled", "customerRequest.handledAt": now, updatedAt: now });
+    });
   },
 
   updateOrder: async (id: string, data: any) => {

@@ -1,3 +1,4 @@
+import { printableOf } from "./shipStation";
 import { expect, test } from "vitest";
 import { returnQueue, returnStage } from "./ReturnsQueue";
 
@@ -19,4 +20,14 @@ test("prioritizes oldest actionable return and respects test visibility and sear
   expect(returnQueue(orders, false).map(row => row.order.id)).toEqual(["old", "new", "waiting"]);
   expect(returnQueue(orders, true)).toHaveLength(4);
   expect(returnQueue(orders, false, "rosa").map(row => row.order.id)).toEqual(["old"]);
+});
+
+test("puts cancellation holds first and restores print eligibility after review", () => {
+  const pending = { id: "a", paymentStatus: "paid", customerRequest: { type: "cancel", status: "open", createdAt: "2026-03-02" } };
+  const handled = { ...pending, id: "b", customerRequest: { ...pending.customerRequest, status: "handled", handledAt: "2026-03-05" } };
+  const orders = [handled, { id: "c", returnProgress: { state: "received", updatedAt: "2026-01-01" } }, pending];
+  const rows = returnQueue(orders, false);
+  expect(rows.map(row => row.stage)).toEqual(["cancelRequested", "received", "cancelHandled"]);
+  expect(rows[2].time).toBe(Date.parse("2026-03-05"));
+  expect(printableOf(orders, new Set(["a", "b"]))).toEqual([handled]);
 });

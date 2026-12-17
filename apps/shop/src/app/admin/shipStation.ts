@@ -179,4 +179,4 @@ export function batchOf(orders: any[], picked: ReadonlySet<string>, kind: BatchK
 
 /** Ticked orders that can go on a packing slip or pick list: real, paid orders with something to send. */
 export const printableOf = (orders: any[], picked: ReadonlySet<string>) =>
-  orders.filter((o) => picked.has(o.id) && !o.isTest && o.paymentStatus === "paid" && !terminal(o));
+  orders.filter((o) => picked.has(o.id) && o.customerRequest?.status !== "open" && !o.isTest && o.paymentStatus === "paid" && !terminal(o));

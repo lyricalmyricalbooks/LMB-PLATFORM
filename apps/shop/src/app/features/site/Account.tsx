@@ -45,7 +45,7 @@ import { useSEO } from "../../lib/seo";
 import { useWishlist, liveWishlistCount } from "../../lib/wishlist";
 import { isLiveBook } from "./liveBook";
 import { useSiteData } from "./useSiteData";
-import { accountRequestLine, REQUESTS_ANCHOR } from "./OrderRequests";
+import { cancellationUpdate, accountRequestLine, REQUESTS_ANCHOR } from "./OrderRequests";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { getCopy } from "./storeCopy";
 import { YourDataCard } from "./YourDataCard";
@@ -990,11 +990,13 @@ function AccountContent() {
                         
                         {(() => {
                           // Self-serve returns: how a return is going, or one tap to the order page's request box.
+                          const reviewed = cancellationUpdate(o);
                           const line = accountRequestLine(o, settings?.returns);
                           if (!line) return null;
                           const to = `${trackLink(o)}#${REQUESTS_ANCHOR}`;
                           return (
                             <div {...regionProps("accountRequests")} className="space-y-3">
+                              {line.kind === "ask" && reviewed && <p className="text-sm">{getCopy(settings?.design, reviewed)}</p>}
                               {line.kind === "ask" ? (
                                 <>
                                   <div className="flex flex-wrap gap-6">
