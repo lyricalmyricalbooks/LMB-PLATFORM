@@ -1112,29 +1112,45 @@ function ListView({ services, onOpen }: { services: BookingService[]; onOpen: (b
 
 /** Who is coming on one day, for the door: read it here, print it, or take it as a spreadsheet. */
 function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Booking[]; onClose: () => void; onOpen: (b: Booking) => void }) {
-  const groups = useMemo(() => dayList(list, ZONE), [list]);
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const [details, setDetails] = useState(false);
+  const [query, setQuery] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const groups = useMemo(() => {
+    const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const term = normalize(query.trim());
+    return dayList(list.filter(b => (!confirmed || (b.status === "confirmed" && !b.noShow)) &&
+      (!term || normalize([b.customer.name, b.serviceName, b.locationName, b.staffName, b.roomName].join(" ")).includes(term))), ZONE, fr);
+  }, [list, query, confirmed, fr]);
   const count = groups.reduce((n, g) => n + g.people.length, 0);
-  const title = `Who's coming · ${dayText(day, "long")}`;
+  const title = fr ? "Liste du jour · " + day : `Who's coming · ${dayText(day, "long")}`;
   return (
-    <Dialog open onClose={onClose} title={title} description={`${count} ${count === 1 ? "person" : "people"}, in time order, with what they told you when they booked.`}
+    <Dialog open onClose={onClose} title={title} description={`${count} · ${ZONE} · ${fr ? "Seuls les résultats affichés seront inclus." : "Only displayed results will be included."}`}
       footer={<>
-        <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={() => saveFile(`bookings-${day}.csv`, `\uFEFF${toCsv(dayListRows(groups))}`, "text/csv;charset=utf-8")}>Spreadsheet</SecondaryButton>
-        <PrimaryButton icon={<Printer size={16} aria-hidden />} onClick={() => printDaySheet(daySheetHtml(groups, { title }))}>Print</PrimaryButton>
+        <SecondaryButton icon={<Download size={16} aria-hidden />} disabled={!count} onClick={() => saveFile(`bookings-${day}-${details ? "details" : "attendance"}.csv`, `\uFEFF${toCsv(dayListRows(groups, !details, fr))}`, "text/csv;charset=utf-8")}>{fr ? "Feuille de calcul" : "Spreadsheet"}</SecondaryButton>
+        <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>
       </>}>
-      {groups.length === 0 ? <p className="bkg-day-empty">Nobody is booked now.</p> : (
+      <div className="rp-stack">
+        <SearchField label={fr ? "Rechercher" : "Search"} placeholder={fr ? "Nom, service, équipe ou lieu" : "Name, service, staff or location"} value={query} onChange={e => setQuery(e.target.value)} />
+        <Toggle label={fr ? "Réservations confirmées uniquement" : "Confirmed only"} checked={confirmed} onChange={setConfirmed} />
+        <Toggle label={fr ? "Afficher et exporter les coordonnées, paiements, notes et réponses" : "Show and export contact details, payments, notes and answers"} checked={details} onChange={setDetails} />
+      </div>
+      {groups.length === 0 ? <p className="bkg-day-empty">{fr ? "Aucune réservation trouvée." : "No matching bookings."}</p> : (
         <div className="bkg-daylist">
           {groups.map((g) => (
             <section key={g.key}>
-              <h3><span>{g.time}</span>{g.serviceName}{g.people.length > 1 && <em>{g.people.length} people</em>}</h3>
+              <h3><span>{g.time}</span>{g.serviceName}{g.people.length > 1 && <em>{g.people.length} {fr ? "personnes" : "people"}</em>}</h3>
               <ul>
                 {g.people.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="bkg-daylist-name" onClick={() => { const b = list.find((x) => x.id === p.id); if (b) onOpen(b); }}>{p.name}</button>
                     {p.tag && <StatusBadge tone="warning">{p.tag}</StatusBadge>}
+                    {details && <>
                     <span className="bkg-daylist-contact">{[p.phone, p.email].filter(Boolean).join(" · ")}</span>
                     <span className="bkg-daylist-pay">{p.payment}</span>
                     {p.note && <p>{p.note}</p>}
                     {p.answers.map((a) => <p key={a.label}><strong>{a.label}</strong> {a.answer}</p>)}
+                    </>}
                   </li>
                 ))}
               </ul>
