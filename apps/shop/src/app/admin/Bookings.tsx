@@ -1,3 +1,4 @@
+import { activeOffer, waitlistView } from "./waitlistView";
 import { bookingAmountMinor, serviceAmountMinor } from "./bookingAmount";
 // Admin › Orders › Bookings (beta, 14 November 2026; tasks/todo/2026-11-14-bookings-beta.md). The week's bookings, the
 // services customers can book and the opening hours, in the Colophon bento look (bookings.css, tokens only). Shown only
@@ -83,11 +84,19 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   const showDay = (d: string) => { setTeamDayShown(d); if (weekStartOf(d) !== monday) setMonday(weekStartOf(d)); };
   const pickView = (v: CalendarView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private window: not remembered */ } };
 
+  const [waitState, setWaitState] = useState<"loading" | "ready" | "error">("loading");
+  const waitRequest = useRef(0);
   const reloadWaitlist = () => {
+    const request = ++waitRequest.current;
+    setWaitState("loading");
     const from = today();
     bookingsAdmin<{ waiting: Waiting[] }>("waitlist", { from, to: addDays(from, 30) })
-      .then((r) => setWaitlistRows(r.waiting || []))
-      .catch(() => {});
+      .then((r) => {
+        if (request !== waitRequest.current) return;
+        setWaitlistRows(r.waiting || []);
+        setWaitState("ready");
+      })
+      .catch(() => { if (request === waitRequest.current) setWaitState("error"); });
   };
   const reloadSetup = () => readBookingSetup().then((s) => { setSetup(s); setSetupError(""); }).catch((e) => setSetupError(e?.message || "Couldn't load your bookings."));
   useEffect(() => { void reloadSetup(); void reloadWaitlist(); }, []);
@@ -303,7 +312,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
       </TabPanel>
 
       {open && <BookingDrawer booking={open} services={setup.services} settings={setup.settings} onClose={() => setOpen(null)} onRebook={(init) => { setOpen(null); setRebookData(init); setCreating(true); }} />}
-      {waitlistOpen && <WaitlistDrawer services={setup.services} settings={setup.settings} rows={waitlistRows} onChanged={reloadWaitlist} onClose={() => setWaitlistOpen(false)} />}
+      {waitlistOpen && <WaitlistDrawer services={setup.services} settings={setup.settings} rows={waitlistRows} state={waitState} onChanged={reloadWaitlist} onClose={() => setWaitlistOpen(false)} />}
       {creating && <NewBookingDialog services={setup.services} settings={setup.settings} startAt={bookAt?.start} initial={rebookData || (bookAt?.staffId ? { staffId: bookAt.staffId } : undefined)} onClose={() => { setCreating(false); setBookAt(null); setRebookData(null); }}
         onBlockInstead={bookAt ? () => { setBlocking(bookAt); setCreating(false); setBookAt(null); } : undefined} />}
       {blocking && <BlockDialog settings={setup.settings} start={blocking.start} staffId={blocking.staffId} onClose={() => setBlocking(null)} onSaved={(blocks) => { setBlocks(blocks); setBlocking(null); }} />}
@@ -342,16 +351,19 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
   useEffect(() => { setPhoneDay(days.includes(now) ? now : monday); }, [monday]);
   // The waiting list for the week on show. Read again whenever the bookings change, because a freed place empties it.
   const [waiting, setWaiting] = useState<Waiting[]>([]);
+  const [waitingError, setWaitingError] = useState(false);
+  const [waitingRetry, setWaitingRetry] = useState(0);
   const [waitingDay, setWaitingDay] = useState("");
   const [listDay, setListDay] = useState("");
   const [joining, setJoining] = useState<{ service: BookingService; start: string; left: number } | null>(null);
   useEffect(() => {
     let stale = false;
+    setWaitingError(false);
     bookingsAdmin<{ waiting?: Waiting[] }>("waitlist", { from: monday, to: addDays(monday, 6) })
       .then((answer) => { if (!stale) setWaiting(answer.waiting || []); })
-      .catch(() => { if (!stale) setWaiting([]); });
+      .catch(() => { if (!stale) { setWaiting([]); setWaitingError(true); } });
     return () => { stale = true; };
-  }, [monday, rows]);
+  }, [monday, rows, waitingRetry]);
   const waitingDays = useMemo(() => waitingByDay(waiting), [waiting]);
   const shownClass = useMemo(() => {
     if (!classOpen) return null;
@@ -371,6 +383,10 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
         </div>
       </div>
       {error && <p className="bkg-error" role="alert">{error}</p>}
+      {waitingError && <div className="bkg-error" role="alert">
+        {/^fr/i.test(document.documentElement.lang) ? "Liste d’attente indisponible." : "Waitlist unavailable."}
+        <SecondaryButton size="sm" onClick={() => setWaitingRetry(n => n + 1)}>{/^fr/i.test(document.documentElement.lang) ? "Réessayer" : "Retry"}</SecondaryButton>
+      </div>}
       <div className="bkg-daypills" role="tablist" aria-label="Day">
         {days.map((d) => (
           <button key={d} type="button" role="tab" aria-selected={phoneDay === d} className="bkg-daypill" data-today={d === now || undefined} onClick={() => setPhoneDay(d)}>
@@ -925,12 +941,24 @@ function MonthView({ month, setMonth, rows, error, settings, onOpen, onPickDay }
 }
 
 /** Upcoming waitlist drawer: add walk-ins/phone clients manually, book them into an open slot, or remove them. */
-function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
-  services: BookingService[]; settings: BookingSettings; rows: Waiting[]; onChanged: () => void; onClose: () => void;
+function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }: {
+  services: BookingService[]; settings: BookingSettings; rows: Waiting[]; state: "loading" | "ready" | "error"; onChanged: () => void; onClose: () => void;
 }) {
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const t = (en: string, french: string) => fr ? french : en;
+  const [ask, confirmNode] = useConfirm();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const visible = waitlistView(rows, query, filter, today(), now);
+  const dates = new Intl.DateTimeFormat(fr ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: ZONE });
   const activeServices = services.filter((s) => s.active);
   const [adding, setAdding] = useState(false);
-  const [serviceId, setServiceId] = useState(() => activeServices[0]?.id || services[0]?.id || "");
+  const [serviceId, setServiceId] = useState(() => activeServices[0]?.id || "");
   const [day, setDay] = useState(today);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -945,7 +973,7 @@ function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
     setBusy("add");
     try {
       await bookingsAdmin("waitlistAdd", { serviceId, day, name: name.trim(), email: email.trim(), phone: phone.trim(), note: note.trim() });
-      toast.success(`${name.trim()} added to the waitlist`);
+      toast.success(fr ? name.trim() + " ajouté à la liste" : `${name.trim()} added to the waitlist`);
       setName(""); setEmail(""); setPhone(""); setNote(""); setAdding(false);
       onChanged();
     } catch (e: any) {
@@ -954,10 +982,11 @@ function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
   };
 
   const remove = async (w: Waiting) => {
+    if (!(await ask({ title: t("Remove from waitlist?", "Retirer de la liste?"), message: [w.name, w.serviceName, w.day].join(" · "), confirmLabel: t("Remove", "Retirer") }))) return;
     setBusy(w.id);
     try {
       await bookingsAdmin("removeWaiting", { id: w.id });
-      toast.success(`Removed ${w.name} from the waitlist`);
+      toast.success(fr ? w.name + " retiré de la liste" : `Removed ${w.name} from the waitlist`);
       onChanged();
     } catch (e: any) {
       toast.error(e?.message || "Couldn't remove from the waitlist.");
@@ -967,8 +996,8 @@ function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
   const bookService = bookingEntry ? services.find((s) => s.id === bookingEntry.serviceId) : null;
 
   return (
-    <Drawer open onClose={onClose} title="Waitlist" description="People waiting for an open time in the next 30 days"
-      footer={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setAdding((v) => !v)}>{adding ? "Close form" : "Add to waitlist"}</PrimaryButton>}>
+    <Drawer open onClose={onClose} title={t("Waitlist", "Liste d’attente")} description={t("Next 30 days", "30 prochains jours") + " · " + ZONE + (state === "ready" ? " · " + visible.length + " / " + rows.length : "")}
+      footer={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setAdding((v) => !v)}>{adding ? t("Close form", "Fermer") : t("Add to waitlist", "Ajouter à la liste")}</PrimaryButton>}>
       <div className="bkg-waitlist-drawer">
         {adding && (
           <div className="bkg-waitlist-form">
@@ -976,36 +1005,47 @@ function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
               {activeServices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </SelectField>
             <div className="bkg-two">
-              <TextField label="Day wanted" type="date" value={day} min={today()} onChange={(e) => setDay(e.target.value)} />
-              <TextField label="Client name" value={name} onChange={(e) => setName(e.target.value)} />
+              <TextField label={t("Day wanted", "Date souhaitée")} type="date" value={day} min={today()} onChange={(e) => setDay(e.target.value)} />
+              <TextField label={t("Client name", "Nom du client")} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="bkg-two">
-              <TextField label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              <TextField label="Email (optional)" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <TextField label={t("Phone (optional)", "Téléphone (facultatif)")} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <TextField label={t("Email (optional)", "Courriel (facultatif)")} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
-            <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <TextField label={t("Note (optional)", "Note (facultative)")} value={note} onChange={(e) => setNote(e.target.value)} />
             <div className="bkg-waitlist-form-actions">
-              <SecondaryButton onClick={() => setAdding(false)} disabled={busy === "add"}>Cancel</SecondaryButton>
-              <PrimaryButton onClick={() => void add()} busy={busy === "add"} disabled={!name.trim() || !serviceId}>Save to waitlist</PrimaryButton>
+              <SecondaryButton onClick={() => setAdding(false)} disabled={busy === "add"}>{t("Cancel", "Annuler")}</SecondaryButton>
+              <PrimaryButton onClick={() => void add()} busy={busy === "add"} disabled={!name.trim() || !serviceId || day < today()}>{t("Save to waitlist", "Enregistrer")}</PrimaryButton>
             </div>
           </div>
         )}
-        {rows.length === 0 ? (
-          <EmptyState inline title="Nobody on the waitlist" description="Walk-ins and phone requests you add here can be booked in one tap when a slot opens." />
+        {confirmNode}
+        <SearchField label={t("Search waitlist", "Rechercher dans la liste")} placeholder={t("Name, service, date or contact", "Nom, service, date ou coordonnées")} value={query} onChange={e => setQuery(e.target.value)} />
+        <SelectField label={t("Show", "Afficher")} value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="all">{t("All requests", "Toutes les demandes")}</option>
+          <option value="today">{t("Today", "Aujourd’hui")}</option>
+          <option value="held">{t("Places held", "Places réservées")}</option>
+          <option value="waiting">{t("Waiting for a place", "En attente d’une place")}</option>
+        </SelectField>
+        <SecondaryButton disabled={state === "loading" || !!busy} onClick={onChanged}>{t("Refresh", "Actualiser")}</SecondaryButton>
+        {state === "loading" ? <p role="status">{t("Loading waitlist…", "Chargement de la liste…")}</p>
+          : state === "error" ? <p role="alert">{t("Could not load the waitlist. Refresh to try again.", "Impossible de charger la liste. Actualisez pour réessayer.")}</p>
+          : visible.length === 0 ? (
+          <EmptyState inline title={rows.length ? t("No matches", "Aucun résultat") : t("Nobody on the waitlist", "Liste vide")} description={rows.length ? t("Try another filter.", "Essayez un autre filtre.") : t("Add a request to get started.", "Ajoutez une demande pour commencer.")} />
         ) : (
           <ul className="bkg-waitlist-list">
-            {rows.map((w) => (
+            {visible.map((w) => (
               <li key={w.id} className="bkg-waitlist-item">
                 <div className="bkg-waitlist-meta">
                   <strong>{w.name}</strong>
-                  <span>{w.serviceName} · {dayText(w.day, "long")}{w.start ? ` at ${timeText(w.start, ZONE)}` : ""}</span>
+                  <span>{w.serviceName} · {w.start ? dates.format(new Date(w.start)) : w.day}</span>
                   {(w.phone || w.email) && <small>{[w.phone, w.email].filter(Boolean).join(" · ")}</small>}
                   {w.note && <small className="bkg-waitlist-note">“{w.note}”</small>}
-                  {w.heldUntil && <StatusBadge tone="warning">Holding a spot until {timeText(w.heldUntil, ZONE)}</StatusBadge>}
+                  {activeOffer(w, now) && <StatusBadge tone="warning">{t("Held until", "Réservée jusqu’au")} {dates.format(new Date(w.heldUntil!))}</StatusBadge>}
                 </div>
                 <div className="bkg-waitlist-actions">
-                  <PrimaryButton onClick={() => { setStaffId(""); setBookingEntry(w); }} disabled={!!busy}>Book</PrimaryButton>
-                  <GhostButton onClick={() => void remove(w)} busy={busy === w.id} disabled={!!busy}>Remove</GhostButton>
+                  <PrimaryButton onClick={() => { setStaffId(""); setBookingEntry(w); }} disabled={!!busy || !activeServices.some(s => s.id === w.serviceId)}>{t("Book", "Réserver")}</PrimaryButton>
+                  <GhostButton onClick={() => void remove(w)} busy={busy === w.id} disabled={!!busy}>{t("Remove", "Retirer")}</GhostButton>
                 </div>
               </li>
             ))}
@@ -1014,18 +1054,18 @@ function WaitlistDrawer({ services, settings, rows, onChanged, onClose }: {
       </div>
       {bookingEntry && bookService && (
         <TimeDialog
-          title={`Book ${bookingEntry.name}`}
-          description={`Pick a time for ${bookingEntry.serviceName}. They'll be taken off the waitlist once booked.`}
+          title={t("Book ", "Réserver pour ") + bookingEntry.name}
+          description={fr ? "Choisissez une heure pour " + bookingEntry.serviceName + ". La réservation retirera cette personne de la liste." : `Pick a time for ${bookingEntry.serviceName}. They'll be taken off the waitlist once booked.`}
           service={bookService}
           initialDay={bookingEntry.day}
-          wanted={bookingEntry.heldStart || bookingEntry.start || undefined}
+          wanted={(activeOffer(bookingEntry, now) && bookingEntry.heldStart) || bookingEntry.start || undefined}
           staffId={staffId}
-          confirmLabel="Book this time"
+          confirmLabel={t("Book this time", "Réserver cette heure")}
           allowOver={bookService.places <= 1 && !(bookService.courseDates || []).length}
           onClose={() => setBookingEntry(null)}
           onPick={async (start, over) => {
             await bookingsAdmin("waitlistBook", { id: bookingEntry.id, start, ...(staffId ? { staffId } : {}), ...(over ? { allowOver: true } : {}) });
-            toast.success(`${bookingEntry.name} is booked in`);
+            toast.success(fr ? "Réservation confirmée pour " + bookingEntry.name : `${bookingEntry.name} is booked in`);
             setBookingEntry(null);
             onChanged();
           }}>
@@ -1164,27 +1204,32 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
 
 /** Who asked to hear when a day or a full class has room again. They are emailed by the shop itself, once. */
 function WaitingDialog({ day, list, onClose, onRemoved }: { day: string; list: Waiting[]; onClose: () => void; onRemoved: (id: string) => void }) {
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const [ask, confirmNode] = useConfirm();
   const [removing, setRemoving] = useState("");
   const remove = async (w: Waiting) => {
+    if (!(await ask({ title: fr ? "Retirer de la liste?" : "Remove from waitlist?", message: [w.name, w.serviceName, day].join(" · "), confirmLabel: fr ? "Retirer" : "Remove" }))) return;
     setRemoving(w.id);
     try { await bookingsAdmin("removeWaiting", { id: w.id }); onRemoved(w.id); toast.success(`${w.name} is off the waiting list`); }
     catch (e: any) { toast.error(e?.message || "That didn't save. Please try again."); }
     finally { setRemoving(""); }
   };
   return (
-    <Dialog open onClose={onClose} title={`Waiting list · ${dayText(day, "long")}`} description="When a place opens, it is held for the first person in line and emailed to them. If they don't book it in time, it goes to the next. Set how long under Hours & rules."
-      footer={<SecondaryButton onClick={onClose}>Done</SecondaryButton>}>
-      {list.length === 0 ? <p className="bkg-day-empty">Nobody is waiting now.</p> : (
+    <Dialog open onClose={onClose} title={fr ? "Liste d’attente · " + day : `Waiting list · ${dayText(day, "long")}`} description={fr ? "Lorsqu’une place se libère, elle est proposée à la première personne de la liste pour une durée limitée." : "When a place opens, it is held for the first person in line and emailed to them. If they don't book it in time, it goes to the next. Set how long under Hours & rules."}
+      footer={<SecondaryButton onClick={onClose}>{fr ? "Terminé" : "Done"}</SecondaryButton>}>
+      {confirmNode}
+      {list.length === 0 ? <p className="bkg-day-empty">{fr ? "Liste vide" : "Nobody is waiting now."}</p> : (
         <ul className="bkg-waitlist">
           {list.map((w) => (
             <li key={w.id}>
               <div>
                 <strong>{w.name}</strong>
-                <a href={`mailto:${w.email}`}>{w.email}</a>
-                <span>{w.serviceName} · {w.start ? timeText(w.start, ZONE) : "any time"}</span>
-                {w.heldUntil && <StatusBadge tone="warning">Place held until {timeText(w.heldUntil, ZONE)}</StatusBadge>}
+                {w.email && <a href={`mailto:${w.email}`}>{w.email}</a>}
+                {w.phone && <span>{w.phone}</span>}
+                <span>{w.serviceName} · {w.start ? timeText(w.start, ZONE) : fr ? "heure flexible" : "any time"}</span>
+                {activeOffer(w, Date.now()) && <StatusBadge tone="warning">{fr ? "Réservée jusqu’au" : "Held until"} {new Date(w.heldUntil!).toLocaleString(fr ? "fr-CA" : "en-CA", { timeZone: ZONE })}</StatusBadge>}
               </div>
-              <IconButton label={`Remove ${w.name}`} disabled={removing === w.id} onClick={() => void remove(w)}><X size={16} aria-hidden /></IconButton>
+              <IconButton label={(fr ? "Retirer " : "Remove ") + w.name} disabled={!!removing} onClick={() => void remove(w)}><X size={16} aria-hidden /></IconButton>
             </li>
           ))}
         </ul>
