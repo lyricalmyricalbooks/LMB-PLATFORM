@@ -1,7 +1,8 @@
 
 /** Search the full content tree, retaining its owning section and original position. */
 export function outlineMatches(section: any, query: string, label = ""): boolean {
-  const q = query.trim().toLowerCase();
+  const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = normalize(query.trim());
   if (!q) return true;
   const strings = (value: any): string => {
     if (typeof value === "string") return value;
@@ -9,7 +10,8 @@ export function outlineMatches(section: any, query: string, label = ""): boolean
     if (value && typeof value === "object") return Object.values(value).map(strings).join(" ");
     return "";
   };
-  return `${section.label || ""} ${label} ${section.type} ${strings(section.settings)}`.toLowerCase().includes(q);
+  const content = normalize([section.label, label, section.type, strings(section.settings)].join(" "));
+  return q.split(/\s+/).every(word => content.includes(word));
 }
 
 /** A query searches every category; category browsing narrows only an empty query. */

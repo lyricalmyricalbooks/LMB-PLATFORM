@@ -2293,6 +2293,27 @@ await check("adding a section to a custom page makes its text a movable Page con
   if (await page.locator("[data-studio-panel=page-content]").count()) throw new Error("the fixed-text card is still shown");
 });
 
+await check("Outline filters isolate hidden sections and clear old bulk selections", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  }
+  await showList(page);
+  const outline = page.locator(".studio-outline");
+  await outline.getByRole("button", { name: "Hide section" }).first().click();
+  await outline.locator(".studio-tree-label").last().click({ modifiers: ["Control"] });
+  await outline.getByRole("toolbar").waitFor({ timeout: 5000 });
+  const filter = outline.getByRole("combobox", { name: "Filter sections" });
+  await filter.selectOption("hidden");
+  await outline.getByRole("toolbar").waitFor({ state: "detached", timeout: 5000 });
+  if (await outline.locator(".studio-tree-section").count() !== 1) throw new Error("Expected one hidden section");
+  await outline.getByRole("button", { name: "Show section" }).click();
+  await outline.locator(".studio-tree-section").waitFor({ state: "detached", timeout: 5000 });
+  await outline.getByRole("button", { name: "Clear search" }).click();
+  if (await outline.locator(".studio-tree-section").count() !== 2) throw new Error("Both sections should return");
+});
+
 await check("mode button names what it does, and the inspector keeps its tab and can move a section", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const toBrowse = page.getByRole("button", { name: "Switch to Trying links" });
