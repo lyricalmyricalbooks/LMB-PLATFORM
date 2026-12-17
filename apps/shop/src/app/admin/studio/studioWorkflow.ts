@@ -1,3 +1,4 @@
+import { inSchedule } from "../../features/site/sectionSchedule";
 import { findBlock, moveBlockBefore, patchSectionSettings, removeBlock, sameDesign, setPath, type Section, type StudioBlock } from "./studioModel";
 import { MAX_BLOCK_DEPTH } from "../../features/site/sharedBlocks";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
@@ -352,4 +353,21 @@ export function decideRemoteChange(input: { localRev: number; remote: { draft: a
   if (sameDesign(design, savedDraft)) return { kind: "adopt" };
   const { merged, conflicts } = mergeDesigns(savedDraft, design, remote.draft);
   return conflicts.length ? { kind: "conflict", merged, paths: conflicts } : { kind: "merge", merged };
+}
+
+/** Apply section windows only to the embedded preview. Never change the draft or external preview tab. */
+export function scheduledPreview(design: any, at?: number) {
+  if (at === undefined || !Number.isFinite(at)) return design;
+  let result = design;
+  for (const { surface, sections } of sectionEntries(design)) {
+    if (!sections.some(section => section.settings?.showFrom || section.settings?.showUntil)) continue;
+    result = writeSections(result, surface, sections.map(section => {
+      if (!section.settings?.showFrom && !section.settings?.showUntil) return section;
+      const settings = { ...section.settings };
+      delete settings.showFrom;
+      delete settings.showUntil;
+      return { ...section, settings, visible: section.visible !== false && inSchedule(section.settings, at) };
+    }));
+  }
+  return result;
 }

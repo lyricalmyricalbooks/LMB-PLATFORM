@@ -43,3 +43,8 @@ export function useSectionSchedule(sections: readonly Scheduled[] | undefined) {
     };
   }, [next, revision]);
 }
+
+export function inSchedule(settings: Scheduled["settings"], at: number) {
+  return !(settings?.showFrom && at < shopInstant(settings.showFrom)) &&
+    !(settings?.showUntil && at > shopInstant(settings.showUntil));
+}

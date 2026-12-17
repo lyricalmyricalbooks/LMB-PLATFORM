@@ -1,3 +1,4 @@
+import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } from "../../features/site/shopTime";
 import { scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -74,10 +75,10 @@ function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSe
   </div>;
 }
 
-export function StudioOutline({ sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "" }: {
+export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "" }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
-  device?: string;
+  device?: string; previewAt?: number; onPreviewAt?: (at?: number) => void;
   /** design.sharedBlocks (linked block names) and the open page template (preview notes). */
   sharedBlocks?: SharedBlock[]; templateId?: string;
   onSelect: (sectionId: string, blockId?: string) => void;
@@ -120,6 +121,9 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
   };
   const [query, setQuery] = useState("");
   useSectionSchedule(sections);
+  const [local, setLocal] = useState(() => isoToTorontoLocal(new Date(previewAt ?? Date.now()).toISOString()));
+  const instant = shopInstant(local);
+  const skipped = isNonexistentTorontoTime(local);
   const [scope, setScope] = useState("all");
   const fr = /^fr/i.test(document.documentElement.lang);
   const searching = Boolean(query.trim()) || scope !== "all";
@@ -128,7 +132,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
     if (scope === "hidden" && s.visible !== false) return false;
     if (scope === "issues" && !scheduleIssue(s.settings)) return false;
     if (scope === "scheduled" && !s.settings?.showFrom && !s.settings?.showUntil) return false;
-    if (scope === "missing" && s.visible !== false && !sectionPreviewNote(s, device, undefined, templateId)) return false;
+    if (scope === "missing" && s.visible !== false && !sectionPreviewNote(s, device, previewAt, templateId)) return false;
     return outlineMatches(s, query, getSectionMeta(s.type)?.label);
   });
   const shown = new Set(matches.map(s => s.id));
@@ -162,6 +166,16 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
         <option value="scheduled">{fr ? "Avec un horaire" : "Scheduled sections"}</option>
         <option value="missing">{fr ? "Absentes de cet aperçu" : "Missing from this preview"}</option>
       </SelectField>
+      {onPreviewAt && <details className="studio-time-check">
+        <summary>{fr ? "Aperçu des horaires" : "Preview schedules"}{previewAt !== undefined ? " · " + isoToTorontoLocal(new Date(previewAt).toISOString()).replace("T", " ") : ""}</summary>
+        <label>{fr ? "Heure de la boutique" : "Shop time"} · {SHOP_TZ}
+          <input type="datetime-local" value={local} onChange={e => setLocal(e.target.value)} />
+        </label>
+        <p className="studio-hint">{fr ? "Seuls les horaires des sections de cet aperçu changent." : "Only section schedules in this preview change."}</p>
+        {skipped && <p role="alert">{fr ? "Choisissez une heure valide." : "The clocks skip this time."}</p>}
+        <SecondaryButton disabled={!Number.isFinite(instant) || skipped} onClick={() => onPreviewAt(instant)}>{fr ? "Voir à cette heure" : "Preview this time"}</SecondaryButton>
+        {previewAt !== undefined && <SecondaryButton onClick={() => onPreviewAt()}>{fr ? "Heure actuelle" : "Use current time"}</SecondaryButton>}
+      </details>}
       <div className="studio-outline-controls"><span role="status">{matches.length} {fr ? "sur" : "of"} {sections.length} sections</span>
         <button onClick={() => setExpanded(new Set(sections.map(s => s.id)))}>{fr ? "Tout développer" : "Expand all"}</button>
         <button onClick={() => { changeFilter("all", ""); setExpanded(new Set()); }}>{fr ? "Tout réduire" : "Collapse all"}</button>
@@ -205,7 +219,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
                 <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
                   <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{index + 1}. {(section as any).label || meta?.label || "Section"}</strong>
-                  <small>{section.sample && <span className="studio-sample-badge" title="The starter website's sample words and pictures. Click to replace them with your own.">Sample</span>}{section.visible === false ? "Hidden · " : sectionPreviewNote(section, device, undefined, templateId) ? `${sectionPreviewNote(section, device, undefined, templateId)} · ` : ""}{(section as any).label ? `${meta?.label || "Section"} · ` : ""}{section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : displayValue(section.settings.title || section.settings.heading) || (supportsBlocks ? `${blocks.length} blocks` : "Section")}</small>
+                  <small>{section.sample && <span className="studio-sample-badge" title="The starter website's sample words and pictures. Click to replace them with your own.">Sample</span>}{section.visible === false ? "Hidden · " : sectionPreviewNote(section, device, previewAt, templateId) ? `${sectionPreviewNote(section, device, previewAt, templateId)} · ` : ""}{(section as any).label ? `${meta?.label || "Section"} · ` : ""}{section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : displayValue(section.settings.title || section.settings.heading) || (supportsBlocks ? `${blocks.length} blocks` : "Section")}</small>
                 </button>
                 <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}

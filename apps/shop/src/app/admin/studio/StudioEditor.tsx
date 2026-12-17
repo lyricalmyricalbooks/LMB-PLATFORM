@@ -1,3 +1,4 @@
+import { scheduledPreview } from "./studioWorkflow";
 import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
@@ -537,6 +538,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [themePreview, setThemePreview] = useState<{ id: string; label: string; design: any; books?: any[] } | null>(null);
   // The last theme switch's report (Themes › What carried over), kept until dismissed or another look replaces it.
   // Studio actions › Schedule publishing (3.5); a saved theme can be pre-selected from Themes.
+  const [previewAt, setPreviewAt] = useState<number>();
   const [schedule, setSchedule] = useState<{ themeId: string | null } | null>(null);
   const [confirmAction, setConfirmAction] = useState<"publish" | "discard" | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
@@ -1057,7 +1059,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // The shop's own product details go along, so connected details and the Details tab show in the preview.
     const previewSettings = bookFields.length ? { ...(settings || {}), bookFields } : settings;
     let state: ReturnType<typeof buildPreviewState>;
-    try { state = buildPreviewState(previewSettings, previewDesign, withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
+    try { state = buildPreviewState(previewSettings, scheduledPreview(previewDesign, previewAt), withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
@@ -1066,11 +1068,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // trial) plus whether it is saved, so its banner can say so. Built only once a tab has said hello.
     if (channelRef.current && tabSeenRef.current) {
       try {
-        const tabState = previewDesign === current ? state : buildPreviewState(previewSettings, current, withDraftPage(pages, draftPage), books);
+        const tabState = previewAt === undefined && previewDesign === current ? state : buildPreviewState(previewSettings, current, withDraftPage(pages, draftPage), books);
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [historyPreview, themePreview, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewAt, historyPreview, themePreview, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -2462,7 +2464,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
               onPage={() => { setShowGlobal(false); setSelectedId(null); setBlockId(null); }}>
-              <StudioOutline key={showGlobal ? `__group:${globalGroup}` : template.id}
+              <StudioOutline previewAt={previewAt} onPreviewAt={setPreviewAt} key={showGlobal ? `__group:${globalGroup}` : template.id}
               sections={sections} selectedId={selectedId} blockId={blockId} device={device}
               hoveredId={hoverKey?.startsWith("s:") ? hoverKey.slice(2) : null}
               onHover={id => postPreview({ type: "HOVER_NODE", key: id ? `s:${id}` : null })}
@@ -2775,6 +2777,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               aria-label={mode === "edit" ? "Switch to Trying links" : "Switch to Editing"}
               title={mode === "edit" ? "You are editing: clicking the page picks a part to change. Switch to Trying links to use links and buttons like a shopper." : "You are trying links: links and buttons work like on your shop. Switch back to Editing to change things."}>
               <span data-on={mode === "edit" || undefined}><Pencil size={13} aria-hidden="true" /> Editing</span><span data-on={mode === "browse" || undefined}><Globe size={13} aria-hidden="true" /> Trying links</span></button>
+            {previewAt !== undefined && <button type="button" className={btn} onClick={() => setPreviewAt(undefined)}>
+              {/^fr/i.test(document.documentElement.lang) ? "Revenir à maintenant" : "Back to now"}
+            </button>}
             <span className="studio-canvas-where" title={mode === "edit" ? "Click a part to change it. Double-click words to type." : undefined}>{template.label} · {mode === "edit" ? "Click a part to change it" : "Links work like on your shop"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Switch to Trying links, just above your shop, to follow them.</span>}<span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : previewStatus === "loading" ? "studio-preview-status" : "studio-preview-status is-ready"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom"><span className="studio-zoom-word">Screen width</span><select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
