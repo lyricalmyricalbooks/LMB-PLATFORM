@@ -1371,7 +1371,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "trackReturn_closed", label: "Return closed", default: "This return request is closed. Contact us if you have questions." },
       { key: "trackReturn_rejected", label: "Return rejected", default: "Return request declined — see the explanation below." },
       { key: "trackReturn_received", label: "Return received", default: "Return parcel received." },
-      { key: "trackReturn_inspected", label: "Return inspected", default: "Items inspected. The shop is reviewing your return." },
+      { key: "trackReturn_inspected", label: "Return inspected", default: "Books inspected. The shop is reviewing your return." },
       { key: "trackReturn_refund_pending", label: "Return refund_pending", default: "Your refund is being processed by the payment provider." },
       { key: "trackReturn_exchanged", label: "Return timeline · Your exchange is confirmed", default: "Your exchange is confirmed. No refund was issued for this exchange." },
       { key: "trackReturnHistory_approved", label: "Return timeline · Return approved", default: "Return approved" },

@@ -648,3 +648,10 @@ ul.fw-problems {
   .rt-workbench .rt-line { padding: 12px; }
 }
 .rt-manual { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+
+.od-returns { border: 1px solid var(--rp-divider); padding: 0 16px; border-radius: 16px; min-width: 0; }
+.od-returns summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+.od-returns[open] { padding-bottom: 16px; }
+.od-return-controls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.od-return-link { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; text-align: left; overflow-wrap: anywhere; border: 0; border-top: 1px solid var(--rp-divider); padding: 12px 0; min-height: 44px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.od-return-link:hover strong { text-decoration: underline; }

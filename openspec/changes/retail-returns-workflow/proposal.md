@@ -23,3 +23,7 @@ The optional returnRevision is a comparison of the displayed order and inspectio
 - In two staff sessions change an inspection or balance after opening review. Confirm the stale session reloads before another attempt. Verify exchange tracking excludes private data.
 - Deploy Shop functions before the admin and storefront bundle. Check permission errors, conflict rates, duplicate provider calls and inventory changes. No record rewrite is needed.
 - Roll back the Shop bundle first. Keep the compatible functions until older open tabs have refreshed. Reconcile in-flight provider operations before rolling back functions. A code rollback does not undo processed payments or stock changes.
+
+## Order list
+
+The expandable returns queue prioritizes actionable requests by oldest stage update. Search loaded orders, filter by stage and open the matching order on phone or desktop. Test with ReturnsQueue, OrdersDesk, shipStation and sells.
