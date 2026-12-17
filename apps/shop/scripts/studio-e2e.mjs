@@ -2293,6 +2293,30 @@ await check("adding a section to a custom page makes its text a movable Page con
   if (await page.locator("[data-studio-panel=page-content]").count()) throw new Error("the fixed-text card is still shown");
 });
 
+await check("Schedule preview reveals a future section without changing its draft dates", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  const inspector = page.locator(".studio-inspector");
+  await inspector.getByRole("tab", { name: "Visibility" }).click();
+  const from = inspector.getByLabel("Show from", { exact: true });
+  if (!await from.isVisible()) await inspector.getByText("Schedule", { exact: true }).first().click({ timeout: 4000 });
+  await from.fill("2098-01-01T09:00", { timeout: 5000 });
+  await from.blur();
+  const section = page.frameLocator("iframe").first().locator("[data-fm-section]").first();
+  await section.waitFor({ state: "detached", timeout: 8000 });
+  await showList(page);
+  await page.locator(".studio-time-check summary").click();
+  await page.locator(".studio-time-check input").fill("2098-01-01T10:00");
+  await page.getByRole("button", { name: "Preview this time" }).click();
+  await section.waitFor({ state: "visible", timeout: 8000 });
+  await page.getByRole("button", { name: "Back to now" }).click();
+  await section.waitFor({ state: "detached", timeout: 8000 });
+  await page.locator(".studio-outline .studio-tree-label").first().click();
+  await inspector.getByRole("tab", { name: "Visibility" }).click();
+  if (await from.inputValue() !== "2098-01-01T09:00") throw new Error("Preview changed the draft");
+});
+
 await check("Outline filters isolate hidden sections and clear old bulk selections", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
