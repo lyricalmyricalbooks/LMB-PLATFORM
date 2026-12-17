@@ -933,7 +933,7 @@ function bookingActions({
     const w = snap.exists ? snap.data() : null;
     if (!w || w.serviceId !== serviceId || !sameHash(w.offerKeyHash, hash(key)) || !(Date.parse(w.offerUntil || "") > nowMs)) return null;
     const start = Date.parse(w.offerStart);
-    return { wid, item: offerItem(wid), start, until: w.offerUntil, days: daysTouched(start, start + 24 * HOUR, zone()) };
+    return { wid, keyHash: w.offerKeyHash, item: offerItem(wid), start, until: w.offerUntil, days: daysTouched(start, start + 24 * HOUR, zone()) };
   }
 
   /** A booking card's "earlier time" choice, off for a class (the record doesn't say; its service does). */
@@ -1164,7 +1164,7 @@ function bookingActions({
    * on the team the booking goes to `staffId` (the client's pick), else to whoever is free (whoIsFree), chosen inside
    * the transaction so two bookings at once go to two people; the person and room go on the day item and the booking.
    */
-  async function takeTime({ id, service, settings, start, record, check = true, offer = null, staffId = "", visit = null }) {
+  async function takeTime({ id, service, settings, start, record, check = true, offer = null, waitingEntry = null, staffId = "", visit = null }) {
     // A discount code's use is counted with the time, so its usage limit holds even when many book at once.
     const code = record.discount?.id ? db.collection("discounts").doc(record.discount.id) : null;
     // A gift card is debited with the time too, so one balance can never pay for two bookings.
@@ -1197,6 +1197,19 @@ function bookingActions({
     return db.runTransaction(async (tx) => {
       const snaps = await Promise.all(all.map((d) => tx.get(dayRef(d))));
       const nowMs = now().getTime();
+      // Consume the exact waitlist entry in the same transaction as its appointment.
+      // A remove, replacement or competing booking must invalidate this attempt.
+      if (waitingEntry || offer) {
+        const current = await tx.get(waitlist().doc(waitingEntry?.id || offer.wid));
+        const row = current.exists ? current.data() : null;
+        if (!row || row.serviceId !== service.id) return false;
+        if (waitingEntry) {
+          const prior = waitingEntry.row;
+          if (["createdAt", "day", "start", "email", "phone", "name", "note", "offerStart", "offerUntil", "offerKeyHash"]
+            .some(field => prior[field] !== row[field])) return false;
+        } else if (row.offerUntil !== offer.until || Date.parse(row.offerStart) !== offer.start ||
+          row.offerKeyHash !== offer.keyHash || !(Date.parse(row.offerUntil) > nowMs)) return false;
+      }
       const codeSnap = code ? await tx.get(code) : null;
       const giftSnap = gift ? await tx.get(gift) : null;
       const packSnap = pack ? await tx.get(pack) : null;
@@ -1270,7 +1283,7 @@ function bookingActions({
       const names = [assigned, ...later].map((x) => x.record.staffName || "");
       const ids = [assigned, ...later].map((x) => x.record.staffId || "");
       if (record.course && ids.some((n) => n !== ids[0])) record.course = { ...record.course, staff: names, staffIds: ids };
-      if (offer) tx.delete(waitlist().doc(offer.wid));
+      if (waitingEntry || offer) tx.delete(waitlist().doc(waitingEntry?.id || offer.wid));
       let packed = {};
       if (packSnap) {
         const at = new Date(nowMs).toISOString();
@@ -3683,7 +3696,8 @@ function bookingActions({
         const wid = String(req.body?.id || "");
         if (!WAIT_ID.test(wid)) return fail(res, 400, "Unknown entry.");
         const snap = await waitlist().doc(wid).get();
-        if (!snap.exists) return fail(res, 404, "This waitlist entry is gone.");
+        if (!snap.exists) return fail(res, 404, "This waitlist entry is gone.", "waitlist_changed");
+        if (req.body.createdAt && req.body.createdAt !== snap.data().createdAt) return fail(res, 409, "Refresh the waitlist.", "waitlist_changed");
         const w = snap.data();
         const found = (await readServices()).find((s) => s.id === w.serviceId);
         const listed = found && (joinableCourse(found, zone(), now().getTime()) ?? found);
@@ -3706,10 +3720,10 @@ function bookingActions({
         };
         const own = ownerBookingSettings(settings);
         const over = req.body?.allowOver === true && !isClass(listed);
-        const offer = w.offerStart ? { days: daysTouched(Date.parse(w.offerStart), Date.parse(w.offerStart) + listed.minutes * MINUTE, zone()), item: offerItem(wid) } : null;
-        const took = await takeTime({ id, service: { ...listed, classTimes: [] }, settings: own, start, record, offer, staffId, check: !over });
+        const offer = w.offerStart ? { wid, days: daysTouched(Date.parse(w.offerStart), Date.parse(w.offerStart) + listed.minutes * MINUTE, zone()), item: offerItem(wid) } : null;
+        const took = await takeTime({ id, service: { ...listed, classTimes: [] }, settings: own, start, record, offer, waitingEntry: { id: wid, row: w }, staffId, check: !over });
+        if (!took && !(await waitlist().doc(wid).get()).exists) return fail(res, 409, "Waitlist entry already handled. Refresh the list.", "waitlist_changed");
         if (!took) return fail(res, 409, isClass(listed) ? "That class is full, or the time clashes with another booking." : staffId ? "That person is busy then." : "That time clashes with another booking.", "taken");
-        await waitlist().doc(wid).delete();
         const booked = await syncCalendar(id, { ...record, start: new Date(start).toISOString(), end: new Date(start + listed.minutes * MINUTE).toISOString() });
         if (record.customer.email && req.body?.sendEmail !== false) await tellCustomer(id, booked, "booked", { key, byShop: true });
         return res.status(200).json({ ok: true, id });
@@ -3717,10 +3731,27 @@ function bookingActions({
       if (op === "removeWaiting") {
         const wid = String(req.body?.id || "");
         if (!WAIT_ID.test(wid)) return fail(res, 400, "Unknown entry.");
-        const snap = await waitlist().doc(wid).get();
-        const w = snap.exists ? snap.data() : null;
-        await dropOffer(wid, w);
-        await waitlist().doc(wid).delete();
+        const w = await db.runTransaction(async tx => {
+          const ref = waitlist().doc(wid);
+          const snap = await tx.get(ref);
+          if (!snap.exists) return null;
+          const row = snap.data();
+          if (req.body.createdAt && req.body.createdAt !== row.createdAt) return false;
+          const start = Date.parse(row.offerStart || "");
+          if (Number.isFinite(start)) {
+            const days = daysTouched(start, start + 24 * HOUR, zone());
+            const snaps = await Promise.all(days.map(day => tx.get(dayRef(day))));
+            days.forEach((day, i) => {
+              const items = { ...(snaps[i].data()?.items || {}) };
+              if (!(offerItem(wid) in items)) return;
+              delete items[offerItem(wid)];
+              tx.set(dayRef(day), { items });
+            });
+          }
+          tx.delete(ref);
+          return row;
+        });
+        if (w === false) return fail(res, 409, "Refresh the waitlist.", "waitlist_changed");
         // A place held for them goes to the next person.
         if (w?.offerStart) await tellWaitlist([w.day], [Date.parse(w.offerStart)]);
         return res.status(200).json({ ok: true });

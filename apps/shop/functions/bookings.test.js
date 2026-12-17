@@ -4913,6 +4913,46 @@ describe("calendar power upgrades (plan 5, phase 1)", () => {
     expect(lowPrice.body.code).toBe("price");
   });
 
+  test("stale staff screens cannot book or remove a newer waitlist entry", async () => {
+    const t = setup();
+    await t.seed();
+    const added = await t.adm({ op: "waitlistAdd", serviceId: "visit", day: "2026-11-20", name: "Cora" });
+    for (const op of ["waitlistBook", "removeWaiting"]) {
+      const result = await t.adm({ op, createdAt: "old", id: added.body.id, start: at("2026-11-20", "14:00") });
+      expect(result.statusCode).toBe(409);
+      expect(result.body.code).toBe("waitlist_changed");
+      expect(t.db.store.has("bookingWaitlist/" + added.body.id)).toBe(true);
+    }
+  });
+
+  test("a competing removal prevents even an override from booking the same entry", async () => {
+    const t = setup();
+    await t.seed();
+    const added = await t.adm({ op: "waitlistAdd", serviceId: "visit", day: "2026-11-20", name: "Cora" });
+    const run = t.db.runTransaction.bind(t.db);
+    t.db.runTransaction = fn => {
+      t.db.store.delete("bookingWaitlist/" + added.body.id);
+      return run(fn);
+    };
+    const result = await t.adm({ op: "waitlistBook", id: added.body.id, start: at("2026-11-20", "14:00"), allowOver: true });
+    expect(result.statusCode).toBe(409);
+    expect([...t.db.store.keys()].filter(key => key.startsWith("bookings/"))).toHaveLength(0);
+  });
+
+  test("a held place is consumed without deleting an unrelated waitlist entry", async () => {
+    const t = setup();
+    await t.seed();
+    const added = await t.adm({ op: "waitlistAdd", serviceId: "visit", day: "2026-11-20", name: "Cora" });
+    const path = "bookingWaitlist/" + added.body.id;
+    const start = at("2026-11-20", "14:00");
+    t.db.store.set(path, { ...t.db.store.get(path), offerStart: start });
+    t.db.store.set("bookingWaitlist/undefined", { untouched: true });
+    const booked = await t.adm({ op: "waitlistBook", id: added.body.id, start });
+    expect(booked.statusCode).toBe(200);
+    expect(t.db.store.has(path)).toBe(false);
+    expect(t.db.store.has("bookingWaitlist/undefined")).toBe(true);
+  });
+
   test("waitlistAdd adds a client manually and waitlistBook converts them into a confirmed booking", async () => {
     const t = setup();
     await t.seed();

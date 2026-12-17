@@ -985,7 +985,7 @@ function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }:
     if (!(await ask({ title: t("Remove from waitlist?", "Retirer de la liste?"), message: [w.name, w.serviceName, w.day].join(" · "), confirmLabel: t("Remove", "Retirer") }))) return;
     setBusy(w.id);
     try {
-      await bookingsAdmin("removeWaiting", { id: w.id });
+      await bookingsAdmin("removeWaiting", { id: w.id, createdAt: w.createdAt });
       toast.success(fr ? w.name + " retiré de la liste" : `Removed ${w.name} from the waitlist`);
       onChanged();
     } catch (e: any) {
@@ -1064,7 +1064,15 @@ function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }:
           allowOver={bookService.places <= 1 && !(bookService.courseDates || []).length}
           onClose={() => setBookingEntry(null)}
           onPick={async (start, over) => {
-            await bookingsAdmin("waitlistBook", { id: bookingEntry.id, start, ...(staffId ? { staffId } : {}), ...(over ? { allowOver: true } : {}) });
+            try {
+              await bookingsAdmin("waitlistBook", { id: bookingEntry.id, createdAt: bookingEntry.createdAt, start, ...(staffId ? { staffId } : {}), ...(over ? { allowOver: true } : {}) });
+            } catch (error: any) {
+              if (error?.code !== "waitlist_changed") throw error;
+              setBookingEntry(null);
+              onChanged();
+              toast.error(t("The request changed. Check the refreshed list.", "La demande a changé. Vérifiez la liste actualisée."));
+              return;
+            }
             toast.success(fr ? "Réservation confirmée pour " + bookingEntry.name : `${bookingEntry.name} is booked in`);
             setBookingEntry(null);
             onChanged();
@@ -1210,7 +1218,7 @@ function WaitingDialog({ day, list, onClose, onRemoved }: { day: string; list: W
   const remove = async (w: Waiting) => {
     if (!(await ask({ title: fr ? "Retirer de la liste?" : "Remove from waitlist?", message: [w.name, w.serviceName, day].join(" · "), confirmLabel: fr ? "Retirer" : "Remove" }))) return;
     setRemoving(w.id);
-    try { await bookingsAdmin("removeWaiting", { id: w.id }); onRemoved(w.id); toast.success(`${w.name} is off the waiting list`); }
+    try { await bookingsAdmin("removeWaiting", { id: w.id, createdAt: w.createdAt }); onRemoved(w.id); toast.success(`${w.name} is off the waiting list`); }
     catch (e: any) { toast.error(e?.message || "That didn't save. Please try again."); }
     finally { setRemoving(""); }
   };
