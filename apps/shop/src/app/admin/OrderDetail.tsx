@@ -942,7 +942,7 @@ export function OrderDetail({
             {order.customerRequest.status === "open" ? <>
               <p className="fw-summary">{requestFr
                 ? "Préparation suspendue. Si vous acceptez, annulez ou remboursez la commande dans les autres actions. Sinon, expliquez votre décision au client avant de reprendre la préparation."
-                : "Fulfilment paused. If you agree, cancel or refund from More order actions. Otherwise, explain your decision to the customer before resuming fulfilment."}</p>
+                : "This order is on hold. If you agree, cancel or refund from More order actions. Otherwise, explain your decision to the customer before you continue."}</p>
               <SecondaryButton disabled={working} onClick={() => setConfirmAction("requestHandled")}>
                 {requestFr ? "Marquer comme traitée" : "Mark request handled"}
               </SecondaryButton>
@@ -1750,7 +1750,7 @@ export function OrderDetail({
         confirmLabel={requestFr ? "Marquer comme traitée" : "Mark handled"}
         message={requestFr
           ? "La préparation pourra reprendre si la commande est active. Cette action n’annule pas la commande, ne rembourse rien et n’envoie aucun courriel."
-          : "Fulfilment can resume if the order is active. This does not cancel the order, issue a refund or email the customer."}
+          : "You can prepare the order again if it is still active. This does not cancel the order, issue a refund or email the customer."}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />
