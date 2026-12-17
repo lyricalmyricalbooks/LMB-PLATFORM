@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockMoveRoom, moveBlockBy, tabAfterSelection, withDeviceHidden } from "./inspectorState";
+import { positionBlock, siblingsOf, blockMoveRoom, moveBlockBy, tabAfterSelection, withDeviceHidden } from "./inspectorState";
 
 const b = (id: string, children?: any[]) => ({ id, type: "text", ...(children ? { children } : {}) }) as any;
 
@@ -17,6 +17,18 @@ describe("tabAfterSelection", () => {
 
 describe("moving a block among its siblings", () => {
   const list = [b("a"), b("b", [b("c"), b("d")]), b("e")];
+  it("jumps to a nested position without moving another group or changing linked content", () => {
+    const linked = { ...b("shared"), sharedBlockId: "source", hidden: true };
+    const tree = [list[0], b("group", [linked, b("two"), b("three")]), list[1]];
+    const moved = positionBlock(tree, "shared", 2);
+    expect(siblingsOf(moved, "shared")?.map(item => item.id)).toEqual(["two", "three", "shared"]);
+    expect(moved[1].children![2]).toBe(linked);
+    expect(tree[1].children![0]).toBe(linked);
+    expect(moved[2]).toBe(tree[2]);
+    expect(positionBlock(moved, "shared", 0)).toEqual(tree);
+    for (const to of [-1, 0.5, 2, 3, NaN]) expect(positionBlock(moved, "shared", to)).toBe(moved);
+    expect(positionBlock(tree, "missing", 1)).toBe(tree);
+  });
   it("reports where there is room", () => {
     expect(blockMoveRoom(list, "a")).toEqual({ up: false, down: true });
     expect(blockMoveRoom(list, "e")).toEqual({ up: true, down: false });

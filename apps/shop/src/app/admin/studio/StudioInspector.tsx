@@ -15,7 +15,7 @@ import { updateBlocks } from "./studioWorkflow";
 import { blockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
-import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
+import { positionBlock, siblingsOf, blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
 export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
@@ -107,7 +107,8 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
     onPatch(updateBlocks(section, key, list => mapBlock(list, placement.id, () => copy)));
     onNotice?.("This block no longer syncs: editing it no longer changes the reusable block. Undo (Ctrl+Z) links it again.");
   };
-  const title = block ? blockLabel(block, Math.max(0, blocks.findIndex((b: any) => b.id === blockId)), meta?.blockLabel) : meta?.label || "Section";
+  const siblings = placement ? siblingsOf(blocks, placement.id) : null;
+  const title = block ? blockLabel(block, Math.max(0, siblings?.findIndex(b => b.id === blockId) ?? 0), meta?.blockLabel) : meta?.label || "Section";
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
     {backLabel && <button type="button" className="studio-structure-switch" data-studio-settings-back onClick={onClose}><ArrowLeft size={14} aria-hidden="true" /> {backLabel}</button>}
@@ -156,14 +157,24 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
       {SECTION_TABS.map(t => <button role="tab" aria-selected={tab === t.id} key={t.id} onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
     </div>}
     <div className="studio-inspector-body">
-      {!block && positions && positions.length > 1 && onPosition && (() => {
+      {(() => {
+        const choices = placement ? siblings?.map((item, index) => ({
+          id: item.id, label: blockLabel(resolveSharedBlocks([item], sharedBlocks)[0], index, meta?.blockLabel),
+        })) : positions;
+        if (!choices || choices.length < 2 || (!placement && !onPosition)) return null;
         const fr = /^fr/i.test(document.documentElement.lang);
-        const current = positions.findIndex(item => item.id === section.id);
+        const current = choices.findIndex(item => item.id === (placement?.id ?? section.id));
         if (current < 0) return null;
-        return <SelectField label={fr ? "Position de la section" : "Section position"} value={String(current)}
-          onChange={event => onPosition(Number(event.target.value))}>
-          {positions.map((item, index) => <option key={item.id} value={String(index)}>
-            {index + 1} / {positions.length} · {index === current ? (fr ? "Position actuelle" : "Current position") :
+        const label = placement ? (fr ? "Position du bloc" : "Block position") : (fr ? "Position de la section" : "Section position");
+        return <SelectField label={label} value={String(current)}
+          onChange={event => {
+            const to = Number(event.target.value);
+            if (!placement) return onPosition?.(to);
+            onPatch(updateBlocks(section, key, list => positionBlock(list, placement.id, to)),
+              { label: label + " · " + (to + 1) });
+          }}>
+          {choices.map((item, index) => <option key={item.id} value={String(index)}>
+            {index + 1} / {choices.length} · {index === current ? (fr ? "Position actuelle" : "Current position") :
               (index < current ? (fr ? "Avant " : "Before ") : (fr ? "Après " : "After ")) + item.label}
           </option>)}
         </SelectField>;
