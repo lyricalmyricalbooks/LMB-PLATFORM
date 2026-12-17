@@ -1275,6 +1275,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "bookTimeConfirmedText", label: "Booked text", default: "We've emailed the details to {email}.", hint: "Use {email} for the customer's email." },
       { key: "bookTimeHeldTitle", label: "Waiting for payment heading", default: "Waiting for your payment" },
       { key: "bookTimeHeldText", label: "Waiting for payment text", multiline: true, default: "Your time is held while you pay. This page updates once the payment comes through." },
+      { key: "bookTimeHeldOffline", label: "Payment check failed", default: "We couldn’t check your payment. Check again before attempting another payment." },
+      { key: "bookTimeHeldPaused", label: "Automatic checks paused", default: "Automatic checks have paused. Check again to resume." },
       { key: "bookTimeCheckAgain", label: "Check again button", default: "Check again" },
       { key: "bookTimeCancelledTitle", label: "Cancelled heading", default: "Booking cancelled" },
       { key: "bookTimeCancelledText", label: "Cancelled text", default: "This booking is cancelled." },

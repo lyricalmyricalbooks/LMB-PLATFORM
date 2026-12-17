@@ -1648,6 +1648,8 @@ export const FRENCH_COPY: Record<string, string> = {
   bookTimeConfirmedText: "Nous avons envoyé les détails à {email}.",
   bookTimeHeldTitle: "En attente de votre paiement",
   bookTimeHeldText: "Votre moment est retenu pendant le paiement. Cette page se met à jour dès que le paiement est reçu.",
+  bookTimeHeldOffline: "Impossible de vérifier le paiement. Vérifiez de nouveau avant de payer une deuxième fois.",
+  bookTimeHeldPaused: "Les vérifications automatiques sont suspendues. Vérifiez de nouveau pour les reprendre.",
   bookTimeCheckAgain: "Vérifier de nouveau",
   bookTimeCancelledTitle: "Réservation annulée",
   bookTimeCancelledText: "Cette réservation est annulée.",
