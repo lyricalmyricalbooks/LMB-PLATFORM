@@ -1133,6 +1133,19 @@ function PackPage({ code, c }: { code: string; c: Copy }) {
           {Array.from({ length: pack.visits }, (_, i) => <span key={i} data-used={i >= pack.left || undefined} />)}
         </div>
       </div>
+      {!!pack.activity?.length && (
+        <details className="fm-track-card p-6 sm:p-8">
+          <summary className="cursor-pointer fm-track-mono min-h-[44px]">{c("bookTimePackActivity")}</summary>
+          <ol className="space-y-3">
+            {pack.activity.map(({ start, outcome }, i) => (
+              <li className="flex flex-wrap justify-between gap-2" key={start + i}>
+                <time dateTime={start}>{new Date(start).toLocaleString(bookingLocale().locale, { timeZone: zone, dateStyle: "medium", timeStyle: "short" })} · {zoneName(zone)}</time>
+                <strong>{c(outcome === "returned" ? "bookTimePackReturned" : outcome === "retained" ? "bookTimePackRetained" : "bookTimePackCreditUsed")}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {pack.status === "held" && (
         <HeldRefresh load={load} c={c} />
       )}

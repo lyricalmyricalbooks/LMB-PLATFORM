@@ -2012,6 +2012,10 @@ function bookingActions({
     return {
       last4: p.last4 || "", serviceId: p.serviceId, serviceName: p.serviceName || "", visits: p.visits || 0, left: packLeft(p),
       status: p.status, expiresOn: p.expiresOn || null, priceMinor: p.priceMinor || 0, currency: p.currency,
+      // Expose credit outcomes only, never the booking reference or payment data.
+      activity: (p.uses || []).filter(u => Number.isFinite(Date.parse(u.start || "")))
+        .map(u => ({ start: u.start, outcome: u.returned ? "returned" : u.cancelledAt ? "retained" : "applied" }))
+        .sort((a, b) => Date.parse(b.start) - Date.parse(a.start)),
       // The visits booked with it that are still to come.
       coming: (p.uses || []).filter((u) => !u.returned && !u.cancelledAt && Date.parse(u.start || "") > nowMs).map((u) => u.start).sort(),
     };
