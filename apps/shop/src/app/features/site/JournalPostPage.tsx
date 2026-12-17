@@ -1,3 +1,4 @@
+import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { StoreChrome } from "./StoreChrome";
@@ -108,7 +109,7 @@ export function JournalPostPage() {
               <header className="mb-8">
                 <div className="text-xs opacity-65 mb-2">
                   {post.publishedAt
-                    ? new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long" }).format(new Date(post.publishedAt))
+                    ? new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(post.publishedAt))
                     : ""}
                   {post.authorName ? ` · ${post.authorName}` : ""}
                 </div>

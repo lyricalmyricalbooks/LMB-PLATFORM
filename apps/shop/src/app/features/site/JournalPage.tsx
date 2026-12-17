@@ -1,3 +1,4 @@
+import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { StoreChrome } from "./StoreChrome";
@@ -17,7 +18,7 @@ function formatPostDate(iso: string | undefined, lang: "en" | "fr") {
   if (!iso) return "";
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return "";
-  return new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long" }).format(new Date(ms));
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(ms));
 }
 
 export function JournalPage() {
