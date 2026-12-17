@@ -1,3 +1,4 @@
+import { HeldRefresh } from "./HeldRefresh";
 // Book a time page (/book, Bookings beta): choose a service, a day and a time, then your details; free services are booked
 // at once, paid ones go to the shop's card page and come back here. The emailed link (/book?booking=<id>&key=<key>) opens
 // the booking itself, with Add to calendar, Change time and Cancel. Every word is Text & labels › Book a time page; the
@@ -108,7 +109,7 @@ function BookTimeContent() {
         {isShopDemo() && <aside className="fm-track-notice mb-5" role="note">
           {c("bookTimeDemoNotice")}
         </aside>}
-        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
+        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking key={JSON.stringify([manage.id, manage.key])} id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage key={packCode} code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -1075,21 +1076,19 @@ function PackPage({ code, c }: { code: string; c: Copy }) {
   const [pack, setPack] = useState<BookingPackView | null>(null);
   const [zone, setZone] = useState(shopTimeZone());
   const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
-  const polls = useRef(0);
   const load = (quiet = false) => {
     if (!quiet) setState("loading");
     return ask("bookingPackView", { pack: code }).then((answer) => {
       setPack(answer.pack || null);
       setState(answer.pack ? "ready" : "missing");
-    }).catch((err: any) => setState(err?.status === 404 || err?.code === "pack" ? "missing" : "failed"));
+    }).catch((err: any) => {
+      if (err?.status === 404 || err?.code === "pack") setState("missing");
+      else if (quiet) return false;
+      else setState("failed");
+    });
   };
   useEffect(() => { void load(); ask("bookingInfo").then((a) => { if (a?.zone) setZone(a.zone); }).catch(() => {}); }, [code]);
-  // Back from the card page: the payment usually lands within seconds, so look again a few times.
-  useEffect(() => {
-    if (pack?.status !== "held" || polls.current >= 8) return;
-    const timer = window.setTimeout(() => { polls.current += 1; void load(true); }, 4000);
-    return () => window.clearTimeout(timer);
-  }, [pack]);
+
 
   if (state === "loading") return <Loading c={c} />;
   if (state === "failed") {
@@ -1135,7 +1134,7 @@ function PackPage({ code, c }: { code: string; c: Copy }) {
         </div>
       </div>
       {pack.status === "held" && (
-        <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { polls.current = 0; void load(true); }}>{c("bookTimeCheckAgain")}</button>
+        <HeldRefresh load={load} c={c} />
       )}
       {usable && (
         <Link to={`/book?service=${encodeURIComponent(pack.serviceId)}&usepack=${encodeURIComponent(code)}`} className="fm-track-btn">
@@ -1738,7 +1737,6 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
   const [runVisits, setRunVisits] = useState<RunVisit[]>([]);
   // Loyalty points (plan 4, 5.5): the client's balance, sent with the booking while the shop gives points.
   const [points, setPoints] = useState<{ points: number; toNext: number; rewardMinor: number } | null>(null);
-  const polls = useRef(0);
   // The reminder's "Yes, I'll be there" button: confirmed once, as soon as the booking is shown.
   const confirmTried = useRef(false);
 
@@ -1749,7 +1747,11 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
       setRunVisits(answer.runVisits || []);
       setPoints(answer.points || null);
       setState(answer.booking ? "ready" : "missing");
-    }).catch((err: any) => setState(err?.status === 404 ? "missing" : "failed"));
+    }).catch((err: any) => {
+      if (err?.status === 404) setState("missing");
+      else if (quiet) return false;
+      else setState("failed");
+    });
   };
   // A tip on its own starts on the middle choice; with what's left to pay it starts on no tip.
   useEffect(() => {
@@ -1757,12 +1759,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
     if (booking?.canTip && percents.length) setTipPick({ kind: "percent", percent: percents[Math.floor((percents.length - 1) / 2)] });
   }, [booking?.canTip, (booking?.tipPercents || []).join(",")]);
   useEffect(() => { void load(); ask("bookingInfo").then((a) => setInfo(a as BookingInfo)).catch(() => setInfo({ on: false })); }, [id, manageKey]);
-  // Back from the card page: the payment usually lands within seconds, so look again a few times.
-  useEffect(() => {
-    if (booking?.status !== "held" || polls.current >= 8) return;
-    const timer = window.setTimeout(() => { polls.current += 1; void load(true); }, 4000);
-    return () => window.clearTimeout(timer);
-  }, [booking]);
+
   // Came from the reminder's "Yes, I'll be there" button: say so once the booking is in.
   useEffect(() => {
     if (!confirmAsked || confirmTried.current || !booking?.askConfirm) return;
@@ -1974,7 +1971,7 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
       {(booking.canReview || booking.reviewed) && <ReviewBox id={id} manageKey={manageKey} booking={booking} onDone={setBooking} c={c} />}
 
       {booking.status === "held" && (
-        <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { polls.current = 0; void load(true); }}>{c("bookTimeCheckAgain")}</button>
+        <HeldRefresh load={load} c={c} />
       )}
 
       {booking.status === "confirmed" && mode === "view" && (

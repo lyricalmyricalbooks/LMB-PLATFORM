@@ -1,0 +1,1 @@
+Phase 35 • Retain pending appointments and passes during temporary status failures. Pause after eight checks and support manual restart. Run HeldRefresh and BookingRefresh tests. Deploy or roll back the Shop bundle without data changes.
