@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest";
-import { packingSlipHtml, shopAddressLines } from "./orderPrint";
+import { packingBatch, packingSlipHtml, shopAddressLines } from "./orderPrint";
 
 const order = { orderId: "LM-9", customer: { name: "Sam", address: { street: "1 Main", city: "Toronto", state: "ON", zip: "M1M1M1", country: "CA" } }, items: [{ title: "Book", quantity: 1, format: "Paperback" }], orderNote: "Happy birthday <3" };
 
@@ -40,4 +40,28 @@ test("a shop that sells no books gets its own column heading; a books shop's sli
   const goods = packingSlipHtml(order, { goods: true }, added);
   expect(goods).not.toContain("Book / edition");
   expect(goods.match(/<th>Item \/ option<\/th>/g)?.length).toBe(2);
+});
+
+test("one combined slip and one pick per item even when both orders are selected", async () => {
+  const parent = { ...order, id: "parent", paymentStatus: "paid" };
+  const child = { id: "extra", shipsWith: "parent", paymentStatus: "paid", items: [{ title: "Café", quantity: 2 }] };
+  const held = { ...child, id: "held", operations: { hold: "Review" } };
+  const cancelled = { ...child, id: "cancel", customerRequest: { status: "open" } };
+  const batch = await packingBatch([child, parent], async ids => {
+    expect(ids).toEqual(["parent"]);
+    return [child, child, held, cancelled, { ...child, id: "test", isTest: true }];
+  });
+  expect(batch.roots).toEqual([parent]);
+  expect(batch.picks.map(o => o.id)).toEqual(["parent", "extra"]);
+  const html = packingSlipHtml(parent, { fr: true }, batch.added.parent);
+  expect(html.match(/Café/g)).toHaveLength(1);
+  expect(html).toContain("Ajouts exclus de ce colis (2)");
+  expect(html).toContain("Quantité");
+  expect(html).toContain("Bon de préparation");
+});
+
+test("incomplete groups and unavailable lookups stop printing", async () => {
+  const selected = [{ id: "parent" }, { id: "extra", shipsWith: "parent" }];
+  await expect(packingBatch(selected, async () => [])).rejects.toThrow("group changed");
+  await expect(packingBatch(selected, async () => { throw new Error("offline"); })).rejects.toThrow("offline");
 });

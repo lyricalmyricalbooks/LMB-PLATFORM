@@ -1641,6 +1641,23 @@ export const adminApi = {
   },
 
   // Orders made to add items to this one (code plan 24.6): they ship with it.
+  getPackingAdditions: async (ids: string[]): Promise<any[]> => {
+    const rows: any[] = [];
+    for (let offset = 0; offset < ids.length; offset += 10) {
+      const snap = await getDocs(query(collection(db, "orders"), where("shipsWith", "in", ids.slice(offset, offset + 10))));
+      if (snap.metadata.fromCache) throw new Error("Offline");
+      const operations = new Map<string, any>();
+      const children = snap.docs.map(d => d.id);
+      for (let i = 0; i < children.length; i += 30) {
+        const ops = await getDocs(query(collection(db, "order-operations"), where(documentId(), "in", children.slice(i, i + 30))));
+        if (ops.metadata.fromCache) throw new Error("Offline");
+        ops.forEach(d => operations.set(d.id, d.data()));
+      }
+      rows.push(...snap.docs.map(d => ({ ...d.data(), id: d.id, operations: operations.get(d.id) || {} })));
+    }
+    return rows;
+  },
+
   getOrdersShippingWith: async (id: string): Promise<any[]> => {
     const snap = await getDocs(query(collection(db, "orders"), where("shipsWith", "==", id), limit(20)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));

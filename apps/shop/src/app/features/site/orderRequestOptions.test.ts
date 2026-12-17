@@ -55,3 +55,9 @@ it("orders return milestones and skips missing or malformed dates", () => {
   expect(requestTimeline({ returnProgress: { state: "inspected", approvedAt: "bad", receivedAt: "2026-02-01", updatedAt: "2026-02-03" } }).map(e => e.key))
     .toEqual(["trackReturnHistory_received", "trackReturnHistory_inspected"]);
 });
+
+it("hides cancellation after the first parcel but not after buying a label", () => {
+  const order = { paymentStatus: "paid", trackingNumber: "printed" };
+  expect(requestOptions(order).cancel).toBe(true);
+  expect(accountRequestLine({ ...order, partShipments: [{ lines: [{ line: 0, quantity: 1 }] }] })).toBeNull();
+});

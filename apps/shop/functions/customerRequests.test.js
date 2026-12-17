@@ -44,3 +44,8 @@ test("records trim and cap what the shopper typed", () => {
   expect(privacyRequestRecord("nope", "delete")).toBeNull();
   expect(privacyRequestRecord("a@b.co", "wipe")).toBeNull();
 });
+
+test("a first parcel prevents whole-order cancellation even before final dispatch", () => {
+  expect(orderRequestProblem({ partShipments: [{ lines: [{ line: 0, quantity: 1 }] }] }, "cancel")).toBe("already_shipped");
+  expect(orderRequestProblem({ partShipments: [], trackingNumber: "printed" }, "cancel")).toBeNull();
+});

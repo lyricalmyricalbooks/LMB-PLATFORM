@@ -25,7 +25,7 @@ import { pickupWhen } from "./pickupTimes";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { orderStage, orderStep, shippingDays, stepDates } from "./orderStatus";
-import { OrderRequestBox, PrivacyRequestBox, REQUESTS_ANCHOR } from "./OrderRequests";
+import { returnTime, OrderRequestBox, PrivacyRequestBox, REQUESTS_ANCHOR } from "./OrderRequests";
 import { AddToOrderBox } from "./AddToOrderBox";
 import { PaymentLinkPay } from "./PaymentLinkPay";
 import { InvoicePay } from "./InvoicePay";
@@ -472,11 +472,14 @@ function OrderTrackingContent() {
               {Array.isArray(order.partShipments) && order.partShipments.length > 0 && (
                 <section {...regionProps("trackingParts")} className="fm-track-card p-6 sm:p-8 space-y-3">
                   <p className="fm-track-display text-2xl">{getCopy(settings?.design, "trackPartsTitle")}</p>
-                  {!order.trackingNumber && <p className="text-sm fm-muted">{getCopy(settings?.design, "trackPartsText")}</p>}
+                  {order.outstandingParcel?.length > 0 && <p className="text-sm fm-muted">{getCopy(settings?.design, "trackPartsText")}</p>}
                   <ul className="list-none p-0 m-0">
-                    {order.partShipments.map((part: any) => (
-                      <li key={part.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b fm-track-rule">
+                    {order.partShipments.map((part: any, index: number) => (
+                      <li key={part.id || index} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b fm-track-rule">
                         <div className="min-w-0">
+                          <p className="font-semibold">{getCopy(settings?.design, "trackParcelNumber").replace("{number}", String(index + 1))}
+                            {part.shippedAt && returnTime(part.shippedAt) && <time className="block text-sm font-normal fm-muted" dateTime={part.shippedAt}>{returnTime(part.shippedAt)}</time>}
+                          </p>
                           <p className="text-sm">{(part.lines || []).map((l: any) => `${l.quantity} × ${l.title}`).join(", ")}</p>
                           <p className="text-sm fm-muted mt-1">{part.trackingCarrier} · {part.trackingNumber && <ParcelNumber key={part.trackingNumber} number={String(part.trackingNumber)} design={settings?.design} />}</p>
                         </div>
@@ -488,6 +491,13 @@ function OrderTrackingContent() {
                       </li>
                     ))}
                   </ul>
+                  {order.outstandingParcel?.length > 0 && <div className="space-y-2">
+                    <h3 className="font-semibold">{getCopy(settings?.design, "trackParcelRemaining")}</h3>
+                    <ul className="list-none p-0 text-sm">
+                      {order.outstandingParcel.map(({ index, quantity }: { index: number; quantity: number }) =>
+                        <li key={index}>{quantity} × {[order.items[index]?.title, order.items[index]?.variantName].filter(Boolean).join(" · ")}</li>)}
+                    </ul>
+                  </div>}
                 </section>
               )}
 

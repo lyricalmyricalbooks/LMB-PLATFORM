@@ -1,19 +1,19 @@
-import { buildPickList, itemsToPack } from "./fulfillment";
+import { buildPickList, itemsToPack, terminal, reviewOpen, refundFailed, disputeOpen } from "./fulfillment";
 import { lineDetails } from "./orderLines";
 const escape = (v: any) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 // Add-ons (sign / inscribe / wrap) and the books inside a box set print under their line, in bold
 // enough to notice: the packer has to act on them.
-const details = (i: any, o?: any) => {
- const tally = Object.entries(i.addOnCounts || {}).map(([label, n]) => `Add-on: ${label} × ${n}`);
+const details = (i: any, o?: any, fr = false) => {
+ const tally = Object.entries(i.addOnCounts || {}).map(([label, n]) => `${fr ? "Option" : "Add-on"}: ${label} × ${n}`);
  const lines = [...lineDetails(i, o), ...tally];
  return lines.length ? `<ul class="extras">${lines.map(l => `<li>${escape(l)}</li>`).join("")}</ul>` : "";
 };
-const rows = (items: any[], o?: any) => items.map(i => `<tr><td>${escape(i.title)}${i.variantName ? ` — ${escape(i.variantName)}` : ""}${i.sku ? `<br><small>${escape(i.sku)}</small>` : ""}${details(i, o)}</td><td>${escape(i.quantity)}</td><td>&#9633;</td></tr>`).join("");
+const rows = (items: any[], o?: any, fr = false) => items.map(i => `<tr><td>${escape(i.title)}${i.variantName ? ` — ${escape(i.variantName)}` : ""}${i.sku ? `<br><small>${escape(i.sku)}</small>` : ""}${details(i, o, fr)}</td><td>${escape(i.quantity)}</td><td>&#9633;</td></tr>`).join("");
 
 /** Who the parcel is from, printed on every packing slip (Settings › General › Location). */
 /** `goods`: the shop sells something other than books (shopSells.ts), so the item column and the pick list use its words. */
-export type SlipShop = { name?: string; location?: any; thanks?: string; goods?: boolean };
-const itemHeading = (shop: SlipShop) => (shop.goods ? "Item / option" : "Book / edition");
+export type SlipShop = { name?: string; location?: any; thanks?: string; goods?: boolean; fr?: boolean };
+const itemHeading = (shop: SlipShop) => shop.fr ? (shop.goods ? "Article / option" : "Livre / édition") : (shop.goods ? "Item / option" : "Book / edition");
 export const shopAddressLines = (location: any): string[] => {
  const l = location || {};
  return [[l.street, l.unit].filter(Boolean).join(", "), [l.city, [l.state, l.zip].filter(Boolean).join(" ")].filter(Boolean).join(", "), l.country]
@@ -24,31 +24,85 @@ export const shopAddressLines = (location: any): string[] => {
  * Items the customer added after paying (code plan 24.6): orders with `shipsWith` = this order. Paid ones print under their
  * own heading so they go in the same parcel; unpaid ones print a line saying not to pack them yet.
  */
+function blocked(o: any) {
+ return terminal(o) || o.customerRequest?.status === "open" || o.operations?.hold || reviewOpen(o) || refundFailed(o) || disputeOpen(o);
+}
+
+function eligibleAddition(o: any) {
+ return o?.paymentStatus === "paid" && !blocked(o) && !o.shippedAt &&
+  ![o.status, o.fulfillmentStatus].some(state => ["shipped", "delivered", "completed", "out_for_delivery", "collected", "picked_up"].includes(state));
+}
+
+export async function packingBatch(selected: any[], load: (ids: string[]) => Promise<any[]>) {
+ const unique = new Map(selected.map(o => [o.id, o]));
+ const roots = [...unique.values()].filter(o => !o.shipsWith || !unique.has(o.shipsWith));
+ const ids = roots.filter(o => !o.shipsWith).map(o => o.id);
+ const additions = ids.length ? await load(ids) : [];
+ const added: Record<string, any[]> = Object.create(null);
+ const seen = new Set(roots.map(o => o.id));
+ const picks = [...roots];
+ for (const child of additions) {
+  const parent = unique.get(child.shipsWith);
+  if (!parent || parent.shipsWith || !!parent.isTest !== !!child.isTest || seen.has(child.id)) continue;
+  seen.add(child.id);
+  const row = { ...child, operations: child.operations ?? unique.get(child.id)?.operations };
+  (added[parent.id] ||= []).push(row);
+  if (eligibleAddition(row)) picks.push(row);
+ }
+ if (selected.some(o => !seen.has(o.id))) throw new Error("Order group changed");
+ return { roots, added, picks };
+}
+
 function addedHtml(added: any[], shop: SlipShop = {}): string {
- const paid = added.filter(a => a?.paymentStatus === "paid");
- const waiting = added.filter(a => a && a.paymentStatus !== "paid" && a.status !== "cancelled");
- return paid.map(a => `<h3>Added later (${escape(a.orderId || a.id)}), pack in this parcel</h3><table><thead><tr><th>${itemHeading(shop)}</th><th>Quantity</th><th>Packed</th></tr></thead><tbody>${rows(itemsToPack(a), a)}</tbody></table>`).join("")
-  + (waiting.length ? `<p class="note">${waiting.length === 1 ? "One more order of added items is" : `${waiting.length} more orders of added items are`} waiting for payment. Don't pack ${waiting.length === 1 ? "it" : "them"} yet.</p>` : "");
+ const paid = added.filter(eligibleAddition);
+ const waiting = added.filter(a => a && !blocked(a) && ["unpaid", "pending", "pending_payment"].includes(a.paymentStatus));
+ const skipped = added.length - paid.length - waiting.length;
+ return paid.map(a => {
+  const id = escape(a.orderId || a.id);
+  const title = shop.fr ? "Ajout (" + id + ") à emballer dans ce colis" : "Added later (" + id + "), pack in this parcel";
+  return "<h3>" + title + "</h3>" + packingTable(itemsToPack(a), shop, a);
+ }).join("") + (waiting.length ? '<p class="note">' + (shop.fr
+  ? "Ajouts en attente de paiement (" + waiting.length + "). Ne pas les emballer."
+  : (waiting.length === 1 ? "One more order of added items is" : waiting.length + " more orders of added items are") + " waiting for payment. Don't pack " + (waiting.length === 1 ? "it" : "them") + " yet.") + "</p>" : "")
+ + (skipped ? '<p class="note">' + (shop.fr ? "Ajouts exclus de ce colis" : "Added orders excluded from this parcel") + " (" + skipped + ")</p>" : "");
+}
+
+function packingTable(items: any[], shop: SlipShop, order?: any) {
+ return "<table><thead><tr><th>" + itemHeading(shop) + "</th>" + (shop.fr ? "<th>Quantité</th><th>Emballé</th>" : "<th>Quantity</th><th>Packed</th>") +
+  "</tr></thead><tbody>" + rows(items, order, shop.fr) + "</tbody></table>";
 }
 
 /** One packing slip's HTML (pure, tested). `added`: orders of items added to it later (code plan 24.6). */
 export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []): string {
  const a = o.customer?.address || {};
  const from = [shop.name, ...shopAddressLines(shop.location)].filter(Boolean);
- const fromBlock = from.length ? `<div class="from"><strong>${escape(from[0])}</strong>${from.slice(1).map(l => `<br>${escape(l)}`).join("")}${shopAddressLines(shop.location).length ? "<br><small>Return address</small>" : ""}</div>` : "";
- const thanks = shop.thanks === undefined ? `Thank you for your order${shop.name ? ` from ${shop.name}` : ""}!` : shop.thanks;
- return `<section>${fromBlock}<h1>Packing slip</h1><h2>${escape(o.orderId || o.id)}</h2><p>${escape(o.customer?.name)}<br>${escape([a.street, a.unit].filter(Boolean).join(", "))}<br>${escape(a.city)}, ${escape(a.state)} ${escape(a.zip)}<br>${escape(a.country)}</p>${(() => {
+ const fromBlock = from.length ? `<div class="from"><strong>${escape(from[0])}</strong>${from.slice(1).map(l => `<br>${escape(l)}`).join("")}${shopAddressLines(shop.location).length ? (shop.fr ? "<br><small>Adresse de retour</small>" : "<br><small>Return address</small>") : ""}</div>` : "";
+ const thanks = shop.thanks === undefined ? shop.fr ? "Merci pour votre commande!" : `Thank you for your order${shop.name ? ` from ${shop.name}` : ""}!` : shop.thanks;
+ return `<section>${fromBlock}<h1>${shop.fr ? "Bon de préparation" : "Packing slip"}</h1><h2>${escape(o.orderId || o.id)}</h2><p>${escape(o.customer?.name)}<br>${escape([a.street, a.unit].filter(Boolean).join(", "))}<br>${escape(a.city)}, ${escape(a.state)} ${escape(a.zip)}<br>${escape(a.country)}</p>${(() => {
   const items = itemsToPack(o);
-  return `<table><thead><tr><th>${itemHeading(shop)}</th><th>Quantity</th><th>Packed</th></tr></thead><tbody>${rows(items, o)}</tbody></table>${addedHtml(added, shop)}`;
- })()}${o.orderNote ? `<div class="note"><strong>Note / gift message from the customer</strong><p>${escape(o.orderNote)}</p></div>` : ""}${thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""}</section>`;
+  return packingTable(items, shop, o) + addedHtml(added, shop);
+ })()}${o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : ""}${thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""}</section>`;
+}
+
+export async function printPackingBatch(selected: any[], pickList: boolean, shop: SlipShop, load: (ids: string[]) => Promise<any[]>, report: (message: string) => void) {
+ const fr = /^fr/i.test(document.documentElement.lang);
+ if (selected.some(o => blocked(o) || (o.shipsWith && !selected.some(parent => parent.id === o.shipsWith)))) {
+  report(fr ? "Vérifiez les commandes en attente et sélectionnez la commande initiale pour les ajouts." : "Review held orders and select the original order for added items.");
+  return;
+ }
+ try {
+  const { roots, added, picks } = await packingBatch(selected, load);
+  printOrders(pickList ? picks : roots, pickList, { ...shop, fr }, added);
+ } catch {
+  report(fr ? "Impossible de vérifier les ajouts. Rechargez les commandes et réessayez." : "Could not verify added items. Reload orders and try again.");
+ }
 }
 
 export function printOrders(orders: any[], pickList = false, shop: SlipShop = {}, added: Record<string, any[]> = {}) {
- const table = (items: any[], o?: any) => `<table><thead><tr><th>${itemHeading(shop)}</th><th>Quantity</th><th>Packed</th></tr></thead><tbody>${rows(items, o)}</tbody></table>`;
- const body = pickList ? `<section><h1>${shop.goods ? "Pick list" : "Publisher pick list"}</h1><p>${orders.length} orders</p>${table(buildPickList(orders))}<p>Orders: ${orders.map(o => escape(o.orderId || o.id)).join(", ")}</p></section>` : orders.map(o => packingSlipHtml(o, shop, added[o.id] || [])).join("");
+ const body = pickList ? `<section><h1>${shop.fr ? "Liste de prélèvement" : shop.goods ? "Pick list" : "Publisher pick list"}</h1><p>${orders.length} ${shop.fr ? "commandes" : "orders"}</p>${packingTable(buildPickList(orders), shop)}<p>${shop.fr ? "Commandes" : "Orders"}: ${orders.map(o => escape(o.orderId || o.id)).join(", ")}</p></section>` : orders.map(o => packingSlipHtml(o, shop, added[o.id] || [])).join("");
  const frame = document.createElement("iframe");
- frame.title = "Packing documents"; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
+ frame.title = shop.fr ? "Documents de préparation" : "Packing documents"; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
  frame.onload = () => { frame.contentWindow?.addEventListener("afterprint", () => frame.remove(), { once: true }); frame.contentWindow?.focus(); frame.contentWindow?.print(); };
- frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>Packing documents</title><style>body{font:16px Arial;margin:30px;color:#000}table{width:100%;border-collapse:collapse}td,th{padding:12px;text-align:left;border-bottom:1px solid #aaa}.extras{margin:6px 0 0;padding-left:18px;font-weight:bold}.from{float:right;text-align:right;font-size:14px}.note{margin-top:20px;padding:12px;border:1px solid #000;white-space:pre-wrap}.thanks{margin-top:24px;font-style:italic}section{break-after:page}section:last-child{break-after:auto}</style></head><body>${body}</body></html>`;
+ frame.srcdoc = `<!doctype html><html lang="${shop.fr ? "fr-CA" : "en"}"><head><meta charset="utf-8"><title>${frame.title}</title><style>body{font:16px Arial;margin:30px;color:#000}table{width:100%;border-collapse:collapse}td,th{padding:12px;text-align:left;border-bottom:1px solid #aaa}.extras{margin:6px 0 0;padding-left:18px;font-weight:bold}.from{float:right;text-align:right;font-size:14px}.note{margin-top:20px;padding:12px;border:1px solid #000;white-space:pre-wrap}.thanks{margin-top:24px;font-style:italic}tr,h3,.note{break-inside:avoid}h3{break-after:avoid}section{break-after:page}section:last-child{break-after:auto}</style></head><body>${body}</body></html>`;
  document.body.appendChild(frame);
 }

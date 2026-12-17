@@ -31,7 +31,7 @@ export function requestOptions(order: any, returns: any = null, now: number = Da
   const canReturn = returnRequestProblem(order, returnSettings(returns), now) === null;
   if (status === "cancelled" || status === "refunded" || payment.startsWith("refund")) return { cancel: false, return: false };
   const fulfillment = String(order.fulfillmentStatus || "").toLowerCase();
-  const shipped = SHIPPED.includes(fulfillment) || SHIPPED.includes(status);
+  const shipped = (Array.isArray(order.partShipments) && order.partShipments.length > 0) || SHIPPED.includes(fulfillment) || SHIPPED.includes(status);
   return { cancel: !shipped, return: canReturn };
 }
 
