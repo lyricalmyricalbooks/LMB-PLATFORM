@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { sectionInWindow } from "../../components/sectionRender";
-import { nextSectionChange, scheduleIssue, useSectionSchedule } from "./sectionSchedule";
+import { sectionTransitions, nextSectionChange, scheduleIssue, useSectionSchedule } from "./sectionSchedule";
 
 it("reviews invalid, reversed and skipped shop times", () => {
   expect(scheduleIssue({ showFrom: "bad" })).toBe("invalid");
@@ -39,4 +39,15 @@ it("updates an already open page at both boundaries without a reload", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
+});
+
+it("groups simultaneous starts and previews ends after their inclusive boundary", () => {
+  const start = "2030-07-01T12:00Z", end = "2030-07-02T12:00Z";
+  expect(sectionTransitions([
+    { settings: { showFrom: start, showUntil: end } }, { settings: { showFrom: start } },
+    { visible: false, settings: { showFrom: start } }, { settings: { showFrom: end, showUntil: start } },
+  ])).toEqual([
+    { at: Date.parse(start), starts: [0, 1], ends: [] },
+    { at: Date.parse(end) + 1, starts: [], ends: [0] },
+  ]);
 });
