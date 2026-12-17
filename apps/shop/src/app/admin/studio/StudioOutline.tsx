@@ -1,5 +1,5 @@
 import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } from "../../features/site/shopTime";
-import { scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
+import { sectionTransitions, scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
@@ -122,6 +122,9 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   const [query, setQuery] = useState("");
   useSectionSchedule(sections);
   const [local, setLocal] = useState(() => isoToTorontoLocal(new Date(previewAt ?? Date.now()).toISOString()));
+  const [showChanges, setShowChanges] = useState(false);
+  const transitions = showChanges ? sectionTransitions(sections) : [];
+  const [eventLimit, setEventLimit] = useState(5);
   const instant = shopInstant(local);
   const skipped = isNonexistentTorontoTime(local);
   const [scope, setScope] = useState("all");
@@ -166,8 +169,11 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         <option value="scheduled">{fr ? "Avec un horaire" : "Scheduled sections"}</option>
         <option value="missing">{fr ? "Absentes de cet aperçu" : "Missing from this preview"}</option>
       </SelectField>
-      {onPreviewAt && <details className="studio-time-check">
+      {onPreviewAt && <details className="studio-time-check" onToggle={event => setShowChanges(event.currentTarget.open)}>
         <summary>{fr ? "Aperçu des horaires" : "Preview schedules"}{previewAt !== undefined ? " · " + isoToTorontoLocal(new Date(previewAt).toISOString()).replace("T", " ") : ""}</summary>
+        {previewAt !== undefined && <p role="status">{fr ? "Aperçu" : "Preview"} · {new Date(previewAt).toLocaleString(fr ? "fr-CA" : "en-CA", {
+          timeZone: SHOP_TZ, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", fractionalSecondDigits: 3, timeZoneName: "short",
+        })}</p>}
         <label>{fr ? "Heure de la boutique" : "Shop time"} · {SHOP_TZ}
           <input type="datetime-local" value={local} onChange={e => setLocal(e.target.value)} />
         </label>
@@ -175,6 +181,31 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         {skipped && <p role="alert">{fr ? "Choisissez une heure valide." : "The clocks skip this time."}</p>}
         <SecondaryButton disabled={!Number.isFinite(instant) || skipped} onClick={() => onPreviewAt(instant)}>{fr ? "Voir à cette heure" : "Preview this time"}</SecondaryButton>
         {previewAt !== undefined && <SecondaryButton onClick={() => onPreviewAt()}>{fr ? "Heure actuelle" : "Use current time"}</SecondaryButton>}
+        {transitions.length > 0 && <div className="studio-time-events">
+          <strong>{fr ? "Changements sur cette page" : "Changes on this page"}</strong>
+          {transitions.slice(0, eventLimit).map(event => {
+            const jump = (time: number) => {
+              setLocal(isoToTorontoLocal(new Date(time).toISOString()));
+              onPreviewAt(time);
+            };
+            const names = (indices: number[]) => indices.map(index => {
+              const item = sections[index];
+              return (index + 1) + ". " + ((item as any).label || getSectionMeta(item.type)?.label || item.type);
+            }).join(", ");
+            return <div className="studio-time-event" key={event.at}>
+              <time dateTime={new Date(event.at).toISOString()}>{new Date(event.at).toLocaleString(fr ? "fr-CA" : "en-CA", {
+                timeZone: SHOP_TZ, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
+              })}</time>
+              {!!event.starts.length && <span>{fr ? "Début" : "Starts"} · {names(event.starts)}</span>}
+              {!!event.ends.length && <span>{fr ? "Fin" : "Ends"} · {names(event.ends)}</span>}
+              <div>
+                <SecondaryButton size="sm" onClick={() => jump(event.at - 1)} disabled={previewAt === event.at - 1}>{fr ? "Juste avant" : "Just before"}</SecondaryButton>
+                <SecondaryButton size="sm" onClick={() => jump(event.at)} disabled={previewAt === event.at}>{fr ? "Juste après" : "Just after"}</SecondaryButton>
+              </div>
+            </div>;
+          })}
+          {eventLimit < transitions.length && <SecondaryButton onClick={() => setEventLimit(n => n + 5)}>{fr ? "Afficher plus" : "Show more changes"}</SecondaryButton>}
+        </div>}
       </details>}
       <div className="studio-outline-controls"><span role="status">{matches.length} {fr ? "sur" : "of"} {sections.length} sections</span>
         <button onClick={() => setExpanded(new Set(sections.map(s => s.id)))}>{fr ? "Tout développer" : "Expand all"}</button>

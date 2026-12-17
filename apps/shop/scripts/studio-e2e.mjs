@@ -2307,6 +2307,10 @@ await check("Schedule preview reveals a future section without changing its draf
   await section.waitFor({ state: "detached", timeout: 8000 });
   await showList(page);
   await page.locator(".studio-time-check summary").click();
+  await page.getByRole("button", { name: "Just after", exact: true }).click({ timeout: 5000 });
+  await section.waitFor({ state: "visible", timeout: 8000 });
+  await page.getByRole("button", { name: "Just before", exact: true }).click();
+  await section.waitFor({ state: "detached", timeout: 8000 });
   await page.locator(".studio-time-check input").fill("2098-01-01T10:00");
   await page.getByRole("button", { name: "Preview this time" }).click();
   await section.waitFor({ state: "visible", timeout: 8000 });

@@ -48,3 +48,21 @@ export function inSchedule(settings: Scheduled["settings"], at: number) {
   return !(settings?.showFrom && at < shopInstant(settings.showFrom)) &&
     !(settings?.showUntil && at > shopInstant(settings.showUntil));
 }
+
+/** Group simultaneous changes so owners can inspect a whole campaign at once. */
+export function sectionTransitions(sections: readonly (Scheduled & { visible?: boolean })[]) {
+  const events = new Map<number, { at: number; starts: number[]; ends: number[] }>();
+  sections.forEach((section, index) => {
+    const s = section.settings;
+    if (section.visible === false || !s || scheduleIssue(s)) return;
+    function add(at: number, action: "starts" | "ends") {
+      if (!Number.isFinite(at)) return;
+      const event = events.get(at) || { at, starts: [], ends: [] };
+      event[action].push(index);
+      events.set(at, event);
+    }
+    if (s.showFrom) add(shopInstant(s.showFrom), "starts");
+    if (s.showUntil) add(shopInstant(s.showUntil) + 1, "ends");
+  });
+  return [...events.values()].sort((a, b) => a.at - b.at);
+}
