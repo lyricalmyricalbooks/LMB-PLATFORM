@@ -4,54 +4,77 @@
 import "./fulfillment.css";
 import { useEffect, useState } from "react";
 import { adminApi } from "./api";
-import { linkState } from "./paymentLinks";
+import { itemsToPack } from "./fulfillment";
+import { packingStatus } from "./packingStatus";
 import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 
-const STATE = {
-  open: { tone: "warning", text: "Waiting for payment" },
-  expired: { tone: "danger", text: "Link expired" },
-  paid: { tone: "success", text: "Paid" },
-  cancelled: { tone: "neutral", text: "Closed" },
-} as const;
-
-const itemsText = (o: any) => (o.items || []).map((i: any) => `${i.quantity} × ${i.title || "Item"}`).join(", ");
+const states = {
+  ready: ["Pack together", "Emballer ensemble"],
+  waiting: ["Waiting for payment", "Paiement en attente"],
+  expired: ["Link expired", "Lien expiré"],
+  closed: ["Closed", "Fermée"],
+  sent: ["Already sent", "Déjà envoyée"],
+  request: ["Customer request", "Demande du client"],
+  hold: ["On hold", "En attente"],
+  empty: ["Nothing left to pack", "Rien à emballer"],
+  review: ["Check payment", "Vérifier le paiement"],
+};
 
 export function AddedItemsCard({ order, onOpen }: { order: any; onOpen?: (id: string) => void }) {
-  const [added, setAdded] = useState<any[]>([]);
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const text = (en: string, french: string) => fr ? french : en;
+  const [refresh, setRefresh] = useState(0);
+  const [result, setResult] = useState<{ key: string; rows?: any[]; failed?: boolean }>();
+  const id = order?.id;
+  const parent = order?.shipsWith;
+  const test = !!order?.isTest;
+  const key = JSON.stringify([id, parent, test, order?.updatedAt, refresh]);
   useEffect(() => {
+    if (!id || parent) return;
     let alive = true;
-    setAdded([]);
-    if (!order?.id || order.shipsWith) return;
-    adminApi.getOrdersShippingWith(order.id).then(list => { if (alive) setAdded(Array.isArray(list) ? list : []); }, () => {});
+    adminApi.getPackingAdditions([id]).then(list => {
+      if (alive) setResult({ key, rows: list.filter(row => row.shipsWith === id && !!row.isTest === test) });
+    }).catch(() => { if (alive) setResult({ key, failed: true }); });
     return () => { alive = false; };
-  }, [order?.id, order?.shipsWith]);
+  }, [key, id, parent, test]);
 
-  if (order?.shipsWith) {
-    return (
-      <SectionCard title="Ships with another order">
-        <p className="fw-summary">These items were added to an order the customer already paid for. Pack and send them together, in one parcel.</p>
-        {onOpen && <SecondaryButton size="sm" onClick={() => onOpen(order.shipsWith)}>Open the first order</SecondaryButton>}
-      </SectionCard>
-    );
-  }
-  if (!added.length) return null;
-  return (
-    <SectionCard title="Items added later">
-      <p className="fw-summary">The customer added these after paying. Pack the paid ones in the same parcel as this order.</p>
-      <ul className="rp-stack" style={{ gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
-        {added.map(o => {
-          const state = linkState(o) || "open";
-          return (
-            <li key={o.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-              <span style={{ minWidth: 0 }}>{itemsText(o) || o.orderId || o.id}</span>
-              <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <StatusBadge tone={STATE[state].tone}>{STATE[state].text}</StatusBadge>
-                {onOpen && <SecondaryButton size="sm" onClick={() => onOpen(o.id)}>Open</SecondaryButton>}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+  if (!id) return null;
+  if (parent) return (
+    <SectionCard title={text("Ships with another order", "Envoi groupé")}>
+      <p className="fw-summary">{text("Check the original order before packing. Print one slip from that order.", "Vérifiez la commande initiale avant de préparer le colis. Imprimez un seul bon à partir de cette commande.")}</p>
+      {onOpen && <SecondaryButton size="sm" onClick={() => onOpen(parent)}>{text("Open the first order", "Ouvrir la commande initiale")}</SecondaryButton>}
     </SectionCard>
   );
+
+  const title = text("Items added later", "Articles ajoutés");
+  if (result?.key !== key) return <p role="status">{text("Checking added items…", "Vérification des ajouts…")}</p>;
+  const retry = <SecondaryButton size="sm" onClick={() => setRefresh(n => n + 1)}>{text("Refresh", "Actualiser")}</SecondaryButton>;
+  if (result.failed) return <SectionCard title={title}>
+    <p role="alert">{text("Could not check added items. Try again before packing.", "Impossible de vérifier les ajouts. Réessayez avant de préparer le colis.")}</p>
+    {retry}
+  </SectionCard>;
+  if (!result.rows?.length) return null;
+
+  const canPack = packingStatus(order) === "ready";
+  const rows = result.rows.map(row => {
+    const status = packingStatus(row);
+    return { row, status: status === "ready" && !canPack ? "hold" : status } as const;
+  });
+  const ready = rows.filter(entry => entry.status === "ready").length;
+  return <SectionCard title={title}>
+    <p className="fw-summary" role="status">{text("Orders to pack together", "Commandes à emballer ensemble")} · {ready} / {rows.length}</p>
+    {!canPack && <p>{text("Check the original order before packing any additions.", "Vérifiez la commande initiale avant d’emballer les ajouts.")}</p>}
+    <ul className="rp-stack" style={{ gap: 12, listStyle: "none", padding: 0 }}>
+      {rows.map(({ row, status }) => <li key={row.id} style={{ overflowWrap: "anywhere" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <strong>{row.orderId || row.id}</strong>
+          <StatusBadge tone={status === "ready" ? "success" : ["sent", "empty", "closed"].includes(status) ? "neutral" : "warning"}>{states[status][fr ? 1 : 0]}</StatusBadge>
+          {onOpen && <SecondaryButton size="sm" onClick={() => onOpen(row.id)}>{text("Open", "Ouvrir")}</SecondaryButton>}
+        </div>
+        {status === "ready" && itemsToPack(row).map((line: any, i: number) =>
+          <p key={i}>{line.quantity} × {[line.title, line.variantName, line.sku].filter(Boolean).join(" · ")}</p>)}
+      </li>)}
+    </ul>
+    {retry}
+  </SectionCard>;
 }

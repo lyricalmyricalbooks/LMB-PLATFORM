@@ -1,4 +1,5 @@
-import { buildPickList, itemsToPack, terminal, reviewOpen, refundFailed, disputeOpen } from "./fulfillment";
+import { buildPickList, itemsToPack } from "./fulfillment";
+import { packingBlocked, packingStatus } from "./packingStatus";
 import { lineDetails } from "./orderLines";
 const escape = (v: any) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 // Add-ons (sign / inscribe / wrap) and the books inside a box set print under their line, in bold
@@ -24,15 +25,6 @@ export const shopAddressLines = (location: any): string[] => {
  * Items the customer added after paying (code plan 24.6): orders with `shipsWith` = this order. Paid ones print under their
  * own heading so they go in the same parcel; unpaid ones print a line saying not to pack them yet.
  */
-function blocked(o: any) {
- return terminal(o) || o.customerRequest?.status === "open" || o.operations?.hold || reviewOpen(o) || refundFailed(o) || disputeOpen(o);
-}
-
-function eligibleAddition(o: any) {
- return o?.paymentStatus === "paid" && !blocked(o) && !o.shippedAt &&
-  ![o.status, o.fulfillmentStatus].some(state => ["shipped", "delivered", "completed", "out_for_delivery", "collected", "picked_up"].includes(state));
-}
-
 export async function packingBatch(selected: any[], load: (ids: string[]) => Promise<any[]>) {
  const unique = new Map(selected.map(o => [o.id, o]));
  const roots = [...unique.values()].filter(o => !o.shipsWith || !unique.has(o.shipsWith));
@@ -47,15 +39,15 @@ export async function packingBatch(selected: any[], load: (ids: string[]) => Pro
   seen.add(child.id);
   const row = { ...child, operations: child.operations ?? unique.get(child.id)?.operations };
   (added[parent.id] ||= []).push(row);
-  if (eligibleAddition(row)) picks.push(row);
+  if (packingStatus(parent) === "ready" && packingStatus(row) === "ready") picks.push(row);
  }
  if (selected.some(o => !seen.has(o.id))) throw new Error("Order group changed");
  return { roots, added, picks };
 }
 
-function addedHtml(added: any[], shop: SlipShop = {}): string {
- const paid = added.filter(eligibleAddition);
- const waiting = added.filter(a => a && !blocked(a) && ["unpaid", "pending", "pending_payment"].includes(a.paymentStatus));
+function addedHtml(added: any[], shop: SlipShop = {}, allow = true): string {
+ const paid = added.filter(a => allow && packingStatus(a) === "ready");
+ const waiting = added.filter(a => packingStatus(a) === "waiting");
  const skipped = added.length - paid.length - waiting.length;
  return paid.map(a => {
   const id = escape(a.orderId || a.id);
@@ -80,13 +72,13 @@ export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []):
  const thanks = shop.thanks === undefined ? shop.fr ? "Merci pour votre commande!" : `Thank you for your order${shop.name ? ` from ${shop.name}` : ""}!` : shop.thanks;
  return `<section>${fromBlock}<h1>${shop.fr ? "Bon de préparation" : "Packing slip"}</h1><h2>${escape(o.orderId || o.id)}</h2><p>${escape(o.customer?.name)}<br>${escape([a.street, a.unit].filter(Boolean).join(", "))}<br>${escape(a.city)}, ${escape(a.state)} ${escape(a.zip)}<br>${escape(a.country)}</p>${(() => {
   const items = itemsToPack(o);
-  return packingTable(items, shop, o) + addedHtml(added, shop);
+  return packingTable(items, shop, o) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready");
  })()}${o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : ""}${thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""}</section>`;
 }
 
 export async function printPackingBatch(selected: any[], pickList: boolean, shop: SlipShop, load: (ids: string[]) => Promise<any[]>, report: (message: string) => void) {
  const fr = /^fr/i.test(document.documentElement.lang);
- if (selected.some(o => blocked(o) || (o.shipsWith && !selected.some(parent => parent.id === o.shipsWith)))) {
+ if (selected.some(o => packingBlocked(o) || (o.shipsWith && !selected.some(parent => parent.id === o.shipsWith)))) {
   report(fr ? "Vérifiez les commandes en attente et sélectionnez la commande initiale pour les ajouts." : "Review held orders and select the original order for added items.");
   return;
  }
