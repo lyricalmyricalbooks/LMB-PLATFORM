@@ -1,0 +1,1 @@
+Phase 35/36 • Accept decimal commas and points for partial booking and pass refunds. Preserve typed input and reject ambiguous values before submission. Run bookingAmount and bookingsPacks tests. Preview both dialogs without submitting. Release or restore the Shop bundle. No server changes.
