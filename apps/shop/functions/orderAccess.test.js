@@ -66,3 +66,18 @@ test("customers see replacement names and counts without internal exchange detai
   expect(view.returnProgress).toEqual({ state: "completed", exchanged: true, replacements: [{ index: 0, quantity: 2, name: "Medium" }] });
   expect(view.exchanges).toBeUndefined();
 });
+
+test("split parcels show only physical quantities still owed and safe tracking fields", () => {
+  const split = { ...order, trackingNumber: "printed-label",
+    items: [{ quantity: 5 }, { quantity: 2, format: "Ebook" }, { quantity: 1, productType: "giftCard" }, { quantity: 2 }],
+    partialRestockedItems: [{ index: 0, quantity: 1, note: "private" }],
+    partShipments: [1, 2].map(id => ({ id, staff: "private", trackingNumber: "T" + id,
+      lines: [{ line: 0, quantity: 1, cost: "private" }] })) };
+  const view = publicOrderView("s", split);
+  expect(view.outstandingParcel).toEqual([{ index: 0, quantity: 2 }, { index: 3, quantity: 2 }]);
+  expect(view.partShipments[1].trackingNumber).toBe("T2");
+  expect(JSON.stringify(view)).not.toContain("private");
+  for (const status of ["shipped", "cancelled", "completed", "refunded"]) {
+    expect(publicOrderView("s", { ...split, status }).outstandingParcel).toEqual([]);
+  }
+});

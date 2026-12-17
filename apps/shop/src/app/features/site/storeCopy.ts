@@ -1429,6 +1429,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "trackAnother", label: "Track-another button", default: "Track Another Order" },
       { key: "trackInTransit", label: "In-transit line", default: "Your parcel is in transit. Tracking number:" },
       { key: "trackShipment", label: "Carrier tracking button", default: "Track Shipment" },
+      { key: "trackParcelNumber", label: "Parcel number · {number}", default: "Parcel {number}" },
+      { key: "trackParcelRemaining", label: "Remaining parcel heading", default: "Still to ship" },
       { key: "trackPartsTitle", label: "Parcels sent so far — heading", default: "Sent so far" },
       { key: "trackPartsText", label: "Parcels sent so far — note", default: "Part of your order is on its way. The rest will follow in another parcel." },
       { key: "trackPartCopy", label: "Parcel · Copy tracking number", default: "Copy tracking number" },

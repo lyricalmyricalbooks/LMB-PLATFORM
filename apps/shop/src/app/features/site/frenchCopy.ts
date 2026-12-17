@@ -651,6 +651,8 @@ export const FRENCH_COPY: Record<string, string> = {
   trackAnother: "Suivre une autre commande",
   trackInTransit: "Votre colis est en transit. Numéro de suivi :",
   trackShipment: "Suivre l'envoi",
+  trackParcelNumber: "Colis {number}",
+  trackParcelRemaining: "Articles à expédier",
   trackPartsTitle: "Déjà envoyé",
   trackPartsText: "Une partie de votre commande est en route. Le reste suivra dans un autre colis.",
   trackPartCopy: "Copier le numéro de suivi",

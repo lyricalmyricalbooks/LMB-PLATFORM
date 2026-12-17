@@ -990,6 +990,11 @@ function AccountContent() {
                         
                         {(() => {
                           // Self-serve returns: how a return is going, or one tap to the order page's request box.
+                          if (o.partShipments?.length && !accountRequestLine(o, settings?.returns)) {
+                            return <Link to={trackLink(o)} className="inline-flex items-center gap-2 text-sm fm-accent-text hover:underline">
+                              {getCopy(settings?.design, "trackPartsTitle")} · {o.partShipments.length} →
+                            </Link>;
+                          }
                           const reviewed = cancellationUpdate(o);
                           const line = accountRequestLine(o, settings?.returns);
                           if (!line) return null;
