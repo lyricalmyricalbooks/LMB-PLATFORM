@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
 import { getBlocksKey, getBlockFields, getSectionMeta } from "../ThemeEditorExtensions";
-import { IconButton, SecondaryButton } from "../riso/components";
+import { IconButton, SelectField, SecondaryButton } from "../riso/components";
 import { addChildBlock, mapBlock, newId, type Section, type StudioBlock } from "./studioModel";
 import { outlineMatches } from "./studioNavigation";
 import { updateBlocks } from "./studioWorkflow";
@@ -118,35 +118,59 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
     e.preventDefault(); menu.open = true; menu.querySelector<HTMLButtonElement>("div button")?.focus();
   };
   const [query, setQuery] = useState("");
-  const searching = Boolean(query.trim());
-  const matches = sections.filter(s => outlineMatches(s, query, getSectionMeta(s.type)?.label));
+  const [scope, setScope] = useState("all");
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const searching = Boolean(query.trim()) || scope !== "all";
+  const matches = sections.filter(s => {
+    if (scope === "sample" && !s.sample) return false;
+    if (scope === "hidden" && s.visible !== false) return false;
+    if (scope === "scheduled" && !s.settings?.showFrom && !s.settings?.showUntil) return false;
+    if (scope === "missing" && s.visible !== false && !sectionPreviewNote(s, device, undefined, templateId)) return false;
+    return outlineMatches(s, query, getSectionMeta(s.type)?.label);
+  });
+  const shown = new Set(matches.map(s => s.id));
+  const active = picked.filter(id => shown.has(id));
+  function resetFilter() { setQuery(""); setScope("all"); }
+  function changeFilter(next: string, text: string) {
+    setPicked([]);
+    lastPick.current = null;
+    setScope(next);
+    setQuery(text);
+  }
   function visibleRows() { return searching ? matches : sections; }
   const previousSelection = useRef(selectedId);
   useEffect(() => {
     if (previousSelection.current === selectedId) return;
     previousSelection.current = selectedId;
     const selected = sections.find(s => s.id === selectedId);
-    if (selected && !outlineMatches(selected, query, getSectionMeta(selected.type)?.label)) setQuery("");
-  }, [selectedId, sections, query]);
+    if (selected && !shown.has(selected.id)) resetFilter();
+  }, [selectedId, sections, query, scope]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   useEffect(() => { if (selectedId && blockId) setExpanded(prev => new Set([...prev, selectedId])); }, [selectedId, blockId]);
   const insert = (index: number) => <button className="studio-insert" onClick={() => onAdd(index)} aria-label={`Add section at position ${index + 1}`}><Plus size={12} /> Add section here</button>;
   return <div className="studio-outline">
     <div className="studio-outline-tools">
-      <input className="studio-search" aria-label="Search sections and blocks" placeholder="Find a section or block…" value={query} onChange={e => setQuery(e.target.value)} />
-      <div className="studio-outline-controls"><span role="status">{matches.length} of {sections.length} sections</span>
-        <button onClick={() => setExpanded(new Set(sections.map(s => s.id)))}>Expand all</button>
-        <button onClick={() => { setQuery(""); setExpanded(new Set()); }}>Collapse all</button>
+      <input className="studio-search" aria-label={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} value={query} onChange={e => changeFilter(scope, e.target.value)} />
+      <SelectField label={fr ? "Filtrer les sections" : "Filter sections"} hideLabel value={scope} onChange={e => changeFilter(e.target.value, query)}>
+        <option value="all">{fr ? "Toutes les sections" : "All sections"}</option>
+        <option value="sample">{fr ? "Contenu de démonstration" : "Sample content"}</option>
+        <option value="hidden">{fr ? "Sections masquées" : "Hidden sections"}</option>
+        <option value="scheduled">{fr ? "Avec un horaire" : "Scheduled sections"}</option>
+        <option value="missing">{fr ? "Absentes de cet aperçu" : "Missing from this preview"}</option>
+      </SelectField>
+      <div className="studio-outline-controls"><span role="status">{matches.length} {fr ? "sur" : "of"} {sections.length} sections</span>
+        <button onClick={() => setExpanded(new Set(sections.map(s => s.id)))}>{fr ? "Tout développer" : "Expand all"}</button>
+        <button onClick={() => { changeFilter("all", ""); setExpanded(new Set()); }}>{fr ? "Tout réduire" : "Collapse all"}</button>
       </div>
-      {searching && <><p className="studio-hint">Matching sections include their blocks. Clear search to reorder the full page.</p><button className="studio-reset" onClick={() => setQuery("")}>Clear search</button></>}
+      {searching && <><p className="studio-hint">{fr ? "Effacez les filtres pour réorganiser la page." : "Matching sections include their blocks. Clear search to reorder the full page."}</p><button className="studio-reset" onClick={() => changeFilter("all", "")}>{fr ? "Effacer les filtres" : "Clear search"}</button></>}
     </div>
-    {actions && picked.length > 0 && <div className="studio-bulk-bar" role="toolbar" aria-label="Selected sections">
-      <strong>{picked.length} selected</strong>
-      <button onClick={() => actions.setVisible(picked, false)}>Hide</button>
-      <button onClick={() => actions.setVisible(picked, true)}>Show</button>
-      {actions.canPasteStyle && <button onClick={() => actions.pasteStyle(picked)}>Paste style</button>}
-      <button onClick={() => actions.moveToPage(picked)}>Move to page…</button>
-      <button onClick={() => { actions.remove(picked); setPicked([]); }}>Delete</button>
+    {actions && active.length > 0 && <div className="studio-bulk-bar" role="toolbar" aria-label="Selected sections">
+      <strong>{active.length} selected</strong>
+      <button onClick={() => actions.setVisible(active, false)}>Hide</button>
+      <button onClick={() => actions.setVisible(active, true)}>Show</button>
+      {actions.canPasteStyle && <button onClick={() => actions.pasteStyle(active)}>Paste style</button>}
+      <button onClick={() => actions.moveToPage(active)}>Move to page…</button>
+      <button onClick={() => { actions.remove(active); setPicked([]); }}>Delete</button>
       <button onClick={() => setPicked(visibleRows().map(s => s.id))}>Select all</button>
       <button onClick={() => setPicked([])}>Clear</button>
     </div>}
@@ -155,7 +179,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
     {!searching && insert(0)}
     <SortableList items={sections} getId={s => s.id} onReorder={next => { if (!searching) onReorder(next); }}>
       {sections.map((section, index) => {
-        if (!outlineMatches(section, query, getSectionMeta(section.type)?.label)) return null;
+        if (!shown.has(section.id)) return null;
         const meta = getSectionMeta(section.type);
         const key = getBlocksKey(section.type);
         const blocks = section.settings[key] || section.settings.blocks || [];

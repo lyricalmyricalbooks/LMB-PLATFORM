@@ -16,3 +16,9 @@ describe("Studio navigation", () => {
     expect(filterSettingGroups(groups, "missing", null)).toEqual([]);
   });
 });
+
+it("finds accented French words across the section name and nested content", () => {
+  const section = { label: "Éditions", settings: { blocks: [{ title: "Poésie québécoise" }] } };
+  expect(outlineMatches(section, "QUEBECOISE  editions")).toBe(true);
+  expect(outlineMatches(section, "editions absentes")).toBe(false);
+});
