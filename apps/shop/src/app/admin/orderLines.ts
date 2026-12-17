@@ -1,3 +1,4 @@
+import { bookingAmountMinor } from "./bookingAmount";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { lineAmountText } from "../../shared/soldByAmount";
 // How admin order views describe the newer kinds of order line: paid add-ons (signed copy,
@@ -110,16 +111,19 @@ export function formatMinor(minor: number, currency: string = SHOP_CURRENCY): st
   catch { return `${amount.toFixed(2)} ${code}`; }
 }
 
-/**
- * "12.40" typed by the admin → 1240; anything else → null. A comma is read as thousands only in
- * "1,234.50"; "12,40" is a decimal comma (12.40), never 1240 dollars.
- */
+/** Accept Canadian French and North American dollar formats without joining malformed digits. */
 export function parseMoneyToMinor(text: string): number | null {
-  let t = String(text ?? "").trim().replace(/[$\s]/g, "");
-  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t)) t = t.replace(/,/g, "");
-  else if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  return Math.round(Number(t) * 100);
+  const raw = String(text ?? "").trim();
+  const prefix = raw.startsWith("$");
+  let amount = prefix ? raw.slice(1).trimStart() : raw.replace(/\s*\$$/, "");
+  // A bare "1,234" could be three decimal places. Require an explicit dollar prefix or cents.
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(amount)) {
+    if (!prefix && !amount.includes(".")) return null;
+    amount = amount.replace(/,/g, "");
+  } else if (/^\d{1,3}([ \u00a0\u202f]\d{3})+([.,]\d{1,2})?$/.test(amount)) {
+    amount = amount.replace(/[ \u00a0\u202f]/g, "");
+  }
+  return bookingAmountMinor(amount);
 }
 
 /**

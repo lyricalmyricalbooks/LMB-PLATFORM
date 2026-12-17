@@ -1,0 +1,1 @@
+Phase 36 • Validate retail refund amounts in order details and returns. Accept French grouped dollar values. Require cents or a leading dollar sign for comma thousands. Test orderDetailHelpers and ReturnWorkbench. Release Shop or restore the preceding bundle. No migrations or transactions.

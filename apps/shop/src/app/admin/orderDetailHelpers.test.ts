@@ -53,6 +53,12 @@ describe("money", () => {
     expect(parseMoneyToMinor("1,234.50")).toBe(123450);
     expect(parseMoneyToMinor("$1,234")).toBe(123400);
     expect(parseMoneyToMinor("12,4,0")).toBeNull();
+    expect(parseMoneyToMinor("1 234,50 $")).toBe(123450);
+    expect(parseMoneyToMinor("1\u202f234,05")).toBe(123405);
+    expect(parseMoneyToMinor("$ 12.50")).toBe(1250);
+    for (const bad of ["1 2", "1$2", "$12$", "1,234", "12,345", "12\n34", "1 23,50", "9007199254740992"]) {
+      expect(parseMoneyToMinor(bad)).toBeNull();
+    }
   });
   test("returned value scales to the payment currency and is capped", () => {
     expect(returnedValueMinor(paid, { 0: 1 })).toBe(2000);
