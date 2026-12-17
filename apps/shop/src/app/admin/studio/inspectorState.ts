@@ -1,6 +1,6 @@
 // Pure rules behind the section inspector: which tab stays open between selections, how a block
 // moves among its siblings, and the explicit per-device "hide" toggles. No React here, so they are tested.
-import { moveBlockBefore, type StudioBlock } from "./studioModel";
+import type { StudioBlock } from "./studioModel";
 
 export type InspectorTab = "content" | "style" | "layout" | "visibility";
 const TABS: InspectorTab[] = ["content", "style", "layout", "visibility"];
@@ -16,7 +16,7 @@ export function tabAfterSelection(current: string, previousType: string | undefi
 }
 
 /** The list of blocks (top level or nested) that holds block `id`, or null. */
-function siblingsOf(blocks: StudioBlock[], id: string): StudioBlock[] | null {
+export function siblingsOf(blocks: StudioBlock[], id: string): StudioBlock[] | null {
   if ((blocks || []).some(b => b.id === id)) return blocks;
   for (const b of blocks || []) {
     const found = b.children?.length ? siblingsOf(b.children, id) : null;
@@ -32,13 +32,31 @@ export function blockMoveRoom(blocks: StudioBlock[], id: string): { up: boolean;
   return { up: i > 0, down: i >= 0 && !!list && i < list.length - 1 };
 }
 
-/** Moves block `id` one place among its siblings; returns the same array when it cannot move. */
+/** Reorder a placement without changing its group, children or shared content. */
+export function positionBlock(blocks: StudioBlock[], id: string, to: number): StudioBlock[] {
+  if (!Number.isInteger(to) || to < 0) return blocks;
+  const from = blocks.findIndex(item => item.id === id);
+  if (from >= 0) {
+    if (from === to || to >= blocks.length) return blocks;
+    const next = blocks.slice();
+    next.splice(from, 1);
+    next.splice(to, 0, blocks[from]);
+    return next;
+  }
+  for (const [index, item] of blocks.entries()) {
+    if (!item.children?.length) continue;
+    const children = positionBlock(item.children, id, to);
+    if (children === item.children) continue;
+    const next = blocks.slice();
+    next[index] = { ...item, children };
+    return next;
+  }
+  return blocks;
+}
+
 export function moveBlockBy(blocks: StudioBlock[], id: string, direction: -1 | 1): StudioBlock[] {
   const list = siblingsOf(blocks, id);
-  if (!list) return blocks;
-  const i = list.findIndex(b => b.id === id);
-  if (direction < 0) return i > 0 ? moveBlockBefore(blocks, id, list[i - 1].id) : blocks;
-  return i >= 0 && i < list.length - 1 ? moveBlockBefore(blocks, list[i + 1].id, id) : blocks;
+  return list ? positionBlock(blocks, id, list.findIndex(b => b.id === id) + direction) : blocks;
 }
 
 /** The devices a block can be hidden on, in the order shown. Same keys the "responsive" overrides always used.

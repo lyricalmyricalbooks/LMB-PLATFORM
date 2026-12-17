@@ -762,6 +762,24 @@ await check("Brand kit: a logo's colour becomes a palette, the canvas previews i
   if (saved.backgroundColor === "#faf8f4") throw new Error("Undo did not take the brand kit back");
 });
 
+await check("Block position moves the selected placement and Undo restores it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Add section" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+  await page.locator("[data-studio-panel='block-clipboard']").getByRole("button", { name: "Add block…" }).click();
+  await page.locator("[data-studio-block-picker] [data-block-choice='new:image']").click();
+  const position = page.locator(".studio-inspector").getByRole("combobox", { name: "Block position" });
+  await position.waitFor({ timeout: 8000 });
+  const initial = await position.inputValue();
+  if (Number(initial) < 1) throw new Error("Expected a new block after the starter blocks");
+  await position.selectOption("0");
+  const actions = page.locator(".studio-inspector-actions");
+  await actions.getByRole("button", { name: "Move up" }).and(page.locator("[disabled]")).waitFor({ timeout: 5000 });
+  await page.locator("button[aria-label^='Undo']").first().click();
+  await actions.getByRole("button", { name: "Move down" }).and(page.locator("[disabled]")).waitFor({ timeout: 5000 });
+  if (await position.inputValue() !== initial) throw new Error("Undo did not restore the block position");
+});
+
 await check("Block picker: pointing at a block tries it on the page, clicking adds it, and Undo removes it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Add section" }).first().click();
