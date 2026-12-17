@@ -1,3 +1,4 @@
+import { returnTime } from "./OrderRequests";
 import { historyPage, PAGE_SIZE } from "./orderHistoryPage";
 import { OrderHistorySearch } from "./OrderHistorySearch";
 import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
@@ -1000,7 +1001,7 @@ function AccountContent() {
                                     {line.return && <Link to={to} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline">{getCopy(settings?.design, "trackReqReturn")} →</Link>}
                                     {line.cancel && <Link to={to} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline">{getCopy(settings?.design, "trackReqCancel")} →</Link>}
                                   </div>
-                                  {line.deadline && <p className="text-[10px] fm-muted">{getCopy(settings?.design, "trackReqReturnUntil").replace("{date}", new Date(line.deadline).toLocaleDateString())}</p>}
+                                  {line.deadline && <p className="text-[10px] fm-muted">{getCopy(settings?.design, "trackReqReturnUntil").replace("{date}", returnTime(line.deadline))}</p>}
                                 </>
                               ) : (
                                 <p role="status" className="text-[11px] text-white/75 leading-relaxed">{getCopy(settings?.design, line.key)} <Link to={to} className="fm-accent-text hover:underline">{getCopy(settings?.design, "accountTrackOrder")} →</Link></p>

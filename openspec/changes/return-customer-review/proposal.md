@@ -1,0 +1,1 @@
+Phases 34–36 • Select physical return items and quantities, show exact shop-local deadlines and surface the request to staff separately from inspection. Keep legacy requests valid. Run returnSelection, orderRequestOptions, customerRequests and ReturnWorkbench tests. Deploy functions before Shop. Roll back Shop first. No changes to stock or refunds.

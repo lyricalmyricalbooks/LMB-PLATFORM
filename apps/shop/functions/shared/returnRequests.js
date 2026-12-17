@@ -11,7 +11,8 @@ exports.returnSettings = returnSettings;
 exports.returnSettingsProblem = returnSettingsProblem;
 exports.returnDeadline = returnDeadline;
 exports.returnRequestProblem = returnRequestProblem;
-const localFulfillment_1 = require("./localFulfillment");
+exports.requestedItems = requestedItems;
+const returnReview_1 = require("./returnReview");
 exports.RETURN_WINDOW_DEFAULT = 30;
 exports.RETURN_WINDOW_MAX = 365;
 const DAY = 86_400_000;
@@ -63,7 +64,7 @@ function returnRequestProblem(order, settings, now = Date.now()) {
     const fulfillment = String(order?.fulfillmentStatus || "").toLowerCase();
     if (!SHIPPED.includes(fulfillment) && !SHIPPED.includes(status))
         return "not_shipped";
-    if (!(order?.items || []).some((item) => (0, localFulfillment_1.isPhysicalItem)({ ...item, format: item?.format || item?.variantName || "" })))
+    if (!(0, returnReview_1.returnLines)(order).length)
         return "nothing_to_return";
     if (order?.returnProgress)
         return "already_returned";
@@ -71,4 +72,19 @@ function returnRequestProblem(order, settings, now = Date.now()) {
     if (!deadline || now > Date.parse(deadline))
         return "window_closed";
     return null;
+}
+// The customer describes intent only. Inspection and restocking are separate staff decisions.
+function requestedItems(order, raw) {
+    if (!Array.isArray(raw) || !raw.length || raw.length > 100)
+        return null;
+    const available = new Map((0, returnReview_1.returnLines)(order).map(line => [line.index, Number(line.quantity)]));
+    const items = [];
+    for (const row of raw) {
+        const count = available.get(row?.index);
+        if (!Number.isSafeInteger(count) || !Number.isSafeInteger(row?.quantity) || row.quantity < 1 || row.quantity > count)
+            return null;
+        available.delete(row.index);
+        items.push({ index: row.index, quantity: row.quantity });
+    }
+    return items;
 }
