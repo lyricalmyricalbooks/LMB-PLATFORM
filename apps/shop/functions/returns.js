@@ -3,7 +3,7 @@ const { returnLines: physicalLines, inspectedSummary, returnRevision } = require
 const fail = message => { const error = new Error(message); error.status = 409; throw error; };
 function checkReturnReview(order, current, revision, resolving = false) {
   if (revision === undefined) return; // Existing clients and ordinary refunds.
-  if (revision !== returnRevision(order, current) || order.customerRequest?.status !== "open" || order.customerRequest?.type !== "return")
+  if (revision !== returnRevision(order, current, typeof revision === "string" && revision.startsWith("[")) || order.customerRequest?.status !== "open" || order.customerRequest?.type !== "return")
     fail("The return changed. Reload the order and review it again.");
   if (resolving && (order.returnProgress?.state !== "inspected" || current?.state !== "inspected" ||
       !inspectedSummary(physicalLines(order), current.inspection))) fail("Reload and check the inspection before resolving the return.");

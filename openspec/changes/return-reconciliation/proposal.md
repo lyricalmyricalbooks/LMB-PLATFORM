@@ -1,0 +1,1 @@
+Phase 35 • Compare requested and inspected counts. Require acknowledgement for differences and preserve legacy requests. Run ReturnWorkbench, returns and transaction tests. Deploy functions before Shop so both review formats work. Restore the previous Shop bundle before reverting functions. No migration.
