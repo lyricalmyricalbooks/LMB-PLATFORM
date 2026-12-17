@@ -1,3 +1,4 @@
+import { packingStatus } from "./packingStatus";
 import { describe, expect, it, test } from "vitest";
 import { packingBatch, packingSlipHtml, shopAddressLines } from "./orderPrint";
 
@@ -64,4 +65,22 @@ test("incomplete groups and unavailable lookups stop printing", async () => {
   const selected = [{ id: "parent" }, { id: "extra", shipsWith: "parent" }];
   await expect(packingBatch(selected, async () => [])).rejects.toThrow("group changed");
   await expect(packingBatch(selected, async () => { throw new Error("offline"); })).rejects.toThrow("offline");
+});
+
+test("added order states distinguish expiry, open requests, sent and removed quantities", () => {
+  const paid = { ...order, paymentStatus: "paid" };
+  expect(packingStatus(paid)).toBe("ready");
+  expect(packingStatus({ ...paid, paymentStatus: "unpaid", paymentLink: { expiresAt: "2025-01-01" } }, Date.parse("2026-01-01"))).toBe("expired");
+  expect(packingStatus({ ...paid, customerRequest: { status: "open" } })).toBe("request");
+  expect(packingStatus({ ...paid, fulfillmentStatus: "shipped" })).toBe("sent");
+  expect(packingStatus({ ...paid, partialRestockedItems: [{ index: 0, quantity: 1 }] })).toBe("empty");
+  expect(packingStatus({ ...paid, paymentStatus: "refund_pending" })).toBe("closed");
+});
+
+test("already sent parent never instructs staff to pack a late addition", async () => {
+  const parent = { ...order, id: "parent", paymentStatus: "paid", fulfillmentStatus: "shipped" };
+  const child = { ...order, id: "extra", shipsWith: "parent", paymentStatus: "paid" };
+  const batch = await packingBatch([parent], async () => [child]);
+  expect(batch.picks).toEqual([parent]);
+  expect(packingSlipHtml(parent, {}, [child])).not.toContain("pack in this parcel");
 });
