@@ -401,12 +401,14 @@ export function packState(p: Pick<PackRow, "status" | "left" | "expiresOn">, tod
 export const packLeftText = (p: Pick<PackRow, "left" | "visits">): string => `${Math.max(0, p.left)} of ${p.visits} left`;
 
 /** The Packs list: open packs first (fewest visits left first, so the ones running out show), then the rest, newest first. */
-export function packList(rows: readonly PackRow[], { query = "", today }: { query?: string; today: string }): PackRow[] {
+export type PackFilter = "all" | "open" | "soon" | "inactive";
+export function packList(rows: readonly PackRow[], { query = "", today, filter = "all" }: { query?: string; today: string; filter?: PackFilter }): PackRow[] {
   const q = plain(query.trim());
   const open = (p: PackRow) => packState(p, today).tone !== "neutral";
   return rows
+    .filter(p => filter === "all" || (filter === "soon" ? packState(p, today).tone === "warning" : open(p) === (filter === "open")))
     .filter((p) => !q || [p.name, p.email, p.serviceName, p.last4].some((v) => plain(v || "").includes(q)))
-    .sort((a, b) => Number(open(b)) - Number(open(a)) || (open(a) ? a.left - b.left : String(b.paidAt || "").localeCompare(String(a.paidAt || ""))));
+    .sort((a, b) => filter === "soon" ? String(a.expiresOn).localeCompare(String(b.expiresOn)) : Number(open(b)) - Number(open(a)) || (open(a) ? a.left - b.left : String(b.paidAt || "").localeCompare(String(a.paidAt || ""))));
 }
 
 // ── The team's day (Services plan phase 4 part 2): one column per person ─────────────────────────────────────────
