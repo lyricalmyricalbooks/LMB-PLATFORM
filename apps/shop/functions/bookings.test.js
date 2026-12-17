@@ -2268,6 +2268,7 @@ describe("packs of visits", () => {
     expect(list[0]).toMatchObject({ name: "Ada Reader", visits: 3, left: 2, status: "active", priceMinor: 13500, uses: [{ bookingId: r.body.id, returned: false }] });
     const c = await t.adm({ op: "cancel", id: r.body.id, packBack: false });
     expect(c.body.packBack).toBeUndefined();
+    expect((await t.adm({ op: "packs" })).body.packs[0].uses[0]).toMatchObject({ retained: true, returned: false });
     expect((await t.pub({ action: "bookingPackView", pack: code })).body.pack).toMatchObject({ coming: [], left: 2, activity: [{ outcome: "retained" }] });
     expect((await t.adm({ op: "packs" })).body.packs[0].left).toBe(2);
     expect((await t.adm({ op: "packClose", id: list[0].id, refundMinor: 99999 })).statusCode).toBe(400);

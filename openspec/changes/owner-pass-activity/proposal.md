@@ -1,0 +1,1 @@
+Phase 35 • Show staff the visit credit history under each pass with shop-local dates. Verify retained cancellation via the bookings server suite and review the packs panel on mobile. Deploy booking functions then Shop. Restore Shop first for rollback. No migration.

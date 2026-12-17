@@ -209,5 +209,5 @@ export type PackRow = {
   expiresOn: string | null; paidAt: string | null; refundMinor: number;
   /** The sales tax inside priceMinor, when the service charges it (packs bought since 17 November 2026). */
   taxMinor?: number; taxLines?: { name: string; cents: number }[];
-  uses: { bookingId: string; start: string | null; returned: boolean }[];
+  uses: { bookingId: string; start: string | null; returned: boolean; retained?: boolean }[];
 };
