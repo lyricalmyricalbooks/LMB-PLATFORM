@@ -44,6 +44,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
     finally { setBusy(false); }
   };
   const run = async (action: string) => {
+    if (busy || (action === "refund" && !everythingBack && amountError)) return;
     setBusy(true);
     try {
       if (action === "refund") {
