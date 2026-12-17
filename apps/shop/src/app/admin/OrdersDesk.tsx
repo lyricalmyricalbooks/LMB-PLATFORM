@@ -13,7 +13,7 @@ import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryB
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
 import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
-import { printOrders, type SlipShop } from "./orderPrint";
+import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
 import { packingKey, queueOf } from "./fulfillment";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
@@ -196,7 +196,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const openInStation = (id: string) => { pickLayout("desk"); open(id); };
   // The pick list covers every order still to pack, whatever the search box holds.
   const toPack = useMemo(() => stationQueue(orders || [], "", showTest).filter((o) => deskQueue(o) === "Ready to pack"), [orders, showTest]);
-  const printPickList = () => { if (toPack.length) printOrders(toPack, true, { goods }); };
+  const printPickList = () => { if (toPack.length) void printPackingBatch(toPack, true, { goods }, adminApi.getPackingAdditions, toast.error); };
 
   const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
   const loadProblem = failed && orders ? (
@@ -343,13 +343,13 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const printTicked = async (pickList: boolean) => {
       const list = printableOf(orders || [], picked);
       if (!list.length) { toast("Nothing to print in the selection"); return; }
-      if (pickList) { printOrders(list, true, { goods }); return; }
+      if (pickList) { await printPackingBatch(list, true, { goods }, adminApi.getPackingAdditions, toast.error); return; }
       let shop: SlipShop = {};
       try {
         const s: any = await adminApi.getPublicSettings();
         shop = { name: getCopy(s?.design || {}, "siteName"), location: s?.location };
       } catch { /* print without the shop block */ }
-      printOrders(list, false, { ...shop, goods });
+      await printPackingBatch(list, false, { ...shop, goods }, adminApi.getPackingAdditions, toast.error);
     };
     type ListTile = "unfulfilled" | "unpaid" | "transit" | "shipped" | "all";
     const listTile: ListTile = only === "In transit" ? "transit" : only || filter === "refunded" ? ("" as ListTile) : (filter as ListTile);

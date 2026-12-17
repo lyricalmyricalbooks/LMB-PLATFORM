@@ -34,7 +34,7 @@ import { AddedItemsCard } from "./AddedItemsCard";
 import { addItemsProblem } from "./paymentLinks";
 import { PastImportUndo, PastOrderRate } from "./PastOrdersDialog";
 import { refreshOrdersCache } from "./ordersStore";
-import { printOrders, type SlipShop } from "./orderPrint";
+import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
 import { discountLabel, giftCardConflictOpen, giftCardPaid, issuedGiftCards, copiesValueMinor, takeOffProblem, chargedOf, refundedMinor, refundableMinor, formatMinor, parseMoneyToMinor, customerMailto, customerTrackUrl, telHref } from "./orderLines";
 import { useState, useEffect, useRef } from "react";
@@ -413,8 +413,7 @@ export function OrderDetail({
       shop = { name: getCopy(s?.design || {}, "siteName"), location: s?.location };
     } catch { /* print without the shop block */ }
     // Items the customer added after paying (code plan 24.6) go in the same parcel.
-    const added = order.shipsWith ? [] : await adminApi.getOrdersShippingWith(order.id).then(list => (Array.isArray(list) ? list : []), () => []);
-    printOrders([order], false, { ...shop, goods }, { [order.id]: added });
+    await printPackingBatch([order], false, { ...shop, goods }, adminApi.getPackingAdditions, toast.error);
   };
 
 
