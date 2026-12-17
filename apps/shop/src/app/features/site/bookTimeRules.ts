@@ -124,7 +124,7 @@ export const peopleFor = (info: Pick<BookingInfo, "staff" | "staffPick"> | null 
 /** A pack the server accepted for this service: its code as typed, last four, visits left of how many. */
 export type BookingPackUse = { code: string; last4: string; left: number; visits: number };
 /** A pack as its own page shows it (`bookingPackView`). */
-export type BookingPackView = { last4: string; serviceId: string; serviceName: string; visits: number; left: number; status: "held" | "active" | "closed"; expiresOn: string | null; priceMinor: number; currency: string; coming: string[] };
+export type BookingPackView = { activity?: { start: string; outcome: "returned" | "retained" | "applied" }[]; last4: string; serviceId: string; serviceName: string; visits: number; left: number; status: "held" | "active" | "closed"; expiresOn: string | null; priceMinor: number; currency: string; coming: string[] };
 /** What a pack saves against booking each visit on its own, in cents (never below nothing). */
 export const packSaving = (s: Pick<BookingServiceView, "priceMinor" | "packVisits" | "packPriceMinor">): number =>
   Math.max(0, (s.packVisits || 0) * s.priceMinor - (s.packPriceMinor || 0));

@@ -1,0 +1,1 @@
+Phase 35 • Show visit credit activity in English and Canadian French. Only visit times and credit outcomes are exposed. Verify bookings server and Studio tests, then release functions and Shop. Restore the prior Shop bundle first for rollback. Older responses omit the optional activity list.
