@@ -1,3 +1,7 @@
+import { shopTimeZone } from "../../../shared/shopTimeZone";
+import { returnLines } from "../../../shared/returnReview";
+import { requestedItems } from "../../../shared/returnRequests";
+
 import { orderAccessHeaders } from "../../lib/orderAccessClient";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -5,6 +9,12 @@ import { functionFetch } from "../../lib/functionsBase";
 import { getCopy } from "./storeCopy";
 import { regionProps } from "./storefrontRegions";
 import { returnDeadline, returnRequestProblem, returnSettings } from "../../../shared/returnRequests";
+
+export function returnTime(iso: string) {
+  return new Intl.DateTimeFormat(/^fr/i.test(document.documentElement.lang) ? "fr-CA" : "en-CA", {
+    timeZone: shopTimeZone(), dateStyle: "long", timeStyle: "long",
+  }).format(new Date(iso));
+}
 
 const SHIPPED = ["shipped", "out_for_delivery", "delivered", "completed", "picked_up", "collected"];
 
@@ -65,6 +75,11 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState<Record<number, string>>({});
+  const lines = returnLines(order);
+  const selectedRows = Object.entries(selected).map(([index, value]) => ({ index: Number(index), quantity: /^\d+$/.test(value) ? Number(value) : 0 }));
+  const items = requestedItems(order, selectedRows);
+  const invalid = type === "return" && !items;
   const options = requestOptions(order, returns);
   const deadline = options.return ? returnDeadline(order, returnSettings(returns)) : null;
   const open = order?.customerRequest?.status === "open";
@@ -84,18 +99,18 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
   if (!open && !options.cancel && !options.return) return null;
 
   const send = async () => {
-    if (!type || busy) return;
+    if (!type || busy || invalid) return;
     setBusy(true);
     setError("");
     try {
       const response = await functionFetch("createStripeCheckoutSession", {
         method: "POST",
         headers: await orderAccessHeaders(order.id || order.orderId, access.key),
-        body: JSON.stringify({ action: "orderRequest", orderId: order.id || order.orderId, email: access.email || order.customer?.email || "", key: access.key || "", type, message }),
+        body: JSON.stringify({ action: "orderRequest", orderId: order.id || order.orderId, email: access.email || order.customer?.email || "", key: access.key || "", type, message, ...(type === "return" ? { returnItems: items } : {}) }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(getCopy(design, body.error === "already_shipped" ? "trackReqErrShipped" : body.error === "window_closed" ? "trackReqErrWindow" : body.error === "too_many" ? "trackErrTooMany" : "trackReqError"));
+        setError(getCopy(design, body.error === "invalid_items" ? "trackReqInvalidItems" : body.error === "already_shipped" ? "trackReqErrShipped" : body.error === "window_closed" ? "trackReqErrWindow" : body.error === "too_many" ? "trackErrTooMany" : "trackReqError"));
         return;
       }
       setType("");
@@ -112,23 +127,47 @@ export function OrderRequestBox({ design, order, access, onUpdated, returns = nu
     <section id={REQUESTS_ANCHOR} {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
       <p className="fm-track-mono">{getCopy(design, "trackReqHeading")}</p>
       {open ? (
-        <p role="status" className="text-sm leading-6">{getCopy(design, order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn")}</p>
+        <div><p role="status" className="text-sm leading-6">{getCopy(design, order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn")}</p>
+          {order.customerRequest.items?.map((row: {index:number; quantity:number}) => <p key={row.index}>{row.quantity} × {[order.items[row.index]?.title, order.items[row.index]?.variantName].filter(Boolean).join(" · ")}</p>)}
+        </div>
       ) : !type ? (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-3">
             {options.cancel && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setType("cancel")}>{getCopy(design, "trackReqCancel")}</button>}
             {options.return && <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setType("return")}>{getCopy(design, "trackReqReturn")}</button>}
           </div>
-          {deadline && <p className="text-sm leading-6 fm-muted">{getCopy(design, "trackReqReturnUntil").replace("{date}", new Date(deadline).toLocaleDateString())}</p>}
+          {deadline && <p className="text-sm leading-6 fm-muted">{getCopy(design, "trackReqReturnUntil").replace("{date}", returnTime(deadline))}</p>}
         </div>
       ) : (
         <div className="space-y-3">
+          {type === "return" && <fieldset className="space-y-3" disabled={busy}>
+            <legend className="fm-track-mono">{getCopy(design, "trackReqChooseItems")}</legend>
+            {lines.map(line => <div key={line.index} className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex min-h-[44px] items-center gap-2">
+                <input type="checkbox" checked={selected[line.index] !== undefined} onChange={event => {
+                  const next = { ...selected };
+                  if (event.target.checked) next[line.index] = "1";
+                  else delete next[line.index];
+                  setSelected(next);
+                }} />
+                {[line.title, line.variantName].filter(Boolean).join(" · ")} × {line.quantity}
+              </label>
+              {selected[line.index] !== undefined && line.quantity > 1 && <label>
+                {getCopy(design, "trackReqQuantity")}
+                <input className="fm-track-input" inputMode="numeric" value={selected[line.index]}
+                  onChange={e => setSelected({ ...selected, [line.index]: e.target.value })} />
+              </label>}
+            </div>)}
+            {invalid && selectedRows.length > 0 && <p role="alert">{getCopy(design, "trackReqInvalidItems")}</p>}
+            {deadline && <p>{getCopy(design, "trackReqReturnUntil").replace("{date}", returnTime(deadline))}</p>}
+            <p>{getCopy(design, "trackReqReviewNote")}</p>
+          </fieldset>}
           <label className="block space-y-2">
             <span className="fm-track-mono block">{getCopy(design, "trackReqMessageLabel")}</span>
             <textarea className="fm-track-input py-3" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="fm-track-btn" onClick={send} disabled={busy}>
+            <button type="button" className="fm-track-btn" onClick={send} disabled={busy || invalid}>
               {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {getCopy(design, type === "return" ? "trackReqSendReturn" : "trackReqSendCancel")}
             </button>
             <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setType(""); setError(""); }} disabled={busy}>{getCopy(design, "trackReqBack")}</button>

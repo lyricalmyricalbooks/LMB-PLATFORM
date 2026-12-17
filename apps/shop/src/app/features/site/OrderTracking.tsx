@@ -568,7 +568,7 @@ function OrderTrackingContent() {
               </section>
 
               <AddToOrderBox design={settings?.design} order={order} access={access} books={books || []} />
-              <OrderRequestBox design={settings?.design} order={order} access={access} onUpdated={updated => setOrder((current: any) => current && (current.id || current.orderId) === orderKey ? updated : current)} returns={settings?.returns} />
+              <OrderRequestBox key={orderKey} design={settings?.design} order={order} access={access} onUpdated={updated => setOrder((current: any) => current && (current.id || current.orderId) === orderKey ? updated : current)} returns={settings?.returns} />
 
               <p {...regionProps("trackingHelp")} className="text-center text-sm leading-6 fm-muted">{getCopy(settings?.design, "trackHelp")}</p>
             </m.div>

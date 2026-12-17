@@ -266,6 +266,11 @@ function orderRequestActions({
         problem = orderRequestProblem(order, type, { returns });
         if (problem) return;
         const record = orderRequestRecord(type, message);
+        if (type === "return" && req.body.returnItems !== undefined) {
+          const items = require("./shared/returnRequests").requestedItems(order, req.body.returnItems);
+          if (!items) { problem = "invalid_items"; return; }
+          record.items = items;
+        }
         tx.update(orderRef, {
           customerRequest: record,
           updatedAt: record.createdAt,

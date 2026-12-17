@@ -120,6 +120,13 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
         <strong>{t("Customer message", "Message du client")}</strong>{showInstructions(order.customerRequest.message)}
       </div>}
       {order.refundRequest && state !== "refund_pending" && <p role="status">{t("Refund already requested. Check payment history before continuing.", "Remboursement déjà demandé. Vérifiez l’historique des paiements.")}</p>}
+      {Array.isArray(order.customerRequest?.items) && <div className="rt-line">
+        <strong>{t("Requested items", "Articles visés par la demande")}</strong>
+        {order.customerRequest.items.map(({ index, quantity }: { index: number; quantity: number }) => (
+          <p key={index}>{quantity} × {[order.items[index]?.title, order.items[index]?.variantName].filter(Boolean).join(" · ")}</p>
+        ))}
+        <p className="rp-hint">{t("Inspect the actual parcel before recording quantities.", "Vérifiez le contenu du colis avant de saisir les quantités.")}</p>
+      </div>}
       {issue && <p role="alert" className="rt-message">{issue}</p>}
       {refreshNeeded && !busy && <div className="rt-line">
         <p>{t("Reload to verify the latest status before taking another action.", "Rechargez la commande pour vérifier son état avant de poursuivre.")}</p>

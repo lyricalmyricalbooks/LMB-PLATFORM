@@ -4,7 +4,7 @@
 // order, and the press decides. One copy for the order page (OrderRequests.tsx) and the server
 // (functions/customerRequests.js), which is the one that decides.
 
-import { isPhysicalItem } from "./localFulfillment";
+import { returnLines } from "./returnReview";
 
 export interface ReturnSettings { enabled: boolean; windowDays: number }
 
@@ -58,9 +58,25 @@ export function returnRequestProblem(order: any, settings: ReturnSettings, now: 
   if (payment !== "paid") return "not_paid";
   const fulfillment = String(order?.fulfillmentStatus || "").toLowerCase();
   if (!SHIPPED.includes(fulfillment) && !SHIPPED.includes(status)) return "not_shipped";
-  if (!(order?.items || []).some((item: any) => isPhysicalItem({ ...item, format: item?.format || item?.variantName || "" }))) return "nothing_to_return";
+  if (!returnLines(order).length) return "nothing_to_return";
   if (order?.returnProgress) return "already_returned";
   const deadline = returnDeadline(order, settings);
   if (!deadline || now > Date.parse(deadline)) return "window_closed";
   return null;
+}
+
+export type RequestedItem = { index: number; quantity: number };
+
+// The customer describes intent only. Inspection and restocking are separate staff decisions.
+export function requestedItems(order: any, raw: unknown): RequestedItem[] | null {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 100) return null;
+  const available = new Map(returnLines(order).map(line => [line.index, Number(line.quantity)]));
+  const items: RequestedItem[] = [];
+  for (const row of raw) {
+    const count = available.get(row?.index);
+    if (!Number.isSafeInteger(count) || !Number.isSafeInteger(row?.quantity) || row.quantity < 1 || row.quantity > count!) return null;
+    available.delete(row.index);
+    items.push({ index: row.index, quantity: row.quantity });
+  }
+  return items;
 }
