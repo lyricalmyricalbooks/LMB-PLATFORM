@@ -19,11 +19,35 @@ export async function releasesPaused(state) {
   return pause?.paused === true ? pause : null;
 }
 
+/** Report only the checks behind this pause. No automatic resume. */
+export async function pauseReview(pause, state, registry, now = new Date()) {
+  if (!pause?.automatic || !pause.version) return null;
+  try {
+    const guard = await state.get("releaseGuard");
+    if (guard?.version !== pause.version || guard.stoppedAt !== pause.at || !guard.failing?.length) return null;
+    const shops = await Promise.all(guard.failing.slice(0, 20).map(async ({ shopId, checks }) => {
+      const row = await registry.getShop(shopId).catch(() => null);
+      const checkedAt = row?.health?.checkedAt || null;
+      const stamp = Date.parse(checkedAt);
+      const fresh = stamp > Date.parse(pause.at) && stamp <= now.getTime() && now.getTime() - stamp <= 30 * 60_000;
+      return { shopId, checkedAt, version: row?.release?.version || null, checks: checks.map(name => {
+        const ok = row?.health?.checks?.[name]?.ok;
+        return { name, status: !fresh || typeof ok !== "boolean" ? "unknown" : ok ? "passing" : "failing" };
+      }) };
+    }));
+    return { shops, total: guard.failing.length };
+  } catch { return null; }
+}
+
 export function runBook({ state, registry, platform, rollBack, now = () => new Date() }) {
   const at = () => now().toISOString();
   return {
     rollbackAvailable: typeof rollBack === "function" && rollBack.available !== false,
-    releasesPaused: () => releasesPaused(state),
+    async releasesPaused() {
+      const pause = await releasesPaused(state);
+      const review = await pauseReview(pause, state, registry, now());
+      return review ? { ...pause, review } : pause;
+    },
     async statusNote() {
       const note = await state.get("statusNote");
       return note?.text ? note : null;

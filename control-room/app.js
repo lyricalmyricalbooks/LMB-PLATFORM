@@ -1078,6 +1078,20 @@ function testShopTile(shop, scenarios = []) {
 // sends what the test shop runs on to real shops. The run book page keeps the same switch.
 const SEND_TO_SHOPS = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM/actions/workflows/send-to-shops.yml";
 const UPDATE_RUNS = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM/actions/workflows/update-test-shop.yml";
+function pauseEvidence(pause) {
+  if (!pause?.automatic) return null;
+  const review = pause.review;
+  return el("div", { className: "rp-stack" },
+    el("strong", { textContent: "Original checks for " + pause.version }),
+    ...(review?.shops || []).map(shop => el("div", { className: "rp-hint" },
+      el("strong", { textContent: shop.shopId + " · " + (shop.version || "Version unavailable") }),
+      el("p", { textContent: shop.checks.map(c => c.name + " — " + c.status).join(", ") }),
+      el("small", { textContent: shop.checkedAt ? "Last check " + new Date(shop.checkedAt).toLocaleString() : "No recent check" }))),
+    review && review.total > review.shops.length ? el("p", { textContent: "Showing the first 20 of " + review.total + " affected shops." }) : null,
+    el("p", { className: "rp-hint", textContent: "Review shop health before resuming. Missing checks and checks older than 30 minutes need verification. After resuming, run Update the test shop again." }),
+    outLink(UPDATE_RUNS, "Open test shop updates", "secondary"));
+}
+
 async function updatesRow(lastUpdate = null) {
   let state;
   try {
@@ -1108,6 +1122,7 @@ async function updatesRow(lastUpdate = null) {
   return el("div", { className: "rp-card-body", style: "padding-top: 20px" },
     el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: "Updates to shops" }), paused ? pill("warning", "Paused") : pill("success", "Running")),
     el("p", { className: "rp-hint", textContent: paused ? `Paused by ${paused.by}${paused.reason ? `: ${paused.reason}` : "."}` : "Each update goes to the test shops first. Send it to real shops after all checks pass." }),
+    pauseEvidence(paused),
     failed ? el("div", { className: "cr-row" }, pill("danger", "Last update failed"), el("p", { className: "rp-hint cr-grow", textContent: failedWords })) : null,
     checked ? null : el("p", { className: "rp-hint", textContent: "Verify a test purchase and refund on every test shop before sending this update." }),
     el("div", { className: "cr-actions" }, paused || failed || !checked ? null : outLink(SEND_TO_SHOPS, "Send the update to shops", "secondary"), failed ? outLink(UPDATE_RUNS, "See what happened", "ghost") : null, flip));
@@ -2775,6 +2790,7 @@ async function loadEmergency() {
     parts.push(card("Pause updates",
       `Stops updates going out to shops. One already running stops before its next shop.${win ? (win.closedNow ? ` The window is closed now: ${win.reason}.` : ` The window next closes ${win.next ? when(win.next) : "later"}.`) : ""}`,
       state.releasesPaused ? `Paused by ${state.releasesPaused.by}` : "Running", state.releasesPaused ? "look" : "ok",
+      pauseEvidence(state.releasesPaused),
       state.releasesPaused
         ? run("Resume", "/control/emergency/resume-releases", () => sure("Let updates go out to shops again?", "Resume updates"), "Updates can go out again.", "primary")
         : run("Pause", "/control/emergency/pause-releases", () => sure("Stop every update to shops? One already running stops before its next shop.", "Pause updates", true), "Updates are paused.", "danger")));

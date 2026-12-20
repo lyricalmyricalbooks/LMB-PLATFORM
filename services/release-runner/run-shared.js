@@ -29,7 +29,7 @@ import { firestoreAuditLog, firestoreRegistry } from "../../clients/registry.js"
 import { liveDatabaseUrl, sharedStores } from "../../clients/shared.js";
 import { siteCheckClient } from "../../clients/shop.js";
 import { firestorePlatformState } from "../../clients/stores.js";
-import { releasesPaused } from "../../control-room/runbook.js";
+import { pauseReview, releasesPaused } from "../../control-room/runbook.js";
 import { releaseBuilder } from "./builder.js";
 import { commandRunner } from "./run.js";
 import { runSharedRelease, sharedProjectProfile } from "./shared.js";
@@ -83,7 +83,11 @@ export function releaseSummary(result, { testShopOnly = false } = {}) {
   } else if (result?.locked) {
     lines.push(`### ${v} didn't start`, "", "Another release was still running after an hour. Run this again once it is done.");
   } else if (result?.paused) {
-    lines.push(`### ${v} didn't start`, "", `Releases are paused (${result.paused.reason}). Resume them in the control room first.`);
+    lines.push(`### ${v} didn't start`, "", `Releases are paused (${result.paused.reason}). Review shop health in the control room before resuming.`);
+    const counts = result.paused.counts;
+    if (counts) lines.push("", "Original checks now" + (result.paused.sampled ? " (first 20 shops)" : "") +
+      " — " + counts.passing + " passing, " + counts.failing + " failing, " + counts.unknown + " without recent evidence.");
+    lines.push("", "After review, resume updates in the control room and run Update the test shop again. Passing checks do not clear a pause automatically.");
   } else {
     lines.push(`### ${v} stopped`, "", `Why: ${result?.error ?? "no result"}`);
     for (const p of result?.projects ?? []) {
@@ -139,7 +143,15 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
         appDir: join(builder.dir(v), "apps", "shop"), print,
       });
     },
-    paused: () => releasesPaused(firestorePlatformState(platform)),
+    paused: async () => {
+      const state = firestorePlatformState(platform);
+      const pause = await releasesPaused(state);
+      const review = await pauseReview(pause, state, registry);
+      if (!review) return pause;
+      const counts = { passing: 0, failing: 0, unknown: 0 };
+      for (const shop of review.shops) for (const check of shop.checks) counts[check.status]++;
+      return { ...pause, counts, sampled: review.total > review.shops.length };
+    },
   });
 }
 
@@ -151,6 +163,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const attempt = () => realSharedRelease({ version, dryRun, testShopOnly, chromium }).catch((error) => ({ ok: false, version, error: error instanceof Error ? error.message : String(error) }));
   const result = flags.includes("--wait-for-lock") ? await retryWhileLocked(attempt, { print: console.log }) : await attempt();
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, releaseSummary(result, { testShopOnly }));
+  if (result.paused && process.env.GITHUB_ACTIONS) console.error("::error title=Releases paused::Review the original checks in Control Room before resuming updates. See the run summary.");
   if (!result.ok && result.error) console.error(result.error);
   process.exitCode = result.ok ? 0 : 1;
 }
