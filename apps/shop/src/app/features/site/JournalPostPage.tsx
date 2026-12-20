@@ -1,3 +1,4 @@
+import { journalLinks } from "./journalDiscovery";
 import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
@@ -25,6 +26,7 @@ export function JournalPostPage() {
   const location = useLocation();
   const { settings, pages, books } = useSiteData();
   const design = settings?.design;
+  const links = journalLinks(location.pathname, design);
   const { formatPrice } = useCurrency();
   const [post, setPost] = useState<JournalPost | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -77,9 +79,9 @@ export function JournalPostPage() {
       datePublished: post.publishedAt,
       dateModified: post.updatedAt || post.publishedAt,
       author: post.authorName ? { "@type": "Person", name: post.authorName } : undefined,
-      mainEntityOfPage: `${origin}/journal/${encodeURIComponent(post.slug)}`,
+      mainEntityOfPage: origin + links.article(post.slug),
     };
-  }, [post, title, seoDescription]);
+  }, [post, title, seoDescription, lang, location.pathname]);
 
   useSEO({
     title: seoTitle || undefined,
@@ -106,7 +108,7 @@ export function JournalPostPage() {
           ) : (
             <article className="max-w-3xl mx-auto">
               <div className="mb-6">
-                <Link to="/journal" className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100">
+                <Link to={links.back(location.state)} state={{ journalQuery: location.state?.journalQuery }} className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100">
                   ← {getCopy(design, "journalTitle")}
                 </Link>
               </div>
@@ -124,7 +126,7 @@ export function JournalPostPage() {
                     {post.tags.map((t) => (
                       <Link
                         key={t}
-                        to={`/journal/tag/${encodeURIComponent(t)}`}
+                        to={links.index(t)}
                         className="px-2.5 py-0.5 rounded-full text-xs border border-[var(--hair,rgba(0,0,0,0.2))] hover:opacity-80"
                       >
                         {t}
@@ -152,7 +154,7 @@ export function JournalPostPage() {
                   <h2 className="text-lg font-semibold mb-4">{getCopy(design, "journalFeaturedHeading")}</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     {featuredBooks.map((b) => (
-                      <Link key={b.id} to={productHref(b.slug || b.id)} className="group block">
+                      <Link key={b.id} to={links.local(productHref(b.slug || b.id))} className="group block">
                         {b.photos?.[0]?.url && (
                           <div className="aspect-[3/4] overflow-hidden rounded-lg mb-2">
                             <img src={b.photos[0].url} alt={b.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" />

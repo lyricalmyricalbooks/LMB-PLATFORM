@@ -1,8 +1,8 @@
-import { journalResults } from "./journalDiscovery";
+import { journalLinks, journalResults } from "./journalDiscovery";
 import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useNavigate } from "react-router";
 import { StoreChrome } from "./StoreChrome";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFooter } from "./StoreFooter";
@@ -27,9 +27,15 @@ export function JournalPage() {
   const { tag } = useParams<{ tag?: string }>();
   const location = useLocation();
   const decodedTag = tag || "";
-  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const query = typeof location.state?.journalQuery === "string" ? location.state.journalQuery : "";
+  const setQuery = (value: string) => {
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash },
+      { state: { ...location.state, journalQuery: value }, replace: true, preventScrollReset: true });
+  };
   const { settings, pages, books } = useSiteData();
   const design = settings?.design;
+  const links = journalLinks(location.pathname, design);
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -96,7 +102,7 @@ export function JournalPage() {
               <nav aria-label={journalTitle} className="mt-4 flex flex-wrap gap-2">
                 <Link
                   aria-current={!decodedTag ? "page" : undefined}
-                  to="/journal"
+                  to={links.index()} state={{ journalQuery: query }}
                   className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                     !decodedTag
                       ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
@@ -111,7 +117,7 @@ export function JournalPage() {
                     <Link
                       key={t}
                       aria-current={active ? "page" : undefined}
-                      to={`/journal/tag/${encodeURIComponent(t)}`}
+                      to={links.index(t)} state={{ journalQuery: query }}
                       className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                         active
                           ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
@@ -138,7 +144,7 @@ export function JournalPage() {
                 const excerpt = tr?.excerpt || post.excerpt;
                 return (
                   <article key={post.id} className="flex flex-col group">
-                    <Link to={`/journal/${encodeURIComponent(post.slug)}`} className="block">
+                    <Link to={links.article(post.slug)} state={{ journalTag: decodedTag, journalQuery: query }} className="block">
                       {post.coverImage && (
                         <div className="aspect-[16/10] w-full overflow-hidden rounded-lg mb-3">
                           <img
