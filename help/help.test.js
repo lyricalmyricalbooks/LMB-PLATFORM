@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ARTICLES, CHECKLIST_ANSWERS, RUN_ANSWERS, TOPICS, articlesFor, searchArticles } from "./articles.js";
 import { SUPPORT, renderSupport } from "./support.js";
-import { renderHelp, renderTopics } from "./page.js";
+import { answerLink, renderHelp, renderTopics } from "./page.js";
 import { TOPICS_FR, HELP_FR } from "./fr-CA.js";
 import { goodsWords } from "./sells.js";
 
@@ -239,4 +239,21 @@ test("unmatched help queries offer scoped, localized recovery", () => {
 test("a question match outranks a passing mention in an answer", () => {
   const list = [{ question: "Setup", answer: ["Shipping"] }, { question: "Shipping", answer: ["Setup"] }];
   assert.equal(searchArticles("shipping", list)[0], list[1]);
+});
+
+test("shared answers carry only recognized help filters", () => {
+  assert.equal(answerLink("shipping", { fr: true, sells: "clothing", plan: "shop", kind: "products", email: "private" }),
+    "/fr/help/?plan=shop&kind=products&sells=clothing#shipping");
+  assert.equal(answerLink("trial-ends", { sells: "secret", plan: "unknown" }), "/help/#trial-ends");
+  assert.match(renderHelp({ fr: true }), /Copier le lien/);
+});
+
+test("filtered deep links offer the general answer without changing shop filters", () => {
+  for (const fr of [true, false]) {
+    const html = renderHelp({ fr, sells: "clothing", openId: "isbn" });
+    assert.ok(html.includes('href="' + (fr ? "/fr" : "") + '/help/#isbn"'));
+    assert.doesNotMatch(html, /id="isbn"/);
+    assert.doesNotMatch(renderHelp({ fr, openId: "isbn" }), /filtered-answer/);
+    assert.doesNotMatch(renderHelp({ fr, openId: "t-orders" }), /filtered-answer/);
+  }
 });
