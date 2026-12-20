@@ -1,6 +1,7 @@
-// The rows of an import preview: the first 150 rows of the file, problems first, with what will happen to it. Shared by Books ›
+// The rows of an import preview: 150 rows at a time, problems first, with what will happen to it. Shared by Books ›
 // Import (BookImportDialog) and setup mode's Books page (code plan 18.7), which previews a file before the shop exists.
 // No database here, so setup mode can show it.
+import { useState } from "react";
 import type { ImportPlan, ImportRow } from "./catalogImport";
 import { StatusBadge, type BadgeTone } from "./riso/components";
 import { useShopWords } from "./shopWords";
@@ -26,17 +27,62 @@ const ACTION: Record<ImportRow["action"], { tone: BadgeTone; text: string }> = {
 const order = (row: ImportRow) => ({ error: 0, create: 1, update: 2, unchanged: 3 })[row.action];
 const clip = (value: string) => (value.length > 80 ? `${value.slice(0, 77)}…` : value);
 
+type Filter = ImportRow["action"] | "all" | "warnings" | "conflicts";
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function reviewRows(rows: ImportRow[], filter: Filter, query: string) {
+  const term = fold(query.trim());
+  return rows.filter(row => {
+    if (filter === "warnings" ? !row.warnings.length : filter === "conflicts" ? !row.identityConflict :
+      filter !== "all" && row.action !== filter) return false;
+    return !term || String(row.line) === term ||
+      fold([row.title, row.bookId, ...row.errors, ...row.warnings, ...row.changes.map(c => c.to)].join(" ")).includes(term);
+  }).sort((a, b) => order(a) - order(b));
+}
+
 export function ImportPreviewRows({ plan }: { plan: ImportPlan }) {
   const w = useShopWords();
-  const shown = [...plan.rows].sort((a, b) => order(a) - order(b)).slice(0, SHOWN_ROWS);
+  const fr = typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(0);
+  const matches = reviewRows(plan.rows, filter, query);
+  const last = Math.max(0, Math.ceil(matches.length / SHOWN_ROWS) - 1);
+  const current = Math.min(page, last);
+  const start = current * SHOWN_ROWS;
+  const shown = matches.slice(start, start + SHOWN_ROWS);
+  const actions = { create: "Nouvel article (brouillon)", update: "Modifier", unchanged: "Aucun changement", error: "Importation impossible" };
   return (
-    <ol aria-label="Import preview" style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 380, overflow: "auto", borderTop: "1px solid var(--rp-border)" }}>
+    <>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      <input type="search" aria-label={fr ? "Rechercher dans le fichier" : "Search file"}
+        placeholder={fr ? "Titre ou numéro de ligne" : "Title or line number"} value={query}
+        onChange={e => { setQuery(e.target.value); setPage(0); }} />
+      <select aria-label={fr ? "Filtrer les lignes" : "Filter rows"} value={filter}
+        onChange={e => { setFilter(e.target.value as Filter); setPage(0); }}>
+        <option value="all">{fr ? "Toutes les lignes" : "All rows"}</option>
+        <option value="conflicts">{fr ? "Doublons et conflits" : "Duplicates and conflicts"}</option>
+        <option value="warnings">{fr ? "Avertissements" : "Warnings"}</option>
+        {(["error", "create", "update", "unchanged"] as const).map(action =>
+          <option value={action} key={action}>{fr ? actions[action] : w(ACTION[action].text)}</option>)}
+      </select>
+      {(query || filter !== "all") && <button type="button" onClick={() => { setQuery(""); setFilter("all"); setPage(0); }}>{fr ? "Réinitialiser" : "Reset filters"}</button>}
+    </div>
+    <p className="rp-hint" role="status">
+      {matches.length ? (start + 1) + "–" + (start + shown.length) + (fr ? " sur " : " of ") + matches.length : fr ? "Aucune ligne trouvée" : "No matching rows"}
+      {" · "}{fr ? "Les filtres ne modifient pas les lignes à importer." : "Filters only change the preview. They do not change which rows will import."}
+    </p>
+    {last > 0 && <div style={{ display: "flex", gap: 8 }}>
+      <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>{fr ? "Précédent" : "Previous"}</button>
+      <button type="button" disabled={current === last} onClick={() => setPage(current + 1)}>{fr ? "Suivant" : "Next"}</button>
+    </div>}
+    <ol key={JSON.stringify([current, filter, query])} aria-label={fr ? "Aperçu de l’importation" : "Import preview"} style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 380, overflow: "auto", borderTop: "1px solid var(--rp-border)" }}>
       {shown.map(row => (
         <li key={row.line} style={{ padding: "10px 0", borderBottom: "1px solid var(--rp-border)" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <span className="rp-mono rp-hint">Line {row.line}</span>
+            <span className="rp-mono rp-hint">{fr ? "Ligne" : "Line"} {row.line}</span>
             <strong style={{ overflowWrap: "anywhere" }}>{row.title}</strong>
-            <StatusBadge tone={ACTION[row.action].tone}>{w(ACTION[row.action].text)}</StatusBadge>
+            <StatusBadge tone={ACTION[row.action].tone}>{fr ? actions[row.action] : w(ACTION[row.action].text)}</StatusBadge>
           </div>
           {(row.errors.length > 0 || row.warnings.length > 0 || (row.action === "update" && row.changes.length > 0)) && (
             <ul className="rp-hint" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
@@ -49,7 +95,7 @@ export function ImportPreviewRows({ plan }: { plan: ImportPlan }) {
           )}
         </li>
       ))}
-      {plan.rows.length > SHOWN_ROWS && <li className="rp-hint" style={{ padding: "10px 0" }}>…and {plan.rows.length - SHOWN_ROWS} more rows.</li>}
     </ol>
+    </>
   );
 }

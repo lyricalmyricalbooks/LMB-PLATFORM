@@ -931,3 +931,23 @@ test("the sign-in email follows the signup screen language for this request only
     assert.equal(w.sent.at(-1).language, language === "fr" ? "fr" : undefined);
   }
 });
+
+test("a stale tab cannot attach its catalogue details to another upload", async () => {
+  const w = world();
+  const pressId = await pressFor(w);
+  const csv = Buffer.from("Title,Price\nTeas,12\n");
+  const start = async () => (await w.ask("POST", "/api/press/import", { pressId, size: csv.length, bindUpload: true }, ADA)).body;
+  const first = await start();
+  const last = await start();
+  assert.ok(first.uploadId && last.uploadId && first.uploadId !== last.uploadId);
+  assert.equal((await w.files.put(tokenOf(last.upload), csv)).ok, true);
+  const keep = (uploadId, name) => w.ask("POST", "/api/press/import/kept", { pressId, uploadId, name, rows: 1 }, ADA);
+  assert.equal((await keep(first.uploadId, "wrong.csv")).status, 409);
+  assert.equal((await keep(undefined, "wrong.csv")).status, 409);
+  const saved = await keep(last.uploadId, "right.csv");
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.press.stagedImport.name, "right.csv");
+  const retry = await keep(last.uploadId, "changed.csv");
+  assert.deepEqual(retry.body.press.stagedImport, saved.body.press.stagedImport);
+  assert.equal(retry.body.press.keptUploadId, undefined);
+});

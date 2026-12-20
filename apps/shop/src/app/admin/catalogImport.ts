@@ -197,6 +197,7 @@ const hasEditions = (book: any) => Array.isArray(book?.variants) && book.variant
 export interface FieldChange { field: string; label: string; from: string; to: string }
 
 export interface ImportRow {
+  identityConflict?: boolean;
   /** 1-based spreadsheet line (the heading is line 1). */
   line: number;
   action: "create" | "update" | "unchanged" | "error";
@@ -305,9 +306,10 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
 
     // Which book is this?
     let book: any = null;
+    let identityConflict = false;
     const pick = (list: any[] | undefined, what: string) => {
       if (!list?.length) return null;
-      if (list.length > 1) { errors.push(`${what} matches ${list.length} books (${list.map(b => b.title || "Untitled").join(", ")}). Add the ID column to say which one.`); return null; }
+      if (list.length > 1) { identityConflict = true; errors.push(`${what} matches ${list.length} books (${list.map(b => b.title || "Untitled").join(", ")}). Add the ID column to say which one.`); return null; }
       return list[0];
     };
     if (given("id")) {
@@ -320,14 +322,27 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
     if (!book && !errors.length && given("sku")) book = pick(bySku.get(value.sku!.toLowerCase()), `SKU ${value.sku}`);
     if (!book && !errors.length && !given("isbn") && !code && !given("sku") && given("title")) book = pick(byTitle.get(value.title!.toLowerCase()), `The title “${value.title}”`);
 
-    if (book) {
-      const earlier = claimed.get(book.id);
+    // Match precedence must not hide another identifier pointing to a different product.
+    const identifiers = [
+      { name: "ISBN", key: given("isbn") ? normalizeIsbn(value.isbn) : "", index: byIsbn },
+      { name: "barcode", key: code, index: byBarcode },
+      { name: "SKU", key: given("sku") ? value.sku!.toLowerCase() : "", index: bySku },
+    ].filter(item => item.key);
+    if (!errors.length) {
+      const earlier = book && claimed.get(book.id);
       if (earlier) errors.push(`Line ${earlier} already changes this book. Keep one line per book.`);
-      else claimed.set(book.id, line);
-    } else if (!errors.length) {
-      const key = given("isbn") && normalizeIsbn(value.isbn) ? `isbn:${normalizeIsbn(value.isbn)}` : code ? `barcode:${code}` : given("sku") ? `sku:${value.sku!.toLowerCase()}` : "";
-      if (key && newKeys.has(key)) errors.push(`Line ${newKeys.get(key)} already adds a book with this ${key.startsWith("isbn") ? "ISBN" : key.startsWith("barcode") ? "barcode" : "SKU"}.`);
-      else if (key) newKeys.set(key, line);
+      for (const { name, key, index } of identifiers) {
+        const previous = newKeys.get(name + ":" + key);
+        if (previous) errors.push(`Line ${previous} already uses this ${name}. Check both lines.`);
+        if (book && index.get(key)?.some(other => other.id !== book.id)) {
+          errors.push(`This ${name} also matches another book. Check the identifiers before importing.`);
+        }
+      }
+      identityConflict = errors.length > 0;
+      if (!identityConflict) {
+        if (book) claimed.set(book.id, line);
+        for (const { name, key } of identifiers) newKeys.set(name + ":" + key, line);
+      }
     }
     const creating = !book && !errors.length;
     if (creating && !given("title")) errors.push("A new book needs a Title.");
@@ -439,7 +454,7 @@ export function planImport(text: string, books: any[], shopCategories: string[] 
     }
 
     const title = String(next.title ?? book?.title ?? value.title ?? "Untitled");
-    if (errors.length) return { line, action: "error", title, bookId: book?.id, patch: {}, changes: [], warnings, errors };
+    if (errors.length) return { line, action: "error", ...(identityConflict ? { identityConflict } : {}), title, bookId: book?.id, patch: {}, changes: [], warnings, errors };
 
     if (creating) {
       if (!("retailPrice" in next)) warnings.push("No price given. The book is saved as a draft; add a price before publishing.");
