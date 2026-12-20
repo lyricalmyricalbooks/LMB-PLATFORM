@@ -127,7 +127,8 @@ export function platformDoor(apiBase: string, token: () => Promise<string>, fetc
     save: async (pressId, change) => (await call("POST", "/press/setup", { pressId, ...change })).press as SetupPress,
     plans: async () => (await call("GET", "/plans", undefined, false)) as PlanList,
     keepImport: async (pressId, file, { name, rows }) => {
-      const { upload } = await call("POST", "/press/import", { pressId, size: file.size });
+      const { upload, uploadId } = await call("POST", "/press/import", { pressId, size: file.size, bindUpload: true });
+      if (typeof uploadId !== "string" || !uploadId) throw new Error("Couldn’t confirm the upload. Refresh setup and try again.");
       let sent: Response;
       try {
         // Straight to the platform's storage: the link takes this one file, of this size, for a few minutes.
@@ -136,7 +137,17 @@ export function platformDoor(apiBase: string, token: () => Promise<string>, fetc
         throw new Error(UNREACHABLE);
       }
       if (!sent.ok) throw new Error("The file didn't finish sending. Try again.");
-      return (await call("POST", "/press/import/kept", { pressId, name, rows })).press as SetupPress;
+      // A lost response may follow a successful save. Confirm the same upload once without resending the file.
+      const confirm = () => call("POST", "/press/import/kept", { pressId, name, rows, uploadId });
+      const result = await confirm().catch(error => {
+        if (error.message !== UNREACHABLE) throw error;
+        return confirm();
+      });
+      const kept = result?.press as SetupPress;
+      if (kept?.pressId !== pressId || kept.stagedImport?.rows !== rows || kept.stagedImport.size !== file.size) {
+        throw new Error("Couldn’t confirm the saved file. Reload setup and check the file before trying again.");
+      }
+      return kept;
     },
     saveDomain: async (pressId, domain) => (await call("POST", "/press/domain", { pressId, domain })).press as SetupPress,
     checkFreeName: async (pressId, name) => {

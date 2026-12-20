@@ -325,18 +325,19 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       if (!Number.isInteger(size) || size < 1) throw new SignupError(400, "Choose a file with your products in it.");
       if (size > MAX_IMPORT_BYTES) throw new SignupError(400, TOO_BIG);
       // A path of its own for this upload, noted on the record as the one waiting to be kept.
+      const uploadId = body.bindUpload === true ? randomBytes(16).toString("hex") : "";
       const path = importPathFor(record.pressId, randomBytes(8).toString("hex"));
       const noted = await presses.update(record.pressId, (current) => {
         const refused = setupRefusal(current, claims);
         if (refused) return { row: null, result: refused };
-        return { row: { ...current, pendingImportPath: path }, result: { ok: true, earlier: current.pendingImportPath || "" } };
+        return { row: { ...current, pendingImportPath: path, pendingUploadId: uploadId }, result: { ok: true, earlier: current.pendingImportPath || "" } };
       });
       if (!noted.ok) throw new SignupError(noted.status, noted.message);
       // An earlier upload that was never kept is thrown away.
       if (noted.earlier && noted.earlier !== record.stagedImportPath) await stagedFiles.remove(noted.earlier);
       const expiresAt = new Date(now().getTime() + UPLOAD_MINUTES * 60_000);
       const upload = await stagedFiles.uploadUrl(path, { contentType: "text/csv", size, expiresAt });
-      return { upload };
+      return uploadId ? { upload, uploadId } : { upload };
     },
 
     async keepImport(claims, body = {}) {
@@ -345,6 +346,13 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       const rows = Number(body.rows);
       if (!Number.isInteger(rows) || rows < 1 || rows > MAX_IMPORT_ROWS) {
         throw new SignupError(400, `A file brings between 1 and ${MAX_IMPORT_ROWS.toLocaleString("en")} products.`);
+      }
+      const uploadId = body.uploadId ?? "";
+      if (uploadId && uploadId === record.keptUploadId && record.stagedImport && !record.pendingImportPath) {
+        return { press: shown(record) };
+      }
+      if (uploadId !== (record.pendingUploadId ?? "")) {
+        throw new SignupError(409, "Another file was chosen since. Choose the file again.");
       }
       const path = record.pendingImportPath;
       const file = path ? await stagedFiles.stat(path) : null;
@@ -359,7 +367,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         if (refused) return { row: null, result: refused };
         // Another upload started since this one: that one is the file waiting now, so this one isn't kept.
         if (current.pendingImportPath !== path) return { row: null, result: { ok: false, status: 409, message: "Another file was chosen since. Choose the file again." } };
-        const updated = { ...current, stagedImportPath: path, pendingImportPath: "", stagedImport: { name, size: file.size, rows, at }, lastSeenAt: at };
+        const updated = { ...current, stagedImportPath: path, keptUploadId: uploadId, pendingUploadId: "", pendingImportPath: "", stagedImport: { name, size: file.size, rows, at }, lastSeenAt: at };
         return { row: updated, result: { ok: true, press: shown(updated), earlier: current.stagedImportPath || "" } };
       });
       if (!saved.ok) throw new SignupError(saved.status, saved.message);
@@ -442,7 +450,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       const saved = await presses.update(record.pressId, (current) => {
         const refused = setupRefusal(current, claims);
         if (refused) return { row: null, result: refused };
-        const updated = { ...current, stagedImportPath: "", pendingImportPath: "", stagedImport: null, lastSeenAt: now().toISOString() };
+        const updated = { ...current, stagedImportPath: "", keptUploadId: "", pendingUploadId: "", pendingImportPath: "", stagedImport: null, lastSeenAt: now().toISOString() };
         return { row: updated, result: { ok: true, press: shown(updated), paths: [current.stagedImportPath, current.pendingImportPath].filter(Boolean) } };
       });
       if (!saved.ok) throw new SignupError(saved.status, saved.message);

@@ -6,7 +6,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
 import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, shopZoneChoices, isEmail, shopTypeOf } from "../signup/form.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
-import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
+import { draftDifferences, clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
 
 import { starterGallery, previewPath } from "./gallery.js";
@@ -410,7 +410,7 @@ const draftWords = {
   saving: word("Saving…"),
   saved: word("Saved for 24 hours. Sign in on another device to continue."),
   offline: word("Couldn’t save to your account. Keep this tab open and try again."),
-  conflict: word("Setup changed on another device. Loading the latest answers will replace your edits."),
+  conflict: word("Setup changed on another device. Reload to compare your answers."),
 };
 function draftStatus(state) {
   $("#draft-status").textContent = draftWords[state] ?? "";
@@ -426,8 +426,8 @@ function beginDraft(record) {
 }
 $("#draft-retry").onclick = () => draftSync?.flush();
 $("#draft-reload").onclick = () => {
+  if (!loadOnboardingDraft(draftStore, press.pressId) && !window.confirm(french ? "Impossible de conserver ces modifications. Recharger et les perdre?" : "This tab couldn’t keep your edits. Reload and discard them?")) return;
   draftSync?.stop();
-  clearOnboardingDraft(draftStore);
   location.reload();
 };
 document.addEventListener("visibilitychange", () => {
@@ -443,7 +443,47 @@ function rememberStart(event) {
   });
 }
 startForm.addEventListener("input", rememberStart);
-function fillAnswers() {
+function compareAnswers(record) {
+  const panel = $("#draft-review");
+  panel.hidden = true;
+  startForm.hidden = false;
+  if (PREVIEW_SHOP || record.status !== "setup") return false;
+  const local = loadOnboardingDraft(draftStore, record.pressId);
+  const differences = draftDifferences(local, record);
+  if (!differences.length) return false;
+  draftSync?.stop();
+  draftSync = null;
+  const labels = {
+    pressName: ["Business name", "Nom de l’entreprise"], country: ["Country", "Pays"],
+    language: ["Language", "Langue"], timeZone: ["Time zone", "Fuseau horaire"],
+    shopType: ["Business type", "Type d’entreprise"], catalogue: ["Catalogue", "Catalogue"],
+    does: ["Activity", "Activité"], look: ["Design", "Modèle"], lookStyle: ["Style", "Style"],
+  };
+  $("#draft-fields").replaceChildren(...differences.map(({ key, device, saved }) => {
+    const row = document.createElement("p");
+    const title = document.createElement("strong");
+    title.textContent = labels[key][french ? 1 : 0];
+    row.append(title, document.createElement("br"), (french ? "Enregistré : " : "Saved: ") + (saved || "—"),
+      document.createElement("br"), (french ? "Cet onglet : " : "This tab: ") + (device || "—"));
+    return row;
+  }));
+  const choose = restore => {
+    if (press !== record || panel.hidden) return;
+    panel.hidden = true;
+    $("#draft-fields").replaceChildren();
+    startForm.hidden = false;
+    clearOnboardingDraft(draftStore);
+    fillAnswers(restore ? local : null);
+    startForm.pressName.focus();
+  };
+  $("#draft-saved").onclick = () => choose(false);
+  $("#draft-device").onclick = () => choose(true);
+  panel.hidden = false;
+  startForm.hidden = true;
+  return true;
+}
+
+function fillAnswers(restored = null) {
   beginDraft(press);
   const canOpen = press.openingAvailable !== false;
   startForm.querySelector("button[type=submit]").textContent = canOpen ? word("Start my free trial") : word("Save my setup");
@@ -451,7 +491,7 @@ function fillAnswers() {
     : word("New shops can’t open yet. You can save your answers now. Your trial won’t start today.");
   const local = draftSync && loadOnboardingDraft(draftStore, press.pressId);
   const matching = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0);
-  const draft = matching ? local : press.setupDraft;
+  const draft = restored ?? (matching ? local : press.setupDraft);
   chosenStarter = press.design ? null : draft?.look !== undefined ? { look: draft.look, lookStyle: draft.lookStyle }
     : press.look ? { look: press.look, lookStyle: press.lookStyle } : STARTER_PICK;
   draftStatus("");
@@ -475,7 +515,7 @@ function fillAnswers() {
   showZones(draft?.timeZone ?? press.timeZone);
   showName();
   showCountry();
-  if (matching || (!draft && chosenStarter?.look && !press.look)) rememberStart();
+  if (restored || matching || (!draft && chosenStarter?.look && !press.look)) rememberStart();
   else if (press.setupDraft) $("#draft-status").textContent = word("Restored your saved answers.");
   // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
   const keep = $("#keep-setup");
@@ -805,8 +845,10 @@ function carryOn(chosen) {
     location.assign(ACCOUNT_PAGE);
     return;
   }
-  fillAnswers();
+  const reviewing = compareAnswers(press);
+  if (!reviewing) fillAnswers();
   show("start", { focus: signedInHere });
+  if (reviewing) $("#draft-heading").focus();
 }
 
 function pick(presses) {
