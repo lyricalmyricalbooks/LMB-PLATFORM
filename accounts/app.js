@@ -31,6 +31,7 @@ function el(tag, props = {}, ...children) {
 }
 
 function show(view) {
+  if (view !== "twostep") clearEnrollment();
   markCurrent(view);
   const area = $("#nav-in > [aria-current]")?.textContent;
   document.title = (area || "Your shops") + " · Colophon";
@@ -90,6 +91,40 @@ $("#google").addEventListener("click", async () => {
 // ── Two-step sign-in (plan 14.1) ──
 let resolver = null;
 let setupSecret = null;
+let enrollmentGeneration = 0;
+function clearEnrollment() {
+  enrollmentGeneration++;
+  setupSecret = null;
+  $("#setup-key").textContent = "";
+  $("#setup-link").removeAttribute("href");
+  $("#setup-qr").replaceChildren();
+  $("#setup-form").reset();
+}
+
+function securityButtons(enabled) {
+  for (const button of [$("#account-security"), $("#open-twostep")]) {
+    button.disabled = enabled;
+    button.lang = dayText("en", "fr-CA");
+    button.textContent = enabled ? dayText("Two-step sign-in is on", "Connexion en deux étapes activée")
+      : dayText("Turn on two-step sign-in", "Activer la connexion en deux étapes");
+  }
+}
+
+function setupLanguage() {
+  const view = $("#view-twostep");
+  view.lang = dayText("en", "fr-CA");
+  $("#twostep-back").textContent = dayText("← Your account", "← Votre compte");
+  $("#twostep-title").textContent = dayText("Set up two-step sign-in", "Configurer la connexion en deux étapes");
+  view.querySelector("p").textContent = dayText("Use an authenticator app to protect your account. Keep your setup key private.", "Utilisez une application d’authentification pour protéger votre compte. Gardez votre clé de configuration confidentielle.");
+  const [scan, manual, confirm] = view.querySelectorAll("li");
+  scan.firstChild.textContent = dayText("Scan the code in your authenticator app or ", "Balayez le code avec votre application d’authentification ou ");
+  $("#setup-link").textContent = dayText("open the app on this phone", "ouvrez l’application sur ce téléphone");
+  scan.lastChild.textContent = ".";
+  manual.firstChild.textContent = dayText("Or enter this setup key in the app: ", "Ou saisissez cette clé dans l’application : ");
+  confirm.textContent = dayText("Enter the six digits shown in the app.", "Entrez les six chiffres affichés dans l’application.");
+  $("#setup-form label").firstChild.textContent = dayText("Six-digit code", "Code à six chiffres");
+  $("#setup-form button").textContent = dayText("Turn on two-step sign-in", "Activer la connexion en deux étapes");
+}
 const WRONG_CODE = "That code didn't work. Codes change every 30 seconds: try the one on screen now.";
 const clean = (value) => String(value).replace(/\s+/g, "");
 
@@ -111,15 +146,23 @@ $("#code-form").addEventListener("submit", async (event) => {
 });
 
 $("#open-twostep").addEventListener("click", async () => {
+  const owner = auth.currentUser;
+  if (!owner) return;
+  clearEnrollment();
+  const generation = enrollmentGeneration;
   try {
-    setupSecret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(auth.currentUser).getSession());
+    const secret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(owner).getSession());
+    if (generation !== enrollmentGeneration || owner !== auth.currentUser) return;
+    setupSecret = secret;
   } catch (error) {
+    if (generation !== enrollmentGeneration || owner !== auth.currentUser) return;
     status.textContent = error?.code === "auth/requires-recent-login"
-      ? "Sign in again, then set up two-step sign-in straight away."
-      : "Two-step sign-in isn't switched on yet. Ask for help and we'll turn it on.";
+      ? dayText("Sign in again, then start setup immediately.", "Reconnectez-vous et commencez la configuration immédiatement.")
+      : dayText("Couldn’t start setup. Try again or contact support.", "Impossible de démarrer la configuration. Réessayez ou contactez le soutien.");
     return;
   }
   if (!auth.currentUser) return;
+  setupLanguage();
   const link = setupSecret.generateQrCodeUrl(auth.currentUser.email, "Colophon");
   $("#setup-key").textContent = setupSecret.secretKey.replace(/(.{4})/g, "$1 ").trim();
   $("#setup-link").href = link;
@@ -127,7 +170,7 @@ $("#open-twostep").addEventListener("click", async () => {
     const qr = window.qrcode(0, "M");
     qr.addData(link);
     qr.make();
-    $("#setup-qr").replaceChildren(el("img", { src: qr.createDataURL(5, 2), alt: "Code to scan with your authenticator app" }));
+    $("#setup-qr").replaceChildren(el("img", { src: qr.createDataURL(5, 2), alt: dayText("Code to scan with your authenticator app", "Code à balayer avec votre application d’authentification") }));
   } catch {
     $("#setup-qr").textContent = "";
   }
@@ -139,16 +182,38 @@ $("#twostep-back").addEventListener("click", returnToAccount);
 $("#setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  form.querySelector("button").disabled = true;
-  try {
-    await multiFactor(auth.currentUser).enroll(TotpMultiFactorGenerator.assertionForEnrollment(setupSecret, clean(form.code.value)), "Authenticator app");
-    form.reset();
-    await signOut(auth);
-    status.textContent = "Two-step sign-in is on. Sign in again, then type the code from the app.";
-  } catch {
-    status.textContent = WRONG_CODE;
+  const owner = auth.currentUser;
+  const generation = enrollmentGeneration;
+  const submit = form.querySelector("button");
+  if (!owner || !setupSecret || submit.disabled) return;
+  const code = clean(form.code.value);
+  if (!/^[0-9]{6}$/.test(code)) {
+    status.textContent = dayText("Enter six digits.", "Entrez six chiffres.");
+    form.code.focus();
+    return;
   }
-  form.querySelector("button").disabled = false;
+  submit.disabled = true;
+  try {
+    await multiFactor(owner).enroll(TotpMultiFactorGenerator.assertionForEnrollment(setupSecret, code), "Authenticator app");
+  } catch (error) {
+    if (generation !== enrollmentGeneration || owner !== auth.currentUser) return;
+    status.textContent = error?.code === "auth/invalid-verification-code"
+      ? dayText(WRONG_CODE, "Code incorrect. Essayez le prochain code de votre application.")
+      : dayText("Couldn’t finish setup. Sign in again and check your account.", "Configuration interrompue. Reconnectez-vous et vérifiez votre compte.");
+    return;
+  } finally {
+    submit.disabled = false;
+  }
+  if (owner !== auth.currentUser) return;
+  clearEnrollment();
+  securityButtons(true);
+  try {
+    await signOut(auth);
+    status.textContent = dayText("Two-step sign-in is on. Sign in again with the app code.", "Connexion en deux étapes activée. Reconnectez-vous avec le code de l’application.");
+  } catch {
+    show("account");
+    status.textContent = dayText("Two-step sign-in is on. Sign out and sign in again.", "Connexion en deux étapes activée. Déconnectez-vous, puis reconnectez-vous.");
+  }
 });
 
 $("#link-form").addEventListener("submit", async (event) => {
@@ -460,6 +525,7 @@ accountLanguage();
 dayLanguage.addEventListener("click", () => {
   dayFrench = !dayFrench;
   accountLanguage();
+  securityButtons($("#account-security").disabled);
   refreshRecovery();
   updateHelpLink();
   translateAccess();
@@ -758,10 +824,7 @@ async function loadShops() {
   $("#me").textContent = $("#account-email").textContent = email;
   for (const avatar of document.querySelectorAll("[data-initial]")) avatar.textContent = email.trim()[0];
   const enabled = multiFactor(user).enrolledFactors.length > 0;
-  for (const button of [$("#account-security"), $("#open-twostep")]) {
-    button.disabled = enabled;
-    button.textContent = enabled ? "Two-step sign-in is on" : "Turn on two-step sign-in";
-  }
+  securityButtons(enabled);
   $("#another").hidden = !shops.length;
   $("#shops").replaceChildren(...(shops.length ? shops.map(shop => shopCard(shop, exportAvailable === true)) : [$("#first-shop").content.cloneNode(true)]));
   addIcons();
