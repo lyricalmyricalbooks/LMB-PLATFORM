@@ -1,12 +1,13 @@
+import { journalLinks, journalResults } from "./journalDiscovery";
+import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useNavigate } from "react-router";
 import { StoreChrome } from "./StoreChrome";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFooter } from "./StoreFooter";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
-import { googleFontHref } from "./fonts";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 import { useSEO } from "../../lib/seo";
 import { publicApi } from "../../lib/publicApi";
@@ -24,17 +25,27 @@ function formatPostDate(iso: string | undefined, lang: "en" | "fr") {
 export function JournalPage() {
   const { tag } = useParams<{ tag?: string }>();
   const location = useLocation();
-  const decodedTag = tag ? decodeURIComponent(tag) : "";
+  const decodedTag = tag || "";
+  const navigate = useNavigate();
+  const query = typeof location.state?.journalQuery === "string" ? location.state.journalQuery : "";
+  const setQuery = (value: string) => {
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash },
+      { state: { ...location.state, journalQuery: value }, replace: true, preventScrollReset: true });
+  };
   const { settings, pages, books } = useSiteData();
   const design = settings?.design;
+  const links = journalLinks(location.pathname, design);
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const lang = activeLanguageFromPath(location.pathname, design);
   const journalTitle = getCopy(design, "journalTitle");
   const journalDesc = getCopy(design, "journalDescription");
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     setLoading(true);
     publicApi
       .getPublishedPosts()
@@ -42,7 +53,7 @@ export function JournalPage() {
         if (!cancelled) setPosts(list);
       })
       .catch(() => {
-        if (!cancelled) setPosts([]);
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -50,7 +61,7 @@ export function JournalPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retry]);
 
   const allTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -60,11 +71,7 @@ export function JournalPage() {
     return [...counts.keys()].sort((a, b) => a.localeCompare(b));
   }, [posts]);
 
-  const visible = useMemo(() => {
-    if (!decodedTag) return posts;
-    const needle = decodedTag.toLowerCase();
-    return posts.filter((p) => (p.tags || []).some((t) => t.toLowerCase() === needle));
-  }, [posts, decodedTag]);
+  const visible = useMemo(() => journalResults(posts, lang, decodedTag, query), [posts, lang, decodedTag, query]);
 
   useSEO({
     title: decodedTag ? `${journalTitle} — ${decodedTag}` : journalTitle,
@@ -72,23 +79,27 @@ export function JournalPage() {
     type: "website",
   });
 
-  const fontHref = googleFontHref(design);
   const maxW = isFullWidth(design) ? "100%" : contentMaxWidth(design);
 
   return (
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
-      {fontHref && <link rel="stylesheet" href={fontHref} />}
       <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
         <StoreHeader design={design} pages={pages} books={books} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
           <header className="mb-8 border-b border-[var(--hair,rgba(0,0,0,0.12))] pb-6">
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{journalTitle}</h1>
             {journalDesc && <p className="mt-2 text-base opacity-80 max-w-2xl">{journalDesc}</p>}
-            {allTags.length > 0 && (
+            {posts.length > 0 && <div className="mt-5 flex items-center gap-3 flex-wrap">
+              <input type="search" className="min-w-0 w-full sm:max-w-sm bg-transparent border rounded-xl px-4 min-h-[44px]" aria-label={getCopy(design, "journalSearch")} placeholder={getCopy(design, "journalSearch")} value={query} onChange={e => setQuery(e.target.value)} />
+              {query && <button type="button" className="underline min-h-[44px]" onClick={() => setQuery("")}>{getCopy(design, "journalClear")}</button>}
+              <span role="status" className="text-sm">{getCopy(design, "journalResults")} · {visible.length}</span>
+            </div>}
+            {(allTags.length > 0 || decodedTag) && (
               <nav aria-label={journalTitle} className="mt-4 flex flex-wrap gap-2">
                 <Link
-                  to="/journal"
+                  aria-current={!decodedTag ? "page" : undefined}
+                  to={links.index()} state={{ journalQuery: query }}
                   className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                     !decodedTag
                       ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
@@ -102,7 +113,8 @@ export function JournalPage() {
                   return (
                     <Link
                       key={t}
-                      to={`/journal/tag/${encodeURIComponent(t)}`}
+                      aria-current={active ? "page" : undefined}
+                      to={links.index(t)} state={{ journalQuery: query }}
                       className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                         active
                           ? "bg-[var(--ink,#111111)] text-[var(--bg,#ffffff)] border-transparent"
@@ -117,10 +129,10 @@ export function JournalPage() {
             )}
           </header>
 
-          {loading ? (
+          {failed ? <JournalFailure design={design} retry={() => setRetry(n => n + 1)} /> : loading ? (
             <p className="text-sm opacity-70">{getCopy(design, "journalLoading")}</p>
           ) : visible.length === 0 ? (
-            <p className="text-sm opacity-75">{getCopy(design, "journalEmpty")}</p>
+            <p className="text-sm opacity-75">{getCopy(design, decodedTag || query.trim() ? "journalNoMatch" : "journalEmpty")}</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {visible.map((post) => {
@@ -129,7 +141,7 @@ export function JournalPage() {
                 const excerpt = tr?.excerpt || post.excerpt;
                 return (
                   <article key={post.id} className="flex flex-col group">
-                    <Link to={`/journal/${encodeURIComponent(post.slug)}`} className="block">
+                    <Link to={links.article(post.slug)} state={{ journalTag: decodedTag, journalQuery: query }} className="block">
                       {post.coverImage && (
                         <div className="aspect-[16/10] w-full overflow-hidden rounded-lg mb-3">
                           <img
