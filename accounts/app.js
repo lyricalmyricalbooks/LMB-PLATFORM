@@ -460,6 +460,7 @@ accountLanguage();
 dayLanguage.addEventListener("click", () => {
   dayFrench = !dayFrench;
   accountLanguage();
+  refreshRecovery();
   updateHelpLink();
   translateAccess();
   taskFilters();
@@ -1189,12 +1190,12 @@ async function loadRecoveryAlerts() {
   const { againstMe } = await api("GET", "/recovery/mine");
   if (user !== auth.currentUser) return;
   $("#recovery-alerts").replaceChildren(...againstMe.map((request) => {
-    const stop = el("button", { type: "button", className: "primary", textContent: "Stop this request" });
+    const stop = el("button", { type: "button", className: "primary", textContent: dayText("Stop this request", "Bloquer cette demande") });
     stop.addEventListener("click", async () => {
       stop.disabled = true;
       try {
         await api("POST", "/recovery/cancel", { id: request.id });
-        status.textContent = "Stopped. Nothing has moved, and we've told our team.";
+        status.textContent = dayText("Stopped. Nothing has moved, and we’ve told our team.", "Demande bloquée. Aucun transfert effectué. Notre équipe a été avisée.");
         refreshRecovery();
       } catch (failure) {
         showFailure(status, failure);
@@ -1203,34 +1204,63 @@ async function loadRecoveryAlerts() {
     });
     const waiting = request.holdUntil ? ` It's approved and moves after ${day(request.holdUntil)} unless you stop it.` : "";
     return el("div", { className: "card warning", role: "alert" },
-      el("strong", { textContent: "Someone asked to move your account" }),
-      el("p", { style: "margin:0", textContent: `${request.requesterEmail} asked on ${day(request.askedAt)} to move this account to their address.${waiting} If that wasn't you, stop it.` }),
+      el("strong", { textContent: dayText("Someone asked to move your account", "Quelqu’un demande le transfert de votre compte") }),
+      el("p", { style: "margin:0", textContent: dayText(`${request.requesterEmail} asked on ${day(request.askedAt)} to move this account to their address.${waiting} If that wasn't you, stop it.`, request.requesterEmail + " a demandé le transfert de ce compte à son adresse le " + recoveryDate(request.askedAt) + "." + (request.holdUntil ? " Transfert approuvé, prévu après le " + recoveryDate(request.holdUntil) + "." : "") + " Si ce n’est pas vous, bloquez la demande.") }),
       el("div", { className: "row" }, stop));
   }));
 }
 
 async function openRecovery() {
-  await loadRecoveries();
+  $("#view-recovery").lang = dayText("en", "fr-CA");
+  const form = $("#recovery-form");
+  for (const [selector, en, fr] of [
+    ["#recovery-back", "← Your account", "← Votre compte"],
+    ["#recovery-title", "Move your account to this address", "Transférer votre compte à cette adresse"],
+    ["#view-recovery > .hint", "If you can no longer get into the email address your Colophon account used, we can move it to the one you're signed in with now. A person checks every request, we tell the old address, and nothing moves for three days after we approve it.", "Si vous n’avez plus accès à votre ancienne adresse courriel, vous pouvez demander le transfert de votre compte à l’adresse actuelle. Une personne vérifie chaque demande. Nous avisons l’ancienne adresse et attendons trois jours après l’approbation avant le transfert."],
+    ["#recovery-form label:has(input)", "The email address you've lost", "Ancienne adresse courriel"],
+    ["#recovery-form label:has(textarea)", "How can we check it's you?", "Comment pouvons-nous vérifier votre identité?"],
+    ["#recovery-form button", "Ask to move my account", "Demander le transfert"],
+    ["#view-recovery > h3", "Your requests", "Vos demandes"],
+  ]) $(selector).firstChild.textContent = dayText(en, fr);
+  form.details.placeholder = dayText("Your shop’s name, web address or a recent order. Leave out passwords and codes.", "Nom ou adresse Web de la boutique, ou commande récente. Omettez les mots de passe et les codes.");
   show("recovery");
+  await loadRecoveries();
 }
 
+let recoveryLoad = 0;
 async function loadRecoveries() {
-  const { asked } = await api("GET", "/recovery/mine");
-  $("#recoveries").replaceChildren(...(asked.length ? asked.map(recoveryCard) : [el("p", { className: "empty", textContent: "No requests yet." })]));
+  const user = auth.currentUser;
+  const currentLoad = ++recoveryLoad;
+  const box = $("#recoveries");
+  const current = () => user && user === auth.currentUser && recoveryLoad === currentLoad;
+  box.replaceChildren(el("p", { role: "status", textContent: dayText("Loading requests…", "Chargement des demandes…") }));
+  try {
+    const { asked } = await api("GET", "/recovery/mine");
+    if (!current()) return;
+    box.replaceChildren(...(asked.length ? asked.map(recoveryCard) : [el("p", { className: "empty", textContent: dayText("No requests yet.", "Aucune demande pour le moment.") })]));
+  } catch {
+    if (!current()) return;
+    const retry = el("button", { type: "button", textContent: dayText("Try again", "Réessayer") });
+    retry.addEventListener("click", loadRecoveries);
+    box.replaceChildren(el("p", { role: "alert", textContent: dayText("We couldn’t load your request history.", "Impossible de charger l’historique de vos demandes.") }), retry);
+  }
 }
+
+const recoveryDate = at => new Date(at).toLocaleString(dayText("en-CA", "fr-CA"), { dateStyle: "medium", timeStyle: "short" });
+const recoveryFrench = { waiting: "En attente de vérification", approved: "Transfert approuvé, en attente", denied: "Transfert refusé", cancelled: "Annulée depuis l’ancienne adresse", withdrawn: "Demande retirée", applied: "Compte transféré" };
 
 function recoveryCard(request) {
   const card = el("div", { className: "card" },
-    el("div", { className: "row" }, el("strong", { textContent: request.oldEmail }), el("span", { className: "pill", textContent: RECOVERY_WORDS[request.status] ?? request.status })),
-    el("p", { className: "hint", textContent: `Asked ${day(request.askedAt)}${request.holdUntil && request.status === "approved" ? ` · moves after ${day(request.holdUntil)}` : ""}` }),
+    el("div", { className: "row" }, el("strong", { textContent: request.oldEmail }), el("span", { className: "pill", textContent: dayText(RECOVERY_WORDS, recoveryFrench)[request.status] ?? request.status })),
+    el("p", { className: "hint", textContent: dayText("Asked ", "Demande du ") + recoveryDate(request.askedAt) + (request.holdUntil && request.status === "approved" ? dayText(" · moves after ", " · transfert après le ") + recoveryDate(request.holdUntil) : "") }),
     request.reason ? el("p", { style: "margin:0", textContent: request.reason }) : null);
   if (request.status === "waiting" || request.status === "approved") {
-    const withdraw = el("button", { type: "button", className: "ghost", textContent: "Withdraw this request" });
+    const withdraw = el("button", { type: "button", className: "ghost", textContent: dayText("Withdraw this request", "Retirer cette demande") });
     withdraw.addEventListener("click", async () => {
       withdraw.disabled = true;
       try {
         await api("POST", "/recovery/cancel", { id: request.id });
-        status.textContent = "Withdrawn.";
+        status.textContent = dayText("Withdrawn.", "Demande retirée.");
         await loadRecoveries();
       } catch (failure) {
         showFailure(status, failure);
@@ -1250,7 +1280,7 @@ $("#recovery-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   try {
     await api("POST", "/recovery/ask", { oldEmail: form.oldEmail.value, details: form.details.value });
-    status.textContent = "Sent. We've emailed you a copy, and a person will look at it.";
+    status.textContent = dayText("Sent. We’ve emailed you a copy, and a person will look at it.", "Demande envoyée. Vous recevrez une copie par courriel. Une personne examinera votre demande.");
     form.reset();
     await loadRecoveries();
   } catch (failure) {
@@ -1341,7 +1371,7 @@ onAuthStateChanged(auth, async (user) => {
     $("#setup-qr").replaceChildren();
     setupSecret = null;
     delete $("#help-form").dataset.requestId;
-    for (const id of ["shops", "tickets", "recovery-alerts", "access-requests", "support-history"]) $("#" + id).replaceChildren();
+    for (const id of ["shops", "tickets", "recoveries", "recovery-alerts", "access-requests", "support-history"]) $("#" + id).replaceChildren();
     return show("signin");
   }
   show("loading");

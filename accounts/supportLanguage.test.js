@@ -40,3 +40,36 @@ test("switching ticket language updates messages and dates in place without repl
   assert.equal(nodes["#tickets"].draft, draft);
   assert.equal(draft.value, "Still writing");
 });
+
+test("recovery history ignores delayed results and supports a French retry", async () => {
+  const pending = [];
+  const box = { replaceChildren(...nodes) { this.nodes = nodes; } };
+  const context = {
+    auth: { currentUser: {} },
+    api: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    $: () => box,
+    el: (tag, props) => ({ ...props, addEventListener(name, fn) { this.retry = fn; } }),
+    dayText: (en, fr) => fr,
+    recoveryCard: value => value,
+  };
+  runInNewContext(source.slice(source.indexOf("let recoveryLoad"), source.indexOf("const recoveryDate")), context);
+  const first = context.loadRecoveries();
+  const second = context.loadRecoveries();
+  pending[1].reject(new Error("offline"));
+  await second;
+  assert.equal(box.nodes[1].textContent, "Réessayer");
+  const retry = box.nodes[1].retry();
+  pending[2].resolve({ asked: [] });
+  await retry;
+  const empty = box.nodes[0];
+  assert.equal(empty.textContent, "Aucune demande pour le moment.");
+  pending[0].resolve({ asked: ["old"] });
+  await first;
+  assert.equal(box.nodes[0], empty);
+  const last = context.loadRecoveries();
+  context.auth.currentUser = {};
+  box.replaceChildren();
+  pending[3].resolve({ asked: ["private"] });
+  await last;
+  assert.deepEqual(box.nodes, []);
+});
