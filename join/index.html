@@ -212,6 +212,13 @@
        made at once with a free trial of everything. The plan is picked later, in the store's Billing. -->
   <section id="view-start" class="stack" hidden aria-labelledby="start-title">
     <h2 id="start-title" tabindex="-1" class="rp-sr-only">About your brand</h2>
+    <section id="draft-review" class="card" aria-labelledby="draft-heading" hidden>
+      <h3 id="draft-heading" tabindex="-1">Compare setup answers</h3>
+      <p id="draft-explanation">Your answers differ from the saved setup. Choose which version to continue with.</p>
+      <div id="draft-fields"></div>
+      <button type="button" id="draft-saved">Use saved answers</button>
+      <button type="button" id="draft-device">Save this tab’s answers instead</button>
+    </section>
     <form class="stack" id="start-form" novalidate>
       <div class="stack fd-field">
         <label>Brand name<input name="pressName" autocomplete="organization" maxlength="120" required></label>

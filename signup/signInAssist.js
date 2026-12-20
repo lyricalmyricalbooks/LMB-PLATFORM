@@ -79,6 +79,15 @@ export async function resolveStoreEntry({ shopId, openUrl, switchFn, maxAttempts
   return { url: openUrl || "../account/", signedIn: false };
 }
 
+// Only compare editable answers. Never copy consent, account identifiers or server state.
+export function draftDifferences(local, record) {
+  if (!local || local.pressId !== record.pressId || (local.draftVersion ?? 0) === (record.draftVersion ?? 0)) return [];
+  return ["pressName", "country", "language", "timeZone", "shopType", "catalogue", "does", "look", "lookStyle"]
+    .filter(key => !(record.design && key.startsWith("look")) && Object.hasOwn(local, key))
+    .map(key => ({ key, device: local[key] ?? "", saved: record.setupDraft?.[key] ?? record[key] ?? "" }))
+    .filter(row => row.device !== row.saved);
+}
+
 // Serialize writes so a slow response cannot replace a newer edit in this tab.
 // The server compares versions again in its transaction, including on final submission.
 export function syncSetupDraft({ pressId, version = 0, storage, send, notify, delay = 600 }) {
@@ -112,9 +121,10 @@ export function syncSetupDraft({ pressId, version = 0, storage, send, notify, de
   }
   return {
     edit(fields) {
-      if (stopped || conflict) return;
+      if (stopped) return;
       pending = fields;
       persist();
+      if (conflict) return;
       notify("saving");
       clearTimeout(timer);
       timer = setTimeout(flush, delay);

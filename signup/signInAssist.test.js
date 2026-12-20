@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  draftDifferences,
   clearOnboardingDraft,
   loadOnboardingDraft,
   normalizeCodeInput,
@@ -96,5 +97,30 @@ it("a draft conflict blocks submission, while an interrupted save can retry", as
   await sync.flush();
   assert.equal(states.at(-1), "conflict");
   await assert.rejects(sync.prepare(), /Reload/);
+  sync.stop();
+});
+
+it("compares only changed editable fields for the same setup, never consent or a custom design", () => {
+  const local = { pressId: "a", draftVersion: 1, country: "US", language: "fr", termsAccepted: true, look: "basic" };
+  const record = { pressId: "a", draftVersion: 2, design: {}, setupDraft: { country: "CA", language: "fr" } };
+  assert.deepEqual(draftDifferences(local, record), [{ key: "country", device: "US", saved: "CA" }]);
+  assert.deepEqual(draftDifferences(local, { ...record, pressId: "b" }), []);
+  assert.deepEqual(draftDifferences(local, { ...record, draftVersion: 1 }), []);
+});
+
+it("keeps edits made during a conflict local without overwriting another device", async () => {
+  let value, calls = 0;
+  const storage = { setItem: (_, data) => { value = data; }, getItem: () => value };
+  const sync = syncSetupDraft({ storage, pressId: "a", notify() {}, async send() {
+    calls++;
+    throw Object.assign(new Error("changed"), { status: 409 });
+  } });
+  sync.edit({ pressName: "First" });
+  await sync.flush();
+  sync.edit({ pressName: "Last" });
+  await sync.flush();
+  assert.equal(loadOnboardingDraft(storage, "a").pressName, "Last");
+  assert.equal(calls, 1);
+  await assert.rejects(sync.prepare());
   sync.stop();
 });
