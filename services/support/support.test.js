@@ -145,3 +145,35 @@ test("support keeps the chosen language on retry and reply without rewriting mer
     assert.deepEqual(mail.map(m => m.data.body), [input.body, "Votre commande est prête."]);
   }
 });
+
+test("retry after email outage keeps one message and preserves a later answer", async () => {
+  const { ask, email, store } = world();
+  const { id } = (await ask(ADA, "POST", "/api/support/open", { subject: "Order", body: "Where is it?" })).body.ticket;
+  const add = { id, body: "The parcel arrived.", requestId: "followup-001" };
+  const send = email.sendPlatform;
+  email.sendPlatform = async () => { throw Error("offline"); };
+  assert.ok((await ask(ADA, "POST", "/api/support/add", add)).status >= 500);
+  email.sendPlatform = send;
+  const reply = { id, body: "Thanks for letting us know.", requestId: "answer-001" };
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await ask(ADMIN, "POST", "/api/control/support/answer", reply)).status, 200);
+    const result = await ask(ADA, "POST", "/api/support/add", add);
+    assert.equal(result.body.ticket.status, "answered");
+    assert.equal(result.body.ticket.messages.length, 3);
+    assert.equal(result.body.ticket.messages[1].requestId, undefined);
+  }
+  assert.equal(email.list().length, 4);
+  assert.equal((await ask(ADA, "POST", "/api/support/add", { ...add, body: "Different message" })).status, 409);
+  assert.equal((await ask(BEA, "POST", "/api/support/add", add)).status, 404);
+  assert.equal((await store.get(id)).messages.length, 3);
+});
+
+test("concurrent writers cannot overwrite a thread and the losing edit can retry", async () => {
+  const { ask, store } = world();
+  const { id } = (await ask(ADA, "POST", "/api/support/open", { subject: "Order", body: "Where is it?" })).body.ticket;
+  const add = n => ask(ADA, "POST", "/api/support/add", { id, body: "Follow-up message " + n, requestId: "followup-" + n });
+  const results = await Promise.all([add(1), add(2)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  assert.equal((await add(results.findIndex(r => r.status === 409) + 1)).status, 200);
+  assert.equal((await store.get(id)).messages.length, 3);
+});

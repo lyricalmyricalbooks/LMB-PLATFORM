@@ -4,6 +4,12 @@ export function fakeSupportStore() {
   const all = () => [...tickets.values()].map((t) => structuredClone(t));
   return {
     tickets,
+    async saveRevision(id, ticket, expected) {
+      const current = tickets.get(id);
+      if ((current ? current.revision ?? 0 : null) !== expected) return false;
+      tickets.set(id, structuredClone(ticket));
+      return true;
+    },
     get: async (id) => structuredClone(tickets.get(id) ?? null),
     put: async (id, ticket) => void tickets.set(id, structuredClone(ticket)),
     list: async ({ status, limit = 200 }) => all().filter((t) => t.status === status).slice(0, limit),

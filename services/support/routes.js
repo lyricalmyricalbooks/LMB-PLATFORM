@@ -3,10 +3,10 @@
 // For a press (accounts page):
 //   POST /api/support/open      { subject, body, shopId?, requestId } -> { ticket }
 //   GET  /api/support/mine      -> { tickets }
-//   POST /api/support/add       { id, body } -> { ticket }
+//   POST /api/support/add       { id, body, requestId? } -> { ticket }
 // For platform admins (control room):
 //   POST /api/control/support         { status } -> { tickets }
-//   POST /api/control/support/answer  { id, body } -> { ticket }
+//   POST /api/control/support/answer  { id, body, requestId? } -> { ticket }
 //   POST /api/control/support/close   { id } -> { ticket }
 
 export function supportRoutes(inbox) {
