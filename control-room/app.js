@@ -13,7 +13,7 @@ import { findResults, GROUPS } from "./palette.js";
 import { googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
-import { renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
+import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
@@ -954,10 +954,10 @@ async function loadTestShop() {
   const lastUpdate = testShops[0].lastUpdate;
   todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#jobs" } : null;
   // A test shop whose newest release check failed: named, so you know which one to open.
-  todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok)
+  todayExtras.checks = testShops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok && !previousCheck(shop))
     .map((shop) => ({ kind: "update", words: `The ${shop.kindWords.toLowerCase()} failed its test purchase: ${shop.lastCheck.failedCheck ? `it stopped at check ${shop.lastCheck.failedCheck}` : "see its last release check"}`, go: "#test-shop" }));
   for (const shop of testShops) {
-    if (shop.checkout?.ready === false && shop.lastCheck?.ok !== false) {
+    if (shop.checkout?.ready === false && (shop.lastCheck?.ok !== false || previousCheck(shop))) {
       todayExtras.checks.push({ kind: "update", words: shop.pressName + " — " + shop.checkout.action, go: "#test-shop" });
     }
   }
