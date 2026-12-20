@@ -1092,11 +1092,14 @@ function updateHelpLink() {
 }
 $("#reply-language").addEventListener("change", updateHelpLink);
 
+const replyDrafts = new Map();
+let ticketLoad = 0;
 function refreshTickets() {
+  const generation = ++ticketLoad;
   const user = auth.currentUser;
   $("#tickets").replaceChildren(el("p", { role: "status" }, ticketLabel("Loading requests…", "Chargement des demandes…")));
-  loadTickets().catch(() => {
-    if (user !== auth.currentUser) return;
+  loadTickets(generation).catch(() => {
+    if (user !== auth.currentUser || generation !== ticketLoad) return;
     const retry = el("button", { type: "button" }, ticketLabel("Try again", "Réessayer"));
     retry.addEventListener("click", refreshTickets);
     $("#tickets").replaceChildren(el("p", { role: "alert" },
@@ -1104,10 +1107,10 @@ function refreshTickets() {
   });
 }
 
-async function loadTickets() {
+async function loadTickets(generation) {
   const user = auth.currentUser;
   const { tickets } = await api("GET", "/support/mine");
-  if (user !== auth.currentUser) return;
+  if (user !== auth.currentUser || generation !== ticketLoad) return;
   $("#tickets").replaceChildren(...(tickets.length ? tickets.map(ticketCard) : [el("p", { className: "empty" }, ticketLabel("No requests yet.", "Aucune demande pour le moment."))]));
 }
 
@@ -1119,23 +1122,45 @@ function ticketCard(ticket) {
     el("label", {}, ticketLabel("Add to this request", "Ajouter un message à cette demande"), el("textarea", { name: "body", maxLength: 5000, required: true })),
     el("p", { className: "error", hidden: true, role: "alert" }),
     el("button", { type: "submit" }, ticketLabel("Send", "Envoyer")));
+  const owner = auth.currentUser;
+  const draft = replyDrafts.get(ticket.id) ?? { body: "", attempt: null, sending: false };
+  more.body.value = draft.body;
+  more.body.readOnly = draft.sending;
+  more.querySelector("button").disabled = draft.sending;
+  more.body.addEventListener("input", () => {
+    if (owner !== auth.currentUser) return;
+    draft.body = more.body.value;
+    replyDrafts.set(ticket.id, draft);
+  });
   more.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = more.querySelector("button");
+    if (button.disabled || draft.sending || owner !== auth.currentUser) return;
     const problem = more.querySelector(".error");
     problem.hidden = true;
-    if (!more.body.value.trim()) {
-      problem.replaceChildren(ticketLabel("Enter a message.", "Écrivez un message."));
+    if (more.body.value.trim().length < 10) {
+      problem.replaceChildren(ticketLabel("Enter at least 10 characters.", "Écrivez au moins 10 caractères."));
       problem.hidden = false;
       more.body.focus();
       return;
     }
     button.disabled = true;
     try {
-      await api("POST", "/support/add", { id: ticket.id, body: more.body.value });
+      draft.sending = true;
+      draft.body = more.body.value;
+      replyDrafts.set(ticket.id, draft);
+      if (draft.attempt?.body !== more.body.value) draft.attempt = { id: ticket.id, body: more.body.value, requestId: crypto.randomUUID() };
+      more.body.readOnly = true;
+      await api("POST", "/support/add", draft.attempt);
+      if (owner !== auth.currentUser) return;
+      replyDrafts.delete(ticket.id);
       status.textContent = ticketText("Saved. Check this request for replies.", "Message enregistré. Consultez cette demande pour lire les réponses.");
       refreshTickets();
     } catch (failure) {
+      if (owner !== auth.currentUser) return;
+      draft.sending = false;
+      if (!more.isConnected) return refreshTickets();
+      more.body.readOnly = false;
       problem.replaceChildren(ticketLabel(failure.problems?.body ?? failure.message, "Impossible de confirmer l’envoi. Vérifiez vos demandes avant de réessayer."));
       problem.hidden = false;
       button.disabled = false;
@@ -1358,6 +1383,8 @@ onAuthStateChanged(auth, async (user) => {
   ready = false;
   recentTasks = [];
   indexTasks([]);
+  replyDrafts.clear();
+  ticketLoad++;
   configureDay([]);
   accountNavigation(user, () => signOut(auth));
   if (!user) {
