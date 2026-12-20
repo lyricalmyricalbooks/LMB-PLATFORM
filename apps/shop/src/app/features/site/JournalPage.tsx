@@ -8,7 +8,6 @@ import { StoreHeader } from "./StoreHeader";
 import { StoreFooter } from "./StoreFooter";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
-import { googleFontHref } from "./fonts";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 import { useSEO } from "../../lib/seo";
 import { publicApi } from "../../lib/publicApi";
@@ -80,13 +79,11 @@ export function JournalPage() {
     type: "website",
   });
 
-  const fontHref = googleFontHref(design);
   const maxW = isFullWidth(design) ? "100%" : contentMaxWidth(design);
 
   return (
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
-      {fontHref && <link rel="stylesheet" href={fontHref} />}
       <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
         <StoreHeader design={design} pages={pages} books={books} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>

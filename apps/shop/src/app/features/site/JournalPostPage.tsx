@@ -9,7 +9,6 @@ import { StoreFooter } from "./StoreFooter";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { NotFoundContent } from "./NotFoundPage";
 import { useSiteData } from "./useSiteData";
-import { googleFontHref } from "./fonts";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 import { useSEO } from "../../lib/seo";
 import { shopOrigin } from "../../lib/canonicalUrl";
@@ -91,13 +90,11 @@ export function JournalPostPage() {
     jsonLd: articleLd,
   });
 
-  const fontHref = googleFontHref(design);
   const maxW = isFullWidth(design) ? "100%" : contentMaxWidth(design);
 
   return (
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
-      {fontHref && <link rel="stylesheet" href={fontHref} />}
       <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
         <StoreHeader design={design} pages={pages} books={books} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>

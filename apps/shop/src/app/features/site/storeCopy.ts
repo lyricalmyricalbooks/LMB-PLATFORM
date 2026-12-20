@@ -281,7 +281,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "journalAllTopics", label: "Journal · all topics pill", default: "All" },
       { key: "journalLoadError", label: "Journal · We couldn’t load the journal.", default: "We couldn’t load the journal." },
       { key: "journalRetry", label: "Journal · Try again", default: "Try again" },
-      { key: "journalSearch", label: "Journal · Search by title, author or topic", default: "Search by title, author or topic" },
+      { key: "journalSearch", label: "Journal · Search by title, author or topic", default: "Search by title, writer or topic" },
       { key: "journalClear", label: "Journal · Clear search", default: "Clear search" },
       { key: "journalResults", label: "Journal · Results", default: "Results" },
       { key: "journalNoMatch", label: "Journal · No articles match these filters.", default: "No articles match these filters." },
