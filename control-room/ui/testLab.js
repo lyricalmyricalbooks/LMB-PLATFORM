@@ -34,9 +34,26 @@ export function sellsWords(shop) {
   return shop.kind === "books" ? "sells books" : "sells other things";
 }
 
+export function previousCheck(shop) {
+  return Boolean(shop.version && shop.lastCheck?.version && shop.version !== shop.lastCheck.version);
+}
+
+export function releaseDetails(shop) {
+  const installed = shop.version ? "Installed " + shop.version + (shop.updatedAt ? " · " + when(shop.updatedAt) : "") : "Installed version unavailable";
+  const latest = shop.lastUpdate;
+  const lines = [installed];
+  if (latest?.version && latest.version !== shop.version) {
+    lines.push("Latest recorded run " + latest.version + (latest.ok ? " · check why versions differ" : " · stopped"));
+  }
+  if (previousCheck(shop)) {
+    lines.push("Last check was for " + shop.lastCheck.version + ". Run the purchase check on the installed version.");
+  }
+  return lines;
+}
+
 /** The soft red line above the cards for each test shop whose newest test purchase failed. */
 export function renderTestLabBanners({ shops, el }) {
-  return shops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok).map((shop) =>
+  return shops.filter((shop) => shop.lastCheck && !shop.lastCheck.ok && !previousCheck(shop)).map((shop) =>
     el("div", { className: "cr-banner", role: "status" },
       el("b", { textContent: `${shop.kindWords ?? shop.pressName} failed its test purchase` }),
       el("span", { className: "cr-mono", textContent: [
@@ -125,8 +142,9 @@ export function renderTestLabTile({
       el("h3", { className: "cr-test-name", textContent: shop.kindWords ?? shop.pressName }),
       pill(healthTone, healthLabel)),
     el("p", { className: "cr-test-meta" },
-      el("span", { textContent: [shop.pressName, sellsWords(shop), shop.version].filter(Boolean).join(" · ") }),
-      el("span", { textContent: shop.checkout?.ready === false ? "Test checkout pending. " + shop.checkout.action : checkWords(shop.lastCheck) })),
+      el("span", { textContent: [shop.pressName, sellsWords(shop)].filter(Boolean).join(" · ") }),
+      ...releaseDetails(shop).map(textContent => el("span", { className: "cr-mono", textContent })),
+      el("span", { textContent: shop.checkout?.ready === false ? "Test checkout pending. " + shop.checkout.action : previousCheck(shop) ? "Test checkout pending" : checkWords(shop.lastCheck) })),
     el("div", { className: "cr-journey", role: "group", ariaLabel: `Customer state for ${shop.pressName}` }, ...steps),
     el("div", { className: "cr-sandbox" },
       payoutSelect,
