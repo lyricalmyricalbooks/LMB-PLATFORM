@@ -828,13 +828,31 @@ export function articlesFor(plan, sells = null, kind = null) {
   return list.map((a) => worded(a, w));
 }
 
-/** Articles whose question or answer has every word typed in the search box. */
-export function searchArticles(text, list = ARTICLES) {
-  const fold = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[’']/g, " ");
-  const words = fold(String(text || "")).split(/[^a-z0-9]+/).filter(w => w.length > 1);
-  if (!words.length) return [...list];
-  return list.filter((a) => {
-    const hay = fold([a.question, ...a.answer, ...(a.where || [])].join(" "));
-    return words.every((w) => hay.includes(w));
-  });
+const fold = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[’']/g, " ");
+
+function terms(text) {
+  return [...new Set(fold(String(text || "")).split(/[^a-z0-9]+/).filter(w => w.length > 1))];
+}
+
+/** Exact searches require every term. Recovery suggestions require a meaningful question match. */
+export function searchArticles(text, list = ARTICLES, { related = false } = {}) {
+  const words = terms(text);
+  if (!words.length) return related ? [] : [...list];
+  const significant = related ? words.filter(w => w.length >= 4 && !["what", "does", "with", "from", "this", "your", "have", "where", "comment", "pour", "dans", "avec", "quoi", "vous"].includes(w)).slice(0, 20) : words;
+  const matches = [];
+  for (const item of list) {
+    const title = fold(item.question);
+    const body = fold([...item.answer, ...(item.where || [])].join(" "));
+    let score = 0;
+    let inTitle = false;
+    for (const word of significant) {
+      if (title.includes(word)) {
+        score += 3;
+        inTitle = true;
+      } else if (body.includes(word)) score++;
+      else if (!related) { score = 0; break; }
+    }
+    if (score && (!related || inTitle)) matches.push({ item, score });
+  }
+  return matches.sort((a, b) => b.score - a.score).map(match => match.item);
 }

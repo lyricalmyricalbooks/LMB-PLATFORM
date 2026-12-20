@@ -223,3 +223,20 @@ test("Help follows the shop's type: no booking answers for a product shop, no st
   assert.deepEqual(ids(null), articlesFor("both", "other").map((a) => a.id));
   for (const a of ARTICLES) assert.ok(!a.side || a.side === "products" || a.side === "services", a.id);
 });
+
+test("unmatched help queries offer scoped, localized recovery", () => {
+  const en = renderHelp({ search: "shipping zzzz" });
+  assert.match(en, /Related questions/);
+  assert.match(en, /clear-help-search/);
+  assert.ok((en.match(/<details/g) || []).length <= 3);
+  assert.doesNotMatch(renderHelp({ sells: "clothing", search: "isbn zzzz" }), /id="editions"/);
+  const fr = renderHelp({ fr: true, search: "livraison zzzz" });
+  assert.match(fr, /Questions connexes/);
+  assert.match(fr, /Afficher toutes les réponses/);
+  assert.doesNotMatch(renderHelp({ search: "zzzz" }), /Related questions/);
+});
+
+test("a question match outranks a passing mention in an answer", () => {
+  const list = [{ question: "Setup", answer: ["Shipping"] }, { question: "Shipping", answer: ["Setup"] }];
+  assert.equal(searchArticles("shipping", list)[0], list[1]);
+});
