@@ -73,3 +73,27 @@ test("recovery history ignores delayed results and supports a French retry", asy
   await last;
   assert.deepEqual(box.nodes, []);
 });
+
+test("leaving enrollment clears the key, QR image, link and code and invalidates pending setup", () => {
+  const nodes = {
+    "#setup-key": { textContent: "example" },
+    "#setup-link": { href: "example", removeAttribute(key) { delete this[key]; } },
+    "#setup-qr": { children: [1], replaceChildren() { this.children = []; } },
+    "#setup-form": { code: "123456", reset() { this.code = ""; } },
+    "#account-security": {}, "#open-twostep": {},
+  };
+  const context = { $: id => nodes[id], dayText: (en, fr) => fr };
+  runInNewContext(source.slice(source.indexOf("let setupSecret"), source.indexOf("function setupLanguage")), context);
+  runInNewContext("setupSecret = {}; clearEnrollment(); securityButtons(true);", context);
+  assert.equal(runInNewContext("setupSecret", context), null);
+  assert.equal(runInNewContext("enrollmentGeneration", context), 1);
+  assert.equal(nodes["#setup-key"].textContent, "");
+  assert.equal(nodes["#setup-link"].href, undefined);
+  assert.equal(nodes["#setup-qr"].children.length, 0);
+  assert.equal(nodes["#setup-form"].code, "");
+  for (const id of ["#account-security", "#open-twostep"]) {
+    assert.equal(nodes[id].disabled, true);
+    assert.match(nodes[id].textContent, /activée/);
+  }
+  assert.match(source, /if \(view !== "twostep"\) clearEnrollment\(\)/);
+});

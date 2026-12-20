@@ -2551,9 +2551,14 @@ function ticketCard(ticket) {
       });
       return chip;
     })) : null;
+  let replyAttempt;
+  const sendReply = () => {
+    if (replyAttempt?.body !== answer.value) replyAttempt = { id: ticket.id, body: answer.value, requestId: crypto.randomUUID() };
+    return api("POST", "/control/support/answer", replyAttempt);
+  };
   const send = button("Send answer", "primary");
   send.addEventListener("click", run(send, async () => {
-    await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
+    await sendReply();
     status.textContent = `Answer emailed to ${ticket.email}.`;
   }));
   const close = button("Close request", "secondary");
@@ -2570,7 +2575,7 @@ function ticketCard(ticket) {
   // Rarer steps sit under More: send and close in one go, and who is answering.
   const more = moreMenu("this request", [
     closed ? null : { words: "Send answer and close", run: step(async () => {
-      await api("POST", "/control/support/answer", { id: ticket.id, body: answer.value });
+      await sendReply();
       await api("POST", "/control/support/close", { id: ticket.id });
       status.textContent = `Answer emailed to ${ticket.email}, and the request is closed.`;
     }) },

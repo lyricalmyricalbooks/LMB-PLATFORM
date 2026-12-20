@@ -13,7 +13,7 @@
 // page's `requestId`).
 //
 // Clients passed in:
-//   store     get(id); put(id, ticket); list({ status, limit }) newest first; listByEmail(email); countSince(email, iso)
+//   store     get(id); saveRevision(id, ticket, expected); list({ status, limit }) newest first; listByEmail(email); countSince(email, iso)
 //   email     sendPlatform({ kind, to, data, idempotencyKey, shopId? }) (services/email)
 //   registry  getShop(shopId) for the press's name
 import { createHash, randomBytes } from "node:crypto";
@@ -47,6 +47,31 @@ const forPress = (t) => ({
 
 export function createSupportInbox({ store, email, registry, roleIn, settings, admins, now = () => new Date(), newId = () => randomBytes(6).toString("hex") }) {
   const at = () => now().toISOString();
+
+  async function save(ticket, expected = ticket.revision ?? 0) {
+    ticket.revision = (expected ?? 0) + 1;
+    if (!await store.saveRevision(ticket.id, ticket, expected)) {
+      throw new SignupError(409, "This request changed. Try again to see the latest conversation.");
+    }
+  }
+
+  async function append(ticket, from, by, text, requestId) {
+    if (requestId != null) {
+      if (typeof requestId !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(requestId)) {
+        throw new SignupError(400, "Invalid message reference.");
+      }
+      const index = ticket.messages.findIndex(m => m.from === from && m.by === by && m.requestId === requestId);
+      if (index >= 0) {
+        if (ticket.messages[index].body !== text) throw new SignupError(409, "This message reference is already in use.");
+        return index + 1;
+      }
+    }
+    const updatedAt = at();
+    ticket.messages.push({ from, by, body: text, at: updatedAt, ...(requestId ? { requestId } : {}) });
+    Object.assign(ticket, { status: from === "press" ? "open" : "answered", updatedAt });
+    await save(ticket);
+    return ticket.messages.length;
+  }
 
   async function ticketOf(person, id) {
     const ticket = typeof id === "string" && /^[a-z0-9-]{6,64}$/.test(id) ? await store.get(id) : null;
@@ -98,7 +123,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
         id, email: person.email, shopId, pressName, subject, status: "open", openedAt: at(), updatedAt: at(),
         messages: [{ from: "press", by: person.email, body, at: at() }],
       };
-      await store.put(id, ticket);
+      await save(ticket, null);
       await tell(ticket);
       return { ticket: forPress(ticket) };
     },
@@ -110,17 +135,15 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
     },
 
     /** The person adds to their own request (it opens again if it was answered or closed). */
-    async addTo(claims, { id, body } = {}) {
+    async addTo(claims, { id, body, requestId } = {}) {
       const person = personOf(claims);
       const ticket = await ticketOf(person, id);
       const { body: text } = words({ body }, { needSubject: false });
-      ticket.messages.push({ from: "press", by: person.email, body: text, at: at() });
-      Object.assign(ticket, { status: "open", updatedAt: at() });
-      await store.put(ticket.id, ticket);
+      const position = await append(ticket, "press", person.email, text, requestId);
       await email.sendPlatform({
         kind: "support-new", to: settings.supportEmail, shopId: ticket.shopId,
         data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: text, from: person.email, followUp: true },
-        idempotencyKey: `support-${ticket.id}-press-${ticket.messages.length}`,
+        idempotencyKey: `support-${ticket.id}-press-${position}`,
       });
       return { ticket: forPress(ticket) };
     },
@@ -149,7 +172,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       if (text.length > LIMITS.body) throw new SignupError(400, `Keep it under ${LIMITS.body} characters.`);
       const notes = [...(ticket.internalNotes ?? []), { by, body: text, at: at() }];
       Object.assign(ticket, { internalNotes: notes });
-      await store.put(ticket.id, ticket);
+      await save(ticket);
       return { ticket };
     },
 
@@ -159,22 +182,20 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       const ticket = await adminTicket(id);
       const cleanAssignee = typeof assignee === "string" && assignee.trim() ? assignee.trim().toLowerCase() : null;
       Object.assign(ticket, { assignee: cleanAssignee });
-      await store.put(ticket.id, ticket);
+      await save(ticket);
       return { ticket };
     },
 
     /** An answer, emailed to the person who asked. */
-    async answer(claims, { id, body } = {}) {
+    async answer(claims, { id, body, requestId } = {}) {
       const by = adminOf(claims, admins);
       const ticket = await adminTicket(id);
       const { body: text } = words({ body }, { needSubject: false });
-      ticket.messages.push({ from: "support", by, body: text, at: at() });
-      Object.assign(ticket, { status: "answered", updatedAt: at() });
-      await store.put(ticket.id, ticket);
+      const position = await append(ticket, "support", by, text, requestId);
       await email.sendPlatform({
         kind: "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
         data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: text },
-        idempotencyKey: `support-${ticket.id}-reply-${ticket.messages.length}`,
+        idempotencyKey: `support-${ticket.id}-reply-${position}`,
       });
       return { ticket };
     },
@@ -184,7 +205,7 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       const ticket = await adminTicket(id);
       if (ticket.status === "closed") return { ticket };
       Object.assign(ticket, { status: "closed", closedBy: by, updatedAt: at() });
-      await store.put(ticket.id, ticket);
+      await save(ticket);
       return { ticket };
     },
   };

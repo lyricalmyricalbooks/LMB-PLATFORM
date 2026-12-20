@@ -104,6 +104,13 @@ export function firestoreSupport(firestore) {
   return {
     get: (id) => firestore.get(`support/${id}`),
     put: (id, ticket) => firestore.set(`support/${id}`, ticket),
+    saveRevision: (id, ticket, expected) => firestore.transaction(async tx => {
+      const path = "support/" + id;
+      const current = await tx.get(path);
+      if ((current ? current.revision ?? 0 : null) !== expected) return false;
+      tx.set(path, ticket);
+      return true;
+    }),
     list: ({ status, limit = 200 }) => rows([["status", "==", status]], limit),
     async listByEmail(email) {
       return (await rows([["email", "==", email]], 500)).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
