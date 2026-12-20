@@ -1,3 +1,4 @@
+import { fakeSupportStore } from "../services/support/fakes.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeShopHealthScore, ticketSla } from "./healthScore.js";
@@ -180,15 +181,8 @@ test("HTTP integration: enterprise control routes, activity filters, and support
   });
   const controls = createPlatformControls({ admins, settingsStore: platformState, activity });
 
-  const tickets = new Map();
   const support = createSupportInbox({
-    store: {
-      get: async (id) => tickets.get(id) ?? null,
-      put: async (id, t) => { tickets.set(id, t); },
-      list: async ({ status }) => [...tickets.values()].filter((t) => t.status === status),
-      listByEmail: async (e) => [...tickets.values()].filter((t) => t.email === e),
-      countSince: async () => 0,
-    },
+    store: fakeSupportStore(),
     email,
     registry,
     roleIn: async () => true,
