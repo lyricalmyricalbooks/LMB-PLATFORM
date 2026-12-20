@@ -428,8 +428,40 @@ let dayRequest = 0;
 const dayLanguage = $("#day-language");
 let dayFrench = (stored("colophon.day.language") || navigator.language || "en").startsWith("fr");
 const dayText = (en, fr) => dayFrench ? fr : en;
+function accountLanguage() {
+  for (const [selector, en, fr] of [
+    ["#account-title", "Your account", "Votre compte"],
+    ["#view-account .identity strong", "Signed in as", "Session ouverte avec"],
+    ["#view-shops aside .identity strong", "Your account", "Votre compte"],
+    ["#open-twostep, #account-security", "Two-step sign-in", "Connexion en deux étapes"],
+    ["#open-recovery", "Account recovery", "Récupération du compte"],
+    ["#account-recovery", "Recover an account from a lost email address", "Récupérer un compte sans accès à l’adresse courriel"],
+    ["#sign-out, #account-logout", "Sign out", "Se déconnecter"],
+    ["#view-account h3", "Delete account", "Suppression du compte"],
+    ["#view-account .hint", "Review your shops and what will be permanently deleted before you confirm.", "Vérifiez vos boutiques et les données qui seront supprimées définitivement avant de confirmer."],
+    ["#open-delete", "Delete my account", "Supprimer mon compte"],
+    ["#view-shops aside h3", "Help & support", "Aide et soutien"],
+    ["#open-help", "Contact Colophon", "Communiquer avec Colophon"],
+    ["#another", "+ Start another shop", "+ Créer une autre boutique"],
+  ]) {
+    for (const node of document.querySelectorAll(selector)) {
+      node.lang = dayText("en", "fr-CA");
+      node.textContent = dayText(en, fr);
+    }
+  }
+  const centre = document.querySelector("#view-shops aside [data-icon=book]");
+  if (centre) {
+    centre.href = dayText("../help/", "../fr/help/");
+    centre.textContent = dayText("Help centre", "Centre d’aide");
+    centre.lang = dayText("en", "fr-CA");
+  }
+}
+accountLanguage();
 dayLanguage.addEventListener("click", () => {
   dayFrench = !dayFrench;
+  accountLanguage();
+  updateHelpLink();
+  translateAccess();
   taskFilters();
   showTasks();
   store("colophon.day.language", dayText("en", "fr"));
@@ -950,7 +982,44 @@ $("#invite-form").addEventListener("submit", async (event) => {
 });
 
 // ── Get help (services/support) ──
-const STATUS_WORDS = { open: "Waiting for an answer", answered: "Answered", closed: "Closed" };
+const ticketLabels = new WeakMap();
+function ticketText(en, fr) {
+  return ($("#reply-language").value || dayText("en", "fr")) === "fr" ? fr : en;
+}
+
+// Update only labels so switching language never replaces a reply draft.
+function ticketLabel(en, fr) {
+  const node = el("span", { className: "ticket-label", textContent: ticketText(en, fr) });
+  ticketLabels.set(node, [en, fr]);
+  return node;
+}
+
+function ticketState(state) {
+  switch (state) {
+    case "open": return ticketLabel("Waiting for an answer", "En attente d’une réponse");
+    case "answered": return ticketLabel("Answered", "Réponse reçue");
+    case "closed": return ticketLabel("Closed", "Fermée");
+    default: return state;
+  }
+}
+
+function ticketByline(message) {
+  const date = new Date(message.at);
+  const format = locale => date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  return ticketLabel((message.from === "you" ? "You" : "Colophon support") + " · " + format("en-CA"),
+    (message.from === "you" ? "Vous" : "Soutien Colophon") + " · " + format("fr-CA"));
+}
+
+function translateTickets() {
+  const heading = $("#requests-heading");
+  const box = $("#tickets");
+  heading.lang = box.lang = ticketText("en", "fr-CA");
+  heading.textContent = ticketText("Your requests", "Vos demandes");
+  for (const node of document.querySelectorAll("#tickets .ticket-label, #support-history .ticket-label")) {
+    const labels = ticketLabels.get(node);
+    if (labels) node.textContent = ticketText(...labels);
+  }
+}
 let ready = false;
 // A subview such as deletion can already have #account in the URL.
 document.addEventListener("click", (event) => {
@@ -997,7 +1066,11 @@ $("#help-shop").addEventListener("change", (event) => {
 });
 
 function updateHelpLink() {
-  const french = $("#reply-language").value === "fr";
+  translateTickets();
+  const french = ticketText(false, true);
+  $("#help-title").textContent = ticketText("Help & support", "Aide et soutien");
+  $("#help-back").textContent = ticketText("← All your shops", "← Toutes vos boutiques");
+  $("#view-help").lang = ticketText("en", "fr-CA");
   const link = $("#support-help-link");
   link.href = french ? "../fr/help/" : "../help/";
   link.textContent = french ? "Centre d’aide" : "Help centre";
@@ -1020,9 +1093,13 @@ $("#reply-language").addEventListener("change", updateHelpLink);
 
 function refreshTickets() {
   const user = auth.currentUser;
-  $("#tickets").replaceChildren(el("p", { textContent: "Loading requests…" }));
+  $("#tickets").replaceChildren(el("p", { role: "status" }, ticketLabel("Loading requests…", "Chargement des demandes…")));
   loadTickets().catch(() => {
-    if (user === auth.currentUser) $("#tickets").replaceChildren(retryPanel("support requests", refreshTickets));
+    if (user !== auth.currentUser) return;
+    const retry = el("button", { type: "button" }, ticketLabel("Try again", "Réessayer"));
+    retry.addEventListener("click", refreshTickets);
+    $("#tickets").replaceChildren(el("p", { role: "alert" },
+      ticketLabel("We couldn't load your requests.", "Impossible de charger vos demandes.")), retry);
   });
 }
 
@@ -1030,36 +1107,42 @@ async function loadTickets() {
   const user = auth.currentUser;
   const { tickets } = await api("GET", "/support/mine");
   if (user !== auth.currentUser) return;
-  $("#tickets").replaceChildren(...(tickets.length ? tickets.map(ticketCard) : [el("p", { className: "empty", textContent: "No requests yet." })]));
+  $("#tickets").replaceChildren(...(tickets.length ? tickets.map(ticketCard) : [el("p", { className: "empty" }, ticketLabel("No requests yet.", "Aucune demande pour le moment."))]));
 }
 
 function ticketCard(ticket) {
-  const when = (at) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const messages = ticket.messages.map((m) => el("div", { className: `message from-${m.from}` },
-    el("p", { className: "hint", textContent: `${m.from === "you" ? "You" : "Colophon support"} · ${when(m.at)}` }),
+    el("p", { className: "hint" }, ticketByline(m)),
     el("p", { textContent: m.body, style: "margin:0" })));
   const more = el("form", { className: "stack", noValidate: true },
-    el("label", {}, "Add to this request", el("textarea", { name: "body", maxLength: 5000, required: true })),
+    el("label", {}, ticketLabel("Add to this request", "Ajouter un message à cette demande"), el("textarea", { name: "body", maxLength: 5000, required: true })),
     el("p", { className: "error", hidden: true, role: "alert" }),
-    el("button", { type: "submit", textContent: "Send" }));
+    el("button", { type: "submit" }, ticketLabel("Send", "Envoyer")));
   more.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = more.querySelector("button");
     const problem = more.querySelector(".error");
+    problem.hidden = true;
+    if (!more.body.value.trim()) {
+      problem.replaceChildren(ticketLabel("Enter a message.", "Écrivez un message."));
+      problem.hidden = false;
+      more.body.focus();
+      return;
+    }
     button.disabled = true;
     try {
       await api("POST", "/support/add", { id: ticket.id, body: more.body.value });
-      status.textContent = "Saved. Check this request for replies.";
+      status.textContent = ticketText("Saved. Check this request for replies.", "Message enregistré. Consultez cette demande pour lire les réponses.");
       refreshTickets();
     } catch (failure) {
-      problem.textContent = failure.problems?.body ?? failure.message;
+      problem.replaceChildren(ticketLabel(failure.problems?.body ?? failure.message, "Impossible de confirmer l’envoi. Vérifiez vos demandes avant de réessayer."));
       problem.hidden = false;
       button.disabled = false;
     }
   });
   return el("div", { className: "card" },
-    el("div", { className: "row" }, el("strong", { textContent: ticket.subject }), el("span", { className: "pill", textContent: STATUS_WORDS[ticket.status] ?? ticket.status })),
-    el("p", { className: "hint", textContent: `Request ${ticket.id}${ticket.pressName ? ` · ${ticket.pressName}` : ""}` }),
+    el("div", { className: "row" }, el("strong", { textContent: ticket.subject }), el("span", { className: "pill" }, ticketState(ticket.status))),
+    el("p", { className: "hint" }, ticketLabel("Request", "Demande"), " " + ticket.id, ticket.pressName ? " · " + ticket.pressName : ""),
     ...messages, more);
 }
 
@@ -1074,7 +1157,7 @@ $("#help-form").addEventListener("submit", async (event) => {
   try {
     const language = $("#reply-language").value;
     await api("POST", "/support/open", { language: language || undefined, shopId: form.shopId.value || undefined, subject: form.subject.value, body: form.body.value, requestId: form.dataset.requestId });
-    status.textContent = language === "fr" ? "Demande enregistrée. Consultez vos demandes pour lire la réponse." : "Request saved. Check your requests for replies.";
+    status.textContent = ticketText(false, true) ? "Demande enregistrée. Consultez vos demandes pour lire la réponse." : "Request saved. Check your requests for replies.";
     const selected = form.shopId.value;
     form.reset();
     form.shopId.value = selected;
@@ -1305,36 +1388,57 @@ function loadAccessRequests() {
   }
 }
 
+function translateAccess() {
+  for (const node of document.querySelectorAll("#access-requests .ticket-label")) {
+    const labels = ticketLabels.get(node);
+    if (labels) node.textContent = dayText(...labels);
+  }
+}
 function accessCard(shop, waiting, visits, refresh) {
+  const accessLabel = (en, fr) => {
+    const node = ticketLabel(en, fr);
+    node.textContent = dayText(en, fr);
+    return node;
+  };
   const asks = waiting.map((request) => {
     const answer = (approve) => async (event) => {
       event.currentTarget.disabled = true;
       try {
         await api("POST", "/account/access-requests/answer", { id: request.id, approve });
         status.textContent = approve
-          ? `Approved. ${request.by} can open ${shop.pressName}'s admin once, for 30 minutes, within the day. It goes in your shop's log.`
-          : "Declined. Nobody can make changes in your shop on that request.";
+          ? dayText(`Approved. ${request.by} can open ${shop.pressName}'s admin once, for 30 minutes, within the day. It goes in your shop's log.`, "Accès autorisé pour " + request.by + " dans " + shop.pressName + ". Une seule session de 30 minutes dans les 24 heures, consignée dans le journal de la boutique.")
+          : dayText("Declined. Nobody can make changes in your shop on that request.", "Accès refusé. Cette demande ne permet aucune modification.");
       } catch (failure) {
         showFailure(status, failure);
       }
       await refresh();
     };
-    const yes = el("button", { type: "button", className: "primary", textContent: "Approve" });
+    const yes = el("button", { type: "button", className: "primary" }, accessLabel("Approve", "Autoriser"));
     yes.addEventListener("click", answer(true));
-    const no = el("button", { type: "button", textContent: "Decline" });
+    const no = el("button", { type: "button" }, accessLabel("Decline", "Refuser"));
     no.addEventListener("click", answer(false));
     return el("div", { className: "card warning", role: "alert" },
-      el("strong", { textContent: `Colophon support asks to make changes in ${shop.pressName}` }),
-      el("p", { style: "margin:0", textContent: `${request.by} would like to open your admin for 30 minutes, able to make changes.${request.reason ? ` Why: ${request.reason}.` : ""} Answer by ${day(request.expiresAt)}; nothing changes unless you say yes.` }),
+      el("strong", {}, accessLabel(`Colophon support asks to make changes in ${shop.pressName}`, "Le soutien Colophon demande à modifier " + shop.pressName)),
+      el("p", { style: "margin:0" }, accessLabel(`${request.by} would like to open your admin for 30 minutes, able to make changes.${request.reason ? ` Why: ${request.reason}.` : ""} Answer by ${day(request.expiresAt)}; nothing changes unless you say yes.`,
+        request.by + " demande un accès de 30 minutes à votre administration avec droit de modification." +
+        (request.reason ? " Motif : " + request.reason + "." : "") + " Répondez avant le " +
+        new Date(request.expiresAt).toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) +
+        ". Aucune modification sans votre autorisation.")),
       el("div", { className: "row" }, yes, no));
   });
   const visitList = visits.length
-    ? el("ul", { className: "list" }, ...visits.map((visit) => el("li", { className: "hint", textContent: `${day(visit.at)} · ${visit.by} · ${visit.mode === "edit" ? "made changes" : "looked only"}${visit.reason ? ` · ${visit.reason}` : ""}` })))
+    ? el("ul", { className: "list" }, ...visits.map(visit => {
+      const line = (locale, mode) => new Date(visit.at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) +
+        " · " + visit.by + " · " + mode + (visit.reason ? " · " + visit.reason : "");
+      return el("li", { className: "hint" }, ticketLabel(
+        line("en-CA", visit.mode === "edit" ? "made changes" : "looked only"),
+        line("fr-CA", visit.mode === "edit" ? "modifications" : "consultation seulement")));
+    }))
     : null;
   if (asks.length) return el("div", { className: "stack" }, ...asks);
   return el("div", { className: "card stack" },
-    el("h3", { textContent: `${shop.pressName}: support visits` }),
-    visitList ? el("p", { className: "hint", style: "margin:0", textContent: "The last visits from Colophon support, newest first:" }) : null,
+    el("h3", {}, shop.pressName, ticketLabel(" — support visits", " — visites du soutien")),
+    visitList ? el("p", { className: "hint", style: "margin:0" }, ticketLabel("The last visits from Colophon support, newest first:", "Visites du soutien Colophon, de la plus récente à la plus ancienne")) : null,
     visitList);
 }
 
