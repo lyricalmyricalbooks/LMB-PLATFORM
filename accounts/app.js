@@ -115,12 +115,12 @@ function setupLanguage() {
   view.lang = dayText("en", "fr-CA");
   $("#twostep-back").textContent = dayText("← Your account", "← Votre compte");
   $("#twostep-title").textContent = dayText("Set up two-step sign-in", "Configurer la connexion en deux étapes");
-  view.querySelector("p").textContent = dayText("Use an authenticator app to protect your account. Keep your setup key private.", "Utilisez une application d’authentification pour protéger votre compte. Gardez votre clé de configuration confidentielle.");
+  view.querySelector("p").textContent = dayText("Use an authenticator app to protect your account. Keep your setup code private.", "Utilisez une application d’authentification pour protéger votre compte. Gardez votre clé de configuration confidentielle.");
   const [scan, manual, confirm] = view.querySelectorAll("li");
   scan.firstChild.textContent = dayText("Scan the code in your authenticator app or ", "Balayez le code avec votre application d’authentification ou ");
   $("#setup-link").textContent = dayText("open the app on this phone", "ouvrez l’application sur ce téléphone");
   scan.lastChild.textContent = ".";
-  manual.firstChild.textContent = dayText("Or enter this setup key in the app: ", "Ou saisissez cette clé dans l’application : ");
+  manual.firstChild.textContent = dayText("Or enter this setup code in the app: ", "Ou saisissez cette clé dans l’application : ");
   confirm.textContent = dayText("Enter the six digits shown in the app.", "Entrez les six chiffres affichés dans l’application.");
   $("#setup-form label").firstChild.textContent = dayText("Six-digit code", "Code à six chiffres");
   $("#setup-form button").textContent = dayText("Turn on two-step sign-in", "Activer la connexion en deux étapes");
