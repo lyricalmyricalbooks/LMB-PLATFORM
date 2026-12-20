@@ -1,4 +1,4 @@
-import { renderHelp, renderTopics } from "./page.js";
+import { answerLink, renderHelp, renderTopics } from "./page.js";
 import { SELLS, wordsFor } from "./sells.js";
 
 const fr = document.documentElement.lang === "fr-CA";
@@ -21,7 +21,7 @@ const draw = (scroll = false) => {
   alternate.href = otherPage.href;
   document.getElementById("topics-wrap").hidden = Boolean(search.value.trim());
   box.innerHTML = renderHelp({ ...options, search: search.value, openId });
-  if (scroll && openId) document.getElementById(openId)?.scrollIntoView();
+  if (scroll && openId) (document.getElementById(openId) || document.getElementById("filtered-answer"))?.scrollIntoView();
 };
 box.addEventListener("toggle", event => {
   const article = event.target;
@@ -37,7 +37,25 @@ for (const chip of document.querySelectorAll(".cp-chip")) {
   if (!fr) chip.textContent = w(chip.textContent);
   chip.hidden = !document.getElementById(chip.hash.slice(1));
 }
-box.addEventListener("click", event => {
+box.addEventListener("click", async event => {
+  const button = event.target.closest("[data-copy-answer]");
+  if (button) {
+    const url = new URL(answerLink(button.closest("details").id, options), location.origin).href;
+    const status = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = fr ? "Lien copié." : "Link copied.";
+    } catch {
+      const field = document.createElement("input");
+      field.readOnly = true;
+      field.setAttribute("aria-label", fr ? "Lien à copier" : "Link to copy");
+      field.value = url;
+      status.replaceChildren(field);
+      field.focus();
+      field.select();
+    }
+    return;
+  }
   if (event.target.id !== "clear-help-search") return;
   search.value = "";
   draw();

@@ -1,3 +1,4 @@
+import { SELLS } from "./sells.js";
 // Draws the help page from articles.js. Pure string building, so the tests check the same markup the page shows.
 import { TOPICS, articlesFor, searchArticles } from "./articles.js";
 import { TOPICS_FR, HELP_FR } from "./fr-CA.js";
@@ -16,6 +17,14 @@ const unit = (n, fr) => (fr ? "réponse" : "answer") + (n === 1 ? "" : "s");
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+export function answerLink(id, { fr, plan, kind, sells } = {}) {
+  const query = new URLSearchParams();
+  if (["shop", "stockroom"].includes(plan)) query.set("plan", plan);
+  if (["services", "products"].includes(kind)) query.set("kind", kind);
+  if (SELLS.includes(sells)) query.set("sells", sells);
+  return (fr ? "/fr/help/" : "/help/") + (query.size ? "?" + query : "") + "#" + encodeURIComponent(id);
+}
+
 function article(a, open, fr) {
   const where = a.where?.length
     ? `<p class="where"><span>Where:</span> ${a.where.map((w) => `<b>${esc(w)}</b>`).join(" · ")}</p>`
@@ -24,7 +33,9 @@ function article(a, open, fr) {
   <summary><h3>${esc(a.question)}</h3></summary>
   ${a.answer.map((p) => `<p>${esc(p)}</p>`).join("\n  ")}
   ${where}
-  <p class="link"><a href="#${esc(a.id)}">${fr ? "Lien vers cette réponse" : "Link to this answer"}</a></p>
+  <p class="link"><a href="#${esc(a.id)}">${fr ? "Lien vers cette réponse" : "Link to this answer"}</a>
+  <button type="button" class="ink" data-copy-answer>${fr ? "Copier le lien" : "Copy link"}</button>
+  <span role="status"></span></p>
 </details>`;
 }
 
@@ -50,7 +61,13 @@ export function renderHelp({ search = "", plan = "both", openId = "", sells = nu
   // A search says how many answers it found, so a short list doesn't look like a broken page.
   const count = search.trim() ? `<p class="cp-found" role="status">${found.length} ${unit(found.length, fr)} ${fr ? "pour « " : "for “"}${esc(search.trim())}${fr ? " »" : "”"}</p>` : "";
   const topics = search.trim() ? [...new Set(found.map(a => a.topic))] : TOPICS;
-  return count + topics.map((topic) => {
+  const filtered = !search && openId && !list.some(a => a.id === openId) &&
+    articlesFor("both").some(a => a.id === openId);
+  const notice = filtered ? '<p id="filtered-answer" role="status">' +
+    (fr ? "Cette réponse ne fait pas partie des rubriques de votre boutique. " : "This answer is outside your shop’s help topics. ") +
+    '<a href="' + esc(answerLink(openId, { fr })) + '">' +
+    (fr ? "Consulter la réponse dans l’aide générale" : "Open this answer in general help") + '</a></p>' : "";
+  return notice + count + topics.map((topic) => {
     const list = found.filter((a) => a.topic === topic);
     if (!list.length) return "";
     return `<section class="topic" aria-labelledby="t-${esc(topic.toLowerCase().replace(/[^a-z]+/g, "-"))}">
