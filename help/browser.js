@@ -37,6 +37,12 @@ for (const chip of document.querySelectorAll(".cp-chip")) {
   if (!fr) chip.textContent = w(chip.textContent);
   chip.hidden = !document.getElementById(chip.hash.slice(1));
 }
+box.addEventListener("click", event => {
+  if (event.target.id !== "clear-help-search") return;
+  search.value = "";
+  draw();
+  search.focus();
+});
 search.addEventListener("input", () => draw());
 document.getElementById("search-go").addEventListener("click", () => box.scrollIntoView());
 search.addEventListener("keydown", event => { if (event.key === "Enter") box.scrollIntoView(); });

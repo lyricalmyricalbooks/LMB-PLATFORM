@@ -34,14 +34,23 @@ function article(a, open, fr) {
  * person.
  */
 export function renderHelp({ search = "", plan = "both", openId = "", sells = null, kind = null, fr = false } = {}) {
-  const found = searchArticles(search, answers(plan, sells, kind, fr));
+  const list = answers(plan, sells, kind, fr);
+  const found = searchArticles(search, list);
   if (!found.length) {
-    if (fr) return '<p class="empty" role="status">Aucun résultat. Essayez moins de mots ou <a href="/account/?supportLanguage=fr#get-help">demandez de l’aide</a>.</p>';
-    return `<p class="empty" role="status">No answer has all of those words. Try fewer words, or ask us: use <b>Get help from Colophon</b> on your account page.</p>`;
+    const related = searchArticles(search, list, { related: true }).slice(0, 3);
+    const message = fr
+      ? 'Aucun résultat. Essayez moins de mots ou <a href="/account/?supportLanguage=fr#get-help">demandez de l’aide</a>.'
+      : 'No answer has all of those words. Try fewer words or <a href="/account/#get-help">Get help from Colophon</a>.';
+    const suggestions = related.length
+      ? '<h2>' + (fr ? "Questions connexes" : "Related questions") + '</h2>' + related.map(a => article(a, false, fr)).join("")
+      : "";
+    return '<p class="empty" role="status">' + message + '</p><button type="button" class="ink" id="clear-help-search">' +
+      (fr ? "Afficher toutes les réponses" : "Show all answers") + '</button>' + suggestions;
   }
   // A search says how many answers it found, so a short list doesn't look like a broken page.
   const count = search.trim() ? `<p class="cp-found" role="status">${found.length} ${unit(found.length, fr)} ${fr ? "pour « " : "for “"}${esc(search.trim())}${fr ? " »" : "”"}</p>` : "";
-  return count + TOPICS.map((topic) => {
+  const topics = search.trim() ? [...new Set(found.map(a => a.topic))] : TOPICS;
+  return count + topics.map((topic) => {
     const list = found.filter((a) => a.topic === topic);
     if (!list.length) return "";
     return `<section class="topic" aria-labelledby="t-${esc(topic.toLowerCase().replace(/[^a-z]+/g, "-"))}">
