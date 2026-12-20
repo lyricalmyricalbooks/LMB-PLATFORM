@@ -1,3 +1,5 @@
+import { journalResults } from "./journalDiscovery";
+import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
@@ -24,17 +26,21 @@ function formatPostDate(iso: string | undefined, lang: "en" | "fr") {
 export function JournalPage() {
   const { tag } = useParams<{ tag?: string }>();
   const location = useLocation();
-  const decodedTag = tag ? decodeURIComponent(tag) : "";
+  const decodedTag = tag || "";
+  const [query, setQuery] = useState("");
   const { settings, pages, books } = useSiteData();
   const design = settings?.design;
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const lang = activeLanguageFromPath(location.pathname, design);
   const journalTitle = getCopy(design, "journalTitle");
   const journalDesc = getCopy(design, "journalDescription");
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     setLoading(true);
     publicApi
       .getPublishedPosts()
@@ -42,7 +48,7 @@ export function JournalPage() {
         if (!cancelled) setPosts(list);
       })
       .catch(() => {
-        if (!cancelled) setPosts([]);
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -50,7 +56,7 @@ export function JournalPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retry]);
 
   const allTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -60,11 +66,7 @@ export function JournalPage() {
     return [...counts.keys()].sort((a, b) => a.localeCompare(b));
   }, [posts]);
 
-  const visible = useMemo(() => {
-    if (!decodedTag) return posts;
-    const needle = decodedTag.toLowerCase();
-    return posts.filter((p) => (p.tags || []).some((t) => t.toLowerCase() === needle));
-  }, [posts, decodedTag]);
+  const visible = useMemo(() => journalResults(posts, lang, decodedTag, query), [posts, lang, decodedTag, query]);
 
   useSEO({
     title: decodedTag ? `${journalTitle} — ${decodedTag}` : journalTitle,
@@ -85,9 +87,15 @@ export function JournalPage() {
           <header className="mb-8 border-b border-[var(--hair,rgba(0,0,0,0.12))] pb-6">
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{journalTitle}</h1>
             {journalDesc && <p className="mt-2 text-base opacity-80 max-w-2xl">{journalDesc}</p>}
-            {allTags.length > 0 && (
+            {posts.length > 0 && <div className="mt-5 flex items-center gap-3 flex-wrap">
+              <input type="search" className="min-w-0 w-full sm:max-w-sm bg-transparent border rounded-xl px-4 min-h-[44px]" aria-label={getCopy(design, "journalSearch")} placeholder={getCopy(design, "journalSearch")} value={query} onChange={e => setQuery(e.target.value)} />
+              {query && <button type="button" className="underline min-h-[44px]" onClick={() => setQuery("")}>{getCopy(design, "journalClear")}</button>}
+              <span role="status" className="text-sm">{getCopy(design, "journalResults")} · {visible.length}</span>
+            </div>}
+            {(allTags.length > 0 || decodedTag) && (
               <nav aria-label={journalTitle} className="mt-4 flex flex-wrap gap-2">
                 <Link
+                  aria-current={!decodedTag ? "page" : undefined}
                   to="/journal"
                   className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                     !decodedTag
@@ -102,6 +110,7 @@ export function JournalPage() {
                   return (
                     <Link
                       key={t}
+                      aria-current={active ? "page" : undefined}
                       to={`/journal/tag/${encodeURIComponent(t)}`}
                       className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                         active
@@ -117,10 +126,10 @@ export function JournalPage() {
             )}
           </header>
 
-          {loading ? (
+          {failed ? <JournalFailure design={design} retry={() => setRetry(n => n + 1)} /> : loading ? (
             <p className="text-sm opacity-70">{getCopy(design, "journalLoading")}</p>
           ) : visible.length === 0 ? (
-            <p className="text-sm opacity-75">{getCopy(design, "journalEmpty")}</p>
+            <p className="text-sm opacity-75">{getCopy(design, decodedTag || query.trim() ? "journalNoMatch" : "journalEmpty")}</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {visible.map((post) => {

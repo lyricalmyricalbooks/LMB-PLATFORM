@@ -1,3 +1,4 @@
+import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
@@ -26,10 +27,13 @@ export function JournalPostPage() {
   const design = settings?.design;
   const { formatPrice } = useCurrency();
   const [post, setPost] = useState<JournalPost | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const lang = activeLanguageFromPath(location.pathname, design);
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     if (!slug) {
       setPost(null);
       return;
@@ -41,12 +45,12 @@ export function JournalPostPage() {
         if (!cancelled) setPost(found);
       })
       .catch(() => {
-        if (!cancelled) setPost(null);
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, retry]);
 
   const tr = post?.translations?.[lang];
   const title = tr?.title || post?.title || "";
@@ -95,7 +99,7 @@ export function JournalPostPage() {
       <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
         <StoreHeader design={design} pages={pages} books={books} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
-          {post === undefined ? (
+          {failed ? <JournalFailure design={design} retry={() => setRetry(n => n + 1)} /> : post === undefined ? (
             <p className="text-sm opacity-70">{getCopy(design, "journalLoading")}</p>
           ) : post === null ? (
             <NotFoundContent design={design} />
