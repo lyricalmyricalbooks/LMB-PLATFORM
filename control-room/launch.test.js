@@ -1,7 +1,7 @@
 // The Launch page's words: what is ready, and what each walkthrough step still waits for.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WALK_STORE, googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
+import { JOURNEYS, journeyReport, WALK_STORE, googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 
 const keys = (ready) => ["stripe", "connect-events", "billing-events", "email"].map((id) => ({ id, label: id, ready: ready.includes(id) }));
 const launch = (over = {}) => ({ platformUrl: "https://platform.example", signupOpen: false, invites: true, shopMaking: true, keys: keys([]), ...over });
@@ -9,6 +9,7 @@ const launch = (over = {}) => ({ platformUrl: "https://platform.example", signup
 test("public readiness requires production checks, evidence, every test shop and public signup", () => {
   const all = launch({ keys: keys(["stripe", "connect-events", "billing-events", "email"]), signupOpen: true,
     mode: "live", livePayments: true, servicesOpen: true, countries: ["CA", "US"],
+    journeys: Object.fromEntries(JOURNEYS.map(({ id }) => [id, { testers: 1, independent: 1, withinHour: 1 }])),
     reviews: Object.fromEntries(["transactions", "journeys", "recovery", "reviews", "monitoring", "owner"].map(id => [id, { reference: "review" }])) });
   const tests = ["books", "goods"].map(shopId => ({ shopId, status: "live", checkout: { ready: true, version: "v1", verifiedAt: "2026-12-12T00:00:00Z" } }));
   assert.equal(launchSummary(all, tests).missing, 0);
@@ -67,4 +68,19 @@ test("the to-do list: the first unfinished step is next, every step has plain wo
   const google = googleSteps({ items: [{ id: "a", done: false, title: "T", words: "W", setting: 'X: "yes"', href: "https://g.example" }] });
   assert.equal(google[0].how[0].copy, 'X: "yes"');
   assert.deepEqual(googleSteps(null), []);
+});
+
+test("coverage needs every cohort and applies both targets to people, not averages of percentages", () => {
+  assert.equal(new Set(JOURNEYS.map(row => row.id)).size, 12);
+  const journeys = Object.fromEntries(JOURNEYS.map(({ id }) => [id, { testers: 1, independent: 1, withinHour: 1 }]));
+  const group = journeys["retail-US-fr-CA"] = { testers: 9, independent: 7, withinHour: 5 };
+  assert.equal(journeyReport({ journeys }).ready, true);
+  group.independent--;
+  assert.equal(journeyReport({ journeys }).ready, false);
+  group.independent++;
+  group.withinHour--;
+  assert.equal(journeyReport({ journeys }).ready, false);
+  group.withinHour = 9;
+  delete journeys["books-CA-en"];
+  assert.equal(journeyReport({ journeys }).ready, false);
 });

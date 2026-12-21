@@ -10,7 +10,7 @@ import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
 import { shopMatches } from "./shopSearch.js";
 import { findResults, GROUPS } from "./palette.js";
-import { googleSteps, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
+import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
 import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
@@ -1182,11 +1182,24 @@ async function loadLaunch() {
   const number = new Map(required.map((step, i) => [step.id, i + 1]));
   const todo = required.filter((step) => !step.done && step !== next);
   const done = required.filter((step) => step.done);
+  const coverage = journeyReport(launch);
+  const exportCases = button("Download journey evidence CSV", "secondary");
+  exportCases.addEventListener("click", () => downloadCsv("colophon-journeys.csv",
+    ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
+    coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
+      evidence?.verifiedAt ?? "", evidence?.testers ?? "", evidence?.independent ?? "", evidence?.withinHour ?? ""])));
   const report = launchChecks(launch, testShops);
   launch.canOpen = report.every(check => check.id === "signup" || check.ready);
   const groups = [...new Set(report.map(check => check.group))];
   fill(checks,
     el("p", { className: "rp-hint", textContent: [launch.project, launch.revision, launch.mode, launch.checkedAt].filter(Boolean).join(" · ") }),
+    el("details", { className: "cr-step" },
+      el("summary", { className: "cr-step-words", textContent: "Customer and owner journeys · " + coverage.passed + " of 12 verified" }),
+      el("p", { className: "cr-step-body", textContent: coverage.testers + " testers · " + coverage.independent + " reached the dashboard independently · " + coverage.withinHour + " completed a test sale or booking within an hour" }),
+      ...coverage.rows.map(({ id, evidence }) => el("p", { className: "cr-step-body", textContent: id + " · " + (evidence
+        ? [evidence.reference, evidence.verifiedAt, evidence.testers + " tested", evidence.independent + " independent", evidence.withinHour + " within an hour"].join(" · ")
+        : "Awaiting a verified session") })),
+      exportCases),
     ...groups.map(group => {
       const rows = report.filter(check => check.group === group);
       const count = rows.filter(row => row.ready).length;

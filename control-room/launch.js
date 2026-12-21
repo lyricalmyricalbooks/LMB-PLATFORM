@@ -2,6 +2,24 @@
 // sign-up as a press. Pure, so every word and every "needs" is tested without a browser; app.js draws it.
 
 /** Where the walkthrough's ticks are kept, on this computer only. */
+// Fixed launch cohorts, independent of the product/service selection on the signup form.
+export const JOURNEYS = ["books", "retail", "services"].flatMap(kind =>
+  ["CA", "US"].flatMap(country => ["en", "fr-CA"].map(language => ({
+    id: [kind, country, language].join("-"), kind, country, language,
+  }))));
+
+export function journeyReport(launch) {
+  const rows = JOURNEYS.map(row => ({ ...row, evidence: launch.journeys?.[row.id] ?? null }));
+  const passed = rows.filter(row => row.evidence).length;
+  const totals = rows.reduce((sum, { evidence }) => {
+    for (const key of Object.keys(sum)) sum[key] += evidence?.[key] ?? 0;
+    return sum;
+  }, { testers: 0, independent: 0, withinHour: 0 });
+  const ready = passed === rows.length && totals.testers >= 12 &&
+    totals.independent * 10 >= totals.testers * 9 && totals.withinHour * 5 >= totals.testers * 4;
+  return { rows, passed, ready, ...totals };
+}
+
 export const WALK_STORE = "cr-launch-walk";
 
 /**
@@ -35,6 +53,10 @@ export function launchChecks(launch, testShops) {
     ["monitoring", "Seven stable days", "Record a full week of monitoring with no critical incidents."],
     ["owner", "Owner approval", "Record approval for this release."],
   ]) add(id === "transactions" ? "Production payments" : "Public registration", id, label, Boolean(launch.reviews?.[id]), action);
+  const coverage = journeyReport(launch);
+  add("Public registration", "coverage", "First-time testers across all 12 journeys", coverage.ready,
+    "Verify each business, country and language. At least 90% must reach the dashboard independently and 80% must finish a test sale or booking within an hour.");
+  checks.at(-1).proof = coverage.independent + " of " + coverage.testers + " independent · " + coverage.withinHour + " within one hour";
   add("Public registration", "signup", "Public signup", launch.signupOpen, "Open registration only after all other checks pass.");
   return checks;
 }

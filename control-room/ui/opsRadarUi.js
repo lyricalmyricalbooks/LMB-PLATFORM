@@ -65,9 +65,9 @@ export function renderBackupRadar({ el, pill, button, data, onRunDrill, onExport
     try { await onRunDrill(); } finally { runBtn.disabled = false; }
   });
   const csvBtn = button("Export DR CSV", "secondary");
-  const search = el("input", { type: "search", placeholder: "Shop name or ID" });
+  const search = el("input", { className: "rp-input", type: "search", placeholder: "Shop name or ID" });
   search.setAttribute("aria-label", "Find backup records");
-  const filter = el("select", {}, ...[
+  const filter = el("select", { className: "rp-select" }, ...[
     ["all", "All shops"], ["review", "Needs review"], ["backup", "Backup missing or failed"],
     ["failed", "Restore failed"], ["waiting", "No drill recorded"], ["test", "Test shops"],
   ].map(([value, textContent]) => el("option", { value, textContent })));
