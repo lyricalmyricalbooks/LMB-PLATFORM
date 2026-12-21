@@ -62,11 +62,29 @@ export function renderBackupRadar({ el, pill, button, data, onRunDrill, onExport
   const runBtn = button("Run restore drill now", "primary");
   runBtn.addEventListener("click", async () => {
     runBtn.disabled = true;
-    await onRunDrill();
-    runBtn.disabled = false;
+    try { await onRunDrill(); } finally { runBtn.disabled = false; }
   });
   const csvBtn = button("Export DR CSV", "secondary");
-  csvBtn.addEventListener("click", onExportCsv);
+  const search = el("input", { type: "search", placeholder: "Shop name or ID" });
+  search.setAttribute("aria-label", "Find backup records");
+  const filter = el("select", {}, ...[
+    ["all", "All shops"], ["review", "Needs review"], ["backup", "Backup missing or failed"],
+    ["failed", "Restore failed"], ["waiting", "No drill recorded"], ["test", "Test shops"],
+  ].map(([value, textContent]) => el("option", { value, textContent })));
+  filter.setAttribute("aria-label", "Recovery status");
+  const count = el("p", { className: "rp-hint", role: "status" });
+  const matches = () => shops.filter(s => {
+    if (!(s.pressName + " " + s.shopId).toLowerCase().includes(search.value.trim().toLowerCase())) return false;
+    switch (filter.value) {
+      case "review": return !s.backupOk || s.drillOk === false;
+      case "backup": return !s.backupOk;
+      case "failed": return s.drillOk === false;
+      case "waiting": return s.drillOk == null;
+      case "test": return s.testShop;
+      default: return true;
+    }
+  });
+  csvBtn.addEventListener("click", () => onExportCsv(matches()));
 
   const hero = el("article", { className: "rp-card" },
     el("div", { className: "rp-card-body", style: "padding-top: 20px" },
@@ -82,7 +100,7 @@ export function renderBackupRadar({ el, pill, button, data, onRunDrill, onExport
       el("div", { className: "rp-metric-value", textContent: String(counts.healthyBackups ?? 0) }),
       el("div", { className: "rp-metric-foot", textContent: `of ${counts.totalLive ?? 0} live shops` })),
     el("div", { className: "rp-metric", ...(counts.failingOrStale ? { dataset: { tile: "apricot" } } : {}) },
-      el("div", { className: "rp-metric-label", textContent: "Failing or stale (>48h)" }),
+      el("div", { className: "rp-metric-label", textContent: "Failed, missing or older than " + (data.maxHours ?? 26) + "h" }),
       el("div", { className: "rp-metric-value", textContent: String(counts.failingOrStale ?? 0) })),
     el("div", { className: "rp-metric" },
       el("div", { className: "rp-metric-label", textContent: "Drilled at least once" }),
@@ -95,22 +113,39 @@ export function renderBackupRadar({ el, pill, button, data, onRunDrill, onExport
           el("thead", {}, el("tr", {},
             el("th", { scope: "col", textContent: "Shop" }),
             el("th", { scope: "col", textContent: "Nightly backup" }),
-            el("th", { scope: "col", textContent: "Last backup" }),
+            el("th", { scope: "col", textContent: "Backup evidence" }),
             el("th", { scope: "col", textContent: "Restore drill" }),
             el("th", { scope: "col", className: "cr-end", textContent: "" }))),
           el("tbody", {}, ...shops.map((s) => {
             const openBtn = button("Inspect shop", "ghost");
             openBtn.addEventListener("click", () => onInspect(s.shopId));
             return el("tr", {},
-              el("td", { className: "rp-lead", textContent: s.pressName }),
+              el("td", { className: "rp-lead", textContent: s.pressName + (s.testShop ? " · Test" : "") }),
               el("td", {}, pill(s.backupOk ? "success" : "danger", s.backupOk ? "Fresh" : s.backupStale ? "Stale / missing" : "Failed")),
-              el("td", { className: "rp-mono", textContent: s.backupAgeHours !== null ? `${s.backupAgeHours}h ago` : "Never" }),
-              el("td", {}, s.drillAt ? pill(s.drillOk ? "success" : "danger", `${s.drillOk ? "Passed" : "Failed"} · ${when(s.drillAt)}`) : pill("neutral", "Not yet")),
+              el("td", {}, el("details", {},
+                el("summary", { textContent: s.backupAgeHours != null ? "Oldest copy · " + s.backupAgeHours + "h ago" : "Missing evidence" }),
+                el("p", { textContent: "Checked · " + when(s.checkedAt) }),
+                ...(s.copies ?? []).map(copy => el("p", { textContent: (copy.app === "shop" ? "Website" : "Stockroom") + " · " + when(copy.at) })),
+                el("p", { textContent: s.backupDetail || (s.backupOk ? "No backup warning." : "Inspect the nightly backup job and repeat the health check.") }))),
+              el("td", {}, s.drillOk == null ? pill("neutral", "Not yet") : el("details", {},
+                el("summary", {}, pill(s.drillOk ? "success" : "danger", (s.drillOk ? "Passed" : "Failed") + " · " + when(s.drillAt))),
+                el("p", { textContent: s.drillDetail || "Restored / live records" }),
+                ...Object.entries(s.drillCounts ?? {}).map(([name, pair]) => el("p", { textContent: name + " · " + pair.restored + " / " + pair.live })))),
+
               el("td", { className: "cr-end" }, openBtn));
           }))))
     : null;
 
-  return el("div", { className: "cr-list" }, hero, kpis, tableCard);
+  function draw() {
+    const selected = new Set(matches());
+    tableCard?.querySelectorAll("tbody tr").forEach((row, i) => { row.hidden = !selected.has(shops[i]); });
+    csvBtn.disabled = !selected.size;
+    count.textContent = "Showing " + selected.size + " of " + shops.length + " shops" + (data.asOf ? " · Updated " + when(data.asOf) : "");
+  }
+  filter.addEventListener("change", draw);
+  search.addEventListener("input", draw);
+  draw();
+  return el("div", { className: "cr-list" }, hero, kpis, el("div", { className: "cr-actions" }, search, filter), count, tableCard);
 }
 
 export function renderDeliverabilityDesk({ el, pill, button, data, onResumeNewsletter, onInspect }) {

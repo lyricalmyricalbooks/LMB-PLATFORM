@@ -1,6 +1,9 @@
 // Nightly backup status and monthly restore-drill compliance radar (P2).
 
-export const STALE_BACKUP_HOURS = 48;
+import { BACKUP_MAX_HOURS } from "../services/health/checks.js";
+import { appsOf } from "../setup/later-steps.js";
+
+export const STALE_BACKUP_HOURS = BACKUP_MAX_HOURS;
 const HOUR_MS = 3_600_000;
 
 /** Summarizes backup freshness and monthly restore-drill status across live non-deleted shops. */
@@ -13,12 +16,24 @@ export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
     if (!row || row.status !== "live" || row.closing?.stage === "deleted") continue;
     const backup = row.health?.checks?.backup ?? null;
     const drill = row.restoreDrill ?? null;
-    const backupAtMs = backup?.at ? Date.parse(backup.at) : NaN;
-    const ageHours = Number.isFinite(backupAtMs) ? Math.max(0, Math.round((nowMs - backupAtMs) / HOUR_MS)) : null;
-    const backupStale = ageHours === null || ageHours > STALE_BACKUP_HOURS;
+    // The health probe runs more often than backups. Its timestamp is not evidence of a copy.
+    const valid = at => typeof at === "string" && Date.parse(at) <= nowMs;
+    const copies = appsOf(row).map(app => {
+      const stamp = backup?.memo?.[app + "At"];
+      const at = valid(stamp) ? stamp : null;
+      return { app, at, stale: !at || nowMs - Date.parse(at) > STALE_BACKUP_HOURS * HOUR_MS };
+    });
+    // Older rows can carry a single explicit backup timestamp.
+    const backupAt = copies.length && backup?.memo
+      ? copies.every(copy => copy.at) ? copies.map(copy => copy.at).sort((a, b) => Date.parse(a) - Date.parse(b))[0] : null
+      : valid(backup?.at) ? backup.at : null;
+    const age = backupAt ? (nowMs - Date.parse(backupAt)) / HOUR_MS : null;
+    const ageHours = age === null ? null : Math.floor(age * 10) / 10;
+    const backupStale = age === null || age > STALE_BACKUP_HOURS;
     const backupOk = backup?.ok === true && !backupStale;
+    const drillAt = valid(drill?.at) ? drill.at : null;
 
-    if (drill?.at && (!lastDrill || Date.parse(drill.at) > Date.parse(lastDrill.at))) {
+    if (drillAt && (!lastDrill || Date.parse(drill.at) > Date.parse(lastDrill.at))) {
       lastDrill = {
         shopId: row.shopId,
         pressName: row.pressName ?? row.shopId,
@@ -35,11 +50,12 @@ export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
       testShop: row.testShop === true,
       backupOk,
       backupStale,
-      backupAt: backup?.at ?? null,
+      backupAt, copies, checkedAt: valid(row.health?.checkedAt) ? row.health.checkedAt : null,
       backupAgeHours: ageHours,
       backupDetail: backup?.detail ?? null,
-      drillAt: drill?.at ?? null,
-      drillOk: drill ? drill.ok === true : null,
+      drillAt,
+      drillOk: drill ? Boolean(drillAt && drill.ok === true) : null,
+      drillCounts: drill?.counts ?? {},
       drillDetail: drill?.detail ?? null,
     });
   }
@@ -49,7 +65,10 @@ export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
 
   return {
     lastDrill,
+    asOf: now.toISOString(),
+    maxHours: STALE_BACKUP_HOURS,
     counts: {
+      needsReview: shops.filter(s => !s.backupOk || s.drillOk === false).length,
       totalLive: shops.length,
       healthyBackups: shops.filter((s) => s.backupOk).length,
       failingOrStale: shops.filter((s) => !s.backupOk).length,

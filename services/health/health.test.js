@@ -41,7 +41,7 @@ test("the checks read pages, the checkout preflight, payment events and backups"
   const now = () => new Date(NOW);
   const r = row("press-alpha", { platformBackup: { stockroomAt: "2026-10-28T02:00:00.000Z" } });
   const healthy = await checkShop(r, healthChecks(world({ docs: { "press-alpha": goodBackup() } })), { now });
-  assert.deepEqual(healthy, { pages: { ok: true }, checkout: { ok: true }, webhook: { ok: true }, errors: { ok: true, memo: {} }, backup: { ok: true } });
+  assert.deepEqual(healthy, { pages: { ok: true }, checkout: { ok: true }, webhook: { ok: true }, errors: { ok: true, memo: {} }, backup: { ok: true, memo: { shopAt: "2026-10-28T03:00:00.000Z", stockroomAt: "2026-10-28T02:00:00.000Z" } } });
 
   const sick = await checkShop(r, healthChecks(world({
     pages: (url) => (url.endsWith("/admin") ? 500 : 200),
@@ -71,7 +71,7 @@ test("a check that can't be made is a failure, and the other checks still run", 
   checks.checkout = async () => { throw new Error("socket hang up"); };
   const results = await checkShop(row("press-alpha", { plan: "shop" }), checks, { now: () => new Date(NOW) });
   assert.deepEqual(results.checkout, { ok: false, detail: "couldn't check: the shop didn't answer in time" });
-  assert.deepEqual(results.backup, { ok: true });
+  assert.deepEqual(results.backup, { ok: true, memo: { shopAt: "2026-10-28T03:00:00.000Z" } });
 });
 
 test("Google's own error text never reaches the control room: a check that can't be made says why in plain words", () => {
@@ -192,7 +192,7 @@ test("nightly: the stockroom is always backed up; the shop only when its own bac
 
   // The platform's stockroom backup now satisfies the backup check.
   const r = await registry.getShop("press-alpha");
-  assert.deepEqual((await checkShop(r, healthChecks(world({ docs })), { now: () => new Date(NOW) })).backup, { ok: true });
+  assert.deepEqual((await checkShop(r, healthChecks(world({ docs })), { now: () => new Date(NOW) })).backup, { ok: true, memo: { shopAt: "2026-10-28T03:00:00.000Z", stockroomAt: NOW } });
 });
 
 test("the real entry point needs a job and, for the checks, an alert address", async () => {
@@ -312,4 +312,13 @@ test("realHealth checks preserves an active statusNote in platformState", async 
   };
   await realHealth({ job: "checks", env: { HEALTH_ALERT_TO: "alerts@example.com" }, fetch, token: async () => "tok", projectId: "demo-lmb-platform", print: () => {} });
   assert.equal(writtenStatus?.fields?.note?.mapValue?.fields?.text?.stringValue, "Card delays investigated");
+});
+
+test("backup evidence rejects future and malformed dates and keeps the latest valid fallback", async () => {
+  const checks = healthChecks(world({ docs: { "press-alpha": goodBackup("2099-01-01T00:00:00Z") } }));
+  const r = row("press-alpha", { platformBackup: { shopAt: NOW, stockroomAt: "bad date" } });
+  const result = await checks.backup(r, { now: () => new Date(NOW) });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.memo, { shopAt: NOW, stockroomAt: null });
+  assert.match(result.detail, /stockroom has no backup/);
 });
