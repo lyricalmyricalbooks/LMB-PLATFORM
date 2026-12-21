@@ -30,7 +30,8 @@ const MSG_CALLEE = /^(?:useSEO|set(?:Error|Notice|Message|Status|Msg|Feedback|Su
 const MSG_PROPS = new Set(["text", "message", "error", "placeholder", "label", "title", "description"]);
 
 describe("storefront has no hard-wired messages", () => {
-  it("errors, notices and prompts shown to shoppers come from getCopy()", () => {
+  // This parses the entire storefront AST, including on shared Windows CI workers.
+  it("errors, notices and prompts shown to shoppers come from getCopy()", { timeout: 30_000 }, () => {
     const found: string[] = [];
     for (const file of files(APP_DIR)) {
       const src = readFileSync(file, "utf8");
