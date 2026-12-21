@@ -89,3 +89,29 @@ export function invoiceExport(invoices, french) {
     ...[i.totalCents, i.taxCents, i.paidCents, i.remainingCents].map(n => Number.isSafeInteger(n) ? n : ""),
   ])]);
 }
+
+// Match the issue date shown on the billing page, including at month boundaries.
+const issueMonth = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Toronto", year: "numeric", month: "2-digit",
+});
+
+export function invoiceReview(rows, { search = "", status = "", month = "" } = {}) {
+  const query = search.trim().toLowerCase();
+  const balances = new Map();
+  let unknown = 0;
+  const matches = rows.filter(row => {
+    if (status && row.status !== status) return false;
+    if (month && (!row.date || !Number.isFinite(Date.parse(row.date))
+      || issueMonth.format(new Date(row.date)) !== month)) return false;
+    return String(row.number || "").toLowerCase().includes(query);
+  });
+  for (const { status, currency, remainingCents } of matches) {
+    if (status !== "open") continue;
+    if (!["CAD", "USD"].includes(currency) || !Number.isSafeInteger(remainingCents) || remainingCents < 0) {
+      unknown++;
+      continue;
+    }
+    if (remainingCents) balances.set(currency, (balances.get(currency) || 0) + remainingCents);
+  }
+  return { matches, balances, unknown };
+}

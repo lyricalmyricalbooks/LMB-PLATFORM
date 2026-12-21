@@ -1,4 +1,4 @@
-import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceExport } from "./costView.js";
+import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceReview, invoiceExport } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
 import { billingChoices, billingDestination } from "./billingNavigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
@@ -551,17 +551,46 @@ async function loadInvoices() {
   const search = el("input", { type: "search", placeholder: t("Invoice number", "Numéro de facture") });
   search.setAttribute("aria-label", search.placeholder);
   const download = el("button", { type: "button", hidden: true });
-  const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, download);
-  list.append(tools, records, note, older);
-  const matchesFilter = () => [...invoices.values()].filter(item =>
-    (!filter.value || item.status === filter.value)
-    && String(item.number || "").toLowerCase().includes(search.value.trim().toLowerCase()));
+  const month = el("input", { type: "month", placeholder: t("YYYY-MM", "AAAA-MM") });
+  const monthLabel = el("label", {}, el("span", { textContent: t("Issue month", "Mois de facturation") }), month);
+  const reset = el("button", { type: "button", textContent: t("Clear filters", "Effacer les filtres") });
+  const due = el("button", { type: "button", textContent: t("Show all open invoices in loaded history", "Voir toutes les factures à payer de l’historique chargé") });
+  const summary = el("div", { className: "stack", role: "status" });
+  const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, monthLabel, reset, due, download);
+  list.append(tools, summary, records, note, older);
+  const review = () => invoiceReview([...invoices.values()], {
+    search: search.value, status: filter.value, month: month.value,
+  });
+  function show(status) {
+    search.value = month.value = "";
+    filter.value = status;
+    draw();
+    filter.focus();
+  }
+  reset.addEventListener("click", () => show(""));
+  due.addEventListener("click", () => show("open"));
+  month.addEventListener("input", draw);
   download.addEventListener("click", () => {
-    if (active()) downloadReport("invoices", invoiceExport(matchesFilter(), french));
+    if (active()) downloadReport("invoices", invoiceExport(review().matches, french));
   });
   search.addEventListener("input", draw);
   function draw() {
-    const matches = matchesFilter();
+    const { matches, balances, unknown } = review();
+    reset.hidden = !search.value && !month.value && !filter.value;
+    due.hidden = ![...invoices.values()].some(row => row.status === "open")
+      || (filter.value === "open" && !month.value && !search.value);
+    summary.replaceChildren();
+    if (invoices.size) {
+      summary.append(el("p", { className: "hint", textContent:
+        t("Displayed invoices", "Factures affichées") + " · " + matches.length + " / " + invoices.size +
+        (after ? t(" · Older invoices available", " · Factures précédentes disponibles") : "") }));
+      for (const [currency, cents] of balances) {
+        summary.append(el("strong", { textContent: t("Known balance on displayed open invoices", "Solde connu des factures à payer affichées")
+          + " · " + costMoney({ cents }, currency, french) }));
+      }
+      if (unknown) summary.append(el("p", { className: "hint", textContent:
+        t("Balance unavailable. Check individual invoices.", "Solde non disponible. Consultez chaque facture.") + " (" + unknown + ")" }));
+    }
     tools.hidden = !invoices.size;
     download.hidden = !matches.length || matches.some(item => !Number.isSafeInteger(item.totalCents));
     download.textContent = t("Download displayed invoices", "Télécharger les factures affichées") + " · CSV (" + matches.length + ")";

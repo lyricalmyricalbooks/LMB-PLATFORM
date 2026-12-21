@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertAmount, costSummary, invoiceExport, usageExport, monthLabel } from "./costView.js";
+import { alertAmount, costSummary, invoiceReview, invoiceExport, usageExport, monthLabel } from "./costView.js";
 
 test("decimal alerts accept Canadian delimiters and enforce billing's limits", () => {
   for (const [value, cents] of [["0", 0], ["25.05", 2505], ["1,5", 150], ["10000", 1000000]]) assert.equal(alertAmount(value), cents);
@@ -35,4 +35,23 @@ test("invoice export preserves signed cents and currencies and omits customer an
   assert.match(csv, /"CAD",-5.00,0.00,"",""/);
   assert.match(csv, /"À payer","USD",5.81/);
   assert.doesNotMatch(csv, /private/);
+});
+
+test("open balances stay separate and missing amounts are never inferred from totals", () => {
+  const row = { status: "open", currency: "CAD", remainingCents: 150, totalCents: 500 };
+  const rows = [row, row, { ...row, currency: "USD" }, { ...row, remainingCents: null },
+    ...["draft", "paid", "void", "uncollectible"].map(status => ({ ...row, status }))];
+  const result = invoiceReview(rows);
+  assert.deepEqual([...result.balances], [["CAD", 300], ["USD", 150]]);
+  assert.equal(result.unknown, 1);
+  assert.equal(invoiceReview(rows, { status: "paid" }).balances.size, 0);
+});
+
+test("review and CSV use the same Toronto month, number and status", () => {
+  const row = { date: "2026-07-01T02:00:00Z", number: "AB-1", status: "open", totalCents: 100 };
+  const { matches } = invoiceReview([row, { ...row, date: "2026-07-01T05:00:00Z" },
+    { ...row, number: "AB-2" }, { ...row, status: "paid" }, { ...row, date: null }],
+    { month: "2026-06", search: " ab-1 ", status: "open" });
+  assert.deepEqual(matches, [row]);
+  assert.match(invoiceExport(matches, true), /AB-1/);
 });
