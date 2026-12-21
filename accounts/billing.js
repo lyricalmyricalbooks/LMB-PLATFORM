@@ -270,6 +270,9 @@ async function load() {
     render(billing);
     show("billing");
     readyToKeep();
+    if (location.hash === "#export-review" && !$("#export-options").hidden) {
+      $($("#export-review").hidden ? "#export-help" : "#export-check").focus();
+    }
     if (location.hash === "#invoice-title") $("#invoice-title").focus();
     if (["#card-button", "#plan-card", "#language-card"].includes(location.hash)) $(location.hash).scrollIntoView();
     loadInvoices();
@@ -398,6 +401,10 @@ async function loadPressName() {
       $("#download-reminder").hidden = true;
       $("#export-review").hidden = exportAvailable !== true;
       exportLanguage();
+      if (location.hash === "#export-review") {
+        $("#export-review").open = exportAvailable === true;
+        if (!$("#view-billing").hidden) $(exportAvailable ? "#export-check" : "#export-help").focus();
+      }
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
       const back = $("#back-to-admin");
       if (back && typeof shop.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {

@@ -1,1 +1,3 @@
 Allow owners to check in-progress and recently emailed copies from Billing. Reveal timing only, without download credentials. Preserve daily limits and protect replacement requests from delayed workers. Test owner and staff access, delivery failure, stale claims and both languages. Deploy platform API before account assets. Restore previous assets first for rollback. Lock metadata is additive.
+
+Before deleting a sign-in, show bilingual team changes and retention details. Give owners direct links to export review, team management and closure steps. Require a matching address, no ownership blockers and one pending submission at most. Exercise the preview in the local walkthrough without submitting deletion.

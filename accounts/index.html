@@ -199,9 +199,10 @@
       </ul>
     </div>
     </div>
+    <div id="delete-copies" class="stack"></div>
     <form id="delete-form" class="card warning" novalidate>
-      <label>To confirm, type your email address: <strong id="delete-email"></strong><input name="confirmEmail" type="email" autocomplete="off" required></label>
-      <button type="submit" class="danger cp-final" id="delete-submit">Delete my account for good</button>
+      <label><span id="delete-confirm-label">To confirm, type your email address:</span> <strong id="delete-email"></strong><input name="confirmEmail" type="email" autocomplete="off" required></label>
+      <button type="submit" class="danger cp-final" id="delete-submit" disabled>Delete my account for good</button>
     </form>
   </section>
 

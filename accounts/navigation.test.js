@@ -12,6 +12,7 @@ navigationCase("billing switcher disambiguates names and keeps staff out of owne
 });
 
 navigationCase("billing switch carries only the viewing section and language", () => {
+  sameChoices(billingDestination("a & b", "#export-review", true), "/account/billing?shop=a+%26+b&lang=fr#export-review");
   sameChoices(billingDestination("west", "#invoice-title", true), "/account/billing?shop=west&lang=fr#invoice-title");
   sameChoices(billingDestination("west", "#cancel-card", false), "/account/billing?shop=west&lang=en");
 });
