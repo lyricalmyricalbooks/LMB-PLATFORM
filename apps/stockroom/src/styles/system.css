@@ -766,13 +766,13 @@ tbody.sys-long-list > tr {
    equivalent.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-#pending-open { border: 0; color: inherit; background: transparent; text-decoration: underline; padding: 8px 0; min-height: 44px; cursor: pointer; }
+#pending-open { border: 0; color: inherit; background: transparent; text-decoration: underline; padding: var(--space-2) 0; min-height: var(--target-min); cursor: pointer; }
 #pending-open[hidden] { display: none; }
-#pending-review { width: min(30rem, 92vw); max-height: 80vh; overflow: auto; padding: 20px; border: 0; border-radius: 20px; color: #19362f; background: #fffdf7; margin: auto; overflow-wrap: anywhere; }
+#pending-review { width: min(30rem, 92vw); max-height: 80vh; overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--r2); color: var(--content-primary); background: var(--surface-raised); margin: auto; overflow-wrap: anywhere; }
 #pending-review::backdrop { background: rgb(0 0 0 / 40%); }
 #pending-review ul { list-style: none; padding: 0; }
-#pending-review li { padding: 12px 0; border-top: 1px solid #bacfc6; }
-#pending-review li p { margin: 4px 0; font-size: .9rem; }
-#pending-review footer { display: flex; flex-wrap: wrap; gap: 8px; }
-#pending-review button { min-height: 44px; padding: 8px 16px; border-radius: 12px; color: inherit; background: #d9f6e6; border: 1px solid #86b19c; }
+#pending-review li { padding: var(--space-3) 0; border-top: 1px solid var(--border-default); }
+#pending-review li p { margin: var(--space-1) 0; font-size: var(--text-sm); }
+#pending-review footer { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#pending-review button { min-height: var(--target-min); padding: var(--space-2) var(--space-4); border-radius: var(--r2); color: inherit; background: var(--surface-card); border: 1px solid var(--border-strong); }
 #pending-review button:disabled { opacity: .6; }
