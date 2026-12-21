@@ -902,10 +902,10 @@ function recordView(record) {
     // The daily paid-but-no-order check (services/health/paidNoOrder.js): only shown when there is one.
     // The weekly seller check (protection.js): only shown when the website is missing something.
     ["Who sells", record.sellerCheck?.missing?.length ? `The website doesn't give its ${record.sellerCheck.words} (checked ${dateOnly(record.sellerCheck.at)})` : ""],
-    ["Paid, order unpaid", record.paidNoOrder ? `${plural(record.paidNoOrder.count, "card")} charged with the order still unpaid: ${record.paidNoOrder.orders.map((o) => o.orderId).join(", ")} (checked ${dateOnly(record.paidNoOrder.at)})` : ""],
   ].filter(([, value]) => value);
   return el("div", { className: "record" },
     el("dl", { className: "cr-facts" }, ...facts.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])),
+    record.paymentReviewAvailable ? paymentReviewPanel(record) : null,
     ...(record.billing ? [el("h3", { className: "cr-section", textContent: "Bills" }), billsView(record.shopId)] : []),
     ...emailSampleView(record.emailSample),
     ...deliveryView(record.delivery),
@@ -6060,4 +6060,39 @@ function broughtOverSection(shop) {
       reads);
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
+}
+
+
+function paymentReviewPanel(record) {
+  const results = el("div", { role: "status" });
+  const message = el("p", { className: "rp-hint", role: "alert" });
+  const refresh = button("Refresh payment checks", "secondary");
+  function draw(snapshot) {
+    const failed = record.paymentCheckFailedAt;
+    message.textContent = failed && (!snapshot || Date.parse(failed) > Date.parse(snapshot.at))
+      ? "The daily check failed. Refresh to verify the current orders." : "";
+    if (!snapshot) {
+      results.textContent = "No completed check recorded.";
+      return;
+    }
+    results.replaceChildren(el("p", { textContent: when(snapshot.at) + " · " + snapshot.count + " orders still marked unpaid" }),
+      ...snapshot.orders.map(order => el("p", { className: "rp-mono", textContent: order.orderId + " · " + when(order.at) })));
+    if (snapshot.count > snapshot.orders.length) results.append(el("p", {
+      textContent: (snapshot.count - snapshot.orders.length) + " more. Review the full list in Orders." }));
+  }
+  draw(record.paidNoOrder);
+  refresh.addEventListener("click", async () => {
+    refresh.disabled = true;
+    try {
+      const snapshot = await api("POST", "/control/payment-review", { shopId: record.shopId });
+      if (!results.isConnected) return;
+      draw(snapshot);
+      await loadProtection();
+    } catch (error) { message.textContent = error.message; }
+    finally { refresh.disabled = false; }
+  });
+  return el("section", { className: "cr-list" },
+    el("h3", { className: "cr-section", textContent: "Payment confirmations" }),
+    el("p", { className: "rp-hint", textContent: "Checks orders flagged as paid by the provider between one hour and seven days ago. Refreshing does not charge, refund or email anyone." }),
+    results, message, refresh);
 }

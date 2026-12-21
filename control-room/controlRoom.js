@@ -1,3 +1,4 @@
+import { checkPaymentMarkers } from "../services/health/paidNoOrder.js";
 import { CHECKS, cardPaymentsWaiting } from "../release-check/checks.js";
 import { regionalReview } from "./region.js";
 // The control room (code plan 2.8): the platform's own admin. It lists every shop with its plan, release version and
@@ -790,7 +791,9 @@ export function createControlRoom({
           ? await shopData.find(shopId, "change-history", { orderBy: [["at", "desc"]], limit: 25 }).then((rows) => rows.map(({ id, data }) => ({ id, ...data })), () => null)
           : null,
         // The weekly look for things that can't be sold (part 5): products to look at, until cleared.
-        paidNoOrder: row.paidNoOrder?.count ? { at: row.paidNoOrder.at ?? null, count: row.paidNoOrder.count, orders: row.paidNoOrder.orders ?? [] } : null,
+        paymentReviewAvailable: Boolean(shopData?.find && row.status === "live" && !row.testShop && !row.closure && row.plan !== "stockroom"),
+        paymentCheckFailedAt: row.paymentCheckFailedAt ?? null,
+        paidNoOrder: row.paidNoOrder?.at ? { at: row.paidNoOrder.at ?? null, count: row.paidNoOrder.count, orders: row.paidNoOrder.orders ?? [] } : null,
         bannedScan: row.bannedScan ? { at: row.bannedScan.at ?? null, flags: row.bannedScan.flags ?? [] } : null,
         // Whether its website says who sells (weekly, protection.js): the gaps, if any.
         sellerCheck: row.sellerCheck ? { at: row.sellerCheck.at ?? null, missing: row.sellerCheck.missing ?? [], words: gapWords(row.sellerCheck.missing ?? []) } : null,
@@ -958,6 +961,22 @@ export function createControlRoom({
     },
 
     /** Runs the self-checks for one shop now (the page's "Check now"). */
+    async paymentReview(claims, { shopId } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (!shopData?.find || row.status !== "live" || row.testShop || row.closure || row.plan === "stockroom") {
+        throw new ControlError(409, "Payment review requires an active merchant website.");
+      }
+      const stamp = now();
+      await log(shopId, "payment-review", { by });
+      try {
+        const orders = await checkPaymentMarkers({ registry, shopData, shopId, at: stamp });
+        return { at: stamp.toISOString(), count: orders.length, orders: orders.slice(0, 10).map(({ orderId, at }) => ({ orderId, at })) };
+      } catch {
+        throw new ControlError(502, "Could not refresh payment checks. The previous result is still shown.");
+      }
+    },
+
     async checkNow(claims, { shopId } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (!selfCheck) throw new ControlError(404, "The self-checks aren't set up.");

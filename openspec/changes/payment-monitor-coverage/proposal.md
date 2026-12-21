@@ -1,0 +1,3 @@
+Check the complete seven-day window of overdue payment markers with a narrow field projection. Exclude practice and test activity. Keep registry samples and alerts bounded. Fail incomplete scheduled runs so operators can retry. Test mixed paid and unpaid records beyond 50, missing alerts, shop isolation and Firestore queries. Deploy jobs and Control Room. Roll back both without data migration. No payment writes.
+
+Control Room shows failed checks until a newer successful snapshot. An audited admin retry checks one active merchant website without emailing customers or changing payment records. Test role restrictions, excluded test shops and failure recovery.

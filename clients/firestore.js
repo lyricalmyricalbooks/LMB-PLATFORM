@@ -124,7 +124,7 @@ export function firestoreClient({ fetch, token, projectId, database = "(default)
     }
   }
 
-  async function query(collection, { where = [], orderBy = [], limit } = {}) {
+  async function query(collection, { where = [], orderBy = [], limit, select = [] } = {}) {
     checkPath(collection, "collection");
     const parts = collection.split("/");
     const parent = parts.length > 1 ? `${root}/${parts.slice(0, -1).map(encodeURIComponent).join("/")}` : root;
@@ -134,6 +134,7 @@ export function firestoreClient({ fetch, token, projectId, database = "(default)
     });
     const structuredQuery = {
       from: [{ collectionId: parts.at(-1) }],
+      ...(select.length ? { select: { fields: select.map(fieldPath => ({ fieldPath })) } } : {}),
       ...(filters.length === 1 ? { where: filters[0] } : filters.length ? { where: { compositeFilter: { op: "AND", filters } } } : {}),
       ...(orderBy.length ? { orderBy: orderBy.map(([field, direction = "asc"]) => ({ field: { fieldPath: field }, direction: direction === "desc" ? "DESCENDING" : "ASCENDING" })) } : {}),
       ...(limit ? { limit } : {}),
