@@ -1,3 +1,5 @@
+import { paymentEvidence } from "./paymentEvidence";
+import { orderApi } from "../lib/commerce";
 import { useMemo, useState } from "react";
 import { disputeOpen } from "./fulfillment";
 import { giftCardConflictOpen } from "./orderLines";
@@ -30,9 +32,27 @@ function paymentFlags(order: any): Reason[] {
 }
 
 export function reviewPayments(orders: any[], showTest: boolean, query = "", catalog?: CatalogSearchIndex | null) {
-  return gridOrders(orders.filter(o => o?.id), "all", query, "oldest", showTest, catalog)
+  return gridOrders(orders.filter(o => o?.id && (showTest || !o.practiceOrder)), "all", query, "oldest", showTest, catalog)
     .map(order => ({ order, flags: paymentFlags(order) }))
     .filter(row => row.flags.length);
+}
+
+function liveOrder({ order }: { order: any }) {
+  return !order.isTest && !order.practiceOrder;
+}
+
+export function reviewCsv(rows: ReturnType<typeof reviewPayments>, fr: boolean) {
+  const header = fr ? ["Commande", "Motifs", "Montants enregistrés", "Commande créée (UTC)"]
+    : ["Order", "Reasons", "Recorded amounts", "Order created (UTC)"];
+  const data = rows.filter(liveOrder).map(({ order, flags }) => [
+    String(order.orderId || order.id), flags.map(key => reasons[key][fr ? 1 : 0]).join(" · "),
+    paymentEvidence(order, fr), Number.isFinite(Date.parse(order.createdAt)) ? new Date(order.createdAt).toISOString() : "",
+  ]);
+  function cell(text: string) {
+    const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text;
+    return '"' + safe.replace(/"/g, '""') + '"';
+  }
+  return [header, ...data].map(row => row.map(cell).join(",")).join("\r\n");
 }
 
 export function PaymentReview({ orders, showTest, catalog, onOpen }: {
@@ -63,10 +83,13 @@ export function PaymentReview({ orders, showTest, catalog, onOpen }: {
         </SelectField>
       </div>
       <p role="status">{fr ? "Commandes affichées" : "Orders shown"} · {Math.min(limit, rows.length)} / {rows.length}</p>
+      {rows.some(liveOrder) && <SecondaryButton onClick={() => orderApi.downloadCsv("payment-review-" + new Date().toISOString().slice(0, 10) + ".csv", reviewCsv(rows, fr))}>
+        {fr ? "Exporter les commandes réelles filtrées" : "Export filtered live orders"} · CSV ({rows.filter(liveOrder).length})
+      </SecondaryButton>}
       {(query || reason) && <SecondaryButton onClick={() => { setQuery(""); setReason(""); setLimit(12); }}>{fr ? "Effacer les filtres" : "Clear filters"}</SecondaryButton>}
       {rows.slice(0, limit).map(({ order, flags }) => <button key={order.id} type="button" className="od-return-link" onClick={() => onOpen(order.id)}>
-        <span><strong>{order.orderId || order.id}</strong> {order.isTest && "(Test)"} · {orderMoney(order).text}</span>
-        <span>{flags.map(label).join(" · ")}</span>
+        <span><strong>{order.orderId || order.id}</strong> {(order.isTest || order.practiceOrder) && "(Test)"} · {orderMoney(order).text}</span>
+        <span>{flags.map(label).join(" · ")}<br />{paymentEvidence(order, fr)}</span>
       </button>)}
       {rows.length > limit && <SecondaryButton onClick={() => setLimit(n => n + 12)}>{fr ? "Afficher plus de commandes" : "Show more orders"}</SecondaryButton>}
     </div>}
