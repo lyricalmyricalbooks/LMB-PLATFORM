@@ -1850,7 +1850,8 @@ function card(shop) {
   check.addEventListener("click", async () => {
     check.disabled = true;
     try {
-      const { ok, results } = await api("POST", "/control/check", { shopId: shop.shopId });
+      const { ok, results, skipped } = await api("POST", "/control/check", { shopId: shop.shopId });
+      if (skipped) { status.textContent = skipped; check.disabled = false; return; }
       const fixed = results.filter((r) => r.fixed).length;
       const failing = results.filter((r) => !r.ok).length;
       closeDrawer();

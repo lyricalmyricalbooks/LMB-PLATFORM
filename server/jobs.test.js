@@ -84,7 +84,11 @@ test("with the shared system's two settings, the shop-maker job runs and its sch
   assert.equal(waitingJobs(shared)["shop-maker"], undefined);
   assert.equal(waitingJobs(shared)["web-addresses"], undefined, "web addresses need no deploy there");
   assert.equal(waitingJobs(TEST_ENV)["web-addresses"], undefined, "a press's own domain needs no setting, so the check always runs");
-  assert.ok(waitingJobs(shared)["self-checks"], "the others still wait");
+  assert.equal(waitingJobs(shared)["self-checks"], undefined);
+  assert.ok(waitingJobs(TEST_ENV)["self-checks"]);
+  const checks = await handle({ method: "POST", path: "/jobs/self-checks", headers: {} });
+  assert.equal(checks.status, 200);
+  assert.equal(checks.body.run.ok, true);
 });
 
 test("POST /jobs/_tick runs only due non-waiting jobs and skips waiting ones", async () => {

@@ -1,0 +1,1 @@
+Connect manual, bulk and scheduled checks to hosted shop records. Verify website and Stockroom tenant and owner assignments, profile placement and plan status. Record failures in repairs without changing business data. Test shared checks, jobs and bulk outcomes. Deploy API and jobs together and reconcile the existing scheduler. Pause self-checks before rolling back.

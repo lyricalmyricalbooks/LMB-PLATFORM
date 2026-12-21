@@ -52,7 +52,7 @@
     "gate": "Verify authorized sync and disconnection before offering this integration."
   },
   "selfChecks": {
-    "adapter": "unavailable",
+    "adapter": "conditional",
     "gate": "Prove a failed daily check alerts operators and can be retried."
   },
   "usageMeters": {
