@@ -82,6 +82,7 @@ import { createTexts, textShopDoorRoutes } from "../services/texts/index.js";
 import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { deviceWatch } from "../accounts/devices.js";
+import { sharedShopChecks } from "../control-room/selfChecks.js";
 import { createRepairQueue } from "../control-room/repairs.js";
 import { createApi } from "../signup/api.js";
 import { createShopMaker } from "../signup/shopMaker.js";
@@ -375,7 +376,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     // The platform's own test shops open signed in as their owner (the platform's admin). No waiting on IAM: a refusal
     // shows at once with what to run (control-room/supportAccess.js).
     ...testShopOwnerAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry }) };
+  const selfCheck = sharedRun ? sharedShopChecks({ registry, recordsFor, storesOf, repairs, now }) : null;
   const room = createControlRoom({
+    selfCheck,
     env, lastNudgeOk: () => lastNudge,
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
@@ -554,7 +557,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
 
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { bankFeed, texts, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { selfCheck, bankFeed, texts, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),

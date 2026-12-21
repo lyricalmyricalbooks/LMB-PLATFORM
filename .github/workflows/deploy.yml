@@ -125,7 +125,8 @@ jobs:
           SERVER_SETTINGS: ${{ vars.SERVER_SETTINGS }}
         run: |
           printf '%s\n' "$SERVER_SETTINGS" > server/env.yaml
-          node server/deploy.js --apply
+          # Resolve Firebase CLI dependencies before the broken ip-address 10.7.8 publication.
+          npm_config_before=2026-12-21T22:00:00Z node server/deploy.js --apply
           node server/setup-schedules.js --apply
       - name: Remember the server that is live
         if: steps.server.outputs.ready == 'true' && steps.already.outputs.cache-hit != 'true'
@@ -162,6 +163,6 @@ jobs:
           fi
       - name: Put the pages and the database rules live
         working-directory: site/out
-        run: npx --yes "$FIREBASE_TOOLS" deploy --only hosting,firestore:rules --project "$PROJECT" --non-interactive --message "$GITHUB_SHA"
+        run: npm_config_before=2026-12-21T22:00:00Z npx --yes "$FIREBASE_TOOLS" deploy --only hosting,firestore:rules --project "$PROJECT" --non-interactive --message "$GITHUB_SHA"
       - name: Check the live site
         run: node site/check-live.js https://lmb-platform-prod.web.app

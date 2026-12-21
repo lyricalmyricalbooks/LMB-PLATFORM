@@ -4,7 +4,7 @@
 // fixed; a switch change and the shop maker both run the checks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelfChecks } from "./selfChecks.js";
+import { createSelfChecks, sharedShopChecks } from "./selfChecks.js";
 import { createRepairQueue } from "./repairs.js";
 import { selfCheckCommand } from "./self-check.js";
 import { createControlRoom, profilePublisher, shopHealth } from "./controlRoom.js";
@@ -190,4 +190,33 @@ test("the command line: one shop or the sweep, prints what it fixed and queued, 
   assert.ok(printed.some((line) => /fixed profile-file: rewrote/.test(line)));
   assert.ok(printed.some((line) => /to the repair queue: plan: the plan has ended/.test(line)));
   assert.equal((await selfCheckCommand({ clients, print: () => {} })).length, 1, "the sweep: every live shop");
+});
+
+test("shared checks isolate shops, queue mismatches and clear them only after recovery", async () => {
+  const registry = fakeRegistry();
+  const issues = new Set();
+  const repairs = {
+    report: async ({ shopId, check }) => issues.add(shopId + "/" + check),
+    passed: async (shopId, check) => issues.delete(shopId + "/" + check),
+  };
+  const projectId = "lmb-test-shop";
+  const ownerEmail = "owner@example.com";
+  for (const shopId of ["east", "west", "legacy"]) {
+    await registry.createShop(shopId, { shopId, projectId, ownerEmail, shared: shopId !== "legacy", tenant: shopId, plan: "both", status: "live" });
+    await registry.saveProfile(shopId, { shopId, firebase: { projectId } });
+  }
+  let wrong = true;
+  const checker = sharedShopChecks({ registry, repairs,
+    recordsFor: async shopId => ({ get: async () => ({ ownerEmail, tenant: shopId, profile: await registry.getProfile(shopId) }) }),
+    storesOf: () => ({ stockroomRecords: { get: async id => ({ ownerEmail, tenant: wrong ? "west" : id }) } }),
+  });
+  const result = await checker.sweep();
+  assert.equal(result.checked, 2);
+  assert.equal(result.failed, 1);
+  assert.equal(result.ok, false);
+  assert.deepEqual([...issues], ["east/shared-stockroom"]);
+  assert.ok((await checker.check("legacy")).skipped);
+  wrong = false;
+  assert.equal((await checker.check("east")).ok, true);
+  assert.equal(issues.size, 0);
 });
