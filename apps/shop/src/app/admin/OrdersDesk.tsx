@@ -1,3 +1,4 @@
+import { PaymentReview } from "./PaymentReview";
 import { LinkedOrders } from "./LinkedOrders";
 import { ReturnsQueue } from "./ReturnsQueue";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -242,6 +243,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "completed", label: "Done", count: orders ? phoneCounts.completed : "–" },
           { id: "all", label: "All", count: orders ? phoneCounts.all : "–" },
         ]} />
+        <PaymentReview orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
         <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openOnPhone} />
         <SearchField label="Find an order" placeholder={w("Name, order or book")} value={search}
@@ -381,6 +383,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           { id: "shipped", label: "Shipped", count: orders ? listCounts.shipped : "–", note: "Sent or delivered" },
           { id: "all", label: "All", count: orders ? listCounts.all : "–", note: "Every order" },
         ]} />
+        <PaymentReview orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <Toolbar>

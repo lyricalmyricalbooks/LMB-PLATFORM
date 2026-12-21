@@ -1,3 +1,4 @@
+import { paymentEvidence } from "./paymentEvidence";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { HOME_CARRIER } from "./moneySign";
 import "./fulfillment.css";
@@ -854,6 +855,7 @@ export function OrderDetail({
                 ? `The customer paid after this order was cancelled. Refund the payment in ${providerName()} or PayPal, then mark it here.`
                 : `The amount taken doesn't match this order. Refund or correct it in ${providerName()} or PayPal, then mark it here.`}
             </p>
+            {order.paymentMismatch.paid && <p className="fw-summary">{paymentEvidence(order, /^fr/i.test(document.documentElement.lang))}</p>}
             <SecondaryButton disabled={working} onClick={() => setConfirmAction("mismatch")}>Mark refunded</SecondaryButton>
           </SectionCard>
         )}
