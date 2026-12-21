@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { copiesToSend } from "./fulfillment";
+import { copiesToSend, packingInfo } from "./fulfillment";
 
 type Props = {
   order: any; books?: Record<string, any>; lines: number[]; checked: Set<number>;
@@ -28,15 +28,31 @@ export function scanMatches(order: any, books: Record<string, any>, input: strin
   return matches;
 }
 
+export function packingUnits(order: any, lines: number[]) {
+  return lines.flatMap(line => {
+    const parent = order.items[line];
+    const bundle = Array.isArray(parent.components) && parent.components.length > 0;
+    const parts: any[] = bundle ? parent.components : [parent];
+    return parts.map((part, position) => ({
+      line, key: line + ":" + position, item: part || {}, parent, bundle,
+      needed: copiesToSend(order, line) * (bundle ? Math.max(1, Math.floor(Number(part?.quantity) || 1)) : 1),
+      manual: parts.some(p => !p || (bundle && p.quantity != null &&
+        (!Number.isSafeInteger(Number(p.quantity)) || Number(p.quantity) < 1))) || !!parent.addOns?.length,
+    }));
+  });
+}
+
 export function PackingScanner({ order, books = {}, lines, checked, busy, complete }: Props) {
   const fr = typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang);
-  const [counts, setCounts] = useState<Record<number, number>>({});
+  const rows = packingUnits(order, lines);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
   React.useEffect(() => {
     setCounts(previous => {
-      if (!Object.keys(previous).some(key => checked.has(Number(key)))) return previous;
+      const keys = Object.keys(previous).filter(key => checked.has(Number(key.split(":")[0])));
+      if (!keys.length) return previous;
       const next = { ...previous };
-      for (const index of checked) delete next[index];
+      for (const key of keys) delete next[key];
       return next;
     });
   }, [checked]);
@@ -44,34 +60,41 @@ export function PackingScanner({ order, books = {}, lines, checked, busy, comple
   function scan() {
     const input = field.current;
     if (!input || busy || !input.value.trim()) return;
-    const hits = scanMatches(order, books, input.value);
+    const hits = scanMatches({ items: rows.map(row => row.item) }, books, input.value);
     input.value = "";
     input.focus();
-    if (hits.length !== 1 || !lines.includes(hits[0])) {
+    if (hits.length !== 1) {
       setMessage(hits.length > 1
         ? (fr ? "Plusieurs lignes correspondent. Vérifiez-les à la main." : "Several lines match. Check them by hand.")
         : (fr ? "Aucun article à emballer ne correspond." : "No matching item to pack."));
       return;
     }
-    const index = hits[0];
-    const item = order.items[index];
+    const { line: index, key, item, needed, manual } = rows[hits[0]];
     const name = [item.title, item.variantName].filter(Boolean).join(" · ");
     if (checked.has(index)) {
       setMessage(name + (fr ? " · Déjà coché" : " · Already checked"));
       return;
     }
-    const needed = copiesToSend(order, index);
-    const next = (counts[index] ?? 0) + 1;
-    const updated = { ...counts };
-    if (next === needed) {
-      delete updated[index];
+    if ((counts[key] || 0) >= needed) {
+      setMessage(name + (fr ? " · Quantité atteinte" : " · Quantity reached"));
+      return;
+    }
+    const next = (counts[key] ?? 0) + 1;
+    const updated = { ...counts, [key]: next };
+    const group = rows.filter(row => row.line === index);
+    const full = group.every(row => updated[row.key] === row.needed);
+    if (full && !manual) {
+      for (const row of group) delete updated[row.key];
       complete(index);
-    } else updated[index] = next;
+    }
     setCounts(updated);
-    setMessage(name + " · " + next + " / " + needed + (next === needed ? (fr ? " · Coché" : " · Checked") : ""));
+    setMessage(name + " · " + next + " / " + needed + (full ? manual
+      ? (fr ? " · Vérifiez les détails et cochez la ligne à la main." : " · Review details and tick the line by hand.")
+      : (fr ? " · Coché" : " · Checked") : ""));
   }
-  const remaining = lines.filter(i => !checked.has(i)).map(i => ({
-    i, item: order.items[i], left: copiesToSend(order, i) - (counts[i] || 0),
+  const remaining = rows.filter(row => !checked.has(row.line)).map(row => ({
+    ...row, left: row.needed - (counts[row.key] || 0),
+    shelf: packingInfo(row.item, books[row.item.id || row.item.bookId]).shelf,
   }));
   const units = remaining.reduce((sum, row) => sum + row.left, 0);
   return <details className="fw-scanner">
@@ -92,11 +115,16 @@ export function PackingScanner({ order, books = {}, lines, checked, busy, comple
     </div>
     <p role="status">{message}</p>
     <strong>{fr ? "Unités restantes" : "Units remaining"} · {units}</strong>
-    {remaining.map(({ i, item, left }) => <div key={i}>
-      <span>{left} × {[item.title, item.variantName || item.variant].filter(Boolean).join(" · ")}{counts[i] ? " · " + counts[i] + " / " + copiesToSend(order, i) : ""}</span>
-      {!!counts[i] && <button type="button" disabled={busy} onClick={() => {
+    {remaining.map(({ key, item, left, needed, parent, bundle, shelf, manual }) => <div key={key}>
+      <span>{left} × {[item.title || item.id, item.variantName || item.variant].filter(Boolean).join(" · ")}
+        {bundle && <small> · {parent.title}</small>}
+        {shelf && <small> · {fr ? "Emplacement" : "Shelf"} {shelf}</small>}
+        {counts[key] ? " · " + counts[key] + " / " + needed : ""}
+        {manual && <small> · {fr ? "Vérification manuelle" : "Manual check"} {Array.isArray(parent.addOns) && parent.addOns.map((a: any) => a?.label).filter(Boolean).join(", ")}</small>}
+      </span>
+      {!!counts[key] && <button type="button" disabled={busy} onClick={() => {
         const remaining = { ...counts };
-        delete remaining[i];
+        delete remaining[key];
         setCounts(remaining);
         setMessage(fr ? "Compte réinitialisé." : "Count reset.");
       }}>{fr ? "Recommencer" : "Reset count"}</button>}

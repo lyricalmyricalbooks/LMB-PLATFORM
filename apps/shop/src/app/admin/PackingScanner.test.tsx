@@ -55,3 +55,36 @@ it("counts only remaining units, allows a reset and never unchecks completed lin
   expect(complete).toHaveBeenCalledTimes(1);
   act(() => root.unmount());
 });
+
+it("requires every bundle component, rejects parent scans and leaves extras for staff", () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const complete = vi.fn();
+  const kit = { id: "kit", title: "Reading set", quantity: 2, components: [
+    { id: "tea", title: "Tea", quantity: 2 }, { id: "novel", title: "Book" },
+  ] };
+  const render = (manual: boolean) => act(() => root.render(
+    <PackingScanner key={String(manual)} order={{ items: [{ ...kit, addOns: manual ? [{ label: "Gift wrap" }] : [] }],
+      partShipments: [{ lines: [{ line: 0, quantity: 1 }] }] }}
+      books={{ ...books, kit: { sku: "KIT" } }} lines={[0]} checked={new Set()} busy={false} complete={complete} />
+  ));
+  const scan = (value: string) => act(() => {
+    const input = host.querySelector("input")!;
+    input.value = value;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  render(false);
+  scan("KIT");
+  expect(host.textContent).toContain("No matching");
+  scan("T"); scan("T"); scan("T");
+  expect(host.textContent).toContain("Quantity reached");
+  expect(complete).not.toHaveBeenCalled();
+  scan("9780306406157");
+  expect(complete).toHaveBeenCalledWith(0);
+  render(true);
+  scan("T"); scan("T"); scan("9780306406157");
+  expect(host.textContent).toContain("Gift wrap");
+  expect(host.textContent).toContain("tick the line by hand");
+  expect(complete).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
+});

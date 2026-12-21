@@ -337,7 +337,7 @@ export function FulfillmentWorkbench({
           </div>
         </div>
         {packingActive && onScanned && packLines.length > 0 && (
-          <PackingScanner key={JSON.stringify([order.id, order.orderId, packingKey(order)])}
+          <PackingScanner key={JSON.stringify([order.id, order.orderId, packingKey(order), order.items.map((item: any) => [item.components, item.addOns])])}
             order={order} books={books} lines={packLines} checked={checked} busy={busy} complete={onScanned} />
         )}
         {packingActive && (onCheckAll || onPackingSlip) && (
