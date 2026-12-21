@@ -18,7 +18,7 @@ import { runBankFeed } from "../services/bankfeed/index.js";
 import { runTexts } from "../services/texts/index.js";
 import { weeklyDeletionNote } from "../control-room/deletionNote.js";
 import { weeklyBannedScan } from "../control-room/bannedScan.js";
-import { dailyPaidNoOrder } from "../services/health/paidNoOrder.js";
+import { paymentMonitor } from "../services/health/paidNoOrder.js";
 import { weeklySummary } from "../control-room/weeklySummary.js";
 import { switchNote } from "../control-room/switchNote.js";
 import { chitChatsNote } from "../control-room/chitChatsNote.js";
@@ -80,7 +80,7 @@ export const RUNNERS = Object.freeze({
   "mailchimp-sync": ({ parts }) => () => parts.mailchimp.sweep(),
   "setup-clock": ({ setupClock }) => () => setupClock.sweep(),
   "drift-watch": ({ driftWatch }) => () => driftWatch.sweep(),
-  "paid-no-order": ({ parts }) => () => dailyPaidNoOrder({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
+  "paid-no-order": ({ parts }) => () => paymentMonitor({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "starter-scores": ({ starterScores }) => () => starterScores.run(),
   "search-watch": ({ searchWatch }) => () => searchWatch.run(),
   "banned-scan": ({ parts }) => () => weeklyBannedScan({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),

@@ -902,7 +902,7 @@ function recordView(record) {
     // The daily paid-but-no-order check (services/health/paidNoOrder.js): only shown when there is one.
     // The weekly seller check (protection.js): only shown when the website is missing something.
     ["Who sells", record.sellerCheck?.missing?.length ? `The website doesn't give its ${record.sellerCheck.words} (checked ${dateOnly(record.sellerCheck.at)})` : ""],
-    ["Paid, order unpaid", record.paidNoOrder ? `${plural(record.paidNoOrder.count, "card")} charged with the order still unpaid: ${record.paidNoOrder.orders.map((o) => o.orderId).join(", ")} (checked ${dateOnly(record.paidNoOrder.at)})` : ""],
+    ["Paid, order unpaid", record.paidNoOrder ? `${plural(record.paidNoOrder.count, "card")} charged with the order still unpaid: ${record.paidNoOrder.orders.map((o) => o.orderId).join(", ")}${record.paidNoOrder.count > record.paidNoOrder.orders.length ? " and " + (record.paidNoOrder.count - record.paidNoOrder.orders.length) + " more" : ""} (checked ${dateOnly(record.paidNoOrder.at)})` : ""],
   ].filter(([, value]) => value);
   return el("div", { className: "record" },
     el("dl", { className: "cr-facts" }, ...facts.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])),

@@ -147,3 +147,11 @@ test("the audit log isn't ready before the shop's project or database exists", a
   await log.write("lmb-test-shop", "a/b", { step: 1 });
   fetch.done();
 });
+
+test("order monitors can read only the payment fields inside one shop", async () => {
+  const fetch = scriptedFetch([{ method: "POST", url: DOCS + "/shops/east:runQuery",
+    body: { structuredQuery: { from: [{ collectionId: "orders" }], select: { fields: [{ fieldPath: "paymentStatus" }] } } }, json: [] }]);
+  const db = firestoreClient({ fetch, token, projectId: "lmb-test-shop" });
+  assert.deepEqual(await db.query("shops/east/orders", { select: ["paymentStatus"] }), []);
+  fetch.done();
+});

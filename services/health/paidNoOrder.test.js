@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dailyPaidNoOrder } from "./paidNoOrder.js";
+import { dailyPaidNoOrder, paymentMonitor } from "./paidNoOrder.js";
 import { TEMPLATES } from "../email/templates.js";
 import { platformSettings } from "../settings.js";
 
@@ -54,4 +54,34 @@ test("nothing found, nothing sent; no shop data, nothing read", async () => {
   assert.equal((await dailyPaidNoOrder({ ...w, to: "owner@example.com", now })).found, 0);
   assert.equal(w.sent.length, 0);
   assert.equal((await dailyPaidNoOrder({ ...w, shopData: null, now })).checked, 0);
+});
+
+test("late orders beyond the first 50 records reach the alert without practice or customer data", async () => {
+  const marked = { paymentStatus: "unpaid", reconciliationPending: { checkedAt: "2026-12-08T10:00:00.000Z" } };
+  const orders = Array.from({ length: 160 }, (_, i) => ({ id: String(i), data: { ...marked, paymentStatus: i < 51 ? "paid" : "unpaid" } }));
+  orders.push({ id: "practice", data: { ...marked, practiceOrder: true } }, { id: "test", data: { ...marked, isTest: true } });
+  const w = world([{ shopId: "one", status: "live" }, { shopId: "demo", status: "live", testShop: true }], { one: orders });
+  const find = w.shopData.find;
+  w.shopData.find = async (id, collection, query) => {
+    assert.equal(query.limit, undefined);
+    assert.deepEqual(query.where[1], ["reconciliationPending.checkedAt", "<=", "2026-12-08T11:00:00.000Z"]);
+    assert.ok(query.select.includes("paymentStatus") && !query.select.includes("customer"));
+    return find(id, collection, query);
+  };
+  assert.deepEqual(await paymentMonitor({ ...w, to: "owner@example.com", now }), { ok: true, checked: 1, found: 109 });
+  assert.equal(w.updates.one.paidNoOrder.orders.length, 10);
+  assert.equal(w.sent[0].data.orders.length, 100);
+  assert.equal(w.sent[0].data.more, 9);
+});
+
+test("a failed read or missing alert address prevents a green job without losing other shop results", async () => {
+  const good = { shopId: "one", status: "live" };
+  const data = { paymentStatus: "unpaid", reconciliationPending: { checkedAt: "2026-12-08T09:00:00.000Z" } };
+  const w = world([{ shopId: "broken", status: "live" }, good], { one: [{ id: "o1", data }] });
+  const run = await paymentMonitor({ ...w, to: "owner@example.com", now });
+  assert.equal(run.ok, false);
+  assert.equal(run.failed, 1);
+  assert.equal(w.sent.length, 1);
+  const one = world([good], { one: [{ id: "o1", data }] });
+  assert.equal((await paymentMonitor({ ...one, now })).ok, false);
 });
