@@ -765,3 +765,14 @@ tbody.sys-long-list > tr {
    value cannot be a token — a baked gradient stop, or a fill with no dark
    equivalent.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+#pending-open { border: 0; color: inherit; background: transparent; text-decoration: underline; padding: var(--space-2) 0; min-height: var(--target-min); cursor: pointer; }
+#pending-open[hidden] { display: none; }
+#pending-review { width: min(30rem, 92vw); max-height: 80vh; overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--r2); color: var(--content-primary); background: var(--surface-raised); margin: auto; overflow-wrap: anywhere; }
+#pending-review::backdrop { background: rgb(0 0 0 / 40%); }
+#pending-review ul { list-style: none; padding: 0; }
+#pending-review li { padding: var(--space-3) 0; border-top: 1px solid var(--border-default); }
+#pending-review li p { margin: var(--space-1) 0; font-size: var(--text-sm); }
+#pending-review footer { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#pending-review button { min-height: var(--target-min); padding: var(--space-2) var(--space-4); border-radius: var(--r2); color: inherit; background: var(--surface-card); border: 1px solid var(--border-strong); }
+#pending-review button:disabled { opacity: .6; }
