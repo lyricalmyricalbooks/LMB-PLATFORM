@@ -82,6 +82,12 @@
             <button type="button" id="day-language" lang="fr-CA">Français</button>
             <button type="button" id="day-refresh">Refresh</button>
           </div>
+          <details id="owner-queue" hidden>
+            <summary>Work across your shops</summary>
+            <p class="hint" id="queue-note"></p>
+            <button type="button" id="queue-refresh">Refresh all</button>
+            <div id="queue-list"></div>
+          </details>
           <div id="day-setup"></div>
           <section id="day-priorities" hidden aria-labelledby="priority-title"></section>
           <div id="day-cards" aria-live="polite"></div>
@@ -95,6 +101,15 @@
           <div class="task-entry">
             <input type="search" id="task-query" aria-keyshortcuts="Control+k Meta+k" autocomplete="off" placeholder="Shop name, billing, team…" aria-controls="task-results">
             <button type="button" id="task-clear" hidden>Clear</button>
+          </div>
+          <div class="task-tools">
+            <select id="task-scope" aria-label="Search within"></select>
+            <select id="task-mode" aria-label="Show actions">
+              <option value="recent">Recent</option>
+              <option value="all">All actions</option>
+              <option value="saved">Favourites</option>
+            </select>
+            <button type="button" id="task-forget" hidden>Clear recent</button>
           </div>
           <div id="task-filters"></div>
           <p class="hint" id="task-summary" role="status"></p>

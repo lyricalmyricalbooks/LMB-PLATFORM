@@ -340,6 +340,25 @@ const foldTask = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerC
 let taskIndex = [];
 const calendars = new WeakSet();
 let recentTasks = [];
+let favourites = [];
+const taskScope = $("#task-scope");
+const taskMode = $("#task-mode");
+const favouritesKey = () => "colophon.favourites." + auth.currentUser.uid;
+function scopedActions(index, scope, words, mode, recent, saved, active) {
+  const available = index.filter(task => (!scope || task.shop.shopId === scope) &&
+    words.every(word => task.terms.includes(word)));
+  if (mode === "saved" || (!words.length && mode === "recent")) {
+    const keys = mode === "saved" ? saved : recent;
+    return keys.map(key => available.find(task => task.key === key)).filter(Boolean);
+  }
+  return available.sort((a, b) => Number(b.shop.shopId === active) - Number(a.shop.shopId === active));
+}
+function readFavourites() {
+  try {
+    const keys = JSON.parse(stored(favouritesKey()) || "[]");
+    return Array.isArray(keys) ? [...new Set(keys.filter(key => typeof key === "string"))].slice(0, 50) : [];
+  } catch { return []; }
+}
 const query = $("#task-query");
 function shopDestinations(shop) {
   if (shop.role !== "owner" || shop.status !== "live" || shop.access === "closed") return [];
@@ -385,13 +404,20 @@ function taskLanguage() {
   $("#task-finder").setAttribute("aria-label", label);
   $("#task-finder label").textContent = label;
   query.placeholder = dayText("Shop name, Studio, orders…", "Boutique, Studio, commandes…");
+  taskScope.setAttribute("aria-label", dayText("Search within", "Rechercher dans"));
+  if (taskScope.options.length) taskScope.options[0].textContent = dayText("All businesses", "Toutes les boutiques");
+  taskMode.setAttribute("aria-label", dayText("Show actions", "Afficher les actions"));
+  taskMode.options[0].textContent = dayText("Recent", "Récentes");
+  taskMode.options[1].textContent = dayText("All actions", "Toutes les actions");
+  taskMode.options[2].textContent = dayText("Favourites", "Favoris");
+  $("#task-forget").textContent = dayText("Clear recent", "Effacer les actions récentes");
   $("#task-clear").textContent = dayText("Clear", "Effacer");
 }
 
 function taskFilters() {
   const buttons = [];
   for (const id of ["today", "designer", "stockroom", "orders", "bookings"]) {
-    const match = taskIndex.find(task => task.target?.[0] === id);
+    const match = taskIndex.find(task => (!taskScope.value || task.shop.shopId === taskScope.value) && task.target?.[0] === id);
     if (!match || (id === "today" && dayPicker.options.length < 2)) continue;
     const label = dayText(match.target[1], match.target[2]);
     const button = el("button", { type: "button", textContent: label });
@@ -409,6 +435,12 @@ function indexTasks(shops) {
   $("#task-finder").hidden = !shops.length;
   query.value = "";
   taskIndex = [];
+  const prior = taskScope.value;
+  taskScope.replaceChildren(new Option("", ""), ...shops.map(shop => new Option(shop.pressName, shop.shopId)));
+  if (shops.some(shop => shop.shopId === prior)) taskScope.value = prior;
+  taskScope.hidden = shops.length < 2;
+  if (!shops.length) { taskMode.value = "recent"; favourites = []; }
+  else favourites = readFavourites();
   if (!shops.length) { $("#task-filters").replaceChildren(); showTasks(); return; }
   document.querySelectorAll("#shops .cp-shop").forEach((card, index) => {
     const shop = shops[index];
@@ -431,11 +463,12 @@ function indexTasks(shops) {
 function showTasks() {
   taskLanguage();
   const words = foldTask(query.value).split(/\s+/).filter(Boolean);
-  const list = words.length ? taskIndex.filter(t => words.every(word => t.terms.includes(word)))
-    .sort((a, b) => Number(b.shop.shopId === dayPicker.value) - Number(a.shop.shopId === dayPicker.value))
-    : recentTasks.map(key => taskIndex.find(t => t.key === key)).filter(Boolean);
+  const list = scopedActions(taskIndex, taskScope.value, words, taskMode.value, recentTasks, favourites, dayPicker.value);
+  $("#task-forget").hidden = !recentTasks.length || taskMode.value !== "recent" || !!words.length;
   $("#task-clear").hidden = !query.value;
-  $("#task-summary").textContent = words.length
+  $("#task-summary").textContent = taskMode.value === "saved" && !list.length && !words.length
+    ? dayText("Choose All actions and select a star to save an action.", "Choisissez Toutes les actions et sélectionnez une étoile pour ajouter un favori.")
+    : words.length || taskMode.value !== "recent"
     ? (list.length ? list.length + (list.length === 1 ? " action" : " actions") : dayText("No matching actions. Try a shop name or Get help.", "Aucun résultat. Essayez le nom de la boutique ou Aide."))
     : (list.length ? dayText("Recently used on this page", "Actions récentes sur cette page") : "");
   const labels = { open: "Ouvrir", billing: "Facturation", check: "Vérifier la boutique", team: "Équipe", export: "Exporter", help: "Aide" };
@@ -453,9 +486,29 @@ function showTasks() {
       if (target[0] === "today") return selectBusiness(shop);
       location.assign(target[0] === "stockroom" ? shop.stockroomUrl : shop.adminUrl + "/#" + target[0]);
     });
-    return item;
+    const saved = favourites.includes(key);
+    const pin = el("button", { type: "button", className: "task-star", textContent: saved ? "★" : "☆" });
+    pin.setAttribute("aria-pressed", String(saved));
+    pin.setAttribute("aria-label", dayText("Favourite", "Favori") + " · " + label + " · " + shop.pressName);
+    pin.addEventListener("click", () => {
+      if (!auth.currentUser || !pin.isConnected) return;
+      const position = [...document.querySelectorAll("#task-results .task-star")].indexOf(pin);
+      favourites = saved ? favourites.filter(id => id !== key) : [key, ...favourites].slice(0, 50);
+      store(favouritesKey(), JSON.stringify(favourites));
+      showTasks();
+      const stars = document.querySelectorAll("#task-results .task-star");
+      (stars[Math.min(position, stars.length - 1)] || taskMode).focus();
+    });
+    return el("div", { className: "task-choice" }, item, pin);
   }));
 }
+taskScope.addEventListener("change", () => { taskFilters(); showTasks(); });
+taskMode.addEventListener("change", showTasks);
+$("#task-forget").addEventListener("click", () => {
+  recentTasks = recentTasks.filter(key => taskScope.value && !taskIndex.some(t => t.key === key && t.shop.shopId === taskScope.value));
+  showTasks();
+  query.focus();
+});
 query.addEventListener("input", showTasks);
 $("#task-finder").addEventListener("keydown", event => {
   if (event.isComposing) return;
@@ -466,7 +519,8 @@ $("#task-finder").addEventListener("keydown", event => {
     query.focus();
     return;
   }
-  const buttons = [...document.querySelectorAll("#task-results button:enabled")];
+  if (event.target !== query && !event.target.closest(".task-choice > button:first-child")) return;
+  const buttons = [...document.querySelectorAll("#task-results .task-choice > button:first-child:enabled")];
   if (event.target === query && event.key === "Enter" && query.value.trim() && buttons.length === 1) {
     event.preventDefault();
     buttons[0].click();
@@ -525,6 +579,8 @@ accountLanguage();
 dayLanguage.addEventListener("click", () => {
   dayFrench = !dayFrench;
   accountLanguage();
+  queueLanguage();
+  if (queue.open) loadQueue();
   securityButtons($("#account-security").disabled);
   refreshRecovery();
   updateHelpLink();
@@ -601,10 +657,100 @@ const dayRefresh = $("#day-refresh");
 const priorities = $("#day-priorities");
 const dayCards = $("#day-cards");
 const dayNote = $("#day-note");
+const queue = $("#owner-queue");
+const queueList = $("#queue-list");
+const queueRefresh = $("#queue-refresh");
+let queueVersion = 0;
+let queueShops = [];
+function queueTasks(today) {
+  const tasks = [];
+  const add = (count, en, fr, path) => {
+    if (Number.isInteger(count) && count > 0) tasks.push({ count, en, fr, path });
+  };
+  const approvals = today.bookings?.approvals;
+  if (approvals?.state === "ready") add(approvals.count, "Booking requests", "Demandes de réservation", "/?bookingRequests=1#bookings");
+  const requests = today.requests;
+  if (requests?.state === "ready") add(requests.count, "Returns and cancellations", "Retours et annulations",
+    "/#orders" + (requests.orderId ? "/" + encodeURIComponent(requests.orderId) : ""));
+  const { shipping, stock } = today.morning ?? {};
+  add(shipping?.delayed, "Delayed shipments", "Expéditions en retard", "/#orders");
+  add(shipping?.unshipped, "Awaiting shipment", "À expédier", "/#orders");
+  add(shipping?.labels, "Check labels", "Étiquettes à vérifier", "/#orders");
+  add(stock?.out, "Out of stock", "Ruptures de stock", "/#inventory");
+  add(stock?.low, "Low stock", "Stock faible", "/#inventory");
+  const partial = !requests || requests.state !== "ready" || (today.bookings && approvals?.state !== "ready") ||
+    !shipping || !stock || shipping.limited === true;
+  return { tasks, partial: Boolean(partial) };
+}
+
+function queueLanguage() {
+  queue.querySelector("summary").textContent = dayText("Work across your shops", "Tâches de vos boutiques");
+  queueRefresh.textContent = dayText("Refresh all", "Tout actualiser");
+  $("#queue-note").textContent = dayText("Orders, bookings and the latest stock and shipping reports. Open a shop for live details.",
+    "Commandes, réservations et derniers rapports de stock et d’expédition. Ouvrez une boutique pour consulter les détails à jour.");
+}
+
+async function loadQueue() {
+  const version = ++queueVersion;
+  const user = auth.currentUser;
+  const valid = () => version === queueVersion && user === auth.currentUser && queue.open;
+  if (!user || queueShops.length < 2 || !queue.open) return;
+  queueRefresh.disabled = true;
+  const rows = queueShops.map(shop => {
+    const button = el("button", { type: "button", textContent: shop.pressName });
+    button.addEventListener("click", () => {
+      if (!valid()) return;
+      queue.open = false;
+      selectBusiness(shop);
+    });
+    const body = el("div", {}, el("span", { textContent: dayText("Checking…", "Vérification…") }));
+    const card = el("article", {}, button, body);
+    return { shop, body, card };
+  });
+  queueList.replaceChildren(...rows.map(row => row.card));
+  async function read({ shop, body }) {
+    if (!valid()) return;
+    try {
+      const { today } = await api("POST", "/accounts/today", { shopId: shop.shopId });
+      if (!valid()) return;
+      const { tasks, partial } = queueTasks(today);
+      const links = tasks.map(task => el("a", {
+        href: shop.adminUrl + task.path,
+        textContent: dayText(task.en, task.fr) + " · " + task.count + " ↗",
+      }));
+      if (!links.length) links.push(el("span", { textContent: dayText("No tasks reported.", "Aucune tâche signalée.") }));
+      if (partial) links.push(el("small", { textContent: dayText("Partial report. Check the shop.", "Rapport partiel. Vérifiez la boutique.") }));
+      if (today.morning?.asOf) links.push(el("small", { textContent: dayText("Stock and shipping · ", "Stock et expédition · ") +
+        new Date(today.morning.asOf).toLocaleString(dayText("en-CA", "fr-CA"), { timeZone: today.timeZone, timeZoneName: "short" }) }));
+      body.replaceChildren(...links);
+    } catch {
+      if (!valid()) return;
+      const retry = el("button", { type: "button", textContent: dayText("Try again", "Réessayer") });
+      retry.addEventListener("click", () => { retry.disabled = true; read({ shop, body }); });
+      body.replaceChildren(el("span", { textContent: dayText("Report unavailable.", "Rapport indisponible.") }), retry);
+    }
+  }
+  const pending = rows.slice();
+  const worker = async () => { while (valid() && pending.length) await read(pending.shift()); };
+  await Promise.all([worker(), worker()]);
+  if (valid()) queueRefresh.disabled = false;
+}
+queueRefresh.addEventListener("click", loadQueue);
+queue.addEventListener("toggle", () => {
+  if (queue.open) loadQueue();
+  else { queueVersion++; queueList.replaceChildren(); }
+});
+
 function configureDay(shops) {
   dayRequest++;
   const prior = dayPicker.value || new URL(location.href).searchParams.get("shop") || stored("colophon.today." + auth.currentUser?.uid);
   const owned = shops.filter(s => s.role === "owner" && s.status === "live" && s.adminUrl && s.access !== "closed");
+  queueVersion++;
+  queue.open = false;
+  queueList.replaceChildren();
+  queueShops = owned;
+  queue.hidden = owned.length < 2;
+  queueLanguage();
   dayPicker.replaceChildren(...owned.map(s => new Option(s.pressName, s.shopId)));
   $("#owner-day").hidden = !owned.length;
   dayCards.replaceChildren();
@@ -808,6 +954,7 @@ async function refreshDay() {
 }
 dayPicker.addEventListener("change", () => {
   store("colophon.today." + auth.currentUser?.uid, dayPicker.value);
+  if (taskScope.value) { taskScope.value = dayPicker.value; taskFilters(); }
   showTasks();
   const url = new URL(location.href);
   url.searchParams.set("shop", dayPicker.value);
