@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { JOBS, JOB_LATE, KEEP_RUNS, createJobs, summaryOf } from "./index.js";
+import { JOBS, JOB_LATE, KEEP_RUNS, createJobs, summaryOf, drillSummary } from "./index.js";
 import { fakeJobRuns } from "./fakes.js";
 import { SERVER_ONLY, createJobsPage, jobsRoutes } from "../../control-room/jobs.js";
 import { controlRoomAdmins } from "../../control-room/controlRoom.js";
@@ -203,4 +203,10 @@ test("firestoreJobRuns reads only the one-doc summary in alertLate instead of sc
   assert.ok(fs.calls - callsBefore <= 8, `expected O(1) Firestore calls in alertLate, got ${fs.calls - callsBefore}`);
   assert.equal(sent.length, 1);
   assert.equal((await store.list("health-checks")).length, 1);
+});
+
+test("a skipped restore drill is distinct from successful recovery", () => {
+  assert.equal(drillSummary({ ran: false, reason: "already ran" }), "Skipped · already ran");
+  assert.equal(drillSummary({ ran: true, ok: false, shopId: "east" }), "Failed · east");
+  assert.equal(drillSummary({ ran: true, ok: true, shopId: "west" }), "Passed · west");
 });

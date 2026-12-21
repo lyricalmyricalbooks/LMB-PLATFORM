@@ -4237,23 +4237,30 @@ async function loadBackups() {
   if (!host) return;
   try {
     const data = await api("GET", "/control/backups");
-    setBadge("backups", data.counts?.failingOrStale ?? 0);
+    setBadge("backups", data.counts?.needsReview ?? data.counts?.failingOrStale ?? 0);
     fill(host, renderBackupRadar({
       el, pill, button, data,
       onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
       onRunDrill: async () => {
         try {
-          await api("POST", "/control/jobs/run", { name: "restore-drill" });
-          status.textContent = "Restore drill started.";
+          if (!(await askYes("Test one eligible shop backup in an isolated database? The monthly limit still applies.", { yes: "Run restore drill" }))) return;
+          const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
+          status.textContent = "Restore drill · " + (run.ok ? run.summary || "Check the latest evidence below." : run.error || run.summary || "Failed");
           await loadBackups();
         } catch (failure) { status.textContent = failure.message; }
       },
-      onExportCsv: () => {
-        downloadCsv("colophon-backups-dr.csv", ["Shop ID", "Press", "Backup OK", "Age (h)", "Last Drill", "Drill OK"],
-          (data.shops ?? []).map((s) => [s.shopId, s.pressName, s.backupOk ? "yes" : "no", s.backupAgeHours ?? "", s.drillAt ?? "", s.drillOk === null ? "" : s.drillOk ? "yes" : "no"]));
+      onExportCsv: rows => {
+        downloadCsv("colophon-backups-dr.csv", ["Shop ID", "Press", "Test", "Backup OK", "Checked", "Website copy", "Stockroom copy", "Oldest age (h)", "Last drill", "Drill OK"],
+          rows.map(s => [s.shopId, s.pressName, s.testShop ? "yes" : "no", s.backupOk ? "yes" : "no", s.checkedAt ?? "",
+            ...["shop", "stockroom"].map(app => s.copies?.find(copy => copy.app === app)?.at ?? ""),
+            s.backupAgeHours ?? "", s.drillAt ?? "", s.drillOk == null ? "" : s.drillOk ? "yes" : "no"]));
       },
     }));
-  } catch { host.replaceChildren(); }
+  } catch {
+    const retry = button("Retry backup status", "secondary");
+    retry.addEventListener("click", () => { retry.disabled = true; loadBackups(); });
+    host.replaceChildren(el("p", { role: "alert", textContent: "Backup status is unavailable." }), retry);
+  }
 }
 
 async function loadDeliverability() {

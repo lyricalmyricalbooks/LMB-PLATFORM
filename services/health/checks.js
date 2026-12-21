@@ -151,20 +151,26 @@ export function healthChecks({ siteCheck, fetch, shopDb }) {
     async backup(row, { now }) {
       const apps = appsOf(row);
       const problems = [];
-      const tooOld = (at) => !at || hoursBetween(now().toISOString(), at) > BACKUP_MAX_HOURS;
+      const checked = now().toISOString();
+      const memo = {};
+      const valid = at => typeof at === "string" && hoursBetween(checked, at) >= 0;
+      const tooOld = at => !valid(at) || hoursBetween(checked, at) > BACKUP_MAX_HOURS;
       if (apps.includes("shop")) {
         const status = await shopDb(row.shopId).get("systemStatus/backup");
         // The shop's own nightly backup, or the platform's stand-in when that one was late (nightly.js).
-        const lastGood = [status?.lastSuccessAt, row.platformBackup?.shopAt].filter(Boolean).sort().at(-1);
+        const lastGood = [status?.lastSuccessAt, row.platformBackup?.shopAt].filter(valid)
+          .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+        memo.shopAt = lastGood ?? null;
         const lastTry = status?.ok === false && status.error ? ` (last try: ${status.error})` : "";
         if (!lastGood) problems.push(`the shop has no good backup yet${lastTry}`);
         else if (tooOld(lastGood)) problems.push(`the shop's last good backup is ${Math.floor(hoursBetween(now().toISOString(), lastGood))} hours old${lastTry}`);
       }
       // Nothing in the stockroom backs itself up; the platform's nightly backup is the only one.
-      if (apps.includes("stockroom") && tooOld(row.platformBackup?.stockroomAt)) {
-        problems.push(row.platformBackup?.stockroomAt ? `the stockroom's last backup is ${Math.floor(hoursBetween(now().toISOString(), row.platformBackup.stockroomAt))} hours old` : "the stockroom has no backup yet");
+      if (apps.includes("stockroom")) memo.stockroomAt = valid(row.platformBackup?.stockroomAt) ? row.platformBackup.stockroomAt : null;
+      if (apps.includes("stockroom") && tooOld(memo.stockroomAt)) {
+        problems.push(memo.stockroomAt ? `the stockroom's last backup is ${Math.floor(hoursBetween(now().toISOString(), row.platformBackup.stockroomAt))} hours old` : "the stockroom has no backup yet");
       }
-      return problems.length ? { ok: false, detail: problems.join("; ") } : { ok: true };
+      return problems.length ? { ok: false, detail: problems.join("; "), memo } : { ok: true, memo };
     },
   };
 }

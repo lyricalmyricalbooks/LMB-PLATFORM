@@ -129,3 +129,17 @@ test("HTTP integration: domains-fleet, backups, deliverability, and pricing-audi
     assert.equal((await call("admin", path)).status, 200);
   }
 });
+
+test("the oldest required copy controls freshness even when the probe just ran", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  const shopAt = now.toISOString();
+  const make = (shopId, stockroomAt) => ({ shopId, status: "live", plan: "both",
+    health: { checkedAt: shopAt, checks: { backup: { ok: true, memo: { shopAt, stockroomAt } } } } });
+  const result = summarizeBackupRadar({ now, rows: [make("boundary", "2026-12-06T10:00:00Z"),
+    make("late", "2026-12-06T09:59:59Z"), make("missing", null), make("invalid", "2099-01-01")] });
+  assert.equal(result.counts.healthyBackups, 1);
+  assert.equal(result.counts.needsReview, 3);
+  assert.equal(result.shops.at(-1).shopId, "boundary");
+  assert.equal(result.shops.at(-1).backupAgeHours, 26);
+  assert.equal(result.shops.find(s => s.shopId === "missing").backupAt, null);
+});

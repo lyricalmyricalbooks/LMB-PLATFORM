@@ -93,6 +93,12 @@ export function summaryOf(result) {
   return [...counts, ...lists].join(", ").slice(0, 200);
 }
 
+export function drillSummary(result) {
+  if (result?.ran === false) return ("Skipped · " + (result.reason || "no drill performed")).slice(0, 200);
+  if (result?.ran === true) return ((result.ok === true ? "Passed" : "Failed") + " · " + result.shopId).slice(0, 200);
+  return summaryOf(result);
+}
+
 export function createJobs({ store, email = null, alertTo = null, now = () => new Date() }) {
   if (!store) throw new Error("the jobs page needs its run log");
 
@@ -198,7 +204,7 @@ export function createJobs({ store, email = null, alertTo = null, now = () => ne
       const finished = now();
       const run = {
         name, startedAt: started.toISOString(), finishedAt: finished.toISOString(), ms: Math.max(0, finished.getTime() - started.getTime()),
-        ok, error, summary: summaryOf(result), ...(by ? { by } : {}), ...(reason ? { reason } : {}),
+        ok, error, summary: name === "restore-drill" ? drillSummary(result) : summaryOf(result), ...(by ? { by } : {}), ...(reason ? { reason } : {}),
       };
       await store.add(name, run);
       if (finished.getTime() - lastCheckMs >= LATE_CHECK_MINUTES * 60_000) {
