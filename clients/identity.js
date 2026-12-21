@@ -163,6 +163,9 @@ export function identityClient({ fetch, token, now = () => new Date(), sleep = (
   async function secondStepsOf(projectId, emails, { tenantId = null } = {}) {
     if (!emails.length) return [];
     const { users = [] } = await call("POST", `${IDENTITY}/projects/${projectId}/accounts:lookup`, { body: { email: emails, ...inList(tenantId) } });
+    if (tenantId && users.some(user => user.tenantId && user.tenantId !== tenantId)) {
+      throw new Error("The sign-in lookup returned a different shop.");
+    }
     return emails.map((email) => {
       const found = users.find((user) => user.email?.toLowerCase() === email.toLowerCase());
       const last = Number(found?.lastLoginAt);

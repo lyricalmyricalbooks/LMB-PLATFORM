@@ -16,7 +16,7 @@
     "gate": "Verify account recovery authorization and a recorded reset on a test identity."
   },
   "signInSafety": {
-    "adapter": "unavailable",
+    "adapter": "conditional",
     "gate": "Verify shop-scoped sign-in summaries without exposing recovery codes."
   },
   "stagedImports": {

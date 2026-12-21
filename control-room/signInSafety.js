@@ -44,13 +44,14 @@ export function createSignInSafety({ admins, registry, memberships, shopAccess, 
         found = await shopAccess.signInSafety(shopId, [...team.keys()]);
       } catch (failure) {
         // A piece not switched on yet keeps its own plain words (server/notConnected.js).
-        if (failure.status === 503) throw new ControlError(503, failure.message);
-        throw new ControlError(502, `Couldn't read the shop's sign-in: ${failure.message}`);
+        if (failure.status === 503 && shopAccess.signInSafety.available === false) throw new ControlError(503, failure.message);
+        throw new ControlError(failure.status === 503 ? 503 : 502, "Could not verify the shop’s sign-in details. Check the connection and retry.");
       }
       const rank = (role) => (ROLES.includes(role) ? ROLES.indexOf(role) : ROLES.length);
-      const people = found.map((person) => {
+      const people = found.filter(person => team.has(person.email?.toLowerCase())).map((person) => {
         const role = team.get(person.email.toLowerCase()) ?? "staff";
-        return { ...person, role, roleName: ROLE_NAMES[role] ?? role, state: safetyOf(person) };
+        const { email, found, twoStep, codesLeft, codesMadeAt, lastSignInAt } = person;
+        return { email, found, twoStep, codesLeft, codesMadeAt, lastSignInAt, role, roleName: ROLE_NAMES[role] ?? role, state: safetyOf(person) };
       }).sort((a, b) => rank(a.role) - rank(b.role) || a.email.localeCompare(b.email));
       // The team by role, in the roles' own order (fair helpers included), for the drawer's one line.
       const roles = ROLES.map((role) => ({ role, name: ROLE_NAMES[role], count: people.filter((p) => p.role === role).length })).filter((r) => r.count);

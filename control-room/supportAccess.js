@@ -42,14 +42,7 @@ export function supportAccess({ identity, registry, serviceAccount, shopData = n
       const profile = await registry.getProfile(shopId);
       const projectId = profile?.firebase?.projectId;
       if (!projectId) throw new Error(`${shopId} has no sign-in project yet`);
-      const people = await identity.secondStepsOf(projectId, emails, { tenantId: profile.tenant ?? null });
-      const out = [];
-      for (const person of people) {
-        const backup = person.uid && shopData ? await shopData.get(shopId, `twoStepBackup/${person.uid}`).catch(() => null) : null;
-        out.push({ email: person.email, found: person.found, twoStep: person.steps > 0,
-          codesLeft: backup ? (Array.isArray(backup.hashes) ? backup.hashes.length : 0) : person.found && shopData ? 0 : null, codesMadeAt: backup?.madeAt ?? null, lastSignInAt: person.lastSignInAt ?? null });
-      }
-      return out;
+      return readSafety({ identity, shopData, shopId, projectId, emails, tenantId: profile.tenant ?? null });
     },
   };
 }
@@ -74,4 +67,45 @@ export function testShopOwnerAccess({ identity, registry }) {
       return { url: `${profile.siteUrl}/admin/#support=${customToken}` };
     },
   };
+}
+
+
+// Hosted shops use a tenant in the shared project. Never fall back to its root sign-in list.
+export function sharedSignInSafety({ identity, registry, recordsFor, shopData }) {
+  return async (shopId, emails) => {
+    const row = await registry.getShop(shopId);
+    const records = row?.shared === true && row.status === "live" && row.projectId && row.tenant
+      ? await recordsFor(shopId) : null;
+    const record = records && await records.get(shopId);
+    if (!record || record.tenant !== row.tenant) {
+      throw Object.assign(new Error("Sign-in details are unavailable until the shop’s sign-in list is verified."), { status: 503 });
+    }
+    return readSafety({ identity, shopData, shopId, emails, projectId: row.projectId, tenantId: row.tenant });
+  };
+}
+
+async function readSafety({ identity, shopData, shopId, emails, projectId, tenantId }) {
+  const out = [];
+  for (let start = 0; start < emails.length; start += 50) {
+    const batch = emails.slice(start, start + 50);
+    const people = await identity.secondStepsOf(projectId, batch, { tenantId });
+    for (const person of people) {
+      if (!batch.includes(person.email)) continue;
+      let codesLeft = null;
+      let codesMadeAt = null;
+      if (person.found && shopData && typeof person.uid === "string" && /^[a-zA-Z0-9_-]+$/.test(person.uid)) {
+        try {
+          const backup = await shopData.get(shopId, "twoStepBackup/" + person.uid);
+          if (!backup) codesLeft = 0;
+          else if (Array.isArray(backup.hashes) && (!backup.email || String(backup.email).toLowerCase() === person.email.toLowerCase())) {
+            codesLeft = backup.hashes.length;
+            codesMadeAt = backup.madeAt ?? null;
+          }
+        } catch { /* A failed read is unknown, never zero codes. */ }
+      }
+      out.push({ email: person.email, found: person.found, twoStep: person.steps > 0,
+        codesLeft, codesMadeAt, lastSignInAt: person.lastSignInAt ?? null });
+    }
+  }
+  return out;
 }
