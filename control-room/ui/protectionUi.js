@@ -23,6 +23,7 @@ export function protectionLine(key, item, when = (iso) => iso) {
   if (key === "olderTerms") return item.agreed ? `Agreed to ${item.agreed}, not the words in force now` : "Hasn't agreed to the terms yet";
   if (key === "sellerMissing") return `Website doesn't give its ${item.words}${item.at ? ` · checked ${when(item.at)}` : ""}`;
   if (key === "products") return `${plural(item.count, "product")}: ${item.titles.join(", ")}${item.count > item.titles.length ? "…" : ""}`;
+  if (item.kind === "payment-check") return "Payment check failed · " + when(item.at) + " · Open the shop to retry.";
   if (item.kind === "incident") return `${item.severity ?? "minor"} · ${item.state ?? "investigating"} · opened ${when(item.at)}`;
   return `${plural(item.count, "card")} charged, order still unpaid · ${when(item.at)}`;
 }

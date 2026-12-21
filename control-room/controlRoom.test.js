@@ -1035,3 +1035,18 @@ test("unavailable hosted actions stay out of the shop list and drawer, without s
   await assert.rejects(w.room.resetTwoStep(ADMIN, input), { status: 503 });
   assert.equal(w.events().length, before);
 });
+
+test("payment review is admin-only, excludes test shops, and records the check without emailing", async () => {
+  const w = await world();
+  const review = claims => w.ask(claims, "POST", "/api/control/payment-review", { shopId: ID });
+  await w.registry.updateShop(ID, { testShop: true });
+  assert.equal((await review(PRESS)).status, 403);
+  assert.equal((await review(ADMIN)).status, 409);
+  await w.registry.updateShop(ID, { testShop: false });
+  const sent = w.email.sent.size;
+  const result = await review(ADMIN);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.count, 0);
+  assert.equal(w.email.sent.size, sent);
+  assert.equal(w.events().at(-1).what, "payment-review");
+});

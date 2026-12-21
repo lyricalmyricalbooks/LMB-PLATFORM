@@ -9,11 +9,25 @@ export const LOOK_BACK_DAYS = 7;
 export const OLDER_THAN_MINUTES = 60;
 
 
+export async function checkPaymentMarkers({ registry, shopData, shopId, at }) {
+  const since = new Date(at.getTime() - LOOK_BACK_DAYS * 86_400_000).toISOString();
+  const settled = new Date(at.getTime() - OLDER_THAN_MINUTES * 60_000).toISOString();
+  // Filtering only the first page after reading it could hide every unpaid order.
+  const marked = await shopData.find(shopId, "orders", {
+    where: [["reconciliationPending.checkedAt", ">=", since], ["reconciliationPending.checkedAt", "<=", settled]],
+    select: ["paymentStatus", "reconciliationPending.checkedAt", "total", "currency", "isTest", "practiceOrder"],
+  });
+  const stuck = marked
+    .filter(({ data }) => data?.paymentStatus === "unpaid" && !data.isTest && !data.practiceOrder
+      && Date.parse(data.reconciliationPending?.checkedAt) >= Date.parse(since) && Date.parse(data.reconciliationPending.checkedAt) <= Date.parse(settled))
+    .map(({ id, data }) => ({ orderId: id, at: data.reconciliationPending.checkedAt, amount: data.total ?? null, currency: data.currency ?? null }));
+  await registry.updateShop(shopId, { paidNoOrder: { at: at.toISOString(), count: stuck.length, orders: stuck.slice(0, 10) } });
+  return stuck;
+}
+
 export async function dailyPaidNoOrder({ registry, shopData, email, to, now = () => new Date() }) {
   if (!shopData) return { checked: 0, found: 0, problems: [{ shopId: "*", problem: "shop data isn't connected here" }] };
   const at = now();
-  const since = new Date(at.getTime() - LOOK_BACK_DAYS * 86_400_000).toISOString();
-  const settled = new Date(at.getTime() - OLDER_THAN_MINUTES * 60_000).toISOString();
   const shops = (await registry.listShops()).filter((row) => row?.status === "live" && row.plan !== "stockroom" && !row.testShop && !row.closure);
   const found = [];
   let total = 0;
@@ -22,20 +36,14 @@ export async function dailyPaidNoOrder({ registry, shopData, email, to, now = ()
   for (const row of shops) {
     const shopId = row.shopId;
     try {
-      // Filtering only the first page after reading it could hide every unpaid order.
-      const marked = await shopData.find(shopId, "orders", {
-        where: [["reconciliationPending.checkedAt", ">=", since], ["reconciliationPending.checkedAt", "<=", settled]],
-        select: ["paymentStatus", "reconciliationPending.checkedAt", "total", "currency", "isTest", "practiceOrder"],
-      });
-      const stuck = marked
-        .filter(({ data }) => data?.paymentStatus === "unpaid" && !data.isTest && !data.practiceOrder
-          && Date.parse(data.reconciliationPending?.checkedAt) >= Date.parse(since) && Date.parse(data.reconciliationPending.checkedAt) <= Date.parse(settled))
-        .map(({ id, data }) => ({ orderId: id, at: data.reconciliationPending.checkedAt, amount: data.total ?? null, currency: data.currency ?? null }));
-      await registry.updateShop(shopId, { paidNoOrder: { at: at.toISOString(), count: stuck.length, orders: stuck.slice(0, 10) } });
+      const stuck = await checkPaymentMarkers({ registry, shopData, shopId, at });
       total += stuck.length;
       for (const order of stuck.slice(0, 100 - found.length)) found.push({ shopId, pressName: row.pressName ?? shopId, ...order });
       checked += 1;
     } catch (error) {
+      // Keep the previous successful snapshot intact during an outage.
+      try { await registry.updateShop(shopId, { paymentCheckFailedAt: at.toISOString() }); }
+      catch { /* The job still reports this shop as unavailable. */ }
       problems.push({ shopId, problem: String(error?.message ?? error).slice(0, 200) });
     }
   }

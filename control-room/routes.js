@@ -51,6 +51,7 @@ export function controlRoutes(room) {
     "POST /api/control/time-zone": (claims, request) => room.timeZone(claims, body(request)),
     "POST /api/control/repairs": (claims, request) => room.repairs(claims, body(request)),
     "POST /api/control/repairs/fixed": (claims, request) => room.markFixed(claims, body(request)),
+    "POST /api/control/payment-review": (claims, request) => room.paymentReview(claims, body(request)),
     "POST /api/control/check": (claims, request) => room.checkNow(claims, body(request)),
     "POST /api/control/close": (claims, request) => room.closeShop(claims, body(request)),
     "POST /api/control/reopen": (claims, request) => room.reopenShop(claims, body(request)),

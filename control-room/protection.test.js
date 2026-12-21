@@ -83,3 +83,11 @@ test("the tile shows four counts, each opening its list; empty lists say so", as
   assert.equal(protectionLine("olderTerms", { agreed: null }), "Hasn't agreed to the terms yet");
   assert.match(protectionLine("problems", { kind: "paid", count: 2, at: "d" }, (x) => x), /2 cards charged/);
 });
+
+test("failed scans stay visible until a newer successful check", async () => {
+  const shop = { status: "live", shopId: "east", paymentCheckFailedAt: "2026-12-10T10:00:00Z" };
+  const get = async () => (await protectionSummary({ rows: [shop], now })).problems;
+  assert.match(protectionLine("problems", (await get())[0]), /failed/);
+  shop.paidNoOrder = { count: 0, at: "2026-12-10T11:00:00Z" };
+  assert.deepEqual(await get(), []);
+});

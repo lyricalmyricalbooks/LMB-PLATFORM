@@ -51,6 +51,9 @@ export async function protectionSummary({ rows = [], signupOf = async () => null
   const products = shops
     .filter((row) => (row.bannedScan?.flags ?? []).length)
     .map((row) => ({ shopId: row.shopId, pressName: name(row), count: row.bannedScan.flags.length, titles: row.bannedScan.flags.slice(0, 3).map((f) => f.title) }));
+  const failedChecks = shops.filter(row => row.plan !== "stockroom" && row.paymentCheckFailedAt &&
+    (!row.paidNoOrder?.at || Date.parse(row.paymentCheckFailedAt) > Date.parse(row.paidNoOrder.at)))
+    .map(row => ({ kind: "payment-check", shopId: row.shopId, pressName: name(row), at: row.paymentCheckFailedAt }));
   const paidNoOrder = shops
     .filter((row) => row.paidNoOrder?.count > 0 && nowMs - Date.parse(row.paidNoOrder.at ?? "") <= PAID_NO_ORDER_DAYS * DAY)
     .map((row) => ({ kind: "paid", shopId: row.shopId, pressName: name(row), count: row.paidNoOrder.count, at: row.paidNoOrder.at }));
@@ -60,7 +63,7 @@ export async function protectionSummary({ rows = [], signupOf = async () => null
     olderTerms: olderTerms.sort(byName),
     sellerMissing: sellerMissing.sort(byName),
     products: products.sort((a, b) => b.count - a.count || byName(a, b)),
-    problems: [...open, ...paidNoOrder.sort(byName)],
+    problems: [...open, ...failedChecks.sort(byName), ...paidNoOrder.sort(byName)],
     // How many products wait, across shops (the tile's figure; the list is by shop).
     productCount: products.reduce((sum, p) => sum + p.count, 0),
   };
