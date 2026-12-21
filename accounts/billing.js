@@ -1,4 +1,4 @@
-import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, invoiceExport } from "./costView.js";
+import { alertAmount, costSummary, costMoney, monthLabel, groupLabel, usageHistory, usageExport, readInvoicePages, invoiceReview, invoiceExport } from "./costView.js";
 import { accountNavigation } from "./navigation.js";
 import { billingChoices, billingDestination } from "./billingNavigation.js";
 // The Plan & billing page (accounts/billing.html, served at /account/billing?shop=<id>, code plan 6.5): the shop's
@@ -502,6 +502,11 @@ function invoiceCard(invoice) {
   if (invoice.covers?.from && invoice.covers?.to) {
     card.append(el("p", { className: "hint", textContent: invoiceDate(invoice.covers.from) + " – " + invoiceDate(invoice.covers.to) }));
   }
+  if (invoice.status === "open" && Number.isSafeInteger(invoice.remainingCents)
+    && ["CAD", "USD"].includes(invoice.currency)) {
+    card.append(el("p", { className: "bill-next", textContent: t("Balance due", "Solde à payer")
+      + " · " + costMoney({ cents: invoice.remainingCents }, invoice.currency, french) }));
+  }
   const paper = invoice.paper;
   if (paper?.lines?.length) {
     const details = el("details", {}, el("summary", { textContent: t("View charges", "Voir les frais") }));
@@ -540,7 +545,10 @@ async function loadInvoices() {
   const records = el("div", { className: "stack" });
   const note = el("p", { className: "hint", role: "status" });
   const older = el("button", { type: "button" });
-  const invoices = new Map();
+  let invoices = new Map();
+  let pages = 0;
+  const refresh = el("button", { type: "button", textContent: t("Refresh invoices", "Actualiser les factures") });
+  const feedback = el("p", { className: "hint", role: "status" });
   let after = null;
   const coming = current?.cancelAtPeriodEnd || current?.access === "closed" ? null
     : current?.nextPaymentAt ?? (current?.status === "trialing" ? current.trialEnd : null);
@@ -551,17 +559,46 @@ async function loadInvoices() {
   const search = el("input", { type: "search", placeholder: t("Invoice number", "Numéro de facture") });
   search.setAttribute("aria-label", search.placeholder);
   const download = el("button", { type: "button", hidden: true });
-  const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, download);
-  list.append(tools, records, note, older);
-  const matchesFilter = () => [...invoices.values()].filter(item =>
-    (!filter.value || item.status === filter.value)
-    && String(item.number || "").toLowerCase().includes(search.value.trim().toLowerCase()));
+  const month = el("input", { type: "month", placeholder: t("YYYY-MM", "AAAA-MM") });
+  const monthLabel = el("label", {}, el("span", { textContent: t("Issue month", "Mois de facturation") }), month);
+  const reset = el("button", { type: "button", textContent: t("Clear filters", "Effacer les filtres") });
+  const due = el("button", { type: "button", textContent: t("Show all open invoices in loaded history", "Voir toutes les factures à payer de l’historique chargé") });
+  const summary = el("div", { className: "stack", role: "status" });
+  const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, monthLabel, reset, due, refresh, download);
+  list.append(tools, feedback, summary, records, note, older);
+  const review = () => invoiceReview([...invoices.values()], {
+    search: search.value, status: filter.value, month: month.value,
+  });
+  function show(status) {
+    search.value = month.value = "";
+    filter.value = status;
+    draw();
+    filter.focus();
+  }
+  reset.addEventListener("click", () => show(""));
+  due.addEventListener("click", () => show("open"));
+  month.addEventListener("input", draw);
   download.addEventListener("click", () => {
-    if (active()) downloadReport("invoices", invoiceExport(matchesFilter(), french));
+    if (active()) downloadReport("invoices", invoiceExport(review().matches, french));
   });
   search.addEventListener("input", draw);
   function draw() {
-    const matches = matchesFilter();
+    const { matches, balances, unknown } = review();
+    reset.hidden = !search.value && !month.value && !filter.value;
+    due.hidden = ![...invoices.values()].some(row => row.status === "open")
+      || (filter.value === "open" && !month.value && !search.value);
+    summary.replaceChildren();
+    if (invoices.size) {
+      summary.append(el("p", { className: "hint", textContent:
+        t("Displayed invoices", "Factures affichées") + " · " + matches.length + " / " + invoices.size +
+        (after ? t(" · Older invoices available", " · Factures précédentes disponibles") : "") }));
+      for (const [currency, cents] of balances) {
+        summary.append(el("strong", { textContent: t("Known balance on displayed open invoices", "Solde connu des factures à payer affichées")
+          + " · " + costMoney({ cents }, currency, french) }));
+      }
+      if (unknown) summary.append(el("p", { className: "hint", textContent:
+        t("Balance unavailable. Check individual invoices.", "Solde non disponible. Consultez chaque facture.") + " (" + unknown + ")" }));
+    }
     tools.hidden = !invoices.size;
     download.hidden = !matches.length || matches.some(item => !Number.isSafeInteger(item.totalCents));
     download.textContent = t("Download displayed invoices", "Télécharger les factures affichées") + " · CSV (" + matches.length + ")";
@@ -572,25 +609,35 @@ async function loadInvoices() {
       : t("No invoices yet. Your first one comes with your first payment.", "Votre première facture sera disponible lors de votre premier paiement.");
   }
   filter.addEventListener("change", draw);
-  async function more() {
+  async function more(reload = false) {
     if (!active() || older.disabled) return;
-    older.disabled = true;
-    older.textContent = t("Loading invoices…", "Chargement des factures…");
+    older.disabled = refresh.disabled = download.disabled = true;
+    feedback.textContent = t("Loading invoices…", "Chargement des factures…");
     try {
-      const page = await api("/billing/invoices", after ? { after } : {});
-      if (!active()) return;
-      for (const invoice of page.invoices) invoices.set(invoice.id || invoice.number || invoices.size, invoice);
-      after = page.more && page.after && page.after !== after ? page.after : null;
+      const result = await readInvoicePages(cursor => api("/billing/invoices", cursor ? { after: cursor } : {}),
+        active, reload ? pages : 1, reload ? new Map() : invoices, reload ? null : after);
+      if (!result || !active()) return;
+      invoices = result.invoices;
+      after = result.after;
+      pages = reload ? result.pages : pages + result.pages;
+      feedback.textContent = reload ? t("Invoices refreshed.", "Factures actualisées.") : "";
       older.hidden = !after;
       older.textContent = t("Load older invoices", "Charger les factures précédentes");
       draw();
     } catch {
       if (!active()) return;
-      note.textContent = t("We couldn’t load these invoices.", "Impossible de charger ces factures.");
+      if (reload) {
+        feedback.textContent = t("Refresh failed. Previous invoices are still displayed.",
+          "Échec de l’actualisation. Les factures précédentes restent affichées.");
+        return;
+      }
+      feedback.textContent = t("We couldn’t load these invoices.", "Impossible de charger ces factures.");
       older.textContent = t("Try again", "Réessayer");
-    } finally { older.disabled = false; }
+    } finally { older.disabled = refresh.disabled = download.disabled = false; }
   }
-  older.addEventListener("click", more);
+  refresh.addEventListener("click", () => more(true));
+  older.addEventListener("click", () => more());
+  older.textContent = t("Loading invoices…", "Chargement des factures…");
   await more();
 }
 
