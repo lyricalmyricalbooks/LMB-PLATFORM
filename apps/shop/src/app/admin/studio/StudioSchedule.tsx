@@ -1,3 +1,4 @@
+import { useSampleReview } from "./StudioSampleReview";
 import { SHOP_TZ as scheduleZone } from "../../features/site/shopTime";
 // Studio actions › Schedule publishing (Studio 3.5): publish the draft or a saved theme at a set time, or run a
 // campaign (a look from … until …, then the shop switches back). Entries are admin-only `themeSchedule` documents the
@@ -56,7 +57,7 @@ export function StudioSchedule(p: Props) {
   };
   useEffect(() => {
     if (!p.open) return;
-    setSource(p.initialThemeId && p.savedThemes.some(t => t.id === p.initialThemeId) ? `theme:${p.initialThemeId}` : "draft");
+    setSource(p.initialThemeId ? `theme:${p.initialThemeId}` : "draft");
     // A fresh default time each time the dialog opens (not the time Studio was opened).
     setStart(inAnHour()); setEnd("");
     setTried(false); void load();
@@ -64,10 +65,12 @@ export function StudioSchedule(p: Props) {
 
   // Closed: the dialog shows nothing, so skip the checks below. They measure the whole design and convert Toronto
   // times, and Studio re-renders this on every edit.
-  if (!p.open) return null;
 
   const theme = source.startsWith("theme:") ? p.savedThemes.find(t => `theme:${t.id}` === source) : null;
+  const missing = source !== "draft" && !theme;
   const design = theme ? theme.design : p.draft;
+  const sampleReview = useSampleReview(design, p.open && !missing ? source : null);
+  if (!p.open) return null;
   const defaultName = theme ? theme.name : "Draft";
   const startAt = torontoLocalToIso(start), endAt = kind === "campaign" ? torontoLocalToIso(end) : null;
   const problems = [
@@ -78,12 +81,12 @@ export function StudioSchedule(p: Props) {
 
   const submit = async () => {
     setTried(true);
-    if (problems.length || !startAt) return;
+    if (missing || sampleReview.blocked || problems.length || !startAt) return;
     setBusy(true);
     try {
       await p.api.add({ kind, name: name.trim() || defaultName, startAt, endAt, design });
       p.say("ok", kind === "campaign" ? `Campaign scheduled: ${formatToronto(startAt)} to ${formatToronto(endAt)}.` : `Scheduled to go live ${formatToronto(startAt)}.`);
-      setName(""); setTried(false); await load();
+      sampleReview.reset(); setName(""); setTried(false); await load();
     } catch (err) {
       if (denied(err)) setUnavailable(true);
       else p.say("err", "Couldn't save the schedule. Check your connection and try again.");
@@ -128,10 +131,12 @@ export function StudioSchedule(p: Props) {
             <h3>New</h3>
             <label className="studio-scheme-field">What
               <select value={source} onChange={e => setSource(e.target.value)}>
+                {missing && <option disabled value={source}>Unavailable design</option>}
                 <option value="draft">Your draft, as it is now</option>
                 {p.savedThemes.map(t => <option key={t.id} value={`theme:${t.id}`}>My theme: {t.name}</option>)}
               </select>
             </label>
+            {missing && <p role="alert" className="studio-dialog-warn">{/^fr/i.test(document.documentElement.lang) ? "Ce modèle n’est plus disponible. Choisissez un autre modèle ou le brouillon." : "This saved design is no longer available. Choose another design or your draft."}</p>}
             <fieldset className="studio-schedule-kind">
               <legend>How</legend>
               <label><input type="radio" name="schedule-kind" checked={kind === "publish"} onChange={() => setKind("publish")} /> Publish at a time (it stays live)</label>
@@ -150,7 +155,8 @@ export function StudioSchedule(p: Props) {
             </label>
             {tried && problems.length > 0 && <ul className="studio-schedule-problems" role="alert">{problems.map(x => <li key={x}>{x}</li>)}</ul>}
             <p className="studio-hint">It saves a copy of the design as it is now; later edits aren't included. {kind === "campaign" ? "When it ends, the shop goes back to the design that was live before it — unless you publish something else meanwhile, which is kept." : ""}</p>
-            <PrimaryButton size="sm" disabled={busy} onClick={submit}>{busy ? "Saving…" : kind === "campaign" ? "Schedule campaign" : "Schedule publish"}</PrimaryButton>
+            {sampleReview.review}
+            <PrimaryButton size="sm" disabled={busy || missing || sampleReview.blocked} onClick={submit}>{busy ? "Saving…" : kind === "campaign" ? "Schedule campaign" : "Schedule publish"}</PrimaryButton>
           </section>
           <section>
             <h3>Coming up and running</h3>

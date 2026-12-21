@@ -1,3 +1,4 @@
+import { StudioPublishPreview } from "./StudioPublishPreview";
 import { scheduledPreview } from "./studioWorkflow";
 import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
@@ -38,7 +39,7 @@ import { categoryNavOrder } from "./categoryManager";
 import { PREVIEW_BRIDGE_SOURCE } from "./previewBridge";
 import { type SavedTheme } from "./savedThemes";
 import { PAYMENT_BADGE_OPTIONS, resolveFooterBadges } from "../../features/site/paymentBadges";
-import { sampleSectionsLeft } from "./presetContent";
+import { useSampleReview } from "./StudioSampleReview";
 import { ideaFor, starterIdeas } from "./starterIdeas";
 import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
@@ -2321,6 +2322,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     goToResult({ target: { type: "section", templateId: place.templateId, sectionId: place.sectionId } } as SearchEntry);
   };
 
+  const sampleReview = useSampleReview(design, confirmAction === "publish" ? "draft" : null, id => {
+    setConfirmAction(null);
+    if (!openSectionAnywhere(id)) say("err", "Open Page to find this sample section.");
+  });
   const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any, 6, pages), [design, pages]);
   const makeItNext = useMemo(() => nextFour({
     design, sells: shopSells, hasOwnProducts: books.some((b: any) => b && !b.sample) || settings?.bookingsLive === true,
@@ -3013,10 +3018,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <ul className="list-disc pl-5 text-sm space-y-1">{summary.lines.map(x => <li key={x}>{x}</li>)}</ul>
             </>;
           })()}
-          {confirmAction === "publish" && (() => {
-            const left = sampleSectionsLeft(design);
-            return left > 0 && <p className="text-sm studio-dialog-warn" role="status" data-publish-samples>{left === 1 ? "1 section still shows" : `${left} sections still show`} the starter's sample words and pictures. Shoppers will see {left === 1 ? "it" : "them"} as they are. In Page, each one is marked Sample until you change it.</p>;
-          })()}
+          {confirmAction === "publish" && <StudioPublishPreview pages={templates} current={template.id} draft={design} live={published}
+            open={(id, nextDevice) => {
+              setConfirmAction(null);
+              setSelectedId(null); setBlockId(null); setSelectedElement(null);
+              setShowGlobal(false); setTemplateId(id); setDevice(nextDevice);
+              setMode("browse"); setMobilePanel("preview");
+            }} />}
+          {sampleReview.review}
           {liveCheckFailed && <p className="text-sm font-bold studio-dialog-warn" role="status" data-publish-live-check-failed>Couldn't check the live shop just now. The list above compares with the last version Studio saw, so it may miss changes made elsewhere.</p>}
           {confirmAction === "publish" && !publishHealth && <p className="studio-health-publish" data-publish-health-pending>
             <ShieldCheck size={14} aria-hidden /> {publishHealthState === "failed" ? "Studio Health couldn't check this page just now. Open Studio actions › Studio Health to try again." : "Checking the page…"}</p>}
@@ -3026,7 +3035,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
             {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
           </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={busy !== null || Boolean(inlineEditing) || sampleReview.blocked} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { if (sampleReview.blocked) return; const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"

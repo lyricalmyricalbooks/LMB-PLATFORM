@@ -449,3 +449,34 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(fixture.calls.find(c => c.method === "removeMedia")?.args[0]).toBe("m-riso-print");
   });
 });
+
+it("reviews marked starter sections before publishing and forgets consent on cancel", async () => {
+  fixture.settings.draftDesign = { ...fixture.settings.draftDesign, heroPage: { sections: [
+    { id: "demo", type: "NewsletterSection", sample: true, settings: { title: "Example newsletter" } },
+  ] } };
+  await mount();
+  await click(buttons("Publish")[0]);
+  const keep = () => document.querySelector<HTMLInputElement>("[data-publish-samples] input")!;
+  expect(buttons("Publish now")[0].disabled).toBe(true);
+  expect(document.querySelector("[data-publish-samples]")?.textContent).toContain("Example newsletter");
+  await click(keep());
+  expect(buttons("Publish now")[0].disabled).toBe(false);
+  await click(buttons("Cancel")[0]);
+  await click(buttons("Publish")[0]);
+  expect(keep().checked).toBe(false);
+  await click(document.querySelector("[data-publish-samples] button")!);
+  expect(document.querySelector("[data-publish-samples]")).toBeNull();
+});
+
+it("opens a changed page at phone width from publication review without publishing", async () => {
+  await mount();
+  await click(buttons("Add section")[0]);
+  await click(buttons(/^Newsletter/)[0]);
+  await click(buttons("Publish")[0]);
+  const review = document.querySelector("[data-publish-preview]")!;
+  expect(review.textContent).toContain("sections changed");
+  expect(review.textContent).toContain("Draft · 1");
+  await click(review.querySelector("button")!);
+  expect(document.querySelector("[data-publish-preview]")).toBeNull();
+  expect(document.querySelector("[data-studio-status]")?.textContent).toContain("shop unchanged");
+});
