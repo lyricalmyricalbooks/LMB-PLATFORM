@@ -1,7 +1,7 @@
 // Bookings (beta): the admin page's pure rules (bookingsView.test.ts). Days and times are the shop's own
 // (src/shared/shopTimeZone.ts), whatever the owner's computer is set to.
 import { forgotten, hourlyOf, shiftMinutes, type Shift } from "../../shared/timeClock";
-import { cleanCommissionSteps, commissionFor, visitName, type CommissionStep } from "../../shared/bookingTimes";
+import { cleanCheckInCode, cleanCommissionSteps, commissionFor, visitName, type CommissionStep } from "../../shared/bookingTimes";
 import { addDays, blockOn, hoursOnDay, personHoursOn, balanceDue, cardAsk, cardTaken, commissionOf, dayOf, moneyKept, moneyTaken, processingStretch, taxIn, tipTaken, weekdayOf, zonedTime, bookingChannel, CHANNEL_NAMES, type BookingChannel, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type TimeBlock } from "../../shared/bookingTimes";
 import type { Booking, PackRow, Waiting } from "./bookingsApi";
 import { shopMoney } from "../../shared/shopCurrency";
@@ -50,6 +50,7 @@ export type ArrivalFilter = "all" | "confirmed" | "expected" | "here" | "waiting
 export function arrivalList(list: readonly Booking[], query: string, filter: ArrivalFilter) {
   const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const term = fold(query.trim());
+  const code = cleanCheckInCode(query);
   const totals = { all: 0, confirmed: 0, expected: 0, here: 0, waiting: 0, absent: 0 };
   const matches = list.filter(b => {
     if (b.status === "cancelled") return false;
@@ -59,7 +60,7 @@ export function arrivalList(list: readonly Booking[], query: string, filter: Arr
     totals[state]++;
     if (confirmed) totals.confirmed++;
     if (filter !== "all" && filter !== state && !(filter === "confirmed" && confirmed)) return false;
-    return !term || (confirmed && !!b.checkInCode && b.checkInCode.toLowerCase() === query.trim().toLowerCase()) ||
+    return !term || (confirmed && !!b.checkInCode && code && b.checkInCode === code) ||
       fold([b.customer.name, b.serviceName, b.locationName, b.staffName, b.roomName].join(" ")).includes(term);
   });
   return { matches, totals };

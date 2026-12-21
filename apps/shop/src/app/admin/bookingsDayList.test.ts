@@ -70,7 +70,7 @@ it("keeps simultaneous rooms separate and omits private details from attendance 
 
 it("filters attendance and keeps codes and private details off the door sheet", () => {
   const rows = [
-    b("Zoé", { checkInCode: "QX-932", checkedInAt: "2026-11-20T15:00:00Z", note: "private note" }),
+    b("Zoé", { checkInCode: "QXAA-9322", checkedInAt: "2026-11-20T15:00:00Z", note: "private note" }),
     b("Sam", {}), b("Ray", { status: "held" }), b("Pat", { status: "requested" }),
     b("Jo", { noShow: true, checkedInAt: "2026-11-20T14:00:00Z" }), b("Mel", { status: "cancelled" }),
   ];
@@ -79,11 +79,11 @@ it("filters attendance and keeps codes and private details off the door sheet", 
   expect(arrivalList(rows, "QX-93", "all").matches).toEqual([]);
   expect(arrivalList(rows, "private note", "all").matches).toEqual([]);
   expect(arrivalList(rows, "", "expected").matches).toEqual([rows[1]]);
-  const groups = dayList(arrivalList(rows, "qx-932", "confirmed").matches, ZONE, true);
+  const groups = dayList(arrivalList(rows, "qxaa 9322", "confirmed").matches, ZONE, true);
   expect(groups[0].people[0].tag).toBe("Sur place");
   const html = daySheetHtml(groups, { title: "Présences", attendance: true, fr: true });
   expect(html).toContain("Oui");
   const sheet = dayListRows(groups, true, true);
   expect(sheet[1].at(-1)).toBe("Oui");
-  expect(html + JSON.stringify(sheet)).not.toMatch(/QX-932|private note|@example/);
+  expect(html + JSON.stringify(sheet)).not.toMatch(/QXAA-9322|private note|@example/);
 });

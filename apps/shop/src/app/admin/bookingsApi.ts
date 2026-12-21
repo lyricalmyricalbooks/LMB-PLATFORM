@@ -193,7 +193,7 @@ export type Arrival = {
 export type CheckInResult = { ok: true; already?: boolean; booking: Arrival } | { ok: false; error: string; code?: string; booking?: Arrival };
 
 /** Checks someone in by their code (typed or scanned) or a booking's id; `value: false` takes it off. Never throws. */
-export async function checkInBooking(body: { code?: string; id?: string; value?: boolean }): Promise<CheckInResult> {
+export async function checkInBooking(body: { code?: string; id?: string; value?: boolean; expectedStart?: string; expectedArrival?: string | null }): Promise<CheckInResult> {
   try {
     const r = await bookingsData.admin("checkIn", body) as { already?: boolean; booking: Arrival };
     return { ok: true, already: r.already, booking: r.booking };
