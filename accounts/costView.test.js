@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertAmount, costSummary, invoiceReview, invoiceExport, usageExport, monthLabel } from "./costView.js";
+import { alertAmount, costSummary, readInvoicePages, invoiceReview, invoiceExport, usageExport, monthLabel } from "./costView.js";
 
 test("decimal alerts accept Canadian delimiters and enforce billing's limits", () => {
   for (const [value, cents] of [["0", 0], ["25.05", 2505], ["1,5", 150], ["10000", 1000000]]) assert.equal(alertAmount(value), cents);
@@ -54,4 +54,24 @@ test("review and CSV use the same Toronto month, number and status", () => {
     { month: "2026-06", search: " ab-1 ", status: "open" });
   assert.deepEqual(matches, [row]);
   assert.match(invoiceExport(matches, true), /AB-1/);
+});
+
+test("refresh replaces stale balances across loaded pages without duplicating records", async () => {
+  const page = cursor => cursor
+    ? { invoices: [{ id: "a", status: "paid" }, { id: "b" }], more: true, after: "next" }
+    : { invoices: [{ id: "a", status: "open" }], more: true, after: "second" };
+  const result = await readInvoicePages(page, () => true, 2);
+  assert.equal(result.invoices.size, 2);
+  assert.equal(result.invoices.get("a").status, "paid");
+  assert.equal(result.after, "next");
+  assert.equal(result.pages, 2);
+});
+
+test("failed or superseded invoice requests leave the previous export intact", async () => {
+  const original = new Map([["a", { id: "a", status: "open" }]]);
+  const page = () => ({ invoices: [{ id: "a", status: "paid" }], more: true, after: "repeat" });
+  await assert.rejects(readInvoicePages(page, () => true, 2, original), /cursor/);
+  let active = true;
+  assert.equal(await readInvoicePages(() => { active = false; return page(); }, () => active, 1, original), null);
+  assert.equal(original.get("a").status, "open");
 });

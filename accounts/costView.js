@@ -115,3 +115,21 @@ export function invoiceReview(rows, { search = "", status = "", month = "" } = {
   }
   return { matches, balances, unknown };
 }
+
+// Stage all requested pages before replacing anything visible or downloadable.
+export async function readInvoicePages(fetchPage, active, count, previous = new Map(), cursor = null) {
+  const invoices = new Map(previous);
+  const seen = new Set();
+  let pages = 0;
+  do {
+    if (!active()) return null;
+    seen.add(cursor);
+    const page = await fetchPage(cursor);
+    if (!active()) return null;
+    for (const item of page.invoices) invoices.set(item.id || item.number || invoices.size, item);
+    pages++;
+    cursor = page.more ? page.after : null;
+    if (page.more && (!cursor || seen.has(cursor))) throw new Error("Invalid invoice cursor");
+  } while (cursor && pages < count);
+  return { invoices, after: cursor, pages };
+}
