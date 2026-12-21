@@ -3183,35 +3183,42 @@ function bookingActions({
   async function checkIn(req, res, by) {
     const code = cleanCheckInCode(req.body?.code);
     let id = String(req.body?.id || "");
-    let b;
     if (code) {
       const found = await bookings().where("checkInCode", "==", code).limit(5).get();
       if (found.empty) return fail(res, 404, "No booking has that check-in code. Check the letters, or find them in Bookings.", "unknown_code");
-      const doc = found.docs.find((d) => d.data().status === "confirmed") || found.docs[0];
-      id = doc.id;
-      b = doc.data();
+      const confirmed = found.docs.filter(d => d.data().status === "confirmed");
+      if (confirmed.length > 1 || found.docs.length === 5) return fail(res, 409, "Several bookings match. Choose the person in Bookings.", "ambiguous_code");
+      id = (confirmed[0] || found.docs[0]).id;
     } else {
       if (req.body?.code) return fail(res, 400, "A check-in code is eight letters and numbers, like K7QM-2XPA.", "bad_code");
       if (!ID.test(id)) return fail(res, 400, "Type or scan a check-in code.", "no_code");
-      const snap = await bookings().doc(id).get();
-      if (!snap.exists) return fail(res, 404, "This booking is gone.");
-      b = snap.data();
     }
-    const refuse = (error, why) => res.status(409).json({ error, code: why, booking: arrivalCard(id, b) });
-    const at = now().toISOString();
-    if (req.body?.value === false) {
-      if (!b.checkedInAt) return res.status(200).json({ ok: true, booking: arrivalCard(id, b) });
-      const changes = { checkedInAt: null, updatedAt: at, history: [...(b.history || []), { at, what: "check-in taken off", by }].slice(-20) };
-      await bookings().doc(id).set(changes, { merge: true });
-      return res.status(200).json({ ok: true, booking: arrivalCard(id, { ...b, ...changes }) });
-    }
-    if (b.status === "cancelled") return refuse("This booking was cancelled.", "cancelled");
-    if (b.status !== "confirmed") return refuse("This booking isn't confirmed: their payment hasn't gone through yet.", "held");
-    if (dayOf(Date.parse(b.start), zone()) !== dayOf(now().getTime(), zone())) return refuse(`This booking is for ${whenWords(b)}, not today.`, "not_today");
-    if (b.checkedInAt) return res.status(200).json({ ok: true, already: true, booking: arrivalCard(id, b) });
-    const changes = { checkedInAt: at, noShow: false, updatedAt: at, history: [...(b.history || []), { at, what: "checked in", by }].slice(-20) };
-    await bookings().doc(id).set(changes, { merge: true });
-    return res.status(200).json({ ok: true, booking: arrivalCard(id, { ...b, ...changes }) });
+    const ref = bookings().doc(id);
+    const outcome = await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { status: 404, body: { error: "This booking is gone." } };
+      const b = snap.data();
+      const refuse = (error, why) => ({ status: 409, body: { error, code: why, booking: arrivalCard(id, b) } });
+      if (code && code !== b.checkInCode) return { status: 409, body: { error: "Check the current booking code.", code: "changed" } };
+      if (req.body?.expectedStart !== undefined && (b.start !== req.body.expectedStart || b.status !== "confirmed" || b.noShow ||
+          (b.checkedInAt || null) !== req.body.expectedArrival)) {
+        return refuse("This visit changed. Check the booking before trying again.", "changed");
+      }
+      const undo = req.body?.value === false;
+      const at = now().toISOString();
+      if (!undo) {
+        if (b.status === "cancelled") return refuse("This booking was cancelled.", "cancelled");
+        if (b.status !== "confirmed") return refuse("This booking isn't confirmed: their payment hasn't gone through yet.", "held");
+        if (dayOf(Date.parse(b.start), zone()) !== dayOf(Date.parse(at), zone())) return refuse("This booking is for " + whenWords(b) + ", not today.", "not_today");
+      }
+      if (Boolean(b.checkedInAt) === !undo) return { status: 200, body: { ok: true, ...(!undo ? { already: true } : {}), booking: arrivalCard(id, b) } };
+      const what = undo ? "check-in taken off" : "checked in";
+      const changes = { checkedInAt: undo ? null : at, ...(!undo ? { noShow: false } : {}), updatedAt: at,
+        history: [...(b.history || []), { at, what, by }].slice(-20) };
+      tx.set(ref, changes, { merge: true });
+      return { status: 200, body: { ok: true, booking: arrivalCard(id, { ...b, ...changes }) } };
+    });
+    return res.status(outcome.status).json(outcome.body);
   }
 
   // ── The owner (createStripeCheckoutSession action "bookingsAdmin") ─────────────────────────────────────────────

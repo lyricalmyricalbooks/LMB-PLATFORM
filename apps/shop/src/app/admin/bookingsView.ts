@@ -1,7 +1,7 @@
 // Bookings (beta): the admin page's pure rules (bookingsView.test.ts). Days and times are the shop's own
 // (src/shared/shopTimeZone.ts), whatever the owner's computer is set to.
 import { forgotten, hourlyOf, shiftMinutes, type Shift } from "../../shared/timeClock";
-import { cleanCommissionSteps, commissionFor, visitName, type CommissionStep } from "../../shared/bookingTimes";
+import { cleanCheckInCode, cleanCommissionSteps, commissionFor, visitName, type CommissionStep } from "../../shared/bookingTimes";
 import { addDays, blockOn, hoursOnDay, personHoursOn, balanceDue, cardAsk, cardTaken, commissionOf, dayOf, moneyKept, moneyTaken, processingStretch, taxIn, tipTaken, weekdayOf, zonedTime, bookingChannel, CHANNEL_NAMES, type BookingChannel, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type TimeBlock } from "../../shared/bookingTimes";
 import type { Booking, PackRow, Waiting } from "./bookingsApi";
 import { shopMoney } from "../../shared/shopCurrency";
@@ -44,8 +44,30 @@ function dayPaymentFr(b: Booking): string {
   return "À payer sur place · " + amount(b.priceMinor);
 }
 
+export type ArrivalFilter = "all" | "confirmed" | "expected" | "here" | "waiting" | "absent";
+
+/** Filter only public desk fields. A check-in code matches in full and never enters the printed model. */
+export function arrivalList(list: readonly Booking[], query: string, filter: ArrivalFilter) {
+  const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const term = fold(query.trim());
+  const code = cleanCheckInCode(query);
+  const totals = { all: 0, confirmed: 0, expected: 0, here: 0, waiting: 0, absent: 0 };
+  const matches = list.filter(b => {
+    if (b.status === "cancelled") return false;
+    const state = b.status !== "confirmed" ? "waiting" : b.noShow ? "absent" : b.checkedInAt ? "here" : "expected";
+    const confirmed = state === "here" || state === "expected";
+    totals.all++;
+    totals[state]++;
+    if (confirmed) totals.confirmed++;
+    if (filter !== "all" && filter !== state && !(filter === "confirmed" && confirmed)) return false;
+    return !term || (confirmed && !!b.checkInCode && code && b.checkInCode === code) ||
+      fold([b.customer.name, b.serviceName, b.locationName, b.staffName, b.roomName].join(" ")).includes(term);
+  });
+  return { matches, totals };
+}
+
 /** One person on a day's list of who is coming. */
-export type DayListPerson = { id: string; name: string; phone: string; email: string; payment: string; note: string; answers: { label: string; answer: string }[]; tag: string };
+export type DayListPerson = { arrived?: boolean; id: string; name: string; phone: string; email: string; payment: string; note: string; answers: { label: string; answer: string }[]; tag: string };
 /** One start on that list: a class with everyone in it, or a single visit. */
 export type DayListGroup = { key: string; time: string; serviceName: string; people: DayListPerson[] };
 
@@ -60,8 +82,9 @@ export function dayList(list: readonly Booking[], zone: string, fr = false): Day
     const key = JSON.stringify([b.serviceId, b.start, b.locationId || b.locationName, b.staffId || b.staffName, b.roomId || b.roomName]);
     if (!groups.has(key)) groups.set(key, { key, time: fr ? new Intl.DateTimeFormat("fr-CA", { timeZone: zone, timeStyle: "short" }).format(new Date(b.start)) : timeText(b.start, zone), serviceName: [b.serviceName, b.locationName, b.staffName, b.roomName].filter(Boolean).join(" · "), people: [] });
     groups.get(key)!.people.push({
+      arrived: b.status === "confirmed" && !b.noShow && !!b.checkedInAt,
       id: b.id, name: b.customer.name, phone: b.customer.phone || "", email: b.customer.email, payment: fr ? dayPaymentFr(b) : paymentText(b), note: b.note || "",
-      answers: (b.answers || []).filter((a) => a.answer), tag: b.status === "held" ? (fr ? "À confirmer" : "Not confirmed yet") : b.status === "requested" ? (fr ? "En attente de réponse" : "Waiting for your answer") : b.noShow ? (fr ? "Absence" : "No-show") : "",
+      answers: (b.answers || []).filter((a) => a.answer), tag: b.status === "held" ? (fr ? "À confirmer" : "Not confirmed yet") : b.status === "requested" ? (fr ? "En attente de réponse" : "Waiting for your answer") : b.noShow ? (fr ? "Absence" : "No-show") : b.checkedInAt ? (fr ? "Sur place" : "Checked in") : "",
     });
   }
   return [...groups.values()];
@@ -71,7 +94,7 @@ export function dayList(list: readonly Booking[], zone: string, fr = false): Day
 export function dayListRows(groups: readonly DayListGroup[], attendance = false, fr = false): string[][] {
   if (attendance) return [
     fr ? ["Heure", "Service", "Nom", "État", "Présence"] : ["Time", "Service", "Name", "Status", "Here"],
-    ...groups.flatMap(g => g.people.map(p => [g.time, g.serviceName, p.name, p.tag, ""])),
+    ...groups.flatMap(g => g.people.map(p => [g.time, g.serviceName, p.name, p.tag, p.arrived ? (fr ? "Oui" : "Yes") : ""])),
   ];
   const questions = [...new Set(groups.flatMap((g) => g.people.flatMap((p) => p.answers.map((a) => a.label))))];
   const rows = [fr ? ["Heure", "Service", "Nom", "Téléphone", "Courriel", "Paiement", "Note", ...questions] : ["Time", "Service", "Name", "Phone", "Email", "Payment", "Note", ...questions]];

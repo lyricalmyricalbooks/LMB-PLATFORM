@@ -1,6 +1,6 @@
 // Who's coming on a day (bookingsView.dayList / dayListRows) and its printed page (bookingsDaySheet).
 import { describe, it, expect } from "vitest";
-import { dayList, dayListRows, daySlots } from "./bookingsView";
+import { arrivalList, dayList, dayListRows, daySlots } from "./bookingsView";
 import { daySheetHtml } from "./bookingsDaySheet";
 import type { Booking } from "./bookingsApi";
 
@@ -66,4 +66,24 @@ it("keeps simultaneous rooms separate and omits private details from attendance 
   }
   expect(daySheetHtml(groups, { title: "Liste", fr: true })).toContain("Gratuit");
   expect(dayListRows(groups, false, true)[0]).toContain("Téléphone");
+});
+
+it("filters attendance and keeps codes and private details off the door sheet", () => {
+  const rows = [
+    b("Zoé", { checkInCode: "QXAA-9322", checkedInAt: "2026-11-20T15:00:00Z", note: "private note" }),
+    b("Sam", {}), b("Ray", { status: "held" }), b("Pat", { status: "requested" }),
+    b("Jo", { noShow: true, checkedInAt: "2026-11-20T14:00:00Z" }), b("Mel", { status: "cancelled" }),
+  ];
+  expect(arrivalList(rows, "", "all").totals).toEqual({ all: 5, confirmed: 2, expected: 1, here: 1, waiting: 2, absent: 1 });
+  expect(arrivalList(rows, "zoe", "here").matches).toEqual([rows[0]]);
+  expect(arrivalList(rows, "QX-93", "all").matches).toEqual([]);
+  expect(arrivalList(rows, "private note", "all").matches).toEqual([]);
+  expect(arrivalList(rows, "", "expected").matches).toEqual([rows[1]]);
+  const groups = dayList(arrivalList(rows, "qxaa 9322", "confirmed").matches, ZONE, true);
+  expect(groups[0].people[0].tag).toBe("Sur place");
+  const html = daySheetHtml(groups, { title: "Présences", attendance: true, fr: true });
+  expect(html).toContain("Oui");
+  const sheet = dayListRows(groups, true, true);
+  expect(sheet[1].at(-1)).toBe("Oui");
+  expect(html + JSON.stringify(sheet)).not.toMatch(/QXAA-9322|private note|@example/);
 });

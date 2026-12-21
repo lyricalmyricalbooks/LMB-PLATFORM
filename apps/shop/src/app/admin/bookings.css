@@ -1022,3 +1022,7 @@
 .rp .bkg-checkout-box { min-width: 0; box-sizing: border-box; }
 :root[data-admin-look="colophon"] .rp .bkg-checkout-totals > div { padding-block: 2px; }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .bkg-checkout-actions .rp-btn.rp-btn-secondary { background: var(--rp-surface); }
+
+.rp .bkg-arrival { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; overflow-wrap: anywhere; }
+.rp .bkg-arrival button { min-height: 44px; padding: 8px 14px; background: transparent; color: inherit; border: 1px solid var(--rp-border); border-radius: 12px; }
+.rp .bkg-arrival button:focus-visible { box-shadow: var(--rp-focus-ring); }

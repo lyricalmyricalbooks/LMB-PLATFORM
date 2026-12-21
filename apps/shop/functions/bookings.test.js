@@ -2363,6 +2363,10 @@ describe("check-in at the till", () => {
     // Unknown and badly typed codes.
     expect((await t.adm({ op: "checkIn", code: "ZZZZ-ZZZZ" })).body.code).toBe("unknown_code");
     expect((await t.adm({ op: "checkIn", code: "HELLO" })).body.code).toBe("bad_code");
+    const stale = await t.adm({ op: "checkIn", id: today.body.id, value: false, expectedStart: saved.start, expectedArrival: null });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.body.code).toBe("changed");
+    expect(t.db.store.get(`bookings/${today.body.id}`).checkedInAt).toBeTruthy();
     // Taken off from the admin by id.
     const off = await t.adm({ op: "checkIn", id: today.body.id, value: false });
     expect(off.body.booking.checkedInAt).toBeNull();
