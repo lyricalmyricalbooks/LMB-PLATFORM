@@ -327,6 +327,7 @@ import {
 } from './lib/theme.js';
 import { initStickyOffset } from './lib/sticky-header.js';
 import { applyAdminLook } from './lib/admin-look.js';
+import { pendingReview } from './lib/pending-changes.js';
 import { SYNC_TONES, describeSyncStatus } from './lib/sync-status.js';
 import { STARTUP_HISTORY_KEY, recordStartup, describeStartup } from './lib/startup-timing.js';
 import { DEVICE_COPY_KEY, describeCopyAge } from './lib/device-copy.js';
@@ -3535,9 +3536,21 @@ function markCloudSynced(at = Date.now()) {
  * safe to call from every sync transition. The wording and the decision to show
  * anything at all live in the pure describeSyncStatus(); this only writes DOM.
  */
+let paintPendingReview;
 function renderSyncChip() {
   const host = document.getElementById('sync-chip');
   if (!host) return;
+  paintPendingReview ??= pendingReview({
+    read: () => {
+      try {
+        if (!isPublisherSession() || isAuthor() || document.getElementById('main-app')?.classList.contains('author-mode')) return null;
+        return { items: syncQueue, inFlight: _syncInFlightItem, busy: _syncFlushing, ready: fbReady,
+          atRisk: _syncQueueHeldInMemory, online: navigator.onLine !== false, title: id => BOOKS[id]?.title };
+      } catch { return null; }
+    },
+    retry: retrySyncNow,
+  });
+  paintPendingReview();
   const view = describeSyncStatus({
     online: typeof navigator === 'undefined' || navigator.onLine !== false,
     pending: syncQueue.length,
@@ -5309,6 +5322,7 @@ function toggleCurrentBookView() {
   if (!isPublisherSession() || !activeBook || activeBook === 'all') return;
   AUTHOR_VIEW_BY_BOOK[activeBook] = !AUTHOR_VIEW_BY_BOOK[activeBook];
   saveAuthorViewOverrides();
+  paintPendingReview?.();
   updateRoleToggleButton();
   syncRoleUI();
   renderAll();
@@ -16306,6 +16320,7 @@ function showApp(role, bookId) {
 // The app's frame for a role, without loading anything (boot does that).
 function showAppShell(role, bookId) {
   _appShellShown = true;
+  paintPendingReview?.();
   $('pw-gate').style.display = 'none';
   $('pw-app').style.display = '';
   if (role === 'author' || IS_AUTHOR_MODE) {

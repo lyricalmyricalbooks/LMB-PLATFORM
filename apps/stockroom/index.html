@@ -6716,10 +6716,18 @@
     <span class="sync-chip-title" id="sync-chip-title"></span>
     <span class="sync-chip-detail" id="sync-chip-detail"></span>
     <span class="sync-chip-meta" id="sync-chip-meta"></span>
+    <button id="pending-open" type="button" aria-haspopup="dialog" hidden>Review pending changes</button>
   </span>
   <button type="button" class="sync-chip-action" id="sync-chip-action" hidden
           onclick="retrySyncNow()">Try again now</button>
 </div>
+
+<dialog id="pending-review" aria-labelledby="pending-heading">
+  <h2 id="pending-heading">Pending changes on this tab</h2>
+  <p data-summary role="status"></p>
+  <ul></ul>
+  <footer><button type="button" data-retry>Retry uploads</button><button type="button" data-close>Close</button></footer>
+</dialog>
 
 <!-- The corner where the app reports what happened while nobody was looking.
      Top-right, because the toast owns bottom-right and the sync chip owns
