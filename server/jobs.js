@@ -41,7 +41,7 @@ export const RUNNERS = Object.freeze({
   "nightly-backups": ({ parts }) => () => health(parts, "nightly"),
   "bot-check": ({ parts }) => () => health(parts, "botcheck"),
   "keep-times": ({ parts }) => () => realRetention({ fetch: parts.fetch, token: parts.token, projectId: parts.projectId, print: quiet }),
-  "self-checks": () => notConnectedFn(NOT_CONNECTED.selfChecks),
+  "self-checks": ({ parts }) => parts?.selfCheck ? () => parts.selfCheck.sweep() : notConnectedFn(NOT_CONNECTED.selfChecks),
   closing: ({ closing }) => () => closing.sweep(),
   "dropped-apps": ({ billing }) => () => billing.closeDroppedApps(),
   // Every shop gets the website and the stockroom (10 November 2026): shops on an older plan move to it.
@@ -109,7 +109,7 @@ export function waitingJobs(env = {}) {
   // With the shared system on, it makes shops, meters each one's use and bills running costs by those meters.
   // Web addresses wait on nothing (14 November 2026): a press's own domain is looked after in whichever shared project
   // its shop is in, so that job is never in the waiting list.
-  const on = new Set(shared ? ["shop-maker", "usage-meters", "running-costs"] : []);
+  const on = new Set(shared ? ["shop-maker", "usage-meters", "running-costs", "self-checks"] : []);
   return Object.fromEntries(Object.entries(WAITING_JOBS).filter(([name]) => !on.has(name)));
 }
 

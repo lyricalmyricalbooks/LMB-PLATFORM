@@ -146,3 +146,58 @@ export function createSelfChecks({ registry, profileFiles, deploy, publish, repa
     },
   };
 }
+
+
+// Hosted shops share deployments. Check their actual records without republishing or mutating shop data.
+export function sharedShopChecks({ registry, recordsFor, storesOf, repairs, now }) {
+  const checks = [
+    {
+      name: "shared-profile",
+      async run({ row, profile }) {
+        if (!row.shared || !row.projectId || !profile || profile.shopId !== row.shopId || profile.firebase?.projectId !== row.projectId) {
+          return { ok: false, problem: "The saved shop profile does not match its assigned project." };
+        }
+        const records = await recordsFor(row.shopId);
+        const record = await records?.get(row.shopId);
+        if (!row.tenant || record?.tenant !== row.tenant) return { ok: false, problem: "The website sign-in list does not match this shop." };
+        if (record.profile?.shopId !== row.shopId || record.profile?.firebase?.projectId !== row.projectId) {
+          return { ok: false, problem: "The published profile does not point to this shop and project." };
+        }
+        if (!row.ownerEmail || record.ownerEmail?.toLowerCase() !== row.ownerEmail.toLowerCase()) {
+          return { ok: false, problem: "The website owner does not match the shop record." };
+        }
+        return { ok: true };
+      },
+    },
+    {
+      name: "shared-stockroom",
+      async run({ row }) {
+        if (!appsOf(row).includes("stockroom")) return { ok: true, skipped: "no stockroom on this plan" };
+        if (!row.projectId || !row.tenant || !row.ownerEmail) return { ok: false, problem: "The stockroom has no verified shop assignment." };
+        const record = await storesOf(row)?.stockroomRecords.get(row.shopId);
+        return record?.tenant === row.tenant && record.ownerEmail?.toLowerCase() === row.ownerEmail.toLowerCase()
+          ? { ok: true } : { ok: false, problem: "The stockroom owner or sign-in list does not match this shop." };
+      },
+    },
+    selfChecks({ registry }).find(check => check.name === "plan"),
+  ];
+  const hosted = createSelfChecks({ registry, repairs, checks, now });
+  async function check(shopId, options) {
+    const row = await registry.getShop(shopId);
+    if (!row?.shared) return { shopId, ok: false, skipped: "Only shared shops can be checked here.", results: [] };
+    return hosted.check(shopId, options);
+  }
+  async function sweep() {
+    const rows = (await registry.listShops()).filter(row => row.shared === true && row.status === "live");
+    let failed = 0;
+    for (const row of rows) {
+      try {
+        const result = await check(row.shopId, { why: "daily shared shop sweep" });
+        if (!result.ok) failed++;
+      } catch { failed++; }
+    }
+    return { ok: failed === 0, checked: rows.length, failed,
+      ...(failed ? { error: failed + " shared shops need attention. Review repairs and retry the check." } : {}) };
+  }
+  return { check, sweep };
+}

@@ -496,7 +496,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rules-test"
           cd "$RUNNER_TEMP/rules-test"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
+          npm_config_before=2026-12-21T22:00:00Z npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/shop/scripts/firestore-rules-emulator.mjs" .
       - name: Firestore rules behave as expected
         working-directory: ${{ runner.temp }}/rules-test
@@ -527,7 +527,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stockroom-rules"
           cd "$RUNNER_TEMP/stockroom-rules"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
+          npm_config_before=2026-12-21T22:00:00Z npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 firebase-tools@15.32.1
           cp "$GITHUB_WORKSPACE/apps/stockroom/scripts/rules-emulator.mjs" .
           R="$GITHUB_WORKSPACE/apps/stockroom"
           echo "{\"firestore\":{\"rules\":\"$R/firestore.rules\"},\"database\":{\"rules\":\"$R/database.rules.json\"},\"storage\":{\"rules\":\"$R/storage.rules\"}}" > firebase.json
@@ -558,7 +558,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: A sign-up lands, and nothing else gets through
-        run: npx -y firebase-tools@15.32.1 emulators:exec --only firestore --project demo-waitlist "node firestore-emulator.mjs"
+        run: npm_config_before=2026-12-21T22:00:00Z npx -y firebase-tools@15.32.1 emulators:exec --only firestore --project demo-waitlist "node firestore-emulator.mjs"
 
   # Plan 5.0e: the local demo (`npm run demo`) keeps the stockroom's own database between runs. Starts the real demo,
   # writes to the stockroom's database, stops it with Ctrl+C, starts it again and finds the change (demo/keep-check.js).

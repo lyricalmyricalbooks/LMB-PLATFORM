@@ -68,7 +68,7 @@ jobs:
           restore-keys: release-tools-${{ runner.os }}-
       - name: The release's tools
         run: |
-          npm install --global "$FIREBASE_TOOLS"
+          npm_config_before=2026-12-21T22:00:00Z npm install --global "$FIREBASE_TOOLS"
           npm install --no-save "$PLAYWRIGHT"
           npx playwright install chromium
           # System packages only when Chromium is missing a library: the runner image has them, and Ubuntu's

@@ -1210,7 +1210,10 @@ export function createControlRoom({
           if (action === "check") {
             if (!selfCheck) throw new ControlError(503, "Self-checks aren't set up here.");
             await shopOr404(shopId);
-            const results = await selfCheck.check(shopId, { why: `control-room bulk by ${by}` });
+            const outcome = await selfCheck.check(shopId, { why: `control-room bulk by ${by}` });
+            if (outcome.skipped) throw new ControlError(409, outcome.skipped);
+            const results = Array.isArray(outcome) ? outcome : outcome.results;
+            if (!results?.length || results.some(r => !r.ok)) throw new ControlError(409, "Check the repair queue for this shop.");
             return { okCount: results.filter((r) => r.ok).length, failCount: results.filter((r) => !r.ok).length };
           }
           if (action === "ring") {
