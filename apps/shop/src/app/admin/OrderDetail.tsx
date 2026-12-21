@@ -1011,6 +1011,7 @@ export function OrderDetail({
           onReplaceLabel={() => { setVoidedElsewhere(false); setShowReplaceLabel(true); }}
           onDeliveryStatus={setDeliveryStatus}
           onResendEmail={() => setConfirmResend(true)}
+          onScanned={index => setChecked(prev => new Set(prev).add(index))}
           onCheckAll={(indices) => setChecked(new Set(indices))}
           onPackingSlip={handlePrintPackingSlip}
           onLocalAdvance={() => {

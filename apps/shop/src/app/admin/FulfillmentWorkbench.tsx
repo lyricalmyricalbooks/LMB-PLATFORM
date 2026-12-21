@@ -1,3 +1,4 @@
+import { PackingScanner } from "./PackingScanner";
 import React from "react";
 import { Check, MapPin, Package, Truck, ExternalLink } from "lucide-react";
 import { useShopWords } from "./shopWords";
@@ -41,6 +42,7 @@ type Props = {
   checked: Set<number>;
   busy: boolean;
   onCheck: (index: number) => void;
+  onScanned?: (index: number) => void;
   onReview: () => void;
   onCorrect: () => void;
   onPack: () => void;
@@ -72,6 +74,7 @@ export function FulfillmentWorkbench({
   checked,
   busy,
   onCheck,
+  onScanned,
   onReview,
   onCorrect,
   onPack,
@@ -333,6 +336,10 @@ export function FulfillmentWorkbench({
             </span>
           </div>
         </div>
+        {packingActive && onScanned && packLines.length > 0 && (
+          <PackingScanner key={JSON.stringify([order.id, order.orderId, packingKey(order)])}
+            order={order} books={books} lines={packLines} checked={checked} busy={busy} complete={onScanned} />
+        )}
         {packingActive && (onCheckAll || onPackingSlip) && (
           <div className="fw-actions">
             {onCheckAll && packLines.length > 1 && (
