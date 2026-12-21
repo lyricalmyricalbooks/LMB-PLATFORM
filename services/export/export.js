@@ -23,7 +23,7 @@
 //   activity       optional: the control room's activity log (control-room/activity.js)
 //   email          sendPlatform({ kind, to, data, idempotencyKey, shopId }) (services/email)
 //   roleIn         (person, shopId) -> role | null (accounts.js roleIn): the owner check for the press's own button
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { toCsv, withoutPrivate, zipFiles } from "./files.js";
 import { ControlError, adminOf, noteOf, eachInTurn } from "../../control-room/controlRoom.js";
 import { activityEntry } from "../../control-room/activity.js";
@@ -215,6 +215,19 @@ export function createDataExports({ shopData, stockroomData, storage, store, reg
     },
 
     /** The press's own button on the account page: the shop's owner only, at most one a day per shop. */
+    // Allow a returning owner to check delivery without creating another archive or exposing signed links.
+    async ownerStatus(claims, { shopId } = {}) {
+      const person = personOf(claims);
+      if (typeof shopId !== "string" || (await roleIn(person, shopId)) !== "owner") throw new SignupError(403, "Only the shop's owner can check its export.");
+      if (!await registry.getShop(shopId)) throw new SignupError(404, "There's no shop with that id.");
+      const lock = await store.get("owner-lock-" + shopId);
+      if (!lock || !counts(lock, now().getTime())) return { status: "available" };
+      const wait = lock.status === "making" ? MAKING_STALE_MINUTES * 60_000 : OWNER_EVERY_HOURS * 3600_000;
+      return { status: lock.status, requestedAt: lock.at,
+        retryAt: new Date(Date.parse(lock.at) + wait).toISOString(),
+        expiresAt: lock.status === "ready" ? lock.expiresAt ?? null : null };
+    },
+
     async forOwner(claims, { shopId } = {}) {
       const person = personOf(claims);
       if (typeof shopId !== "string" || (await roleIn(person, shopId)) !== "owner") throw new SignupError(403, "Only the shop's owner can download all its data.");
@@ -224,13 +237,15 @@ export function createDataExports({ shopData, stockroomData, storage, store, reg
       // The check and the claim are one step on the shop's lock row (a transaction in the real store), so two clicks
       // at the same moment can't both pass.
       const lockId = `owner-lock-${shopId}`;
+      const requestId = randomUUID();
       let held = null;
       await store.update(lockId, (lock) => {
         if (lock && counts(lock, nowMs)) {
           held = lock;
           return null;
         }
-        return { id: lockId, kind: "owner-lock", lockFor: shopId, asked: "owner", status: "making", at: new Date(nowMs).toISOString() };
+        held = null;
+        return { requestId, id: lockId, kind: "owner-lock", lockFor: shopId, asked: "owner", status: "making", at: new Date(nowMs).toISOString() };
       });
       if (held) {
         const next = new Date(Date.parse(held.at) + OWNER_EVERY_HOURS * 3600_000);
@@ -238,11 +253,13 @@ export function createDataExports({ shopData, stockroomData, storage, store, reg
         if (held.status === "making") throw new SignupError(429, `Your copy is being made right now. We'll email the link to ${row.ownerEmail} in a few minutes.`);
         throw new SignupError(429, `You asked for a copy less than a day ago, and we emailed the link to ${row.ownerEmail}. It still works. You can ask again after ${when}.`);
       }
-      const settle = (status) => store.update(lockId, (lock) => ({ ...lock, status }));
+      // A slow worker must not overwrite a replacement claim after the stale timeout.
+      const settle = (status, expiresAt = null) => store.update(lockId, (lock) =>
+        lock?.requestId === requestId ? { ...lock, status, expiresAt } : null);
       try {
         await log(shopId, "data-export", { by: person.email, asked: "owner" });
         const { built } = await make(row, { asked: "owner", by: person.email });
-        await settle("ready");
+        await settle("ready", built.expiresAt);
         return { shopId, emailedTo: row.ownerEmail, expiresAt: built.expiresAt };
       } catch (failure) {
         await settle("failed");
@@ -274,6 +291,7 @@ export function exportRoutes(exports) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return {
     "POST /api/control/export": (claims, request) => exports.forPlatform(claims, body(request)),
+    "POST /api/account/export/status": (claims, request) => exports.ownerStatus(claims, body(request)),
     "POST /api/account/export": (claims, request) => exports.forOwner(claims, body(request)),
   };
 }

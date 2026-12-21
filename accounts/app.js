@@ -1,3 +1,4 @@
+import { billingDestination } from "./billingNavigation.js";
 import { costSummary } from "./costView.js";
 import { accountNavigation, addIcons, markCurrent } from "./navigation.js";
 // The account page (accounts/index.html): one sign-in, every shop the person belongs to, and each shop's team for its
@@ -49,7 +50,7 @@ async function api(method, path, body) {
   });
   const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
   if (user && user !== auth.currentUser) throw new Error("Your sign-in has changed.");
-  if (!response.ok || answer.ok === false) throw Object.assign(new Error(answer.message || "Something went wrong."), { problems: answer.problems, fix: answer.fix, helpLink: answer.helpLink });
+  if (!response.ok || answer.ok === false) throw Object.assign(new Error(answer.message || "Something went wrong."), { status: response.status, problems: answer.problems, fix: answer.fix, helpLink: answer.helpLink });
   return answer;
 }
 
@@ -558,6 +559,17 @@ function accountLanguage() {
     ["#sign-out, #account-logout", "Sign out", "Se déconnecter"],
     ["#view-account h3", "Delete account", "Suppression du compte"],
     ["#view-account .hint", "Review your shops and what will be permanently deleted before you confirm.", "Vérifiez vos boutiques et les données qui seront supprimées définitivement avant de confirmer."],
+    ["#delete-back", "← Your account", "← Votre compte"],
+    ["#delete-title", "Delete my account", "Supprimer mon compte"],
+    ["#view-delete .cp-grid2 > div:first-child h3", "What happens", "Ce qui sera supprimé"],
+    ["#delete-what li:first-child", "Your sign-in is deleted, and you can't sign in to Colophon with this address any more.", "Votre accès sera supprimé. Vous ne pourrez plus vous connecter à Colophon avec cette adresse."],
+    ["#delete-what li:last-child", "Sign-ups for shops that were never made are deleted.", "Les inscriptions aux boutiques qui n’ont jamais été créées seront supprimées."],
+    ["#view-delete .cp-grid2 > div:last-child h3", "What we keep", "Ce que nous conservons"],
+    ["#view-delete .cp-grid2 > div:last-child li:first-child", "Invoices and billing records, for six years, because tax law asks for it.", "Les factures et les dossiers de facturation pendant six ans, conformément aux exigences fiscales."],
+    ["#view-delete .cp-grid2 > div:last-child li:nth-child(2)", "Your past support messages and account recovery requests, as a record of what was asked.", "Vos messages au soutien et vos demandes de récupération de compte pour garder une trace de vos demandes."],
+    ["#view-delete .cp-grid2 > div:last-child li:last-child", "Each shop's activity history, which shows who changed what in that shop.", "L’historique des activités de chaque boutique, qui indique qui a fait chaque modification."],
+    ["#delete-confirm-label", "To confirm, type your email address:", "Pour confirmer, saisissez votre adresse courriel :"],
+    ["#delete-submit", "Delete my account for good", "Supprimer définitivement mon compte"],
     ["#open-delete", "Delete my account", "Supprimer mon compte"],
     ["#view-shops aside h3", "Help & support", "Aide et soutien"],
     ["#open-help", "Contact Colophon", "Communiquer avec Colophon"],
@@ -1014,7 +1026,7 @@ function shopCard(shop, exportAvailable) {
     plan.dataset.task = "billing";
     checkShop.dataset.task = "check";
     const data = exportAvailable ? dataButton(shop) : el("a", {
-      className: "button ghost", textContent: "Ask about exporting data",
+      className: "button ghost", textContent: dayText("Ask about exporting data", "Obtenir de l’aide pour l’exportation"),
       href: "?shop=" + encodeURIComponent(shop.shopId) + "&subject=Data%20export#get-help",
     });
     data.dataset.task = "export";
@@ -1122,11 +1134,11 @@ const roleHint = () => { $("#role-hint").textContent = ROLE_HINTS[$("#invite-rol
 $("#invite-role").addEventListener("change", roleHint);
 roleHint();
 
-async function openTeam(shop) {
+async function openTeam(shop, from = "shops") {
   current = shop;
   $("#team-title").textContent = `${shop.pressName}: team`;
   await loadTeam();
-  if (current === shop && !$("#view-shops").hidden) show("team");
+  if (current === shop && !$("#view-" + from).hidden) show("team");
 }
 
 async function loadTeam() {
@@ -1535,16 +1547,34 @@ $("#open-delete").addEventListener("click", () => openDelete().catch((failure) =
 $("#delete-back").addEventListener("click", returnToAccount);
 
 async function openDelete() {
+  const user = auth.currentUser;
   const { email, leaving, blockers } = await api("GET", "/accounts/delete-check");
+  if (user !== auth.currentUser || $("#view-account").hidden) return;
+  $("#view-delete").lang = dayText("en", "fr-CA");
   $("#delete-email").textContent = email;
   $("#delete-teams").textContent = leaving.length
-    ? `You leave the team of ${leaving.map((shop) => shop.pressName).join(", ")}.`
-    : "You're not on any shop's team, so no shop changes.";
-  $("#delete-blockers").replaceChildren(...blockers.map((shop) => el("div", { className: "card warning", role: "alert" },
-    el("strong", { textContent: shop.making ? `${shop.pressName} is still being made` : `You're the only owner of ${shop.pressName}` }),
-    el("p", { style: "margin:0", textContent: shop.making
-      ? "You'll be its only owner. Wait until it's ready, then make someone else an owner from Team, or close the shop, and come back."
-      : "A shop always needs an owner. Make someone else an owner from Team, or close the shop, then come back." }))));
+    ? dayText("You leave these teams", "Vous quittez ces équipes") + " · " + leaving.map(shop => shop.pressName).join(", ")
+    : blockers.length ? dayText("Resolve the ownership issues above first.", "Réglez d’abord les problèmes de propriété ci-dessus.")
+      : dayText("You are not on any shop team.", "Vous ne faites partie d’aucune équipe.");
+  const copyLink = shop => el("a", { className: "button ghost", href: billingDestination(shop.shopId, "#export-review", dayFrench),
+    textContent: dayText("Review data export", "Consulter l’exportation des données") + " · " + shop.pressName });
+  $("#delete-blockers").replaceChildren(...blockers.map(shop => {
+    const card = el("div", { className: "card warning", role: "alert" },
+      el("strong", { textContent: shop.pressName + " · " + (shop.making
+        ? dayText("Setup in progress", "Création en cours") : dayText("You’re the only owner", "Vous êtes la seule personne propriétaire")) }),
+      el("p", { textContent: shop.making
+        ? dayText("Wait until setup finishes, then add another owner or close the shop.", "Attendez la fin de la création, puis ajoutez un autre propriétaire ou fermez la boutique.")
+        : dayText("Add another owner in Team or close the shop, then return to your account.", "Ajoutez un autre propriétaire dans Équipe ou fermez la boutique, puis revenez à votre compte.") }));
+    const owned = myShops.find(item => item.shopId === shop.shopId && item.role === "owner");
+    if (!shop.making && owned) {
+      const team = el("button", { type: "button", textContent: dayText("Manage team", "Gérer l’équipe") });
+      team.addEventListener("click", () => openTeam(owned, "delete").catch(error => showFailure(status, error)));
+      card.append(el("div", { className: "cp-actions" }, team, copyLink(shop),
+        el("a", { className: "button ghost", href: closeShopLink(owned), textContent: dayText("Review shop closure", "Consulter les étapes de fermeture") })));
+    }
+    return card;
+  }));
+  $("#delete-copies").replaceChildren(...leaving.filter(shop => shop.role === "owner").map(copyLink));
   deleteBlocked = blockers.length > 0;
   $("#delete-form").reset();
   matchDeleteEmail();
@@ -1552,25 +1582,32 @@ async function openDelete() {
 }
 
 // The red button wakes only once the typed address matches the account's (and nothing blocks the delete).
-let deleteBlocked = false;
+let deleteBlocked = true;
+let deletingAccount = false;
 function matchDeleteEmail() {
   const typed = $("#delete-form").confirmEmail.value.trim().toLowerCase();
-  $("#delete-submit").disabled = deleteBlocked || !typed || typed !== $("#delete-email").textContent.trim().toLowerCase();
+  $("#delete-submit").disabled = deletingAccount || deleteBlocked || !typed || typed !== $("#delete-email").textContent.trim().toLowerCase();
 }
 $("#delete-form").confirmEmail.addEventListener("input", matchDeleteEmail);
 
 $("#delete-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.target;
-  const button = $("#delete-submit");
-  button.disabled = true;
+  matchDeleteEmail();
+  if ($("#delete-submit").disabled || $("#view-delete").hidden || !auth.currentUser) return;
+  const user = auth.currentUser;
+  deletingAccount = true;
+  matchDeleteEmail();
   try {
     await api("POST", "/accounts/delete-me", { confirmEmail: form.confirmEmail.value });
+    if (user !== auth.currentUser) return;
     await signOut(auth).catch(() => {});
     show("signin");
-    status.textContent = "Your account is deleted. We've sent a short note to your email address.";
+    status.textContent = dayText("Your account is deleted.", "Votre compte a été supprimé.");
   } catch (failure) {
-    showFailure(status, failure);
+    if (user === auth.currentUser) showFailure(status, failure);
+  } finally {
+    deletingAccount = false;
     matchDeleteEmail();
   }
 });
@@ -1711,22 +1748,33 @@ function accessCard(shop, waiting, visits, refresh) {
 
 // ── All your data (plan 19.16): every file of the shop and stockroom, with a link emailed to the owner. Once a day. ──
 function dataButton(shop) {
-  const data = el("button", { type: "button", className: "ghost", textContent: "Download all your data" });
+  const data = el("button", { type: "button", className: "ghost", textContent: dayText("Download all your data", "Télécharger toutes vos données") });
   data.addEventListener("click", async () => {
     // What the copy holds follows the plan: a press with the stockroom alone has no website orders or customers.
     // An app the plan dropped stays in the copy while its 90 days to download last (shop.closed).
     const has = (app) => shop.plan !== (app === "shop" ? "stockroom" : "shop") || (shop.closed ?? []).some((c) => c.app === app);
-    const what = !has("shop") ? "books, stock, sales and settings" : !has("stockroom") ? "books, orders, customers and settings" : "books, orders, customers, stockroom and settings";
-    if (!window.confirm(`We'll gather everything in ${shop.pressName} (${what}) and email you a link that works for 7 days. Go ahead?`)) return;
+    const user = auth.currentUser;
+    if (!user || data.disabled) return;
+    const what = !has("shop") ? dayText("catalogue, stock, sales and settings", "catalogue, stocks, ventes et paramètres")
+      : !has("stockroom") ? dayText("catalogue, orders, customers and settings", "catalogue, commandes, clientèle et paramètres")
+        : dayText("catalogue, orders, customers, stockroom and settings", "catalogue, commandes, clientèle, stocks et paramètres");
+    if (!window.confirm(shop.pressName + " · " + what + "\n" + dayText(
+      "Email the owner a link valid for seven days? You can request one copy per day.",
+      "Envoyer au propriétaire un lien valide sept jours? Une demande par jour est permise."))) return;
     data.disabled = true;
-    status.textContent = "Gathering your data…";
+    status.textContent = dayText("Gathering your data…", "Préparation de vos données…");
     try {
       const { emailedTo } = await api("POST", "/account/export", { shopId: shop.shopId });
-      status.textContent = `Done. We've emailed the link to ${emailedTo}. It works for 7 days.`;
+      if (user !== auth.currentUser) return;
+      status.textContent = dayText("Download link sent for seven days to ", "Lien de téléchargement valide sept jours envoyé à ") + emailedTo + ".";
     } catch (failure) {
-      status.textContent = failure.message;
-    }
-    data.disabled = false;
+      if (user !== auth.currentUser) return;
+      status.textContent = failure.status === 429
+        ? dayText("A copy was already requested. ", "Une copie a déjà été demandée. ")
+        : dayText(failure.message, "Impossible de préparer la copie. Réessayez ou demandez de l’aide.") + " ";
+      status.append(el("a", { href: billingDestination(shop.shopId, "#export-review", dayFrench),
+        textContent: dayText("Check export status", "Vérifier l’état de l’exportation") }));
+    } finally { data.disabled = false; }
   });
   return data;
 }

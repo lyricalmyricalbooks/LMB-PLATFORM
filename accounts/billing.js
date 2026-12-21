@@ -81,6 +81,7 @@ const reasonsFr = {
 };
 function exportLanguage() {
   $("#export-review summary").textContent = t("Get a copy of your data", "Obtenir une copie de vos données");
+  $("#export-check").textContent = t("Check export status", "Vérifier l’état de l’exportation");
   $("#export-request").textContent = t("Email the download link", "Envoyer le lien par courriel");
   $("#export-help").textContent = t("Ask about exporting data", "Obtenir de l’aide pour l’exportation");
   const query = new URLSearchParams({ shop: shopId, subject: t("Data export", "Exportation des données"), supportLanguage: t("en", "fr") });
@@ -89,12 +90,50 @@ function exportLanguage() {
     "We’ll email the download link to the shop owner. It works for seven days. You can request one copy per day. This does not cancel the plan.",
     "Nous enverrons le lien de téléchargement au propriétaire de la boutique. Il sera valide sept jours. Une copie par jour est permise. Cette demande n’annule pas votre forfait.");
 }
+function exportTime(value) {
+  return new Intl.DateTimeFormat(t("en-CA", "fr-CA"), {
+    dateStyle: "medium", timeStyle: "short",
+  }).format(new Date(value));
+}
+
+$("#export-check").addEventListener("click", async event => {
+  const check = event.currentTarget;
+  const user = auth.currentUser;
+  if (!user || check.disabled || $("#export-review").hidden) return;
+  const request = $("#export-request");
+  const result = $("#export-result");
+  const wasDisabled = request.disabled;
+  request.disabled = check.disabled = true;
+  result.textContent = t("Checking your request…", "Vérification de votre demande…");
+  try {
+    const state = await api("/account/export/status");
+    if (user !== auth.currentUser) return;
+    if (state.status === "available") {
+      result.textContent = t("You can request a new copy.", "Vous pouvez demander une nouvelle copie.");
+      request.disabled = false;
+    } else if (state.status === "making") {
+      result.textContent = t("Your copy is being prepared. Check again after ", "Votre copie est en préparation. Vérifiez de nouveau après ") + exportTime(state.retryAt) + ".";
+    } else if (state.status === "ready") {
+      result.textContent = t("Check the shop owner’s inbox and spam folder.", "Vérifiez la boîte de réception et les courriels indésirables du propriétaire.")
+        + (state.expiresAt ? t(" Link expires ", " Le lien expire le ") + exportTime(state.expiresAt) + "." : "")
+        + t(" Next request available ", " Prochaine demande possible le ") + exportTime(state.retryAt) + ".";
+    } else throw new Error();
+  } catch {
+    if (user !== auth.currentUser) return;
+    request.disabled = wasDisabled;
+    result.textContent = t("Couldn’t check the request. Try again or contact support.", "Impossible de vérifier la demande. Réessayez ou contactez le soutien.");
+  } finally {
+    if (user === auth.currentUser) check.disabled = false;
+  }
+});
+
 $("#export-request").addEventListener("click", async event => {
   const button = event.currentTarget;
   if (button.disabled || !auth.currentUser || $("#export-review").hidden) return;
   const user = auth.currentUser;
   const result = $("#export-result");
   button.disabled = true;
+  $("#export-check").disabled = true;
   result.textContent = t("Preparing your copy…", "Préparation de votre copie…");
   try {
     const { emailedTo, expiresAt } = await api("/account/export");
@@ -107,6 +146,8 @@ $("#export-request").addEventListener("click", async event => {
       ? t(error.message, "Une copie a déjà été demandée. Vérifiez les courriels du propriétaire de la boutique.")
       : t(error.message, "Impossible de préparer la copie. Réessayez ou demandez de l’aide.");
     button.disabled = error.status === 429;
+  } finally {
+    if (user === auth.currentUser) $("#export-check").disabled = false;
   }
 });
 
@@ -229,6 +270,9 @@ async function load() {
     render(billing);
     show("billing");
     readyToKeep();
+    if (location.hash === "#export-review" && !$("#export-options").hidden) {
+      $($("#export-review").hidden ? "#export-help" : "#export-check").focus();
+    }
     if (location.hash === "#invoice-title") $("#invoice-title").focus();
     if (["#card-button", "#plan-card", "#language-card"].includes(location.hash)) $(location.hash).scrollIntoView();
     loadInvoices();
@@ -357,6 +401,10 @@ async function loadPressName() {
       $("#download-reminder").hidden = true;
       $("#export-review").hidden = exportAvailable !== true;
       exportLanguage();
+      if (location.hash === "#export-review") {
+        $("#export-review").open = exportAvailable === true;
+        if (!$("#view-billing").hidden) $(exportAvailable ? "#export-check" : "#export-help").focus();
+      }
       document.title = `Plan & billing · ${shop.pressName} · Colophon`;
       const back = $("#back-to-admin");
       if (back && typeof shop.adminUrl === "string" && /^https?:\/\//i.test(shop.adminUrl)) {
@@ -788,6 +836,7 @@ onAuthStateChanged(auth, (user) => {
   $("#export-options").hidden = true;
   $("#export-review").hidden = true;
   $("#export-review").open = false;
+  $("#export-check").disabled = false;
   $("#export-request").disabled = false;
   $("#export-result").textContent = "";
   $("#download-reminder").hidden = false;

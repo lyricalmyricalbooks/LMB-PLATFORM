@@ -1,6 +1,6 @@
 // Rebuild the route instead of carrying one-off card returns, recovery codes or plan actions into another shop.
 export function billingDestination(shopId, hash, french) {
-  const section = ["#usage", "#invoice-title", "#plan-card", "#card-button", "#language-card"].includes(hash) ? hash : "";
+  const section = ["#export-review", "#usage", "#invoice-title", "#plan-card", "#card-button", "#language-card"].includes(hash) ? hash : "";
   const query = new URLSearchParams({ shop: shopId, lang: french ? "fr" : "en" });
   return "/account/billing?" + query + section;
 }
