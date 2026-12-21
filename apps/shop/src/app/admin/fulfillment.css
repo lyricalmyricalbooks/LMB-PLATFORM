@@ -659,3 +659,10 @@ ul.fw-problems {
 .od-linked-row { display:grid; gap:8px; border-top:1px solid var(--rp-divider); padding:12px 0; overflow-wrap:anywhere; }
 .od-linked-row > div { display:flex; flex-wrap:wrap; gap:8px; }
 .od-linked-row button { min-height:44px; white-space:normal; max-width:100%; }
+
+.fw-scanner { padding: 10px 14px; border: 1px solid var(--rp-border); border-radius: 14px; overflow-wrap: anywhere; }
+.fw-scanner summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+.fw-scanner > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fw-scanner input { flex: 1 1 12rem; min-width: 0; width: 100%; font-size: 16px; }
+.fw-scanner button, .fw-scanner input { min-height: 44px; border-radius: 10px; padding: 8px 12px; border: 1px solid var(--rp-border); }
+.fw-scanner p { margin: 6px 0; }
