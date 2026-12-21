@@ -40,6 +40,12 @@ Control Room → Messages → Launch checklist reads the platform Firestore docu
 
 The checks display recorded attestations. They do not perform the reviews. An absent, future-dated or mismatched record cannot complete the checklist. An existing open test setting cannot open live registration. The first live opening requires matching evidence, live test shops, all required configuration, services and both markets. Closing signups remains available independently. Reopening after a new deployment requires fresh evidence. Leave the daily cap in place while assessing demand.
 
+## Journey evidence
+
+Download the journey CSV from Launch for the 12 required IDs. In the current release document, add a map under `journeys.cases` keyed by these IDs. Each entry needs a short `reference`, ISO `verifiedAt`, and `passed` set to true only after the full owner and customer journey passes. Record integer counts in `testers`, `independent` (reached the dashboard independently) and `withinHour` (completed a test sale or booking in one hour). Count each first-time participant once, including unsuccessful sessions. Include at least one per combination. Keep names and session notes outside this document.
+
+The platform checks overall rates of 90% independent setup and 80% timely transactions. Record the journeys review after the sessions, then obtain owner approval after all reviews. Earlier aggregate-only records need this supporting detail before opening. The CSV contains no approval action.
+
 ## Recovery
 
 Close public signup if onboarding or billing fails. Keep existing shops accessible. Review the affected release and restore the prior known-good platform revision with its matching settings and secrets. Verify the API and jobs service separately and reconcile outstanding events before reopening. Never change the billing mode to work around a payment failure. For shop releases use the documented test-first rollback in [Updating the platform](updating.md). For setup alerts follow the [run book](run-book.md).

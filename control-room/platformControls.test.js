@@ -1,3 +1,4 @@
+import { JOURNEYS } from "./launch.js";
 // The owner's platform controls (code plan 9.4, 9.5, 9.9): settings that change without a release, the waitlist and
 // its invites, and the activity log. Platform admins only; every change logged once; a repeat changes nothing.
 import { test } from "node:test";
@@ -283,6 +284,17 @@ test("an approved production opening survives ordinary edits and can be closed w
   const save = values => controls.saveSettings(ADMIN, { values, reason: "launch rehearsal" });
   await assert.rejects(save({ signupOpen: true }), /Test purchases and refunds/);
   purchasesPassed = true;
+  await assert.rejects(save({ signupOpen: true }), /First-time testers/);
+  evidence.journeys.cases = Object.fromEntries(JOURNEYS.map(({ id }) => [id, {
+    reference: id, verifiedAt, testers: 1, independent: 1, withinHour: 1, passed: true, privateNote: "not for display",
+  }]));
+  const sample = evidence.journeys.cases["services-CA-fr-CA"];
+  sample.independent = 2;
+  await settingsStore.set("launchEvidence", evidence);
+  await assert.rejects(save({ signupOpen: true }), /First-time testers/);
+  sample.independent = 1;
+  await settingsStore.set("launchEvidence", evidence);
+  assert.doesNotMatch(JSON.stringify((await controls.launch(ADMIN)).journeys), /privateNote/);
   await save({ signupOpen: true });
   await save({ signupDailyCap: 9 });
   assert.equal((await controls.launch(ADMIN)).signupOpen, true);
