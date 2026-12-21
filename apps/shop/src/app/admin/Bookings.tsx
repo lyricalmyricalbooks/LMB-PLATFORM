@@ -33,6 +33,7 @@ import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { paysOnSquare } from "../../lib/shopProfile";
 import { copyText } from "./clipboard";
+import { arrivalList, type ArrivalFilter } from "./bookingsView";
 import { daySheetHtml, printDaySheet } from "./bookingsDaySheet";
 import { toCsv } from "./spreadsheetFile";
 import { qrPicture } from "./stockroom/qrCodesStore";
@@ -1163,24 +1164,32 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   const fr = /^fr/i.test(document.documentElement.lang);
   const [details, setDetails] = useState(false);
   const [query, setQuery] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const groups = useMemo(() => {
-    const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const term = normalize(query.trim());
-    return dayList(list.filter(b => (!confirmed || (b.status === "confirmed" && !b.noShow)) &&
-      (!term || normalize([b.customer.name, b.serviceName, b.locationName, b.staffName, b.roomName].join(" ")).includes(term))), ZONE, fr);
-  }, [list, query, confirmed, fr]);
+  const [filter, setFilter] = useState<ArrivalFilter>("all");
+  const { matches, totals } = useMemo(() => arrivalList(list, query, filter), [list, query, filter]);
+  const groups = useMemo(() => dayList(matches, ZONE, fr), [matches, fr]);
+  const filters: Record<ArrivalFilter, string> = fr
+    ? { all: "Toutes", confirmed: "Confirmées", expected: "À venir", here: "Sur place", waiting: "Non confirmées", absent: "Absences" }
+    : { all: "All", confirmed: "Confirmed", expected: "Not checked in", here: "Checked in", waiting: "Unconfirmed", absent: "No-shows" };
   const count = groups.reduce((n, g) => n + g.people.length, 0);
   const title = fr ? "Liste du jour · " + day : `Who's coming · ${dayText(day, "long")}`;
   return (
     <Dialog open onClose={onClose} title={title} description={`${count} · ${ZONE} · ${fr ? "Seuls les résultats affichés seront inclus." : "Only displayed results will be included."}`}
       footer={<>
         <SecondaryButton icon={<Download size={16} aria-hidden />} disabled={!count} onClick={() => saveFile(`bookings-${day}-${details ? "details" : "attendance"}.csv`, `\uFEFF${toCsv(dayListRows(groups, !details, fr))}`, "text/csv;charset=utf-8")}>{fr ? "Feuille de calcul" : "Spreadsheet"}</SecondaryButton>
-        <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>
+        <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + filters[filter] + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>
       </>}>
       <div className="rp-stack">
-        <SearchField label={fr ? "Rechercher" : "Search"} placeholder={fr ? "Nom, service, équipe ou lieu" : "Name, service, staff or location"} value={query} onChange={e => setQuery(e.target.value)} />
-        <Toggle label={fr ? "Réservations confirmées uniquement" : "Confirmed only"} checked={confirmed} onChange={setConfirmed} />
+        <SearchField label={fr ? "Rechercher" : "Search"} placeholder={fr ? "Nom, service, lieu ou code complet" : "Name, service, location or full check-in code"} value={query} onChange={e => setQuery(e.target.value)} />
+        <label>{fr ? "Présences du jour" : "Day attendance"}
+          <select value={filter} onChange={event => setFilter(event.target.value as ArrivalFilter)} style={{ width: "100%", minHeight: 44 }}>
+            {(Object.keys(filters) as ArrivalFilter[]).map(key =>
+              <option key={key} value={key}>{filters[key]} · {totals[key]}</option>)}
+          </select>
+        </label>
+        <div role="status">{fr ? "Présences confirmées" : "Checked in"} · {totals.here} / {totals.confirmed}</div>
+        {(query || filter !== "all") && <SecondaryButton onClick={() => { setQuery(""); setFilter("all"); }}>
+          {fr ? "Effacer les filtres" : "Reset filters"}
+        </SecondaryButton>}
         <Toggle label={fr ? "Afficher et exporter les coordonnées, paiements, notes et réponses" : "Show and export contact details, payments, notes and answers"} checked={details} onChange={setDetails} />
       </div>
       {groups.length === 0 ? <p className="bkg-day-empty">{fr ? "Aucune réservation trouvée." : "No matching bookings."}</p> : (
@@ -1192,7 +1201,7 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
                 {g.people.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="bkg-daylist-name" onClick={() => { const b = list.find((x) => x.id === p.id); if (b) onOpen(b); }}>{p.name}</button>
-                    {p.tag && <StatusBadge tone="warning">{p.tag}</StatusBadge>}
+                    {p.tag && <StatusBadge tone={p.arrived ? "success" : "warning"}>{p.tag}</StatusBadge>}
                     {details && <>
                     <span className="bkg-daylist-contact">{[p.phone, p.email].filter(Boolean).join(" · ")}</span>
                     <span className="bkg-daylist-pay">{p.payment}</span>

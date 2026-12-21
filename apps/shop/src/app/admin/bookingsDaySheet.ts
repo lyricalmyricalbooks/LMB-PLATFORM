@@ -9,7 +9,7 @@ export function daySheetHtml(groups: readonly DayListGroup[], { title, shopName 
   const people = (n: number) => fr ? (n === 1 ? "personne" : "personnes") : (n === 1 ? "person" : "people");
   const count = groups.reduce((n, g) => n + g.people.length, 0);
   const person = (p: DayListGroup["people"][number]) => `<tr>
-<td class="tick"><i></i></td>
+<td class="tick">${p.arrived ? (fr ? "Oui" : "Yes") : "<i></i>"}</td>
 <td><strong>${escape(p.name)}</strong>${p.tag ? ` <em>${escape(p.tag)}</em>` : ""}${attendance ? "" : `<br><span>${[p.phone, p.email].filter(Boolean).map(escape).join(" · ")}</span>`}</td>
 ${attendance ? "" : `<td>${escape(p.payment)}</td>
 <td>${[p.note ? `<p>${escape(p.note)}</p>` : "", ...p.answers.map((a) => `<p><b>${escape(a.label)}</b> ${escape(a.answer)}</p>`)].join("")}</td>`}
