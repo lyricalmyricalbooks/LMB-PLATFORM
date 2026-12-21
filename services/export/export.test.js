@@ -260,3 +260,40 @@ test("the closing emails and the account page name every file the download holds
   assert.match(downloadHolds(["stockroom"]), /^a spreadsheet each of the books in your stockroom, the stock ledger, .* and what artists are owed$/);
   assert.match(downloadHolds(["stockroom", "shop"]), /^a spreadsheet each of your books and products, .*shipping prices, the books in your stockroom, .* and what artists are owed, plus your shop's settings$/);
 });
+
+test("export status is owner-only and exposes timing without links, email or new requests", async () => {
+  const w = await world();
+  const status = (user = OWNER, shopId = "moth-press") => w.ask(user, "/api/account/export/status", { shopId });
+  assert.equal((await status(STAFF)).status, 403);
+  assert.equal((await status(OWNER, "other-press")).status, 403);
+  assert.equal((await status()).body.status, "available");
+  assert.equal(w.email.list().length, 0);
+  const at = w.now();
+  const result = await w.ask(OWNER, "/api/account/export", { shopId: "moth-press" });
+  const { body } = await status();
+  assert.equal(body.status, "ready");
+  assert.equal(body.expiresAt, result.body.expiresAt);
+  assert.equal(body.retryAt, new Date(at.getTime() + 24 * HOUR).toISOString());
+  assert.doesNotMatch(JSON.stringify(body), /@|https:|requestId|files/);
+  w.tick(24 * HOUR);
+  assert.equal((await status()).body.status, "available");
+  assert.equal(w.email.list().length, 1);
+});
+
+test("old export completion cannot clear a newer claim", async () => {
+  const w = await world();
+  const id = "owner-lock-moth-press";
+  const update = w.store.update.bind(w.store);
+  let calls = 0;
+  w.store.update = async (key, change) => {
+    if (key === id && ++calls === 2) {
+      w.tick(16 * 60_000);
+      await update(id, lock => ({ ...lock, requestId: "replacement", at: w.now().toISOString() }));
+    }
+    return update(key, change);
+  };
+  await w.exports.forOwner(OWNER, { shopId: "moth-press" });
+  assert.equal((await w.exports.ownerStatus(OWNER, { shopId: "moth-press" })).status, "making");
+  w.tick(16 * 60_000);
+  assert.equal((await w.exports.ownerStatus(OWNER, { shopId: "moth-press" })).status, "available");
+});
