@@ -1,0 +1,1 @@
+Group loaded orders by payment exceptions in both Orders layouts. Keep every reason on one order, respect test visibility and open the existing order for review. No financial writes. Run PaymentReview and ordersDesk tests. Deploy shop assets and roll back with the prior shop build.
