@@ -71,3 +71,32 @@ describe("Studio actions › Schedule publishing", () => {
     expect(document.querySelector('[data-schedule-id="s3"]')!.textContent).toContain("You published something else while it ran");
   });
 });
+
+it("requires a fresh sample decision for each scheduled design and campaign", async () => {
+  const a = api();
+  const draft = { heroPage: { sections: [{ id: "sample", type: "HeroSection", settings: { title: "Starter heading" }, sample: true }] } };
+  await mount({ api: a, draft });
+  const keep = () => document.querySelector<HTMLInputElement>("[data-publish-samples] input")!;
+  expect(button("Schedule publish").disabled).toBe(true);
+  expect(document.body.textContent).toContain("Starter heading");
+  await act(async () => keep().click());
+  expect(button("Schedule publish").disabled).toBe(false);
+  const source = document.querySelector<HTMLSelectElement>("select")!;
+  await set(source, "theme:t1");
+  expect(keep()).toBeNull();
+  await set(source, "draft");
+  expect(keep().checked).toBe(false);
+  await act(async () => document.querySelectorAll<HTMLInputElement>('input[name="schedule-kind"]')[1].click());
+  expect(button("Schedule campaign").disabled).toBe(true);
+  expect(a.add).not.toHaveBeenCalled();
+});
+
+it("does not silently schedule the draft when a selected theme disappears", async () => {
+  const a = api();
+  await mount({ api: a, initialThemeId: "removed" });
+  expect(button("Schedule publish").disabled).toBe(true);
+  expect(document.body.textContent).toContain("no longer available");
+  await set(document.querySelector<HTMLSelectElement>("select")!, "draft");
+  expect(button("Schedule publish").disabled).toBe(false);
+  expect(a.add).not.toHaveBeenCalled();
+});
