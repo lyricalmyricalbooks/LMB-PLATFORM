@@ -382,7 +382,31 @@ async function checkAccount(browser, walk, log) {
     await page.click("#task-clear");
     await page.fill("#task-query", "factures");
     await page.press("#task-query", "ArrowDown");
-    check(await page.locator("#task-results button:first-child").evaluate(el => el === document.activeElement), "keyboard search failed");
+    check(await page.locator("#task-results button:first-child").first().evaluate(el => el === document.activeElement), "keyboard search failed");
+    const selectedBusiness = await page.inputValue("#day-shop");
+    await page.route("**/api/accounts/today", route => route.abort(), { times: 1 });
+    await page.click("#owner-queue summary");
+    await page.waitForSelector("#queue-list article div button");
+    await page.waitForSelector("#queue-refresh:enabled");
+    check(await page.locator("#queue-list article").count() >= 2, "missing shop in work list");
+    check(await page.locator("#queue-list article div button").count() === 1, "report failure spread to other shops");
+    await page.click("#queue-list article div button");
+    await page.waitForSelector("#queue-list article div button", { state: "detached" });
+    check(await page.inputValue("#day-shop") === selectedBusiness, "queue changed the selected business");
+    await page.click("#owner-queue summary");
+    const selectedName = await page.locator("#day-shop").evaluate(el => el.selectedOptions[0].textContent);
+    await page.selectOption("#task-scope", selectedBusiness);
+    await page.selectOption("#task-mode", "all");
+    await page.fill("#task-query", "");
+    const actions = await page.locator("#task-results small").allTextContents();
+    check(actions.length > 0 && actions.every(name => name === selectedName), "actions escaped the selected business");
+    await page.locator("#task-results .task-star").first().click();
+    await page.selectOption("#task-mode", "saved");
+    check(await page.locator("#task-results .task-star[aria-pressed=true]").count() === 1, "favourite not available");
+    await page.locator("#task-results .task-star").first().click();
+    check(await page.locator("#task-results button").count() === 0, "removed favourite still available");
+    await page.selectOption("#task-mode", "recent");
+    await page.selectOption("#task-scope", "");
     await page.fill("#task-query", "équipe");
     const teamResult = page.locator("#task-results button").first();
     check((await teamResult.innerText()).includes(await shop.locator("h3").innerText()), "task lost its shop");
@@ -424,6 +448,7 @@ async function checkAccount(browser, walk, log) {
     await page.close();
   }
   log((errors.length ? "✗" : "✓") + " Account navigation, security, billing and support");
+  for (const error of errors) log("    " + error);
   return errors.map((error) => "Account: " + error);
 }
 

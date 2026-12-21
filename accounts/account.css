@@ -194,3 +194,19 @@
 #task-filters:empty { display: none; }
 #task-filters button { background: #fafffc; color: #154731; border: 1px solid #98c4ae; border-radius: 24px; min-height: 44px; padding: 8px 14px; font-size: .9rem; }
 #task-filters button:hover, #task-filters button:focus-visible { background: #154731; color: white; }
+
+.task-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.task-tools select { flex: 1 1 9rem; width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; }
+.task-tools [hidden] { display: none; }
+.task-choice { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 5px; }
+#task-results .task-star { justify-content: center; font-size: 1.4rem; }
+#task-results .task-star[aria-pressed="true"] { background: #d5f6e3; color: #154731; }
+
+#owner-queue { margin: 12px 0; background: #e7f6ec; border-radius: 20px; padding: 10px 16px; color: #154731; }
+#owner-queue[hidden] { display: none; }
+#owner-queue summary { font-weight: 700; cursor: pointer; padding: 12px 0; }
+#queue-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-top: 12px; }
+#queue-list article { padding: 12px; border-radius: 14px; background: white; overflow-wrap: anywhere; }
+#queue-list article > div { display: grid; gap: 6px; margin-top: 8px; }
+#queue-list a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid #d5eadb; color: inherit; }
+#queue-list button { white-space: normal; max-width: 100%; min-height: 44px; }
