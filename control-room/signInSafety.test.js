@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LOW_CODES, createSignInSafety, safetyOf, signInSafetyRoutes } from "./signInSafety.js";
-import { supportAccess } from "./supportAccess.js";
+import { sharedSignInSafety, supportAccess } from "./supportAccess.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeShopAccess } from "./fakes.js";
 import { fakeAccountStores, fakeShopData } from "../accounts/fakes.js";
@@ -102,4 +102,35 @@ test("the shop drawer shows the section, and both web doors serve the route", ()
   assert.match(app, /"\/control\/sign-in-safety"/);
   assert.match(app, /"Sign-in safety"/);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /signInSafetyRoutes\(signInSafety\)/, door);
+});
+
+test("hosted safety checks bind the directory and backup count to the same shop", async () => {
+  const row = { status: "live", shared: true, tenant: "tenant-A", projectId: "lmb-test-shop" };
+  let tenant = "tenant-B";
+  let reads = 0;
+  const safety = sharedSignInSafety({
+    registry: { getShop: async () => row },
+    recordsFor: async id => ({ get: async key => { assert.equal(id, key); return { tenant }; } }),
+    identity: { secondStepsOf: async (project, emails, options) => {
+      reads++;
+      assert.equal(project, row.projectId);
+      assert.equal(options.tenantId, row.tenant);
+      return emails.map((email, i) => ({ email, uid: "user" + i, steps: 1, found: true }));
+    } },
+    shopData: { get: async (shopId, path) => {
+      assert.equal(shopId, SHOP);
+      if (path === "twoStepBackup/user1") throw new Error("unavailable");
+      return { hashes: ["private-hash"], email: "owner@example.com" };
+    } },
+  });
+  const team = ["owner@example.com", "staff@example.com", "other@example.com"];
+  await assert.rejects(safety(SHOP, team), { status: 503 });
+  assert.equal(reads, 0);
+  tenant = row.tenant;
+  const people = await safety(SHOP, team);
+  assert.deepEqual(people.map(p => p.codesLeft), [1, null, null]);
+  assert.doesNotMatch(JSON.stringify(people), /private-hash|uid|user0/);
+  row.tenant = null;
+  await assert.rejects(safety(SHOP, team), { status: 503 });
+  assert.equal(reads, 1);
 });

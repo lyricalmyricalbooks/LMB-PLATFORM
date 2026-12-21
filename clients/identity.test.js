@@ -192,3 +192,13 @@ test("a project role is added once: a second run changes nothing", async () => {
   assert.deepEqual(await identity.allowProjectRole("lmb-test-shop", AUTH_ADMIN, member), { changed: false });
   fetch.done();
 });
+
+test("team sign-in lookups request the shop tenant and reject conflicting results", async () => {
+  const fetch = scriptedFetch([{
+    method: "POST", url: "https://identitytoolkit.googleapis.com/v1/projects/shop-project/accounts:lookup",
+    body: { email: ["owner@example.com"], tenantId: "shop-a" },
+    json: { users: [{ localId: "u1", email: "owner@example.com", tenantId: "shop-b" }] },
+  }]);
+  await assert.rejects(identityClient({ fetch, token }).secondStepsOf("shop-project", ["owner@example.com"], { tenantId: "shop-a" }), /different shop/);
+  fetch.done();
+});
