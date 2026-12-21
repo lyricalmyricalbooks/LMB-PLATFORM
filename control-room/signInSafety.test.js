@@ -105,7 +105,7 @@ test("the shop drawer shows the section, and both web doors serve the route", ()
 });
 
 test("hosted safety checks bind the directory and backup count to the same shop", async () => {
-  const row = { status: "live", shared: true, tenant: "tenant-A", projectId: "shared-project" };
+  const row = { status: "live", shared: true, tenant: "tenant-A", projectId: "lmb-test-shop" };
   let tenant = "tenant-B";
   let reads = 0;
   const safety = sharedSignInSafety({
