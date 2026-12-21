@@ -61,7 +61,21 @@ const { starterSampleBooks } = await server.ssrLoadModule("/src/app/admin/studio
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const screensOnly = process.env.SCREENS === "only";
-const starters = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)) && (!screensOnly || FULLY_CHECKED_STARTERS.includes(t.id) || EVERY_STARTER_SCREENS.length > 0));
+const eligible = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)) && (!screensOnly || FULLY_CHECKED_STARTERS.includes(t.id) || EVERY_STARTER_SCREENS.length > 0));
+// Start the longest walks first and distribute them evenly across machines.
+function starterShard(items, full, spec) {
+  if (spec === undefined) return items;
+  if (!/^[1-9]\d*\/[1-9]\d*$/.test(spec)) throw new Error("Expected STARTER_SHARD=k/n");
+  const [index, count] = spec.split("/").map(Number);
+  if (index > count || count > items.length) throw new Error("Invalid STARTER_SHARD range");
+  return [...items]
+    .sort((a, b) => Number(full.includes(b.id)) - Number(full.includes(a.id)))
+    .filter((_, i) => i % count === index - 1);
+}
+if (process.env.STARTER_SHARD !== undefined && (!screensOnly || process.env.A11Y_UPDATE)) {
+  throw new Error("Starter shards require SCREENS=only and cannot update baselines");
+}
+const starters = starterShard(eligible, FULLY_CHECKED_STARTERS, process.env.STARTER_SHARD);
 if (!starters.length) throw new Error("no starters to check");
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

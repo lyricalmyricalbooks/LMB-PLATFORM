@@ -253,6 +253,10 @@ jobs:
   # Plan 13.11: the shop admin's busiest pages at phone width in a real browser (apps/shop/scripts/admin-phone-check.mjs):
   # each opens with content, does not scroll sideways and does not crash. Sample orders and books only; nothing real is read.
   shop-admin-phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [phone, budget]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -279,15 +283,19 @@ jobs:
           if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
             timeout 600 pnpm exec playwright install-deps chromium
           fi
-      - run: pnpm run test:admin-phone
+      - if: matrix.suite == 'phone'
+        run: pnpm run test:admin-phone
       # Calmer admin plan (4 December 2026): every admin page at laptop and phone width stays inside the page budget
       # (scripts/page-budget-check.mjs); pages listed in scripts/page-budget-baseline.json may only get calmer.
-      - run: pnpm run test:page-budget
+      - if: matrix.suite == 'budget'
+        run: pnpm run test:page-budget
       # Plan 23.29: a whole move from an old shop, clicked through in the real admin (scripts/move-check.mjs).
-      - run: pnpm run test:move
+      - if: matrix.suite == 'phone'
+        run: pnpm run test:move
       # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.
       # (Moved here from the first accessibility machine on 1 December 2026, which it made the slowest of the three.)
-      - run: pnpm run test:template-buttons
+      - if: matrix.suite == 'phone'
+        run: pnpm run test:template-buttons
 
   # Plan 14.5: every theme's home and book page at phone width stays inside its stored budget (apps/shop/scripts/speed-check.mjs).
   # Both scripts open three pages at once (SPEED_WORKERS, STARTER_WORKERS), which took this job from ~11 to ~5 minutes.
@@ -328,6 +336,10 @@ jobs:
   # Starter playbook part 1 (1 December 2026): every screen a shopper can reach on the fully checked starters
   # (starterScreens.ts FULLY_CHECKED_STARTERS), at desktop and phone width, as each kind of shop that can pick it.
   starter-screens:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -355,6 +367,7 @@ jobs:
       - run: pnpm run test:starters
         env:
           SCREENS: only
+          STARTER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.
