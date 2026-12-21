@@ -28,7 +28,7 @@ export function useSampleReview(design: unknown, source: string | null, edit?: (
       </ol>
       <label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
         <input type="checkbox" checked={checked} onChange={e => setApproval(e.target.checked ? { design, source } : null)} />
-        {fr ? "Je veux garder ces exemples dans la boutique publiée." : "I want to keep these samples on the published storefront."}
+        {fr ? "Je veux garder ces exemples dans la boutique publiée." : "I want to keep these samples on my website when I publish."}
       </label>
     </section>
   );
