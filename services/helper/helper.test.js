@@ -10,7 +10,7 @@ const reply = (inTokens = 1000, outTokens = 500) => ({ candidates: [{ content: {
 
 function memoryStore() {
   const shops = new Map(), months = new Map();
-  const blank = (shopId, month) => ({ shopId, month, micros: 0, held: 0, calls: 0 });
+  const blank = (shopId, month) => ({ shopId, month, micros: 0, holds: [], calls: 0 });
   const get = (id, m) => months.get(`${id || "all"}_${m}`) ?? blank(id, m);
   return {
     months,
@@ -93,7 +93,7 @@ test("what's held back for a call is let go when the model refuses", async () =>
   const { call, store } = setup({ ask: async () => { throw Object.assign(new Error("busy"), { status: 429 }); } });
   await store.setShop("moth", { on: true });
   assert.equal((await call("helper.ask", { request })).code, "busy");
-  assert.deepEqual([store.months.get("moth_2026-12").held, store.months.get("moth_2026-12").micros, store.months.get("all_2026-12").held], [0, 0, 0]);
+  assert.deepEqual([store.months.get("moth_2026-12").holds.length, store.months.get("moth_2026-12").micros, store.months.get("all_2026-12").holds.length], [0, 0, 0]);
 });
 
 test("passing 80% of the limit tells the owner once", async () => {
@@ -143,4 +143,21 @@ test("what a trial used stays free, and a request must fit the limit whole", asy
   // $1 is 1,000,000 millionths: with 999,000 paid for, a call that could cost more than the 1,000 left is refused.
   await made.store.update("moth", "2026-12", (shop) => ({ shop: { ...shop, micros: 999_000 + shop.free } }));
   assert.equal((await made.call("helper.ask", { request })).code, "limit");
+});
+
+test("a settlement that fails is tried again, and never counted twice", async () => {
+  const made = setup();
+  await made.call("helper.set", { on: true });
+  const write = made.store.update;
+  let writes = 0;
+  // The second write (the settlement) lands but says it failed, so it is tried again.
+  made.store.update = async (...args) => {
+    const result = await write(...args);
+    writes += 1;
+    if (writes === 2) throw new Error("lost the answer");
+    return result;
+  };
+  assert.equal((await made.call("helper.ask", { request })).ok, true);
+  assert.deepEqual((await made.helper.monthUse("2026-12")).moth, { micros: 1000, free: 0, calls: 1 });
+  assert.equal(made.store.months.get("moth_2026-12").holds.length, 0);
 });

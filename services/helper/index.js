@@ -14,8 +14,8 @@
 // made at the same moment can't run past a limit together. Records, in the platform project (never the words asked):
 //
 //   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
-//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, held, calls, warned, updatedAt }
-//   helperMonths/all_{month}        { shopId: "", month, micros, held, calls }
+//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, warned, updatedAt }
+//   helperMonths/all_{month}        { shopId: "", month, micros, holds, calls }
 //
 // `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
 // never billed. Limits are in the shop's own money.
@@ -24,6 +24,7 @@
 //   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped }
 //   helper.set { on?, limitCents? }  the same, after the change
 //   helper.ask { request }        { ok: true, data } | { ok: false, code, message }
+import { randomUUID } from "node:crypto";
 import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
 import { monthWords } from "../billing/runningCost.js";
@@ -37,6 +38,9 @@ export const DEFAULT_CEILING_CENTS = 5_000;
 export const WARN_AT = 0.8;
 export const CEILING_RECORD = "helperSettings";
 const TIMEOUT_MS = 25_000;
+/** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
+const HOLD_MS = 5 * 60_000;
+const SETTLE_TRIES = 3;
 
 const monthOf = (date) => date.toISOString().slice(0, 7);
 const header = (headers, name) => {
@@ -65,7 +69,7 @@ const no = (code) => ({ ok: false, code, message: WORDS[code] });
 /** Stored month records: helperShops and helperMonths in the platform project (clients/firestore.js). */
 export function firestoreHelperStore(firestore) {
   const month = (shopId, m) => `helperMonths/${shopId || "all"}_${m}`;
-  const blank = (shopId, m) => ({ shopId, month: m, micros: 0, held: 0, calls: 0 });
+  const blank = (shopId, m) => ({ shopId, month: m, micros: 0, holds: [], calls: 0 });
   return {
     getShop: (shopId) => firestore.get(`helperShops/${shopId}`),
     setShop: (shopId, record) => firestore.set(`helperShops/${shopId}`, record),
@@ -122,6 +126,9 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const saved = platformState ? await platformState.get(CEILING_RECORD) : null;
     return Number.isInteger(saved?.ceilingCents) && saved.ceilingCents >= 0 ? saved.ceilingCents : DEFAULT_CEILING_CENTS;
   };
+  /** The holds still in flight, without `id` when given. */
+  const liveHolds = (record, id) => (record.holds ?? []).filter((h) => h.id !== id && now().getTime() - h.at < HOLD_MS);
+  const held = (record) => liveHolds(record).reduce((total, h) => total + h.micros, 0);
   const isOpen = async (row) => config.on && !(paused && (await paused())) && (!offered || (await offered(row)) === true);
   const settingsOf = (saved) => ({
     on: saved?.on === true,
@@ -176,11 +183,13 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const limit = microsOf(currency, allowedCents(row, settings.limitCents));
     const ceiling = microsOf("CAD", await ceilingCents());
     const month = monthOf(now());
+    const id = randomUUID();
+    const entry = { id, micros: hold, at: now().getTime() };
     const refusal = await store.update(shopId, month, (shop, all) => {
-      // The most this call could cost has to fit whole; one already in flight may finish a little over what it held.
-      if (counted(row, shop) + shop.held >= limit || counted(row, shop) + shop.held + hold > limit) return { result: "limit" };
-      if (all.micros + all.held + hold > ceiling) return { result: "ceiling" };
-      return { shop: { ...shop, held: shop.held + hold }, all: { ...all, held: all.held + hold }, result: "" };
+      // The most this call could cost has to fit whole, beside what is already in flight.
+      if (counted(row, shop) + held(shop) >= limit || counted(row, shop) + held(shop) + hold > limit) return { result: "limit" };
+      if (all.micros + held(all) + hold > ceiling) return { result: "ceiling" };
+      return { shop: { ...shop, holds: [...liveHolds(shop), entry] }, all: { ...all, holds: [...liveHolds(all), entry] }, result: "" };
     });
     if (refusal) return no(refusal);
 
@@ -193,16 +202,29 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     }
     const used = data?.usageMetadata ?? {};
     const spent = data ? costMicros(Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0)) : 0;
-    const warnNow = await store.update(shopId, month, (shop, all) => {
+    // Swap the hold for the real cost. Tried again if the records can't be written; a hold that is already gone means
+    // an earlier try did land, so nothing is counted twice.
+    const settle = () => store.update(shopId, month, (shop, all) => {
+      if (!(shop.holds ?? []).some((h) => h.id === id)) return { result: false };
       const micros = shop.micros + spent;
       const free = (shop.free ?? 0) + (trialing(row) ? spent : 0);
       const crossed = !shop.warned && limit > 0 && counted(row, { micros, free }) >= limit * WARN_AT;
       return {
-        shop: { ...shop, micros, free, held: Math.max(0, shop.held - hold), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
-        all: { ...all, micros: all.micros + spent, held: Math.max(0, all.held - hold), calls: all.calls + (data ? 1 : 0) },
+        shop: { ...shop, micros, free, holds: liveHolds(shop, id), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
+        all: { ...all, micros: all.micros + spent, holds: liveHolds(all, id), calls: all.calls + (data ? 1 : 0) },
         result: crossed,
       };
     });
+    let warnNow = false;
+    for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+      try {
+        warnNow = await settle();
+        break;
+      } catch (error) {
+        // The answer still goes back. The hold runs out by itself, so the shop's budget is never stuck.
+        if (attempt === SETTLE_TRIES) console.error(`helper: ${spent} millionths used by ${shopId} weren't recorded: ${error?.message ?? error}`);
+      }
+    }
     if (warnNow && warn) {
       await warn({ shopId, row, month, monthWords: monthWords(month), limitCents: allowedCents(row, settings.limitCents), currency })
         .catch((error) => console.error(`helper: the limit email for ${shopId} didn't go: ${error?.message ?? error}`));
