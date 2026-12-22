@@ -9,6 +9,7 @@ const { formatAmount } = require("./shared/soldByAmount");
 const { shouldUseStripeAutomaticTax } = require("./shared/taxMode");
 const { idOf, loadStockist, invoiceRecord } = require("./stockists");
 const { DIGITAL_CONSENT_NOTE } = require("./sellerDetails");
+const { giftOf } = require("./giftNote");
 
 function checkoutPaymentActions({
   ALLOWED_ORIGINS, canViewOrder, checkoutCurrencyOf, checkoutRefusal, clientIpOf, completeOrderWithoutCard,
@@ -66,6 +67,7 @@ function checkoutPaymentActions({
         ...(encodeAcquisition(source.acquisition) ? { acquisition: encodeAcquisition(source.acquisition) } : {}),
         appliedDiscount: typeof source.appliedDiscount?.code === 'string' ? { code: source.appliedDiscount.code.slice(0, 100) } : null,
         ...(typeof source.orderNote === 'string' ? { orderNote: source.orderNote.slice(0, 500) } : {}),
+        ...giftOf(source),
         // A tip: priceOrder checks it (whole cents, in bounds, the shop takes tips).
         ...(source.tipMinor !== undefined && source.tipMinor !== null ? { tipMinor: source.tipMinor } : {}),
         ...(typeof source.locale === 'string' ? { locale: source.locale.slice(0, 20) } : {}),

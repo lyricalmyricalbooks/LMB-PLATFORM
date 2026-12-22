@@ -5,7 +5,10 @@ const escape = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<":
 
 function orderNoteHtml(order) {
   const note = typeof order?.orderNote === "string" ? order.orderNote.trim().slice(0, 500) : "";
-  return note ? `<p><strong>Note or gift message from the customer:</strong><br>${escape(note).replace(/\r?\n/g, "<br>")}</p>` : "";
+  const lines = (text) => escape(text).replace(/\r?\n/g, "<br>");
+  const gift = order?.gift === true ? String(order.giftMessage || "").trim().slice(0, 500) : null;
+  return (gift === null ? "" : `<p><strong>This order is a gift.</strong> Leave prices out of the parcel.${gift ? `<br>Message to print on the packing slip: ${lines(gift)}` : ""}</p>`)
+    + (note ? `<p><strong>Note or gift message from the customer:</strong><br>${lines(note)}</p>` : "");
 }
 
 module.exports = { orderNoteHtml };

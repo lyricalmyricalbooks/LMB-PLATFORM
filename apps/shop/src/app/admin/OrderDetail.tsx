@@ -1067,6 +1067,16 @@ export function OrderDetail({
               <br />
               {telHref(order.customer?.phone) ? <a href={telHref(order.customer?.phone)}>{order.customer?.phone}</a> : order.customer?.phone || ""}
             </p>
+            {order.gift === true && (
+              <div className="fw-notice" style={{ marginTop: 16 }}>
+                <div>
+                  <span className="rp-label">This is a gift</span>
+                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                    {order.giftMessage ? order.giftMessage : "No message. Leave prices out of the parcel."}
+                  </p>
+                </div>
+              </div>
+            )}
             {order.orderNote && (
               <div className="fw-notice" style={{ marginTop: 16 }}>
                 <div>
