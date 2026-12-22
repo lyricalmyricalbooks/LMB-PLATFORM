@@ -1,6 +1,6 @@
 # Studio (the theme editor)
 
-Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it. The repo-wide rules are in the root `CLAUDE.md`.
+Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architecture map", "The section/block contract" and "Persistence model", then `grep` it for the feature you are changing (don't load it whole). The shop-wide rules are in `apps/shop/AGENTS.md`.
 
 ## Standing rules
 
