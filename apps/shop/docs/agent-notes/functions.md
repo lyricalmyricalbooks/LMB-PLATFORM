@@ -1953,3 +1953,8 @@ A drawn page names the app files it was drawn with, which a release removes. `fr
 `/shop-profile.js`: moved into `<head>` it starts first and opens as the template's shop. A live product or page with no
 drawn copy gets its own title, description and picture (`routeCheck.words`, one read). `markPagesChanged(db)` notes
 `pagesChangedAt` beside `changedAt` when a service, event, plan or post changes, so the page refresh draws the shop again.
+
+## Quick words for a page not drawn yet: products (22 December 2026)
+
+`frontDoorRoutes.js` `pageWords` now reads a product's own search words from `metaTitle` and `metaDescription`, where the product page saves
+them. Before, a new product's shared link used its plain name until the page was drawn. `/book/<slug>` gets its words from `bookingServices/<id>`.

@@ -92,6 +92,8 @@ describe("the words of a page not drawn yet", () => {
   const NOW = Date.parse("2026-12-22T12:00:00Z");
   it("are the owner's search words, else its name and the start of its text", () => {
     expect(pageWords("books", { title: "Tea", seoTitle: "Tea, a cookbook", seoDescription: "Own words", description: "x" }, "Moth", NOW)).toEqual({ title: "Tea, a cookbook", description: "Own words" });
+    // The product page saves its search words as metaTitle and metaDescription.
+    expect(pageWords("books", { title: "Tea", metaTitle: "Tea, a cookbook", metaDescription: "Own words", description: "x" }, "Moth", NOW)).toEqual({ title: "Tea, a cookbook", description: "Own words" });
     const out = pageWords("books", { title: "Tea & Toast", description: `<p>${"Warm words ".repeat(40)}</p>`, photos: [{ url: "https://i.example/v.jpg", videoUrl: "v" }, { url: "https://i.example/a.jpg" }] }, "Moth", NOW);
     expect(out.title).toBe("Tea & Toast — Moth");
     expect(out.description.length).toBeLessThanOrEqual(160);

@@ -1,25 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "./api";
 import { NotesLine } from "./riso/calm";
-import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
+import { EmptyState, ErrorState, LoadingState, PageActions, Tabs, PrimaryButton, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { useShopWords } from "./shopWords";
 import { plainError } from "./plainError";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { aiCrawlersAllowed } from "../../shared/aiCrawlers";
 import { PROBLEM_WORDS, fillSummary, fillWrites, homeWords, needsWords, searchCheck, type CheckItem, type FillWrite, type ProblemId } from "../../shared/searchCheck";
 import type { StudioLocation } from "../lib/studioLocation";
+import { useSubTab } from "./settingsLayout";
+import { SearchedWords } from "./SearchedWordsView";
+import type { SearchedPlace } from "./searchedWords";
 import "./search.css";
 
 type Props = {
   /** The shop settings the admin already holds (name, shop type, the AI tools choice). */
   settings: any;
-  onOpenBook: (id: string) => void;
+  /** Opens a product; `at` "seo" goes straight to its search title and summary. */
+  onOpenBook: (id: string, at?: "seo") => void;
   onOpenStudio: (at?: StudioLocation) => void;
   /** Settings › General, where About your shop (the home page's description) is. */
   onOpenSettings: () => void;
+  /** Settings › Google, to connect it. */
+  onConnectGoogle: () => void;
+  onOpenServices: () => void;
+  subTab?: string; onSubTabChange?: (id: string | undefined) => void;
   /** Tells the admin's copy of the settings about a change made here. */
   onSettingsChange: (patch: Record<string, any>) => void;
 };
+
+type SearchView = "search-fix" | "search-words";
+const VIEWS: Array<{ id: SearchView; label: string }> = [{ id: "search-fix", label: "What to fix" }, { id: "search-words", label: "What people searched" }];
 
 type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
@@ -36,9 +47,10 @@ const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
 /**
  * Marketing › Search (search helpers plan, 3 December 2026): how ready the shop's pages are for Google, what's missing
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
- * AI tools reading the shop. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
+ * AI tools reading the shop. Its second view, What people searched, is SearchedWordsView.tsx. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
-export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings, onSettingsChange }: Props) {
+export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings, onConnectGoogle, onOpenServices, subTab, onSubTabChange, onSettingsChange }: Props) {
+  const [view, setView] = useSubTab<SearchView>("search-fix", subTab, onSubTabChange);
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; pages: any[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -147,8 +159,21 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
     else onOpenStudio({ templateId: `page:${item.slug}`, leftTab: "pages" });
   };
 
+  const improve = (place: SearchedPlace) => {
+    if (place.kind === "home") openHomeTitle();
+    else if (place.kind === "product") onOpenBook(place.id, "seo");
+    else if (place.kind === "page") onOpenStudio({ templateId: `page:${place.slug}`, leftTab: "pages" });
+    else onOpenServices();
+  };
+  const tabs = <div className="rp-search-views"><Tabs label="Search views" tabs={VIEWS} value={view} onChange={setView} /></div>;
+
   if (loadError) return <ErrorState title="Couldn't check your pages" description={loadError} onRetry={() => void load()} />;
-  if (!check) return <LoadingState label="Checking your pages…" />;
+  if (view === "search-words") return (
+    <div className="rp-stack rp-search" data-testid="search-page">
+      <SearchedWords tabs={tabs} shop={data} onImprove={improve} onConnect={onConnectGoogle} onFix={() => setView("search-fix")} />
+    </div>
+  );
+  if (!check) return <div className="rp-stack rp-search">{tabs}<LoadingState label="Checking your pages…" /></div>;
 
   const toFix = check.items.filter((i) => i.problems.some((p) => p.level === "fix")).length;
   const percent = check.checked ? Math.round((check.ready / check.checked) * 100) : 0;
@@ -157,6 +182,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   return (
     <div className="rp-stack rp-search" data-testid="search-page">
       {confirmNode}
+      {tabs}
       {writes.length > 0 && (
         <PageActions>
           <PrimaryButton onClick={() => void fillAll()} disabled={!!busy} busy={busy === "fill"}>Fill in the missing text</PrimaryButton>
@@ -186,7 +212,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
       </div>
 
       <section className="rp-cardbox" aria-labelledby="search-fix">
-        <h2 id="search-fix" className="rp-cardbox-title">What to fix</h2>
+        <h2 id="search-fix" className="rp-cardbox-title">Page by page</h2>
         {!check.checked ? (
           <EmptyState inline title={w("Nothing to check yet")} description={w("Publish a book or a page and it shows up here, with anything Google would miss.")} />
         ) : !check.items.length ? (

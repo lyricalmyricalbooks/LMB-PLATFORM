@@ -226,6 +226,8 @@ interface BookEditorProps {
   onOpenCopy?: (copy: any) => void;
   /** Open with the name selected, ready to type over (a copy just made). */
   renameOnOpen?: boolean;
+  /** Opens on one part instead of the top ("seo": its search title and summary). */
+  openAt?: "seo";
 }
 
 const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] = [
@@ -242,7 +244,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt }: BookEditorProps) {
   const { rates } = useCurrency();
   const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
   const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
@@ -1446,6 +1448,13 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     }, 150);
     return () => window.clearTimeout(timer);
   }, [renameOnOpen]);
+  useEffect(() => {
+    if (!openAt) return;
+    // After the page's own first layout, so the part is there to go to.
+    const timer = window.setTimeout(() => goTo(openAt, "metaTitle"), 200);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when this product opens
+  }, [openAt]);
   const STATUS_WORDS: Record<string, string> = { published: "Published", draft: "Draft", archived: "Archived" };
 
   // Product types plan, change 10: on a new product every part but the essentials is a row with a plain summary.

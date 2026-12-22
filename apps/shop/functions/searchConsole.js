@@ -161,8 +161,9 @@ async function handleSearchConsole(body, deps) {
   const results = await Promise.all([
     query(cur),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all" }),
-    query({ ...cur, dimensions: ["query"], rowLimit: 25 }),
-    query({ ...cur, dimensions: ["page"], rowLimit: 15 }),
+    // Google lists the most opened first, so pages that are seen but hardly opened are far down: ask for plenty.
+    query({ ...cur, dimensions: ["query"], rowLimit: 100 }),
+    query({ ...cur, dimensions: ["page"], rowLimit: 500 }),
   ]);
   const failed = results.find(r => !r.ok);
   if (failed) return fail(failed);

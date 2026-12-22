@@ -29,7 +29,7 @@ import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocati
 import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
-import { 
+import {
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
   dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, cancellationDeadline, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,

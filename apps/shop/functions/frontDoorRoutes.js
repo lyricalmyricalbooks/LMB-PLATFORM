@@ -61,12 +61,13 @@ function pageWords(kind, doc, shopName, nowMs = Date.now()) {
   const page = kind === "page";
   const day = page ? doc.publishedOn : doc.scheduleDate;
   if (day && (/^\d{4}-\d{2}-\d{2}$/.test(String(day)) ? String(day) > shopCalendarDay(nowMs) : Date.parse(day) > nowMs)) return null;
-  const own = plainLine(doc.seoTitle);
+  // A product keeps its own search words in metaTitle and metaDescription (BookSeoPane), a page in seoTitle.
+  const own = plainLine(doc.seoTitle || (page ? "" : doc.metaTitle));
   const name = own || plainLine(doc.title || doc.name);
   if (!name) return null;
   const photos = Array.isArray(doc.photos) ? doc.photos : [];
   const image = [doc.seoImage, photos.find((p) => p?.url && !p.videoUrl)?.url, doc.photo].find((url) => /^https:\/\//.test(String(url || "")));
-  const description = plainLine(page ? doc.metaDescription : doc.seoDescription) || shortened(plainLine(page ? doc.body : doc.description));
+  const description = plainLine(page ? doc.metaDescription : doc.seoDescription || doc.metaDescription) || shortened(plainLine(page ? doc.body : doc.description));
   return {
     title: own && !page ? own : [name, shopName].filter(Boolean).join(" — "),
     ...(description ? { description } : {}),

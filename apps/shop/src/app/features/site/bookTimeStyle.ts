@@ -178,7 +178,7 @@ export const BOOK_TIME_CSS = [
   `${S} .fm-book-list[data-layout="tiles"] .fm-book-row:hover .fm-book-row-cta{filter:brightness(1.08);}`,
   // A service's own page (Booking menu plan, part 3): photo beside the words on a wide screen, above them on a phone.
   // A step's heading takes the focus so it is read out; it is not a control, so it shows no ring.
-  `${S} h1[tabindex="-1"]:focus,${S} h1[tabindex="-1"]:focus-visible{outline:none !important;box-shadow:none;}`,
+  `${S}${S} h1[tabindex="-1"]:is(:focus,:focus-visible){outline:none;box-shadow:none;}`,
   // A service's own page (ServicePage.tsx): photo beside its words, then parts in columns, then other services.
   `${S} .fm-svcp{padding-bottom:8px;}`,
   `${S} .fm-svcp-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 64px;align-items:start;}`,

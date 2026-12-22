@@ -1875,3 +1875,15 @@ Reading a receipt photo hides while the helper is off too. Tests: `shopHelper.te
 Marketing › Search lists the home page first when Google would show words the shop started with (`checkHome`, `homeWords`,
 `STARTING_HOME_WORDS` in `src/shared/searchCheck.ts`; add a new starter's default words to that list). "Change the title" opens
 Studio at `#designer?words=site`; "Change the description" opens Settings › General.
+
+## Marketing › Search: What people searched (22 December 2026)
+
+The Search page has two views on one joined switch (`rp-search-views`): **What to fix** (as before) and **What people searched**
+(`SearchedWordsView.tsx`, rules in `searchedWords.ts`, address `#search-check/searched`). It reads Google Search Console through
+`googleAnalyticsApi.searchConsoleReport` (`functions/searchConsole.js` op `report`), only when the view is open, and keeps a connected answer
+for the visit. Nothing is stored and it costs nothing.
+- A period ends three days ago, because Google is still counting the days after that; otherwise every comparison would look like a fall.
+- **Seen often, rarely opened** = seen 30 times or more, opened under 2 in 100, and on Google's first two pages (further down, the place is
+  the reason, not the words). A page's several addresses are added up. Google lists the most opened first, so the server asks for 500 pages.
+- **Improve** opens the product at its search title (`BookEditor` `openAt="seo"`), a page in Studio, the home page's words, or Bookings.
+- Not connected, busy, new shop and "nothing in this time" each have their own words. Fixture: `?page=search-check[&searched=off|new]#search-check/searched`.
