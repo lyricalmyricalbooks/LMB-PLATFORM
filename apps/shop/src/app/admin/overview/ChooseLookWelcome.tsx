@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { libraryLook, newStarters, pressNameOf, type LibraryTheme, type StarterChoice } from "../lookGallery";
 import type { WelcomeDone } from "../firstWeek";
 import { friendlyReason } from "../studio/friendlyError";
@@ -8,21 +8,19 @@ import type { StarterKind } from "../studio/starterDesign";
 import { styledName } from "../studio/starterStyles";
 import { firstColour, StarterCard } from "../StarterCards";
 import { startersForKind, starterTheme, type ShowAs } from "../websiteChoice";
-import { LATER_LABEL, WizardActions, WizardFootSlot } from "./WizardActions";
 
 // The full-screen preview carries the section list and the storefront hand-over: it loads on the first Preview.
 const StarterPreview = lazy(() => import("../StarterPreview").then((m) => ({ default: m.StarterPreview })));
 
 /**
- * Choose your website (plan "One website picker", step 4, 26 November 2026): the setup guide's first step on Home, and
- * setup mode's Design page. The same starter cards as Online store (StarterCards.tsx): every starter in one list, those
+ * Setup mode's Design page (plan "One website picker", step 4, 26 November 2026). The opener's own page is LookStage.tsx. The same starter cards as Online store (StarterCards.tsx): every starter in one list, those
  * made for the shop's kind first (Julian, 26 November 2026: no "Picked for you", everybody sees the full list), each in
  * its colour versions with Use this and Preview. No categories and no
  * older looks: changing the website later happens on Online store.
  * `settings` is settings/website as the Overview read it: undefined while it loads, null when it couldn't be read.
  * `onDone` gets what to record once the website is in the draft; the parent saves it (and puts the welcome away).
  */
-export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings, apply, intro: introWords, keep, chosen, settled = false, stayHere = false, starters, kind: kindProp, lead }: {
+export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings, apply, intro: introWords, keep, chosen, settled = false, starters, kind: kindProp, lead }: {
   publishes?: string | null;
   settings: any;
   onDone: (welcome: WelcomeDone) => Promise<void>;
@@ -39,8 +37,6 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   chosen?: { theme: string; style?: string } | null;
   /** The chosen website is already saved (setup mode's Design page): shown as "Your website", with no Use this on it. */
   settled?: boolean;
-  /** When true (inside the onboarding wizard), keep the owner in place instead of opening Studio immediately. */
-  stayHere?: boolean;
   /** The control room's starter choice (platformStarters.ts): which starters show, their order and New tags. */
   starters?: StarterChoice;
   /** The shop's kind (sign-up's answer, shop types plan); worked out from what it sells when left out. */
@@ -53,7 +49,6 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
   const ids = useMemo(() => startersForKind(kind, starters), [kind, starters]);
   const fresh = useMemo(() => newStarters(starters), [starters]);
   const [busy, setBusy] = useState<string | null>(null);
-  const footSlot = useContext(WizardFootSlot);
   // A pick that didn't go through: the words, and the pick itself so Try again repeats it.
   const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>(() => (chosen?.style ? { [chosen.theme]: chosen.style } : {}));
@@ -85,8 +80,8 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
       await onDone({ theme: theme.id, at: new Date().toISOString(), ...(skipped ? { skipped: true } : {}) });
       setPreview(null);
       // The website is in the draft: in the shop's own admin, Studio opens on Make it yours (the steps after the pick,
-      // studio/makeItYours.ts) beside the real preview. Skip or stayHere keeps the owner in place.
-      if (typeof window !== "undefined" && !apply && !skipped && !stayHere) window.location.hash = "designer?yours=1";
+      // studio/makeItYours.ts) beside the real preview. Skip keeps the owner in place.
+      if (typeof window !== "undefined" && !apply && !skipped) window.location.hash = "designer?yours=1";
     } catch (err) {
       setFailed({ message: pickFailedWords(err, theme.name, inDraft), retry: () => void choose(theme, as, skipped) });
     } finally { setBusy(null); }
@@ -113,16 +108,12 @@ export function ChooseLookWelcome({ publishes, settings, onDone, onRetrySettings
       isNew={fresh.includes(id)} busy={busy} onUse={own && settled ? undefined : (s) => void use(id, s)}
       onPreview={apply ? undefined : (s) => setPreview({ id, style: s })} />
   );
-  // Inside the opener, putting the look off is the footer's "Do this later", like every other step.
-  const skipNow = skipTo ? () => void choose(starterTheme(skipTo, styleOf(skipTo)), showAs, true) : null;
-  const inOpener = !keep && !!skipNow && !!footSlot;
-  const skip = inOpener ? null : keep
+  const skip = keep
     ? <GhostButton size="sm" disabled={!!busy} onClick={keep.onKeep}>{keep.label}</GhostButton>
     : skipTo && <GhostButton size="sm" disabled={!!busy} onClick={() => void choose(starterTheme(skipTo, styleOf(skipTo)), showAs, true)}>Skip for now</GhostButton>;
 
   return (
     <SectionCard title={title} description={intro} collapsible={false} actions={skip || undefined}>
-      {inOpener && <WizardActions later={{ label: LATER_LABEL, onClick: skipNow!, disabled: !!busy }} />}
       <div className="rp-stack" data-testid="choose-website">
         {failed && (
           <div className="rp-website-back" role="alert" data-testid="website-pick-failed">

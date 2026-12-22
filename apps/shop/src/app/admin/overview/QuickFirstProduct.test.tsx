@@ -27,6 +27,14 @@ const flush = async () => {
   for (let i = 0; i < 6; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 
+const pickPhoto = () => act(async () => {
+  (URL as any).createObjectURL = vi.fn(() => "blob:preview");
+  (URL as any).revokeObjectURL = vi.fn();
+  const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+  Object.defineProperty(input, "files", { value: [new File(["img"], "cover.png", { type: "image/png" })], configurable: true });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
 describe("QuickFirstProduct", () => {
   it("validates required fields in plain words before saving", async () => {
     const host = document.createElement("div");
@@ -42,6 +50,9 @@ describe("QuickFirstProduct", () => {
     await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
+    expect(document.querySelector("[role=alert]")?.textContent).toContain("Add a photo");
+    await pickPhoto();
+    await act(async () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(document.querySelector("[role=alert]")?.textContent).toContain("Give your book a title");
     expect(api.createBook).not.toHaveBeenCalled();
   });
@@ -53,16 +64,17 @@ describe("QuickFirstProduct", () => {
     act(() => { root!.render(h(QuickFirstProduct, { sells: "books", onCreated: vi.fn(), later: { label: "Do this later", onClick: vi.fn() } })); });
     const set = (el: HTMLInputElement, v: string) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
     const stock = document.querySelector<HTMLInputElement>("input[inputmode=numeric]")!;
-    expect(stock.value).toBe("10");
+    expect(stock.value).toBe("1");
+    await pickPhoto();
     await act(async () => {
-      set(document.querySelector<HTMLInputElement>("input[type=text]")!, "Field Notes");
-      set(document.querySelector<HTMLInputElement>("input[type=number]")!, "22");
+      set(document.querySelector<HTMLInputElement>("input[maxlength='200']")!, "Field Notes");
+      set(document.querySelector<HTMLInputElement>("input[inputmode=decimal]")!, "22");
       set(stock, "");
     });
     await act(async () => { document.querySelector<HTMLButtonElement>("[data-wizard-primary]")!.click(); });
     expect(document.querySelector("[role=alert]")?.textContent).toContain("Say how many you have");
     // One main button and one way to put it off, in the opener's own bar.
-    expect([...document.querySelectorAll("[data-wizard-actions] button")].map(b => b.textContent)).toEqual(["Do this later", "Add and publish book"]);
+    expect([...document.querySelectorAll("[data-wizard-actions] button")].map(b => b.textContent)).toEqual(["Do this later", "Save and continue"]);
   });
 
   it("uploads the photo and creates a published product", async () => {
@@ -70,17 +82,16 @@ describe("QuickFirstProduct", () => {
     document.body.append(host);
     root = createRoot(host);
     const onCreated = vi.fn();
-    (URL as any).createObjectURL = vi.fn(() => "blob:preview");
-    (URL as any).revokeObjectURL = vi.fn();
 
     act(() => {
       root!.render(h(QuickFirstProduct, { sells: "books", onCreated }));
     });
 
-    const titleInput = document.querySelector<HTMLInputElement>("input[type=text]")!;
-    const priceInput = document.querySelector<HTMLInputElement>("input[type=number]")!;
-    const fileInput = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    const titleInput = document.querySelector<HTMLInputElement>("input[maxlength='200']")!;
+    const priceInput = document.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
     const stockInput = document.querySelector<HTMLInputElement>("input[inputmode=numeric]")!;
+    await pickPhoto();
+    act(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Add a description")!.click());
     const descInput = document.querySelector<HTMLTextAreaElement>("textarea")!;
 
     await act(async () => {
@@ -93,9 +104,6 @@ describe("QuickFirstProduct", () => {
       stockInput.dispatchEvent(new Event("input", { bubbles: true }));
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(descInput, "A short handbook.");
       descInput.dispatchEvent(new Event("input", { bubbles: true }));
-      const file = new File(["img"], "cover.png", { type: "image/png" });
-      Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
-      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
     const form = document.querySelector("form")!;

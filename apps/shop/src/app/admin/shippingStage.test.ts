@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shipFromLine, shipFromProblems, shippingStarterFor, shippingStepShows, starterProfile, starterSummary } from "./shippingStage";
+import { shipFromLine, shipFromProblems, shippingStarterFor, shippingStepShows, starterProfile, editedPrices } from "./shippingStage";
 
 const ids = (() => { let n = 0; return () => `id-${++n}`; })();
 const complete = { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" };
@@ -21,11 +21,22 @@ describe("shipping and your address: the starter for the country (plan 17.11)", 
   });
 
   it("the prices shown before confirming are the prices that get saved", () => {
-    const shown = starterSummary("world");
+    const shown = editedPrices("world");
     const saved = starterProfile("world", ids)!;
-    expect(shown[0]).toEqual({ zone: "Canada", first: "8.00", extra: "3.00" });
+    expect(shown[0]).toMatchObject({ zone: "Canada", first: "8.00", extra: "3.00", days: "3–7" });
     expect(saved.zones[0].rates[0].base).toBe(8);
     expect(saved.zones[0].rates[0].additional).toBe(3);
+  });
+
+  it("the owner's prices, free delivery and pick-up go into the same profile, home only", () => {
+    const edits = { prices: { ca: 4, world: 0 }, freeOver: 75, pickup: true };
+    const [home, far, , world] = editedPrices("world", null, edits);
+    // The territories keep their distance from the home price, and one more item never costs more than the first.
+    expect([home.first, far.first, world.first, world.extra]).toEqual(["4.00", "7.00", "0.00", "0.00"]);
+    const zones: any[] = starterProfile("world", ids, null, edits)!.zones;
+    expect(zones[0].rates[0]).toMatchObject({ base: 4, freeOver: 75 });
+    expect(zones[0].rates[1]).toMatchObject({ type: "pickup", base: 0, enabled: true });
+    expect(zones.slice(1).every((z) => z.rates.length === 1 && !z.rates[0].freeOver)).toBe(true);
   });
 });
 

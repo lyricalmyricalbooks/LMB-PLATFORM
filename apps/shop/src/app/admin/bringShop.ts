@@ -25,7 +25,7 @@ export interface BringMarker {
   skipped?: boolean;
 }
 
-const SAVE_NOTE = "Nothing is saved until you press Import, and the preview shows every book before that.";
+const SAVE_NOTE = "Nothing is saved until you have seen every book.";
 
 const HELP: Record<BringAnswer, string[]> = {
   online: [

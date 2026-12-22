@@ -6,9 +6,10 @@ import type { ReadinessItem } from "../launchReadiness";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { FinalCheckStage } = await import("./FinalCheckStage");
+const { resetOpenerFrench } = await import("./openerShop");
 
 let root: Root | null = null;
-afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks(); });
+afterEach(() => { resetOpenerFrench(); act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks(); });
 const flush = async () => { for (let i = 0; i < 12; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)); }); };
 const text = () => document.body.textContent || "";
 const button = (label: string) => [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
@@ -26,8 +27,7 @@ async function mount(props: any) {
 describe("Get started, step 8: the final check and open (plan 17.13)", () => {
   it("names what is still missing in plain words, and does not open", async () => {
     await mount({ readiness: [item({ label: "Get paid", detail: "Connect your card account" }), item({ id: "y", label: "Shipping", status: "ok" })] });
-    expect(text()).toContain("Almost there");
-    expect(text()).toContain("One thing before shoppers can buy");
+    expect(text()).toContain("One thing left");
     expect(text()).toContain("Get paid");
     expect(button("Open my shop")!.disabled).toBe(true);
     expect(text()).not.toContain("Shipping");
@@ -35,8 +35,8 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
 
   it("recommends a practice order, and never requires one", async () => {
     await mount({ readiness: [] });
-    expect(text()).toContain("Open your shop");
-    expect(text()).toContain("Tip: try a practice order first. No money moves.");
+    expect(text()).toContain("Your shop is ready");
+    expect(button("Try a practice order")).toBeDefined();
     expect(button("Open my shop")!.disabled).toBe(false);
   });
 
@@ -79,7 +79,7 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
 
   it("recommends two-step sign-in and backup codes first, without stopping the shop opening", async () => {
     const props = await mount({ readiness: [item({ id: "sign-in", label: "No backup codes saved", detail: "Make them in Settings › Security.", status: "warn", tab: "security", action: "Open Security" })], onOpen: vi.fn() });
-    expect(text()).toContain("Worth doing first");
+    expect(document.querySelector("[aria-label='Worth doing first']")).not.toBeNull();
     expect(text()).toContain("No backup codes saved");
     expect(button("Open my shop")!.disabled).toBe(false);
     act(() => button("Open Security")!.click());
@@ -98,7 +98,7 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
     expect(text()).toContain("Turn on card payments");
     expect(text()).toContain("Set your delivery prices");
     expect(text()).not.toContain("No payment method is enabled");
-    expect(text()).toContain("2 things before shoppers can buy");
+    expect(text()).toContain("2 things left");
     act(() => button("Set prices")!.click());
     expect(onJumpStep).toHaveBeenCalledWith("shipping");
     // Only the first one is black: Open my shop is still waiting.
@@ -136,7 +136,7 @@ describe("Practice before opening", () => {
     vi.doMock("../bookingsApi", () => ({ readBookingSetup: async () => ({ settings, services: [service] }) }));
     try {
       const props = await mount({ services: true });
-      expect(button("Try one")).toBeUndefined();
+      expect(button("Try a practice order")).toBeUndefined();
       await act(async () => button("Français")!.click());
       await act(async () => button("Essayer une réservation")!.click());
       await flush();
@@ -159,6 +159,6 @@ describe("Practice before opening", () => {
   it("offers both rehearsals to mixed shops", async () => {
     await mount({ mixed: true });
     expect(button("Try a booking")).toBeDefined();
-    expect(button("Try one")).toBeDefined();
+    expect(button("Try a practice order")).toBeDefined();
   });
 });

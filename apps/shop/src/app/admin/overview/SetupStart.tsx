@@ -13,6 +13,7 @@ import { SetupGuideCard } from "./SetupGuideCard";
 import { PressDetailsStage } from "./PressDetailsStage";
 import { policiesToFill } from "../pressDetails";
 import { currentSells } from "../sells";
+import { sellsGroups, shopGroups } from "../../../shared/productTypes";
 import { QuickFirstService } from "./QuickFirstService";
 import { BringShopStage } from "./BringShopStage";
 import type { BringMarker } from "../bringShop";
@@ -34,16 +35,19 @@ import { chosenDesign, chosenLook, keptFile, type SetupHandover } from "../setup
 import { SignupDesignStage } from "./SignupDesignStage";
 import { KeptFileCard } from "./KeptFileCard";
 import { ServicesStage } from "./ServicesStage";
-import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, servicesOnly, shopKindOf, type BookingsFacts } from "../servicesSetup";
+import { LATER_LABEL } from "./WizardActions";
+import { bookable, LEAD_SIDE_CHANGED_EVENT, leadSideOf, servicesOnly, shopKindOf, type BookingsFacts } from "../servicesSetup";
 import { OfferStage } from "./OfferStage";
 import { SELLS_CHANGED_EVENT } from "../shopWords";
 import { GROUPS_CHANGED_EVENT } from "../productGroups";
 import { returnNotice } from "../platformPayments";
 import { OnboardingWizard } from "./OnboardingWizard";
 import { WizardCelebration } from "./WizardCelebration";
+import { StageFrame } from "./StageFrame";
+import { OpenerShopContext, type OpenerShop } from "./openerShop";
 
 // The welcome pulls in Studio's theme library and switcher, so it loads only for a shop that will show it.
-const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ default: m.ChooseLookWelcome })));
+const LookStage = lazy(() => import("./LookStage").then(m => ({ default: m.LookStage })));
 
 /**
  * The top of a new shop's Overview: Get started's press details (plan 17.2) and Choose your look the first time (plan 6.3),
@@ -83,6 +87,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   const [finalLater, setFinalLater] = useState(false);
   // User-selected step inside the wizard rail (null follows nextRunStep automatically).
   const [selectedStep, setSelectedStep] = useState<RunStep | null>(null);
+  // A Products and services shop has been past its first service in this visit.
+  const [serviceSeen, setServiceSeen] = useState(false);
   const paused = useWizardPaused();
   const load = useCallback(() => {
     let live = true;
@@ -205,10 +211,11 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         setDoc({ ...doc, bring, ...(lateFile ? { done: { ...doc.done, setupFile: bring.at } } : {}) });
         advanceAfter("bring");
       };
-      return <>
-        {shopKindOf(doc) === "both" && <QuickFirstService onCalendar={() => onOpen?.("bookings")} />}
-        <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} sells={currentSells(doc)} onBookCreated={onBookCreated} />
-      </>;
+      // Both halves, one question at a time: what people can book first, then what they can buy.
+      if (shopKindOf(doc) === "both" && !serviceSeen && !bookable(bookings).length) {
+        return <QuickFirstService onCalendar={() => onOpen?.("bookings")} onSaved={() => setServiceSeen(true)} later={{ label: LATER_LABEL, onClick: () => setServiceSeen(true) }} />;
+      }
+      return <BringShopStage books={books} onDone={bringDone} kept={keptFile(handover)} sells={currentSells(doc)} onBookCreated={onBookCreated} />;
     }
     if (step === "services") {
       // A services shop's step 2: what clients can book. Recorded where the products step is, so it never shows twice.
@@ -230,18 +237,18 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       // Designed before the store was made: that design goes on, unless the press chose the gallery instead.
       const designed = chosenDesign(handover);
       if (designed && !pickLook) {
-        if (settings === undefined) return <SectionCard title="Your design" collapsible={false}><LoadingState label="Opening your shop…" /></SectionCard>;
+        if (settings === undefined) return <StageFrame title="Putting on your design"><LoadingState label="Opening your shop…" /></StageFrame>;
         return <SignupDesignStage design={designed} settings={settings} onDone={done} onPickLook={() => setPickLook(true)} />;
       }
       return (
-        <Suspense fallback={<SectionCard title="Choose your website"><LoadingState label="Opening the websites…" /></SectionCard>}>
-          <ChooseLookWelcome publishes={doc.publishes} settings={settings} onDone={done} onRetrySettings={onRetrySettings} chosen={chosenLook(handover)} starters={starters}
-            kind={shopKindOf(doc as any)} lead={leadSideOf(doc as any)} stayHere={true} />
+        <Suspense fallback={<StageFrame title="Choose your website"><LoadingState label="Opening the websites…" /></StageFrame>}>
+          <LookStage publishes={doc.publishes} settings={settings} onDone={done} onRetrySettings={onRetrySettings} chosen={chosenLook(handover)} starters={starters}
+            current={doc.welcome ?? null} kind={shopKindOf(doc as any)} lead={leadSideOf(doc as any)} />
         </Suspense>
       );
     }
     // The steps after this read the shop's settings, so they wait for them rather than show an empty address or a wrong open state.
-    if (step && settings === undefined) return <SectionCard title="Get started" collapsible={false}><LoadingState label="Opening your shop…" /></SectionCard>;
+    if (step && settings === undefined) return <StageFrame title="One moment"><LoadingState label="Opening your shop…" /></StageFrame>;
     if (step === "payments" && platform) {
       // Plan 17.10: Get paid, through the press's own card account the platform connects.
       const paymentsDone = async (payments: PaymentsMarker) => {
@@ -249,7 +256,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         setDoc({ ...doc, payments });
         advanceAfter("payments");
       };
-      return <PaymentsStage provider={platform} onDone={paymentsDone} />;
+      return <PaymentsStage provider={platform} onDone={paymentsDone} onOpen={(tab) => { pauseWizard(); onOpen?.(tab); }} />;
     }
     if (step === "shipping") {
       // Plan 17.11: shipping. A shop that already has shipping and a full address passes it by itself.
@@ -258,7 +265,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         setDoc({ ...doc, shipping });
         advanceAfter("shipping");
       };
-      return <ShippingStage settings={settings} onDone={shippingDone} onOpen={onOpen} />;
+      return <ShippingStage settings={settings} onDone={shippingDone} onOpen={onOpen} onEditAddress={() => setSelectedStep("details")} />;
     }
     // Plan 17.13: the final check and open. "Finish later" pauses the wizard and shows the setup guide.
     if (step === "final" && !finalLater) {
@@ -316,10 +323,15 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
     : guide);
 
   const shopAddress = publicAddress(settings);
-  const previewUrl = shopAddress || undefined;
+  // What every page's live preview draws (openerShop.ts).
+  const openerShop: OpenerShop = {
+    name: shopName, address: shopAddress.replace(/^https?:\/\//, "").replace(/\/$/, ""),
+    look: doc.welcome?.theme ? { theme: doc.welcome.theme, style: (doc.welcome as WelcomeDone & { style?: string }).style } : null,
+    sells: currentSells(doc) || null, groups: doc.productGroups?.length ? shopGroups(doc.productGroups) : sellsGroups(currentSells(doc)), kind: shopKindOf(doc), lead: leadSideOf(doc as any), settings, books: books ?? [], starters,
+  };
 
   return (
-    <>
+    <OpenerShopContext.Provider value={openerShop}>
       {showLateFile && <KeptFileCard books={books!} kept={lateFile!} onDone={lateFileDone} />}
       {celebrate ? (
         <OnboardingWizard
@@ -348,7 +360,6 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
             shopName={shopName}
             steps={wizardStates}
             activeStep={step}
-            previewUrl={previewUrl}
             onSelectStep={(s) => setSelectedStep(s)}
             onBack={stepIndex > 0 ? () => setSelectedStep(steps[stepIndex - 1]) : undefined}
             onPause={pauseWizard}
@@ -359,6 +370,6 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       ) : (
         stage()
       )}
-    </>
+    </OpenerShopContext.Provider>
   );
 }

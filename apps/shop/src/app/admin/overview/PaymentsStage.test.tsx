@@ -29,8 +29,8 @@ async function mount(provider: "stripe" | "square", status: any, onDone = vi.fn(
 describe("Get started, step 5: Get paid (plan 17.10)", () => {
   it("a Stripe press that hasn't connected sees one Continue with Stripe button and can set it up later", async () => {
     const onDone = await mount("stripe", { provider: "stripe", detailsSubmitted: false, chargesEnabled: false, payoutsEnabled: false, platformFee: fee });
-    expect(text()).toContain("Get paid");
-    expect(text()).toContain("Stripe isn't connected yet");
+    expect(text()).toContain("Where should your money go?");
+    expect(text()).toContain("Takes about 5 minutes");
     expect(button("Continue with Stripe")).toBeTruthy();
     await act(async () => { button("Do this later")!.click(); });
     await flush();
