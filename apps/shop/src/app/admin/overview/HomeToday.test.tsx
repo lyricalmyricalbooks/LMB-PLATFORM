@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { greeting, todayFigures } from "./HomeToday";
+import { greeting, todayFigures, weekLine } from "./HomeToday";
+import { bookingsLine, setupLine, shopLine } from "./HomeHead";
+import { feeWords } from "./HomeServices";
 import { shopDayKey } from "../../lib/shopDay";
 
 const NOON = Date.parse("2026-11-10T17:00:00Z"); // 12:00 in Toronto
@@ -20,5 +22,35 @@ describe("Home", () => {
     expect(f.tillSales).toBe(2);
     expect(f.bars).toHaveLength(12);
     expect(f.bars.slice(-2)).toEqual([5, 50]);
+  });
+
+  it("sets the last seven days against the seven before", () => {
+    const f = todayFigures([order(20, NOON), order(5, NOON - 86_400_000), order(40, NOON - 8 * 86_400_000)] as any, null, NOON);
+    expect([f.week, f.lastWeek]).toEqual([25, 40]);
+    expect(weekLine(f.week, f.lastWeek)).toMatch(/25\.00, down from .*40\.00\.$/);
+    expect(weekLine(40, 40)).toContain("the same as the week before");
+    expect(weekLine(40, 0)).toContain("nothing the week before");
+    expect(weekLine(0, 0)).toBe("");
+  });
+
+  it("sums the day up in one line under the greeting", () => {
+    expect(shopLine(null, 20)).toBe("");
+    expect(shopLine(0, 0)).toBe("Nothing needs you right now.");
+    expect(shopLine(1, 0)).toBe("1 thing needs you.");
+    expect(shopLine(3, 84)).toMatch(/^3 things need you\. You've taken .*84\.00 today\.$/);
+    expect(setupLine(3, "Juniper Goods")).toBe("3 steps left before Juniper Goods can open.");
+    expect(setupLine(1, "")).toBe("1 step left before your shop can open.");
+    expect(setupLine(null, "Juniper Goods")).toContain("private until you open it");
+    const booking = { start: new Date(NOON + 25 * 60_000).toISOString(), customer: { name: "Flo Example" } };
+    expect(bookingsLine({ today: [booking], upcoming: [booking], next: booking } as any, NOON)).toMatch(/Flo is next at .*in 25 min\.$/);
+    expect(bookingsLine({ today: [booking], upcoming: [], next: null } as any, NOON)).toContain("All finished.");
+    expect(bookingsLine(null)).toBe("");
+  });
+
+  it("names the client when one missed visit can be charged, and counts them when there are more", () => {
+    const visit = (name: string) => ({ start: "2026-11-10T15:00:00Z", noShow: true, customer: { name }, card: { brand: "visa", last4: "4242" }, lateFeeMinor: 2000, currency: "CAD" }) as any;
+    expect(feeWords([visit("Fay")])).toMatchObject({ title: "Fay didn't come", action: expect.stringMatching(/^Charge .*20/) });
+    expect(feeWords([visit("Fay"), visit("Gus")])).toMatchObject({ detail: expect.stringContaining("and 1 more"), action: "Review fees" });
+    expect(feeWords([])).toMatchObject({ detail: "" });
   });
 });

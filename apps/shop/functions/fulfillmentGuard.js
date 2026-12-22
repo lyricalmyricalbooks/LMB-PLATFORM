@@ -43,7 +43,7 @@ const shippingMethod = order => ["pickup", "local_delivery"].includes(order.fulf
 const alreadyDispatched = order => ["shipped", "out_for_delivery", "delivered", "collected"].includes(order.fulfillmentStatus) || order.status === "completed";
 function externalDispatchProblem(order, operations = {}) {
  if (!order) return "This order no longer exists on the website.";
- if (order.isTest) return "Practice orders can't be packed or shipped.";
+ if (order.isTest) return "Test orders can't be packed or shipped.";
  if (terminal(order) || order.paymentStatus !== "paid") return "Only paid, open orders can be shipped.";
  if (!(order.items || []).some(item => item && item.giftCard !== true && isPhysicalItem(item))) return "This order has no physical books to ship.";
  if (shippingMethod(order) !== "shipping") return "Pickup and local delivery orders aren't sent by a carrier.";

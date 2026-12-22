@@ -1,6 +1,8 @@
 import { pauseWizard, resumeWizard, setRunLeft, setSetupShowing, useWizardPaused } from "./firstStep";
 import { firstWeekSteps, growSteps, neededLeft, shopIsOpen, showFirstWeek, showGrow, type FirstWeekFacts } from "../firstWeek";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ShopPreviewTile } from "./ShopPreviewTile";
 import { adminApi } from "../api";
 import type { FirstWeekDoc, WelcomeDone } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
@@ -49,7 +51,9 @@ const ChooseLookWelcome = lazy(() => import("./ChooseLookWelcome").then(m => ({ 
  * Both read the admin-only `firstWeek/start` the platform's setup writes; a shop without it shows neither.
  * `settings` is settings/website as the Overview read it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onBookCreated }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onBookCreated, growSlot }: {
+  /** Where Grow your shop is drawn once the shop is open (under Home's figures); null while Home hasn't drawn it, absent to draw it here. */
+  growSlot?: HTMLElement | null;
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
   bookings?: BookingsFacts | null;
   books: any[] | null;
@@ -297,14 +301,20 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       await adminApi.updateFirstWeek({ done: { firstOrder: at } });
       setDoc({ ...doc, done: { ...doc.done, firstOrder: at } });
     };
+    const guide = <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onSetWall={setWall} />;
+    const open = shopIsOpen(facts.settings);
     return (
       <>
         {firstOrder && <FirstOrderCard order={firstOrder} onDone={firstOrderDone} onOpen={onOpen} />}
-        <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onSetWall={setWall} />
+        {!open ? besideShop(guide) : growSlot === undefined ? guide : growSlot && createPortal(guide, growSlot)}
         <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />
       </>
     );
   };
+  // Until the shop opens, the guide sits beside the shop it is building (Home redesign, 22 December 2026).
+  const besideShop = (guide: ReactNode) => (guideShowing
+    ? <div className="rp-home-grid">{guide}<ShopPreviewTile name={shopName} address={publicAddress(settings)} look={doc.welcome} onOpen={onOpen} /></div>
+    : guide);
 
   const shopAddress = publicAddress(settings);
   const previewUrl = shopAddress || undefined;
@@ -332,8 +342,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
         </OnboardingWizard>
       ) : inRun ? (
         paused ? (
-          <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onResume={resumeWizard}
-            onSetWall={onSetWall && (async (on: boolean) => { const ok = await onSetWall(on); if (ok && !on) { setOpened(true); setCelebrate(true); } return ok; })} />
+          besideShop(<SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} onResume={resumeWizard}
+            onSetWall={onSetWall && (async (on: boolean) => { const ok = await onSetWall(on); if (ok && !on) { setOpened(true); setCelebrate(true); } return ok; })} />)
         ) : (
           <OnboardingWizard
             shopName={shopName}

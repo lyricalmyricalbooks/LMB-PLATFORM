@@ -42,6 +42,8 @@
   /* The tools line in the page's own type, so "Products · stock · shipping" fits one line instead of wrapping in spaced capitals. */
   .cp .fd-types label.choice .fd-tools { display: block; margin-top: 8px; font: 500 12px/1.45 var(--rp-font-body); color: var(--rp-text-subtle); }
   @media (max-width: 760px) { .fd-types[data-count="3"] { grid-template-columns: minmax(0, 1fr); } .cp .fd-types[data-count="3"] label.choice { min-height: 0; } }
+  /* Phone: the card says what it is in two lines; the tools line only makes three cards taller than the screen. */
+  @media (max-width: 480px) { .cp .fd-types label.choice .fd-tools { display: none; } }
   .cp .fd-types label.choice { min-height: 88px; padding: 16px 18px; border-radius: 16px; align-content: start; }
   .cp .fd-types label.choice strong { font-size: 16px; }
   @media (max-width: 480px) { .fd-types { grid-template-columns: minmax(0, 1fr); } .cp .fd-types label.choice { min-height: 0; } }
@@ -96,6 +98,18 @@
   /* The starter picked on a sample shop (Use this starter): a mint tile under the lede, on every step. */
   .fd-starter-pick { margin: 4px 0 20px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 0 8px 0 18px; border-radius: 999px; background: var(--cl-mint); color: var(--cl-on-tile, inherit); font: 500 14px/1.4 var(--rp-font-body, inherit); }
   .fd-starter-pick a { color: inherit; font-weight: 600; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; }
+  /* More choices: one quiet row that says what is filled in, and opens for anyone who wants to change it. */
+  .fd-more { border-radius: 18px; background: var(--rp-surface-2); }
+  .fd-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 18px; cursor: pointer; list-style: none; border-radius: 18px; }
+  .fd-more > summary::-webkit-details-marker { display: none; }
+  .fd-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+  .fd-more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .fd-more > summary:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+  .fd-more > summary b { display: block; font: 600 15px/1.3 var(--rp-font-body); color: var(--rp-text); }
+  .fd-more > summary small { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+  .fd-more > .stack { padding: 6px 18px 18px; }
+  .fd-more select { background-color: var(--rp-surface); }
+  #view-code strong, .fd-email-again { overflow-wrap: anywhere; }
   /* Setting up your store: a card over the page. */
   .fd-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(31, 30, 27, .45); }
   .fd-scrim[hidden] { display: none; }
@@ -202,10 +216,10 @@
     </div>
   </section>
 
-  <!-- Someone with more than one press picks which one to carry on with. -->
+  <!-- Someone with more than one shop picks which one to carry on with. -->
   <section id="view-pick" class="stack" hidden aria-labelledby="pick-title">
-    <h2 id="pick-title" tabindex="-1" class="cp-title">Which press?</h2>
-    <p>You have more than one press with this email. Pick one to carry on.</p>
+    <h2 id="pick-title" tabindex="-1" class="cp-title">Which shop?</h2>
+    <p>You have more than one shop with this email. Pick one to carry on.</p>
     <div class="fd-pick" id="pick-list"></div>
   </section>
 
@@ -230,17 +244,21 @@
         <div class="fd-types" id="type-choices"></div>
         <p class="hint" style="margin:0">You can change this later in your admin.</p></div>
       <p class="error" id="shopType-error" role="alert" hidden></p>
+      <div role="radiogroup" aria-labelledby="does-label" class="stack" style="gap:8px" id="does-group" hidden><p class="fd-sub" id="does-label">What do you do?</p>
+        <div class="fd-chips" id="does-choices"></div></div>
+      <p class="error" id="does-error" role="alert" hidden></p>
+      <label>Where is your brand based?<select name="country" id="country"></select></label>
+      <p class="hint" id="country-note">Sets your shop's currency and taxes.</p>
+      <p class="error" id="country-error" role="alert" hidden></p>
+      <!-- Everything below is already filled in or can wait, so it stays folded: the form asks a name, a kind and a country. -->
+      <details class="fd-more" id="more-choices">
+        <summary><span><b>More choices</b><small id="more-now">Time zone, email language and starting design</small></span></summary>
+        <div class="stack">
       <label id="catalogue-group" hidden>What do you sell? (optional)
         <select name="catalogue" id="catalogue"></select>
         <span class="hint">Choose books for a bookshop or small press. You can add other product types later.</span>
       </label>
-      <div role="radiogroup" aria-labelledby="does-label" class="stack" style="gap:8px" id="does-group" hidden><p class="fd-sub" id="does-label">What do you do?</p>
-        <div class="fd-chips" id="does-choices"></div></div>
-      <p class="error" id="does-error" role="alert" hidden></p>
       <div id="starter-gallery" hidden></div>
-      <label>Where is your brand based?<select name="country" id="country"></select></label>
-      <p class="hint" id="country-note">Sets your shop's currency and taxes.</p>
-      <p class="error" id="country-error" role="alert" hidden></p>
       <label id="zone-label" hidden>Shop time zone
         <select id="shop-zone" name="timeZone" aria-describedby="zone-hint"></select>
         <span class="hint" id="zone-hint">Choose a nearby city that follows your local clock. This sets the day for orders and reports.</span>
@@ -248,6 +266,8 @@
       <label>Colophon email language
         <select name="language" id="language"><option value="">Automatic</option><option value="en">English</option><option value="fr" lang="fr-CA">Français (Canada)</option></select>
       </label>
+        </div>
+      </details>
       <div class="hint"><span id="draft-status" role="status"></span>
         <button id="draft-retry" type="button" hidden>Try saving again</button>
         <button id="draft-reload" type="button" hidden>Load latest answers</button></div>
