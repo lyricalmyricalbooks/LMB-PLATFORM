@@ -4696,7 +4696,7 @@ async function loadUsage(month) {
 // The most every shop's helper may cost together in a month: past it, the helper waits everywhere.
 function helperCeilingLine(report, month) {
   const input = el("input", { className: "rp-input", type: "number", min: "0", step: "1", value: String(report.helperCeilingCents / 100) });
-  input.setAttribute("aria-label", "Most the shop helper may cost all shops in a month, in dollars");
+  input.id = "helper-ceiling";
   const save = button("Save ceiling", "secondary");
   save.addEventListener("click", async () => {
     const cents = Math.round(Number(input.value) * 100);
@@ -4710,9 +4710,13 @@ function helperCeilingLine(report, month) {
       save.disabled = false;
     }
   });
-  return el("div", { className: "cr-head" },
-    el("p", { className: "rp-hint", textContent: `Shop helper this month: ${money(report.totals.helperCents, "CAD")} of a ${money(report.helperCeilingCents, "CAD")} ceiling for all shops.` }),
-    el("div", { className: "rp-field" }, input), save);
+  return el("div", { className: "rp-card cr-helper-ceiling" },
+    el("div", {},
+      el("h3", { className: "cr-card-title", textContent: "Shop helper" }),
+      el("p", { className: "rp-hint", textContent: `${money(report.totals.helperCents, "CAD")} of ${money(report.helperCeilingCents, "CAD")} used this month, all shops together.` })),
+    el("div", { className: "cr-helper-ceiling-field" },
+      el("div", { className: "rp-field" }, el("label", { className: "rp-label", htmlFor: "helper-ceiling", textContent: "Monthly ceiling, CA$" }), input),
+      save));
 }
 
 // ── A press's data, on request (plan 19.16): every file of the shop and stockroom, a link emailed to the owner. ──

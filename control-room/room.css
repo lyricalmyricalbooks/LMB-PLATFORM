@@ -1258,3 +1258,9 @@
   .rp.cl .cr-need-group > .cr-need > .cr-need-actions { grid-area: actions; }
   .rp.cl .cr-need-group > .cr-need > .cr-remind-form { grid-column: 1 / -1; }
 }
+
+/* The shop helper's ceiling, above each shop's use. */
+.rp.cl .cr-helper-ceiling { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 12px; padding: 18px 24px; }
+.rp.cl .cr-helper-ceiling :is(h3, p) { margin: 0; }
+.rp.cl .cr-helper-ceiling-field { display: flex; align-items: flex-end; gap: 10px; }
+.rp.cl .cr-helper-ceiling-field .rp-input { width: 120px; }
