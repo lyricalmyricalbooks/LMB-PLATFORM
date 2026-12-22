@@ -1,6 +1,7 @@
 // Sample-only content. Never applied to a merchant's Studio draft or published catalogue.
 import { FRENCH_COPY } from "../app/features/site/frenchCopy";
 import { EXPEDITION_FRENCH } from "./french/expedition";
+import { LIFTED_FRENCH } from "./french/lifted";
 
 const words: Record<string, string> = {
   "BAG": "PANIER",
@@ -370,7 +371,7 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
-  ...EXPEDITION_FRENCH,
+  ...EXPEDITION_FRENCH, ...LIFTED_FRENCH,
 };
 
 const translate = (value: string) => Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;

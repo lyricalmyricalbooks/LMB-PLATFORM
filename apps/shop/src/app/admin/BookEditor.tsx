@@ -3,7 +3,7 @@ import { sizeGuideStarter } from "./sizeGuideStarters";
 import { kindHint } from "./kindFieldHints";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { 
+import { Camera, 
   X, 
   Upload, 
   Trash2, 
@@ -348,6 +348,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const [metadataError, setMetadataError] = useState(false);
   const [photoInput, setPhotoInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   // "Uploading video 2 of 3 · 45%" while a video goes up (Images tab).
   const [videoStatus, setVideoStatus] = useState("");
@@ -1633,6 +1634,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
             <SectionCard title={w("Book images")} description={photosHint(bookKind)}
               actions={<>
                 <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => fileInputRef.current?.click()} disabled={uploading || formData.photos.length >= MAX_BOOK_PHOTOS}><Upload size={14} aria-hidden /> Upload images</button>
+                {/* On a phone or tablet one tap opens the camera itself; the photo goes in like any upload. */}
+                <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm be-camera" onClick={() => cameraInputRef.current?.click()} disabled={uploading || formData.photos.length >= MAX_BOOK_PHOTOS}><Camera size={14} aria-hidden /> Take a photo</button>
                 {photosToDescribe.length > 0 && aiOn && (
                   <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={describeAllPhotos} disabled={describingIds.size > 0 || uploading}>
                     {describeAll ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Sparkles size={14} aria-hidden />}{" "}
@@ -1689,6 +1692,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 ) : null;
               })()}
               <input type="file" ref={fileInputRef} multiple onChange={(e) => uploadFiles(e.target.files)} accept="image/*" className="hidden" />
+              <input type="file" ref={cameraInputRef} onChange={(e) => uploadFiles(e.target.files)} accept="image/*" capture="environment" aria-label="Take a photo" className="hidden" />
               <input type="file" ref={videoInputRef} multiple onChange={(e) => uploadVideos(Array.from(e.target.files || []))} accept={BOOK_VIDEO_ACCEPT} className="hidden" />
               {videoStatus && <p className="be-note" role="status">{videoStatus}</p>}
               {/* Round 3, change 2: an empty card is one wide drop tile; the other ways to add sit in one fold, so the price stays on the first screen. */}

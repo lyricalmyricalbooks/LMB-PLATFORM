@@ -648,7 +648,7 @@ function AccountContent() {
         <Link to="/" className="flex items-center gap-3 text-[10px] font-black tracking-[0.3em] text-white/40 hover:text-white transition-colors group uppercase">
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> {getCopy(settings?.design, "accountStorefront")}
         </Link>
-        <span className="text-[9px] font-black tracking-[0.4em] text-white/30 uppercase">{getCopy(settings?.design, "accountPortal")}</span>
+        <span className="text-[9px] font-black tracking-[0.4em] text-white/60 uppercase">{getCopy(settings?.design, "accountPortal")}</span>
         <button
           onClick={() => signOut(auth)}
           className="flex items-center gap-3 text-[10px] font-black tracking-[0.3em] text-white/40 hover:text-rose-400 transition-colors uppercase"
@@ -852,7 +852,7 @@ function AccountContent() {
 
         {/* Order History Details View */}
         <section {...regionProps("accountHistory")} className="glass-card border border-white/5 rounded-[2.5rem] p-4 sm:p-10">
-          <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase mb-8">{getCopy(settings?.design, "accountHistory")}</h2>
+          <h2 className="text-xs font-black tracking-[0.5em] text-white/60 uppercase mb-8">{getCopy(settings?.design, "accountHistory")}</h2>
           {loadingData ? (
             <div className="py-20 flex flex-col items-center justify-center space-y-4">
               <Loader2 className="animate-spin" style={{ color: "var(--accent)" }} size={24} />
@@ -1135,7 +1135,7 @@ function AccountContent() {
                               </div>
                             ))}
                             <div className="flex justify-between border-t border-white/5 pt-3 text-white font-black">
-                              <span className="uppercase text-[9px] tracking-widest text-white/30">{getCopy(settings?.design, "summaryTotal")}</span>
+                              <span className="uppercase text-[9px] tracking-widest text-white/60">{getCopy(settings?.design, "summaryTotal")}</span>
                               <span className="font-mono text-base">{orderChargedTotal(o, formatPrice)}</span>
                             </div>
                           </div>

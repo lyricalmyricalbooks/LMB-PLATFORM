@@ -61,7 +61,7 @@ export function renderTestLabBanners({ shops, el }) {
         shop.lastCheck.at ? when(shop.lastCheck.at) : "",
         shop.version ? `release ${shop.version}` : "",
       ].filter(Boolean).join(" · ") }),
-      el("a", { href: "#jobs", textContent: "See release check" })));
+      el("a", { href: "#updates", textContent: "See the update" })));
 }
 
 export function renderTestLabTile({

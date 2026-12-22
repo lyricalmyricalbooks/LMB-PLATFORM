@@ -23,5 +23,8 @@ Two pictures in `tarnfell/` show real people outdoors, so they are photos, not m
 1551632811-561732d1e306) and `accessories.jpg` (photo 1539183204366-63a0589187ab) come from Unsplash under the Unsplash
 License (free for commercial use, no credit needed), with makers' marks on the packs painted out. The rest were made in Figma.
 
+Warehouse's tee, hoodie, beanie and scarf and Larder's croissants, buns, honey and granola were added on 22 December 2026,
+made with Canva's AI image generation. They show made-up products only, with no real brand or person.
+
 Every sample product has a second photo, `<name>-2.jpg` (a close-up or the product in use, made 26 November 2026 in the
 same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All starters use their own bespoke photography in `public/starters/`.

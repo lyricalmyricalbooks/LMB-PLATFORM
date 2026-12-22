@@ -51,7 +51,7 @@ export function appsClosing(rows, now = new Date()) {
         : c.pending?.length ? "Review unfinished closing tasks"
         : nowMs < Date.parse(downloadUntil) ? "Keep downloads available"
         : !due ? "Wait for the warning periods to finish"
-        : shared ? "Review this shop’s records only. Keep the shared project intact." : "Review removal status";
+        : shared ? "Ready to delete for good. Only this shop’s records go" : "Review removal status";
       const attention = Boolean(!downloadUntil || !deleteAfter || who.bounced || missing || c.problem || c.pending?.length || due);
       retained.push({ ...who, shared, downloadUntil, deleteAfter, notices, action, attention });
     }

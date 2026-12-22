@@ -36,8 +36,8 @@ export const STARTERS = Object.freeze([
   { id: "juniper-catalogue", name: "Catalogue", version: 17, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }, { id: "crimson", name: "Crimson" }] },
   { id: "aurel-editorial", name: "Aurel", version: 19, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
   { id: "starter-gallery", name: "Gallery", version: 22, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }, { id: "slate", name: "Slate" }] },
-  { id: "starter-warehouse", name: "Warehouse", version: 22, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
-  { id: "starter-larder", name: "Larder", version: 29, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
+  { id: "starter-warehouse", name: "Warehouse", version: 23, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
+  { id: "starter-larder", name: "Larder", version: 30, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
   { id: "starter-salon", name: "Salon", version: 18, styles: [{ id: "sage", name: "Sage" }, { id: "blush", name: "Blush" }, { id: "night", name: "Night" }, { id: "dusk", name: "Dusk" }] },
   { id: "starter-workshop", name: "Workshop", version: 18, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
   { id: "starter-commission", name: "Commission", version: 20, styles: [{ id: "walnut", name: "Walnut" }, { id: "espresso", name: "Espresso" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
@@ -104,6 +104,7 @@ export function shopDocOf(record) {
 /**
  * A choice from the page made into a record: `starters` is the list in the order chosen, each { id, shown, fresh,
  * hiddenStyles: [styleId] } (hiddenStyles optional; a starter's own style is never hidden).
+ * One sent with `waiting: true` hasn't been decided yet: it stays out of `known`, so it keeps waiting for the owner's yes.
  * Every starter must be in it once, and at least one must stay shown, so a new shop always has a starter to pick.
  */
 export function recordFrom(starters, by, at) {
@@ -111,11 +112,12 @@ export function recordFrom(starters, by, at) {
   const ids = starters.map((s) => s?.id);
   if (ids.length !== IDS.length || IDS.some((id) => !ids.includes(id))) throw new ControlError(400, "Every starter has to be in the list once. Refresh the page and try again.");
   if (!starters.some((s) => s.shown === true)) throw new ControlError(400, "Keep at least one starter showing, so new shops have one to pick.");
+  const waiting = (s) => s.waiting === true && s.shown !== true;
   return {
     order: ids,
-    hidden: starters.filter((s) => s.shown !== true).map((s) => s.id),
+    hidden: starters.filter((s) => s.shown !== true && !waiting(s)).map((s) => s.id),
     fresh: starters.filter((s) => s.fresh === true).map((s) => s.id),
-    known: ids,
+    known: starters.filter((s) => !waiting(s)).map((s) => s.id),
     hiddenStyles: styleList(starters.flatMap((s) => (Array.isArray(s.hiddenStyles) ? s.hiddenStyles : []).map((style) => `${s.id}/${style}`))),
     updatedAt: at,
     by,

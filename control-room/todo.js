@@ -154,6 +154,10 @@ const PARTS = {
     happened: `${(need.reasons ?? []).map(sentence).join(" ")}${need.checkedInAt ? " A check-in email has gone to them." : ""}`,
     steps: [], note: (owner, me) => ({ subject: "How is the shop going?", body: `${hello(owner)}\n\nI noticed things have been quiet at ${name} lately. Is anything not working the way you hoped? Tell me and I’ll see what I can do.\n\n${me}` }) }],
 
+  reminder: (need, { name }) => [{ id: "reminder", rank: 15, need, title: `Come back to ${name}`, short: "Reminder", why: need.note ? sentence(need.note) : "You asked to be reminded today.",
+    happened: `You asked to come back to ${name} today.${need.note ? ` Your note: ${sentence(need.note)}` : ""}`, action: { label: "Open", open: "fix" },
+    steps: [{ do: "open-shop", title: "Open the shop’s page", words: "Its story, orders and settings.", label: "Open", main: true }, { do: "reminder-done", title: "Done with this", words: "Takes the reminder off your list.", label: "Done", done: "Reminder off your list." }] }],
+
   parcels: (need, { name }) => {
     const bits = [need.refused ? "Chit Chats turned down the shop’s sign-in, so no parcel reaches it." : "", need.problems ? `${plural(need.problems, "order")} couldn’t be sent to Chit Chats.` : "", need.late ? "Some orders have waited over 3 days for tracking." : ""].filter(Boolean);
     return [{ id: "parcels", rank: need.refused ? 13 : 17, need, title: need.refused ? `${ownerOf(name)} parcels aren’t going out` : `${name} has a parcel problem`, short: "Parcel problem", why: bits[0] ?? "", happened: bits.join(" "),

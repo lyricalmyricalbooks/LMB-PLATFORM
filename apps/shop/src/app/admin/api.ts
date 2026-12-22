@@ -1976,6 +1976,18 @@ export const adminApi = {
     return result;
   },
 
+  /** The bought labels of several orders as one PDF. */
+  getCombinedLabels: async (orderIds: string[]): Promise<Blob> => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("You must be signed in as admin to print labels.");
+    const response = await functionFetch("createShippingLabel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({ mode: "combined", orderIds }),
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "The labels couldn't be joined.");
+    return response.blob();
+  },
   buyCanadaPostLabel: async (orderId: string, shipmentId: string, rateId: string) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin to buy labels.");

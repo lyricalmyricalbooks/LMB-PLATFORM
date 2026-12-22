@@ -13,7 +13,8 @@ import { isGroupSurface } from "../../features/site/sectionGroups";
 import { getSections, makeSection, setSections, type SectionTarget } from "./studioModel";
 import { optionCombinations, variantLabel, type ProductOption } from "../../../shared/productOptions";
 
-export type PresetSectionSpec = { type: string; settings?: Record<string, any> };
+/** `own`: the shop owner's own words (Mix your own carries them over), so the section is not marked as a sample. */
+export type PresetSectionSpec = { type: string; settings?: Record<string, any>; own?: boolean };
 
 export type PresetContent = {
   /** Section lists by Studio page template (heroPage = Home, productPage = book page…). */
@@ -290,7 +291,7 @@ export function applyPresetSections(design: any, preset: PresetLike, meta: (type
       const settings = { ...(meta(s.type)?.defaults || {}), ...(s.settings || {}) };
       const own = opts.general ? generalSettings(s.type, settings) : settings;
       if (!own) return [];
-      return [{ ...makeSection(s.type, fill(s.type, SERVICES_WORDED.has(s.type) ? own : wordedSettings(own, w))), sample: true }];
+      return [{ ...makeSection(s.type, fill(s.type, SERVICES_WORDED.has(s.type) ? own : wordedSettings(own, w))), ...(s.own ? {} : { sample: true }) }];
     });
     next = setSections(next, targetOf(id), sections);
   }

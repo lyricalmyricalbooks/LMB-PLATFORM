@@ -21,12 +21,17 @@ shop now runs and whether it passed the release check: a test purchase, the stoc
   that version can't go to real shops.
 
 Each version names its commit (`1.2.<run>-g<commit>`), so any version can be built again or gone back to. The control
-room's Today page shows which version the test shop runs and when it got it, and the shop's own admin says when it was
+room's Behind the scenes page shows which version the test shop runs and when it got it, and the shop's own admin says when it was
 last updated (What's new).
 
 ## 3. Send the update to shops
 
-On GitHub: Actions, "Send the update to shops", Run workflow, Run workflow. Leave the box empty: it sends the version the
+In the control room: **Behind the scenes**, Next update for your shops, **Send to all shops**. It can be pressed once the
+test shops have the update and their test purchase passed. It starts within 15 minutes (`shop-pages.yml` looks for the
+request and presses GitHub's button, `services/release-runner/run-send-request.js`) and can be taken back until then.
+The page then says whether it went out, stopped or never reported back.
+
+It can also be started by hand on GitHub: Actions, "Send the update to shops", Run workflow, Run workflow. Leave the box empty: it sends the version the
 test shop runs now. The test shop goes first and must pass the release check again; only then do real shops get it. If
 a real project's check fails, it goes back to the version it had by itself, and the run says so.
 
@@ -36,9 +41,10 @@ Tick "Only say what it would do" for a look first, which changes nothing.
 
 - **Test shop:** revert the pull request on GitHub (its Revert button, then merge the revert). The test shop updates
   itself to the reverted main.
-- **Real shops:** run "Send the update to shops" with an earlier version typed in the box (copy it from that merge's
+- **Real shops:** Behind the scenes, **Take every shop back one update**. For an older one still, run "Send the update to
+  shops" on GitHub with an earlier version typed in the box (copy it from that merge's
   "Update the test shop" run). It goes through the same checks, test shop first.
-- **Stop everything:** Pause updates, on the control room's Today page (under Your test shop), stops any update before
+- **Stop everything:** Pause updates, in the control room under Behind the scenes, Updates, stops any update before
   its next step. Resume updates there too.
 
 ## Safeguards

@@ -1,5 +1,6 @@
 // Expedition: an established outdoor brand with a wide range and a repair service (sample brand Tarnfell).
 import type { Recipe } from "./starterMaker";
+import { row } from "./recipeParts";
 const at = (n: string) => `/starters/tarnfell/${n}.jpg`;
 const S = ["XS", "S", "M", "L", "XL"];
 const COLOURS: Record<string, string> = { Pine: "#2f5545", Slate: "#5a7196", Ember: "#c4542a", Black: "#1f2224", Oat: "#cfc7b8", Grey: "#777b7d" };
@@ -10,7 +11,6 @@ const p = (title: string, file: string, category: string, price: number, colours
   options: [{ name: "Colour", values: colours }, ...(sizes ? [{ name: "Size", values: sizes }] : [])],
   swatches: { Colour: Object.fromEntries(colours.map((c) => [c, COLOURS[c]])) }, ...more,
 });
-const row = (title: string, category: string, across = 4) => ({ type: "ProductShowcaseGridSection", settings: { overlayOpacity: 0, grainOpacity: 0, eyebrow: "", title, linkText: `See all ${category.toLowerCase()}`, linkUrl: `/collections/${category.toLowerCase()}`, productSource: "category", productCategory: category, productLimit: 4, productLimitMobile: across === 3 ? 2 : 4, columnsDesktop: across, columnsMobile: 2, imageAspectRatio: "4:5", showCategoryTag: false, showQuickAdd: true, showFormatLine: false } });
 
 export const TARNFELL: Recipe = {
   id: "starter-expedition", name: "Expedition", brand: "Tarnfell",
