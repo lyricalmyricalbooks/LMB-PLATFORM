@@ -134,6 +134,17 @@ test("a starter the shop added after the last save waits hidden; ids the shop no
   assert.deepEqual(recordFrom(choice(), "a", "t").known, ALL);
 });
 
+test("a starter nobody has decided on keeps waiting when another one is saved", () => {
+  const record = recordFrom(choice({ "starter-expedition": { shown: false, waiting: true }, "starter-salon": { shown: false } }), "a", "t");
+  assert.deepEqual(record.known, ALL.filter((id) => id !== "starter-expedition"));
+  assert.deepEqual(record.hidden, ["starter-salon"]);
+  const state = Object.fromEntries(starterRows(record).map((s) => [s.id, s.state]));
+  assert.equal(state["starter-expedition"], "waiting");
+  assert.equal(state["starter-salon"], "hidden");
+  // Turning it on decides it, whatever else is sent along.
+  assert.ok(recordFrom(choice({ "starter-expedition": { shown: true, waiting: true } }), "a", "t").known.includes("starter-expedition"));
+});
+
 test("each starter's styles are the shop's own, in the shop's order, with the names the shop shows", () => {
   const styles = readFileSync(new URL("../apps/shop/src/app/admin/studio/starterStyles.ts", import.meta.url), "utf8");
   for (const { id, styles: list } of STARTERS) {

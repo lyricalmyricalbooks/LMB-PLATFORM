@@ -15,7 +15,7 @@
 //
 //   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
 //   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, warned, updatedAt }
-//   helperMonths/all_{month}        { shopId: "", month, micros, holds, calls }
+//   helperMonths/all_{month}        { shopId: "", month, micros, room, holds, calls }   `room`: the control room's own part
 //
 // `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
 // never billed. Limits are in the shop's own money.
@@ -253,6 +253,34 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     return { ok: true, data: { candidates: data.candidates ?? [] } };
   }
 
+  /**
+   * The control room's own questions (control-room/ask.js, draftAnswers.js). Counted only in everyone's month, under
+   * `room`, and inside the same ceiling. It never touches a shop's record, so no shop is ever billed for one.
+   */
+  async function askForRoom(request) {
+    if (!config.on || (paused && (await paused()))) return { ok: false, code: "unavailable" };
+    const clean = cleanRequest(request);
+    const hold = mostFor(clean, Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000));
+    const ceiling = microsOf("CAD", await ceilingCents());
+    const month = monthOf(now());
+    const id = randomUUID();
+    const refused = await store.update("", month, (_mine, all) => (all.micros + held(all) + hold > ceiling
+      ? { result: true } : { all: { ...all, holds: [...liveHolds(all), { id, micros: hold, at: now().getTime() }] }, result: false }));
+    if (refused) return { ok: false, code: "ceiling" };
+    const { data, spent } = await answer(clean, "the control room");
+    for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+      try {
+        await store.update("", month, (_mine, all) => ((all.holds ?? []).some((h) => h.id === id)
+          ? { all: { ...all, micros: all.micros + spent, room: (all.room ?? 0) + spent, holds: liveHolds(all, id), calls: all.calls + (data ? 1 : 0) }, result: true } : { result: false }));
+        break;
+      } catch (error) {
+        if (attempt === SETTLE_TRIES) console.error(`helper: ${spent} millionths used by the control room weren't recorded: ${error?.message ?? error}`);
+      }
+    }
+    const text = (data?.candidates?.[0]?.content?.parts ?? []).map((part) => part.text ?? "").join("");
+    return text ? { ok: true, text } : { ok: false, code: "busy" };
+  }
+
   const OPS = {
     "helper.status": (shopId, _args, row) => status(shopId, row),
     "helper.set": (shopId, args, row) => set(shopId, row, args),
@@ -262,6 +290,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   return {
     cents,
     ceilingCents,
+    askForRoom,
     async setCeiling(value) {
       if (!platformState) throw new SignupError(503, "The platform's records aren't connected.");
       if (!Number.isInteger(value) || value < 0 || value > 1_000_000) throw new SignupError(400, "Choose a ceiling from $0 to $10,000.");
