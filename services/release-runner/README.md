@@ -51,6 +51,16 @@ one project, so `shared.js` sends a release to the shared test project, then to 
 each shop's pages again. `run-shared.js` runs it for real (`SHARED_SHOPS_TEST_PROJECT`, `SHARED_SHOPS_PROJECT`,
 `PLATFORM_URL`, `RELEASE_BUILD_ROOT`; `--dry-run` lists the projects and their shops and changes nothing).
 
+### A changed shop's pages, between releases
+
+`drawing.js` (the jobs server's `shop-pages` job, every 5 minutes) finds the shops that changed since their pages were
+drawn and starts one Cloud Build run for them, as the `platform-pages` account, which can read no key. The run opens the
+version's package (`packages.js`: the release's code and built app, stored by each release in
+`gs://<platform project>-shop-builds`) and runs `run-page-refresh.js --package`. One run at a time, a shop at most every
+10 minutes, one try per change, at most 60 minutes a day (Google gives 2,500 free a month). Anything it can't draw
+(no package yet, a failed try, the day's time used) is left to `.github/workflows/shop-pages.yml`, which GitHub starts
+every few hours. `server/deploy.js` makes the account, its roles and the bucket.
+
 ## Running it for real
 
 Needs Julian's go-ahead and the platform project and shops folder (`docs/test-shop.md`, steps 1–2):

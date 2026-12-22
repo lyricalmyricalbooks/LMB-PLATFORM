@@ -131,3 +131,11 @@ it('lists the owner\'s collections that hold a live product, never a hidden or e
   expect(xml).not.toContain('/collections/drafts-only');
   expect(xml).not.toContain('/collections/secret');
 });
+
+it("lists each service's own page while bookings are on, and none when they are off", () => {
+  const services = { servicePages: [{ id: 'a', slug: 'cut' }, { id: 'b', slug: 'perm', off: true }] };
+  const on = sitemapArtifacts('https://example.com', [], [], [], { ...services, bookingsLive: true }).xml;
+  expect(on).toContain('<loc>https://example.com/book/cut</loc>');
+  expect(on).not.toContain('/book/perm');
+  expect(sitemapArtifacts('https://example.com', [], [], [], services).xml).not.toContain('/book/');
+});

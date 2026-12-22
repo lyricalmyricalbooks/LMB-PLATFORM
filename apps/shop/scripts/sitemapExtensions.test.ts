@@ -8,21 +8,26 @@ describe('sitemapExtensions (Pillar 2)', () => {
       [{ id: 'b1', slug: 'winter', status: 'published', photos: [{ url: 'https://press.example/a.jpg' }], videoUrl: 'https://press.example/v.mp4' }],
       [],
       [],
-      {},
+      { eventsLive: true, eventsLiveUntil: '2999-01-01T00:00:00Z', classesLive: true, bookingsLive: false },
       {
         journalPosts: [{ slug: 'launch-notes', status: 'published', updatedAt: '2026-12-01' }],
-        events: [{ id: 'ev1', status: 'published' }],
-        classes: [{ id: 'cl1', status: 'published' }],
         bilingual: true,
         includeVideos: true,
       },
     );
+    expect(res.xml).toContain('<loc>https://press.example/journal</loc>');
     expect(res.xml).toContain('https://press.example/journal/launch-notes');
+    expect(res.xml).not.toContain('https://press.example/book<');
     expect(res.xml).toContain('https://press.example/events');
     expect(res.xml).toContain('https://press.example/classes');
     expect(res.xml).toContain('hreflang="fr-CA"');
     expect(res.xml).toContain('hreflang="x-default"');
     expect(res.xml).toContain('<video:content_loc>https://press.example/v.mp4</video:content_loc>');
+  });
+
+  it('leaves out pages that are off, events that are over and a journal with nothing published', () => {
+    const { xml } = sitemapArtifacts('https://press.example', [], [], [], { eventsLive: true, eventsLiveUntil: '2020-01-01T00:00:00Z' }, { journalPosts: [{ slug: 'draft', status: 'draft' }] });
+    for (const path of ['events', 'classes', 'book', 'journal']) expect(xml).not.toContain(`https://press.example/${path}`);
   });
 
   it('splits large URL sets into sharded sitemaps and a sitemapindex', () => {

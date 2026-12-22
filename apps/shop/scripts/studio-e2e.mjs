@@ -2820,7 +2820,7 @@ await check("the Book a time page opens in the designer with sample services, cl
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().waitFor({ timeout: 10000 });
 }, "?bookings=1#designer?t=bookingsPage&tab=sections");
 
@@ -2912,7 +2912,7 @@ await check("the Book a time form offers Text me reminders, which needs a phone 
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().click({ timeout: 10000 });
   await frame.locator("[data-store-region=bookingsTimes] button.fm-track-btn:not([disabled])").first().click();
   // The region holds the reminders box and, when promo texts are on, a separate "Text me offers" box.
@@ -2936,7 +2936,7 @@ await check("ticking an add-on on the Book a time page lengthens the visit and s
   // The sample one-to-one session has two add-ons.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   const extras = frame.locator("[data-store-region=bookingsExtras]");
   await extras.waitFor({ timeout: 10000 });
   await extras.locator("input[type=checkbox]").first().check();
@@ -2956,7 +2956,7 @@ await check("each person's own price and length show on the Book a time page and
   // The sample one-to-one session: Ana has her own (75 minutes, more money), anyone free keeps the hour.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   const people = frame.locator(".fm-book-people");
   await people.waitFor({ timeout: 10000 });
   const ana = people.locator("button", { hasText: "Ana" });
@@ -2974,7 +2974,7 @@ await check("a booked client can sign the form before the first visit, ask to he
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().click({ timeout: 10000 });
   await frame.locator("[data-store-region=bookingsTimes] button.fm-track-btn:not([disabled])").first().click();
   await frame.locator("#bt-name").fill("Sample Client");

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 const fs = require("fs");
 const path = require("path");
-const { bumpCatalogVersion, touchesCatalogFile, RETRY_DELAYS_MS } = require("./catalogVersion");
+const { markPagesChanged, bumpCatalogVersion, touchesCatalogFile, RETRY_DELAYS_MS } = require("./catalogVersion");
 
 const FieldValue = { serverTimestamp: () => "SERVER_TIME" };
 
@@ -40,6 +40,17 @@ describe("bumpCatalogVersion", () => {
     const { db, calls } = fakeDb(99);
     await expect(bumpCatalogVersion(db, FieldValue, "settings/website", { sleep: async () => {} })).rejects.toThrow("unavailable");
     expect(calls()).toBe(RETRY_DELAYS_MS.length + 1);
+  });
+});
+
+describe("markPagesChanged", () => {
+  it("notes the time beside the catalogue's own, and never stops the save it follows", async () => {
+    const sets = [];
+    const db = { collection: () => ({ doc: () => ({ set: async (...a) => { sets.push(a); } }) }) };
+    const at = new Date(5);
+    await markPagesChanged(db, at);
+    expect(sets).toEqual([[{ pagesChangedAt: at }, { merge: true }]]);
+    await expect(markPagesChanged(fakeDb(9).db)).resolves.toBeUndefined();
   });
 });
 

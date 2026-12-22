@@ -67,6 +67,8 @@ describe("Studio workflow", () => {
     expect(previewRoute("/outside", "/ShopTrial/")).toBeNull();
     expect(previewRoute("/ShopTrial/wishlist", "/ShopTrial/")).toEqual({ templateId: "wishlistPage" });
     expect(previewRoute("/ShopTrial/account/orders", "/ShopTrial/")).toEqual({ templateId: "accountPage" });
+    expect(previewRoute("/ShopTrial/book", "/ShopTrial/")).toEqual({ templateId: "bookingsPage" });
+    expect(previewRoute("/ShopTrial/book/colour-and-cut", "/ShopTrial/")).toEqual({ templateId: "bookingsPage" });
     expect(previewRoute("/ShopTrial/track", "/ShopTrial/")).toEqual({ templateId: "trackingPage" });
     expect(previewRoute("/ShopTrial/studio-missing-page", "/ShopTrial/")).toEqual({ templateId: "page404" });
   });

@@ -196,8 +196,9 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
         await page.goto(`${siteUrl}/book`);
         await rejectCookies(page);
         await page.locator(".fm-book-service, .fm-book-row").filter({ hasText: service }).first().click({ force: true });
-        // The menu opens the service's own page first; the boxes layout goes straight to its times.
-        const choose = page.locator(".fm-book-about-actions button");
+        // The menu opens the service's own page first; the boxes layout goes straight to its times. A shop still on an
+        // older release has the button under its old name.
+        const choose = page.locator(".fm-svcp-book > .fm-track-btn, .fm-book-about-actions button").first();
         if (await choose.waitFor({ timeout: 3000 }).then(() => true, () => false)) await choose.click({ force: true });
         // The first day with times is picked for the client. A time that soon can't be cancelled by the client (the
         // shop's cancel notice, 24 hours on Test Studio), so pick the furthest day shown that has times, then its

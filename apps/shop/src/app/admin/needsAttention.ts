@@ -6,9 +6,8 @@ import { isBundle, isGiftCardProduct } from "../features/site/promotions";
 import { typeOfProduct } from "../../shared/productTypes";
 import { missingLawFacts } from "./typeFacts";
 import type { StockInfo } from "./catalogList";
-import { describedAlt } from "../features/site/photoAlt";
-import { descriptionPlainText } from "../features/site/descriptionLinks";
-import { sentenceCount } from "../lib/bookSeo";
+import { describedAlt, missingSearchWords } from "../../shared/searchWords";
+export { missingSearchWords };
 
 const DIGITAL_FORMATS = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"];
 
@@ -17,12 +16,6 @@ function hasWeight(book: any): boolean {
   const variants = Array.isArray(book?.variants) ? book.variants.filter(Boolean) : [];
   if (variants.length) return variants.every((v: any) => filled(v.weight) || filled(book.weight));
   return filled(book?.weight);
-}
-
-/** No search summary written and a description shorter than two sentences: Google has little to show. */
-export function missingSearchWords(book: any): boolean {
-  if (String(book?.metaDescription || "").trim()) return false;
-  return sentenceCount(descriptionPlainText(book?.description)) < 2;
 }
 
 /** What a live product is missing, in a few plain words each ("No photo", "Sold out"). Empty when it's fine. */

@@ -406,7 +406,7 @@ describe("the owner", () => {
     await t.seed();
     await t.db.collection("settings").doc("website").set({ design: { accent: "#f00" } });
     await t.adm({ op: "saveSettings", settings: { live: true, step: 15, cancelHours: 48 } });
-    expect((await t.db.collection("settings").doc("website").get()).data()).toEqual({ design: { accent: "#f00" }, bookingsLive: true });
+    expect((await t.db.collection("settings").doc("website").get()).data()).toEqual({ design: { accent: "#f00" }, bookingsLive: true, servicePages: [{ id: "review", slug: "portfolio-review" }, { id: "visit", slug: "studio-visit" }] });
     const off = await t.adm({ op: "setLive", live: false });
     expect(off.body.settings).toMatchObject({ live: false, step: 15, cancelHours: 48 });
     expect((await t.db.collection("settings").doc("website").get()).data().bookingsLive).toBe(false);
@@ -427,6 +427,25 @@ describe("the owner", () => {
     await t.db.collection("bookingServices").doc("visit").set({ name: "Studio visit", minutes: 60, gapAfter: 0, payment: "free", priceMinor: 0 });
     await t.adm({ op: "saveSettings", settings: { live: true, step: 15 } });
     expect((await t.db.collection("settings").doc("website").get()).data().bookingsLive).toBe(true);
+  });
+
+  test("every service on keeps a page address in the website settings, through a rename, a switch-off and bookings off", async () => {
+    const t = setup();
+    await t.seed();
+    const site = t.db.collection("settings").doc("website");
+    const pages = async () => (await site.get()).data().servicePages;
+    await site.set({ design: {} });
+    for (const id of ["visit", "review"]) await t.db.collection("bookingServices").doc(id).delete();
+    await t.adm({ op: "saveSettings", settings: { live: true } });
+    const { service } = (await t.adm({ op: "saveService", service: { name: "Cut", minutes: 30 } })).body;
+    expect(await pages()).toEqual([{ id: service.id, slug: "cut" }]);
+    await t.adm({ op: "saveService", id: service.id, service: { ...service, name: "Cut & style" } });
+    expect(await pages()).toEqual([{ id: service.id, slug: "cut-and-style", was: ["cut"] }]);
+    await t.adm({ op: "setLive", live: false });
+    expect(await pages()).toHaveLength(1);
+    await t.adm({ op: "setLive", live: true });
+    await t.adm({ op: "saveService", id: service.id, service: { ...service, name: "Cut & style", active: false } });
+    expect(await pages()).toEqual([{ id: service.id, slug: "cut-and-style", was: ["cut"], off: true }]);
   });
 
   test("a shop with no website settings yet gets none made by the switch", async () => {
@@ -2406,10 +2425,10 @@ describe("staff and rooms", () => {
     await t.seed();
     expect((await t.pub({ action: "bookingInfo" })).body.staff).toEqual([]);
     await team(t);
-    expect((await t.pub({ action: "bookingInfo" })).body.staff).toEqual([{ id: "ana", name: "Ana", serviceIds: [] }, { id: "ben", name: "Ben", serviceIds: ["visit"] }]);
+    expect((await t.pub({ action: "bookingInfo" })).body.staff).toMatchObject([{ id: "ana", name: "Ana", serviceIds: [], days: expect.any(Array) }, { id: "ben", name: "Ben", serviceIds: ["visit"] }]);
     // Pay never reaches the public page (plan 4, 4.4).
     await team(t, { staff: [{ id: "ana", name: "Ana", commissionPercent: 40, commissionSteps: [{ overMinor: 300_000, percent: 50 }], hourlyMinor: 2_000 }] });
-    expect((await t.pub({ action: "bookingInfo" })).body.staff).toEqual([{ id: "ana", name: "Ana", serviceIds: [] }]);
+    expect((await t.pub({ action: "bookingInfo" })).body.staff).toEqual([{ id: "ana", name: "Ana", serviceIds: [], days: expect.any(Array) }]);
     // Nor does what a service's product costs (plan 4, 4.5).
     const [first] = [...t.db.store.keys()].filter((k) => k.startsWith("bookingServices/"));
     expect(first).toBeTruthy();

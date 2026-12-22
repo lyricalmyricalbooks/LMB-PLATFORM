@@ -1,5 +1,8 @@
 // Custom page body helpers (Studio › Pages). Pure: they read and rewrite the page's HTML string.
 
+import { pageBodyText } from "../../../shared/searchWords";
+export { pageBodyText };
+
 export interface PageBodyStats {
   words: number;
   /** Reading time at ~220 words a minute; 0 for an empty page. */
@@ -17,14 +20,6 @@ const attr = (tag: string, name: string) => {
   const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
   return m ? (m[2] ?? m[3] ?? m[4] ?? "") : null;
 };
-
-const decodeEntities = (s: string) =>
-  s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-
-export function pageBodyText(html: string): string {
-  return decodeEntities(String(html || "").replace(/<(br|\/p|\/h[1-6]|\/li|\/blockquote)\b[^>]*>/gi, " ").replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ").trim();
-}
 
 export function pageBodyStats(html: string): PageBodyStats {
   const body = String(html || "");

@@ -23,6 +23,7 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   notifications: [["templates", "email-templates"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
+  searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
   apps: [["", "apps"], ["quickbooks", "quickbooks"]],
 };
 /** Old Settings page ids that open a particular sub tab (Email sender's address opens Sending setup). */
@@ -61,7 +62,7 @@ export function routeFromHash(hash: string, combined: boolean = combinedAdmin())
   if (head === "gift-cards") return { tab: "giftCards", ...(rest ? { giftCardId: decode(rest) } : {}) };
   if (head === "take-payment") return { tab: "takePayment" };
   // Marketing › Search (search helpers plan, 3 December 2026).
-  if (head === "search-check" || head === "searchCheck") return { tab: "searchCheck" };
+  if (head === "search-check" || head === "searchCheck") return withSub({ tab: "searchCheck" }, rest);
   if (head === "orders") return { tab: "orders", ...(rest ? { orderId: decode(rest) } : {}) };
   // Social posts (`#social-posts`), and a post started from a book (`#social-posts/book/<id>`).
   if (head === "social-posts" || head === "socialPosts") {
@@ -123,7 +124,7 @@ export function hashForRoute(r: AdminRoute): string {
   if (r.tab === "giftCards") return "#gift-cards";
   if (r.tab === "socialPosts") return "#social-posts";
   if (r.tab === "takePayment") return "#take-payment";
-  if (r.tab === "searchCheck") return "#search-check";
+  if (r.tab === "searchCheck") return `#search-check${sub}`;
   if (r.tab === STOCKROOM_TAB) return `#${STOCKROOM_TAB}/${stockroomPage(r.subTab)?.id ?? DEFAULT_STOCKROOM_PAGE}`;
   if (r.tab === SALES_TAB) return `#${SALES_TAB}`;
   if (r.tab === REORDER_TAB) return `#${REORDER_TAB}`;

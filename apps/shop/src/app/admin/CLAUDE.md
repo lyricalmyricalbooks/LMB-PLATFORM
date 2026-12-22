@@ -1,6 +1,6 @@
 # Admin dashboard
 
-The admin (route `/admin`): Riso Press design system, Orders/fulfilment, Overview analytics, the stockroom link's server side, settings. Studio (the theme editor) has its own guide in `studio/CLAUDE.md`. The repo-wide rules are in the root `CLAUDE.md`.
+The admin (route `/admin`): Colophon look (shared pieces in `riso/`, the folder name is historical), Orders/fulfilment, Overview analytics, the stockroom link's server side, settings. Studio (the theme editor) has its own guide in `studio/CLAUDE.md`. The shop-wide rules are in `apps/shop/AGENTS.md`.
 
 **No import loop through `api.ts` (27 October 2026).** Most screens import `adminApi` from `api.ts`, so nothing `api.ts`
 imports may import it back: a loop makes one of the two run half set up. `themeStore.ts` did, for the audit log, which
@@ -79,7 +79,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/admin/`: list that folder too, and add new notes there, with no line here. Older sections:
 - Inventory app link (11 October 2026)
 - Riso Press admin design system
 - Publisher fulfillment desk (2 October 2026)

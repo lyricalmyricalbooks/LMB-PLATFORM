@@ -5,63 +5,18 @@ import { formatKey } from '../features/site/CatalogControls';
 import { descriptionPlainText } from '../features/site/descriptionLinks';
 import { describedAlt } from '../features/site/photoAlt';
 import { canonicalUrl } from './canonicalUrl';
+import { homeCountryName } from '../../lib/shopProfile';
+import { detailAttributes, googleCategory, gtinOf, shopOffset } from '../features/site/merchantFeed.mjs';
+import { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet } from '../../shared/searchWords';
+export { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet };
+import { productFacts } from '../features/site/detailRows';
 import { isBookKind, photoChoice, productKind, productOptions } from '../../shared/productOptions';
-import { variantSalePrice } from '../../shared/promotions';
-
-/** Search descriptions are plain text, even when catalog descriptions are rich HTML. */
-export function searchText(value = ''): string {
-  return value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&(amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/gi, (_, entity) => {
-      const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-      if (entity[0] !== '#') return named[entity.toLowerCase()] ?? '';
-      const code = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
-    }).replace(/\s+/g, ' ').trim();
-}
+import { saleWindowOpen, variantSalePrice } from '../../shared/promotions';
+import { quoteShipping, type ShippingItem } from '../../shared/shippingEngine';
+import { findCountry } from '../../shared/shippingZones';
+import { returnsPromise, type ReturnPostage } from '../../shared/returnRequests';
 
 export { canonicalUrl };
-
-/** Shortens a search snippet at a word boundary (with an ellipsis) instead of mid-word. */
-export function snippet(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?\-–—]+$/, '') + '…';
-}
-
-/** The opening whole sentences of `text` that fit in `max` characters; one long first sentence is
- *  cut on a word instead. Used by the search-listing auto-fill (pages and books). */
-export function leadSentences(text: string, max = 160): string {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  let out = '';
-  for (const sentence of clean.split(/(?<=[.!?])\s+/)) {
-    const next = out ? `${out} ${sentence}` : sentence;
-    if (next.length > max) break;
-    out = next;
-  }
-  return out || snippet(clean, max);
-}
-
-/** The first of `candidates` whose finished tab title (`format`) fits in `max`; else the last (shortest)
- *  one, cut on a word only if it alone is longer than `max` (a title is never chopped just to fit the shop name). */
-export function fittingTitle(candidates: string[], format: (title: string) => string = t => t, max = 60): string {
-  const options = [...new Set(candidates.map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean))];
-  const fit = options.find(c => format(c).length <= max);
-  if (fit) return fit;
-  return snippet(options[options.length - 1] || '', max);
-}
-
-/** A credit that names no single creator: "Various artists", "AA.VV.", "Autori vari", "Magazine x Press". */
-const GROUP_CREDIT = /^(various|vari[eo]?\b|aa\.?\s*vv\.?|autori vari|artisti vari|multiple|anthology)|\s[x×]\s/i;
-
-/** The people credited on a book, from the editor's "Author / contributors" box (`subtitle`), else the
- *  legacy `authorName`. Group credits ("Various artists", "A x B") name no person, so they give none. */
-export function bookCreators(book: Partial<Book> & Record<string, any>): string[] {
-  const credit = searchText(book.subtitle) || searchText(book.authorName);
-  if (!credit || GROUP_CREDIT.test(credit)) return [];
-  return [...new Set(credit.split(/\s*(?:,|;|&|\s\+\s|\sand\s)\s*/i).map(name => name.trim()).filter(name => name.length > 1))].slice(0, 10);
-}
 
 export type CreatorLink = { name: string; url: string };
 
@@ -111,32 +66,6 @@ export function defaultBookTitle(book: Partial<Book> & Record<string, any>, byli
   return withAuthor && withAuthor.length <= max ? withAuthor : title;
 }
 
-/** Search title + description written from the book's own catalog facts (Books › edit › Search (SEO) ›
- *  Auto-fill from book). A book's custom search title is used exactly, so it carries the shop name itself
- *  when there is room ("Title by Author — Shop"). The description is the book description's opening
- *  sentences, or (with no description) a sentence of real facts: author, format, pages, publisher. */
-export function autoBookSeo(book: Partial<Book> & Record<string, any>, siteName = ''): { metaTitle: string; metaDescription: string } {
-  const title = searchText(book.title);
-  const author = searchText(book.authorName) || bookCreators(book).join(', ');
-  const site = searchText(siteName);
-  const byline = author ? `${title} by ${author}` : title;
-  const metaTitle = !title ? '' : fittingTitle([
-    site ? `${byline} — ${site}` : '', byline, site ? `${title} — ${site}` : '', title,
-  ]);
-  let metaDescription = leadSentences(searchText(descriptionPlainText(book.description)));
-  if (!metaDescription && title) {
-    const format = searchText(book.edition) || searchText(book.format);
-    const pages = Math.floor(Number(book.pageCount));
-    const facts = [format, pages > 0 ? `${pages} pages` : ''].filter(Boolean).join(', ');
-    metaDescription = leadSentences([
-      `${byline}.`,
-      facts ? `${facts.charAt(0).toUpperCase()}${facts.slice(1)}.` : '',
-      searchText(book.publisher) ? `Published by ${searchText(book.publisher)}.` : '',
-    ].filter(Boolean).join(' '));
-  }
-  return { metaTitle, metaDescription };
-}
-
 /** Search and sharing fills itself in (sizes and colours plan step 12): after an edit to the name, description or
  *  author, the search title and summary follow it while each is blank or still what was written for the owner.
  *  A search title or summary the owner wrote themselves is never touched. */
@@ -176,18 +105,17 @@ function bookFacts(book: Book & Record<string, any>) {
   };
 }
 
-export function bookMetadata(book: Partial<Book>) {
-  return {
-    title: searchText(book.metaTitle) || searchText(book.title),
-    exactTitle: !!searchText(book.metaTitle),
-    description: searchText(book.metaDescription) || snippet(searchText(descriptionPlainText(book.description))),
-    image: book.seoImage?.trim() || book.photos?.[0]?.url || '',
-  };
-}
-
 export type SeoReview = { authorName?: string; rating?: number; title?: string; body?: string; createdAt?: string };
 
 const absolute = (value: string, base: string) => { try { return new URL(value, base).href; } catch { return ''; } };
+/**
+ * A photo, film or link address for structured data. Unlike a page's own address (canonicalUrl) it keeps what follows the
+ * `?`: an uploaded photo doesn't open without it. A site-relative address is read against `base`; anything that isn't a
+ * web address gives '', so a page never fails to draw over one bad photo.
+ */
+const webAddress = (value: string | undefined, base?: string) => {
+  try { const url = new URL(String(value || '').trim(), base); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch { return ''; }
+};
 
 /** Star rating + a few review snippets, only from approved shopper reviews. Never invented. */
 export function ratingData(reviews: SeoReview[] = [], summary?: { count: number; average: number } | null) {
@@ -294,6 +222,7 @@ export function siteStructuredData(options: {
   openingHours?: Array<{ days: string[]; opens: string; closes: string }>;
   services?: Array<{ name: string; price?: number; currency?: string }>;
   searchUrlTemplate?: string;
+  returnPolicy?: ReturnType<typeof shopReturnPolicyData>;
 }) {
   const url = canonicalUrl(options.url);
   const sameAs = [...new Set((options.sameAs || []).filter((v): v is string => typeof v === 'string' && /^https:\/\//i.test(v.trim())).map(v => v.trim()))];
@@ -344,6 +273,7 @@ export function siteStructuredData(options: {
       ...(hasGeo ? { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } } : {}),
       ...(hours.length ? { openingHoursSpecification: hours } : {}),
       ...(offerCatalog ? { hasOfferCatalog: offerCatalog } : {}),
+      ...(options.returnPolicy ? { hasMerchantReturnPolicy: options.returnPolicy } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -388,9 +318,10 @@ function namesShop(publisher: string, shop: string) {
   return !!p && !!core && (p === s || p === core || p.startsWith(s + ' ') || p.startsWith(core + ' '));
 }
 
-/** The shop's returns rule for Google's product listings (Text & labels › Site & sharing › returns window):
- *  blank = left out, 0 = no returns, N = N days to send a book back by mail. Needs the shop's two-letter country. */
-export function returnPolicyData(days: string | undefined, countryCode: string | undefined) {
+/** The shop's returns rule for Google, from what the owner promised (shared/returnRequests.ts returnsPromise): blank =
+ *  left out, 0 = no returns, N = N days to send it back by mail, with who pays the postage when the owner said.
+ *  Needs the shop's two-letter country. */
+export function returnPolicyData(days: number | string | null | undefined, countryCode: string | undefined, postage: ReturnPostage = '') {
   const text = String(days ?? '').trim();
   const country = String(countryCode ?? '').trim().toUpperCase();
   if (!text || !/^[A-Z]{2}$/.test(country) || !/^\d{1,3}$/.test(text)) return null;
@@ -398,7 +329,57 @@ export function returnPolicyData(days: string | undefined, countryCode: string |
   if (n > 365) return null;
   return n === 0
     ? { '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
-    : { '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: n, returnMethod: 'https://schema.org/ReturnByMail' };
+    : {
+        '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: n, returnMethod: 'https://schema.org/ReturnByMail',
+        ...(postage ? { returnFees: `https://schema.org/${postage === 'shop' ? 'FreeReturn' : 'ReturnFeesCustomerResponsibility'}` } : {}),
+      };
+}
+
+/** The whole shop's returns rule, on the home page and the Returns policy page: the rule above plus a link to the written
+ *  policy, or the link alone when the owner wrote a policy and never set a number of days. Null when they said nothing. */
+export function shopReturnPolicyData(policy: ReturnType<typeof returnPolicyData>, policyUrl?: string) {
+  if (!policy && !policyUrl) return null;
+  return { '@type': 'MerchantReturnPolicy', ...policy, ...(policyUrl ? { merchantReturnLink: policyUrl } : {}) };
+}
+
+/** shopReturnPolicyData from the public settings: the returns setting, the shop's country and the written policy. */
+export function shopReturnsFrom(settings: any, siteBase: string) {
+  const { days, postage } = returnsPromise(settings);
+  const written = typeof settings?.policies?.returns === 'string' && settings.policies.returns.trim();
+  const country = findCountry(settings?.location?.country || homeCountryName())?.code;
+  return shopReturnPolicyData(returnPolicyData(days, country, postage), written ? new URL('page/policy-returns', siteBase).href : undefined);
+}
+
+/** The shop's name and address with only its returns rule, for the Returns policy page: the same @id as the home page. */
+export function returnsPageData(options: { name: string; url: string; sells?: unknown; returnPolicy: NonNullable<ReturnType<typeof shopReturnPolicyData>> }) {
+  const url = canonicalUrl(options.url);
+  return { '@context': 'https://schema.org', '@type': schemaTypeForShop(options.sells), '@id': url + '#organization', name: options.name, url, hasMerchantReturnPolicy: options.returnPolicy };
+}
+
+/**
+ * A sale on one offer: the price it is shown against, struck through as on the page, and the sale's last moment in the
+ * shop's own time when the owner gave it an end date. Google stops showing the sale price then, even before it reads the
+ * page again. Nothing for a product that isn't on a real sale.
+ */
+export function saleData(book: Record<string, any>, price: number, regular: number | undefined, currency: string, now: Date = new Date()) {
+  if (!(Number(regular) > price) || !(price > 0)) return {};
+  const end = book?.isOnSale && saleWindowOpen(book, now) ? String(book.saleEndsAt || '').slice(0, 10) : '';
+  return {
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(end) ? { priceValidUntil: `${end}T23:59:59${shopOffset(end)}` } : {}),
+    priceSpecification: { '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice', price: Number(regular).toFixed(2), priceCurrency: currency },
+  };
+}
+
+const GOOGLE_CATEGORIES = 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt';
+
+/** The product's category in Google's own list, the one its Google Shopping entry uses where the page can know it, and the
+ *  shop's fuller name for its kind ("Apparel & Accessories > Clothing > ... > T-Shirts") as plain words. */
+export function categoryData(book: Record<string, any>): { category?: any } {
+  const google = googleCategory(book?.format, productKind(book), String(book?.googleCategory || ''));
+  const kind = isBookKind(productKind(book)) ? '' : searchText(book?.standardKind?.path);
+  const list = [...(google ? [{ '@type': 'CategoryCode', inCodeSet: GOOGLE_CATEGORIES, codeValue: google }] : []), ...(kind && kind !== google ? [kind] : [])];
+  return list.length ? { category: list.length === 1 ? list[0] : list } : {};
 }
 
 /** "1–3", "2 business days", "1" → a day range, or null. */
@@ -432,6 +413,39 @@ export function shippingDetailsData(quote: { price: number; deliveryDays?: strin
   };
 }
 
+/** Countries most online shoppers search from, asked about after the shop's own. */
+const SEARCH_COUNTRIES = ['US', 'CA', 'GB', 'AU', 'IE', 'FR', 'DE'];
+
+/**
+ * What one copy costs to ship, for Google: the shop's own country first, then the other big shopping countries its
+ * shipping rules reach, each at the cheapest price checkout would show there. A country with live carrier prices is left
+ * out (`liveCountries`), because the price there is only known at checkout.
+ */
+export function shippingDetailsList(item: ShippingItem, home: { country: string; state?: string; zip?: string }, profiles: any[], options: { currency?: string; handlingDays?: string; liveCountries?: unknown } = {}) {
+  const homeCode = findCountry(home.country)?.code;
+  const live = new Set((Array.isArray(options.liveCountries) ? options.liveCountries : []).map(c => String(c).toUpperCase()));
+  return [...new Set([homeCode, ...SEARCH_COUNTRIES])].flatMap(code => {
+    if (!code || live.has(code)) return [];
+    const to = code === homeCode ? home : { country: findCountry(code)!.name };
+    const details = shippingDetailsData(quoteShipping([item], to, profiles).find(q => q.type !== 'pickup'), code, options.currency, options.handlingDays);
+    return details ? [details] : [];
+  });
+}
+
+const shippingProp = (shipping: unknown) => (Array.isArray(shipping) ? (shipping.length ? { shippingDetails: shipping.length === 1 ? shipping[0] : shipping } : {}) : shipping ? { shippingDetails: shipping } : {});
+
+/** A product's photos; left out when it has none (an empty list is an error to Google). */
+function imageData(urls: unknown[], base: string): { image?: string[] } {
+  const image = [...new Set(urls.map(url => (typeof url === 'string' && url.trim() ? absolute(url.trim(), base) : '')).filter(Boolean))];
+  return image.length ? { image } : {};
+}
+
+/** The barcode on the box, when it is a real one: Google matches the product to the same one elsewhere. */
+function gtinData(barcode: unknown): { gtin?: string } {
+  const gtin = gtinOf(barcode);
+  return gtin ? { gtin } : {};
+}
+
 /** Which schema.org property an option fills (Google reads size, color, material and pattern); '' for any other. */
 function variesByKey(name: string): 'size' | 'color' | 'material' | 'pattern' | '' {
   const key = String(name).trim().toLowerCase();
@@ -447,7 +461,7 @@ function variesByKey(name: string): 'size' | 'color' | 'material' | 'pattern' | 
  * each with its own link (?variant=), price (its sale price while the sale is on), stock and photo (its own, else its
  * colour's, else the first). Combinations marked not made are left out; a sold-out one says OutOfStock.
  */
-export function productGroupData(book: Book & Record<string, any>, options: { currency: string; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
+export function productGroupData(book: Book & Record<string, any>, options: { currency: string; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsList> | ReturnType<typeof shippingDetailsData>; regularPrice?: number; convert?: (amount: number) => number }) {
   const convert = options.convert || ((n: number) => n);
   const soon = comingSoonActive(book);
   const preorder = preorderActive(book);
@@ -458,10 +472,11 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
     itemCondition: 'https://schema.org/NewCondition',
     ...(options.seller ? { seller: shopRef(options.seller, options.shopUrl) } : {}),
     ...(options.returnPolicy ? { hasMerchantReturnPolicy: options.returnPolicy } : {}),
-    ...(options.shipping ? { shippingDetails: options.shipping } : {}),
+    ...shippingProp(options.shipping),
   };
   const groupId = String(book.sku || book.id || '').slice(0, 50);
-  const material = searchText(String(book.material || ''));
+  // What every version shares: said on the group, and material and colour again on each version Google lists by itself.
+  const { material = '', color = '', ...facts } = factsData(book);
   const variesBy = [...new Set(opts.map(o => variesByKey(o.name)).filter(Boolean))].map(k => `https://schema.org/${k}`);
   const hasVariant = (book.variants || []).filter((v: any) => v && v.id && !v.notMade).flatMap((v: any) => {
     const regular = Number(v.price);
@@ -481,12 +496,15 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
       '@type': 'Product',
       name: `${searchText(book.title)} – ${searchText(String(v.name || picked.join(' / ')))}`,
       ...(v.sku ? { sku: String(v.sku) } : {}),
+      ...gtinData(v.barcode),
       ...(photo && abs(photo) ? { image: abs(photo) } : {}),
       ...attrs,
       ...(material && !attrs.material ? { material } : {}),
+      ...(color && !attrs.color ? { color } : {}),
       offers: {
         '@type': 'Offer', url: `${options.url}${sep}variant=${encodeURIComponent(v.id)}`, priceCurrency: options.currency, price: price.toFixed(2),
         availability: `https://schema.org/${preorder && inStock ? 'PreOrder' : !inStock ? 'OutOfStock' : backorder ? 'BackOrder' : 'InStock'}`,
+        ...saleData(book, price, convert(regular), options.currency),
         ...shared,
       },
     }];
@@ -498,12 +516,33 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set(photos.map(p => abs(p.url)).filter(Boolean))],
+    ...imageData(photos.map(p => p.url), options.url),
     ...(groupId ? { productGroupID: groupId } : {}),
     ...(variesBy.length ? { variesBy } : {}),
+    ...facts,
+    ...categoryData(book),
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
     hasVariant,
     ...ratingData(options.reviews, options.ratingSummary),
+  };
+}
+
+/**
+ * The facts on a product's Details rows (fabric, fit, neckline…) for Google and AI tools: the ones schema.org has a name for
+ * under that name, every one as a named value. A row the owner hid, or reworded, is told the same way as the page shows it.
+ */
+export function factsData(book: Book & Record<string, any>) {
+  const own = detailAttributes(book);
+  const material = searchText(String(book.material || '')) || own.material;
+  const rows = new Map<string, any>((Array.isArray(book.detailRows) ? book.detailRows : []).map((r: any) => [r?.key, r]));
+  const facts = productFacts(book).filter((f) => rows.get(f.key)?.hidden !== true)
+    .map((f) => ({ '@type': 'PropertyValue', name: searchText(rows.get(f.key)?.label) || f.name, value: searchText(rows.get(f.key)?.value) || f.value }));
+  return {
+    ...(material ? { material } : {}),
+    ...(own.color ? { color: own.color } : {}),
+    ...(own.pattern ? { pattern: own.pattern } : {}),
+    ...(own.gender ? { audience: { '@type': 'PeopleAudience', suggestedGender: own.gender } } : {}),
+    ...(facts.length ? { additionalProperty: facts } : {}),
   };
 }
 
@@ -513,8 +552,9 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
  * Google can show "from $40" and an in-stock size. The page's own price (`options.price`) is used for a product
  * with no versions.
  */
-function goodsStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
+function goodsStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsList> | ReturnType<typeof shippingDetailsData>; regularPrice?: number; convert?: (amount: number) => number }) {
   if (productOptions(book).length && (book.variants || []).some((v: any) => v && v.id && !v.notMade && Number(v.price) > 0)) return productGroupData(book, options);
+  const convert = options.convert || ((n: number) => n);
   const variants = (book.variants || []).filter((v: any) => v && v.id);
   const soon = comingSoonActive(book);
   const preorder = preorderActive(book);
@@ -526,9 +566,9 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
     itemCondition: 'https://schema.org/NewCondition',
     ...(options.seller ? { seller: shopRef(options.seller, options.shopUrl) } : {}),
     ...(options.returnPolicy ? { hasMerchantReturnPolicy: options.returnPolicy } : {}),
-    ...(options.shipping ? { shippingDetails: options.shipping } : {}),
+    ...shippingProp(options.shipping),
   };
-  const priced = variants.map((v: any) => ({ v, price: Number(v.price) })).filter((x: { price: number }) => Number.isFinite(x.price) && x.price > 0);
+  const priced = variants.map((v: any) => ({ v, price: convert(variantSalePrice(book, v) ?? Number(v.price)) })).filter((x: { price: number }) => Number.isFinite(x.price) && x.price > 0);
   let offers: Record<string, any>;
   if (priced.length) {
     const prices = priced.map((x: { price: number }) => x.price);
@@ -544,6 +584,7 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
         '@type': 'Offer', url: options.url, priceCurrency: options.currency, price: price.toFixed(2),
         name: searchText(String(v.name || '')) || undefined, ...(v.sku ? { sku: String(v.sku) } : {}),
         availability: state(stockOf(v) > 0, !!v.onBackorder && stockOf(v) <= 0),
+        ...saleData(book, price, convert(Number(v.price)), options.currency),
         ...shared,
       })),
     };
@@ -553,10 +594,10 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
       '@type': 'Offer', url: options.url, priceCurrency: options.currency, price: Number(options.price).toFixed(2),
       availability: state(available, !!book.onBackorder),
       ...(release ? { availabilityStarts: release } : {}),
+      ...saleData(book, Number(options.price), options.regularPrice, options.currency),
       ...shared,
     };
   }
-  const material = searchText(String(book.material || ''));
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -564,9 +605,11 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set([...(book.photos || []).map((p: any) => p.url), book.seoImage].filter((url): url is string => !!url?.trim()).map((url: string) => absolute(url.trim(), options.url)).filter(Boolean))],
+    ...imageData([...(book.photos || []).map((p: any) => p.url), book.seoImage], options.url),
     ...(book.sku ? { sku: book.sku } : {}),
-    ...(material ? { material } : {}),
+    ...gtinData(book.barcode),
+    ...factsData(book),
+    ...categoryData(book),
     // Google's merchant listings ask for a brand: the shop's.
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
     offers,
@@ -574,7 +617,7 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
   };
 }
 
-export function bookStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsData>; convert?: (amount: number) => number }) {
+export function bookStructuredData(book: Book & Record<string, any>, options: { currency: string; price: number; url: string; reviews?: SeoReview[]; ratingSummary?: { count: number; average: number } | null; seller?: string; shopUrl?: string; returnPolicy?: ReturnType<typeof returnPolicyData>; shipping?: ReturnType<typeof shippingDetailsList> | ReturnType<typeof shippingDetailsData>; regularPrice?: number; convert?: (amount: number) => number }) {
   if (!isBookKind(productKind(book))) return goodsStructuredData(book, options);
   const variants = book.variants || [];
   const backorder = book.onBackorder || (variants.length > 0 && variants.every((v: any) => v.onBackorder));
@@ -591,12 +634,13 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set([...(book.photos || []).map(p => p.url), book.seoImage].filter((url): url is string => !!url?.trim()).map(url => absolute(url.trim(), options.url)).filter(Boolean))],
-    ...(book.isbn ? { isbn: String(book.isbn).trim() } : {}),
+    ...imageData([...(book.photos || []).map(p => p.url), book.seoImage], options.url),
+    ...(book.isbn ? { isbn: String(book.isbn).trim() } : gtinData(book.barcode)),
     ...bookFacts(book),
     ...(book.sku ? { sku: book.sku } : {}),
     ...(book.language ? { inLanguage: book.language } : {}),
     ...creatorProps(book),
+    ...categoryData(book),
     // Google's merchant listings ask for a brand: for a book that is its publisher, else the shop.
     ...(searchText(book.publisher) || options.seller ? { brand: { '@type': 'Brand', name: searchText(book.publisher) || options.seller } } : {}),
     ...(book.publisher ? { publisher: options.seller && namesShop(searchText(book.publisher), options.seller) ? shopRef(searchText(book.publisher), options.shopUrl) : { '@type': 'Organization', name: book.publisher } } : {}),
@@ -606,19 +650,16 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
       price: Number(options.price).toFixed(2),
       availability: `https://schema.org/${preorder ? 'PreOrder' : soon ? 'OutOfStock' : backorder ? 'BackOrder' : available ? 'InStock' : 'OutOfStock'}`,
       ...(release ? { availabilityStarts: release } : {}),
+      ...saleData(book, Number(options.price), options.regularPrice, options.currency),
       itemCondition: 'https://schema.org/NewCondition',
       ...(options.seller ? { seller: shopRef(options.seller, options.shopUrl) } : {}),
       ...(options.returnPolicy ? { hasMerchantReturnPolicy: options.returnPolicy } : {}),
-      ...(options.shipping ? { shippingDetails: options.shipping } : {}),
+      ...shippingProp(options.shipping),
     },
     ...ratingData(options.reviews, options.ratingSummary),
   };
 }
 
-/** How many sentences a plain description holds (a sentence ends with . ! or ? and has a few words). */
-export function sentenceCount(text: string): number {
-  return (searchText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
-}
 
 /** Books › edit › Search and sharing › checks (sizes and colours plan step 12): plain checks for every kind of product;
  *  the artist, ISBN and edition checks only for books. Guidance, never a ranking score. */
@@ -633,7 +674,7 @@ export function seoChecks(book: Partial<Book>, listingTitle = bookMetadata(book)
     { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Keep the search title clear and under about 60 characters, so Google shows all of it.' },
     { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Keep the search summary between about 80 and 160 characters. Google may choose its own.' },
     { id: 'content', ok: sentenceCount(plainDescription) >= 2, label: isBook ? 'Add a description of at least two sentences: what the book is about, who made it and the edition.' : 'Add a description of at least two sentences.' },
-    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!searchText((book as any).material), label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
+    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!factsData(book as any).material, label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
     { id: 'cover', ok: !!photos[0]?.url, label: `Add a photo, so Google can show the ${thing} with a picture.` },
     { id: 'alt', ok: photos.length > 0 && photos.every(p => !!describedAlt(p.altText)), label: 'Describe the photos (a file name like "IMG_1234" doesn\u2019t count).' },
     ...(isBook ? creatorChecks(book, listingTitle, meta.description) : []),
@@ -681,7 +722,9 @@ export function videoObjectData(options: {
   durationIso?: string;
 }) {
   const name = searchText(options.name);
-  const thumb = options.thumbnailUrl ? canonicalUrl(options.thumbnailUrl) : '';
+  const thumb = webAddress(options.thumbnailUrl);
+  const content = webAddress(options.contentUrl);
+  const embed = webAddress(options.embedUrl);
   if (!name || !thumb) return null;
   return {
     '@context': 'https://schema.org',
@@ -689,8 +732,8 @@ export function videoObjectData(options: {
     name,
     description: searchText(options.description) || name,
     thumbnailUrl: thumb,
-    ...(options.contentUrl ? { contentUrl: canonicalUrl(options.contentUrl) } : {}),
-    ...(options.embedUrl ? { embedUrl: canonicalUrl(options.embedUrl) } : {}),
+    ...(content ? { contentUrl: content } : {}),
+    ...(embed ? { embedUrl: embed } : {}),
     ...(options.uploadDate ? { uploadDate: options.uploadDate } : {}),
     ...(options.durationIso ? { duration: options.durationIso } : {}),
   };
@@ -710,13 +753,15 @@ export function eventStructuredData(options: {
   price?: number;
   currency?: string;
   availability?: 'InStock' | 'SoldOut';
+  cancelled?: boolean;
   organizerName?: string;
   organizerUrl?: string;
 }) {
   const url = canonicalUrl(options.url);
+  const image = webAddress(options.image, url);
   const isOnline = Boolean(options.onlineUrl);
   const location = isOnline
-    ? { '@type': 'VirtualLocation', url: canonicalUrl(options.onlineUrl!) }
+    ? { '@type': 'VirtualLocation', url: webAddress(options.onlineUrl, url) || url }
     : {
         '@type': 'Place',
         name: searchText(options.locationName) || searchText(options.organizerName) || 'Shop Venue',
@@ -732,10 +777,10 @@ export function eventStructuredData(options: {
     eventAttendanceMode: isOnline
       ? 'https://schema.org/OnlineEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: 'https://schema.org/EventScheduled',
+    eventStatus: `https://schema.org/${options.cancelled ? 'EventCancelled' : 'EventScheduled'}`,
     location,
     url,
-    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(image ? { image } : {}),
     ...(options.organizerName ? { organizer: shopRef(options.organizerName, options.organizerUrl) } : {}),
     ...(Number.isFinite(Number(options.price)) && Number(options.price) >= 0
       ? {
@@ -798,13 +843,14 @@ export function blogPostingData(options: {
   language?: string;
 }) {
   const url = canonicalUrl(options.url);
+  const image = webAddress(options.image, url);
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     headline: searchText(options.headline),
     ...(options.description ? { description: searchText(options.description) } : {}),
-    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(image ? { image } : {}),
     ...(options.authorName ? { author: { '@type': 'Person', name: searchText(options.authorName) } } : {}),
     publisher: shopRef(options.publisherName, options.publisherUrl),
     datePublished: options.datePublished,

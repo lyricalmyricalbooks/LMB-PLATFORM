@@ -274,7 +274,8 @@ export function previewRoute(href: string, base: string, options: {
   if (path === "wishlist") return { templateId: "wishlistPage" };
   if (path === "account" || path.startsWith("account/")) return { templateId: "accountPage" };
   if (path === "track") return { templateId: "trackingPage" };
-  if (path === "book") return { templateId: "bookingsPage" };
+  // A service has its own page (/book/<service>), drawn and designed as part of the Book a time page.
+  if (path === "book" || path.startsWith("book/")) return { templateId: "bookingsPage" };
   if (path === "events") return { templateId: "eventsPage" };
   if (path === "classes") return { templateId: "classesPage" };
   if (path === "support") return { templateId: "supportPage" };
