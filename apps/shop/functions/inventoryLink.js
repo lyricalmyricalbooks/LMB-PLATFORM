@@ -179,9 +179,10 @@ function orderFootprint(order, links, frozen = {}, partPrice = () => 0, partDigi
 /**
  * A swapped size (exchanges.js): the copy that went out instead counts against its own inventory book. A copy that came
  * back fit to sell takes its money with it; a damaged one stays gone where it was, and its replacement earns nothing.
- * The old book keeps its sale (net 0, no money) when nothing else is left, so the inventory app voids that row.
+ * A book left with nothing after every swap keeps its sale (net 0, no money), so the inventory app voids that row.
  */
 function applyExchanges(order, resolve, touch, unlinked) {
+  const movedOut = new Map();
   for (const row of (Array.isArray(order?.exchanges) ? order.exchanges : []).flatMap(swap => swap?.lines || [])) {
     const item = (order.items || [])[Number(row?.index)];
     const quantity = whole(row?.quantity);
@@ -195,8 +196,8 @@ function applyExchanges(order, resolve, touch, unlinked) {
         const from = touch(fromInv);
         moved = Math.min(from.merchCents, cents(item.price) * back);
         from.merchCents -= moved;
-        if (from.sold > back) from.sold -= back;
-        else from.restocked += back;
+        from.sold -= back;
+        movedOut.set(fromInv, (movedOut.get(fromInv) || 0) + back);
       }
     }
     if (!arriving) continue;
@@ -209,6 +210,13 @@ function applyExchanges(order, resolve, touch, unlinked) {
     to.sold += arriving;
     to.merchCents += moved;
     if (title && !to.titles.includes(title) && to.titles.length < 5) to.titles.push(title);
+  }
+  // Only once all swaps are in: a later one may have sent this book out again.
+  for (const [inv, copies] of movedOut) {
+    const entry = touch(inv);
+    if (entry.sold > 0) continue;
+    entry.sold = copies;
+    entry.restocked += copies;
   }
 }
 

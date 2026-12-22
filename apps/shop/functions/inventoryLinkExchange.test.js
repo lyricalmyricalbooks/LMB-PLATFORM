@@ -35,6 +35,17 @@ describe("exchanges in the inventory app link", () => {
     });
   });
 
+  test("two sizes swapped for each other keep both copies and all the money", () => {
+    const both = {
+      items: [{ id: "tee", variantId: "m", title: "Tee", quantity: 1, price: 20 }, { id: "tee", variantId: "l", title: "Tee", quantity: 1, price: 20 }],
+      exchanges: [{ lines: [swap(), swap({ index: 1, fromVariantId: "l", toVariantId: "m" })] }],
+    };
+    expect(count(orderFootprint(both, links))).toEqual({
+      "inv-m": { net: 1, sold: 1, restocked: 0, merchCents: 2000 },
+      "inv-l": { net: 1, sold: 1, restocked: 0, merchCents: 2000 },
+    });
+  });
+
   test("sizes counted as one pile in the stockroom: nothing moves unless a copy was damaged", () => {
     const pooled = { tee: { m: "inv-tee", l: "inv-tee" } };
     expect(orderFootprint(order(1, [swap()]), pooled).net).toEqual({ "inv-tee": 1 });
