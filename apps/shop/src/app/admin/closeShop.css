@@ -18,6 +18,8 @@
 .rp-cs-before > div { display: grid; gap: 12px; align-content: start; }
 .rp-cs-before p { margin: 0; }
 .rp-cs-pick { align-items: flex-end; }
+/* A second button on these tiles is a filled pill, not words that look like plain text. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-cs-pause .rp-btn-secondary { border: 0; background: var(--rp-input-bg); box-shadow: none; }
 .rp-cs-next { gap: 18px; }
 .rp-cs-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
 .rp-cs-line > li { position: relative; display: grid; gap: 4px; align-content: start; padding: 22px 16px 0 0; border-top: 2px solid var(--rp-border); }
