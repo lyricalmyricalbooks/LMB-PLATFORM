@@ -74,6 +74,7 @@ function checkPath(path, kind) {
  *   get(path) -> data | null              create(path, data) -> true, or false when the document was already there
  *   set(path, data, { fields? })          replaces the document, or only `fields` (an update mask) when given
  *   remove(path) -> true | false          query(collection, { where, orderBy, limit }) -> [{ id, path, data }]
+ *   collections(path?) -> names          list(collection) -> paths, empty places included     removeMany(paths)
  *   transaction(async (tx) => …)          tx.get(path); tx.create/set/update/remove queue writes, committed together
  * `folder` (a document path, e.g. "shops/<shopId>") puts every path inside that document: the shared system keeps each
  * shop in its own folder of one database (docs/shared-system.md), and a client given a folder can't reach outside it.
@@ -161,6 +162,44 @@ export function firestoreClient({ fetch, token, projectId, database = "(default)
     return Number(answer?.[0]?.result?.aggregateFields?.n?.integerValue ?? 0);
   }
 
+  /** The names of the collections directly under a document (or under the folder, with no path). */
+  async function collections(path = "") {
+    const parent = path ? nameOf(path) : root;
+    const names = [];
+    let pageToken;
+    do {
+      const page = await call("POST", `${url(parent)}:listCollectionIds`, { body: { pageSize: 300, ...(pageToken ? { pageToken } : {}) } });
+      names.push(...(page.collectionIds ?? []));
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    return names;
+  }
+
+  /**
+   * Every document path in a collection, one page at a time, including the empty places that only hold further
+   * collections (`showMissing`), which a query leaves out.
+   */
+  async function list(collection) {
+    checkPath(collection, "collection");
+    const parts = collection.split("/");
+    const parent = parts.length > 1 ? `${root}/${parts.slice(0, -1).map(encodeURIComponent).join("/")}` : root;
+    const paths = [];
+    let pageToken;
+    do {
+      const page = await call("GET", `${url(parent)}/${encodeURIComponent(parts.at(-1))}`, { query: { pageSize: 300, showMissing: true, ...(pageToken ? { pageToken } : {}) } });
+      for (const doc of page.documents ?? []) paths.push(`${collection}/${decodeURIComponent(doc.name.split("/").at(-1))}`);
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    return paths;
+  }
+
+  /** Deletes many documents, 200 to a commit. One that is already gone counts as deleted. */
+  async function removeMany(paths) {
+    for (let at = 0; at < paths.length; at += 200) {
+      await call("POST", `${url(databaseName)}/documents:commit`, { body: { writes: paths.slice(at, at + 200).map((path) => ({ delete: nameOf(path) })) } });
+    }
+  }
+
   // Firestore turns a transaction away (ABORTED) when someone else wrote the same documents; it is tried again.
   async function transaction(work, { attempts = 5 } = {}) {
     for (let attempt = 1; ; attempt += 1) {
@@ -184,5 +223,5 @@ export function firestoreClient({ fetch, token, projectId, database = "(default)
     }
   }
 
-  return { projectId, database, folder, get, create, set, remove, query, count, transaction };
+  return { projectId, database, folder, get, create, set, remove, removeMany, query, count, collections, list, transaction };
 }
