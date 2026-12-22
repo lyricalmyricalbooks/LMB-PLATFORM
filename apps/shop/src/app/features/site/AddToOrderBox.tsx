@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { orderAccessHeaders } from "../../lib/orderAccessClient";
-import { functionFetch } from "../../lib/functionsBase";
+import { addToOrder } from "./addToOrder";
 import { getCopy } from "./storeCopy";
 import { regionProps } from "./storefrontRegions";
 import { isGiftCardProduct } from "./promotions";
@@ -66,25 +65,9 @@ export function AddToOrderBox({ design, order, access, books }: {
     if (!ready || busy) return;
     setBusy(true);
     setError("");
-    try {
-      const id = order.id || order.orderId;
-      const response = await functionFetch("createStripeCheckoutSession", {
-        method: "POST",
-        headers: await orderAccessHeaders(id, access.key),
-        body: JSON.stringify({ action: "addToOrder", orderId: id, email: access.email || "", key: access.key || "", lines: [{ id: bookId, variantId: variantId || null, quantity: copies }] }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.orderId || !body.trackingKey) {
-        setError(getCopy(design, body.error === "too_many_open" ? "trackAddTooMany" : body.error === "too_many" ? "trackErrTooMany" : typeof body.error === "string" && body.error.length > 20 ? "trackAddUnavailable" : "trackAddError"));
-        return;
-      }
-      // The new order's own page, where the shopper pays for just these items.
-      window.location.assign(`${import.meta.env.BASE_URL || "/"}track?orderId=${encodeURIComponent(body.orderId)}&key=${encodeURIComponent(body.trackingKey)}`);
-    } catch {
-      setError(getCopy(design, "trackAddError"));
-    } finally {
-      setBusy(false);
-    }
+    const problem = await addToOrder(order, access, [{ id: bookId, variantId: variantId || null, quantity: copies }]);
+    if (problem) setError(getCopy(design, problem));
+    setBusy(false);
   };
 
   return (

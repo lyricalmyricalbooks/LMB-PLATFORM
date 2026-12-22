@@ -817,6 +817,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "checkoutBgColor", label: "Checkout background", kind: "color" },
       { key: "showOrderNote", label: "Order note / gift message box at checkout", kind: "toggle" },
       { key: "showGiftOption", label: "“This is a gift” tick at checkout", kind: "toggle" },
+      { key: "showThanksOffer", label: "Offer one more thing on the thank-you page (from Goes well with)", kind: "toggle", defaultValue: false },
       { key: "hideCheckoutExpressWallets", label: "Hide eligible express wallets", kind: "toggle" },
       { key: "hideCheckoutPaymentTotal", label: "Hide total beside payment", kind: "toggle" },
       { key: "hideCheckoutAddressUnit", label: "Hide optional apartment or unit field", kind: "toggle" },

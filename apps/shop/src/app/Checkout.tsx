@@ -96,6 +96,7 @@ import { MIN_TIP_MINOR, MAX_TIP_MINOR } from "../shared/givingRules";
 import { CheckoutOrderSummary } from "./features/site/CheckoutOrderSummary";
 import { practiceCheckout } from "./lib/practiceCheckout";
 import { practiceHint } from "./lib/practiceHint";
+import { ThanksOffer } from "./features/site/ThanksOffer";
 import { lineAmountText } from "../shared/soldByAmount";
 import { carrierRatesFor, profileRatesFor, shipLimits } from "../shared/shippingLimits";
 
@@ -1992,6 +1993,10 @@ export function Checkout() {
                 </div>
               )}
             </section>
+          )}
+
+          {successOrder && !isManual && (
+            <ThanksOffer design={checkoutDesign} order={successOrder} books={books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
 
           {!currentUser && accountsEnabled(checkoutDesign) && accountEmail && (
