@@ -6,63 +6,12 @@ import { descriptionPlainText } from '../features/site/descriptionLinks';
 import { describedAlt } from '../features/site/photoAlt';
 import { canonicalUrl } from './canonicalUrl';
 import { gtinOf } from '../features/site/merchantFeed.mjs';
+import { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet } from '../../shared/searchWords';
+export { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet };
 import { isBookKind, photoChoice, productKind, productOptions } from '../../shared/productOptions';
 import { variantSalePrice } from '../../shared/promotions';
 
-/** Search descriptions are plain text, even when catalog descriptions are rich HTML. */
-export function searchText(value = ''): string {
-  return value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&(amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/gi, (_, entity) => {
-      const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-      if (entity[0] !== '#') return named[entity.toLowerCase()] ?? '';
-      const code = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
-    }).replace(/\s+/g, ' ').trim();
-}
-
 export { canonicalUrl };
-
-/** Shortens a search snippet at a word boundary (with an ellipsis) instead of mid-word. */
-export function snippet(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?\-–—]+$/, '') + '…';
-}
-
-/** The opening whole sentences of `text` that fit in `max` characters; one long first sentence is
- *  cut on a word instead. Used by the search-listing auto-fill (pages and books). */
-export function leadSentences(text: string, max = 160): string {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  let out = '';
-  for (const sentence of clean.split(/(?<=[.!?])\s+/)) {
-    const next = out ? `${out} ${sentence}` : sentence;
-    if (next.length > max) break;
-    out = next;
-  }
-  return out || snippet(clean, max);
-}
-
-/** The first of `candidates` whose finished tab title (`format`) fits in `max`; else the last (shortest)
- *  one, cut on a word only if it alone is longer than `max` (a title is never chopped just to fit the shop name). */
-export function fittingTitle(candidates: string[], format: (title: string) => string = t => t, max = 60): string {
-  const options = [...new Set(candidates.map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean))];
-  const fit = options.find(c => format(c).length <= max);
-  if (fit) return fit;
-  return snippet(options[options.length - 1] || '', max);
-}
-
-/** A credit that names no single creator: "Various artists", "AA.VV.", "Autori vari", "Magazine x Press". */
-const GROUP_CREDIT = /^(various|vari[eo]?\b|aa\.?\s*vv\.?|autori vari|artisti vari|multiple|anthology)|\s[x×]\s/i;
-
-/** The people credited on a book, from the editor's "Author / contributors" box (`subtitle`), else the
- *  legacy `authorName`. Group credits ("Various artists", "A x B") name no person, so they give none. */
-export function bookCreators(book: Partial<Book> & Record<string, any>): string[] {
-  const credit = searchText(book.subtitle) || searchText(book.authorName);
-  if (!credit || GROUP_CREDIT.test(credit)) return [];
-  return [...new Set(credit.split(/\s*(?:,|;|&|\s\+\s|\sand\s)\s*/i).map(name => name.trim()).filter(name => name.length > 1))].slice(0, 10);
-}
 
 export type CreatorLink = { name: string; url: string };
 
@@ -112,32 +61,6 @@ export function defaultBookTitle(book: Partial<Book> & Record<string, any>, byli
   return withAuthor && withAuthor.length <= max ? withAuthor : title;
 }
 
-/** Search title + description written from the book's own catalog facts (Books › edit › Search (SEO) ›
- *  Auto-fill from book). A book's custom search title is used exactly, so it carries the shop name itself
- *  when there is room ("Title by Author — Shop"). The description is the book description's opening
- *  sentences, or (with no description) a sentence of real facts: author, format, pages, publisher. */
-export function autoBookSeo(book: Partial<Book> & Record<string, any>, siteName = ''): { metaTitle: string; metaDescription: string } {
-  const title = searchText(book.title);
-  const author = searchText(book.authorName) || bookCreators(book).join(', ');
-  const site = searchText(siteName);
-  const byline = author ? `${title} by ${author}` : title;
-  const metaTitle = !title ? '' : fittingTitle([
-    site ? `${byline} — ${site}` : '', byline, site ? `${title} — ${site}` : '', title,
-  ]);
-  let metaDescription = leadSentences(searchText(descriptionPlainText(book.description)));
-  if (!metaDescription && title) {
-    const format = searchText(book.edition) || searchText(book.format);
-    const pages = Math.floor(Number(book.pageCount));
-    const facts = [format, pages > 0 ? `${pages} pages` : ''].filter(Boolean).join(', ');
-    metaDescription = leadSentences([
-      `${byline}.`,
-      facts ? `${facts.charAt(0).toUpperCase()}${facts.slice(1)}.` : '',
-      searchText(book.publisher) ? `Published by ${searchText(book.publisher)}.` : '',
-    ].filter(Boolean).join(' '));
-  }
-  return { metaTitle, metaDescription };
-}
-
 /** Search and sharing fills itself in (sizes and colours plan step 12): after an edit to the name, description or
  *  author, the search title and summary follow it while each is blank or still what was written for the owner.
  *  A search title or summary the owner wrote themselves is never touched. */
@@ -174,15 +97,6 @@ function bookFacts(book: Book & Record<string, any>) {
     ...(date ? { datePublished: date } : {}),
     ...(searchText(book.edition) ? { bookEdition: searchText(book.edition) } : {}),
     ...(gtin ? { gtin13: gtin } : {}),
-  };
-}
-
-export function bookMetadata(book: Partial<Book>) {
-  return {
-    title: searchText(book.metaTitle) || searchText(book.title),
-    exactTitle: !!searchText(book.metaTitle),
-    description: searchText(book.metaDescription) || snippet(searchText(descriptionPlainText(book.description))),
-    image: book.seoImage?.trim() || book.photos?.[0]?.url || '',
   };
 }
 
@@ -630,10 +544,6 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
   };
 }
 
-/** How many sentences a plain description holds (a sentence ends with . ! or ? and has a few words). */
-export function sentenceCount(text: string): number {
-  return (searchText(text).match(/[^.!?]{12,}[.!?]+/g) || []).length;
-}
 
 /** Books › edit › Search and sharing › checks (sizes and colours plan step 12): plain checks for every kind of product;
  *  the artist, ISBN and edition checks only for books. Guidance, never a ranking score. */

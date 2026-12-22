@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { fillSummary, fillWrites, needsWords, searchCheck } from "./searchCheck";
 
@@ -14,6 +15,13 @@ const page = (over: Record<string, any> = {}) => ({
 });
 
 describe("Search check", () => {
+  it("gives the shop's server the same answer as the admin", () => {
+    const server = createRequire(import.meta.url)("../../functions/shared/searchCheck.js");
+    const books = [book({ description: "Short.", photos: [{ url: "u", altText: "IMG_1.jpg" }] }), book({ id: "b2" })];
+    expect(server.searchCheck(books, [page()], { now: NOW })).toEqual(searchCheck(books, [page()], { now: NOW }));
+  });
+
+
   it("counts a well-made product and page as ready, with nothing to show", () => {
     const out = searchCheck([book()], [page({ metaDescription: "A small press in Toronto publishing poetry, zines and artists' books since 2019, printed in our own studio." })], { now: NOW });
     expect(out).toMatchObject({ checked: 2, ready: 2, items: [], fillable: 0 });
@@ -57,7 +65,10 @@ describe("Search check", () => {
 
   it("never replaces the owner's own words", () => {
     const b = book({ metaDescription: "My own words.", description: "", photos: [{ url: "u", altText: "A blue tote on a chair" }] });
-    expect(searchCheck([b], [], { now: NOW }).items).toEqual([]);
+    const out = searchCheck([b], [], { now: NOW });
+    // Short, so it's noted, but it still counts as ready and there is nothing to fill in.
+    expect(out.items.map((i) => [i.problems, i.fill])).toEqual([[[{ id: "shortDescription", level: "note", text: "Google description is short" }], null]]);
+    expect(out.ready).toBe(1);
   });
 
   it("flags a missing photo, a long title, a long description and a product hidden from search as a note", () => {

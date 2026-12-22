@@ -2,20 +2,16 @@
 // every page Google may list (live products, published pages and blog posts) checked for what Google shows: a title
 // that fits, a description, described photos, a photo at all, and pages the owner hid from search. "Fill in the missing
 // text" writes what can be written from the shop's own words, with the same rules the editors already use (autoBookSeo,
-// missingSeo, startingAlt). No AI, so it costs the shop nothing. Pure, so the page and its test agree.
-import { isLiveBook } from "../features/site/liveBook";
-import { isGiftCardProduct } from "../features/site/promotions";
-import { describedAlt } from "../features/site/photoAlt";
-import { descriptionPlainText } from "../features/site/descriptionLinks";
-import { pageBodyText } from "../features/site/pageBody";
-import { autoBookSeo, bookMetadata, searchText } from "../lib/bookSeo";
-import { photoChoice } from "../../shared/productOptions";
-import { missingSearchWords } from "./needsAttention";
-import { missingSeo } from "./pageInsights";
-import { startingAlt } from "./photoStartAlt";
+// missingSeo, startingAlt). No AI, so it costs the shop nothing. Pure and shared: Marketing › Search and the shop's helper
+// on the server (functions/shared/searchCheck.js) read the same rules.
+import { descriptionPlainText } from "./descriptionText";
+import { isLiveBook } from "./liveBook";
+import { photoChoice } from "./productOptions";
+import { isGiftCardProduct } from "./promotions";
+import { autoBookSeo, bookMetadata, describedAlt, missingSearchWords, missingSeo, pageBodyText, searchText, startingAlt } from "./searchWords";
 
 export type CheckKind = "product" | "page" | "post";
-export type ProblemId = "noDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden" | "stale";
+export type ProblemId = "noDescription" | "shortDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden" | "stale";
 /** `fix` counts against "ready for Google"; `note` is shown but may be on purpose (a page hidden from search). */
 export type Problem = { id: ProblemId; level: "fix" | "note"; text: string };
 /** What "Fill in the missing text" writes for one item, and its plain summary ("Google description, 2 photo descriptions"). */
@@ -37,11 +33,13 @@ export type SearchCheck = {
 /** Google shows about 60 characters of a title and 160 of a description. */
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 160;
+/** The owner's own description under this length leaves most of Google's two lines empty: a note, never replaced. */
+export const DESCRIPTION_SHORT = 70;
 /** Shorter than this, a description written for the owner says too little to pin (a product with only its name). */
 const FILL_MIN = 50;
 const STALE_MS = 90 * 86_400_000;
 
-const PROBLEM_ORDER: ProblemId[] = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "hidden", "stale"];
+const PROBLEM_ORDER: ProblemId[] = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
 
 /** The words the Search check shows for each problem, one shop's page at a time. */
 export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) => string }> = {
@@ -51,6 +49,7 @@ export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) =
   sameTitle: { one: "Same title as another page", many: (n) => `${n} pages share a title with another` },
   longTitle: { one: "Title may be cut off in Google", many: (n) => `${n} ${n === 1 ? "title is" : "titles are"} longer than Google shows` },
   longDescription: { one: "Description may be cut off in Google", many: (n) => `${n} ${n === 1 ? "description is" : "descriptions are"} longer than Google shows` },
+  shortDescription: { one: "Google description is short", many: (n) => `${n} Google ${n === 1 ? "description says" : "descriptions say"} very little` },
   hidden: { one: "Hidden from search engines", many: (n) => `${n} ${n === 1 ? "page is" : "pages are"} hidden from search engines` },
   stale: { one: "Not updated in 90 days", many: (n) => `${n} ${n === 1 ? "page hasn't" : "pages haven't"} been updated in 90 days` },
 };
@@ -83,6 +82,8 @@ function checkProduct(book: any, siteName: string): CheckItem {
     if (auto.length >= FILL_MIN) { patch.metaDescription = auto; words.push("Google description"); }
   } else if (searchText(book.metaDescription).length > DESCRIPTION_MAX) {
     problems.push({ id: "longDescription", level: "fix", text: PROBLEM_WORDS.longDescription.one });
+  } else if (searchText(book.metaDescription) && searchText(book.metaDescription).length < DESCRIPTION_SHORT) {
+    problems.push({ id: "shortDescription", level: "note", text: PROBLEM_WORDS.shortDescription.one });
   }
   if (!photos.length && !book.photoUrl) problems.push({ id: "noPhoto", level: "fix", text: PROBLEM_WORDS.noPhoto.one });
   const undescribed = photos.filter((p: any) => !describedAlt(p.altText)).length;
@@ -112,6 +113,7 @@ function checkPage(page: any, now: string): CheckItem {
   } else {
     delete patch.metaDescription;
     if (description.length > DESCRIPTION_MAX) problems.push({ id: "longDescription", level: "fix", text: PROBLEM_WORDS.longDescription.one });
+    else if (description.length < DESCRIPTION_SHORT) problems.push({ id: "shortDescription", level: "note", text: PROBLEM_WORDS.shortDescription.one });
   }
   // A blank search title already shows the page's own title, so it's only written when the page's title fits.
   if (patch.seoTitle && searchText(page.title).length <= TITLE_MAX && words.length) words.unshift("Google title");

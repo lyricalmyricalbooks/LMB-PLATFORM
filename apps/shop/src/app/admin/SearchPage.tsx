@@ -6,7 +6,7 @@ import { useShopWords } from "./shopWords";
 import { plainError } from "./plainError";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { aiCrawlersAllowed } from "../../shared/aiCrawlers";
-import { PROBLEM_WORDS, fillSummary, fillWrites, needsWords, searchCheck, type CheckItem, type FillWrite, type ProblemId } from "./searchCheck";
+import { PROBLEM_WORDS, fillSummary, fillWrites, needsWords, searchCheck, type CheckItem, type FillWrite, type ProblemId } from "../../shared/searchCheck";
 import type { StudioLocation } from "../lib/studioLocation";
 import "./search.css";
 
@@ -21,13 +21,13 @@ type Props = {
 
 type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
-const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "hidden", "stale"];
+const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
 const KIND_WORDS = { product: "Product", page: "Page", post: "Blog post" } as const;
 
 /**
  * Marketing › Search (search helpers plan, 3 December 2026): how ready the shop's pages are for Google, what's missing
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
- * AI tools reading the shop. The rules are in searchCheck.ts and src/shared/aiCrawlers.ts.
+ * AI tools reading the shop. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
 export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChange }: Props) {
   const w = useShopWords();

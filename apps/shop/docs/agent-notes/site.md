@@ -1226,3 +1226,10 @@ sitemap pages changed; a shop's first run only records `indexNowAt` on its regis
   its own page, `/events?event=<id>`: `canonicalUrl` keeps that one query and drops every other.
 - `seoReturnDays` is empty until the owner sets it: "0" told Google the shop takes no returns.
 - `PageHeadingFallback` gives a home or list page with no main heading an unseen one.
+
+## 2026-12-22: One copy of the search rules
+`src/shared/searchCheck.ts` (what's missing, `fillWrites`) and `src/shared/searchWords.ts` (titles, descriptions, photo words
+written from the shop's own words) serve Marketing › Search, the editors and the shop's helper on the server
+(`functions/shared/searchCheck.js`). `bookSeo.ts`, `pageInsights.ts`, `photoAlt.ts` and `photoStartAlt.ts` re-export from
+there: change a rule in the shared file only. A new problem goes in `ProblemId`, `PROBLEM_ORDER`, `PROBLEM_WORDS` and
+SearchPage's `SUMMARY_ORDER`.
