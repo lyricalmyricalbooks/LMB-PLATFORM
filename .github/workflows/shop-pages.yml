@@ -5,6 +5,9 @@ name: Draw changed shops' pages
 # shopper's page reads the shop's books one by one from the database instead of from its one catalogue file. A look that
 # finds nothing changed stops after the check, without setting up the build tools.
 #
+# The same look also starts an update to every shop when someone said yes to one in the control room (Behind the scenes,
+# control-room/sendUpdate.js): it presses send-to-shops.yml's button, which does all the checking.
+#
 # It only writes shops' own published files (their pages, sitemap, feeds and catalogue file), with the version each shop
 # already runs. A shop whose pages fail keeps its last good ones and is tried again next time.
 on:
@@ -32,6 +35,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # Only to start send-to-shops.yml when an update was asked for in the control room.
+      actions: write
     environment:
       name: shared-system
     steps:
@@ -57,6 +62,12 @@ jobs:
           value=$(printf '%s\n' "$SERVER_SETTINGS" | sed -n 's/^SHARED_SHOPS_PROJECT: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' | head -n 1)
           [ -n "$value" ] && echo "SHARED_SHOPS_PROJECT=$value" >> "$GITHUB_ENV"
           echo "RELEASE_BUILD_ROOT=$RUNNER_TEMP/builds" >> "$GITHUB_ENV"
+      - name: Start an update asked for in the control room
+        # A look that can't be done waits for the next run; the shops' pages are still drawn.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node services/release-runner/run-send-request.js
       - name: Which shops changed
         id: look
         run: node services/release-runner/run-page-refresh.js --list

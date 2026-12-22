@@ -11,11 +11,8 @@ import { starterPhotos } from "./studio/starterPhotos";
 import { buildPreviewState, deliverPreviewState } from "./studio/studioWorkflow";
 import { sampleShipping, starterBookingSamples, starterSamplePages, starterShelves } from "./studio/starterWalkthrough";
 import { styledName } from "./studio/starterStyles";
-import { withOwnBanner, withStarterWords } from "./sells";
-import { menuFromShop } from "./studio/shopMenu";
-import { shopNameFromSettings } from "../../shared/shopIdentity";
-import { isExampleProduct } from "./exampleProducts";
-import { publicationState } from "./catalogList";
+import { withStarterWords } from "./sells";
+import { liveProducts, shopInTheme } from "./shopInTheme";
 import { wordsFor } from "../../shared/shopSells";
 import { getSectionMeta } from "./ThemeEditorExtensions";
 import { coloursOf, KIND_WORDS, starterTheme, type ShowAs } from "./websiteChoice";
@@ -24,6 +21,8 @@ import { queryFromSearch } from "../features/site/searchResultsLink";
 
 type Props = {
   id: string;
+  /** A website that isn't in the library (Mix your own): shown with the shop's own products, in the colours it was made in. */
+  mix?: any;
   style: string | null;
   showAs: ShowAs;
   settings: any;
@@ -102,7 +101,7 @@ function installPreviewNavGuard(win: Window | null | undefined, onPath: (pathnam
   } catch { /* cross-origin or detached iframe */ }
 }
 
-export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, settings, sells, choice, current, onUse, onClose }: Props) {
+export function StarterPreview({ id, mix, style: firstStyle, showAs: firstShowAs, settings, sells, choice, current, onUse, onClose }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [style, setStyle] = useState(firstStyle);
   const [showAs, setShowAs] = useState<ShowAs>(firstShowAs);
@@ -111,17 +110,15 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
   const [currentPath, setCurrentPath] = useState("/");
   // Show with › My products (plan "Starters on a real shop", idea 1): the starter as this shop would get it, with its own
   // name, live products and menu and the starter's general words, instead of the made-up sample shop.
-  const [mine, setMine] = useState(false);
+  const [mine, setMine] = useState(!!mix);
   const [myBooks, setMyBooks] = useState<any[] | null>(null);
   useEffect(() => {
     if (!mine || myBooks) return;
     let live = true;
-    import("./api").then((m) => m.adminApi.getAllBooks({ includePrivate: false }))
-      .then((list: any[]) => { if (live) setMyBooks(list.filter((b) => !isExampleProduct(b) && publicationState(b) === "published")); })
-      .catch(() => { if (live) setMyBooks([]); });
+    liveProducts().then((list) => { if (live) setMyBooks(list); });
     return () => { live = false; };
   }, [mine, myBooks]);
-  const theme = useMemo(() => starterTheme(id, style), [id, style]);
+  const theme = useMemo(() => mix || starterTheme(id, style), [mix, id, style]);
   const name = theme ? styledName(theme) : "";
 
   // The starter as a finished shop of this kind: its design with the shop's words, its sample products (none for services),
@@ -133,18 +130,7 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
     const shaped = starterForShop(theme, showAs.kind, showAs.lead);
     if (mine) {
       if (!myBooks) return null;
-      // As Use this would make it (chooseLook.ts applyChosenLook): general words, the shop's own banner and menu.
-      const sellsProducts = showAs.kind !== "services";
-      const books = sellsProducts ? myBooks : [];
-      const real = applyStarter(settings?.design || {}, shaped, getSectionMeta, w, starterPhotos(sells));
-      // The shop's own name, spelled out: the frame may still hold the sample brand's from Sample shop.
-      const own = shopNameFromSettings(settings);
-      const filled = menuFromShop(withOwnBanner(withStarterWords(real, sells), shaped, sells), books);
-      const design = { ...filled, copy: { ...(filled.copy || {}), siteName: own }, showUnderConstruction: false };
-      const takesBookings = showAs.kind !== "products";
-      const bookings = !takesBookings ? { starterServices: [], starterTeam: [] } : starterBookingSamples(theme);
-      const shown = { ...settings, sellsProducts, bookingsLive: takesBookings, info: { ...(settings?.info || {}), name: own } };
-      return { ...buildPreviewState(shown, design, starterSamplePages(shaped), books), ...bookings, shippingProfiles: [] };
+      return shopInTheme(theme, showAs, settings, sells, myBooks);
     }
     // Every starter brings its own sample products (Salon and Workshop too, for Products or Both); the general set is
     // only a fallback for a look without any.
@@ -228,7 +214,7 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
   }, [onClose]);
 
   const src = `${window.location.origin}${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/?preview=true`;
-  const colours = coloursOf(id, choice);
+  const colours = mix ? [] : coloursOf(id, choice);
   return (
     <div className="rp rp-starter-preview" role="dialog" aria-modal="true" aria-label={`Preview of ${name}`} data-testid="starter-preview">
       <div className="rp-starter-preview-bar">
@@ -236,8 +222,8 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
           <strong>{name}</strong>
           <span className="rp-hint" role="status">{!mine ? "A sample shop: its name, products, photos and pages. Yours replace them."
             : !myBooks ? "Opening your products…"
-            : myBooks.length ? "Your shop's name and live products in this starter. Nothing is saved."
-            : "Your shop in this starter. You have no live products yet, so the shop page is empty."}</span>
+            : myBooks.length ? "Your shop's name and live products in this website. Nothing is saved."
+            : "Your shop in this website. You have no live products yet, so the shop page is empty."}</span>
         </div>
         <div className="rp-starter-preview-controls">
           {colours.length > 1 && (
@@ -265,13 +251,13 @@ export function StarterPreview({ id, style: firstStyle, showAs: firstShowAs, set
               </select>
             </label>
           )}
-          <label className="rp-starter-preview-kind">
-            <span>Show with</span>
-            <select value={mine ? "mine" : "sample"} onChange={(e) => setMine(e.target.value === "mine")} data-testid="starter-preview-with">
-              <option value="sample">Sample shop</option>
-              <option value="mine">My products</option>
-            </select>
-          </label>
+          {!mix && <label className="rp-starter-preview-kind">
+              <span>Show with</span>
+              <select value={mine ? "mine" : "sample"} onChange={(e) => setMine(e.target.value === "mine")} data-testid="starter-preview-with">
+                <option value="sample">Sample shop</option>
+                <option value="mine">My products</option>
+              </select>
+            </label>}
           <div role="group" aria-label="Screen size" className="rp-starter-preview-device">
             <IconButton label="Computer" aria-pressed={!phone} onClick={() => setPhone(false)}><Monitor size={18} aria-hidden /></IconButton>
             <IconButton label="Phone" aria-pressed={phone} onClick={() => setPhone(true)}><Smartphone size={18} aria-hidden /></IconButton>

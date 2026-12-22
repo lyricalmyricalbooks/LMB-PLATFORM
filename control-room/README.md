@@ -65,6 +65,16 @@ Today or in its counts, except before the first real shop.
   kept on its registry row. Never who bought or what. The terms and the trust page say so.
 - **Use the free address for now**: a broken web address can't send shoppers on, so the shop's links and emails move to
   its free address (`services/domains` `standIn`) and move back by themselves once its own address works.
+- **Money** (`ui/moneyUi.js`): This month is what each paying shop pays beside what it costs, and what that leaves
+  (`moneyMonth.js`, `GET /api/control/money-month`); a second currency has its own total. Bills lists every shop's bills
+  from Stripe (`GET /api/control/bills`, `billing.recentBills`). Costs, Tax, and Prices and offers follow. A new price
+  setting gets its plain words in `PRICE_TILES`; without them it shows the server's own.
+- **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health
+  checks, only when there is news) and the next update. **Send to all shops** and **Take every shop back one update**
+  write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md). A new
+  daily job gets its plain name in `JOB_NAMES`, a new launch check in `LAUNCH_WORDS` (`ui/launchUi.js`); tests ask for both.
+- **Rows** (`ui/rows.js`): every list on these pages is the same row (picture or mark, name, one line, a dot with words,
+  a figure, one button, and what folds out). Use it before drawing a new table.
 
 It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by the control room redesign (11 November
 2026): nothing was removed, and every older address still opens its page.
@@ -76,9 +86,6 @@ It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by 
   a first order, read from each shop's `firstWeek/start` and `settings/website` (test shops and stockroom-only plans left out).
 - **Inbox** (tabs Support, Repairs, Account recovery, App store): the list beside the one you're reading (stacked on a
   phone); Support adds **Send and close** and **Open shop**.
-- **Money** (tabs Income, Failed payments, Why brands leave, Costs, Prices and sign-up).
-- **Platform**: a card for each tool (Launch, Jobs and releases, Messages to brands, Run book, Breach register,
-  Activity log) with its state, and the **Danger zone** (emergency payments, which also asks you to type MOVE ALL).
 - The **find bar** (Ctrl K or ⌘K, `palette.js`) finds shops, pages and actions. Every older address still opens its
   page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets Today, Shops, Inbox, Money and More at the bottom.
 

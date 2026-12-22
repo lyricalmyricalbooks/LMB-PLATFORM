@@ -1,5 +1,8 @@
 name: Send the update to shops
 
+# The control room presses this for you: Behind the scenes, Send to all shops (shop-pages.yml starts it within about 15
+# minutes). It can still be started by hand here.
+#
 # One button to send the platform's newest work to real shops (docs/updating.md). Press Run workflow and leave the box
 # empty: it sends the version the test shop runs now. The test shop gets every merge by itself (update-test-shop.yml).
 #

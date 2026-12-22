@@ -100,7 +100,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
   const billNow = (sub, status) => {
     const price = world.prices.get(sub.price)?.unit_amount ?? 0;
     const off = sub.coupon ? Math.round((price * (world.coupons.get(sub.coupon)?.percent_off ?? 0)) / 100) : 0;
-    const invoice = { id: `in_${next++}`, object: "invoice", status, subscription: sub.id, customer: sub.customer, created: clock(), currency: "cad", subtotal: price, total: price - off, amount_due: price - off };
+    const invoice = { id: `in_${next++}`, object: "invoice", status, subscription: sub.id, customer: sub.customer, parent: { subscription_details: { subscription: sub.id, metadata: { ...(sub.metadata ?? {}) } } }, created: clock(), currency: "cad", subtotal: price, total: price - off, amount_due: price - off };
     world.invoices.set(invoice.id, invoice);
     sub.latest_invoice = invoice.id;
     return invoice;
