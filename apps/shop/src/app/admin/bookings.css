@@ -622,6 +622,11 @@
 .rp .bkg-tday-block .bkg-slot-who { font-size: 13px; overflow-wrap: normal; }
 .rp .bkg-tday-block .bkg-slot-who, .rp .bkg-tday-block .bkg-slot-what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .bkg-tday-block[data-short] { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr); padding-block: 3px; }
+/* Side by side there is room for one short line: who it is comes first, the time under it when it fits. */
+.rp .bkg-tday-block[data-narrow] { grid-template-columns: minmax(0, 1fr); }
+.rp .bkg-tday-block[data-narrow] .bkg-slot-tag { max-width: 100%; padding-inline: 5px; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+.rp .bkg-tday-block[data-short][data-narrow] { justify-content: stretch; gap: 0; padding-inline: 7px; }
+.rp .bkg-tday-block[data-short][data-narrow] .bkg-slot-who { order: -1; }
 .rp .bkg-wgrid-hint { margin: 0; color: var(--rp-text-muted); font-size: 13px; }
 .rp .bkg-skeleton-tall { height: 420px; border-radius: 22px; }
 .rp .bkg-class-people-big { margin-top: 12px; }

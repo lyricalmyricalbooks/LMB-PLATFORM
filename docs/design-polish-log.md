@@ -413,7 +413,8 @@ wording only; no button moved. (Runs from 9 to 21 December left no entry here.)
 - Analytics › Customers and profit: money shows the shop's currency ("CA$40.00"); padding and title match the chart card.
 
 **Noticed, left for later**
-- Bookings week: two bookings at the same time as a cancelled one overlap (1 PM Wednesday), and narrow blocks show "6".
+- (Fixed the same day) Bookings week: a place held for the waiting list covered a booking at the same time (1 PM Wednesday);
+  it sits beside it now, and narrow cards lead with the name, not the time.
 - Bookings week starts at 3 AM when one early booking exists, leaving a tall empty stretch.
 - Till: "Paid 6 other" in the day's summary doesn't say what other is; prices show "$" where the admin shows "CA$".
 - An order: "9:42 a.m." where other pages write "9:42 AM"; the ⋯ and arrows are bare next to pill buttons.
