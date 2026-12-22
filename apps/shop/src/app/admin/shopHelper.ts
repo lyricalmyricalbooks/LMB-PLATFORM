@@ -99,4 +99,9 @@ export function useAiWriter(): boolean {
 }
 
 /** Where the writing help is switched on or set up, for the words beside a button. */
+/** The writing buttons open the chat where there is one (a Colophon shop with the helper on); elsewhere they write in place. */
+export function useHelperChat(): boolean {
+  const writer = useAiWriter();
+  return writer && runsOnColophon();
+}
 export const aiWriterPlace = () => (runsOnColophon() ? "Settings › Plan & billing › Shop helper" : "Settings › Apps › AI writing assistant");

@@ -27,7 +27,7 @@ export function HelperPage({ onOpenDraft, onOpenTab }: { onOpenDraft: (card: Pro
         <ul className="hp-skills">
           {SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
-        <button type="button" className="rp-home-link hp-past" onClick={() => setPast(true)}>Past changes</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setPast(true)}>Past changes</button>
         {status && status.limitCents > 0 && (
           <div className="hp-limit">
             <strong>{amount(status.usedCents, status.currency)} of {amount(status.limitCents, status.currency)}</strong>

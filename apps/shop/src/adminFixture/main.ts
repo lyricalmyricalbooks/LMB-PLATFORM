@@ -2270,7 +2270,8 @@ let helperShown = false;
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
     helperData.addBill = async () => {};
     helperData.keepsBills = () => true;
-    helperData.messages = async () => [{ id: "msg1", name: "Priya", email: "priya@example.com", status: "new", message: "Hi! If I order a mug today, will it reach Ottawa before the 30th?" }] as never;
+    helperData.who = () => "fixture";
+    helperData.messages = async () => [{ id: "msg1", name: "Priya", email: "priya@example.com", status: "new", message: "Hi! If I order a mug today, will it reach Ottawa before the 30th?" }, { id: "msg2", name: "Sam", email: "sam@example.com", status: "read", subject: "Gift wrapping", message: "Can you wrap the candle as a gift?" }] as never;
     helperData.reply = async (_id, body) => ({ at: "2026-12-22T15:00:00Z", body });
     // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
     const { setAiTransport } = await import("../app/admin/aiWriter");

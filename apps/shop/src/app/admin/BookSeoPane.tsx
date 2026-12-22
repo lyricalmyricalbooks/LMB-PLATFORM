@@ -8,7 +8,9 @@ import { getCopy } from '../features/site/storeCopy';
 import { autoBookSeo, bookCreators, bookMetadata, defaultBookTitle, seoChecks } from '../lib/bookSeo';
 import type { Book } from '../features/site/types';
 import { askAi, bookAiInput } from './aiWriter';
-import { aiWriterPlace, useAiWriter } from './shopHelper';
+import { aiWriterPlace, useAiWriter, useHelperChat } from './shopHelper';
+import { writeInChat } from './helper/chat';
+import { useSamePage } from './helper/samePage';
 import { runsOnColophon } from '../../lib/shopProfile';
 import { useShopWords } from "./shopWords";
 import { productSegment } from "../lib/productHref";
@@ -80,8 +82,22 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   // filled straight away, written ones only after asking. The title is used exactly, so it may carry the shop name.
   const [aiBusy, setAiBusy] = useState(false);
   const aiOn = useAiWriter();
+  const inChat = useHelperChat();
+  const stillHere = useSamePage(book);
+  const writeListingInChat = () => writeInChat({ ask: w('Write the search listing for “{t}”').replace('{t}', String(book.title)), draft: async () => {
+    const out = await askAi('bookSeo', bookAiInput(book), { siteName: getCopy(design, 'siteName') });
+    const made = ([['metaTitle', 'Search title'], ['metaDescription', 'Search description']] as const).filter(([key]) => out[key]);
+    return { lines: made.map(([key, label]) => ({ label, text: String(out[key]) })), use: () => {
+      const now = stillHere();
+      if (!now) return null;
+      const before = made.map(([key]) => [key, now[key] || ''] as const);
+      made.forEach(([key]) => onChange(key, out[key]));
+      return () => { if (stillHere()) before.forEach(([key, value]) => onChange(key, value)); };
+    } };
+  } });
   const writeWithAi = async () => {
     if (!(book.title || '').trim()) { toast.error(w('Give the book a title first.')); return; }
+    if (inChat) { void writeListingInChat(); return; }
     const written = (book.metaTitle || '').trim() || (book.metaDescription || '').trim();
     if (written && !(await askConfirm({ title: 'Rewrite the search listing with AI?', message: w('The AI writes a new search title and description from the book’s details. Nothing is saved until you save the book.'), confirmLabel: 'Rewrite' }))) return;
     setAiBusy(true);
