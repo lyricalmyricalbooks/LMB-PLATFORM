@@ -2297,6 +2297,7 @@ let helperShown = false;
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "skip") return {};
+      if (body.op === "miss") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };

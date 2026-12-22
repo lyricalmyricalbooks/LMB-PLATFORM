@@ -11,3 +11,12 @@ Steps 7 and 8 of the shop helper plan, then the next round (https://claude.ai/ar
 **Ready-made jobs (22 December 2026).** The week, orders that need you, the restock list and the sale plan are worked out in the browser by `admin/helper/reports.ts` from the same rules as Overview, Alerts and the Reorder list, so they cost no AI and always agree with those pages; `chat.ts` `reportFor` catches only plain asks and leaves anything more particular to the helper. Plan a sale only ever sends `propose`. `shopNotices` offers "Your week" from Monday (`week-<monday>`) once there has been a paid order. A price list (photo or PDF) goes through the `priceListRead` task into a CSV and opens in the ordinary Bring in products window; what a supplier charges is never put down as the shop's price. A spreadsheet skips the AI.
 
 **What DeepSeek got wrong, and where it was fixed.** Sums: a stock change may be `"+3"` or `"-2"`, and `shopActions` counts it from the stock there now. Dates: in a job, a sale or code for a later day carries its own start (`readAnswer`). Asking "what should it say?" when told to write a description, and doubting the owner's own count: rules in `shopAsk`. Fix the next miss the same way: take the work away from the model first, then a general rule, never one written for a single test line.
+
+## "Not right?" (wrong answers become tests)
+
+Under every answer the AI gave (`HelperMessage.asked`), the owner can say what it should have done. `shopMisses.js` takes
+customers out of the question, the answer and the owner's words before they leave the shop: names from the newest 500
+orders, bookings and messages and the customer accounts, then emails, phones, links, addresses, post codes and long
+numbers. If those names can't be read, nothing is sent. The platform (`helper.miss`, 50 a shop a month, never billed)
+keeps the words in `helperMisses` without saying which shop. The control room lists them; adding one to
+`scripts/askTasks.mjs` is done by hand, because only a person or a coding thread can say what the right answer is.

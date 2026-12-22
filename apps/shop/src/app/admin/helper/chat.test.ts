@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, readProductFile, importClosed, type HelperMessage } from "./chat";
+import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -29,6 +29,22 @@ describe("the helper's conversation", () => {
     await settle(last().id, "apply");
     expect(ask).toHaveBeenLastCalledWith({ op: "apply", id: "c1" });
     expect(last().change!.status).toBe("done");
+  });
+
+  it("tells Colophon about a wrong answer only when asked to, with what it said", async () => {
+    ask.mockResolvedValueOnce({ change });
+    await say("make the vase 20");
+    const { id } = last();
+    await sendMiss(id, "x");
+    expect(ask).toHaveBeenCalledTimes(1);
+    openMiss(id, true);
+    ask.mockRejectedValueOnce(new Error("Try later."));
+    await sendMiss(id, "The jug");
+    expect(last()).toMatchObject({ miss: "open", missError: "Try later." });
+    ask.mockResolvedValueOnce({});
+    await sendMiss(id, " The jug ");
+    expect(ask).toHaveBeenLastCalledWith({ op: "miss", asked: "make the vase 20", said: "Change a price", want: "The jug" });
+    expect(last().miss).toBe("sent");
   });
 
   it("answers a how-to from the help article without calling the helper, until told that wasn't meant", async () => {

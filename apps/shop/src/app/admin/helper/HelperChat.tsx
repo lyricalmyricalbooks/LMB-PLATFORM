@@ -3,7 +3,7 @@ import { ArrowUp, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, Me
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, readProductFile, importClosed, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, PlanLines, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -187,6 +187,26 @@ function Reply({ message }: { message: HelperMessage }) {
   );
 }
 
+/** Under an answer the AI gave: say it was wrong, so the mistake becomes something the helper is tested on. */
+function NotRight({ message }: { message: HelperMessage }) {
+  const [want, setWant] = useState("");
+  if (message.miss === "sent") return <p className="hp-miss-done" role="status">Thank you. Colophon has it.</p>;
+  if (!message.miss) return <button type="button" className="hp-skip hp-miss" onClick={() => openMiss(message.id, true)}>Not right?</button>;
+  const sending = message.miss === "sending";
+  return (
+    <form className="hp-card" onSubmit={(e) => { e.preventDefault(); void sendMiss(message.id, want); }}>
+      <label className="hp-title" htmlFor={`miss-${message.id}`}>What should it have done?</label>
+      <input id={`miss-${message.id}`} className="rp-input" autoFocus value={want} maxLength={400} disabled={sending} onChange={(e) => setWant(e.target.value)} />
+      <p className="rp-hint">Colophon gets this, your question and the answer. Customers’ names and contact details are taken out first.</p>
+      {message.missError && <p className="hp-error" role="alert">{message.missError}</p>}
+      <div className="hp-acts">
+        <button type="submit" className="rp-btn rp-btn-primary rp-btn-sm" disabled={sending}>{sending ? "Sending…" : "Send"}</button>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={sending} onClick={() => openMiss(message.id, false)}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 function Written({ message }: { message: HelperMessage }) {
   const card = message.write!;
   return (
@@ -265,7 +285,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
     const asked = [...el.querySelectorAll<HTMLElement>('.hp-msg[data-from="you"]')].at(-1);
     const top = asked ? asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity;
     el.scrollTop = Math.min(el.scrollHeight, top);
-  }, [messages, thinking, notices.length]);
+  }, [messages.length, thinking, notices.length]);
   const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words, find); };
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
@@ -300,6 +320,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
                 </ul>
               )}
               {!m.change && !m.job && !m.remember && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
+              {m.asked && <NotRight message={m} />}
             </div>
           </div>
         ))}

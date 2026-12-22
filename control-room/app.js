@@ -37,7 +37,7 @@ import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopId
 import { foundingTile, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
-  addressSaid, renderProblems, renderRepairs, renderStrips, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+  addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
 } from "./ui/runUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
@@ -4016,10 +4016,26 @@ document.addEventListener("keydown", (event) => {
 // ── Behind the scenes › Right now and Updates (thirtyDays.js, sendUpdate.js). ──
 let updateView = null;
 async function loadRunning() {
+  void loadHelperHealth();
   const [strips] = await Promise.allSettled([api("GET", "/control/running"), loadNextUpdate()]);
   if (strips.status === "rejected") return unread($("#running"), "The last 30 days couldn’t be read", strips.reason, loadRunning);
   $("#running-line").textContent = strips.value.line;
   fill($("#running"), renderStrips({ el, view: strips.value }));
+}
+
+/** How well the shop helper answers, and the wrong answers owners told us about. */
+async function loadHelperHealth() {
+  const host = $("#helper-health");
+  try {
+    const view = await api("GET", "/control/helper-health");
+    if (!view.connected) return void host.replaceChildren();
+    fill(host, renderHelper({ el, view, onCopy: async (words, n) => {
+      try { await navigator.clipboard.writeText(words); status.textContent = n === 1 ? "Copied." : `Copied all ${n}.`; } catch { status.textContent = "This browser wouldn’t copy it. Select the words instead."; }
+    }, onDone: async (miss) => {
+      try { await api("POST", "/control/helper-miss-done", { id: miss.id }); status.textContent = "Taken off the list."; } catch (failure) { status.textContent = failure.message; }
+      await loadHelperHealth();
+    } }));
+  } catch (failure) { unread(host, "How the shop helper is doing couldn’t be read", failure, loadHelperHealth); }
 }
 
 /** The next update, drawn on both pages that show it. */

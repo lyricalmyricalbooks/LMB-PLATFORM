@@ -24,6 +24,8 @@ export type HelperMessage = {
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
+  /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
+  asked?: string; miss?: "open" | "sending" | "sent"; missError?: string;
   busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
 };
 
@@ -55,6 +57,7 @@ function keep() {
 
 /** Something cut off halfway says so, rather than offering to do it twice. */
 function settled({ busy, ...m }: HelperMessage): HelperMessage {
+  if (m.miss === "sending") m = { ...m, miss: undefined };
   if (busy && m.stock && busy !== "dismiss") return { ...m, stock: { ...m.stock, status: "interrupted" } };
   if (busy === "send") return { ...m, error: "This was interrupted. Check Messages before sending it again." };
   return m;
@@ -141,8 +144,21 @@ export async function ask(text: string, find?: FindHelp) {
     thinking = false;
     const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
+    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
+}
+
+export const openMiss = (id: number, open: boolean) => patch(id, { miss: open ? "open" : undefined, missError: undefined });
+/** Tells Colophon this answer was wrong. The shop's server takes customer details out first (functions/shopMisses.js). */
+export async function sendMiss(id: number, want: string) {
+  const m = messages.find((x) => x.id === id);
+  if (!m?.asked || m.miss !== "open") return;
+  patch(id, { miss: "sending", missError: undefined });
+  const said = [m.text, m.change?.summary, m.job && [m.job.title, ...m.job.steps.map((s) => s.summary)].join("; "), m.remember?.rules.map((r) => r.text).join("; ")].filter(Boolean).join(" ");
+  try {
+    await shopActionsApi.call({ op: "miss", asked: m.asked, said: said.slice(0, 2000), want: want.trim() });
+    patch(id, { miss: "sent" });
+  } catch (error) { patch(id, { miss: "open", missError: messageOf(error) }); }
 }
 
 /** Opens the pop-up and, when there are words, asks them there. */

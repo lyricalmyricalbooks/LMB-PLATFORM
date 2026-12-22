@@ -381,7 +381,16 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const usageRecords = new Map();
   const usageMeters = { get: async (shopId, month) => usageRecords.get(`${shopId}_${month}`) ?? null, set: async (shopId, month, record) => { usageRecords.set(`${shopId}_${month}`, record); } };
   let helperCeiling = 5000;
+  const pretendMisses = [
+    { id: "miss-1", asked: "Mark the winter mugs down a bit", said: "Raise the price of the Winter mug to $26", want: "A lower price, about 10% off", at: "2026-12-21T16:20:00Z" },
+    { id: "miss-2", asked: "How many candles did [name] buy?", said: "I can't see that.", want: "Point me to the order", at: "2026-12-20T11:05:00Z" },
+  ];
   const pretendHelper = {
+    health: async () => ({ month: clock.date().toISOString().slice(0, 7), calls: 412, failed: 6, seconds: 23, misses: 2, models: [
+      { model: "deepseek-ai/deepseek-v4.1-flash-maas", right: 300, of: 320, forbidden: 0, on: "2026-12-22", proven: false },
+      { model: "gemini-3.1-flash-lite", right: 290, of: 290, forbidden: 0, on: "2026-12-22", proven: true }] }),
+    misses: async () => pretendMisses,
+    missDone: async (id) => { const i = pretendMisses.findIndex((m) => m.id === id); if (i >= 0) pretendMisses.splice(i, 1); return i >= 0; },
     askForRoom: pretendAnswer,
     ceilingCents: async () => helperCeiling,
     setCeiling: async (cents) => (helperCeiling = Math.max(0, Math.round(Number(cents) || 0))),

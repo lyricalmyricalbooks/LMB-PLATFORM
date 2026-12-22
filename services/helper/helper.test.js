@@ -11,11 +11,11 @@ const request = { contents: [{ role: "user", parts: [{ text: "Write about salt."
 const reply = (inTokens = 1000, outTokens = 500) => ({ candidates: [{ content: { parts: [{ text: "ok" }] } }], usageMetadata: { promptTokenCount: inTokens, candidatesTokenCount: outTokens } });
 
 function memoryStore() {
-  const shops = new Map(), months = new Map();
+  const shops = new Map(), months = new Map(), misses = new Map();
   const blank = (shopId, month) => ({ shopId, month, micros: 0, holds: [], calls: 0 });
   const get = (id, m) => months.get(`${id || "all"}_${m}`) ?? blank(id, m);
   return {
-    months,
+    months, misses,
     getShop: async (id) => shops.get(id) ?? null,
     setShop: async (id, v) => void shops.set(id, v),
     getMonth: async (id, m) => get(id, m),
@@ -25,6 +25,9 @@ function memoryStore() {
       if (next.all) months.set(`all_${m}`, next.all);
       return next.result;
     },
+    addMiss: async (r) => void misses.set(r.id, r),
+    doneMiss: async (id, at) => { const r = misses.get(id); if (r) misses.set(id, { ...r, done: true, doneAt: at }); return Boolean(r); },
+    openMisses: async () => [...misses.values()].filter((r) => !r.done),
     listMonth: async (m) => [...months.values()].filter((r) => r.month === m && r.shopId),
   };
 }
@@ -69,6 +72,22 @@ test("a test shop starts with the helper on, at the usual limit, and can still b
   assert.equal((await call("helper.set", { limitCents: 900 })).on, true);
   assert.equal((await call("helper.set", { on: false })).on, false);
   assert.equal((await call("helper.ask", { request })).code, "off");
+});
+
+test("a wrong answer is kept without its shop, costs nothing, stops at the month's cap and can be ticked off", async () => {
+  const { call, helper, store } = setup({ testShop: true });
+  await assert.rejects(call("helper.miss", { said: "x" }), { status: 400 });
+  assert.deepEqual(await call("helper.miss", { asked: " Mark the vase down ", said: "Raised it", want: "A lower price", shopId: "moth" }), { ok: true });
+  const [miss] = await helper.misses();
+  assert.deepEqual([miss.asked, miss.said, miss.want], ["Mark the vase down", "Raised it", "A lower price"]);
+  assert.doesNotMatch(JSON.stringify([...store.misses.values()]), /moth/);
+  assert.deepEqual(await helper.monthUse("2026-12"), {});
+  assert.equal((await helper.health()).misses, 1);
+  assert.equal(await helper.missDone(miss.id), true);
+  assert.equal(await helper.missDone("nope"), false);
+  assert.deepEqual(await helper.misses(), []);
+  for (let i = 1; i < 50; i += 1) await call("helper.miss", { asked: `q${i}` });
+  await assert.rejects(call("helper.miss", { asked: "one more" }), { status: 429 });
 });
 
 test("only the shop with its own key gets in", async () => {
