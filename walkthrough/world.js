@@ -78,6 +78,11 @@ import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { pretendAnswer } from "./pretendHelper.js";
+import { askRoutes, createAsk } from "../control-room/ask.js";
+import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
+import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
+import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
@@ -377,6 +382,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const usageMeters = { get: async (shopId, month) => usageRecords.get(`${shopId}_${month}`) ?? null, set: async (shopId, month, record) => { usageRecords.set(`${shopId}_${month}`, record); } };
   let helperCeiling = 5000;
   const pretendHelper = {
+    askForRoom: pretendAnswer,
     ceilingCents: async () => helperCeiling,
     setCeiling: async (cents) => (helperCeiling = Math.max(0, Math.round(Number(cents) || 0))),
     monthUse: async () => ({ kestrel: { calls: 41, micros: 620_000 }, fieldnote: { calls: 12, micros: 180_000 } }),
@@ -393,6 +399,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     shopData: { ...shopData, list: listDocs }, stockroomData, storage: exportStorage, store: exportStore, registry, auditLog, activity, email,
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), admins, now: clock.date,
   });
+  const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now: clock.date });
 
   // The platform's one web door: sign-up, the shop maker's Try again, accounts, billing and the control room. The hosted
   // door (server/world.js) has the same routes; server/world.test.js checks none is missing there.
@@ -437,7 +444,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
-    ...shopStoryRoutes(createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now: clock.date })),
+    ...shopStoryRoutes(stories),
+    ...askRoutes(createAsk({ admins, room, registry, stories, helper: pretendHelper, now: clock.date })),
+    ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper: pretendHelper, now: clock.date })),
+    ...findOrderRoutes(createFindOrders({ admins, registry, shopData, now: clock.date })),
+    ...reminderRoutes(createReminders({ admins, registry, auditLog, activity, now: clock.date })),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),

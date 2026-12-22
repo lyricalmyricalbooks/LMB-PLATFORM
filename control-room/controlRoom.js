@@ -498,7 +498,8 @@ export function createControlRoom({
       // Availability is independent of authorization. Each handler still checks its caller.
       adminOf(claims, admins, now().getTime());
       const rows = await registry.listShops();
-      const [facts, ringOverrides] = await Promise.all([shopFacts(rows), readRingOverrides(platformState)]);
+      const [facts, ringOverrides, asked] = await Promise.all([shopFacts(rows), readRingOverrides(platformState), signups?.list ? signups.list().catch(() => []) : []]);
+      const owners = new Map(asked.filter((s) => s.shopId && s.ownerName).map((s) => [s.shopId, String(s.ownerName).trim()]));
       const shops = [];
       for (const row of rows) {
         const { profile, checks, open } = facts.get(row.shopId);
@@ -516,6 +517,8 @@ export function createControlRoom({
           health: shopHealth({ row, profile, checks, repairs: open }),
           siteUrl: profile?.siteUrl ?? null,
           ownerEmail: row.ownerEmail ?? null,
+          ownerName: owners.get(row.shopId) ?? null,
+          reminder: row.reminder ? { on: row.reminder.on, words: row.reminder.words ?? "" } : null,
           billingStatus: row.billing?.status ?? null,
           // For the list's count of presses by email language (when a full French admin is worth building).
           emailLanguage: shopMailLanguage(row),

@@ -104,6 +104,7 @@ export const PLACES = Object.freeze([
 
 /** The things you do often, each a place to go or a named job the page runs. */
 export const ACTIONS = Object.freeze([
+  { words: "Ask about your shops", run: "ask", keywords: "ask question ai helper assistant" },
   { words: "Invite a shop", run: "invite", keywords: "new shop invite someone to sign up" },
   { words: "Write to every shop", go: "message-form", keywords: "send a message to brands announcement notice email" },
   { words: "Open a shop’s admin…", run: "act-as", keywords: "act as a shop impersonate view shop admin" },
@@ -134,8 +135,10 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   const words = String(typed ?? "").trim();
   const shopRows = shops.filter((shop) => shopMatches(shop, words, tags[shop.shopId]))
     .slice(0, words || mode === "shops" ? max : 0)
-    .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerEmail, shop.shopId].filter(Boolean).join(", "), shopId: shop.shopId }));
+    .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerName, shop.ownerEmail, shop.shopId].filter(Boolean).join(", "), shopId: shop.shopId }));
   if (mode === "shops") return shopRows;
+  // A question goes to the Ask panel, as it was typed.
+  const question = words.length > 7 && (words.endsWith("?") || /^(who|which|what|when|why|how|is|are|did|does|has|have)\s/i.test(words)) ? [{ kind: "ask", run: "ask", words, detail: "Ask", question: words }] : [];
   if (!words) {
     const recentRows = [];
     const seen = new Set();
@@ -153,5 +156,5 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
   }
   const actions = ACTIONS.filter((a) => has(`${a.words} ${a.keywords ?? ""}`, words)).map((a) => ({ kind: "action", ...a }));
   const places = PLACES.filter((p) => has(`${p.words} ${p.group} ${p.keywords ?? ""}`, words)).map((p) => ({ kind: "place", ...p, detail: p.group }));
-  return [...shopRows, ...actions, ...places];
+  return [...question, ...shopRows, ...actions, ...places];
 }

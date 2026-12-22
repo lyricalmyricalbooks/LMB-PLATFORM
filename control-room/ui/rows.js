@@ -19,8 +19,8 @@ export const pair = ({ el }, shape, ...tiles) => el("div", { className: "cr-boar
 export const stateWords = ({ el }, level, words) => el("span", { className: "cr-state" }, el("span", { className: "cr-dot", dataset: { tone: level }, ariaHidden: "true" }), words);
 
 /**
- * Rows. Each is { shop: { name, website, off } | mark: icon name, tint, dot, title, open, sub, level, words, end, action,
- * more, below }: `open` makes the name a button, `dot` puts a colour before it, `end` sits at the right as a figure,
+ * Rows. Each is { shop: { name, website, off } | picture: a ready-made one | mark: icon name, tint, dot, title, open, sub, level, words, end, action,
+ * more, unfolded, below }: `open` makes the name a button, `dot` puts a colour before it, `end` sits at the right as a figure,
  * `action` is one ready-made button, `more` is what folds out under the row and `below` a line that answers the action.
  */
 export function rows({ el }, list, { label, shown = 0 } = {}) {
@@ -29,6 +29,7 @@ export function rows({ el }, list, { label, shown = 0 } = {}) {
     if (row.open) name.addEventListener("click", () => row.open());
     const line = [
       row.dot ? el("span", { className: "cr-dot", dataset: { tone: row.dot }, ariaHidden: "true" }) : null,
+      row.picture ?? null,
       row.shop ? shopPicture(row.shop) : row.mark ? el("span", { className: "cr-mark cr-row-mark", dataset: { tint: row.tint ?? "paper" } }, icon(row.mark, 20)) : null,
       el("div", { className: "cr-row-words" }, el("h3", {}, name), row.sub ? el("p", { textContent: row.sub }) : null),
       row.words ? stateWords({ el }, row.level ?? "none", row.words) : null,
@@ -36,7 +37,7 @@ export function rows({ el }, list, { label, shown = 0 } = {}) {
       row.action ?? null,
     ].filter(Boolean);
     const cell = row.more?.length
-      ? el("details", { className: "cr-row-fold" }, el("summary", { className: "cr-row-line" }, ...line, icon("down", 18)), el("div", { className: "cr-row-more" }, ...row.more))
+      ? el("details", { className: "cr-row-fold", open: Boolean(row.unfolded) }, el("summary", { className: "cr-row-line" }, ...line, icon("down", 18)), el("div", { className: "cr-row-more" }, ...row.more))
       : el("div", { className: "cr-row-line" }, ...line);
     return el("li", { hidden: Boolean(shown && i >= shown), dataset: row.data ?? {} }, cell, row.below ?? null);
   });
