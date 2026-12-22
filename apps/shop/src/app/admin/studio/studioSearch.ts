@@ -85,6 +85,8 @@ export type IndexInput = {
   elements?: { key: string; label: string; where: string; target?: string }[];
   /** Books, to open their product page in the preview. */
   books?: { slug?: string; title?: string; author?: string }[];
+  /** False while the writing help is off: nothing offers to draft with AI. */
+  ai?: boolean;
 };
 
 // ── Words ───────────────────────────────────────────────────────────────────
@@ -287,7 +289,7 @@ const COPY_GROUP_WORDS: Record<string, string> = {
 export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   const out: SearchEntry[] = [];
 
-  for (const a of ACTIONS) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Studio", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
+  for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Studio", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
   for (const t of TABS) out.push(staticEntry(`tab:${t.tab}`, "area", t.title, "Studio", t.keywords, { type: "tab", tab: t.tab }, keysFor(`go:${t.tab}` as ShortcutAction), { bias: 1 }));
   for (const m of MENU_PANELS) out.push(staticEntry(m.panel, "menu", m.title, "Menus", m.keywords, { type: "menus", panel: m.panel }, undefined, { trail: `Menus › ${m.title}`, bias: 3 }));
   for (const h of HOW_TO) out.push(staticEntry(h.id, "area", h.title, h.where.split(" › ")[0], h.keywords, h.target, undefined, { trail: h.where, bias: 2 }));

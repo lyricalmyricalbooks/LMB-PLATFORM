@@ -10,7 +10,8 @@ import { useMediaPicker } from "./mediaPicker";
 import { uploadErrorMessage } from "./mediaUpload";
 import type { Page } from "../../features/site/types";
 import { reconcileSavedPage } from "./studioWorkflow";
-import { askAi, aiWriterAvailable } from "../aiWriter";
+import { askAi } from "../aiWriter";
+import { aiWriterPlace, useAiWriter } from "../shopHelper";
 import { PAGE_STARTERS, pageFromStarter, type PageStarter } from "./pageStarters";
 import { isPost, latestPosts, postDate, postScheduled, postTags, shopToday } from "../../features/site/blogPosts";
 
@@ -79,6 +80,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const locked = useRef(false);
   const [error, setError] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  const aiOn = useAiWriter();
   // New page › the starter gallery (Block library 3.0).
   const [starters, setStarters] = useState(false);
   const dirty = !!editing && JSON.stringify(editing) !== original;
@@ -384,8 +386,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
                 title="Write the Google title and description from this page's title and opening sentences">
                 <Sparkles size={13} aria-hidden /> Auto-fill from page
               </button>
-              {aiWriterAvailable() && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving || aiBusy} onClick={() => void writeWithAi()}
-                title="Draft the Google title and description with AI (Settings › Apps › AI writing assistant)">
+              {aiOn && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving || aiBusy} onClick={() => void writeWithAi()}
+                title={`Draft the Google title and description with AI (${aiWriterPlace()})`}>
                 <Sparkles size={13} aria-hidden /> {aiBusy ? "Writing…" : "Write with AI"}
               </button>}
             </div>

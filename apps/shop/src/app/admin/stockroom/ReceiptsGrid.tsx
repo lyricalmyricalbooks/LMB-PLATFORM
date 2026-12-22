@@ -1,6 +1,7 @@
 // Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): tiles that are the filters (need a
 // receipt, filed, over $50, all), the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
+import { useAiWriter } from "../shopHelper";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
@@ -79,6 +80,7 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
   records: StockroomRecords; year: string; onSaved?: (taxCenter: Row) => void; upload?: Upload; inbox?: Pick<ReceiptInboxApi, "status">;
   /** Opens Log expense with a receipt photo to read; no drop zone without it. */ onPhoto?: (file: File) => void;
 }) {
+  const aiOn = useAiWriter();
   const w = useShopWords();
   const model = useMemo(() => receiptsModel(expensesModel(records).lines, year), [records, year]);
   const base = String(((records.taxCenter || {}) as Row).settings?.baseCurrency || SHOP_CURRENCY);
@@ -93,6 +95,8 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
     return () => { alive = false; };
   }, [inbox, !!onPhoto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = model.pick(filter);
+  // Dropping a photo is for having it read, so without the reading help there is nothing to drop it on.
+  const offerDrop = onPhoto && (aiOn || address) ? onPhoto : null;
   return (
     <div className="rp-rc">
       {/* Mockup (5 December 2026): All, Missing, Kept and Not needed; the picked tile filters the cards. */}
@@ -106,7 +110,7 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {cards.length ? (
         <ul className="rp-rc-grid">
-          {onPhoto && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={onPhoto} address={address} /></li>}
+          {offerDrop && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={offerDrop} address={address} /></li>}
           {cards.map((l) => {
             const [word, tone] = TAG[l.receipt];
             return (
@@ -126,7 +130,7 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
             );
           })}
         </ul>
-      ) : onPhoto && !model.inYear.length ? <DropZone onPhoto={onPhoto} address={address} />
+      ) : offerDrop && !model.inYear.length ? <DropZone onPhoto={offerDrop} address={address} />
         : <EmptyState inline title={model.inYear.length ? (filter === "needs" ? "No receipts missing" : "Nothing here") : `No expenses in ${year}`} description={model.inYear.length && filter !== "all" ? "Pick All receipts to see every one." : undefined} />}
     </div>
   );

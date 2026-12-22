@@ -49,3 +49,5 @@
 .rp-rc-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .rp-rc-switch > .rp-hint { flex: 1 1 260px; min-width: 0; }
 .rp-rc-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); font-size: var(--rp-text-sm); }
+/* The tile is the field's own colour, so the box in it takes the card's. */
+.rp .rp-rc-alert .rp-input { background: var(--rp-surface); }

@@ -114,6 +114,7 @@ import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { currentDesignId, designParts, designsToTry, withDesign } from "./sectionDesigns";
 import { StudioAiContext, type StudioAiValue } from "./StudioAiRewrite";
+import { useAiWriter } from "../shopHelper";
 import { StudioBlockPicker } from "./StudioBlockPicker";
 import { StudioBrandKit } from "./StudioBrandKit";
 import { brandKitDesign, type BrandKitChoice } from "./brandKit";
@@ -715,7 +716,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     say(kind, text);
   };
   const aiSiteName = getCopy(design, "siteName");
-  const aiValue = useMemo<StudioAiValue>(() => ({ notify: (...args) => aiNotifyRef.current(...args), siteName: aiSiteName }), [aiSiteName]);
+  const aiOn = useAiWriter();
+  // None while the shop helper is off (a Colophon shop): every Rewrite and Draft with AI button reads this and hides.
+  const aiValue = useMemo<StudioAiValue | null>(() => (aiOn ? { notify: (...args) => aiNotifyRef.current(...args), siteName: aiSiteName } : null), [aiOn, aiSiteName]);
 
   // load pages + books for the preview pickers
   const loadPages = useCallback(async () => {
@@ -2050,8 +2053,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     },
     sectionLabel: (type: string) => getSectionMeta(type)?.label || type,
     elements: structureElements,
-    books,
-  }), [findOpen, design, templates, pages, structureElements, books]);
+    books, ai: aiOn,
+  }), [findOpen, design, templates, pages, structureElements, books, aiOn]);
   // Commands for the current selection, offered first in Find anything.
   const selectedIndex = selected ? sections.findIndex(x => x.id === selected.id) : -1;
   const paletteContext = useMemo(() => contextCommands({

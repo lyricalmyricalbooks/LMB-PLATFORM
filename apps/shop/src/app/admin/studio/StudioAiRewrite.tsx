@@ -1,9 +1,10 @@
 // Studio 3.0 phase 8 · "✦ Rewrite" under a text field: improve, shorten, lengthen, warm up, formalise or fix the
-// owner's own words with the shop's free Gemini key (Settings › General › AI writing assistant). The answer replaces
+// owner's own words with the shop's AI (its own key, or the shop helper on Colophon). The answer replaces
 // the field through its normal onChange, so it is one undoable Studio change; nothing is saved or published.
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { AiWriteError, askAi } from "../aiWriter";
+import { aiWriterPlace } from "../shopHelper";
 import { SecondaryButton } from "../riso/components";
 import { canRewrite, HOW_CHOICES, keepsTokens, normalizeRichText, protectRichText, restoreRichText, rewriteFormat, rewriteProblem, richTextSignature, type RewriteHow } from "./aiStudio";
 import { sanitizeRichText } from "./richText";
@@ -91,7 +92,7 @@ export function StudioAiRewrite({ kind, label, where, value, onChange, localUndo
           <input value={custom} maxLength={200} onChange={e => setCustom(e.target.value)} placeholder="Or tell it what to change…" aria-label="Tell the AI what to change" />
           <SecondaryButton size="sm" type="submit" disabled={!custom.trim()}>Go</SecondaryButton>
         </form>
-        <small className="studio-hint">Sends only these words to the AI service set in Settings › General › AI writing assistant. Facts are never added on purpose: check prices, dates and names.</small>
+        <small className="studio-hint">Sends only these words to the AI ({aiWriterPlace()}). Facts are never added on purpose: check prices, dates and names.</small>
       </div>}
     </div>
   );

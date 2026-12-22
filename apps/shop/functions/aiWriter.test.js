@@ -301,3 +301,46 @@ describe("Studio AI: whole pages and versions (plan phase 6)", () => {
     expect(text(9)).not.toMatch(/angle/);
   });
 });
+
+describe("AI writing for every kind of shop", () => {
+  const candle = { kind: "product", title: "Cedar candle", type: "Candles", details: [{ label: "Burn time", value: "40 hours" }, { label: "", value: "x" }], choices: [{ label: "Size", values: ["Small", "Large"] }], costPrice: 4, publisher: "Nobody", pageCount: 90 };
+  const words = (task, input, ctx) => { const b = buildRequest(task, input, ctx); return { system: b.systemInstruction.parts[0].text, prompt: b.contents[0].parts[0].text }; };
+
+  it("describes a product by its own details, with no book words", () => {
+    for (const task of ["bookSeo", "bookDescription", "photoAlt"]) {
+      const { system, prompt } = words(task, candle, { sells: "clothing", input: candle });
+      expect(prompt).toContain("Burn time: 40 hours");
+      expect(prompt).toContain("Choices of size: Small, Large");
+      expect(`${system} ${prompt}`).not.toMatch(/\bbook|publisher|author|Nobody|costPrice|Pages:/i);
+      expect(system).toMatch(/health, safety or environmental claim/);
+    }
+  });
+
+  it("keeps a bookshop's words for its books, and says who a services shop is", () => {
+    expect(words("bookDescription", { title: "Salt" }, {}).system).toContain("an independent publisher");
+    expect(words("bookDescription", { title: "Salt" }, { sells: "books" }).prompt).toMatch(/art and poetry publisher/);
+    expect(words("pageSeo", { title: "About" }, { sells: "hair" }).system).toContain("that people book time with");
+    expect(words("pageSeo", { title: "About" }, { sells: "hair" }).prompt).toContain("service business's website");
+  });
+
+  it("reads what the shop sells for writing, never for a receipt", async () => {
+    const ask = vi.fn(async () => ({ ok: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify({ subject: "**Winter hours**", body: "# News\n\nWe open at ten.", isReceipt: "yes" }) }] }, finishReason: "STOP" }] } }));
+    const readSells = vi.fn(async () => "clothing");
+    const over = { readSettings: async () => ({}), helper: { ask }, readSells };
+    const out = await handleAiWrite({ task: "newsletterDraft", input: { brief: "Winter hours start Monday" } }, deps(over));
+    expect(out.body.result).toMatchObject({ subject: "Winter hours", body: "News\n\nWe open at ten." });
+    expect(ask.mock.calls[0][0].systemInstruction.parts[0].text).toContain("an independent shop");
+    await handleAiWrite({ task: "receiptEmail", input: { text: "Paid $5" } }, deps(over));
+    expect(readSells).toHaveBeenCalledTimes(1);
+  });
+
+  it("drafts a journal post as simple HTML, and asks for notes first", async () => {
+    const helper = { ask: async () => ({ ok: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify({ excerpt: "A new kiln.", body: "<p>We have a kiln.</p><script>x()</script>" }) }] }, finishReason: "STOP" }] } }) };
+    const over = { readSettings: async () => ({}), helper };
+    const out = await handleAiWrite({ task: "postDraft", input: { title: "Our kiln" } }, deps(over));
+    expect(out.body.result).toMatchObject({ excerpt: "A new kiln.", body: "<p>We have a kiln.</p>" });
+    expect((await handleAiWrite({ task: "postDraft", input: {} }, deps(over))).body.error).toMatch(/title first/);
+    expect((await handleAiWrite({ task: "newsletterDraft", input: { brief: " " } }, deps(over))).body.error).toMatch(/newsletter/);
+    expect((await handleAiWrite({ task: "bookDescription", input: { kind: "product" } }, deps(over))).body.error).toBe("Give the product a name first.");
+  });
+});
