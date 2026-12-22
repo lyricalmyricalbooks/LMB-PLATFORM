@@ -88,7 +88,7 @@ export function Activity({ open, onClose }: { open: boolean; onClose: () => void
                   <span className="ha-state"><StatusBadge tone={tone}>{word}</StatusBadge><time dateTime={item.createdAt}>{when(item.createdAt)}</time></span>
                 </summary>
                 <div className="ha-more">
-                  <dl className="ha-story">{story(item).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                  <ul className="ha-story">{story(item).map(([label, value]) => <li key={label}><span>{label}</span> <span>{value}</span></li>)}</ul>
                   {item.type === "change" ? <><PlanLines change={item} /><Skipped change={item} /></>
                     : <ol className="ha-steps">{item.steps.map((s, i) => <li key={i}><b>{dayText(s.on)}</b><PlanLines change={s} />{s.note && <p className="rp-hint">{s.note}</p>}</li>)}</ol>}
                 </div>
