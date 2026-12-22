@@ -152,7 +152,7 @@ export function importedThemeProblems(design: any, known: Iterable<string> = [])
       checkSections(value); // a section group (header, footer, pop-up…)
     } else if (value && typeof value === "object" && !Array.isArray(value) && Array.isArray((value as any).sections)) {
       checkSections((value as any).sections); // a page: Home, a book page, page:about…
-    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !key.startsWith("page")) {
+    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !RETIRED_KEYS.includes(key) && !key.startsWith("page")) {
       settings.push(key);
     }
   }
