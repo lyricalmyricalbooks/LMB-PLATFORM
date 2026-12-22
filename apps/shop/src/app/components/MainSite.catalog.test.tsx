@@ -11,7 +11,7 @@ const site = vi.hoisted(() => ({ data: {} as any }));
 vi.mock("../features/site/useSiteData", () => ({ useSiteData: () => site.data, useLiveDesign: () => site.data.settings?.design || {} }));
 vi.mock("../CartContext", () => ({ useCart: () => ({ cartCount: 0, cartTotal: 0, setIsCartOpen: () => {}, addToCart: () => true, cart: [] }), catalogUnitPrice: () => 0 }));
 vi.mock("../../lib/firebase", () => ({ firestore: {}, db: {}, auth: {} }));
-vi.mock("./sectionRender", () => ({ SectionList: () => null, GlobalSections: () => null, GroupSections: () => null, TemplateSections: () => null }));
+vi.mock("./sectionRender", async () => (await import("./productParts.mock")).sectionRenderMock);
 vi.mock("../features/site/RecentlyViewedRow", () => ({ default: () => null }));
 vi.mock("../lib/seo", () => ({ useSEO: () => {} }));
 
@@ -90,5 +90,28 @@ describe("Show more books", () => {
     await act(async () => more.querySelector("button")!.click());
     expect(titles()).toHaveLength(2);
     expect(el.querySelector('[data-store-region="catalogShowMore"]')).toBeNull();
+  });
+});
+
+// Studio › Shop page › Products: the owner's order and notes, drawn for shoppers.
+describe("the pieces of the shop page's products", () => {
+  const draw = (design: any) => {
+    site.data = { ...dataFor([]), settings: { design: { categories: [], copy: {}, catalogHeading: "Everything", ...design } } };
+    const el = document.createElement("div");
+    el.innerHTML = renderToStaticMarkup(tree());
+    return el;
+  };
+  it("draw the owner's notes where they were put, with one heading, and nothing extra for shoppers", () => {
+    const el = draw({ shopPieces: [{ id: "text-1", type: "text", settings: { bold: "Free pick-up", text: "every Friday" } }, { id: "title", type: "title" }, { id: "cards", type: "cards" }, { id: "collapsible-1", type: "collapsible", settings: { heading: "Delivery", body: "Two days" } }] });
+    const words = el.textContent || "";
+    expect(words.indexOf("Free pick-up every Friday")).toBeGreaterThan(-1);
+    expect(words.indexOf("Free pick-up")).toBeLessThan(words.indexOf("First Title"));
+    expect(words.indexOf("Delivery")).toBeGreaterThan(words.indexOf("Second Title"));
+    expect(el.querySelectorAll("h1")).toHaveLength(1);
+    expect(el.querySelector("[data-fm-block]")).toBeNull();
+  });
+  it("an arrangement that is the standard one draws the very same page", () => {
+    const same = ["title", "categories", "filter", "cards", "more"].map(type => ({ id: type, type }));
+    expect(draw({ shopPieces: same }).innerHTML).toBe(draw({}).innerHTML);
   });
 });

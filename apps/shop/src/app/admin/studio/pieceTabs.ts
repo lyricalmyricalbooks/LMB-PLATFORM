@@ -1,4 +1,4 @@
-// The settings behind one piece of "Photos and buying" (or one of the page's other built-in parts): the same Style and
+// The settings behind one piece of "Photos and buying" or of the shop page's "Products" (or one of the page's other built-in parts): the same Style and
 // Text & labels fields as everywhere else, picked by PIECE_SETTINGS (productPieces.ts). Pure.
 import { elementTabs, fieldKind, wordsShown, type ElementTabs, type PickedField } from "./elementCatalog";
 import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopy";
@@ -16,6 +16,10 @@ const SHORT: Record<string, string> = {
   showPdpShipBy: "Say when it ships", showBackInStock: "Offer the sign-up box", productDetailsLayout: "Show them as", pdpDetailsPlacement: "Where they sit",
   showPdpSizeGuide: "Size guide", showPdpPolicyTab: "Shipping and returns", relatedHeadingStyle: "Heading style", relatedByArtist: "More by the same maker first",
   recentlyViewedCount: "How many to show",
+  catalogHeading: "Title", catalogIntro: "A line under it", showCatalogCount: "Say how many products there are", showCollectionBreadcrumbs: "Path above a category's name",
+  showCategoryChips: "A row of buttons", showShopFilterBar: "Buttons beside the title", catalogFilterLayout: "Filters", soldOutLast: "Sold-out products go last",
+  showCardHoverPhoto: "Second photo on hover", showQuickAdd: "Quick add button", showCardWishlist: "Heart to save it", showCardRating: "Star rating",
+  catalogPageSize: "Products before the button", catalogAutoLoad: "Load more while scrolling",
 };
 /** Shop-page words that read the same as the product page's own button. */
 const ELSEWHERE = /^quickAdd/;
@@ -24,7 +28,7 @@ export type PieceTabs = { tabs: ElementTabs; first: PickedField[] };
 
 export function pieceTabs(id: string, device: RegionDevice, design: any): PieceTabs {
   const spec = PIECE_SETTINGS[id] || { first: [], more: /^$/ };
-  const base = elementTabs({ key: `piece:${id}`, label: "", target: "copy:Product page", region: spec.region }, device, design);
+  const base = elementTabs({ key: `piece:${id}`, label: "", target: spec.target || "copy:Product page", region: spec.region }, device, design);
   const tabs: ElementTabs = { ...base, words: [], wordsNarrowed: true, style: [...base.style], layout: [...base.layout], visibility: [...base.visibility], required: false };
   // The part's own Show switch is the eye in the list, so it isn't offered a second time here (sizes keep theirs).
   const first = spec.first.flatMap(key => FIELDS.filter(x => x.field.key === key).slice(0, 1))
@@ -41,8 +45,9 @@ export function pieceTabs(id: string, device: RegionDevice, design: any): PieceT
 /** The Text & labels entries whose words show in `text` (read from the page). A piece only some products have is often not
  *  on the product being previewed, so it lists its own words by name (`words` in PIECE_SETTINGS) whatever the page shows. */
 export function pieceCopy(id: string, design: any, text: string): CopyField[] {
-  const groups = elementTabs({ key: "", label: "", target: "copy:Product page", region: PIECE_SETTINGS[id]?.region }, "desktop", design).copyGroups;
-  const fields = COPY_SCHEMA.filter(g => groups.includes(g.group)).flatMap(g => g.fields).filter(f => !ELSEWHERE.test(f.key));
-  const own = PIECE_SETTINGS[id]?.words;
+  const spec = PIECE_SETTINGS[id];
+  const groups = elementTabs({ key: "", label: "", target: spec?.target || "copy:Product page", region: spec?.region }, "desktop", design).copyGroups;
+  const fields = COPY_SCHEMA.filter(g => groups.includes(g.group)).flatMap(g => g.fields).filter(f => spec?.target || !ELSEWHERE.test(f.key));
+  const own = spec?.words;
   return own ? fields.filter(f => own.test(f.key)) : wordsShown(fields, design, text);
 }

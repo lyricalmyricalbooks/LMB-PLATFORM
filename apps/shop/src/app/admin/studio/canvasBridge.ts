@@ -56,14 +56,17 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
       rest.forEach(function(x){canvasBar.appendChild(toolButton(x[0],function(){action(x[0].toLowerCase());},false,x[1],''));});}
     // A part with nothing to move or hide has just this button, on its bottom edge.
     var wide=!block&&!phone&&!canvasBar.childElementCount;
-    if(!block){if(canvasBar.childElementCount)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section below',function(){send({type:'INSERT_AT',sectionId:selected,position:'after'});},false,'plus',wide?'Add a section below':'Add below'));}
+    // The shop's products can be a very long part: both places to add a section sit together on its top edge.
+    var above=!block&&meta&&meta.above;
+    if(above){if(canvasBar.childElementCount)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section above',function(){send({type:'INSERT_AT',sectionId:selected,position:'before'});},false,'plus',wide?'Add a section above':'Add above'));}
+    if(!block){if(canvasBar.childElementCount&&!above)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section below',function(){send({type:'INSERT_AT',sectionId:selected,position:'after'});},false,'plus',wide?'Add a section below':'Add below'));}
     if(!canvasBar.childElementCount){canvasBar.remove();canvasBar=null;}
     else{
       // Inside the section's top right corner, clear of its words; a short section or a block gets it just above.
       var r=rectOf(node),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160;
       canvasBar.style.left=Math.max(8,Math.min(r.right-bar.width-(inside?12:0),innerWidth-bar.width-8))+'px';
       canvasBar.style.top=(phone?innerHeight-bar.height-8:Math.max(8,Math.min(inside?r.top+12:r.top-bar.height-6,innerHeight-bar.height-8)))+'px';if(phone)fadeBar(canvasBar);
-      if(wide){canvasBar.style.left=(Math.max(0,r.left)+Math.min(innerWidth,r.right)-bar.width)/2+'px';canvasBar.style.top=Math.max(8,Math.min(r.bottom-bar.height/2,innerHeight-bar.height-12))+'px';}
+      if(wide){canvasBar.style.left=(Math.max(0,r.left)+Math.min(innerWidth,r.right)-bar.width)/2+'px';canvasBar.style.top=Math.max(8,Math.min((above?r.top:r.bottom)-bar.height/2,innerHeight-bar.height-12))+'px';}
     }
     if(spacingOpen&&!block){drawSpacing(node,meta);if(focusedKey){var focus=spacingOverlay.querySelector('[data-spacing-key="'+focusedKey+'"]');if(focus)focus.focus({preventScroll:true});}}
   }

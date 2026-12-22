@@ -1,5 +1,5 @@
 import { backgroundImageValue } from "../features/site/backgroundSources";
-export { ProductMainSection, ProductRelatedSection, ProductReviewsSection, ProductRecentSection } from "./productParts";
+export { ProductMainSection, ProductRelatedSection, ProductReviewsSection, ProductRecentSection, ShopMainSection } from "./productParts";
 import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";

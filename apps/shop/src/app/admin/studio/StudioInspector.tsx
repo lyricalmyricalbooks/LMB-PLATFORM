@@ -17,11 +17,14 @@ import { updateBlocks } from "./studioWorkflow";
 import { blockLabel, NestedBlocks, plural } from "./StudioOutline";
 import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
 import { listKindOf } from "./sharedLists";
+import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onMoveBlock, designs, designId, onDesign, listProps }: {
+const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
+
+export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onMoveBlock, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Changes each time words of this section are clicked on the page, and which setting holds those words. */
   showField?: number; showKey?: string | null;
@@ -32,6 +35,10 @@ export function StudioInspector({ showField, showKey, onSpacingHandles, onKeepSa
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
   onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
   onDelete: () => void; onToggle: () => void; onClose: () => void;
+  /** The shop page and the category pages share one list of sections: where this one shows. Unset = any other page. */
+  showOn?: ShowOn; onShowOn?: (where: ShowOn) => void;
+  /** A category page is open: "Categories only" is offered too. */
+  onCategoryPage?: boolean;
   /** Settings open in the left panel (starters rethink, step 6): the way back to the list they replaced. */
   backLabel?: string;
   /** Moves a block to another section (the dialog that asks which one). */
@@ -307,6 +314,12 @@ export function StudioInspector({ showField, showKey, onSpacingHandles, onKeepSa
           {onAddBlock && <SecondaryButton size="sm" onClick={onAddBlock}><Plus size={14} aria-hidden="true" /> Add {(meta?.blockLabel || "block").toLowerCase()}</SecondaryButton>}
           {onPasteBlock && canPasteBlock && <SecondaryButton size="sm" onClick={() => onPasteBlock(null)}>Paste copied block</SecondaryButton>}
           {sharedBlocks.filter(shared => !shared.sectionType || shared.sectionType === section.type).map(shared => <SecondaryButton size="sm" key={shared.id} onClick={() => onInsertShared(shared)}>+ {shared.name}</SecondaryButton>)}
+        </div>
+      </div>}
+      {!block && showOn && onShowOn && <div className="studio-pill-field">
+        <span id="studio-show-on">Show it on</span>
+        <div className="studio-pill-row" role="group" aria-labelledby="studio-show-on" data-studio-pills="showOn">
+          {SHOW_ON.filter(o => o.id !== "categories" || showOn === "categories" || onCategoryPage).map(o => <button key={o.id} type="button" aria-pressed={showOn === o.id} data-pill={o.id} onClick={() => { if (showOn !== o.id) onShowOn(o.id); }}>{o.label}</button>)}
         </div>
       </div>}
       {!block && onDesign && designs && designs.length > 1 && (() => {

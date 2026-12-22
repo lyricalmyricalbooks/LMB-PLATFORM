@@ -2983,9 +2983,9 @@ export type PageTemplateMeta = {
 
 export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "heroPage", label: "Home", description: "Sections shown on your website's home page.", previewMode: "homepage" },
-  { id: "storefront", label: "Catalog / Shop", description: "Sections for the product catalog page.", previewMode: "shop" },
+  { id: "storefront", label: "Shop page", description: "Your products, with sections above and below them.", previewMode: "shop" },
   { id: "productPage", label: "Product", description: "Sections shown on individual product pages.", previewMode: "product" },
-  { id: "collectionPage", label: "Collection", description: "Sections for category/collection pages.", previewMode: "collection" },
+  { id: "collectionPage", label: "Category pages", description: "The shop page for one category at a time. It follows the shop page.", previewMode: "collection" },
   { id: "cartPage", label: "Cart", description: "Sections shown on the cart drawer/page.", previewMode: "cart" },
   { id: "page", label: "Custom Pages", description: "Default sections for editorial/custom pages.", previewMode: "page" },
   { id: "page404", label: "404", description: "Sections shown when a URL is not found.", previewMode: "homepage" },

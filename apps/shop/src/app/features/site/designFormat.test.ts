@@ -6,13 +6,14 @@ import { isPagePart } from "./pageParts";
 import { compactDesign } from "./designModel";
 
 describe("the version number on saved designs", () => {
-  it("numbers an older design and writes only the product page parts into it", () => {
+  it("numbers an older design and writes only the product and shop pages' parts into it", () => {
     const old = { accentColor: "#123456", heroPage: { sections: [{ id: "a", type: "HeroSection", settings: {} }] } };
     const before = JSON.stringify(old);
     expect(designFormatOf(old)).toBe(0);
-    const { productPage, ...rest } = upgradeDesign(old);
+    const { productPage, storefront, ...rest } = upgradeDesign(old);
     expect(rest).toEqual({ ...old, designFormat: DESIGN_FORMAT });
     expect(productPage.sections.every((s: any) => isPagePart(s.type))).toBe(true); // format 2: the product page's parts
+    expect(storefront.sections.map((s: any) => s.type)).toEqual(["ShopMainSection"]); // format 3: the shop page's products
     expect(JSON.stringify(old)).toBe(before);
   });
   it("gives back the very same object when the design is already in today's shape", () => {

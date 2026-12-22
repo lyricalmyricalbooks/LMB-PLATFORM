@@ -31,7 +31,7 @@ import {
   HOVER_GLOW_CSS,
 } from "./sectionStyleHelpers";
 import { productHref } from "../lib/productHref";
-import { isPagePart, isProductSurface, productPageSections } from "../features/site/pageParts";
+import { isPagePart, isProductSurface, isShopSurface, productPageSections, shopPageSections } from "../features/site/pageParts";
 import { ProductPartsContext, hasPart } from "./productParts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -444,17 +444,21 @@ export function TemplateSections({
   templateId,
   books = [],
   enableAnimations,
+  shopPage,
 }: {
   design: any;
   templateId: string;
+  /** The shop page and its categories share one list: which of the two this is. */
+  shopPage?: "shop" | "category";
   books?: any[];
   enableAnimations?: boolean;
 }) {
   const handlers = useDefaultSectionHandlers();
   // An alternate template (Studio 2.8) without its own section list shows the default template's sections.
   const surface = (design && design[sectionsSurface(design, templateId)]) || {};
-  // A product page always has its built-in parts, also in a design saved before they were in the list.
-  const sections: any[] = isProductSurface(templateId) ? productPageSections(design, templateId) : surface.sections || [];
+  // A product or shop page always has its built-in parts, also in a design saved before they were in the list.
+  const sections: any[] = isProductSurface(templateId) ? productPageSections(design, templateId)
+    : isShopSurface(templateId) ? shopPageSections(design, templateId, shopPage || (templateId === "storefront" ? "shop" : "category")) : surface.sections || [];
   if (sections.length === 0) return null;
   const colorSchemes =
     surface.colorSchemes && surface.colorSchemes.length > 0 ? surface.colorSchemes : design?.colorSchemes;

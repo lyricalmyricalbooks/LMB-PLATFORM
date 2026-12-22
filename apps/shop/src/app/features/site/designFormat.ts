@@ -7,7 +7,7 @@
 // To change the shape: raise DESIGN_FORMAT by one and add the step that turns the old shape into the new one. A step
 // takes a design and returns a new one; it never changes the design it was given, and must be safe on a half-empty one.
 
-import { designWithProductParts } from "./pageParts";
+import { designWithProductParts, designWithShopParts } from "./pageParts";
 
 type Step = (design: any) => any;
 
@@ -15,6 +15,7 @@ type Step = (design: any) => any;
 const STEPS: Step[] = [
   design => design, // 0 → 1: the number itself
   designWithProductParts, // 1 → 2: the product page's built-in parts become entries in its section list
+  designWithShopParts, // 2 → 3: the shop page's Products part, and one section list for the shop and its categories
 ];
 
 /** The shape this version of the shop reads and writes. */

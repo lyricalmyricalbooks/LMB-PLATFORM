@@ -29,7 +29,7 @@ import {
 } from "./productPieces";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
-type Props = {
+export type PartProps = {
   section: Section; blockId: string | null; design: any; settings?: any;
   /** The previewed product template ("productPage" or an alternate): pieces are written there. */
   surface: string;
@@ -60,7 +60,7 @@ const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; tit
 ];
 const SWITCHES = { sizeGuide: { key: "showPdpSizeGuide", opens: "details" }, shipBy: { key: "showPdpShipBy", opens: "buy" } } as const;
 
-export function StudioProductPart(p: Props) {
+export function StudioProductPart(p: PartProps) {
   const w = useShopWords();
   const books = w("book") === "book";
   const part = partOf(p.section.type)!;
@@ -210,7 +210,7 @@ function MainLead({ look, list, apart, books, onLayout, onPick, onAdd, write, on
 }
 
 /** An added piece's own words and choices. */
-function PieceFields({ piece, name, edit }: { piece: ProductBlock; name: string; edit: (patch: Record<string, any>, key: string) => void }) {
+export function PieceFields({ piece, name, edit }: { piece: { type: string; settings?: Record<string, any> }; name: string; edit: (patch: Record<string, any>, key: string) => void }) {
   const ctx = useContext(DynamicSourcesContext);
   const w = useShopWords();
   const s = piece.settings || {};
