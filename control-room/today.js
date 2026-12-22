@@ -6,8 +6,9 @@
 // today's price from the settings), less its own discount (`billing.percentOff`, the founding offer), plus the running
 // cost last billed (`billing.lastRunningCost`, pay what you use). A trial, a paused
 // or a closed plan counts nothing; a shop whose card is being retried still counts, and shows under failed payments.
-import { shopHealth } from "./controlRoom.js";
+import { shopHealth, shopProblems } from "./controlRoom.js";
 import { switchWaiting } from "./providerSwitch.js";
+import { mainAddress, ownAddress } from "../services/domains/names.js";
 import { CONNECT_STEPS } from "../google/connect.js";
 
 // The Google setup steps in plain words, for a failed one on Today (google/connect.js CONNECT_STEPS).
@@ -105,39 +106,43 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   const otherIncome = Object.fromEntries(Object.entries(byCurrency).filter(([code]) => code !== home));
 
   const needs = [];
-  for (const row of rows) {
+  // Test shops have their own page: nothing about one is a job on Today.
+  for (const row of shops) {
     const health = shopHealth({ row, profile: profiles[row.shopId] ?? null, checks: checks[row.shopId] ?? [], repairs: open[row.shopId] ?? [] });
-    if (health.level === "problem") needs.push({ kind: "shop", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: ${health.reasons[0]}`, go: "#shops" });
+    // `problems`: every one of them with its kind, for the to-do list's plain words and buttons (todo.js).
+    if (health.level === "problem") needs.push({ kind: "shop", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: ${health.reasons[0]}`, go: "#shops",
+      problems: shopProblems({ row, profile: profiles[row.shopId] ?? null, checks: checks[row.shopId] ?? [], repairs: open[row.shopId] ?? [] }) });
   }
   for (const row of shops.filter((r) => PAYMENT_PROBLEM.has(r.billing?.status))) {
-    needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing) });
+    needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing), since: row.billing.troubleSince ?? null, access: row.billing.access ?? null });
   }
   // Paying presses drifting away (driftWatch.js keeps `drift` on the row once a day).
   // A press the owner snoozed stays off until the snooze ends.
   for (const row of shops.filter((r) => r.drift?.level === "drifting" && PAYING.has(r.billing?.status) && !(Date.parse(r.drift.snoozedUntil ?? "") > now.getTime()))) {
-    needs.push({ kind: "drift", shopId: row.shopId, words: `${row.pressName ?? row.shopId} may be drifting away: ${row.drift.reasons.join("; ")}${row.drift.checkedInAt ? " (check-in email sent)" : ""}`, go: "#shops" });
+    needs.push({ kind: "drift", shopId: row.shopId, words: `${row.pressName ?? row.shopId} may be drifting away: ${row.drift.reasons.join("; ")}${row.drift.checkedInAt ? " (check-in email sent)" : ""}`, go: "#shops", reasons: row.drift.reasons, checkedInAt: row.drift.checkedInAt ?? null });
   }
   // A press part-way through moving its old shop over, with nothing ticked for a week (driftWatch.js moveStuck).
   for (const row of shops.filter((r) => r.moveStuck && r.status === "live" && !r.closure)) {
     const m = row.moveStuck;
-    needs.push({ kind: "move", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is part-way through moving from their old shop: ${m.done} of ${m.of} parts done, still to do ${m.left.map((t) => t.toLowerCase()).join(", ")} (last part done ${m.days} days ago${m.remindedAt ? `; the shop emailed them a reminder ${String(m.remindedAt).slice(0, 10)}` : ""})`, go: "#shops" });
+    needs.push({ kind: "move", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is part-way through moving from their old shop: ${m.done} of ${m.of} parts done, still to do ${m.left.map((t) => t.toLowerCase()).join(", ")} (last part done ${m.days} days ago${m.remindedAt ? `; the shop emailed them a reminder ${String(m.remindedAt).slice(0, 10)}` : ""})`, go: "#shops", done: m.done, of: m.of, left: m.left, days: m.days });
   }
   // A newsletter that stopped part-way (driftWatch.js keeps `newsletterPaused` on the row once a day).
   for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !r.closure)) {
     const n = row.newsletterPaused;
-    needs.push({ kind: "newsletter", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops" });
+    needs.push({ kind: "newsletter", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops", subject: n.subject ?? "", why: n.lastError ?? "" });
   }
   // A website Google can't see (searchWatch.js keeps `searchHidden` on the row each night).
   for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !r.closure)) {
     needs.push({ kind: "search", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
   }
   // Web addresses (services/domains, the daily watch): one that stopped opening its shop, or runs out within two weeks.
-  for (const row of rows) {
+  for (const row of shops) {
     for (const d of Array.isArray(row.domains) ? row.domains : []) {
       const name = `${row.pressName ?? row.shopId}: ${d.name}`;
       const left = Date.parse(d.expiresAt ?? "") - now.getTime();
-      if (d.brokeAt) needs.push({ kind: "domain", shopId: row.shopId, words: `${name} stopped opening the shop${d.brokenEmailedAt ? " (the press was emailed)" : ""}`, go: "#shops" });
-      else if (left > 0 && left <= DOMAIN_SOON_DAYS * DAY) needs.push({ kind: "domain", shopId: row.shopId, words: `${name} runs out in ${Math.ceil(left / DAY)} day${Math.ceil(left / DAY) === 1 ? "" : "s"} unless renewed`, go: "#shops" });
+      if (d.brokeAt) needs.push({ kind: "domain", shopId: row.shopId, words: `${name} stopped opening the shop${d.brokenEmailedAt ? " (the press was emailed)" : ""}`, go: "#shops",
+        domain: d.name, brokeAt: d.brokeAt, emailedAt: d.brokenEmailedAt ?? null, checkedAt: d.watchedAt ?? null, expiresAt: d.expiresAt ?? null, main: mainAddress(row) === d.name, own: ownAddress(row), standIn: row.standInFor?.domain === d.name });
+      else if (left > 0 && left <= DOMAIN_SOON_DAYS * DAY) needs.push({ kind: "domain", shopId: row.shopId, words: `${name} runs out in ${Math.ceil(left / DAY)} day${Math.ceil(left / DAY) === 1 ? "" : "s"} unless renewed`, go: "#shops", domain: d.name, expiresAt: d.expiresAt });
     }
   }
   // A press pressed Switch between Stripe and Square and the move isn't finished (providerSwitch.js): finished from the
@@ -147,30 +152,31 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     if (!waiting) continue;
     const to = waiting.to === "square" ? "Square" : "Stripe";
     const days = Math.floor((now.getTime() - Date.parse(waiting.since)) / DAY);
-    needs.push({ kind: "switch", shopId: row.shopId, words: `${row.pressName ?? row.shopId} pressed Switch to move card payments to ${to} ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`} and it isn't finished${waiting.problem?.message ? ` (${String(waiting.problem.message).replace(/\.$/, "")})` : ""}: finish it from their record`, go: "#shops" });
+    needs.push({ kind: "switch", shopId: row.shopId, words: `${row.pressName ?? row.shopId} pressed Switch to move card payments to ${to} ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`} and it isn't finished${waiting.problem?.message ? ` (${String(waiting.problem.message).replace(/\.$/, "")})` : ""}: finish it from their record`, go: "#shops", to, since: waiting.since, why: waiting.problem?.message ?? "" });
   }
   // A Google setup step that failed (google/record.js keeps each step on the row): one line per step, with Run again on
   // Today. Only while the Google link is open; closing and deleting steps stay on the shop's record.
   for (const row of shops.filter((r) => r.google && !r.google.closedAt && !r.google.deletedAt)) {
     for (const step of (row.google.steps ?? []).filter((s) => s.state === "failed" && CONNECT_STEPS.includes(s.step))) {
       const detail = step.detail ? `: ${String(step.detail).replace(/\.$/, "")}` : "";
-      needs.push({ kind: "google", shopId: row.shopId, step: step.step, words: `${row.pressName ?? row.shopId}: setting up ${GOOGLE_STEP_WORDS[step.step] ?? step.step} with Google failed${sinceWords(step.at, now)}${detail}`, go: "#shops" });
+      needs.push({ kind: "google", shopId: row.shopId, step: step.step, part: GOOGLE_STEP_WORDS[step.step] ?? step.step, detail: step.detail ?? "", at: step.at ?? null, words: `${row.pressName ?? row.shopId}: setting up ${GOOGLE_STEP_WORDS[step.step] ?? step.step} with Google failed${sinceWords(step.at, now)}${detail}`, go: "#shops" });
     }
   }
   // A live Stripe press whose payouts Stripe paused (kept from account.updated): their money stops reaching their bank,
   // which they notice before anything else. Square pays out by itself; a press still setting up isn't paused yet.
   for (const row of shops.filter(payoutsPaused)) {
-    needs.push({ kind: "payouts", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: Stripe paused their payouts${sinceWords(row.payments.stateAt, now)}${row.payments.pastDue ? ", because details are past due (the press was emailed)" : ""}`, go: "#shops" });
+    needs.push({ kind: "payouts", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: Stripe paused their payouts${sinceWords(row.payments.stateAt, now)}${row.payments.pastDue ? ", because details are past due (the press was emailed)" : ""}`, go: "#shops", since: row.payments.stateAt ?? null, pastDue: row.payments.pastDue === true });
   }
   // Chit Chats orders (chitChats.js shops): one line per shop whose details Chit Chats refused (nothing reaches it until
   // the press fixes them), with a problem order, or with an order late for tracking.
   for (const p of parcels.filter((x) => x.lastProblem || x.problems || x.late)) {
     const parts = [p.lastProblem ? `Chit Chats refused the shop's details${p.lastProblem.words ? ` (${String(p.lastProblem.words).replace(/\.$/, "")})` : ""}${sinceWords(p.lastProblem.at, now)}, so no order reaches it` : null, p.problems ? `${p.problems} ${p.lastProblem ? "" : "Chit Chats "}order${p.problems === 1 ? "" : "s"} with a problem` : null, p.late ? `${p.lateCount ?? 1} order${(p.lateCount ?? 1) === 1 ? "" : "s"} waiting over 3 days for tracking` : null].filter(Boolean);
-    needs.push({ kind: "parcels", shopId: p.shopId, words: `${p.pressName ?? p.shopId}: ${parts.join(", and ")}`, go: "#apps" });
+    needs.push({ kind: "parcels", shopId: p.shopId, words: `${p.pressName ?? p.shopId}: ${parts.join(", and ")}`, go: "#apps", refused: Boolean(p.lastProblem), problems: p.problems ?? 0, late: p.late ?? 0 });
   }
-  const repairCount = Object.values(open).reduce((n, list) => n + list.length, 0);
+  const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
   if (repairCount) needs.push({ kind: "repairs", count: repairCount, words: `${repairCount} item${repairCount === 1 ? "" : "s"} in the repair queue`, go: "#repairs" });
-  if (support.length) needs.push({ kind: "support", count: support.length, words: `${support.length} support request${support.length === 1 ? "" : "s"} waiting`, go: "#tickets" });
+  if (support.length) needs.push({ kind: "support", count: support.length, words: `${support.length} support request${support.length === 1 ? "" : "s"} waiting`, go: "#tickets",
+    tickets: support.map((t) => ({ id: t.id, shopId: t.shopId ?? null, pressName: t.pressName ?? null, email: t.email ?? null, subject: t.subject ?? "", at: [...(t.messages ?? [])].reverse().find((m) => m.from === "press")?.at ?? t.openedAt ?? null })) });
   if (recoveries.length) needs.push({ kind: "recovery", count: recoveries.length, words: `${recoveries.length} account recover${recoveries.length === 1 ? "y" : "ies"} to check`, go: "#recoveries" });
   const stuck = making.filter((s) => s.status === "failed" || s.status === "stopped" || s.canRetry);
   for (const press of opening) {

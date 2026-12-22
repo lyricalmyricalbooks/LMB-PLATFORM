@@ -47,6 +47,7 @@ export const MOUNTS = Object.freeze({
   "/help/": "help",
   "/terms/": "terms",
   "/trust/": "trust",
+  "/control/pictures/": "apps/shop/public/starters/thumbs",
   "/control/": "control-room",
   "/status/": "status",
   "/look/": "walkthrough/look",
@@ -83,8 +84,8 @@ export const SEED_WAITLIST = Object.freeze([
 
 const SEED_OWNER = Object.freeze({ uid: "uid-owner", email: "owner@example.com", email_verified: true, name: "Ada Owner" });
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon" };
-const SERVED = /\.(html|js|css|svg|png|webp|ico)$/;
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".ico": "image/x-icon" };
+const SERVED = /\.(html|js|css|svg|png|webp|jpg|ico)$/;
 
 const CARD_PAGE = (session, shop) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Add a card</title>

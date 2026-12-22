@@ -193,6 +193,15 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
     return Boolean(mark);
   }
 
+  // The look the shop's website wears, kept on the row (`website` { starter, style }) only when it changed: the control
+  // room draws the shop's picture from it (shopPicture.js). Null for a look of the shop's own, or a plan with no website.
+  async function checkLook(row) {
+    if (row.status !== "live" || row.closure || !shopData.get || !(PLANS[row.plan] ?? { shop: true }).shop) return;
+    const base = (await shopData.get(row.shopId, "settings/website"))?.design?.themeBase;
+    const website = base?.id ? { starter: String(base.id).slice(0, 60), style: base.style ? String(base.style).slice(0, 40) : null } : null;
+    if (JSON.stringify(website) !== JSON.stringify(row.website ?? null)) await registry.updateShop(row.shopId, { website });
+  }
+
   return {
     async sweep() {
       const nowMs = now().getTime();
@@ -202,6 +211,11 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
           if (await checkMove(row, nowMs)) tally.movesStuck += 1;
         } catch (failure) {
           tally.failed.push({ shopId: row.shopId, error: `move: ${failure.message}` });
+        }
+        try {
+          await checkLook(row);
+        } catch (failure) {
+          tally.failed.push({ shopId: row.shopId, error: `look: ${failure.message}` });
         }
         try {
           if (await checkNewsletter(row)) tally.newslettersPaused += 1;
