@@ -182,7 +182,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "The repair room", title: "We'd rather mend it", body: "Every zip, buckle and strap we use can be replaced.", photo: "/starters/tarnfell/repair.jpg", alt: "A technician mending an orange jacket at a sewing machine", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
     contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
-    shopWords: { newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
+    shopWords: { catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
   },
   "starter-commission": {
     words: {
@@ -200,12 +200,15 @@ export function starterShopWords(): Record<string, Record<string, string>> {
   return Object.fromEntries(Object.entries(STARTER_PAGES).filter(([, set]) => set.shopWords).map(([id, set]) => [id, set.shopWords!]));
 }
 
-/** The section lists a starter's About and Contact pages arrive with (Studio page templates `page:about`, `page:contact`). */
-export function starterPageSections(id: string): Record<string, { type: string; settings?: Record<string, any> }[]> {
+/**
+ * The section lists a starter's About and Contact pages arrive with (Studio page templates `page:about`, `page:contact`).
+ * `asTyped` keeps their titles as written: starters from the starter maker never use capitals.
+ */
+export function starterPageSections(id: string, asTyped = false): Record<string, { type: string; settings?: Record<string, any> }[]> {
   const set = STARTER_PAGES[id];
   if (!set) return {};
   const a = set.about, c = set.contact;
-  return {
+  const pages: Record<string, { type: string; settings: Record<string, any> }[]> = {
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
       { type: "ImageWithTextSection", settings: { eyebrow: a.eyebrow, title: a.title, body: a.body, imageUrl: a.photo, imageAlt: a.alt, layout: "image-left", ctaText: a.ctaText, ctaUrl: a.ctaUrl, colorSchemeId: "scheme-accent" } },
@@ -216,6 +219,8 @@ export function starterPageSections(id: string): Record<string, { type: string; 
       ...(c.map ? [{ type: "MapSection", settings: { title: c.map.title, address: c.map.address } }] : []),
     ],
   };
+  if (asTyped) for (const s of Object.values(pages).flat()) s.settings.textTransform = "none";
+  return pages;
 }
 
 /**
@@ -233,7 +238,7 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
         ...content,
         pageWords: set.words,
         // A starter's own page sections (Larder's bakery and contact pages) win over the shared About and Contact ones.
-        sections: { ...starterPageSections(look.id), ...(content.sections || {}) },
+        sections: { ...starterPageSections(look.id, look.global?.templateHeadingCase === "none"), ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
         ...(set.shopWords ? { shopWords: set.shopWords } : {}),

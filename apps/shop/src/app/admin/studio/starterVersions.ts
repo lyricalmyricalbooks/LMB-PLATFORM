@@ -223,6 +223,12 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     ],
     looks: { sunny: "16slotg", mint: "1acv1x7", night: "2aqha6", cobalt: "mst0ok" },
   },
+  "starter-expedition": {
+    releases: [
+      { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
+    ],
+    looks: { ridge: "hc65nv", harbour: "2yxk42", summit: "1c8qmrf", studio: "18v3iq9" },
+  },
   "starter-commission": {
     releases: [
       { version: 1, date: "2026-11-25", note: "The first version, in Walnut, Chalk and Night." },

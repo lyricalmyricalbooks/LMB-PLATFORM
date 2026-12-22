@@ -1,5 +1,7 @@
 // Colour palette presets and the built-in theme library used by the Studio editor.
 import { withStarterPages } from "./starterPages";
+import { makeStarters } from "./starterMaker/starterMaker";
+import { RECIPES } from "./starterMaker/recipes";
 import { RISO_NOIR_ID, RISO_NOIR_TOKENS } from "../../features/site/risoNoir";
 
 export const PALETTES = [
@@ -62,8 +64,6 @@ export const THEME_APPLIED_KEYS = [
   "catalogLayoutStyle", "showCatalogControls",
 ];
 
-import { makeStarter } from "./starterMaker/starterMaker";
-import { TARNFELL } from "./starterMaker/tarnfell";
 const HAND_MADE = withStarterPages([
   {
     id: RISO_NOIR_ID,
@@ -780,7 +780,7 @@ const HAND_MADE = withStarterPages([
             { title: "Repairs for life", body: "Straps, clasps and stitching are mended free for as long as you own the piece." },
           ] } },
           { type: "ImageWithTextSection", settings: { eyebrow: "The atelier", title: "Four benches, one street", body: "Ondine started cutting bags at her kitchen table in 2014. Today four of us make every piece at the studio on Rue Bernard, and we still repair each one for free.", imageUrl: "/starters/aurel/atelier.jpg", imageAlt: "Leather and tools on a workbench in the studio", layout: "image-left", ctaText: "Visit the atelier", ctaUrl: "/page/about" } },
-          { type: "FAQSection", settings: { title: "Questions", showSearch: false, items: [
+          { type: "FAQSection", settings: { title: "Questions", showSearch: false, imageUrl: "/starters/aurel/arc-bag-2.jpg", imageAlt: "Close view of the cobalt leather, stitching and brass ring on the Arc shoulder bag", items: [
             { question: "How do I care for the leather?", answer: "Wipe it with a dry cloth and use a little leather balm twice a year. Keep it out of long rain." },
             { question: "How long does delivery take?", answer: "Bags in stock leave the studio within two days. Delivery in Canada takes two to five days." },
             { question: "Can I return a piece?", answer: "Yes. Send it back unused within thirty days for a full refund." },
@@ -1054,7 +1054,7 @@ const HAND_MADE = withStarterPages([
             { title: "03 · Take it home", body: "Your glazed pieces are ready to collect two weeks after class." },
           ] } },
           { type: "ImageWithTextSection", settings: { eyebrow: "Who teaches", title: "Hi, I'm Noor", body: "I've made pots for fifteen years and taught for ten. My classes are slow, messy and full of laughing, and nobody leaves without something they made.", imageUrl: "/starters/workshop/story.jpg", imageAlt: "Freshly fired stoneware mugs and bowls on a kiln shelf", layout: "image-left", ctaText: "More about the studio", ctaUrl: "/page/about" } },
-          { type: "FAQSection", settings: { title: "Before you book", showSearch: false, items: [
+          { type: "FAQSection", settings: { title: "Before you book", showSearch: false, imageUrl: "/starters/workshop/clay-kit-2.jpg", imageAlt: "Clay, a sponge and wooden pottery tools laid out on a table", items: [
             { question: "Do I need any experience?", answer: "None at all. The Saturday class is made for first-timers; the open studio hour is for people who have taken a class." },
             { question: "What should I bring?", answer: "Clothes you don't mind getting muddy and short nails. We have aprons, tools and towels." },
             { question: "Can I give a class as a gift?", answer: "Yes. Buy a gift card for any amount and they can book the class they like." },
@@ -1125,5 +1125,5 @@ const HAND_MADE = withStarterPages([
       headerBg: "#ede4d8", headerColor: "#2a1d14", footerBg: "#ede4d8", footerTextColor: "#2a1d14", footerHeadingColor: "#7a4a2b", showAnnouncement: false,
       cartDrawerBg: "#ede4d8", cartDrawerText: "#2a1d14", checkoutAccentColor: "#7a4a2b", checkoutBgColor: "#ede4d8", linkColorHover: "#7a4a2b", navLinkActiveColor: "#7a4a2b" } },
 ]);
-/** The hand-made looks, then the starters the maker makes, each checked against every one before it. */
-export const THEME_LIBRARY = [...HAND_MADE, ...withStarterPages([makeStarter(TARNFELL, (HAND_MADE as any[]).filter((t) => t.content?.sampleBrand)) as any])] as unknown as typeof HAND_MADE;
+/** The hand-made looks, then the starters the maker makes (starterMaker/), each kept different from every one before it. */
+export const THEME_LIBRARY = [...HAND_MADE, ...withStarterPages(makeStarters(RECIPES, (HAND_MADE as any[]).filter((t) => t.content?.sampleBrand)) as any)] as unknown as typeof HAND_MADE;

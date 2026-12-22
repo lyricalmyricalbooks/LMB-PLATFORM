@@ -1,7 +1,12 @@
-// SAMPLE (22 December 2026, thread "Plan a system that generates website starters"): the starter maker. A starter is
-// written as a short recipe (brand, colours, fonts, one choice for each part of the frame, photos, products, page by
-// page sections and words) and this turns it into an ordinary THEME_LIBRARY entry. It writes only Studio settings, so
-// everything it makes is editable, and the same tests that guard the nine hand-made starters guard it.
+// The starter maker (22 December 2026, approved by the owner). A starter is written as a short recipe (brand, colours,
+// fonts, a few wishes for each part of the frame, photos, products, sections page by page, words) and this turns it into
+// an ordinary THEME_LIBRARY entry. It writes only settings Studio has a control for, so everything it makes is
+// editable, and the tests that guard the hand-made starters guard these too. How to add one: docs/agent-notes/starter-maker.md.
+//
+// What it decides itself, so no recipe can get it wrong:
+//   - the frame: of the recipe's wishes, the best mix no other starter already has (pickFrame);
+//   - the house rules (HOUSE): the calm bag, phone menu, filters and product page the finished starters agree on;
+//   - colours that can be read, enough products and categories, a photo description on every picture (recipeProblems).
 
 export type Recipe = {
   id: string; name: string; mood: string; brand: string;
@@ -23,7 +28,7 @@ export type Recipe = {
  * The house rules: every setting at least six of the nine finished starters agree on (measured, not chosen). New
  * starters inherit the calm bag, the full-screen phone menu, the filter drawer and the rest without restating them.
  */
-export const HOUSE = { pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, pdpDetailsPlacement: "column", mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
+export const HOUSE = { utilityPagesDesign: "quiet", pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, pdpDetailsPlacement: "column", mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
 
 const luminance = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -31,11 +36,23 @@ const luminance = (hex: string) => {
 };
 export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-/** The maker's own check, before the starter tests: words that can't be read stop it. */
+/** A range starter's sample shop shows a real range: this many products, in at least this many categories. */
+export const RANGE = { products: 12, categories: 4 } as const;
+
+const settingsOf = (r: Recipe) => Object.values(r.pages).flat().map((x) => x.settings);
+
+/** The maker's own checks, before the starter tests. A recipe that fails one doesn't become a starter. */
 export function recipeProblems(r: Recipe): string[] {
   const c = r.colours;
   const pairs: [string, string, string][] = [["words on the page", c.ink, c.paper], ["quiet words on the page", c.muted, c.paper], ["quiet words on a soft band", c.muted, c.soft], ["buttons in the accent", c.onAccent, c.accent], ["the footer", c.onFooter, c.footer], ["quiet footer words", c.footerMuted, c.footer]];
-  return pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([what, a, b]) => `${r.name}: ${what} are too faint (${contrast(a, b).toFixed(1)} to 1)`);
+  const out = pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([what, a, b]) => `${r.name}: ${what} are too faint (${contrast(a, b).toFixed(1)} to 1)`);
+  const categories = new Set(r.products.map((p) => p.category));
+  if (r.products.length < RANGE.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${RANGE.products}`);
+  if (categories.size < RANGE.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${RANGE.categories}`);
+  for (const name of categories) if (r.products.filter((p) => p.category === name).length < 2) out.push(`${r.name}: only one product in ${name}`);
+  if (!r.products.some((p) => p.soldOut)) out.push(`${r.name}: no sold-out product, so its sold-out page can't be checked`);
+  for (const s of settingsOf(r)) if (s.imageUrl && !s.imageAlt) out.push(`${r.name}: the picture ${s.imageUrl} has no description`);
+  return out;
 }
 
 type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
@@ -79,4 +96,11 @@ export function makeStarter(r: Recipe, others: { id: string; global: any }[]) {
       ...r.extra,
     },
   };
+}
+
+/** Every recipe in turn, each checked against the finished starters and the ones made before it. */
+export function makeStarters(recipes: Recipe[], finished: { id: string; global: any }[]) {
+  const made: ReturnType<typeof makeStarter>[] = [];
+  for (const r of recipes) made.push(makeStarter(r, [...finished, ...made]));
+  return made;
 }

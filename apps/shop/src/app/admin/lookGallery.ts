@@ -51,10 +51,10 @@ const PICKER_LOOKS = ["press-atlas", "press-folio", "press-rows", "press-arch", 
  */
 export const STARTER_SITES = ["juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-larder", "starter-salon", "starter-workshop", "starter-commission", "starter-expedition"];
 /**
- * New starters (round three, 25 November 2026) wait for the platform owner's yes: until the control room's Starter
+ * New starters wait for the platform owner's yes: until the control room's Starter
  * websites page is saved with one turned on, shops are not offered it (control-room/starterSites.js `AWAITING_YES`).
  */
-export const AWAITING_YES: readonly string[] = [];
+export const AWAITING_YES: readonly string[] = ["starter-expedition"];
 export const isBuiltLook = (t: any) => STARTER_SITES.includes(t.id) || PICKER_LOOKS.includes(t.id) && (TEMPLATE_STYLE_IDS as readonly string[]).includes(String(t.global?.themeStyle || ""));
 /**
  * The control room's choice of starters (`platform/starters`, control-room/starterSites.js): their order, which are

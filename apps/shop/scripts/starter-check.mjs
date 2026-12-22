@@ -5,7 +5,11 @@
 //   - sideways scroll (the page is wider than the screen);
 //   - words left for the owner to replace ("Your headline", "Example …", "Say what …"), template braces, "undefined";
 //   - a heading not drawn in the starter's own heading font, or body text not in its body font;
-//   - a picture that didn't load.
+//   - a picture that didn't load;
+//   - no main heading, or more than one (search engines and screen readers read it as the page's name).
+//
+// Then the home and About pages in every colour version: words drawn over a photo are measured against the photo itself,
+// where they really sit (4.5 to 1, or 3 to 1 for big words). WORDS_ON_PHOTOS=only runs just this part, off leaves it out.
 //
 //   node scripts/starter-check.mjs                    every starter (CI job `shop-speed` runs it)
 //   STARTERS=aurel-editorial,starter-salon …          only these
@@ -60,7 +64,9 @@ const { screensFor, FULLY_CHECKED_STARTERS, EVERY_STARTER_SCREENS } = await serv
 const { starterSampleBooks } = await server.ssrLoadModule("/src/app/admin/studio/presetContent.ts");
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const photosOnly = process.env.WORDS_ON_PHOTOS === "only";
 const screensOnly = process.env.SCREENS === "only";
+const { stylesFor } = await server.ssrLoadModule("/src/app/admin/studio/starterStyles.ts");
 const eligible = THEME_LIBRARY.filter((t) => t.content?.sampleBrand && (!only.length || only.includes(t.id)) && (!screensOnly || FULLY_CHECKED_STARTERS.includes(t.id) || EVERY_STARTER_SCREENS.length > 0));
 // Start the longest walks first and distribute them evenly across machines.
 function starterShard(items, full, spec) {
@@ -99,7 +105,7 @@ async function checkStarter(starter) {
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
   const body = family(starter.global?.font || starter.font || starter.global?.bodyFont);
   const sells = (starter.content?.sampleProducts || []).length > 0;
-  for (const size of screensOnly ? [] : SIZES) {
+  for (const size of screensOnly || photosOnly ? [] : SIZES) {
     // Reduced motion: sections that fade in on scroll are on screen at once.
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
     const page = await context.newPage();
@@ -135,6 +141,7 @@ async function checkStarter(starter) {
         return {
           wide: document.documentElement.scrollWidth - innerWidth,
           text: document.body.innerText,
+          mainHeadings: [...document.querySelectorAll("h1")].filter(shown).map((h) => h.innerText.trim().replace(/\s+/g, " ").slice(0, 40)),
           headingFonts: headings.map((h) => [h.innerText.trim().slice(0, 40), getComputedStyle(h).fontFamily]),
           bodyFonts: paragraphs.map((p) => [p.innerText.trim().slice(0, 40), getComputedStyle(p).fontFamily]),
           broken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.currentSrc && !i.currentSrc.startsWith("data:") && new URL(i.currentSrc).origin === location.origin).map((i) => i.currentSrc),
@@ -148,11 +155,13 @@ async function checkStarter(starter) {
       for (const [words, css] of seen.headingFonts) if (heading && family(css) !== heading) problems.push(`${where}: heading "${words}" in ${family(css)}, not ${heading}`);
       for (const [words, css] of seen.bodyFonts) if (body && family(css) !== body && family(css) !== heading) problems.push(`${where}: text "${words}" in ${family(css)}, not ${body}`);
       for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
+      if (seen.mainHeadings.length !== 1) problems.push(`${where}: ${seen.mainHeadings.length ? `${seen.mainHeadings.length} main headings (${seen.mainHeadings.map((h) => `"${h}"`).join(", ")})` : "no main heading"}, needs exactly one`);
     }
     await context.close();
   }
+  if (!screensOnly && process.env.WORDS_ON_PHOTOS !== "off") await wordsOnPhotos(starter);
   // The fully checked starters walk every screen; the others walk the screens every starter must pass (EVERY_STARTER_SCREENS).
-  const walk = process.env.SCREENS === "all" || (process.env.SCREENS !== "off" && (FULLY_CHECKED_STARTERS.includes(starter.id) || EVERY_STARTER_SCREENS.length > 0));
+  const walk = !photosOnly && (process.env.SCREENS === "all" || (process.env.SCREENS !== "off" && (FULLY_CHECKED_STARTERS.includes(starter.id) || EVERY_STARTER_SCREENS.length > 0)));
   if (walk) await walkScreens(starter, sells);
   console.log(`${starter.id}: checked${walk ? ", every screen" : ""}`);
 }
@@ -181,6 +190,92 @@ if (problems.length) {
 }
 console.log(`Starters OK: ${starters.length} starters × ${PAGES.length} pages × desktop and phone.`);
 if (pending.size) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
+
+// Words over photos, measured. Each piece of text that sits on a picture is hidden, the picture behind it is
+// photographed, and the words' colour is compared with the parts of it that are hardest to read against (the worst tenth
+// of the box is left out: a twig or a highlight behind one letter doesn't make a line unreadable).
+async function wordsOnPhotos(starter) {
+  const styles = stylesFor(starter.id).map((s) => s.id);
+  await Promise.all(SIZES.map(async (size) => {
+    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce", locale: "en-CA" });
+    await context.route("**/*", (r) => (allowed(r.request().url()) ? r.continue() : r.abort()));
+    await Promise.all((styles.length ? styles : [""]).map(async (style) => {
+      const page = await context.newPage();
+      await page.goto(`${base}/demo.html?starter=${starter.id}&frame=1${style ? `&style=${style}` : ""}`);
+      await page.waitForSelector("header", { timeout: 60000 });
+      for (const path of ["/", "/page/about"]) {
+        const before = await page.evaluate(() => document.querySelector("main")?.innerText || "");
+        await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, path);
+        // The old page stays up until the new one's code is in; measuring it then would mix the two.
+        await page.waitForFunction((old) => { const now = document.querySelector("main")?.innerText || ""; return now.trim() && now !== old; }, before, { timeout: 15000 }).catch(() => {});
+        await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+          scrollTo(0, 0);
+        });
+        // Every picture drawn, and done fading in, before it is measured.
+        await page.evaluate(() => Promise.race([Promise.all([...document.images].filter((i) => i.currentSrc).map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 5000))]));
+        await page.waitForTimeout(900);
+        const words = await page.evaluate(() => {
+          const pictures = [...document.querySelectorAll("main img, main video")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 40 && r.height > 40);
+          const out = [];
+          const walker = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.data.trim()) continue;
+            const el = n.parentElement, cs = getComputedStyle(el);
+            if (cs.visibility === "hidden" || el.closest(".sr-only,[aria-hidden=true],script,style")) continue;
+            const range = document.createRange(); range.selectNodeContents(n);
+            const r = range.getBoundingClientRect();
+            if (r.width < 4 || r.height < 4) continue;
+            const x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const on = pictures.find((p) => x > p.r.left && x < p.r.right && y > p.r.top && y < p.r.bottom);
+            if (!on) continue;
+            // Clipped or see-through words (a caption that shows on hover) aren't on screen at rest.
+            let seen = true; for (let e = el; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 0.5) seen = false;
+            if (!seen) continue;
+            // A solid box between the words and the picture: that pair of colours is the theme checks' job.
+            let solid = false;
+            for (let e = el; e && !e.contains(on.el); e = e.parentElement) { const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g)?.map(Number) || []; if (c.length === 3 || c[3] >= 0.95) solid = true; }
+            if (solid) continue;
+            const px = parseFloat(cs.fontSize), big = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700);
+            const words = n.data.trim().replace(/\s+/g, " ").slice(0, 40);
+            const c = cs.color.match(/[\d.]+/g).map(Number);
+            out.push({ words, colour: c, big, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height });
+          }
+          document.documentElement.insertAdjacentHTML("beforeend", "<style id=no-words>main *{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}</style>");
+          return out;
+        });
+        const shot = words.length ? (await page.screenshot({ fullPage: true })).toString("base64") : "";
+        const ratios = words.length ? await page.evaluate(async ({ shot, words }) => {
+          const img = new Image(); img.src = `data:image/png;base64,${shot}`; await img.decode();
+          const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+          const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+          const lum = (rgb) => { const [r, gr, b] = rgb.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gr + 0.0722 * b; };
+          return words.map((w) => {
+            const x = Math.max(0, Math.round(w.x)), y = Math.max(0, Math.round(w.y));
+            const width = Math.min(Math.round(w.w), c.width - x), height = Math.min(Math.round(w.h), c.height - y);
+            if (width < 2 || height < 2) return null; // off the screen (a sliding row's next card)
+            const d = g.getImageData(x, y, width, height).data, a = w.colour[3] ?? 1, all = [];
+            const step = Math.max(1, Math.floor(d.length / 4 / 4000));
+            for (let i = 0; i < d.length; i += 4 * step) {
+              const under = [d[i], d[i + 1], d[i + 2]];
+              const [hi, lo] = [lum(w.colour.slice(0, 3).map((v, k) => v * a + under[k] * (1 - a))), lum(under)].sort((m, n) => n - m);
+              all.push((hi + 0.05) / (lo + 0.05));
+            }
+            return all.sort((m, n) => m - n)[Math.floor(all.length * 0.1)];
+          });
+        }, { shot, words }) : [];
+        words.forEach((w, i) => {
+          const needs = w.big ? 3 : 4.5;
+          if (ratios[i] !== null && ratios[i] < needs) problems.push(`${starter.id}${style ? `/${style}` : ""} ${size.tag} ${path}: "${w.words}" is hard to read over its photo (${ratios[i].toFixed(1)} to 1, needs ${needs})`);
+        });
+        await page.evaluate(() => document.getElementById("no-words")?.remove());
+      }
+      await page.close();
+    }));
+    await context.close();
+  }));
+}
 
 // The screen walk. Kept below the page checks so the shared helpers above stay as they were.
 async function walkScreens(starter, sells) {

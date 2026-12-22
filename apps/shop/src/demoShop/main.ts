@@ -104,9 +104,11 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   other.href = destination.href;
   other.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:white;text-decoration:underline";
   if (small) {
-    bar.style.gap = "4px";
-    bar.style.paddingLeft = "10px";
+    // A slim strip above the shop on a phone: floating over it, the bar covered the opening's words.
+    bar.style.cssText += "position:static;width:auto;max-width:none;margin:0;gap:4px;padding:4px 8px 4px 16px;border-radius:0;box-shadow:none";
+    words.style.flex = "1";
   }
   bar.append(words, other, start);
-  document.body.append(bar);
+  if (small) document.body.prepend(bar);
+  else document.body.append(bar);
 }

@@ -1,10 +1,12 @@
-// SAMPLE recipe: an established outdoor brand with a wide range, stores and a repair service.
+// Expedition: an established outdoor brand with a wide range and a repair service (sample brand Tarnfell).
 import type { Recipe } from "./starterMaker";
 const at = (n: string) => `/starters/tarnfell/${n}.jpg`;
 const S = ["XS", "S", "M", "L", "XL"];
 const COLOURS: Record<string, string> = { Pine: "#2f5545", Slate: "#5a7196", Ember: "#c4542a", Black: "#1f2224", Oat: "#cfc7b8", Grey: "#777b7d" };
+/** What each piece is best for: the shop page's filter shows it. */
+const BEST_FOR: Record<string, string> = { "ridge-28": "Day hikes", "storm-shell": "Rain and wind", "duffel-40": "Travel", "bottle": "Every day", "down-parka": "Deep cold", "summit-45": "Multi-day trips", "grid-fleece": "Layering", "cubes": "Travel", "rolltop-18": "Every day", "trail-vest": "Layering", "beanie": "Deep cold", "socks": "Day hikes" };
 const p = (title: string, file: string, category: string, price: number, colours: string[], description: string, material: string, sizes?: string[], more: Record<string, unknown> = {}) => ({
-  title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material,
+  title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, details: { "Best for": BEST_FOR[file] },
   options: [{ name: "Colour", values: colours }, ...(sizes ? [{ name: "Size", values: sizes }] : [])],
   swatches: { Colour: Object.fromEntries(colours.map((c) => [c, COLOURS[c]])) }, ...more,
 });
@@ -35,7 +37,7 @@ export const TARNFELL: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { eyebrow: "The winter range", title: "Built for bad weather.", body: "Shells, layers and packs tested on wet hills, and repaired for as long as you own them.", ctaText: "Shop the winter range", ctaUrl: "/collections/all", imageUrl: at("opening"), imageAlt: "Two hikers with packs on a mountain path under a snowy peak", captionLeft: "", captionRight: "" } },
+      { type: "PhotoOpeningSection", settings: { eyebrow: "The winter range", title: "Built for bad weather.", body: "Shells, layers and packs tested on wet hills, and repaired for as long as you own them.", linkStyle: "buttons", ctaText: "Shop the winter range", ctaUrl: "/collections/all", secondaryCtaText: "See jackets", secondaryCtaUrl: "/collections/jackets", showScrollCue: false, shadeOpacity: 0.75, imageUrl: at("opening"), imageAlt: "Two hikers with packs on a mountain path under a snowy peak", captionLeft: "", captionRight: "" } },
       { type: "CollectionListSection", settings: { design: "bar", title: "Shop by category", columns: 4, align: "left", countLabel: "{count} style|{count} styles", items: [
         { title: "Jackets", linkUrl: "/collections/jackets", imageUrl: at("jackets") }, { title: "Packs", linkUrl: "/collections/packs", imageUrl: at("packs") },
         { title: "Travel", linkUrl: "/collections/travel", imageUrl: at("travel") }, { title: "Accessories", linkUrl: "/collections/accessories", imageUrl: at("accessories") } ] } },
@@ -55,5 +57,5 @@ export const TARNFELL: Recipe = {
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { footerSignup: true, footerLinksAlign: "start", footerBrandAlign: "start", hideNewsletter: false, showCardSwatches: true, showQuickView: false, pdpTitleSize: 44, pdpPriceSize: 26, pdpDescSize: 16, navDropdownLayout: "columns", pdpSwatchSize: 30, cardTitleSize: 15, cardPriceSize: 14, cardPriceWeight: "500", navLinkSize: 15, navLinkWeight: "500", showPdpSizeGuide: true, contentWidthMode: "margins", contentSideMargin: 3, stickyHeaderHideOnScroll: true, productImageLayout: "slider" },
+  extra: { footerSignup: true, footerLinksAlign: "start", footerBrandAlign: "start", hideNewsletter: false, showCollectionMeta: false, showCardSwatches: true, showQuickView: false, pdpTitleSize: 44, pdpPriceSize: 26, pdpDescSize: 16, navDropdownLayout: "columns", pdpSwatchSize: 30, cardTitleSize: 15, cardPriceSize: 14, cardPriceWeight: "500", navLinkSize: 15, navLinkWeight: "500", showPdpSizeGuide: true, contentWidthMode: "margins", contentSideMargin: 3, stickyHeaderHideOnScroll: true, productImageLayout: "slider" },
 };
