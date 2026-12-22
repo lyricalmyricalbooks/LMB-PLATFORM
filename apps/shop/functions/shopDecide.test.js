@@ -98,7 +98,7 @@ describe("the activity list", () => {
     await actions.undo(change.id, "staff@example.com");
     const job = await jobs.propose({ title: "Restock", steps: [{ on: "", request: { action: "product.update", items: [{ productId: "candle", set: { stock: 3 } }] } }] }, "staff@example.com", { asked: "Set the candle to 3" });
     await jobs.apply(job.id, "owner@example.com");
-    const { items, more } = await createShopActivity({ db, now }).list();
+    const { activity: items, more } = await createShopActivity({ db, now }).list();
     expect(items.map((i) => [i.type, i.asked, i.approvedBy, i.undoneBy, i.status])).toEqual([
       ["job", "Set the candle to 3", "owner@example.com", "", "done"],
       ["change", "Candle 20% off", "owner@example.com", "staff@example.com", "undone"],
@@ -108,7 +108,7 @@ describe("the activity list", () => {
     clock.at += 9 * 86400000;
     await actions.propose({ action: "sale.start", productIds: ["candle"], percentOff: 10 });
     clock.at += 9 * 86400000;
-    expect((await createShopActivity({ db, now }).list()).items[0].status).toBe("expired");
+    expect((await createShopActivity({ db, now }).list()).activity[0].status).toBe("expired");
   });
 
   it("goes back a page at a time without missing any", async () => {
@@ -118,8 +118,8 @@ describe("the activity list", () => {
     const activity = createShopActivity({ db, now: () => new Date(t) });
     const first = await activity.list();
     const second = await activity.list({ before: first.more });
-    expect(first.items).toHaveLength(30);
-    expect(second.items.map((i) => i.summary).at(-1)).toContain("Draft 0");
-    expect(second.items).toHaveLength(5);
+    expect(first.activity).toHaveLength(30);
+    expect(second.activity.map((i) => i.summary).at(-1)).toContain("Draft 0");
+    expect(second.activity).toHaveLength(5);
   });
 });

@@ -1,7 +1,7 @@
 // Everything the helper was asked to change, newest first: the owner's words, what was proposed, who said yes, which
 // model answered, and what became of it. Read from the records shopActions and shopJobs keep; nothing is written here.
 //
-//   createShopActivity({ db, now }) -> { list({ before }) }   -> { items, more }  (`more`: pass it as `before` for older)
+//   createShopActivity({ db, now }) -> { list({ before }) }   -> { activity, more }  (`more`: pass it as `before` for older)
 "use strict";
 const PAGE = 30;
 /** A job makes its steps as changes of its own: they show inside the job. */
@@ -38,7 +38,7 @@ function createShopActivity({ db, now = () => new Date() }) {
     // Cut at the page before leaving out a job's own steps, so nothing between two pages is missed.
     const shown = all.slice(0, PAGE);
     return {
-      items: shown.filter((i) => !i.hidden).map(({ hidden, ...item }) => item),
+      activity: shown.filter((i) => !i.hidden).map(({ hidden, ...item }) => item),
       more: all.length > PAGE ? shown[PAGE - 1].createdAt : "",
     };
   }

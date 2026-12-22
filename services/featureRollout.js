@@ -19,13 +19,13 @@ export const RING_RECORD = "releaseRings";
 export const FLAG_SCOPES = Object.freeze(["off", "test", "canary", "all"]);
 
 export const DEFAULT_FLAGS = Object.freeze([
-  { id: "bookings", label: "Bookings (beta)", summary: "Appointments and booking pages. Turns Bookings on for every shop in the rollout, new shops included.", defaultScope: "test" },
-  { id: "ways-to-sell", label: "Ways to sell (beta)", summary: "Events, classes, digital goods, donations, memberships and rentals. Turns them on for every shop in the rollout, new shops included.", defaultScope: "test" },
-  { id: "bank-feed", label: "Bank feed add-on", summary: "Which shops are offered the bank feed in Settings › Plan, once its keys are in.", defaultScope: "test" },
-  { id: "receipt-mail", label: "Receipts by email", summary: "Which shops can forward receipts into Bookkeeping, once it's switched on.", defaultScope: "test" },
-  { id: "sms-reminders", label: "Text-message reminders", summary: "Which shops can send booking reminders by text, once its keys are in.", defaultScope: "test" },
-  { id: "shop-helper", label: "Shop helper", summary: "Which shops are offered the shop helper (their own AI, off until the owner turns it on, billed at cost).", defaultScope: "test" },
-  { id: "custom-domains", label: "Own web addresses", summary: "Which shops can connect a web address they bought elsewhere.", defaultScope: "all" },
+  { id: "bookings", label: "Bookings (beta)", summary: "Appointments and booking pages. New shops get it too.", defaultScope: "test" },
+  { id: "ways-to-sell", label: "Ways to sell (beta)", summary: "Events, classes, digital goods, donations, memberships and rentals. New shops get them too.", defaultScope: "test" },
+  { id: "bank-feed", label: "Bank feed add-on", summary: "Bank lines that arrive by themselves, offered on the shop's Plan page. Waits for the bank company's yes.", defaultScope: "test" },
+  { id: "receipt-mail", label: "Receipts by email", summary: "Forward a receipt and it lands in Bookkeeping.", defaultScope: "test" },
+  { id: "sms-reminders", label: "Text-message reminders", summary: "Booking reminders by text. Waits for the texting account.", defaultScope: "test" },
+  { id: "shop-helper", label: "Shop helper", summary: "The shop's own AI helper. Off until the owner turns it on, and billed at cost.", defaultScope: "test" },
+  { id: "custom-domains", label: "Own web addresses", summary: "Connect a web address the shop bought elsewhere.", defaultScope: "all" },
 ]);
 
 export const DEFAULT_KILL_SWITCHES = Object.freeze([

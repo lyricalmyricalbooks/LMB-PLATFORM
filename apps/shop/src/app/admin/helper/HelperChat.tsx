@@ -36,7 +36,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
         {change.status === "proposed" && <>
-          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>
+          {change.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
         </>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
@@ -74,9 +74,9 @@ function JobCard({ message }: { message: HelperMessage }) {
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
         {proposed && <>
-          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobApply")}>{busy === "jobApply" ? "Starting…" : "Yes, do it"}</button>
+          {job.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobApply")}>{busy === "jobApply" ? "Starting…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobDismiss")}>Not now</button>
-          <span className="rp-hint">Each step is made on its day.</span>
+          {!job.needsOwner && <span className="rp-hint">Each step is made on its day.</span>}
         </>}
         {running && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobStop")}>{busy === "jobStop" ? "Stopping…" : "Stop"}</button>}
         {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}

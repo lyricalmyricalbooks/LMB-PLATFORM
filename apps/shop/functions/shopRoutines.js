@@ -103,7 +103,7 @@ function createShopRoutines({ db, actions, notices, now = () => new Date() }) {
     const list_ = (title, lines) => (lines.length ? `<h3 style="margin:24px 0 8px;">${title}</h3><ul style="padding-left:18px;">${lines.map((l) => `<li style="margin:6px 0;">${escape(l)}</li>`).join("")}</ul>` : "");
     await send({
       subject: done.length ? `Your shop helper made ${done.length} change${done.length === 1 ? "" : "s"}` : `${waiting.length} thing${waiting.length === 1 ? "" : "s"} waiting for you in ${shopName}`,
-      html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;"><h2 style="margin-top:0;">From your shop helper</h2>${list_("Done for you", done)}${done.length ? "<p>Past changes in the Helper tab has an Undo for each.</p>" : ""}${list_("Waiting for your yes", waiting)}<p><a href="${escape(link)}">Open the Helper &rarr;</a></p></div>`,
+      html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;"><h2 style="margin-top:0;">From your shop helper</h2>${list_("Done for you", done)}${done.length ? "<p>Activity in the Helper tab has an Undo for each.</p>" : ""}${list_("Waiting for your yes", waiting)}<p><a href="${escape(link)}">Open the Helper &rarr;</a></p></div>`,
     });
     await doc().set({ told }, { merge: true });
   }

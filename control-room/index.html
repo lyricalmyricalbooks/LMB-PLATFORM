@@ -192,12 +192,12 @@
         <span class="cr-topbar-title rp-sr-only" id="topbar-title">Colophon · control room</span>
         <button type="button" class="cr-find" id="find" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-          <span class="cr-find-words">Find a shop, person or page</span><kbd class="cr-kbd" id="find-key">Ctrl K</kbd>
+          <span class="cr-find-words">Find a shop, order, person or page</span><kbd class="cr-kbd" id="find-key">Ctrl K</kbd>
         </button>
         <div class="rp-topbar-actions">
           <a id="incident-banner" class="cr-incident-pill" href="#incidents-box" hidden></a>
-          <span class="cr-checked" id="last-checked" hidden></span>
           <button type="button" id="refresh" class="cr-round" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
+          <button type="button" id="ask" class="cr-ask-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5c.7 4 2.3 5.6 6.2 6.3-3.9.7-5.5 2.3-6.2 6.2-.7-3.9-2.3-5.5-6.2-6.2 3.9-.7 5.5-2.3 6.2-6.3zM18 15.5c.3 1.7 1 2.4 2.6 2.7-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.7z"/></svg><span>Ask</span></button>
         </div>
       </header>
       <main id="rp-main" class="rp-workspace" tabindex="-1">
@@ -365,98 +365,65 @@
 
             <section data-page="starters" aria-labelledby="h-starters" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-starters">What shops get</h1><p class="rp-page-desc">The starter websites shops pick from, and who uses each one.</p></div>
+                <div><h1 class="rp-page-title" id="h-starters">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
+                <div class="rp-page-actions" id="starters-more"></div>
               </div>
-              <div id="starters-numbers" class="rp-kpi-grid" aria-label="Starter websites in numbers"></div>
-              <div class="cr-head"><h2 id="h-starters-list">Every starter</h2></div>
               <div id="starters-list"></div>
             </section>
 
             <section data-page="search" aria-labelledby="h-search" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-search">What shops get</h1><p class="rp-page-desc" id="search-desc">Whether Google can find every live shop's website, checked each night, and how ready their products are.</p></div>
+                <div><h1 class="rp-page-title" id="h-search">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
               </div>
-              <div id="search-numbers" class="rp-kpi-grid" aria-label="Search in numbers"></div>
-              <div id="search-needs"></div>
-              <div class="cr-head"><h2>Every live website</h2></div>
-              <div id="search-list"></div>
-              <div class="cr-head"><h2>Ready for Google</h2></div>
-              <div id="products-for-google" class="rp-kpi-grid" aria-label="Products ready for Google across every shop"></div>
+              <div id="search-list" class="cr-boards-stack"></div>
+              <div id="products-for-google"></div>
             </section>
 
             <section data-page="bookings-beta" aria-labelledby="h-bookings-beta" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-bookings-beta">What shops get</h1><p class="rp-page-desc" id="bookings-beta-desc">Which shops take bookings, and how this month is going. Turn it on or off from the shop’s own page.</p></div>
-                <div class="rp-page-actions"><button type="button" id="bookings-beta-tests" class="rp-btn rp-btn-secondary" hidden>Turn on for all test shops</button></div>
+                <div><h1 class="rp-page-title" id="h-bookings-beta">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" id="bookings-beta-tests" class="rp-btn rp-btn-secondary" hidden>Turn on for test shops</button></div>
               </div>
-              <div id="bookings-beta-numbers" class="rp-kpi-grid" aria-label="Bookings in numbers"></div>
-              <div id="bookings-beta-needs"></div>
-              <div class="cr-head"><h2>Every shop</h2></div>
-              <div id="bookings-beta-shops"></div>
+              <div id="bookings-beta-board" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="shop-types" aria-labelledby="h-shop-types" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-shop-types">What shops get</h1><p class="rp-page-desc">What shops sell, and which features they use.</p></div>
-                
+                <div><h1 class="rp-page-title" id="h-shop-types">What shops get</h1><p class="rp-page-desc">What shops sell, and which tools they use</p></div>
               </div>
-              <div id="shop-types-numbers" class="rp-kpi-grid" aria-label="Shop types in numbers"></div>
-              <p class="rp-hint">How ready shops' products are for Google is on <a href="#search">Websites › Search</a>.</p>
-              <div class="cr-head"><h2>Product features</h2></div>
-              <div id="product-features" class="rp-kpi-grid" aria-label="Product kinds, collections, launches and the product table across every shop"></div>
-              <div class="cr-head"><h2>Changes of type</h2></div>
-              <div id="shop-types-changes"></div>
+              <div id="shop-types-board"></div>
+              <div id="product-features"></div>
             </section>
 
             <section data-page="ways-beta" aria-labelledby="h-ways-beta" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-ways-beta">What shops get</h1><p class="rp-page-desc">Other things a shop can sell. Turn one on from the shop’s own page.</p></div>
-                
+                <div><h1 class="rp-page-title" id="h-ways-beta">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
               </div>
-              <div id="ways-beta-numbers" class="rp-kpi-grid cr-six" aria-label="Ways to sell in numbers"></div>
-              <div class="cr-head"><h2>Every shop</h2></div>
-              <div id="ways-beta-shops"></div>
+              <div id="ways-beta-board"></div>
             </section>
 
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc">Questions from shops. Your answer is emailed to them.</p></div>
+                <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops>Write to shops</button></div>
               </div>
-              <div class="rp-tabs cr-toolbar" id="ticket-filters" role="group" aria-label="Which requests">
-                <button type="button" class="rp-tab" data-status="open" aria-pressed="true" aria-selected="true">Waiting <span class="cr-count" id="ticket-waiting"></span></button>
-                <button type="button" class="rp-tab" data-status="answered" aria-pressed="false" aria-selected="false">Answered</button>
-                <button type="button" class="rp-tab" data-status="closed" aria-pressed="false" aria-selected="false">Closed</button>
-              </div>
-              <div id="tickets" class="cr-list"></div>
-              <details class="cr-more" id="saved-replies-box">
-                <summary>Edit saved replies <span class="cr-cap" id="saved-replies-count"></span></summary>
-                <div id="saved-replies" class="cr-saved"></div>
-              </details>
+              <div id="tickets"></div>
             </section>
 
             <section data-page="apps" aria-labelledby="h-apps" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-apps">What shops get</h1><p class="rp-page-desc">Apps shops can add, and the ones waiting for your yes.</p></div>
-              </div>
-              <div class="rp-tabs cr-toolbar" id="app-filters" role="group" aria-label="Which apps">
-                <button type="button" class="rp-tab" data-status="in-review" aria-pressed="true" aria-selected="true">Waiting for review</button>
-                <button type="button" class="rp-tab" data-status="on-store" aria-pressed="false" aria-selected="false">On the store</button>
-                <button type="button" class="rp-tab" data-status="unlisted" aria-pressed="false" aria-selected="false">Taken off</button>
-                <button type="button" class="rp-tab" data-status="draft" aria-pressed="false" aria-selected="false">Being made</button>
+                <div><h1 class="rp-page-title" id="h-apps">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
               </div>
               <div id="app-failing"></div>
-              <div id="apps" class="cr-list"></div>
+              <div id="apps"></div>
               <div id="own-apps"></div>
-              <div id="chitchats"></div>
-              <div id="mailchimp"></div>
-              <div id="quickbooks"></div>
             </section>
 
             <section data-page="flags" aria-labelledby="h-flags" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-flags">What shops get</h1><p class="rp-page-desc">Choose which shops get each feature, or pause one for everybody. Changes work straight away.</p></div>
+                <div><h1 class="rp-page-title" id="h-flags">What shops get</h1><p class="rp-page-desc">Who gets each feature, and a pause for each one</p></div>
               </div>
-              <div id="flags-board" class="cr-list"></div>
+              <div id="flags-board" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="repairs" aria-labelledby="h-repairs" hidden>
@@ -469,16 +436,10 @@
 
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc">People who lost the email they sign in with. Say yes once you’re sure it’s them. The move then waits three days.</p></div>
+                <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops>Write to shops</button></div>
               </div>
-              <div class="rp-tabs cr-toolbar" id="recovery-filters" role="group" aria-label="Which recovery requests">
-                <button type="button" class="rp-tab" data-status="waiting" aria-pressed="true" aria-selected="true">To check</button>
-                <button type="button" class="rp-tab" data-status="approved" aria-pressed="false" aria-selected="false">Approved, waiting</button>
-                <button type="button" class="rp-tab" data-status="applied" aria-pressed="false" aria-selected="false">Moved</button>
-                <button type="button" class="rp-tab" data-status="denied" aria-pressed="false" aria-selected="false">Denied</button>
-                <button type="button" class="rp-tab" data-status="cancelled" aria-pressed="false" aria-selected="false">Stopped</button>
-              </div>
-              <div id="recoveries" class="cr-list"></div>
+              <div id="recoveries"></div>
             </section>
 
             <section data-page="settings" aria-labelledby="h-settings" hidden>
@@ -579,19 +540,17 @@
 
             <section data-page="emails" aria-labelledby="h-emails" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-emails">What shops get</h1><p class="rp-page-desc">Every email Colophon sends by itself.</p></div>
+                <div><h1 class="rp-page-title" id="h-emails">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
               </div>
               <div id="emails-banner"></div>
-              <div id="emails-numbers" class="rp-kpi-grid" aria-label="Colophon's emails in numbers"></div>
               <div id="emails-list"></div>
             </section>
 
             <section data-page="shop-emails" aria-labelledby="h-shop-emails" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-shop-emails">What shops get</h1><p class="rp-page-desc">Every email shops send by themselves to their customers and their team. Counts only, never a shopper’s details.</p></div>
+                <div><h1 class="rp-page-title" id="h-shop-emails">What shops get</h1><p class="rp-page-desc">&nbsp;</p></div>
               </div>
-              <div id="shop-emails-numbers" class="rp-kpi-grid" aria-label="Shops' emails in numbers"></div>
-              <div id="shop-emails-list"></div>
+              <div id="shop-emails-list" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="deliverability" aria-labelledby="h-deliverability" hidden>
@@ -603,28 +562,10 @@
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc">A note at the top of each shop’s admin until its end date. Shoppers never see it.</p></div>
+                <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops id="message-form">Write to shops</button></div>
               </div>
-              <form id="message-form" class="rp-card">
-                <div class="rp-card-body cr-form" style="padding-top: 20px">
-                  <div class="rp-field"><label class="rp-label" for="message-words">The message (plain words)</label><textarea id="message-words" class="rp-textarea" name="words" required maxlength="400"></textarea><span class="rp-hint" id="message-count">400 characters left.</span></div>
-                  <div class="cr-form-grid">
-                    <div class="rp-field"><label class="rp-label" for="message-level">How important</label><select id="message-level" class="rp-select" name="level"><option value="info">Info: a note in the admin</option><option value="important">Important: also emailed to each owner</option></select></div>
-                    <div class="rp-field"><label class="rp-label" for="message-audience">Who sees it</label><select id="message-audience" class="rp-select" name="audience"><option value="all">Every shop</option><option value="shop">One shop</option></select></div>
-                    <div class="rp-field" id="message-shop-field" hidden><label class="rp-label" for="message-shop">Shop id</label><input id="message-shop" class="rp-input" name="shopId" autocomplete="off"></div>
-                    <div class="rp-field"><label class="rp-label" for="message-start">Starts (empty: now)</label><input id="message-start" class="rp-input" type="datetime-local" name="startsAt"></div>
-                    <div class="rp-field"><label class="rp-label" for="message-end">Ends (at most 60 days away)</label><input id="message-end" class="rp-input" type="datetime-local" name="endsAt" required></div>
-                    <div class="rp-field"><label class="rp-label" for="message-notice">Is this a notice the terms promise?</label><select id="message-notice" class="rp-select" name="notice"><option value="">No</option><option value="price-rise">Yes: a price rise</option><option value="new-helper">Yes: a new helper company</option><option value="terms-change">Yes: a change to the terms</option></select><span class="rp-hint">The terms promise shops 30 days' notice by email for these. A notice is always emailed.</span></div>
-                    <div class="rp-field" id="message-effect-field" hidden><label class="rp-label" for="message-effect">The change takes effect on (at least 30 days from the start)</label><input id="message-effect" class="rp-input" type="date" name="takesEffect"></div>
-                  </div>
-                  <div><button type="submit" class="rp-btn rp-btn-primary">Send the message</button></div>
-                </div>
-              </form>
-              <div class="cr-head"><h2>Sent</h2></div>
-              <div id="messages"></div>
-              <div class="cr-head"><h2>Promised notices sent</h2></div>
-              <p class="rp-hint">Your proof of the 30 days' notice the terms promise: what changed, when each shop was told and how many owners were emailed.</p>
-              <div id="notices"></div>
+              <div id="messages" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>

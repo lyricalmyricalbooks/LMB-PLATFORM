@@ -69,6 +69,7 @@ function redactedOrderFields(now, order = null) {
   return {
     customer: { name: "", email: "", phone: "", address: {} },
     orderNote: "",
+    ...(order?.giftMessage ? { giftMessage: "" } : {}),
     // A payment link's note to the customer (plan 21.1) can name them too.
     ...(order?.paymentLink ? { "paymentLink.note": "" } : {}),
     privacyRedactedAt: now,

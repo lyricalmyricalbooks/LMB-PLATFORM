@@ -49,6 +49,7 @@ import { InventoryOrderLink } from "./AppSwitcher";
 import toast from "react-hot-toast";
 import { providerDashboardUrl, providerName } from "./providerWords";
 import { useShopSells, useShopWords } from "./shopWords";
+import { StockFixDrawer } from "./StockFixDrawer";
 import { sellsBooks } from "../../shared/shopSells";
 import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
 import {
@@ -144,6 +145,8 @@ export function OrderDetail({
   const [loadFailed, setLoadFailed] = useState(false);
   const [note, setNote] = useState("");
   const [showHold, setShowHold] = useState(false);
+  const [stockItem, setStockItem] = useState<any>(null);
+  useEffect(() => setStockItem(null), [orderId]);
   const [showRefund, setShowRefund] = useState(false);
   // Add items to this order (code plan 24.6, part B): a linked order to pay that ships with this one.
   const [addingItems, setAddingItems] = useState(false);
@@ -953,9 +956,14 @@ export function OrderDetail({
           </SectionCard>
         )}
       </div>
+      {stockItem && (
+        <StockFixDrawer item={stockItem} orderId={order.orderId || orderId} onClose={() => setStockItem(null)}
+          waiting={order.paymentStatus === "paid" && !["In transit", "Completed"].includes(queueOf(order))} />
+      )}
       <div className="fw-layout">
         <FulfillmentWorkbench
           order={order}
+          onFixStock={order.isTest ? undefined : setStockItem}
           books={books}
           checked={checked}
           busy={
@@ -1059,6 +1067,16 @@ export function OrderDetail({
               <br />
               {telHref(order.customer?.phone) ? <a href={telHref(order.customer?.phone)}>{order.customer?.phone}</a> : order.customer?.phone || ""}
             </p>
+            {order.gift === true && (
+              <div className="fw-notice" style={{ marginTop: 16 }}>
+                <div>
+                  <span className="rp-label">This is a gift</span>
+                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                    {order.giftMessage ? order.giftMessage : "No message. Leave prices out of the parcel."}
+                  </p>
+                </div>
+              </div>
+            )}
             {order.orderNote && (
               <div className="fw-notice" style={{ marginTop: 16 }}>
                 <div>

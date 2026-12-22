@@ -129,6 +129,7 @@ const ROWS = [
   ["request-received", "Return or cancel request received", "orders", "A shopper asks to return or cancel", "shopper", { template: "request_received", kinds: ["request-received", "request_"] }],
   ["order-link", "Secure link to an order", "orders", "A shopper asks for a link to follow their order", "shopper", { kinds: ["order-link"] }],
   ["review-request", "Asking for a review", "orders", "Some days after shipping, once the shop turns it on", "shopper", { template: "review_request", kinds: ["review-request"] }],
+  ["till-receipt", "Receipt from the Till", "orders", "The shop emails a buyer a receipt after a sale in person", "shopper", { kinds: ["tillReceipt"] }],
   ["stockist-receipt", "Stockist receipt", "orders", "A stockist's order is recorded", "stockist", { kinds: ["stockist-receipt"] }],
 
   ["payment-link", "Payment link", "payments", "The shop sends an order to pay by email", "shopper", { template: "payment_link", kinds: ["payment-link"] }],

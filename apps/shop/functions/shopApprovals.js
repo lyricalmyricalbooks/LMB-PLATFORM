@@ -42,7 +42,7 @@ function createShopApprovals({ db, refuse = (message) => { const { Refused } = r
       needsOwner: (kinds) => held(kinds).length > 0,
       check(kinds) {
         const [kind] = held(kinds);
-        if (kind) refuse(`Only the owner can say yes to this (${KINDS[kind].toLowerCase()}). It's waiting for them in the Helper.`);
+        if (kind) refuse(`Only the owner can say yes to this (${KINDS[kind].toLowerCase()}). It's waiting for them under Activity in the Helper.`);
       },
     };
   }

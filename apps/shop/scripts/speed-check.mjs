@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 import { compare, lowered, describe } from "./speedBudget.mjs";
 
 const BASELINE = new URL("./speed-baseline.json", import.meta.url);
@@ -70,7 +71,9 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 // Same order as one at a time (theme list order), whatever finished first.
 const found = Object.fromEntries(themes.flatMap((t) => [`${t} home`, `${t} book`].map((k) => [k, measured[k]])));
 await browser.close();
+const covered = listCovers("storefront", server);
 await server.close();
+if (!covered) process.exit(1);
 
 const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : null;
 if (update) {

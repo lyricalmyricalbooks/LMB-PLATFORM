@@ -229,6 +229,7 @@ test("a request and its answer are turned into the open model's shape and back",
   });
 });
 
+<<<<<<< HEAD
 const DEEPSEEK = "deepseek-ai/deepseek-v4.1-flash-maas", GEMINI = "gemini-3.1-flash-lite";
 
 test("an answer says which model gave it and whether that model passed the repeat test", async () => {
@@ -265,4 +266,18 @@ test("when no model answers, it is counted and the shop hears nothing was change
   const { call, helper } = setup({ testShop: true, ask: async () => { throw new Error("down"); } });
   assert.match((await call("helper.ask", { request })).message, /nothing was changed/);
   assert.equal((await helper.health()).failed, 1);
+=======
+test("the control room's own questions count in everyone's month and never on a shop", async () => {
+  const { helper, store, asked } = setup();
+  assert.deepEqual(await helper.askForRoom(request), { ok: true, text: "ok" });
+  assert.equal(asked.length, 1);
+  const all = store.months.get("all_2026-12");
+  assert.deepEqual([all.micros, all.room, all.calls, all.holds], [900, 900, 1, []]);
+  assert.deepEqual(await helper.monthUse("2026-12"), {}, "so no shop is billed for one");
+  assert.deepEqual(await setup({ ceiling: 0 }).helper.askForRoom(request), { ok: false, code: "ceiling" });
+  assert.deepEqual(await setup({ paused: async () => true }).helper.askForRoom(request), { ok: false, code: "unavailable" });
+  const down = setup({ ask: async () => { throw new Error("away"); } });
+  assert.deepEqual(await down.helper.askForRoom(request), { ok: false, code: "busy" });
+  assert.deepEqual(down.store.months.get("all_2026-12").holds, []);
+>>>>>>> origin/main
 });

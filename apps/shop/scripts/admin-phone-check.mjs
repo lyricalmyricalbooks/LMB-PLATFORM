@@ -6,6 +6,7 @@
 //   CHROMIUM_PATH=/path/to/chrome node scripts/admin-phone-check.mjs
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 
 const PAGES = (process.env.ADMIN_PAGES || "overview,analytics,orders,orders/o1,customers,inventory,catalog,discounts,giftCards,reviews,messages,bookings,events,classes,giving,memberships,rentals,channels,social-posts,design,settings/general,settings/shipping,settings/payments,settings/taxes,settings/notifications,settings/google,settings/apps,settings/data,settings/team,settings/security,settings/plan").split(",");
 const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: "error" });
@@ -28,7 +29,7 @@ try {
     });
   }
   console.log(`\n▸ ${PAGES.length} admin pages at ${width} pixels wide`);
-  for (const hash of PAGES) {
+  const one = async (hash) => {
     const page = await context.newPage();
     const crashes = [];
     page.on("pageerror", (e) => crashes.push(e.message));
@@ -49,9 +50,15 @@ try {
     check(m.scroll <= m.width + 1, `${hash}: does not scroll sideways`, `${m.scroll}px of content in ${m.width}px`);
     check(crashes.length === 0, `${hash}: no page crash`, crashes.join(" | "));
     await page.close();
-  }
+  };
+  // A few pages at once (ADMIN_WORKERS, default 3).
+  const queue = [...PAGES];
+  await Promise.all(Array.from({ length: Math.max(1, Number(process.env.ADMIN_WORKERS) || 3) }, async () => {
+    for (let hash = queue.shift(); hash; hash = queue.shift()) await one(hash);
+  }));
 } finally {
   await browser.close();
+  if (!listCovers("admin", server)) failed = true;
   await server.close();
 }
 process.exit(failed ? 1 : 0);
