@@ -2140,6 +2140,7 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 const lateSendEmail = (...args) => sendEmail(...args);
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
+  orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
   db, admin, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
   checkStripeReversal, claimEmailSend, escapeHtml, hitLimit, intentAsSession,
   normMarketingEmail, orderActionBody, orderRequestIdentity, orderRequestKey, orderRequestProblem,
@@ -3588,7 +3589,7 @@ const DEFAULT_NOTIFICATIONS = {
   },
   order_refunded: {
     subject: "Order refunded: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for your order. The funds should return to your original payment method in 5-10 business days.",
+    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for order {{order_id}}. The funds should return to your original payment method in 5-10 business days.",
     buttonText: "",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true
