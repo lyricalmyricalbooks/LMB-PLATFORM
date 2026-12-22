@@ -73,6 +73,19 @@ Today or in its counts, except before the first real shop.
   checks, only when there is news) and the next update. **Send to all shops** and **Take every shop back one update**
   write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md). A new
   daily job gets its plain name in `JOB_NAMES`, a new launch check in `LAUNCH_WORDS` (`ui/launchUi.js`); tests ask for both.
+- **Inbox** (`ui/inboxUi.js`): who waits, the conversation, and the shop it came from, side by side; Questions and Lost
+  access are the same page. **Draft an answer** (`draftAnswers.js`, `POST /api/control/support/draft`) writes from the help
+  pages and the shop's own state; nothing is sent until you press Send. Saved answers and **Write to shops** open beside it.
+- **Ask** (`ask.js`, `ui/askUi.js`): one button on every page. It looks things up and writes drafts through the one AI door
+  (`services/helper`), and suggests buttons; it never presses one. It reads the same facts Today and the shop pages show.
+- **Reminders** (`reminders.js`): pick a day and the shop comes back to the to-do list then.
+- **The find bar** also finds an order by its number (`findOrders.js`: which shop and its state, never the shopper), and a
+  question typed there goes to Ask.
+- **What shops get** (`ui/offerUi.js`): the starters as pictures with one switch each; a click opens the colours, the New
+  tag, the shops on it, the weekly test and what changed. Every switch asks yes or no and saves at once. A starter that
+  still waits for a yes stays waiting when another one is saved (`waiting: true` in `startersToSave`). Features, Apps, Emails and
+  Search are rows; emails show one kind at a time, and the search looks through all of them. Colophon's own apps are one
+  list, each folding out to the shops that connected it (`loadOwnApps`).
 - **Rows** (`ui/rows.js`): every list on these pages is the same row (picture or mark, name, one line, a dot with words,
   a figure, one button, and what folds out). Use it before drawing a new table.
 
@@ -84,8 +97,6 @@ It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by 
   Setting up has **From sign-up to first order** (`signupFunnel.js`, `GET /api/control/signup-funnel`): of the shops
   made in the last 90 days, how many reached Home, added a first product or service, set up getting paid, opened and got
   a first order, read from each shop's `firstWeek/start` and `settings/website` (test shops and stockroom-only plans left out).
-- **Inbox** (tabs Support, Repairs, Account recovery, App store): the list beside the one you're reading (stacked on a
-  phone); Support adds **Send and close** and **Open shop**.
 - The **find bar** (Ctrl K or ⌘K, `palette.js`) finds shops, pages and actions. Every older address still opens its
   page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets Today, Shops, Inbox, Money and More at the bottom.
 

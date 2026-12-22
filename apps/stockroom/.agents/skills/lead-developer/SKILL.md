@@ -48,16 +48,16 @@ graph TD
    - Google Apps Script updates must sync to `public/gas-code.txt` and bump versions.
 
 ### Step 2: Autonomous Delegation & Implementation
-1. Dispatch specific subagent tasks or apply domain skill procedures.
+1. Apply the matching domain skill yourself. Dispatch subagents only for large, independent pieces or when the owner asks.
 2. Implement cleanly in the workspace with defensive fallbacks: `${row.after ?? row._after ?? '—'}`.
 
 ### Step 3: Quality Gate Verification
 Execute the mandatory test commands:
 ```bash
-npm.cmd test
-npm.cmd run lint
-npm.cmd run build
+npm test
+npm run lint
+npm run build
 ```
 
 ### Step 4: Final Synthesis & Next Moves
-Summarize the work completed and always provide the 7 "Next moves" ranked best-first with What, Why, and Effort.
+Summarize the work completed and end with the "Next moves" list the root `AGENTS.md` describes.

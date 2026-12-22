@@ -49,7 +49,7 @@ import { displayPrice as cardDisplayPrice, showsSale, salePercentOff } from "../
 import { useSEO } from "../lib/seo";
 import { shopOrigin } from "../lib/canonicalUrl";
 import { ga4FilterUse } from "../lib/ga4";
-import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, siteStructuredData } from "../lib/bookSeo";
+import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, shopReturnsFrom, siteStructuredData } from "../lib/bookSeo";
 import { CatalogControls, applyCatalogControls, soldOutLastOn, appliedFilters, filterView, EMPTY_FILTERS, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
 import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
@@ -72,6 +72,7 @@ import CardRatingStars from "../features/site/CardRatingStars";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { arrivedPrerendered } from "../lib/prerenderedPage";
+import { PageHeadingFallback } from "./PageHeadingFallback";
 import { productHref, productSegment } from "../lib/productHref";
 
 const catNameForSEO = (category: any) => typeof category === "string" ? category : category?.name;
@@ -567,10 +568,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       ? publishedBooks.length === 0
       : getFilteredItems(books, routeCategory, new Date().toISOString(), categories).length === 0)),
     url: onCollectionRoute && routeCategory ? new URL(`${import.meta.env.BASE_URL}collections/${routeSlug}`, shopOrigin()).href : undefined,
-    title: onCollectionRoute ? routeCategory?.seoTitle || getCopy(activeDesign, "seoCollectionTitle", { category: routeCategoryName }) : catalogOpen ? (getCopy(settings?.design, "seoArchiveTitle") || undefined) : undefined,
+    title: collectionSlug === "all" ? getCopy(activeDesign, "seoAllTitle") : onCollectionRoute ? routeCategory?.seoTitle || getCopy(activeDesign, "seoCollectionTitle", { category: routeCategoryName }) : catalogOpen ? (getCopy(settings?.design, "seoArchiveTitle") || undefined) : undefined,
     // The category's own description, else the intro the page shows (Text & labels › Collection & wishlist
     // pages), else the generic Site & sharing sentence — so each collection has its own search snippet.
-    description: onCollectionRoute ? routeCategory?.seoDescription || routeCategory?.description || leadSentences(collectionIntro(activeDesign, collectionSlug, routeCategory)) || getCopy(activeDesign, "seoCollectionDescription", { category: routeCategoryName.toLowerCase() }) : settings?.info?.description,
+    description: collectionSlug === "all" ? leadSentences(collectionIntro(activeDesign, collectionSlug, routeCategory)) || getCopy(activeDesign, "seoAllDescription") : onCollectionRoute ? routeCategory?.seoDescription || routeCategory?.description || leadSentences(collectionIntro(activeDesign, collectionSlug, routeCategory)) || getCopy(activeDesign, "seoCollectionDescription", { category: routeCategoryName.toLowerCase() }) : settings?.info?.description,
     // Style › Logo & wordmark › Share image, else the first book's cover. Never `assets.profileUrl`: the shop's
     // default settings ship a 100px stock photo there, which became every shared/search preview of the home page.
     image: settings?.design?.shareImageUrl || publishedBooks.find((book: any) => book?.photos?.[0]?.url)?.photos?.[0]?.url || undefined,
@@ -594,9 +595,11 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
         description: settings?.info?.description || getCopy(settings?.design, "siteDefaultDescription"),
         logo: storefrontLogoDesign?.logoUrl || settings?.design?.shareImageUrl,
         sameAs: [...shopSocialLinks(settings).map((l) => l.url), ...profileLinks(getCopy(settings?.design, "seoProfiles"))],
+        sells: (settings as any)?.sells,
         topics: seoTopicList(getCopy(settings?.design, "seoTopics")),
         email: settings?.info?.email,
         area: { city: settings?.location?.city, region: settings?.location?.state, country: settings?.location?.country },
+        returnPolicy: shopReturnsFrom(settings, siteBase),
       });
     })(),
   });
@@ -763,6 +766,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           }}
         />
 
+        <PageHeadingFallback
+          watch={`${onHome}|${collectionSlug || ""}`}
+          text={collectionSlug === "all" ? getCopy(activeDesign, "seoAllTitle") : onCollectionRoute ? routeCategoryName : settings?.info?.name || getCopy(activeDesign, "siteName")}
+        />
         {onHome ? (
           <main className="relative w-auto flex-1 overflow-hidden">
             <SectionList

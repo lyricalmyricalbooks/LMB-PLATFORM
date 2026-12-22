@@ -6,8 +6,31 @@
 .rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
 .rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }
+/* The home page's two words, each changed in its own place. */
+.rp-search-home { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 @media (max-width: 640px) {
   .rp-search-item { flex-wrap: wrap; }
+  .rp-search-item[data-kind="home"] > .rp-listcard-main { flex-basis: 100%; }
+  .rp-search-item[data-kind="home"] { row-gap: 4px; padding-bottom: 14px; }
   .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { margin-left: 0; }
 }
 .rp-search .rp-notes-line { margin: -4px 0 8px; }
+/* The page's two views: one joined switch, so it never reads as a second row of the menu's pills. */
+.rp-search-views { display: flex; }
+.rp-search-views > .rp-tabs { display: inline-flex; gap: 0; padding: 4px; border-radius: 999px; background: var(--rp-surface); }
+/* What people searched (SearchedWordsView.tsx). */
+.rp-searched-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.rp-searched-two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.rp-searched-words { display: grid; gap: 12px; justify-items: start; padding: 20px 22px; }
+.rp-searched-rare .rp-search-fine { margin-bottom: 12px; }
+.rp-searched-words table { width: 100%; }
+.rp-searched-words td:first-child { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .rp-searched-two { grid-template-columns: minmax(0, 1fr); }
+  .rp-searched-rare { order: -1; }
+}
+@media (max-width: 640px) {
+  .rp-searched-tiles { grid-template-columns: 1fr 1fr; }
+  .rp-searched-tiles > .rp-tile:first-child { grid-column: 1 / -1; }
+  .rp-search-item.rp-searched-item { flex-wrap: nowrap; }
+}

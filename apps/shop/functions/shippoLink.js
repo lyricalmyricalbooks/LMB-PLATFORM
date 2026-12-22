@@ -14,7 +14,7 @@
 
 const TICKET = /^[0-9a-f]{48}$/;
 
-function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, configDoc, callShippo, fetch = globalThis.fetch, now = () => new Date(), timeoutMs = 20000 }) {
+function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, configDoc, onLiveRatesOff = async () => {}, callShippo, fetch = globalThis.fetch, now = () => new Date(), timeoutMs = 20000 }) {
   async function platform(op, args = {}) {
     const key = typeof serviceKey === "function" ? serviceKey() : "";
     if (!key) throw Object.assign(new Error("This shop isn't connected to the platform yet."), { status: 503, code: "not_connected" });
@@ -76,6 +76,7 @@ function shippoLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner
       const at = new Date(now()).toISOString();
       // Live rates switch off with it, so checkout never waits on an account that's gone; the countries stay for later.
       await configDoc().set({ apiToken: "", authType: null, lastFour: null, mode: null, verifiedAt: null, dynamicRatesEnabled: false, updatedAt: at, updatedBy: who, disconnectedAt: at }, { merge: true });
+      await onLiveRatesOff();
       return { connected: false };
     },
   };

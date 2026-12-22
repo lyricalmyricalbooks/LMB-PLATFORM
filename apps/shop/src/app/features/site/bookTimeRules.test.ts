@@ -179,11 +179,11 @@ describe("times on the client's own clock (plan 4, 2.9)", () => {
   });
 });
 
-describe("a service's own page has its own address (booking menu plan, part 3)", () => {
-  it("reads ?about= and keeps who was picked while moving between steps", () => {
+describe("moving between the list, a service's page and its times", () => {
+  it("reads an old ?about= link and keeps who was picked", () => {
     expect(wantedFromSearch("?about=colour").about).toBe("colour");
     expect(wantedFromSearch("?about=bad id!").about).toBe("");
-    expect(pageSearch("?with=ana&preview=true", { about: "colour" })).toBe("?with=ana&preview=true&about=colour");
+    expect(pageSearch("?with=ana&preview=true", { service: "colour", day: "2026-12-23" })).toBe("?with=ana&preview=true&service=colour&day=2026-12-23");
     expect(pageSearch("?with=ana&about=colour", { service: "colour" })).toBe("?with=ana&service=colour");
     expect(pageSearch("?about=colour", {})).toBe("");
   });

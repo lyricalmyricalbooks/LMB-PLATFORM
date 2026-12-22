@@ -1787,6 +1787,9 @@ page first. No new settings on the fixed pages meanwhile; they would only have t
   knows is left alone. To change the shape of saved designs, add a step to `STEPS` there. The shop still reads designs as
   saved, so a step that changes what the shop draws must also run where the shop reads its published design.
 
+## Link to the home page's Google words (22 December 2026)
+`#designer?words=site` opens Text & labels › Site & sharing at the home page title. "Shop name & search listings" is that
+section's first group.
 ### One panel on the left (22 December 2026)
 
 The owner picked this layout from three designs. The left panel is either the page's list or the settings of what is

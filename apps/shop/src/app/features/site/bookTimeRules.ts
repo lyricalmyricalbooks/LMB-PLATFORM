@@ -88,6 +88,7 @@ export type BookingInfo = { on: boolean; zone?: string; currency?: string; cance
 export type BookingPerson = { id: string; name: string; serviceIds: string[];
   /** Their photo (https) and a short line about them, both optional (plan 4, 2.4). */
   photo?: string; bio?: string;
+  /** The weekdays they usually work (0 = Sunday), for a service's own page. */ days?: number[];
   /** Their own length and price for some one-to-one services (null = the service's own). */
   rates?: Array<{ serviceId: string; minutes: number | null; priceMinor: number | null }> };
 /** The service as this person does it: their own length and price for a one-to-one service (the tax grows in step).
@@ -219,7 +220,7 @@ export const paysUpFront = (s: Pick<BookingServiceView, "payment" | "priceMinor"
 /** A service that takes only a deposit when booked, the rest at the visit. */
 export const takesDeposit = (s: Pick<BookingServiceView, "payment" | "priceMinor" | "depositMinor" | "depositPercent">) => s.payment === "deposit" && upFrontMinor(s) > 0 && upFrontMinor(s) < s.priceMinor;
 
-const frenchBooking = () => typeof document !== "undefined" && /^fr(-|$)/i.test(document.documentElement.lang);
+export const frenchBooking = () => typeof document !== "undefined" && /^fr(-|$)/i.test(document.documentElement.lang);
 
 export function moneyText(minor: number, currency: string): string {
   try {
@@ -392,23 +393,23 @@ export function manageFromSearch(search: string): { id: string; key: string } | 
   return /^[A-Za-z0-9_-]{6,40}$/.test(id) && /^[a-f0-9]{48}$/.test(key) ? { id, key } : null;
 }
 
-/** The service and day a waiting-list email links to (`/book?service=…&day=…`), each empty when missing or misshapen. */
 /**
- * The booking page's address with a service's details page (`about`) or its times (`service`) chosen, keeping the rest
- * (`with`, a preview flag): moving between the menu, a details page and the times never drops who was picked.
+ * The booking page's query with a service's times chosen (`service`, on `day`), keeping the rest (`with`, a preview
+ * flag): moving between the list, a service's page and the times never drops who was picked.
  */
-export function pageSearch(search: string, pick: { about?: string; service?: string }): string {
+export function pageSearch(search: string, pick: { service?: string; day?: string }): string {
   const q = new URLSearchParams(search);
   q.delete("about"); q.delete("service"); q.delete("day"); q.delete("offer"); q.delete("offerKey");
-  if (pick.about) q.set("about", pick.about);
   if (pick.service) q.set("service", pick.service);
+  if (pick.day) q.set("day", pick.day);
   const out = q.toString();
   return out ? `?${out}` : "";
 }
+/** The service and day a waiting-list email links to (`/book?service=…&day=…`), each empty when missing or misshapen. */
 export function wantedFromSearch(search: string): { service: string; day: string; offer: string; offerKey: string; person: string; about: string } {
   const q = new URLSearchParams(search);
   const service = q.get("service") || "";
-  // A service's own details page (Booking menu plan, part 3): `/book?about=<id>`.
+  // A service's details before it had a page of its own (`/book?about=<id>`): moves on to /book/<slug>.
   const about = q.get("about") || "";
   // Someone picked already (the team section's "Book with …" button).
   const person = q.get("with") || "";

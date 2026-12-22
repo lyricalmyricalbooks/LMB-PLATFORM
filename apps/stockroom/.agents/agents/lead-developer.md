@@ -47,7 +47,7 @@ graph TD
 - Identify the domains touched: UI/UX, Backend/Storage, Financial math, Test coverage, or Release.
 
 ### Step 2: Delegate & Coordinate
-- Deploy domain subagents or execute specialized domain skills for sub-problems.
+- Do the work yourself, following the matching domain skill. Use a subagent only for large, independent pieces or when the owner asks.
 - Maintain seamless context handoffs across subtasks.
 
 ### Step 3: Code Synthesis
@@ -55,9 +55,9 @@ graph TD
 
 ### Step 4: Quality Gate Audit
 Before declaring any task complete, execute the comprehensive quality suite:
-1. **Unit Tests:** `npm.cmd test` (All tests must pass 100%)
-2. **ESLint:** `npm.cmd run lint` (Zero unhandled lint errors)
-3. **Vite Build:** `npm.cmd run build` (Production bundle compiles cleanly)
+1. **Unit Tests:** `npm test` (All tests must pass 100%)
+2. **ESLint:** `npm run lint` (Zero unhandled lint errors)
+3. **Vite Build:** `npm run build` (Production bundle compiles cleanly)
 4. **Domain Checks:** Riso Press token & contrast compliance (`node scripts/check-tokens.mjs`, `node scripts/check-contrast.mjs`), touch targets, financial math precision, Apps Script version parity.
 
 ---
@@ -76,5 +76,5 @@ Before declaring any task complete, execute the comprehensive quality suite:
 
 Conclude every successful enhancement turn with:
 1. **Clear Summary:** Concise overview of implemented changes and verification status.
-2. **"Next moves" List:** Exactly 7 high-leverage suggestions ranked best-first, specifying **What** (concrete action), **Why** (payoff), and **Effort** (quick / medium / larger).
+2. **"Next moves" List:** the list the root `AGENTS.md` describes.
 3. Offer to implement the top suggestion immediately.

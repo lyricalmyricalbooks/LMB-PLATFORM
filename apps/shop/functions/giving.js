@@ -39,6 +39,7 @@
 const crypto = require("crypto");
 const { cleanGivingSettings, startingGivingSettings, giftAmountProblem, giftCharge, cleanGiver, centsOf, MIN_GIFT_MINOR, MAX_GIFT_MINOR, GIVING_MESSAGES } = require("./shared/givingRules");
 const { waysOn } = require("./shared/waysToSell");
+const { markPagesChanged } = require("./catalogVersion");
 const { cleanFundraiser, fundraiserState, publicFundraiser, wallWith, wallWithout, rewardProblem, rewardsWithTaken, cleanShipTo } = require("./shared/fundraiserRules");
 const { dayOf: shopDayOf } = require("./shared/bookingTimes");
 const { cleanCharity, cleanReceiptAddress, receiptEligibleMinor, receiptNumber, receiptCounterId, receiptAddressLine, CHARITY_MESSAGES } = require("./shared/charityReceipts");
@@ -238,6 +239,7 @@ function givingActions({
       const had = snap.exists ? snap.data() : null;
       const hadTips = Array.isArray(had?.givingTips) ? had.givingTips : [];
       if (had && ((had.givingLive === true) !== live || hadTips.join(",") !== tips.join(","))) await ref.set({ givingLive: live, givingTips: tips }, { merge: true });
+      if (live) await markPagesChanged(db);
       return live;
     } catch (err) {
       console.warn("giving: the website link wasn't updated:", err?.message || err);

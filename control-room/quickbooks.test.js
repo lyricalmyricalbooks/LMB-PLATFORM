@@ -62,5 +62,6 @@ test("says when the link is off", async () => {
 test("both worlds serve the route and the page shows it", () => {
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /quickbooksDeskRoutes\(createQuickBooksDesk/, door);
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/quickbooks"/);
-  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="quickbooks"/);
+  // Its shops fold out under its row in "Made by Colophon" (ui/offerUi.js renderOwnApps).
+  assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /linked\.QuickBooks = \{/);
 });
