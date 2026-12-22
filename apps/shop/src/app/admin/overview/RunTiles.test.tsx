@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DONE_KEY, RunRow, RunTiles, todoTone } from "./OverviewParts";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DONE_KEY, RunRow, RunTiles, TodoCap, todoTone, useReportTodoTiles } from "./OverviewParts";
 
 const row = (label: string, count: number | null, loading = false) =>
   <RunRow key={label} label={label} one={label.replace(/s /, " ")} count={count} loading={loading} detail="Waiting" onOpen={vi.fn()} openLabel="Open" />;
@@ -21,6 +23,28 @@ describe("Home's To do tiles", () => {
 });
 
 describe("Mark done on a To do tile", () => {
+  it("never says All clear beside an alert", async () => {
+    const { createRoot } = await import("react-dom/client");
+    const { act } = await import("react");
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const Alerts = ({ n }: { n: number }) => { useReportTodoTiles(n); return null; };
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const draw = (n: number) => act(async () => { root.render(<TodoCap><Alerts n={n} /><RunTiles>{[row("orders to ship", 0)]}</RunTiles></TodoCap>); });
+    await draw(3);
+    expect(host.textContent).not.toContain("All clear");
+    await draw(0);
+    expect(host.textContent).toContain("All clear");
+    await act(async () => { root.unmount(); });
+  });
+
+  it("lays Home's row out with a class no other admin stylesheet uses (the stockroom's list once squashed it)", () => {
+    const admin = join(__dirname, "..");
+    const users = readdirSync(admin, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css") && readFileSync(join(admin, f), "utf8").includes(".rp-home-todo"));
+    expect(users.map((f) => f.replaceAll("\\", "/"))).toEqual(["overview/overviewViz.css"]);
+    expect(readFileSync(join(__dirname, "HomePage.tsx"), "utf8")).not.toContain('"rp-todo-row"');
+  });
+
   it("hides the tile until its count changes, and keeps the choice in this browser", async () => {
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");

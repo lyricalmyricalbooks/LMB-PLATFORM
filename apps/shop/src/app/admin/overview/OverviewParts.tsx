@@ -259,7 +259,8 @@ export function RunTiles({ children, label = "To do" }: { children: ReactNode; l
           )}
         </li>
       )}
-      {!shown.length && (
+      {/* An alert already on Home needs the owner, so All clear beside it would be wrong. */}
+      {!shown.length && !cap?.used && (
         <li className="rp-todo-tile" data-quiet="" data-clear={counting ? undefined : ""}>
           {counting ? <span className="rp-todo-kind">…</span> : null}
           <span className="rp-todo-title">{counting ? "Counting…" : "All clear"}</span>

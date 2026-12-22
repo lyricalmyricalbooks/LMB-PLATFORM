@@ -361,6 +361,13 @@ function showZones(saved) {
   $("#shop-zone").replaceChildren(...options.map(zone => new Option(zone.split("/").slice(1).join(" / ").replaceAll("_", " "), zone)));
   $("#shop-zone").value = value;
   $("#zone-label").hidden = !options.length;
+  showMore();
+}
+/** The folded row says the time zone it picked, so a wrong guess is seen without opening it. */
+function showMore() {
+  const zone = $("#shop-zone").selectedOptions[0]?.textContent;
+  $("#more-now").textContent = !zone || $("#zone-label").hidden ? word("Time zone, email language and starting design")
+    : french ? `Heure de ${zone}, langue des courriels et modèle` : `${zone} time, email language and starting design`;
 }
 // Update before the form's bubbling input event saves the draft.
 startForm.country.addEventListener("input", () => showZones());
@@ -394,6 +401,7 @@ function showCountry() {
 startForm.pressName.addEventListener("input", showName);
 startForm.addEventListener("change", (event) => {
   if (["does", "shopType", "catalogue"].includes(event.target.name)) showKind();
+  if (event.target.name === "timeZone") showMore();
   if (event.target.name === "country") { showZones($("#shop-zone").value); showCountry(); refreshGallery(); }
 });
 // An answer given clears its own error line.

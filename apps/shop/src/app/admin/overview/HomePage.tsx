@@ -167,7 +167,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
     stockroomTodos.failed && "the stockroom's to-dos"].filter(Boolean);
 
   const todoRow = (
-    <TodoCap><section className="rp-todo-row" aria-label="To do">
+    <TodoCap><section className="rp-home-todo" aria-label="To do">
       {alerts}
       <RunTiles>
         <RunRow kind="Orders" label="paid orders waiting to ship" one="paid order waiting to ship" count={todo ? todo.fulfil.length : null} loading={ordersLoading}
@@ -199,7 +199,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
   // A services shop's to-dos: appointments never marked paid, messages and privacy requests (and the Money side's own).
   const unpaid = Array.isArray(homeBookings) ? servicesDay(homeBookings, Date.now(), shopTimeZone()).unpaid.length : null;
   const servicesTodoRow = (
-    <TodoCap><section className="rp-todo-row" aria-label="To do">
+    <TodoCap><section className="rp-home-todo" aria-label="To do">
       {alerts}
       <RunTiles>
         <RunRow kind="Calendar" label="appointments to mark paid" one="appointment to mark paid" count={unpaid} loading={homeBookings === null}
