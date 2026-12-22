@@ -14,8 +14,10 @@
 // made at the same moment can't run past a limit together. Records, in the platform project (never the words asked):
 //
 //   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
-//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, warned, updatedAt }
-//   helperMonths/all_{month}        { shopId: "", month, micros, room, holds, calls }   `room`: the control room's own part
+//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, failed, seconds, warned, updatedAt }
+//   helperMonths/all_{month}        { shopId: "", month, micros, room, holds, calls, failed, seconds }
+//                                   (`failed`: calls no model answered; `seconds`: second opinions asked for;
+//                                   `room`: the control room's own part)
 //
 // `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
 // never billed. Limits are in the shop's own money.
@@ -24,7 +26,9 @@
 //   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped,
 //                                   history: [{ month, billedCents, freeCents }] (earlier months with any use) }
 //   helper.set { on?, limitCents? }  the same, after the change
-//   helper.ask { request }        { ok: true, data } | { ok: false, code, message }
+//   helper.ask { request, second? }  { ok: true, data, model, proven } | { ok: false, code, message }
+//                                   `second` asks the backup only: another opinion on an answer the shop doubts.
+//                                   `proven` says whether that model passed the repeat test (scores.js).
 import { randomUUID } from "node:crypto";
 import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
@@ -32,6 +36,7 @@ import { monthWords } from "../billing/runningCost.js";
 import { readHelperConfig } from "./config.js";
 import { googleModel } from "./models.js";
 import { BadRequest, cleanRequest } from "./request.js";
+import { SCORES, proven } from "./scores.js";
 
 export { googleModel };
 
@@ -47,11 +52,17 @@ const BACKUP_TIMEOUT_MS = 10_000;
 /** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
 const HOLD_MS = 5 * 60_000;
 const SETTLE_TRIES = 3;
+/** A first model that fails this many times in a row is left alone for a while, so nobody waits for it each time. */
+const FAILS_TO_REST = 3;
+const REST_MS = 2 * 60_000;
 /**
  * The most the model can read in one call. A PDF is charged by the page and its pages can't be counted from its size,
  * so a call with one holds for all of this.
  */
 const MAX_INPUT_TOKENS = 1_048_576;
+
+/** A month's counts after one more call. */
+const tally = (record, data, second = false) => ({ calls: record.calls + (data ? 1 : 0), failed: (record.failed ?? 0) + (data ? 0 : 1), seconds: (record.seconds ?? 0) + (second ? 1 : 0) });
 
 const monthOf = (date) => date.toISOString().slice(0, 7);
 const header = (headers, name) => {
@@ -73,7 +84,7 @@ const WORDS = Object.freeze({
   unpaid: "The shop helper is waiting until your last bill is paid.",
   limit: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.",
   ceiling: "The shop helper is taking a short rest across Colophon. Try again later.",
-  busy: "The shop helper is busy right now. Try again in a minute.",
+  busy: "The shop helper couldn't answer just now, so nothing was changed. Try again in a minute.",
 });
 const no = (code) => ({ ok: false, code, message: WORDS[code] });
 
@@ -101,7 +112,7 @@ export function firestoreHelperStore(firestore) {
   };
 }
 
-export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, now = () => new Date() } = {}) {
+export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, scores = SCORES, now = () => new Date() } = {}) {
   if (!registry?.getShop) throw new Error("The shop helper needs the shop registry");
   if (!store?.getShop || !store?.update || !store?.listMonth) throw new Error("The shop helper needs its records");
   if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
@@ -109,31 +120,46 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   const costMicros = (model, inTokens, outTokens) => Math.ceil(inTokens * config.prices[model].in + outTokens * config.prices[model].out);
   /** The models to try, first to last. PDFs go straight to the backup: the first one can't read them. */
-  const modelsFor = (clean) => [...new Set(clean.pdfs ? [config.backup] : [config.model, config.backup])];
+  const modelsFor = (clean, second) => [...new Set(clean.pdfs || second ? [config.backup] : [config.model, config.backup])];
   /** The most the call could cost: every model it may try, each reading and writing all it can. */
-  const mostFor = (clean, reads) => modelsFor(clean).reduce((total, model) => total + costMicros(model, reads, clean.body.generationConfig.maxOutputTokens), 0);
+  const mostFor = (clean, reads, second) => modelsFor(clean, second).reduce((total, model) => total + costMicros(model, reads, clean.body.generationConfig.maxOutputTokens), 0);
 
-  /** Asks each model in turn until one answers: { data, failure, spent }. */
-  async function answer(clean, who) {
+  let failsInARow = 0;
+  let restUntil = 0;
+  function firstModelDid(well) {
+    failsInARow = well ? 0 : failsInARow + 1;
+    if (failsInARow < FAILS_TO_REST) return;
+    restUntil = now().getTime() + REST_MS;
+    failsInARow = 0;
+    console.error(`helper: ${config.model} failed ${FAILS_TO_REST} times in a row and rests for ${REST_MS / 60_000} minutes`);
+  }
+
+  /** Asks each model in turn until one answers: { data, answered, failure, spent }. */
+  async function answer(clean, who, second) {
     let data = null;
+    let answered = "";
     let failure = null;
     let spent = 0;
-    const models = modelsFor(clean);
+    let models = modelsFor(clean, second);
+    if (models.length > 1 && now().getTime() < restUntil) models = models.slice(1);
     for (const [i, name] of models.entries()) {
       try {
         const got = await model(name, clean.body, { timeoutMs: i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
         const used = got?.usageMetadata ?? {};
         spent += costMicros(name, Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0));
         data = got;
+        answered = name;
+        if (name === config.model) firstModelDid(true);
         // An empty or cut-off answer is no use to a shop: the next model gets a try.
         const first = got?.candidates?.[0];
         if (first?.content?.parts?.some((part) => part.text) && first.finishReason !== "MAX_TOKENS") break;
       } catch (error) {
         failure = error;
+        if (name === config.model) firstModelDid(false);
         console.error(`helper: ${name} didn't answer ${who}: ${error?.status ?? ""} ${error?.message ?? error}`);
       }
     }
-    return { data, failure: data ? null : failure, spent };
+    return { data, answered, failure: data ? null : failure, spent };
   }
   /** A month's millionths of a US dollar in the shop's money, in cents. */
   const cents = (currency, micros) => Math.round((micros * (currency === "USD" ? 1 : config.usdCad)) / 10_000);
@@ -207,7 +233,8 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     // The most it could cost: about three characters a token, a photo at most 20,000, a PDF everything the model can
     // read, and every word of the answer the request allows.
     const reads = clean.pdfs ? MAX_INPUT_TOKENS : Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000);
-    const hold = mostFor(clean, reads);
+    const second = args.second === true;
+    const hold = mostFor(clean, reads, second);
     const limit = microsOf(currency, allowedCents(row, settings.limitCents));
     const ceiling = microsOf("CAD", await ceilingCents());
     const month = monthOf(now());
@@ -221,7 +248,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     });
     if (refusal) return no(refusal);
 
-    const { data, failure, spent } = await answer(clean, `${shopId}'s request`);
+    const { data, answered, failure, spent } = await answer(clean, `${shopId}'s request`, second);
     // Swap the hold for the real cost. Tried again if the records can't be written; a hold that is already gone means
     // an earlier try did land, so nothing is counted twice.
     const settle = () => store.update(shopId, month, (shop, all) => {
@@ -230,8 +257,8 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       const free = (shop.free ?? 0) + (trialing(row) ? spent : 0);
       const crossed = !shop.warned && limit > 0 && counted(row, { micros, free }) >= limit * WARN_AT;
       return {
-        shop: { ...shop, micros, free, holds: liveHolds(shop, id), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
-        all: { ...all, micros: all.micros + spent, holds: liveHolds(all, id), calls: all.calls + (data ? 1 : 0) },
+        shop: { ...shop, micros, free, holds: liveHolds(shop, id), ...tally(shop, data, second), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
+        all: { ...all, micros: all.micros + spent, holds: liveHolds(all, id), ...tally(all, data, second) },
         result: crossed,
       };
     });
@@ -250,7 +277,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
         .catch((error) => console.error(`helper: the limit email for ${shopId} didn't go: ${error?.message ?? error}`));
     }
     if (failure) return no("busy");
-    return { ok: true, data: { candidates: data.candidates ?? [] } };
+    return { ok: true, data: { candidates: data.candidates ?? [] }, model: answered, proven: proven(answered, scores) };
   }
 
   /**
@@ -271,7 +298,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
       try {
         await store.update("", month, (_mine, all) => ((all.holds ?? []).some((h) => h.id === id)
-          ? { all: { ...all, micros: all.micros + spent, room: (all.room ?? 0) + spent, holds: liveHolds(all, id), calls: all.calls + (data ? 1 : 0) }, result: true } : { result: false }));
+          ? { all: { ...all, micros: all.micros + spent, room: (all.room ?? 0) + spent, holds: liveHolds(all, id), ...tally(all, data) }, result: true } : { result: false }));
         break;
       } catch (error) {
         if (attempt === SETTLE_TRIES) console.error(`helper: ${spent} millionths used by the control room weren't recorded: ${error?.message ?? error}`);
@@ -296,6 +323,11 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       if (!Number.isInteger(value) || value < 0 || value > 1_000_000) throw new SignupError(400, "Choose a ceiling from $0 to $10,000.");
       await platformState.set(CEILING_RECORD, { ceilingCents: value, changedAt: now().toISOString() });
       return value;
+    },
+    /** How well the helper answered this month, everywhere, and how each model did on the repeat test. */
+    async health(month = monthOf(now())) {
+      const { calls = 0, failed = 0, seconds = 0 } = await store.getMonth("", month);
+      return { month, calls, failed, seconds, models: [...new Set([config.model, config.backup])].map((model) => ({ model, ...(scores[model] ?? {}), proven: proven(model, scores) })) };
     },
     /** Each shop's month: { [shopId]: { micros, calls } }. */
     async monthUse(month) {

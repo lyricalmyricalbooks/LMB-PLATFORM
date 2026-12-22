@@ -4,17 +4,22 @@ import { noteShopHelper, shopHelperApi, type ShopHelperStatus } from "../shopHel
 import { HelperChat, SKILLS, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
 import type { HelperHelp } from "./HelpAnswer";
-import { PastChanges } from "./changes";
+import { Activity } from "./activity";
+import { WhoCanSayYes } from "./approvals";
 import { Dialog } from "../riso/components";
 import { ShopHelperCard } from "../ShopHelperCard";
+import { Remembered } from "./rules";
+import { WhileAway } from "./routines";
 
 const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 
-/** The Helper tab: the chat, with what it can do, past changes and this month's cost beside it. */
+/** The Helper tab: the chat, with what it can do, activity and this month's cost beside it. */
 export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const w = useShopWords();
-  const [past, setPast] = useState(false);
+  const [activity, setActivity] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [remembered, setRemembered] = useState(false);
+  const [away, setAway] = useState(false);
   const [start, setStart] = useState<{ skill: Skill; at: number }>();
   const [status, setStatus] = useState<ShopHelperStatus | null>(null);
   // Read when the tab opens, and again after the settings are closed. The cost box is left out if this can't be read.
@@ -30,8 +35,10 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
   return (
     <div className="hp-page">
       <div className="hp-phone-links">
-        <button type="button" className="rp-link" onClick={() => setPast(true)}>Past changes</button>
-        <button type="button" className="rp-link" onClick={() => setSettings(true)}>On, off and spending</button>
+        <button type="button" className="rp-link" onClick={() => setActivity(true)}>Activity</button>
+        <button type="button" className="rp-link" onClick={() => setRemembered(true)}>Memory</button>
+        <button type="button" className="rp-link" onClick={() => setAway(true)}>While away</button>
+        <button type="button" className="rp-link" onClick={() => setSettings(true)}>Settings</button>
       </div>
       <section className="hp-panel" aria-label="Chat with the helper"><HelperChat start={start} help={help} onOpenDraft={onOpenDraft} onOpenTab={onOpenTab} /></section>
       <aside className="hp-side" aria-label="Things the helper can do">
@@ -39,7 +46,9 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
         <ul className="hp-skills">
           {SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
-        <button type="button" className="rp-link hp-past" onClick={() => setPast(true)}>Past changes</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setActivity(true)}>Activity</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setRemembered(true)}>What I remember</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setAway(true)}>While you’re away</button>
         {status && status.limitCents > 0 && (
           <button type="button" className="hp-limit" onClick={() => setSettings(true)}>
             <strong>{amount(status.usedCents, status.currency)} of {amount(status.limitCents, status.currency)}</strong>
@@ -49,8 +58,10 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
           </button>
         )}
       </aside>
-      <PastChanges open={past} onClose={() => setPast(false)} />
-      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /></Dialog>
+      <Activity open={activity} onClose={() => setActivity(false)} />
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /><WhoCanSayYes /></Dialog>
+      <Remembered open={remembered} onClose={() => setRemembered(false)} />
+      <WhileAway open={away} onClose={() => setAway(false)} />
     </div>
   );
 }

@@ -321,6 +321,34 @@ ${types.map(t => `${t.id}: ${t.name}${t.facts.length ? ` (details: ${t.facts.map
     // No title is an answer too: "we couldn't tell what this is".
     ok: () => true,
   },
+  // Helper › products from a supplier's price list (photo or PDF): only what is printed, checked in the import window.
+  priceListRead: {
+    needs: () => true,
+    prompt: () => `This is a photo or PDF of a supplier's catalogue or price list. List the products on it, using only what is printed.
+- prices: "retail" when the prices are what shoppers pay (marked retail, RRP, SRP, MSRP or list price), "cost" when they are what the shop pays (wholesale, trade, net or cost), "unclear" when it doesn't say. When both are printed, use the retail ones and say "retail".
+- lines: one for each product: name as printed, with its size or colour when that is a separate line; sku, the item code, or ""; price, digits and a dot only, or ""; description, a printed description, or "".
+List the first 80 at most. Leave out shipping, tax, totals, minimum orders and headings. Never guess a price or a word you can't read.`,
+    schema: { type: "OBJECT", properties: {
+      prices: { type: "STRING", enum: ["retail", "cost", "unclear"] },
+      lines: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, sku: { type: "STRING" }, price: { type: "STRING" }, description: { type: "STRING" } }, required: ["name", "sku", "price", "description"] } },
+    }, required: ["prices", "lines"] },
+    clean: out => {
+      const prices = ["retail", "cost"].includes(out.prices) ? out.prices : "unclear";
+      return {
+        prices,
+        lines: (Array.isArray(out.lines) ? out.lines : []).slice(0, 80).map(l => {
+          const price = receiptAmount(l?.price);
+          return {
+            name: fitWords(l?.name, 120), sku: clip(oneLine(l?.sku), 60),
+            // What the shop pays is never put down as what it charges.
+            price: prices !== "cost" && Number.isFinite(price) && price > 0 ? price.toFixed(2) : "",
+            description: fitWords(l?.description, 1000),
+          };
+        }).filter(l => l.name),
+      };
+    },
+    ok: () => true,
+  },
   // Helper › read a packing slip or supplier invoice: the lines printed on it, nothing guessed.
   slipRead: {
     needs: () => true,
@@ -557,7 +585,7 @@ ${plainText(f.notes, 6000) || "(nothing yet)"}`,
 const NEWSLETTER_BRIEF_MAX = 800;
 // The words the owner asked for rather than a product's facts: these follow STUDIO_HONESTY and may run longer.
 const OWNER_WORDS = new Set(["rewrite", "sectionDraft", "pageDraft", "starterWords", "newsletterDraft", "postDraft"]);
-const LONG_ANSWERS = new Set(["productFromPhotos", "slipRead", "messageReply", "rewrite", "sectionDraft", "pageDraft", "postDraft"]);
+const LONG_ANSWERS = new Set(["productFromPhotos", "slipRead", "priceListRead", "messageReply", "rewrite", "sectionDraft", "pageDraft", "postDraft"]);
 const NEEDS_FIRST = {
   pageSeo: "Write the page title or some text first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.",
   pageDraft: "Say what the page should be about first.", starterWords: "Write a sentence about your shop first.",
@@ -1022,11 +1050,11 @@ async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, sit
     images = (Array.isArray(input.photos) ? input.photos : []).slice(0, MAX_PHOTOS).map(receiptImage);
     if (!images.length || images.some(i => !i)) return { status: 400, body: { error: "Those photos can't be read. Use up to four JPEG, PNG or WebP photos." } };
   }
-  if (task === "slipRead") {
+  if (task === "slipRead" || task === "priceListRead") {
     image = receiptFile(input);
     if (!image || (provider.name === "openrouter" && image.mimeType === "application/pdf")) return { status: 400, body: { error: "That file can't be read. Use a photo or a PDF under 7 MB." } };
   }
-  const receipt = task === "receiptEmail" || task === "receiptRead" || task === "slipRead";
+  const receipt = task === "receiptEmail" || task === "receiptRead" || task === "slipRead" || task === "priceListRead";
   if (!TASKS[task].needs(receipt || task === "productFromPhotos" || task === "messageReply" || task === "pageSeo" || OWNER_WORDS.has(task) ? input : bookFacts(input))) {
     return { status: 400, body: { error: NEEDS_FIRST[task] || nameFirst } };
   }

@@ -83,7 +83,7 @@
 .hp-skills span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .hp-limit { display: grid; gap: 4px; margin-top: auto; padding: 16px; border: 0; border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); font: 400 var(--rp-text-sm) var(--rp-font-body); text-align: left; cursor: pointer; }
 .hp-limit em { font-style: normal; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.hp-phone-links { display: none; gap: 20px; justify-content: flex-end; font-size: var(--rp-text-sm); }
+.hp-phone-links { display: none; gap: 18px; justify-content: flex-end; font-size: var(--rp-text-sm); }
 .hp-off { max-width: 640px; }
 .hp-limit span { color: var(--rp-text-muted); }
 .hp-limit progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--rp-border); }
@@ -139,3 +139,40 @@
 .hp-step-head em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--rp-text-muted); white-space: nowrap; }
 .hp-steps li[data-status="needs-you"] em { color: var(--rp-text); }
 .hp-steps li[data-status="done"] em::before { content: "✓ "; }
+
+/* What the helper is asked to remember. */
+.hp-rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.hp-remember { display: flex; gap: 8px; margin-top: 12px; }
+.hp-remember input { flex: 1; min-width: 0; }
+
+/* What it may do while the owner is away. */
+.hp-away { list-style: none; margin: 0; padding: 0; display: grid; }
+.hp-away li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rp-divider); }
+.hp-away li > label { font-weight: 600; font-size: var(--rp-text-sm); }
+.hp-away li > .rp-hint { grid-column: 1 / -1; }
+.hp-away-email { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 8px 0; font-size: var(--rp-text-sm); }
+.hp-away-email input { width: 18px; height: 18px; }
+@media (max-width: 600px) { .hp-away li { grid-template-columns: 1fr; } }
+
+/* A ready-made report: the week, orders that need you, the restock list. */
+.rp .hp-report { gap: 12px; }
+.rp .hp-report p { margin: 0; }
+.hp-report-intro { color: var(--rp-text-muted); }
+.rp .hp-report h4 { margin: 0 0 2px; font: 600 12px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.hp-report ul { list-style: none; margin: 0; padding: 0; }
+.hp-report li { border-top: 1px solid var(--rp-divider); }
+.hp-report li > * { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; }
+.hp-report li > button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.hp-report li > button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.hp-report li > button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.hp-report li svg { flex: none; color: var(--rp-text-muted); }
+.hp-report-what { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.hp-report-what > span { color: var(--rp-text-muted); }
+.hp-report li b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* With no black button, the next steps carry an outline so they line up with the card's edge. */
+.rp .hp-report .hp-acts:not(:has(.rp-btn-primary)) .rp-btn-secondary { border: 1px solid var(--rp-border-strong); background: var(--rp-surface); }
+/* Ten starting points in one quiet list, so the column still fits beside the chat. */
+.hp-skills { gap: 0; padding: 4px 6px; border: 1px solid var(--rp-border); border-radius: 18px; background: var(--rp-surface); }
+.hp-skills button { min-height: 44px; padding: 5px 8px; gap: 10px; border: 0; border-radius: 12px; }
+.hp-skills span { width: 28px; height: 28px; }
+.hp-skills span svg { width: 15px; height: 15px; }

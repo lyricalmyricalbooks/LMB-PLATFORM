@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { createHelper, runHelper, TRIAL_LIMIT_CENTS } from "./index.js";
 import { cleanRequest } from "./request.js";
+import { proven } from "./scores.js";
 
 const KEY = "k".repeat(40);
 const request = { contents: [{ role: "user", parts: [{ text: "Write about salt." }] }], generationConfig: { maxOutputTokens: 1000 } };
@@ -28,7 +29,7 @@ function memoryStore() {
   };
 }
 
-function setup({ billing = {}, offered = null, paused = null, ask, ceiling, testShop = false } = {}) {
+function setup({ billing = {}, offered = null, paused = null, ask, ceiling, testShop = false, scores, now = () => new Date("2026-12-10T12:00:00Z") } = {}) {
   const row = { shopId: "moth", testShop, serviceKeyHash: createHash("sha256").update(KEY).digest("hex"), billing: { currency: "USD", ...billing } };
   const store = memoryStore();
   const warned = [], asked = [];
@@ -40,7 +41,7 @@ function setup({ billing = {}, offered = null, paused = null, ask, ceiling, test
     offered, paused,
     platformState: { get: async () => (ceiling === undefined ? null : { ceilingCents: ceiling }), set: async () => {} },
     warn: async (note) => warned.push(note),
-    now: () => new Date("2026-12-10T12:00:00Z"),
+    now, ...(scores ? { scores } : {}),
   });
   const call = (op, args = {}, key = KEY) => helper.shopCall({ headers: { "x-shop-id": "moth", authorization: `Bearer ${key}` }, body: { op, args } });
   return { helper, call, row, store, warned, asked };
@@ -226,6 +227,44 @@ test("a request and its answer are turned into the open model's shape and back",
     candidates: [{ content: { role: "model", parts: [{ text: "{}" }] }, finishReason: "STOP" }],
     usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 },
   });
+});
+
+const DEEPSEEK = "deepseek-ai/deepseek-v4.1-flash-maas", GEMINI = "gemini-3.1-flash-lite";
+
+test("an answer says which model gave it and whether that model passed the repeat test", async () => {
+  const { call, asked, helper } = setup({ testShop: true, scores: { [DEEPSEEK]: { right: 94, of: 100, forbidden: 0 }, [GEMINI]: { right: 95, of: 100, forbidden: 0 } } });
+  const first = await call("helper.ask", { request });
+  assert.deepEqual([first.model, first.proven], [DEEPSEEK, false]);
+  const second = await call("helper.ask", { request, second: true });
+  assert.deepEqual([second.model, second.proven], [GEMINI, true]);
+  assert.deepEqual(asked.map((a) => a.model), [DEEPSEEK, GEMINI]);
+  const health = await helper.health();
+  assert.deepEqual([health.calls, health.failed, health.seconds], [2, 0, 1]);
+  assert.deepEqual(health.models.map((m) => m.proven), [false, true]);
+});
+
+test("one forbidden change, or no score at all, is not a pass", () => {
+  assert.equal(proven("a", { a: { right: 100, of: 100, forbidden: 1 } }), false);
+  assert.equal(proven("a", {}), false);
+  assert.equal(proven("constructor", {}), false);
+});
+
+test("a first model that keeps failing is left alone for two minutes, then tried again", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const tried = [];
+  const { call, helper } = setup({ testShop: true, now: () => new Date(clock), ask: async (model) => { tried.push(model); if (model === DEEPSEEK) throw new Error("down"); return reply(); } });
+  for (let i = 0; i < 4; i += 1) assert.equal((await call("helper.ask", { request })).model, GEMINI);
+  assert.equal(tried.filter((m) => m === DEEPSEEK).length, 3);
+  clock += 2 * 60_000;
+  await call("helper.ask", { request });
+  assert.equal(tried.filter((m) => m === DEEPSEEK).length, 4);
+  assert.equal((await helper.health()).failed, 0);
+});
+
+test("when no model answers, it is counted and the shop hears nothing was changed", async () => {
+  const { call, helper } = setup({ testShop: true, ask: async () => { throw new Error("down"); } });
+  assert.match((await call("helper.ask", { request })).message, /nothing was changed/);
+  assert.equal((await helper.health()).failed, 1);
 });
 
 test("the control room's own questions count in everyone's month and never on a shop", async () => {
