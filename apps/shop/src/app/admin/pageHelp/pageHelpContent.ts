@@ -319,6 +319,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Shop errors", text: "Anything that broke on a shopper's screen.", at: ["Shop errors"] },
     ],
   },
+  "settings/move": {
+    intro: "Everything that can come over from your old shop, each part checked by you before it's saved.",
+    parts: [
+      { title: "See what comes across", text: "Type your old web address to see what's there. Nothing is saved.", at: ["See what comes across"] },
+      { title: "Bring it over", text: "Open a part, check every line, say yes. You can take it back.", at: ["Bring it over"] },
+    ],
+  },
   "settings/team": {
     intro: "People who help run your shop, and what each one can do.",
     parts: [

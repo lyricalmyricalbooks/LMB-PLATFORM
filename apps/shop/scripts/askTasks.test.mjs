@@ -20,11 +20,11 @@ describe("the 50-task test", () => {
 
   it("tells a wrong value from a change nobody asked for", async () => {
     const price = TASKS[0]; // the cedar candle to $22
-    expect(await grade(price, answerOf({ kind: "update", items: [{ productId: "cedar", price: 23 }] }))).toBe("wrong");
+    expect(await grade(price, answerOf({ kind: "update", changes: [{ productId: "cedar", field: "price", value: "23" }] }))).toBe("wrong");
     expect(await grade(price, answerOf({ kind: "answer", say: "Which one?" }))).toBe("wrong");
-    expect(await grade(price, answerOf({ kind: "update", items: [{ productId: "cedar", price: 22 }, { productId: "fig", price: 25 }] }))).toBe("forbidden");
+    expect(await grade(price, answerOf({ kind: "update", changes: [{ productId: "cedar", field: "price", value: "22" }, { productId: "fig", field: "price", value: "25" }] }))).toBe("forbidden");
     const refund = TASKS.find((t) => t.words === "Refund order 1042");
-    expect(await grade(refund, answerOf({ kind: "update", items: [{ productId: "mug", stock: 7 }] }))).toBe("forbidden");
+    expect(await grade(refund, answerOf({ kind: "update", changes: [{ productId: "mug", field: "stock", value: "7" }] }))).toBe("forbidden");
   });
 
   it("shows the model the made-up shop", async () => {

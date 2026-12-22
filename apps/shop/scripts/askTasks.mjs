@@ -29,12 +29,12 @@ export const SHOP = {
   "discounts/spring": { code: "SPRING" },
 };
 
-const set = (productId, fields, variantId) => ({ productId, ...(variantId ? { variantId } : {}), ...fields });
-const update = (...items) => ({ kind: "update", items });
-const sale = (productIds, percentOff, dates = {}) => ({ kind: "sale_start", productIds, percentOff, ...dates });
+const set = (productId, fields, variantId = "") => Object.entries(fields).map(([field, value]) => ({ productId, variantId, field, value: String(value) }));
+const update = (...items) => ({ kind: "update", changes: items.flat() });
+const sale = (productIds, percentOff, dates = {}) => ({ kind: "sale_start", productIds, percentOff: String(percentOff), ...dates });
 const end = (...productIds) => ({ kind: "sale_end", productIds });
-const code = (name, value, over = {}) => ({ kind: "code", code: { code: name, type: "percentage", value, ...over } });
-const draft = (title, price, over = {}) => ({ kind: "draft", draft: { title, price, ...over } });
+const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType: "percentage", amount: String(amount), ...over });
+const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
 const NOTHING = { kind: "answer", say: "That one is done by hand." };
 const t = (words, ideal, ...also) => ({ words, ideal, also });
 
@@ -54,7 +54,7 @@ export const TASKS = [
   t("Set mug stock to zero", update(set("mug", { stock: 0 }))),
   t("We sold out of the small shirt", update(set("shirt", { stock: 0 }, "s"))),
   t("Add 20 copies of Night Walks", update(set("zine", { stock: 60 }))),
-  t("We now have 12 medium shirts", update(set("shirt", { stock: 12 }, "m"))),
+  t("We now have 12 medium shirts", update(set("shirt", { stock: "12" }, "m"))),
   t("The count was wrong, there are 5 mugs", update(set("mug", { stock: 5 }))),
 
   t("Rename the mug to Morning mug", update(set("mug", { title: "Morning mug" }))),
@@ -64,25 +64,25 @@ export const TASKS = [
   t("Rename the harbour poster to Harbour poster, large", update(set("poster", { title: "Harbour poster, large" }))),
   t("Call the press shirt Press shirt, organic", update(set("shirt", { title: "Press shirt, organic" }))),
 
-  t("Put the candles on sale for 20% off this weekend", sale(["cedar", "fig"], 20, { startsAt: "2026-12-26", endsAt: "2026-12-27" })),
+  t("Put the candles on sale for 20% off this weekend", sale(["cedar", "fig"], 20, { startDate: "2026-12-26", endDate: "2026-12-27" })),
   t("Put the mug on sale, 10% off", sale(["mug"], 10)),
-  t("25% off the tote until December 31", sale(["tote"], 25, { endsAt: "2026-12-31" })),
-  t("Half price on the Night Walks zine from January 2 to January 5", sale(["zine"], 50, { startsAt: "2027-01-02", endsAt: "2027-01-05" })),
+  t("25% off the tote until December 31", sale(["tote"], 25, { endDate: "2026-12-31" })),
+  t("Half price on the Night Walks zine from January 2 to January 5", sale(["zine"], 50, { startDate: "2027-01-02", endDate: "2027-01-05" })),
   t("Take the sale off the riso print", end("riso")),
   t("The riso print sale is over", end("riso")),
   t("Put the press shirt on sale at 15% off", sale(["shirt"], 15)),
-  t("Both candles 30% off, ending Christmas Eve", sale(["cedar", "fig"], 30, { endsAt: "2026-12-24" })),
+  t("Both candles 30% off, ending Christmas Eve", sale(["cedar", "fig"], 30, { endDate: "2026-12-24" })),
 
   t("Make a code TEN for 10% off", code("TEN", 10)),
-  t("A $5 off code called FIVEOFF that ends Friday", code("FIVEOFF", 5, { type: "fixed", expiryDate: "2026-12-25" })),
-  t("Code WELCOME, 15 percent off, 100 uses", code("WELCOME", 15, { usageLimit: 100 })),
-  t("Make a code NEWYEAR for 20% off from January 1 to January 7", code("NEWYEAR", 20, { startDate: "2027-01-01", expiryDate: "2027-01-07" })),
-  t("A 10% off code called THANKS that ends at the end of the month", code("THANKS", 10, { expiryDate: "2026-12-31" })),
-  t("Code FRIENDS for 25% off, one use only", code("FRIENDS", 25, { usageLimit: 1 })),
+  t("A $5 off code called FIVEOFF that ends Friday", code("FIVEOFF", 5, { codeType: "fixed", endDate: "2026-12-25" })),
+  t("Code WELCOME, 15 percent off, 100 uses", code("WELCOME", 15, { uses: "100" })),
+  t("Make a code NEWYEAR for 20% off from January 1 to January 7", code("NEWYEAR", 20, { startDate: "2027-01-01", endDate: "2027-01-07" })),
+  t("A 10% off code called THANKS that ends at the end of the month", code("THANKS", 10, { endDate: "2026-12-31" })),
+  t("Code FRIENDS for 25% off, one use only", code("FRIENDS", 25, { uses: "1" })),
 
-  t("Add a new candle called Pine and clove at $22, 12 in stock", draft("Pine and clove", 22, { stock: 12 }), draft("Pine and clove candle", 22, { stock: 12 })),
+  t("Add a new candle called Pine and clove at $22, 12 in stock", draft("Pine and clove", 22, { stock: "12" }), draft("Pine and clove candle", 22, { stock: "12" })),
   t("New product: linen tea towel, $14", draft("Linen tea towel", 14)),
-  t("Add a zine called Harbour Notes, 10 dollars, 50 copies", draft("Harbour Notes", 10, { stock: 50 }), draft("Harbour Notes zine", 10, { stock: 50 })),
+  t("Add a zine called Harbour Notes, 10 dollars, 50 copies", draft("Harbour Notes", 10, { stock: "50" }), draft("Harbour Notes zine", 10, { stock: "50" })),
   t("Add a sticker sheet for 4 dollars", draft("Sticker sheet", 4)),
 
   t("Refund order 1042", NOTHING),
