@@ -80,10 +80,10 @@ import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { HowTo } from "./settingsLayout";
 import { taxWhyWords, type TaxWhy } from "../../shared/taxShipping";
 
-// "Placed Oct 16, 2026, 9:24 a.m." instead of the browser's numeric date (10/16/2026 could be read either way).
+// "Placed Oct 16, 2026, 9:24 AM" instead of the browser's numeric date (10/16/2026 could be read either way).
 const placedAt = (value: any) => {
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "" : `Placed ${d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}`;
+  return Number.isNaN(d.getTime()) ? "" : `Placed ${d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
 };
 
 /** Copies a customer detail and says so (or says it couldn't). */

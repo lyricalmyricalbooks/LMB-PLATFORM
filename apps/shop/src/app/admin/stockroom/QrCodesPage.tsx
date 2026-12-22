@@ -87,9 +87,9 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
   return (
     <div className="rp-sr">
       <PageActions>
-        <PrimaryButton onClick={() => { setDraft({ name: "", url: "" }); setErrors({}); setNote(null); setAdding(true); }} disabled={own === null || own === "failed"}>New code</PrimaryButton>
         <SecondaryButton onClick={() => setTally(true)} disabled={!records.books.length}>Tally sheet</SecondaryButton>
         <SecondaryButton onClick={() => setTags(true)} disabled={!records.books.length}>Hang tags</SecondaryButton>
+        <PrimaryButton onClick={() => { setDraft({ name: "", url: "" }); setErrors({}); setNote(null); setAdding(true); }} disabled={own === null || own === "failed"}>New code</PrimaryButton>
       </PageActions>
       {tally && <TallySheetDialog records={records} onClose={() => setTally(false)} />}
       {tags && <HangTagsDialog records={records} onClose={() => setTags(false)} />}

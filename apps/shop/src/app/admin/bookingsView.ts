@@ -157,15 +157,15 @@ export function dayText(day: string, style: "short" | "long" = "short"): string 
     : d.toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", day: "numeric" });
 }
 
-/** "16–22 November 2026", or across months "30 November – 6 December 2026". */
+/** "November 16–22, 2026", or across months "November 30 – December 6, 2026". */
 export function weekText(monday: string): string {
   const a = new Date(`${monday}T12:00:00Z`);
   const b = new Date(`${addDays(monday, 6)}T12:00:00Z`);
   const month = (d: Date) => d.toLocaleDateString(undefined, { timeZone: "UTC", month: "long" });
   const year = b.getUTCFullYear();
   return month(a) === month(b)
-    ? `${a.getUTCDate()}–${b.getUTCDate()} ${month(b)} ${year}`
-    : `${a.getUTCDate()} ${month(a)} – ${b.getUTCDate()} ${month(b)} ${year}`;
+    ? `${month(b)} ${a.getUTCDate()}–${b.getUTCDate()}, ${year}`
+    : `${month(a)} ${a.getUTCDate()} – ${month(b)} ${b.getUTCDate()}, ${year}`;
 }
 
 export function moneyText(minor: number, currency: string): string {
@@ -282,10 +282,13 @@ export function weekFigures(rows: readonly Booking[]): { count: number; hours: n
   };
 }
 
-/** The opening hours one line per day ("Mon 10:00–17:00"). */
-export const hoursLine = (windows: { start: string; end: string }[]): string => (windows.length ? windows.map((w) => `${w.start}–${w.end}`).join(", ") : "Closed");
+/** The opening hours in a line, on the calendar's own clock: "10 AM–5 PM", "9 AM–12 PM, 1:30 PM–6 PM", or "Closed". */
+export const hoursLine = (windows: { start: string; end: string }[]): string => {
+  const at = (t: string) => { const [h, m] = t.split(":").map(Number); return hourLabel(h * 60 + m); };
+  return windows.length ? windows.map((w) => `${at(w.start)}–${at(w.end)}`).join(", ") : "Closed";
+};
 
-/** Holiday hours in a line (plan 4, 1.7): "24 Dec – 2 Jan · 10:00–14:00", one day as "Thu 25 Dec · Closed". */
+/** Holiday hours in a line (plan 4, 1.7): "Thu, Dec 24 – Sat, Jan 2 · 10 AM–2 PM", one day as "Friday, December 25 · Closed". */
 export function specialHoursLine(h: { from: string; to: string; hours: { start: string; end: string }[] }): string {
   const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const when = h.from === h.to ? dayText(h.from, "long") : `${short(h.from)} – ${short(h.to)}`;

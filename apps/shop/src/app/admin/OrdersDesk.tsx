@@ -301,10 +301,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                     <span className="od-sheet-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
                     <span className="od-sheet-body">
                       <span className="od-sheet-name">{o.customer?.name || "—"}{o.isTest ? <span className="rp-hint"> · test</span> : null}</span>
-                      <span className="od-sheet-meta rp-mono">{meta}</span>
+                      <span className="od-sheet-meta">{meta}</span>
                     </span>
                     <span className="od-sheet-end">
-                      <span className="od-sheet-amount rp-mono">{m.text.replace(/^CA\$/, "$")}</span>
+                      <span className="od-sheet-amount">{m.text}</span>
                       <StatusBadge tone={badge.tone}>{badgeText(badge.text)}</StatusBadge>
                     </span>
                   </button>
@@ -678,20 +678,21 @@ const DESK_CSS = `
 .rp .od-phone .od-figures.rp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rp .od-phone .od-figures .rp-metric-foot{display:none}
 .rp .od-phone .od-figures.rp-kpi-grid>.rp-metric:nth-child(n+2){padding-left:12px}
-.od-sheet{list-style:none;margin:0;padding:0;border:1px solid var(--rp-border);border-top:2px solid var(--rp-rule,var(--rp-text));background:var(--rp-surface)}
+.od-sheet{list-style:none;margin:0;padding:4px 0;border:0;border-radius:var(--rp-radius-lg);overflow:hidden;background:var(--rp-surface)}
 .od-sheet li+li{border-top:1px solid var(--rp-divider)}
-.od-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 12px;border:0;background:transparent;color:var(--rp-text);text-align:left;font:inherit;cursor:pointer}
+.od-phone .rp-search .rp-input{background-color:var(--rp-surface);border-color:transparent;border-radius:999px}
+.od-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 16px;border:0;background:transparent;color:var(--rp-text);text-align:left;font:inherit;cursor:pointer}
 .od-sheet-row:active{background:var(--rp-surface-sunken)}
 .od-sheet-row:focus-visible{outline:2px solid var(--rp-focus);outline-offset:-2px}
 .od-sheet-row.is-refunded{background:var(--rp-danger-tint)}
 .od-sheet-row.is-refunded-full .od-sheet-amount{text-decoration:line-through;color:var(--rp-danger)}
-.od-sheet-cover{flex:none;width:40px;height:52px;border:1px solid var(--rp-border-strong);background:var(--rp-surface-sunken);overflow:hidden}
+.od-sheet-cover{flex:none;width:40px;height:52px;border:0;border-radius:8px;background:var(--rp-surface-sunken);overflow:hidden}
 .od-sheet-cover img{display:block;width:100%;height:100%;object-fit:cover}
 .od-sheet-body{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .od-sheet-name{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-sheet-meta{font-size:11px;line-height:1.3;color:var(--rp-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.od-sheet-meta{font-size:12px;line-height:1.3;color:var(--rp-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .od-sheet-end{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.od-sheet-amount{font-size:15px}
+.od-sheet-amount{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .od-phone-foot{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .od-phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rp-text);background:var(--rp-canvas)}
 .od-phone-bar .rp-btn{min-height:48px}

@@ -1,5 +1,6 @@
 // Bookkeeping › Expenses › Drives: log business drives and turn them into a deduction at a rate the owner sets
 // (Canada's CRA or the US IRS rate to start from, labelled with their year). Rules in mileage.ts.
+import { fmtD } from "@stockroom/money.js";
 import { useMemo, useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
@@ -91,7 +92,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
       <DataTable stackOnPhone caption={`Drives in ${year}`} rowKey={(d) => String(d.id)} rows={[...y.drives].reverse()}
         empty={<EmptyState inline title={`No drives in ${year}`} description="Log trips to fairs, printers, the post office and stockists." />}
         columns={[
-          { key: "d", header: "Date", render: (d) => d.date },
+          { key: "d", header: "Date", render: (d) => fmtD(d.date) },
           { key: "r", header: "Route", lead: true, render: (d) => <>{d.from ? `${d.from} to ${d.to}` : d.to}{d.roundTrip && <span className="rp-money-sub"> and back</span>}</> },
           { key: "w", header: "Why", render: (d) => [d.purpose, d.trip, d.stockist].filter(Boolean).join(" · ") || "-" },
           { key: "k", header: "Distance", numeric: true, render: (d) => distanceText(d.total, d.unit) },

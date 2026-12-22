@@ -498,7 +498,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
           { id: "stopped", label: "Stopped", count: countOf("stopped"), note: "Turned off or expired" },
         ]} />
         {shownRows.length === 0 ? <SectionCard><EmptyState icon="🎁" title="None like that" description="Tap another tile to see your other gift cards." /></SectionCard> :
-        <ul className="rp-listcard" data-tone="lilac" aria-label="Gift cards">
+        <ul className="rp-listcard" aria-label="Gift cards">
           {shownRows.map(({ card, status }) => (
             <li key={card.id}>
               <button type="button" className="rp-listcard-main" onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}`}>

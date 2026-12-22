@@ -372,8 +372,11 @@ export function itemSections(menu: Menu, itemId: string, pages: { id: string; la
 
 /** The menu item (its id) that holds a page. */
 export function menuItemFor(page: string, menu: Menu = MENU): string {
-  return menu.find((group) => group.pages.includes(page))?.pages[0] ?? page;
+  const holds = (id: string) => menu.find((group) => group.pages.includes(id))?.pages[0];
+  return holds(page) ?? holds(OFF_MENU_HOME[page] ?? page) ?? page;
 }
+/** Pages that open from a link, not the menu (the Till, QR codes, a sale's own record): the item that lights up for them. */
+const OFF_MENU_HOME: Record<string, string> = { [S("pos")]: SALES_TAB, [S("qrcodes")]: SALES_TAB, [S("history")]: SALES_TAB };
 
 export const PAGE_COPY: Record<string, { title: string; description: string }> = {
   overview: { title: "Overview", description: "What needs you today, and how sales are going." },
