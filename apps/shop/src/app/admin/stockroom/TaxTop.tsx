@@ -11,7 +11,7 @@ import "./taxTop.css";
 
 type Row = Record<string, any>;
 
-const dayWords = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const dayWords = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { day: "numeric", month: "short", timeZone: "UTC" });
 const csvText = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n");
 
 /** "page" is the Tax centre as one page (mockup, 12 November 2026): header actions, period pills, tiles, rates and

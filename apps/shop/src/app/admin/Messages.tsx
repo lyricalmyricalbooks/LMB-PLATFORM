@@ -17,9 +17,9 @@ import {
 const BookAgainDialog = lazy(() => import("./Bookings").then((m) => ({ default: m.BookAgainDialog })));
 
 // Messages sent from the storefront Contact Form section (collection `contactMessages`).
-/** "Dec 1, 2026, 8:39 a.m.", the way an order's date reads, instead of the browser's "12/1/2026, 8:39:32 AM". */
+/** "Dec 1, 2026, 8:39 AM", the way an order's date reads, instead of the browser's "12/1/2026, 8:39:32 AM". */
 function sentAt(d: Date): string {
-  return d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
+  return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export type ContactMessage = {

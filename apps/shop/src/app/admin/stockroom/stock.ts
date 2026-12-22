@@ -12,6 +12,7 @@ import {
 } from "@stockroom/inventory.js";
 import { fmt, getBookCurrencyCode, transferAmount } from "@stockroom/money.js";
 
+import { SHOP_CURRENCY } from "../moneySign";
 import type { StockBook, StockroomRecords } from "./stockroomData";
 
 type Rec = Record<string, unknown>;
@@ -132,4 +133,5 @@ export function totalsOf(items: ItemStock[]): Totals {
   };
 }
 
-export const money = (amount: number, currency: string) => fmt(amount, currency);
+/** A book saved with a bare "$" is in the shop's own dollars, so it reads CA$ or US$ like every other amount. */
+export const money = (amount: number, currency: string) => fmt(amount, currency === "$" ? SHOP_CURRENCY : currency);

@@ -5,7 +5,7 @@
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
 import { useEffect, useMemo, useState } from "react";
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
@@ -209,7 +209,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           <DataTable stackOnPhone caption={`Entries in ${openCategory.name}`} rowKey={(r) => `${r.sourceType}:${r.sourceId || ""}:${r.itemId}:${r.date}:${r.desc}`}
             rows={[...openCategory.items].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))}
             columns={[
-              { key: "d", header: "Date", render: (r) => r.date || "-" },
+              { key: "d", header: "Date", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.date)}</span> },
               { key: "e", header: "Description", lead: true, render: (r) => r.desc },
               { key: "b", header: cur, numeric: true, render: (r) => fmt(Number(r.baseAmount || 0), cur) },
             ]} />
@@ -574,7 +574,7 @@ function LedgerCard({ rows, shown, filter, onFilter, onDownload, note, onNote, t
         <DataTable stackOnPhone caption="Ledger" rowKey={(r) => `${r.sourceType}:${r.sourceId || ""}:${r.itemId}:${r.date}:${r.desc}`} rows={rows}
           empty={<EmptyState inline title={filter.query || filter.type !== "all" ? "No entries match" : "Nothing in the ledger yet"} description={filter.query || filter.type !== "all" ? "Try another word, or show everything." : "Sales and costs show here as they're recorded."} />}
           columns={[
-            { key: "d", header: "Date", render: (r) => r.date || "-" },
+            { key: "d", header: "Date", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.date)}</span> },
             { key: "t", header: "Type", render: (r) => <>{r.type}{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</> },
             { key: "e", header: "Description", lead: true, render: (r) => r.desc },
             { key: "c", header: "Category", render: (r) => (onTaxCenter && isEditableLine(r)

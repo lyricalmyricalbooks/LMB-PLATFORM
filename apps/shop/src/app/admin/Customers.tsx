@@ -55,7 +55,7 @@ const bookingDay = (iso: string) => {
 };
 /** How far back and ahead the Customers page reads bookings: a year back, six months ahead. */
 const BOOKINGS_BACK_DAYS = 365, BOOKINGS_AHEAD_DAYS = 183;
-const shortDate = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const shortDate = (at: number | string) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 export { emailHash };
 
@@ -64,10 +64,10 @@ const hashQuery = () => {
   try { return new URLSearchParams(window.location.hash.split("?")[1] || "").get("q") || ""; } catch { return ""; }
 };
 
-/** "3 sales · CA$120.00 · last 2 Nov 2026 · Book Fair, Direct": one buyer's in-person sales in a line. */
+/** "3 sales · CA$120.00 · last Nov 2, 2026 · Book Fair, Direct": one buyer's in-person sales in a line. */
 function inPersonLine(p: InPersonBuying): string {
-  const spend = Object.entries(p.spend).map(([cur, n]) => new Intl.NumberFormat("en-CA", { style: "currency", currency: cur }).format(n)).join(" + ");
-  const last = p.last ? new Date(`${p.last}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  const spend = Object.entries(p.spend).map(([cur, n]) => moneyText(Math.round(n * 100), cur)).join(" + ");
+  const last = p.last ? new Date(`${p.last}T12:00:00`).toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" }) : "";
   return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, p.channels.join(", ")].filter(Boolean).join(" · ") + ".";
 }
 
@@ -481,7 +481,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
                     {c.orders.slice(0, 3).map((o: any) => (
                       <li key={o.id} className="rp-list-row" style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0" }}>
                         <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a>
-                        <span className="rp-hint">{new Date(o.createdAt).toLocaleDateString()} · <strong>{money(Number(o.total) || 0)}</strong></span>
+                        <span className="rp-hint">{shortDate(o.createdAt)} · <strong>{money(Number(o.total) || 0)}</strong></span>
                       </li>
                     ))}
                   </ul>
@@ -501,7 +501,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
           rows={c.orders}
           columns={[
             { key: "id", header: "Order", render: (o: any) => <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a> },
-            { key: "date", header: "Date", render: (o: any) => new Date(o.createdAt).toLocaleDateString() },
+            { key: "date", header: "Date", render: (o: any) => shortDate(o.createdAt) },
             { key: "status", header: "Payment", render: (o: any) => o.paymentStatus === "refunded" ? <StatusBadge tone="warning">Refunded</StatusBadge> : <StatusBadge tone="success">Paid</StatusBadge> },
             { key: "items", header: "Copies", numeric: true, render: (o: any) => copiesOf(o) },
             { key: "total", header: "Total", numeric: true, render: (o: any) => money(Number(o.total) || 0) },

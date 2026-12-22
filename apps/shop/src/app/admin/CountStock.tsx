@@ -11,7 +11,7 @@ import { itemForCode, countReport, countReportRows, countStatus, countSummary, d
 
 export type CountItem = { id: string; title: string; sub?: string; cover?: string | null; expected: number; cost?: number; codes?: unknown[] };
 
-const startedText = (t: number) => new Date(t).toLocaleString("en-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const startedText = (t: number) => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function CountStock({ items, onFinish, onClose, money = (n: number) => n.toFixed(2) }: {
   items: CountItem[];

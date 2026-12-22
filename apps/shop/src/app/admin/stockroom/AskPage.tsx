@@ -2,7 +2,7 @@
 // your records by the stockroom's own read-only tools (the ones its assistant is grounded in), so nothing is sent
 // anywhere and no AI key is needed. Typing a question in your own words is not part of this page yet.
 import { useMemo, useState } from "react";
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 
 import { DataTable, Drawer, EmptyState, MetricCard, PageActions, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "../riso/components";
 import { lowStockThreshold } from "../inventoryInsights";
@@ -98,7 +98,7 @@ function Answer({ id, data }: { id: AskId; data: Row }) {
           empty={<EmptyState icon="✅" title="Nothing looks wrong" description="Every rule passed on the expenses checked." />}
           columns={[
             { key: "s", header: "How much", render: (f) => <StatusBadge tone={SEVERITY[f.severity as keyof typeof SEVERITY]}>{f.severity}</StatusBadge> },
-            { key: "d", header: "Expense", lead: true, render: (f) => `${f.date} ${f.description}` },
+            { key: "d", header: "Expense", lead: true, render: (f) => `${fmtD(f.date)} · ${f.description}` },
             { key: "x", header: "What's wrong", render: (f) => f.detail },
           ]} />
         {cutNote}

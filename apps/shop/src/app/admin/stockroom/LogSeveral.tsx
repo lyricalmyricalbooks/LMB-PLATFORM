@@ -1,5 +1,6 @@
 // Tax centre › Log several at once (the old Tax Centre's batch entry): paste or type one expense per line, check the
 // preview, log them all in one save. Lines with a problem or already in the ledger are shown and left out.
+import { fmtD } from "@stockroom/money.js";
 import { useMemo, useRef, useState } from "react";
 
 import { DataTable, PrimaryButton, SectionCard, SelectField, StatusBadge, TextArea } from "../riso/components";
@@ -59,7 +60,7 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText() }: { ta
       {lines.length > 0 && (
         <DataTable stackOnPhone caption="Expenses to log" rowKey={(l) => String(l.line)} rows={lines.slice(0, MAX_LINES)}
           columns={[
-            { key: "d", header: "Date", render: (l) => l.form.date },
+            { key: "d", header: "Date", render: (l) => fmtD(l.form.date) },
             { key: "e", header: "Expense", lead: true, render: (l) => l.form.desc || l.text },
             { key: "c", header: "Category", render: (l) => l.form.cat },
             { key: "a", header: "Amount", numeric: true, render: (l) => (l.problem ? "-" : l.amount.toFixed(2)) },

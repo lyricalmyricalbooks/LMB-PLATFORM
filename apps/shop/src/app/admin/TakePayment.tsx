@@ -185,7 +185,7 @@ function ReadersTile({ readers, error, onChange, onRetry }: { readers: CardReade
         {readers?.available && <SecondaryButton size="sm" onClick={() => setAdding(true)}><Plus size={15} aria-hidden /> Add a reader</SecondaryButton>}
       </div>
       {error && !readers ? (
-        <div className="tp-quiet-row"><p className="tp-quiet">{error}</p><GhostButton size="sm" onClick={onRetry}>Try again</GhostButton></div>
+        <div className="tp-quiet-row"><p className="tp-quiet">{error}</p><SecondaryButton size="sm" onClick={onRetry}>Try again</SecondaryButton></div>
       ) : !readers ? <LoadingState /> : !readers.available ? (
         <p className="tp-quiet">Connect card payments in Settings › Payments to use a card reader. Clients can still pay with the QR code.</p>
       ) : readers.readers.length === 0 ? (
@@ -197,7 +197,7 @@ function ReadersTile({ readers, error, onChange, onRetry }: { readers: CardReade
               <span className="tp-reader-icon" aria-hidden><CreditCard size={18} /></span>
               <span className="tp-who"><strong>{r.label}</strong>{r.device && <span>{r.device}</span>}</span>
               {r.online === null ? <span aria-hidden /> : <StatusBadge tone={r.online ? "success" : "neutral"}>{r.online ? "Online" : "Offline"}</StatusBadge>}
-              <GhostButton size="sm" onClick={() => void remove(r)} busy={removing === r.id} disabled={!!removing}>Remove</GhostButton>
+              <SecondaryButton size="sm" onClick={() => void remove(r)} busy={removing === r.id} disabled={!!removing}>Remove</SecondaryButton>
             </li>
           ))}
         </ul>
@@ -315,7 +315,7 @@ function DueRow({ booking: b, onReady, onCheckout }: { booking: Booking; onReady
       <span className="tp-who"><strong>{b.customer.name}</strong><span>{b.serviceName}</span></span>
       <span className="tp-amount">{state.state === "waiting" ? moneyText(state.dueMinor, b.currency) : ""}</span>
       <div className="tp-row-actions">
-        <GhostButton size="sm" onClick={() => onCheckout(b)} disabled={busy}>Check out</GhostButton>
+        <SecondaryButton size="sm" onClick={() => onCheckout(b)} disabled={busy}>Check out</SecondaryButton>
         <SecondaryButton size="sm" onClick={() => void open()} busy={busy}>QR / Reader</SecondaryButton>
       </div>
     </li>
