@@ -171,3 +171,12 @@ test("a PDF holds for everything the model can read, since its pages can't be co
   assert.equal((await made.call("helper.ask", { request: pdf })).code, "limit");
   assert.equal((await made.call("helper.ask", { request })).ok, true);
 });
+
+test("the status lists earlier months the shop used it, with what the trial covered", async () => {
+  const made = setup();
+  await made.store.update("moth", "2026-11", (shop) => ({ shop: { ...shop, micros: 1_000_000, free: 250_000, calls: 4 } }));
+  const { history } = await made.call("helper.status");
+  assert.equal(history.length, 1);
+  assert.equal(history[0].month, "2026-11");
+  assert.ok(history[0].billedCents > history[0].freeCents && history[0].freeCents > 0);
+});
