@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { PlanLines, Skipped } from "./changes";
+import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
+import { articlesFor } from "@help/articles.js";
+import { howTo } from "./howTo";
+import type { HelpEntry } from "../helpAnswers";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
@@ -148,8 +152,8 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
 }
 
 /** The conversation and the box to type in. `compact` is the pop-up, which shows the starting points as short pills. */
-export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
-  const { messages, thinking } = useChat();
+export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
+  const { messages, thinking, notices, wantsOpen } = useChat();
   const w = useShopWords();
   const [words, setWords] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -157,6 +161,10 @@ export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact
   const photoInput = useRef<HTMLInputElement>(null);
   const slipInput = useRef<HTMLInputElement>(null);
   useEffect(() => { readNotices(); }, []);
+  const list = useMemo<HelpEntry[]>(() => (help ? articlesFor(help.combined ? "both" : "shop", help.sells, help.kind) : []), [help?.combined, help?.sells, help?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const find: FindHelp = (text, loose) => howTo(list, text, loose);
+  // A question carried over from the Help page is asked as soon as the chat is open.
+  useEffect(() => { const carried = takePending(); if (carried) void say(carried, find); }, [wantsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const begin = (skill: Skill) => {
     if (skill.does === "photos") photoInput.current?.click();
     else if (skill.does === "slip") slipInput.current?.click();
@@ -165,8 +173,8 @@ export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact
   };
   // A starting point picked beside the chat (the tab's list).
   useEffect(() => { if (start) begin(start.skill); }, [start?.at]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [messages, thinking]);
-  const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words); };
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [messages, thinking, notices.length]);
+  const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words, find); };
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
       <div className="hp-scroll" ref={scroller} aria-live="polite">
@@ -185,6 +193,7 @@ export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
+              {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs" aria-label="Messages waiting">
                   {m.waiting.map((v) => (

@@ -3,6 +3,7 @@ import { useShopWords } from "../shopWords";
 import { noteShopHelper, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
 import { HelperChat, SKILLS, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
+import type { HelperHelp } from "./HelpAnswer";
 import { PastChanges } from "./changes";
 import { Dialog } from "../riso/components";
 import { ShopHelperCard } from "../ShopHelperCard";
@@ -10,7 +11,7 @@ import { ShopHelperCard } from "../ShopHelperCard";
 const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 
 /** The Helper tab: the chat, with what it can do, past changes and this month's cost beside it. */
-export function HelperPage({ onOpenDraft, onOpenTab }: { onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
+export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const w = useShopWords();
   const [past, setPast] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -32,7 +33,7 @@ export function HelperPage({ onOpenDraft, onOpenTab }: { onOpenDraft: (card: Pro
         <button type="button" className="rp-link" onClick={() => setPast(true)}>Past changes</button>
         <button type="button" className="rp-link" onClick={() => setSettings(true)}>On, off and spending</button>
       </div>
-      <section className="hp-panel" aria-label="Chat with the helper"><HelperChat start={start} onOpenDraft={onOpenDraft} onOpenTab={onOpenTab} /></section>
+      <section className="hp-panel" aria-label="Chat with the helper"><HelperChat start={start} help={help} onOpenDraft={onOpenDraft} onOpenTab={onOpenTab} /></section>
       <aside className="hp-side" aria-label="Things the helper can do">
         <h2>Things I can do</h2>
         <ul className="hp-skills">
