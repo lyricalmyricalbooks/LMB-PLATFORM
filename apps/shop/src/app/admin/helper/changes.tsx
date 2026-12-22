@@ -10,7 +10,7 @@ import "./changes.css";
 
 const PRICES = ["retailPrice", "price", "salePrice"];
 /** "2026-12-27" as "27 Dec", read as a plain calendar day. */
-const dayText = (value: string) => {
+export const dayText = (value: string) => {
   const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   return day ? new Date(+day[1], +day[2] - 1, +day[3]).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : value;
 };
@@ -37,7 +37,7 @@ const byProduct = (lines: HelperLine[]) => {
   return [...groups];
 };
 
-export function PlanLines({ change }: { change: HelperChange }) {
+export function PlanLines({ change }: { change: Pick<HelperChange, "changes" | "make"> }) {
   if (change.make) {
     return (
       <dl className="rp-ask-made">

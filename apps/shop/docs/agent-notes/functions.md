@@ -1944,3 +1944,5 @@ the Helper tab.
 **Questions (step 5).** `shopForAsk` also sends `sold30`/`sold90` per product and order and money totals (7, 30, 90 days,
 waiting to send) from the latest 500 paid orders: numbers only, never who bought. The model answers in `say`; the repeat
 test grades those by the figures and names they must contain.
+
+**Jobs (step 6, `shopJobs.js`, `helperJobs/{id}`, server only).** `ask` may answer `{job}`: up to 10 steps within 90 days, each a `shopActions` request. Each is previewed (written nowhere) as it will be after the steps before it. `jobApply` makes today's steps; `unpaidPaymentSweep` makes the rest, only while the helper is on. On its day a step is made only if it still does what was shown, otherwise it is `needs-you`. `jobStop`, `jobUndo` (newest first) and `jobDismiss` stay open with the helper off.

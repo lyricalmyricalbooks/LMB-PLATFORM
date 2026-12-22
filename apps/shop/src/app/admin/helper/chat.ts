@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperChange, type HelperNotice } from "../shopHelper";
+import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice } from "../shopHelper";
 import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
@@ -12,8 +12,8 @@ export type ProductCard = { prefill: Record<string, any>; review: PhotoReview };
 export type StockCard = { supplier: string; number: string; date: string; total: string; currency: string; lines: StockLine[]; status: "proposed" | "done" | "undone" | "dismissed"; problems: string[]; added?: StockLine[] };
 export type ReplyCard = { messageId: string; name: string; theirs: string; draft: string; sent?: boolean };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
-  busy?: "apply" | "undo" | "dismiss" | "send"; error?: string;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
 };
 
 let messages: HelperMessage[] = [];
@@ -31,11 +31,15 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /** Forgets the conversation (tests, and signing out). */
 export function resetChat() { messages = []; thinking = false; notices = []; askedNotices = false; emit(); }
 
-/** What needs the owner, read once. The greeting stands alone when it can't be read. */
+/** A job still to watch: under way, or one that handed a step back in the last week. */
+const open = (job: HelperJob) => job.status === "running" || job.steps.some((s) => s.status === "needs-you" && Date.now() - Date.parse(s.on) < 7 * 86400000);
+
+/** What needs the owner and the jobs under way, read once. The greeting stands alone when they can't be read. */
 export function readNotices() {
   if (askedNotices) return;
   askedNotices = true;
   void shopActionsApi.call({ op: "notices" }).then((r) => { notices = r.items || []; emit(); }, () => {});
+  void shopActionsApi.call({ op: "jobs" }).then((r) => { for (const job of (r.jobs || []).filter(open)) add({ from: "helper", job }); }, () => {});
 }
 
 const drop = (id: string) => { notices = notices.filter((n) => n.id !== id); emit(); };
@@ -58,7 +62,7 @@ export async function say(words: string) {
   try {
     const reply = await shopActionsApi.call({ op: "ask", words: text });
     thinking = false;
-    add({ from: "helper", text: reply.say || (reply.change ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change });
+    add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 
@@ -70,6 +74,17 @@ export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
   try {
     const reply = await shopActionsApi.call({ op, id: message.change.id });
     patch(id, { busy: undefined, change: reply.change || message.change });
+  } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** Yes, Not now, Stop or Undo on a job of several changes. */
+export async function settleJob(id: number, op: HelperJobOp) {
+  const message = messages.find((m) => m.id === id);
+  if (!message?.job || message.busy) return;
+  patch(id, { busy: op, error: "" });
+  try {
+    const reply = await shopActionsApi.call({ op, id: message.job.id });
+    patch(id, { busy: undefined, job: reply.job || message.job });
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
 }
 

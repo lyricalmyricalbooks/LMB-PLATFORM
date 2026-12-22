@@ -109,3 +109,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .hp-logo-eyes, .hp-typing i, .hp-pop, .hp-hello, .hp-launch { animation: none; transition: none; } }
 @media (min-width: 901px) { .hp-pills[data-phone-only] { display: none; } }
+
+/* A job of several changes: each step with its day and where it stands. */
+.hp-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.hp-steps > li { padding: 10px 0; border-top: 1px solid var(--rp-divider); display: grid; gap: 6px; }
+.hp-step-head { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 10px; align-items: baseline; }
+.hp-step-head b { font-size: 12px; color: var(--rp-text-muted); }
+.hp-step-head span { font-weight: 600; min-width: 0; }
+.hp-step-head em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--rp-text-muted); white-space: nowrap; }
+.hp-steps li[data-status="needs-you"] em { color: var(--rp-text); }
+.hp-steps li[data-status="done"] em::before { content: "✓ "; }

@@ -36,13 +36,17 @@ export type HelperChange = {
   make: null | { type: "product" | "discount"; data: Record<string, any> };
   skipped: { product: string; label: string; reason: string }[];
 };
+/** Several changes, each with its day (functions/shopJobs.js). */
+export type HelperStep = Pick<HelperChange, "summary" | "changes" | "make"> & { on: string; status: "waiting" | "doing" | "done" | "needs-you" | "stopped" | "undone"; note: string };
+export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[] };
+export type HelperJobOp = "jobApply" | "jobStop" | "jobUndo" | "jobDismiss";
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
 export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string };
-export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[] };
+export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[] };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss"; id: string } | { op: "list" | "notices" } | { op: "propose"; request: unknown } | { op: "skip"; id: string }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" } | { op: "propose"; request: unknown } | { op: "skip"; id: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {
