@@ -533,7 +533,7 @@ function leavingMatches(shop, wanted) {
 function leavingPill(shop) {
   const l = shop.leaving;
   if (!l) return null;
-  const when = l.stage === "closing" && l.at ? ` ${dateOnly(l.at)}` : l.stage === "closed" && l.deleteAfter ? ` · deleted after ${dateOnly(l.deleteAfter)}` : l.stage === "deleted" && l.deletedAt ? ` ${dateOnly(l.deletedAt)}` : "";
+  const when = l.stage === "closing" && l.at ? ` ${dateOnly(l.at)}` : l.stage === "closed" && l.deleteAfter ? ` · removal review after ${dateOnly(l.deleteAfter)}` : l.stage === "deleted" && l.deletedAt ? ` ${dateOnly(l.deletedAt)}` : "";
   return pill(LEAVING_TONE[l.stage] ?? "neutral", `${LEAVING_WORDS[l.stage] ?? l.stage}${when}`);
 }
 
@@ -767,7 +767,7 @@ function closingView(closing) {
   const dates = [
     closing.closedAt && `closed ${dateOnly(closing.closedAt)}`,
     closing.downloadUntil && `download until ${dateOnly(closing.downloadUntil)}`,
-    closing.deleteAfter && `deleted after ${dateOnly(closing.deleteAfter)}`,
+    closing.deleteAfter && `removal review after ${dateOnly(closing.deleteAfter)}`,
     closing.warned30At && "30-day warning sent",
     closing.warned7At && "7-day warning sent",
     closing.problem && `problem: ${closing.problem}`,
@@ -3817,11 +3817,15 @@ async function loadPaymentTrouble() {
 async function loadAppsClosing() {
   const target = $("#apps-closing");
   try {
-    const { moving = [], shops, closed } = await api("GET", "/control/apps-closing");
+    const { moving = [], shops, closed, retained = [] } = await api("GET", "/control/apps-closing");
     const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
     const shopCell = (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.shopId, s.ownerEmail));
     const bounced = (s) => (s.bounced ? pill("danger", "Email bounced") : null);
-    const openRow = (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); };
+    const openRow = (s) => {
+      const shop = allShops.find((x) => x.shopId === s.shopId);
+      if (shop) openShop(shop);
+      else { closeDrawer(); window.location.hash = "#shop/" + encodeURIComponent(s.shopId); }
+    };
     // Every shop gets everything (10 November 2026): the shops still being moved, then anything an older plan change
     // left closing (the move keeps it open, so this empties on the first nightly run).
     const movingList = moving.length
@@ -3862,7 +3866,21 @@ async function loadAppsClosing() {
         open: openRow,
       })
       : null;
-    target.replaceChildren(movingList, ...(closing ? [closing] : []), ...(records ? [records] : []));
+    const review = retained.length ? table({
+      caption: "Closed shops holding records · " + retained.filter(s => s.attention).length + " need review",
+      columns: [
+        { header: "Shop", lead: true, render: shopCell },
+        { header: "Download until", render: s => s.downloadUntil ? dateOnly(s.downloadUntil) : "Unknown" },
+        { header: "Earliest removal", render: s => s.deleteAfter ? dateOnly(s.deleteAfter) : "Unknown" },
+        { header: "Warnings", render: s => s.notices.map(n => n.days + " days · " +
+          (n.sent ? dateOnly(n.sent) : n.missing ? "Missing" : "No record yet")).join(" / ") },
+        { header: "Next step", render: s => el("div", {}, s.shared ? pill("info", "Shared project") : null,
+          el("p", { textContent: s.action })) },
+      ],
+      rows: retained,
+      open: openRow,
+    }) : null;
+    target.replaceChildren(...(review ? [review] : []), movingList, ...(closing ? [closing] : []), ...(records ? [records] : []));
   } catch (failure) {
     target.replaceChildren(emptyState(failure.message));
   }

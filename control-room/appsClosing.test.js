@@ -77,3 +77,20 @@ test("shops on an older plan, or still having their missing app built, are liste
   ], new Date(NOW));
   assert.deepEqual(list.moving.map((s) => [s.shopId, s.gets, s.step]), [["building", "Website", "Being built"], ["on-shop", "Stockroom", "Plan moves tonight"]]);
 });
+
+test("whole-shop review separates late warnings and shared shops from app removals", () => {
+  const closing = { stage: "closed", downloadUntil: on(-1), deleteAfter: on(-1), warned30At: on(-32), warned7At: on(-8) };
+  const shop = { shopId: "shared", shared: true, closing };
+  const { retained, closed } = appsClosing([
+    shop, { ...shop, testShop: true }, { ...shop, closing: { stage: "deleted" } },
+    { ...shop, shopId: "late", closing: { ...closing, warned7At: on(-2) } },
+    { ...shop, shopId: "missing", closing: { ...closing, warned30At: null } },
+    { ...shop, shopId: "unknown", closing: { stage: "closed" } },
+  ], NOW);
+  assert.equal(closed.length, 0);
+  assert.deepEqual(retained.map(r => r.shopId), ["unknown", "missing", "shared", "late"]);
+  assert.match(retained[0].action, /dates/);
+  assert.match(retained[1].action, /30-day/);
+  assert.match(retained[2].action, /shared project/);
+  assert.equal(retained[3].attention, false);
+});
