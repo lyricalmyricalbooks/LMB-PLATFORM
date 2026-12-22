@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DAILY_MINUTES, DRAW_IMAGE, MAX_SHOPS_PER_RUN, PLAYWRIGHT_VERSION, drawBuild, hostedDrawing, startDrawing } from "./drawing.js";
 import { keepPackage, packArgs } from "./packages.js";
 import { refreshShopPages } from "./pageRefresh.js";
@@ -114,9 +115,10 @@ test("a release keeps its package and clears those no shop runs; a failure never
     run: async (command, a) => ran.push([command, ...a].join(" ")),
     list: async () => ["v1.tar.gz", "v2.tar.gz", "v3.tar.gz", "note.txt"], registry: { listShops: async () => [row("a", "v2"), row("b", null)] },
   };
+  const file = join("/b", "v3.tar.gz"); // Windows writes it with its own slashes
   assert.equal(await keepPackage(args), true);
-  assert.equal(ran[0], `tar ${packArgs("/b/v3", "/b/v3.tar.gz").join(" ")}`);
-  assert.deepEqual(ran.slice(1), ["gcloud storage cp /b/v3.tar.gz gs://p-shop-builds/v3.tar.gz --quiet", "gcloud storage rm gs://p-shop-builds/v1.tar.gz --quiet"]);
+  assert.equal(ran[0], `tar ${packArgs("/b/v3", file).join(" ")}`);
+  assert.deepEqual(ran.slice(1), [`gcloud storage cp ${file} gs://p-shop-builds/v3.tar.gz --quiet`, "gcloud storage rm gs://p-shop-builds/v1.tar.gz --quiet"]);
   assert.equal(await keepPackage({ ...args, run: async () => { throw new Error("no bucket"); } }), false);
   assert.equal(await keepPackage({ ...args, exists: () => false }), false);
 });

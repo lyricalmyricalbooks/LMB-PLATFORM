@@ -108,6 +108,14 @@ function bookFacts(book: Book & Record<string, any>) {
 export type SeoReview = { authorName?: string; rating?: number; title?: string; body?: string; createdAt?: string };
 
 const absolute = (value: string, base: string) => { try { return new URL(value, base).href; } catch { return ''; } };
+/**
+ * A photo, film or link address for structured data. Unlike a page's own address (canonicalUrl) it keeps what follows the
+ * `?`: an uploaded photo doesn't open without it. A site-relative address is read against `base`; anything that isn't a
+ * web address gives '', so a page never fails to draw over one bad photo.
+ */
+const webAddress = (value: string | undefined, base?: string) => {
+  try { const url = new URL(String(value || '').trim(), base); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch { return ''; }
+};
 
 /** Star rating + a few review snippets, only from approved shopper reviews. Never invented. */
 export function ratingData(reviews: SeoReview[] = [], summary?: { count: number; average: number } | null) {
@@ -714,7 +722,9 @@ export function videoObjectData(options: {
   durationIso?: string;
 }) {
   const name = searchText(options.name);
-  const thumb = options.thumbnailUrl ? canonicalUrl(options.thumbnailUrl) : '';
+  const thumb = webAddress(options.thumbnailUrl);
+  const content = webAddress(options.contentUrl);
+  const embed = webAddress(options.embedUrl);
   if (!name || !thumb) return null;
   return {
     '@context': 'https://schema.org',
@@ -722,8 +732,8 @@ export function videoObjectData(options: {
     name,
     description: searchText(options.description) || name,
     thumbnailUrl: thumb,
-    ...(options.contentUrl ? { contentUrl: canonicalUrl(options.contentUrl) } : {}),
-    ...(options.embedUrl ? { embedUrl: canonicalUrl(options.embedUrl) } : {}),
+    ...(content ? { contentUrl: content } : {}),
+    ...(embed ? { embedUrl: embed } : {}),
     ...(options.uploadDate ? { uploadDate: options.uploadDate } : {}),
     ...(options.durationIso ? { duration: options.durationIso } : {}),
   };
@@ -748,9 +758,10 @@ export function eventStructuredData(options: {
   organizerUrl?: string;
 }) {
   const url = canonicalUrl(options.url);
+  const image = webAddress(options.image, url);
   const isOnline = Boolean(options.onlineUrl);
   const location = isOnline
-    ? { '@type': 'VirtualLocation', url: canonicalUrl(options.onlineUrl!) }
+    ? { '@type': 'VirtualLocation', url: webAddress(options.onlineUrl, url) || url }
     : {
         '@type': 'Place',
         name: searchText(options.locationName) || searchText(options.organizerName) || 'Shop Venue',
@@ -769,7 +780,7 @@ export function eventStructuredData(options: {
     eventStatus: `https://schema.org/${options.cancelled ? 'EventCancelled' : 'EventScheduled'}`,
     location,
     url,
-    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(image ? { image } : {}),
     ...(options.organizerName ? { organizer: shopRef(options.organizerName, options.organizerUrl) } : {}),
     ...(Number.isFinite(Number(options.price)) && Number(options.price) >= 0
       ? {
@@ -832,13 +843,14 @@ export function blogPostingData(options: {
   language?: string;
 }) {
   const url = canonicalUrl(options.url);
+  const image = webAddress(options.image, url);
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     headline: searchText(options.headline),
     ...(options.description ? { description: searchText(options.description) } : {}),
-    ...(options.image ? { image: canonicalUrl(options.image) } : {}),
+    ...(image ? { image } : {}),
     ...(options.authorName ? { author: { '@type': 'Person', name: searchText(options.authorName) } } : {}),
     publisher: shopRef(options.publisherName, options.publisherUrl),
     datePublished: options.datePublished,
