@@ -114,7 +114,7 @@ export async function seedRoom(world) {
 
   // Web addresses (#381): Lantern Zines has its free address and its own domain, which stopped opening the shop.
   await world.registry.updateShop("lantern-zines", {
-    freeAddress: "lantern-zines.shops.example",
+    freeAddress: "lantern-zines.shops.example", mainDomain: "lanternzines.example",
     domains: [
       { name: "lantern-zines.shops.example", state: "live", free: true, addedAt: at },
       { name: "lanternzines.example", state: "waiting_dns", addedAt: at, brokeAt: at },
@@ -250,6 +250,10 @@ export async function seedRoom(world) {
   ] });
   await world.shopData.set("kestrel", "audit-log/table-1", { type: "table_edit", message: "Changed 2 products in the table.", createdAt: daysAgo(2) });
   await world.driftWatch.sweep();
+  // The website each shop wears, as the daily look keeps it (control-room/driftWatch.js), for its picture. One has none.
+  for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
+    if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });
+  }
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on
   // the fair till, one by a fair helper.

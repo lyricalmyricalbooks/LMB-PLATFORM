@@ -47,3 +47,9 @@ Newest first. One line each: date, decision, why.
 A live shop's record shows AI visits in the last 30 days, the last IndexNow ping and whether its agent summary goes out.
 The missing-pages count from the shop's own Google Analytics is not shown there: it would need the control room to read
 each shop's Analytics. The shop sees it on its Analytics page.
+
+## 2026-12-22: Control room redesign four
+Julian chose "Build it, to-do list first": six places in the menu instead of fourteen, Today opening on a to-do list with a
+Fix it panel, shops shown as pictures. A shop's picture is the starter it wears, not a screenshot, so it costs nothing and
+nothing has to visit the shop. A lapsed web address can't forward shoppers, so "Use the free address for now" moves the
+shop's links and emails and moves them back once its own address works.

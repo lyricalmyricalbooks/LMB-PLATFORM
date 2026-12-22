@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTodo, greeting, greetingLine, ownerOf, sinceWhen, waitedFor } from "./todo.js";
+import { buildTodo, firstShop, greeting, greetingLine, ownerOf, sinceWhen, waitedFor } from "./todo.js";
 import { todaySummary } from "./today.js";
 import { platformSettings } from "../services/settings.js";
 
@@ -82,4 +82,18 @@ test("every kind of need the server sends gets plain words and somewhere to go",
   }
   assert.equal(new Set(list.map((i) => i.key)).size, list.length);
   assert.equal(list.filter((i) => i.shopId === "a").length, 1);
+});
+
+test("before the first shop: the steps left with the next one first, the invite last, and how many checks are done", () => {
+  const keys = (ready) => ["stripe", "email"].map((id) => ({ id, label: id, ready }));
+  const launch = { signupOpen: false, shopMaking: true, keys: keys(true) };
+  const tests = [{ shopId: "t", status: "live", checkout: { ready: false } }];
+  const first = firstShop({ launch, testShops: tests, waiting: 6 });
+  assert.deepEqual(first.rows.map((r) => r.id), ["test-purchase", "signup", "checks", "invite"]);
+  assert.equal(first.rows.at(-1).why, "6 people are on the waitlist.");
+  assert.ok(first.ready > 0 && first.ready < first.total);
+  const early = firstShop({ launch: { ...launch, keys: keys(false) }, testShops: [] });
+  assert.equal(early.rows.length, 4);
+  assert.equal(early.rows[0].id, "stripe");
+  assert.equal(early.rows.at(-1).href, "#invite-form");
 });

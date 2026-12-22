@@ -252,6 +252,15 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const room = createControlRoom({
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
+    // Web addresses for the Fix it panel: a broken address stays broken here, and the free one can stand in for it.
+    domains: {
+      check: async (shopId, name) => ({ state: (await registry.getShop(shopId))?.domains?.find((d) => d.name === name)?.state ?? "waiting_dns" }),
+      standIn: async (shopId, name) => {
+        const row = await registry.getShop(shopId);
+        await registry.updateShop(shopId, { mainDomain: null, standInFor: { domain: name, at: clock.date().toISOString() } });
+        return { own: row.freeAddress };
+      },
+    },
     registry, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData,
     publish: profilePublisher({ deploy: services.deploy, registry }), settings: live, email, breaches: createBreachRegister({ store: fakeBreachStore(), registry, auditLog, now: clock.date }), people,
     activity, supportStore, recoveryStore, platformState, accessRequests, admins, now: clock.date, presses: frontDoorStores.presses,

@@ -9,6 +9,7 @@
 //     note  { subject, body } | null                      written for the owner; the person can change it before it goes
 //
 // `action` is what the row's button does: { label, open: "fix" } opens the panel, { label, href } goes to a page.
+import { launchChecks, launchSteps } from "./launch.js";
 
 const DAY = 86_400_000;
 
@@ -45,15 +46,15 @@ const space = (words) => (words ? ` ${words}` : "");
 
 // The five-minute watch and the repair queue, by the kind of problem: how urgent, what it is called, and what it means.
 const CHECKS = {
-  pages: { rank: 1, title: (n) => `${ownerOf(n)} website isn’t opening`, why: "Shoppers can’t reach the shop." },
-  checkout: { rank: 2, title: (n) => `Shoppers can’t pay at ${n}`, why: "The checkout isn’t answering." },
-  webhook: { rank: 3, title: (n) => `${ownerOf(n)} payments aren’t being recorded`, why: "Shoppers can pay, but their orders may not show up." },
-  errors: { rank: 10, title: (n) => `Shoppers hit errors at ${ownerOf(n)} checkout`, why: "More errors than usual on the cart and checkout pages." },
-  release: { rank: 14, title: (n) => `${n} failed its last check`, why: "One part didn’t pass after the newest update." },
-  "stockroom-sync": { rank: 16, title: (n) => `${ownerOf(n)} stockroom is behind`, why: "Stock on the website may be wrong." },
-  profile: { rank: 18, title: (n) => `${n} is missing its shop details`, why: "The shop is open, but its details were never saved." },
-  backup: { rank: 24, title: (n) => `${n} wasn’t backed up last night`, why: "The newest copy of its data is more than a day old." },
-  "newsletter-reputation": { rank: 26, title: (n) => `${ownerOf(n)} newsletter is switched off`, why: "Too many people marked it as spam or it bounced." },
+  pages: { rank: 1, short: "Website is down", title: (n) => `${ownerOf(n)} website isn’t opening`, why: "Shoppers can’t reach the shop." },
+  checkout: { rank: 2, short: "Checkout is down", title: (n) => `Shoppers can’t pay at ${n}`, why: "The checkout isn’t answering." },
+  webhook: { rank: 3, short: "Orders not recorded", title: (n) => `${ownerOf(n)} payments aren’t being recorded`, why: "Shoppers can pay, but their orders may not show up." },
+  errors: { rank: 10, short: "Checkout errors", title: (n) => `Shoppers hit errors at ${ownerOf(n)} checkout`, why: "More errors than usual on the cart and checkout pages." },
+  release: { rank: 14, short: "Failed its last check", title: (n) => `${n} failed its last check`, why: "One part didn’t pass after the newest update." },
+  "stockroom-sync": { rank: 16, title: (n) => `${ownerOf(n)} stockroom is behind`, short: "Stockroom is behind", why: "Stock on the website may be wrong." },
+  profile: { rank: 18, short: "Details missing", title: (n) => `${n} is missing its shop details`, why: "The shop is open, but its details were never saved." },
+  backup: { rank: 24, short: "Not backed up", title: (n) => `${n} wasn’t backed up last night`, why: "The newest copy of its data is more than a day old." },
+  "newsletter-reputation": { rank: 26, short: "Newsletter is off", title: (n) => `${ownerOf(n)} newsletter is switched off`, why: "Too many people marked it as spam or it bounced." },
 };
 const LOOK_AGAIN = { do: "check-shop", title: "Check the shop again", words: "Runs every check now. Takes about a minute.", label: "Check" };
 const hello = (owner) => `Hi${owner ? ` ${owner}` : ""},`;
@@ -72,6 +73,7 @@ function shopParts(need, name, now) {
     return {
       id: `${problem.what}:${problem.repairId ?? kind}`, rank: known?.rank ?? 20, need,
       title: known ? known.title(name) : isRepair ? `${name} needs a repair` : `${name} has a problem`,
+      short: known?.short ?? (isRepair ? "Needs a repair" : "Has a problem"),
       why: known?.why ?? sentence(isRepair ? problem.problem : problem.words),
       happened: [known?.why ?? (isRepair ? sentence(problem.problem) : ""), said && said !== known?.why ? said : ""].filter(Boolean).join(" ") + (problem.at && sinceWhen(problem.at, now) ? ` First seen ${sinceWhen(problem.at, now)}.` : ""),
       steps, note: kind === "stockroom-sync" ? (owner, me) => ({
@@ -105,7 +107,7 @@ const PARTS = {
     return [{ id: `domain:${need.domain}`, rank: 0, off: true, need, panelTitle: `Get ${name} back online`,
       title: `${ownerOf(name)} website is down`, short: "Website is down", why: `Its web address stopped working${space(since)}.`,
       happened: `${need.domain} stopped opening the shop${space(since)}. ${cause} The free address, ${need.own}, still works.`,
-      steps: [{ do: "address-free", args: { domain: need.domain }, title: "Use the free address for now", words: "Links in its emails and receipts will work again.", label: "Do it", main: true, done: "The shop’s links now use its free address. They go back by themselves when the web address works again." }, check],
+      steps: [{ do: "address-free", args: { domain: need.domain }, title: "Use the free address for now", words: "Links in its emails and receipts will work again.", label: "Do it", main: true, ask: `Switch ${ownerOf(name)} links to its free address for now?`, done: "The shop’s links now use its free address. They go back by themselves when the web address works again." }, check],
       note: (owner, me, done = new Set()) => ({ subject: "Your web address stopped working",
         body: `${hello(owner)}\n\nYour web address ${need.domain} ${ranOut ? "ran out" : "stopped working"}${space(since)}, so your shop wasn’t opening there. ${done.has("address-free")
           ? `I’ve switched the links in your emails to your free address, ${need.own}, for now, so you can keep selling.`
@@ -130,7 +132,7 @@ const PARTS = {
 
   switch: (need, { name, now }) => [{ id: "switch", rank: 12, need, title: `${ownerOf(name)} move to ${need.to} isn’t finished`, short: `Moving to ${need.to}`, why: `They asked for it ${sinceWhen(need.since, now) || "a while ago"}.`,
     happened: `${name} asked to take card payments through ${need.to} ${sinceWhen(need.since, now)}.${need.why ? ` ${sentence(need.why)}` : ""} Until it’s finished the shop still uses the old one.`,
-    steps: [{ do: "finish-switch", title: `Finish the move to ${need.to}`, words: "Safe to try more than once.", label: "Finish", main: true, done: `Card payments now go through ${need.to}.` }] }],
+    steps: [{ do: "finish-switch", title: `Finish the move to ${need.to}`, words: "Safe to try more than once.", label: "Finish", main: true, ask: `Finish the move to ${need.to} now?`, done: `Card payments now go through ${need.to}.` }] }],
 
   google: (need, { name, now }) => [{ id: `google:${need.step}`, rank: 28, need, title: `${ownerOf(name)} Google setup stopped`, short: "Google setup stopped", why: `Setting up ${need.part} didn’t work${space(sinceWhen(need.at, now))}.`,
     happened: `Setting up ${need.part} with Google didn’t work${space(sinceWhen(need.at, now))}.${need.detail ? ` ${sentence(need.detail)}` : ""}`,
@@ -244,3 +246,24 @@ export function greetingLine(items, { shops = 0 } = {}) {
 
 /** "Good morning" until noon, "Good afternoon" until six, then "Good evening". */
 export const greeting = (now = new Date()) => { const h = now.getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 18 ? "Good afternoon" : "Good evening"; };
+
+/**
+ * Before the first real shop: the steps left, the next one first, and how many of the launch checks are done.
+ * `launch` and `testShops` are what the Launch page reads; `waiting` is how many people are on the waitlist.
+ * -> { rows: [{ id, title, why, label, href }], ready, total }
+ */
+export function firstShop({ launch, testShops, waiting = 0 }, { steps = launchSteps, checks = launchChecks } = {}) {
+  const report = checks(launch, testShops);
+  const left = steps(launch, testShops).required.filter((step) => !step.done);
+  const row = (step) => ({ id: step.id, title: step.title, why: step.why, label: step.signup ? "Choose" : "See how", href: "#launch" });
+  const purchase = report.find((check) => check.id === "test-purchase" && !check.ready);
+  const rows = [
+    ...left.filter((step) => !step.signup).map(row),
+    ...(purchase ? [{ id: "test-purchase", title: "Buy something from a test shop", why: "A practice card purchase shows that checkout, emails and refunds work.", label: "Start", href: "#test-lab" }] : []),
+    ...left.filter((step) => step.signup).map((step) => ({ ...row(step), why: "Invites only is the safe way to begin." })),
+  ].slice(0, 3);
+  // Everything left beyond these is checks to pass (reviews, practice drills, a calm week): one line for all of them.
+  if (rows.length < 3 && report.some((check) => !check.ready && check.id !== "signup" && check.id !== "test-purchase")) rows.push({ id: "checks", title: "Finish the launch checklist", why: "The reviews, practice runs and calm week to have behind you before anyone can sign up.", label: "Open", href: "#launch" });
+  rows.push({ id: "invite", title: "Invite your first shop", why: waiting ? `${waiting === 1 ? "One person is" : `${waiting} people are`} on the waitlist.` : "An invited shop can sign up while the doors are still closed.", label: waiting ? "See them" : "Invite", href: waiting ? "#signups" : "#invite-form" });
+  return { rows, ready: report.filter((check) => check.ready).length, total: report.length };
+}

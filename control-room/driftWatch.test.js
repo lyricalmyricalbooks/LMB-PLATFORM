@@ -252,3 +252,13 @@ test("a newsletter stopped part-way is kept on the shop's row for Today, and cle
   await w.watch.sweep();
   assert.equal((await w.registry.getShop("wasp")).newsletterPaused, null);
 });
+
+test("each live shop's website look is kept on its row for its picture; a shop without a website keeps none", async () => {
+  const w = await world();
+  await w.shopData.set("moth", "settings/website", { design: { themeBase: { id: "juniper-catalogue", style: "night" } } });
+  await w.shopData.set("trial", "settings/website", { design: { themeBase: { id: "aurel-editorial" } } });
+  await w.watch.sweep();
+  assert.deepEqual((await w.registry.getShop("moth")).website, { starter: "juniper-catalogue", style: "night" });
+  assert.deepEqual((await w.registry.getShop("trial")).website, { starter: "aurel-editorial", style: null });
+  assert.equal((await w.registry.getShop("wasp")).website ?? null, null);
+});

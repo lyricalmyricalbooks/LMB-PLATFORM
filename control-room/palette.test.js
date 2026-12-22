@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ACTIONS, GROUPS, PLACES, findResults } from "./palette.js";
+import { ACTIONS, GROUPS, PLACES, findResults, placeOf } from "./palette.js";
 
 const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 
@@ -28,7 +28,7 @@ test("pages, actions, and intent keywords match every word typed", () => {
   assert.ok(findResults("failed pay").some((r) => r.go === "failed-payments"));
   assert.ok(findResults("invite").some((r) => r.kind === "action" && r.go === "invite-form"));
   assert.ok(findResults("inbox").some((r) => r.go === "support"), "a group's name finds its pages");
-  assert.ok(findResults("open test lab").some((r) => r.go === "test-lab"));
+  assert.ok(findResults("open test lab").some((r) => r.go === "test-lab"), "an old name still finds the page");
   assert.ok(findResults("opening doctor").some((r) => r.go === "opening-doctor"));
   // Intent / synonym keywords
   assert.ok(findResults("dns").some((r) => r.go === "shops"));
@@ -52,16 +52,24 @@ test("empty find bar shows recent pages first followed by quick actions instead 
   assert.equal(results.filter((r) => r.kind === "action").length, ACTIONS.length);
 });
 
-test("every page sits in exactly one of the fourteen groups across four chapters, and each tab is one of its group's pages", () => {
+test("every page sits in exactly one of the six places of the menu, and in one of its tabs", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(GROUPS.length, 14);
-  for (const id of pages) assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
+  assert.deepEqual(GROUPS.map((g) => g.name), ["Today", "Shops", "Inbox", "Money", "What shops get", "Behind the scenes"]);
+  for (const id of pages) {
+    assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
+    assert.ok(placeOf(id).tab.pages.some(([tabPage]) => tabPage === id), `#${id} is in a tab`);
+  }
   for (const group of GROUPS) {
-    assert.ok(group.chapter, `${group.name} belongs to a chapter`);
     for (const id of group.pages) assert.ok(pages.includes(id), `${group.name}: #${id} is a page`);
-    for (const [id] of group.tabs ?? []) assert.ok(group.pages.includes(id), `${group.name} tab #${id}`);
+    // A tab that holds several pages names each one.
+    for (const tab of group.tabs.filter((t) => t.pages.length > 1)) for (const [id, words] of tab.pages) assert.ok(words, `#${id} has a name in ${tab.words}`);
     assert.match(page, new RegExp(`href="#${group.id}" data-nav="${group.id}"`), `${group.name} is in the menu`);
   }
+  for (const place of PLACES) assert.ok(GROUPS.some((g) => g.name === place.group), `${place.words} says where it is`);
+});
+
+test("only Today and Inbox carry a number in the menu", () => {
+  assert.deepEqual([...new Set([...page.matchAll(/data-badge="([^"]+)"/g)].map((m) => m[1]))].sort(), ["inbox", "today"]);
 });
 
 test("the find bar opens either test shop by what it is: book test shop or general test shop", () => {
@@ -78,14 +86,12 @@ test("the find bar opens either test shop by what it is: book test shop or gener
 
 test("every page is titled with its menu name, so every page top reads the same (redesign two)", () => {
   const unescape = (words) => words.replace(/&amp;/g, "&");
-  for (const group of GROUPS) {
+  for (const group of GROUPS.filter((g) => g.id !== "today")) { // Today greets you by name
     for (const id of group.pages) {
       const section = page.match(new RegExp(`<section data-page="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
-      const title = section.match(/class="rp-page-title"[^>]*>([^<]*)</)?.[1];
-      if (title === undefined) continue; // Today has its own greeting
-      assert.equal(unescape(title), group.name, `#${id} is titled ${group.name}`);
+      assert.equal(unescape(section.match(/class="rp-page-title"[^>]*>([^<]*)</)?.[1] ?? ""), group.name, `#${id} is titled ${group.name}`);
     }
     // A tab never repeats the page title above it.
-    for (const [, words] of group.tabs ?? []) assert.notEqual(words, group.name, `${group.name} has no tab of the same name`);
+    for (const tab of group.tabs) assert.notEqual(tab.words, group.name, `${group.name} has no tab of the same name`);
   }
 });

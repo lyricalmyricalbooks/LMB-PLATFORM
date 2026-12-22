@@ -16,8 +16,8 @@ export const PICTURES = Object.freeze({
   "starter-warehouse": { signal: "#fefefe", cobalt: "#f1f2f8", night: "#0f0f0f", olive: "#f2f2ea" },
   "starter-larder": { berry: "#fef8f6", harvest: "#faf3e4", olive: "#f6f2e7", night: "#1b140e" },
   "starter-salon": { sage: "#edf2ec", blush: "#f7e7e2", night: "#15131a", dusk: "#eeecf2" },
-  "starter-workshop": { cobalt: "#ecf3f9", mint: "#f0f6f2", night: "#151320", sunny: "#fef1c9" },
-  "starter-commission": { cedar: "#1d1513", chalk: "#f6f6f4", espresso: "#17120f", walnut: "#f3eee8" },
+  "starter-workshop": { sunny: "#fef1c9", mint: "#f0f6f2", night: "#151320", cobalt: "#ecf3f9" },
+  "starter-commission": { walnut: "#f3eee8", espresso: "#17120f", chalk: "#f6f6f4", cedar: "#1d1513" },
 });
 
 const isDark = (hex) => {

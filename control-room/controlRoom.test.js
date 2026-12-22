@@ -43,7 +43,7 @@ function fakeEmail() {
   return { sent, sendPlatform: async (message) => void (sent.has(message.idempotencyKey) || sent.set(message.idempotencyKey, structuredClone(message))) };
 }
 
-async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, signups = null, email: customEmail = null, withStockroom = false, writeZone = null } = {}) {
+async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, signups = null, email: customEmail = null, withStockroom = false, writeZone = null, domains = null } = {}) {
   const google = fakeGoogle();
   const services = fakeServices();
   const registry = fakeRegistry();
@@ -68,7 +68,7 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
     envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email: customEmail ?? email, squareAccount: async (id) => (square.has(id) ? { locationId: "L1" } : null),
     breaches: createBreachRegister({ store: breachStore, registry, auditLog, now: () => new Date(clock), newId: () => `b${breachStore.rows.size + 1}` }),
     people: controlRoomPeople({}),
-    activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone,
+    activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone, domains,
     admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: " Admin@Example.com ,not-an-email" }),
     now: () => new Date((clock += 1000)),
   });
@@ -1049,4 +1049,23 @@ test("payment review is admin-only, excludes test shops, and records the check w
   assert.equal(result.body.count, 0);
   assert.equal(w.email.sent.size, sent);
   assert.equal(w.events().at(-1).what, "payment-review");
+});
+
+test("the Fix it panel's web address steps: platform admins only, and each one is written down", async () => {
+  const calls = [];
+  const w = await world({ domains: { check: async (...a) => (calls.push(["check", ...a]), { state: "live" }), standIn: async (...a) => (calls.push(["standIn", ...a]), { own: "press.example" }) } });
+  const ask = (claims, path, body) => w.ask(claims, "POST", path, body);
+  for (const path of ["/api/control/address-check", "/api/control/address-free"]) assert.equal((await ask(PRESS, path, { shopId: ID, domain: "a.example" })).status, 403);
+  assert.deepEqual(calls, []);
+  assert.equal((await ask(ADMIN, "/api/control/address-check", { shopId: ID, domain: "a.example" })).body.live, true);
+  assert.equal((await ask(ADMIN, "/api/control/address-free", { shopId: ID, domain: "a.example" })).body.own, "press.example");
+  assert.deepEqual(calls, [["check", ID, "a.example"], ["standIn", ID, "a.example"]]);
+  assert.deepEqual([...w.activity.rows.values()].map((r) => r.what).filter((a) => /address/.test(a)).sort(), ["address-checked", "free-address-used"]);
+});
+
+test("Today's shops: real ones that are open to being looked after, never a test shop or a closed one", async () => {
+  const w = await world();
+  await w.registry.createShop("gone", { shopId: "gone", pressName: "Gone Press", status: "live", billing: { access: "closed" } });
+  const { faces } = await w.room.today(ADMIN);
+  assert.deepEqual(faces.map((f) => [f.shopId, f.name, f.live]), [["press-two", "Another Press", false]]);
 });

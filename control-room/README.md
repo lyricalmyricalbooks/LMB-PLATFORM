@@ -38,33 +38,30 @@ counts each paying shop at its plan price (`billing.amount` when billing keeps i
 
 Plain HTML and browser JavaScript, like the sign-up page; sign in with Google.
 
-**Redesign two (Julian's handoff, 8 December 2026; mockups in the project files, `control-room-redesign/`).** The rail
-is a flush 232px ink column in four chapters with no icons: Daily (Today, Inbox), Customers (Shops, Sign-ups, At-risk),
-Business (Money, Features & flags, Pricing & rules), Operations (Health & jobs, Messages, Security, Test lab). Failed
-payments sit in Shops, Repairs in Health & jobs, the run book is Security's first tab. Every page is: title, one line,
-at most two buttons on the right; then the group's tabs, underlined (so pills under them are always filters, the
-chosen one black); then what needs attention; then the detail. Every page's title is its menu name (a test checks it), and
-the top bar's Refresh is the only Refresh. No breadcrumb. Secondary buttons are outlined pills, careful ones outlined in red; status pills are mono words with no
-glyph. The last block of `room.css` ("Redesign two") holds all of this; add to it, not to the older layers above.
-Inbox (1g): the queue beside one conversation (`convo()` in `app.js`), saved replies as one-tap chips, team notes folded;
-Account recovery uses the same sheet. Money (1h): one wide mint tile and three beside it, the income as bars (this month
-in ink) beside the five dearest shops, the rest under "More numbers". Health & jobs (1i): a stopped update as a banner,
-the services as dot tiles (problems first, `healthTile()`), the jobs, then Updates to shops (moved from Test lab).
-Security (1j): three switch cards, each with a red outlined button behind a yes/no, incidents beside the newest log lines.
-Test lab (mockup 2a, `ui/testLab.js`): one card per test shop, its customer journey as a stepper (Day 1, Setup, Trial,
-Paid, Declined, Paused, Closed; Setup is the mid-setup scenario the mockup left out), payouts and the 2-step switch apart
-from the tools, Preview as a menu, "Reset all sample data" in the header. Today (mockup 1a): the verdict says
-"1 problem, 4 things waiting on you." in soft red when something is broken, each line has a tag (Problem, Payment,
-Support, Request, Stuck…), its next step and a **More** menu (note, snooze).
+**Redesign four (Julian picked it 22 December 2026).** Six places in the menu: Today, Shops, Inbox, Money, What shops get
+and Behind the scenes (`palette.js` `GROUPS`; a place has tabs, and a tab with several pages shows them as pills under it;
+`placeOf(pageId)` says where a page lives). Only Today and Inbox carry a number in the menu; every other count sits on its
+tab. Every page is: a title that is its place's name, one line, at most two buttons, the tabs, then the page. The last
+block of `room.css` ("Redesign four") holds the look; add to it, not to the older layers above. Test shops never show on
+Today or in its counts, except before the first real shop.
+
+- **Today** (`todo.js` words, `ui/todayUi.js` drawing): the to-do list, one line per shop with its worst problem in plain
+  words; the first is an apricot block when shoppers or money wait on it. Beside it the month's income, then "Your shops"
+  as pictures. While there is no real shop the same places hold the steps left (`firstShop`), the launch checks as
+  squares and the test shops. A new kind of "need" in `today.js` gets its words and its steps in `todo.js`.
+- **Fix it** (`ui/fixPanel.js`): what happened, a button for each thing that can be done from here, and a note to the
+  owner already written. `todo.js` names the steps, `FIXES` in `app.js` does them; anything that changes a shop asks a
+  yes/no first (`ask`). The note goes out as a support conversation (`POST /api/control/support/write`), or as the answer
+  when the owner already wrote.
+- **Shop pictures** (`shopPicture.js`): the starter website a shop wears with its own name across the top. The nightly look
+  (`driftWatch.js` `checkLook`) keeps `website: { starter, style }` on its registry row; the pictures are the shop app's
+  own starter thumbnails, copied to `/control/pictures/` by `site/build.js`. A new starter needs its colours in `PICTURES`.
+- **Use the free address for now**: a broken web address can't send shoppers on, so the shop's links and emails move to
+  its free address (`services/domains` `standIn`) and move back by themselves once its own address works.
 
 It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by the control room redesign (11 November
-2026): the menu has five groups, and every older page lives in one of them (`palette.js` `GROUPS`; nothing was removed).
+2026): nothing was removed, and every older address still opens its page.
 
-- **Today** (`#today`): a verdict tile ("3 things need you", apricot; mint when nothing does), **Needs you** with each
-  line's next step (Open shop opens the record beside the page; Answer, Fix, Check go to the inbox), the income, shops
-  and failed-payment tiles, shop health as one bar (each line opens the shops with that health), quick actions and
-  "Since yesterday" from the activity log. The test shop, brands at risk, still time to talk, tax lines and everything
-  for every shop fold under **More on Today**; a failed update to the test shop is lifted into Needs you.
 - **Shops** (tabs Shops, Sign-ups, Setting up): a search pill, quick filters (All, Needs a look, Free trial, Paying,
   Payment failing, At risk) and every older filter under **More filters**. A shop's record opens beside the list at
   `#shop/<shop id>`, with what's wrong first, the facts, "Do for this shop" and the careful actions last.
@@ -77,8 +74,7 @@ It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by 
 - **Platform**: a card for each tool (Launch, Jobs and releases, Messages to brands, Run book, Breach register,
   Activity log) with its state, and the **Danger zone** (emergency payments, which also asks you to type MOVE ALL).
 - The **find bar** (Ctrl K or ⌘K, `palette.js`) finds shops, pages and actions. Every older address still opens its
-  page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets a tab bar of the five groups at the bottom.
-- The counts in the menu add up each group's pages (support, repairs, recovery and apps under Inbox, and so on).
+  page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets Today, Shops, Inbox, Money and More at the bottom.
 
 The colour tokens and styles in `look/` are copies of `shared/admin-look/`, written by `node shared/admin-look/sync.mjs`:
 change the source there, never the copies. Day or night is kept in the browser.
@@ -89,7 +85,7 @@ change the source there, never the copies. Day or night is kept in the browser.
   - **Problem**: the last release check failed, a live shop has no saved profile, or something is in the repair queue.
   - **Look**: not live yet, the plan is paused or ended, or the test shop was never checked.
   - **OK**: none of these.
-- **Your test shop** (plan 9.10): a card on Today with the platform's own test shop, its last release check, links to
+- **Your test shop** (plan 9.10): a card under Shops › Test shops with the platform's own test shop, its last release check, links to
   its storefront and admin, and **Reset the sample books** (the five sample books and the shipping zone go back to 5
   copies each; logged; only the test shop). Until the test shop exists, the card says to use the demo.
 - **View this shop**: a 30-minute support sign-in to the shop's admin that only looks (plan 9.8). It asks why first.
