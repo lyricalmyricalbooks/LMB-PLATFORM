@@ -723,6 +723,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "pdpStickyBar", label: "Sticky “Add to bag” bar (follows the shopper once the main button scrolls away)", kind: "toggle" },
       { key: "pdpShowBuyNow", label: "“Buy it now” button under Add to bag (adds the book and opens checkout)", kind: "toggle" },
       { key: "pdpShowExpressCheckout", label: "Show 1-click express checkout bar (Apple Pay / Google Pay) under Add to bag", kind: "toggle", defaultValue: false },
+      { key: "pdpShowPayLater", label: "Pay-over-time line under the price (Klarna, Afterpay, Affirm from your Stripe)", kind: "toggle", defaultValue: false },
       { key: "pdpShowBuyBoxTrust", label: "Show buy-box trust summary (stock, shipping & returns) under Add to bag", kind: "toggle", defaultValue: false },
       { key: "pdpStickyPhoneOnly", label: "Sticky bar on phones only (off = every screen size)", kind: "toggle", defaultValue: true },
       { key: "pdpRuledRows", label: "Ruled rows: tag & stock, title, price and buttons each on their own line", kind: "toggle", defaultValue: true },
