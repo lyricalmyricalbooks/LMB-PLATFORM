@@ -2049,6 +2049,30 @@ async function handleShopHelper(req, res) {
   res.status(200).json(await shopHelper.status());
 }
 
+// The shop helper's safe actions (shopActions.js): show the change, make it, undo it. Offered only while the helper is
+// switched on; looking at the record and undoing stay open after it is switched off.
+const shopActions = require("./shopActions").createShopActions({ db, deleted: () => admin.firestore.FieldValue.delete() });
+async function handleShopActions(req, res) {
+  const user = await requireAdmin(req, res);
+  if (!user) return;
+  const { op, id } = req.body || {};
+  const by = user.email || user.uid || "";
+  try {
+    if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
+    if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
+    if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
+    const status = shopHelper && await shopHelper.status();
+    if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
+    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
+    res.status(400).json({ error: "Unknown request." });
+  } catch (error) {
+    if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });
+    console.error("shopActions failed", error);
+    res.status(500).json({ error: "That didn't work. Try again in a minute." });
+  }
+}
+
 // Bookkeeping › Receipts › Receipts by email (beta, receiptInbox.js): the shop's own receipts address, through the
 // platform's receipts door. Each forwarded email is read by the shop's AI (task receiptEmail) and waits for the owner.
 const receiptInbox = require("./receiptInbox").receiptInboxActions({
@@ -2433,6 +2457,7 @@ const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimi
 
 const CHECKOUT_FUNCTION_ACTIONS = {
   shopHelper: handleShopHelper,
+  shopActions: handleShopActions,
   create_guest_order: handleCreateGuestOrder,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,

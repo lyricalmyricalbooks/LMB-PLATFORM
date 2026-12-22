@@ -78,7 +78,7 @@ export function fakeDb(seed = {}) {
     runTransaction: async fn => {
       const queued = [];
       const result = await fn({
-        get: async r => snapOf(r.path),
+        get: async r => (r.path ? snapOf(r.path) : r.get()),
         set: (r, data, opts) => queued.push(() => ops.set(r.path, data, opts)),
         update: (r, data) => queued.push(() => ops.update(r.path, data)),
       });

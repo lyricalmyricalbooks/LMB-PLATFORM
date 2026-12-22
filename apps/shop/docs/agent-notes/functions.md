@@ -1924,3 +1924,6 @@ waiting deliveries go too). Tests in `bookingHooks.test.js`.
   leaves out (bookings, events, rentals, giving, memberships).
 - `membershipsLive` (the website's Membership link) is now on only while a visible plan exists, and `savePlan` re-runs
   `tellWebsite`, so the link appears with the first plan and goes with the last hidden one.
+
+## Shop helper actions (22 December 2026)
+`shopActions.js`, behind `createStripeCheckoutSession` action `shopActions` (`op`: propose, apply, undo, dismiss, list; admin only; propose and apply only while the helper is switched on). Actions: `product.update` (words, price, stock), `product.draft`, `sale.start`, `sale.end`, `discount.create`. A plan is kept in `helperChanges/{id}` (server only, no rule) with each line's old and new value. Apply writes only lines still at the old value; a sale is all or nothing per product and is left out if the price it was worked from moved. Undo restores only lines still at the new value, archives a made draft and switches off a made code. Stockroom-linked and uncounted stock is refused. No screen yet: the asking screen is the plan's step 3.
