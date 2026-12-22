@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 
 const BASELINE = new URL("./a11y-baseline.json", import.meta.url);
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
@@ -81,7 +82,7 @@ const themes = await (async () => {
 })();
 if (!themes.length) throw new Error("no themes to check");
 
-for (const theme of themes) {
+async function checkTheme(theme) {
   // en-CA, desktop size; the cookie banner is part of the page and is checked too. Reduced motion, so sections that
   // fade in as shoppers scroll (Style › Sections appear as you scroll) are on screen and checked, not skipped.
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-CA", reducedMotion: "reduce" });
@@ -117,8 +118,27 @@ for (const theme of themes) {
   await context.close();
 }
 
+// A few themes at once (A11Y_WORKERS, default 4), each in its own browser window; one that couldn't be opened beside the
+// others is opened once more on its own.
+const workers = Math.max(1, Number(process.env.A11Y_WORKERS) || 4);
+const queue = [...themes];
+await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+  for (let theme = queue.shift(); theme; theme = queue.shift()) await checkTheme(theme);
+}));
+if (failures.length && workers > 1) {
+  const again = themes.filter((t) => failures.some((f) => f.startsWith(`${t} `)));
+  console.log(`Trying again alone:\n- ${failures.join("\n- ")}`);
+  failures.length = 0;
+  for (const theme of again) {
+    for (const key of Object.keys(found)) if (key.startsWith(`${theme} `)) delete found[key];
+    await checkTheme(theme);
+  }
+}
+
 await browser.close();
+const covered = listCovers("storefront", server);
 await server.close();
+if (!covered) process.exit(1);
 
 const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : null;
 const inScope = (key) => !partial || themes.includes(key.split(" ")[0]);
