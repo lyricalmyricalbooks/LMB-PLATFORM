@@ -32,6 +32,7 @@ describe("order.dispatch", () => {
       "product.update",
       "discount.create",
       "customer.tag",
+      "helper.propose",
     ]);
   });
 
@@ -132,5 +133,28 @@ describe("newsletter.unsubscribe", () => {
   test("refuses a missing address", async () => {
     const db = fakeDb({ "appRequests/u2": request({ email: "nope" }, { op: "newsletter.unsubscribe" }) });
     expect(await applyAppRequest(db, "u2", now)).toMatchObject({ status: "refused" });
+  });
+});
+
+describe("helper.propose: the owner's own Claude or ChatGPT", () => {
+  const ask = (input) => request(input, { op: "helper.propose", appId: "ai-1", appName: "Claude" });
+  const vase = { "books/vase": { title: "Bud vase", retailPrice: 38, status: "published", trackInventory: true, stockLevel: 1 } };
+  const restock = { action: "product.update", items: [{ productId: "vase", set: { stock: "13" } }] };
+
+  test("prepares the change and leaves the product alone until someone here says yes", async () => {
+    const db = fakeDb({ ...vase, "appRequests/r1": ask(restock) });
+    const answer = await applyAppRequest(db, "r1", now);
+    expect(answer).toMatchObject({ status: "done", result: { summary: "Change 1 product", changes: [{ product: "Bud vase", from: 1, to: 13 }] } });
+    expect(db.docs["books/vase"].data.stockLevel).toBe(1);
+    expect(db.docs[`helperChanges/${answer.result.id}`].data).toMatchObject({ status: "proposed", by: "Claude", outside: true });
+  });
+
+  test("refuses what the helper itself can't do, and more than 20 waiting", async () => {
+    const waiting = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`helperChanges/w${i}`, { status: "proposed", outside: true, expiresAt: "2026-11-09T00:00:00Z" }]));
+    const db = fakeDb({ ...vase, "appRequests/r1": ask({ action: "order.refund" }), "appRequests/r2": ask(restock) });
+    expect(await applyAppRequest(db, "r1", now)).toMatchObject({ status: "refused", reason: "The helper can't make that change." });
+    const full = fakeDb({ ...vase, ...waiting, "appRequests/r2": ask(restock) });
+    expect((await applyAppRequest(full, "r2", now)).reason).toMatch(/20 changes already wait/);
+    expect((await applyAppRequest(full, "r2", new Date("2026-11-20T00:00:00Z"))).status).toBe("refused");
   });
 });

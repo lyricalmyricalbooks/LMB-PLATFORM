@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useShopWords } from "../shopWords";
-import { noteShopHelper, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
+import { noteShopHelper, shopActionsApi, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
 import { HelperChat, SKILLS, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
 import type { HelperHelp } from "./HelpAnswer";
 import { Activity } from "./activity";
 import { WhoCanSayYes } from "./approvals";
+import { UseYourOwnAi } from "./ownAi";
 import { Dialog } from "../riso/components";
 import { ShopHelperCard } from "../ShopHelperCard";
 import { Remembered } from "./rules";
@@ -29,13 +30,22 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
     shopHelperApi.call().then((s) => { if (current) { setStatus(s); noteShopHelper(s); } }, () => {});
     return () => { current = false; };
   }, [settings]);
+  // How many changes wait for a yes: read when the tab opens and again after Activity is closed.
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    if (activity) return;
+    let current = true;
+    shopActionsApi.call({ op: "waiting" }).then((r) => { if (current) setWaiting(r.waiting || 0); }, () => {});
+    return () => { current = false; };
+  }, [activity]);
+  const count = waiting > 0 && <span className="ha-count">{waiting}<span className="rp-sr-only"> waiting for a yes</span></span>;
   // Switched off, or waiting on a bill: the tab is where to see why and turn it on.
   const off = !!status?.available && (!status.on || !!status.stopped);
   if (off) return <div className="hp-off"><ShopHelperCard onChange={setStatus} /></div>;
   return (
     <div className="hp-page">
       <div className="hp-phone-links">
-        <button type="button" className="rp-link" onClick={() => setActivity(true)}>Activity</button>
+        <button type="button" className="rp-link" onClick={() => setActivity(true)}>Activity{count}</button>
         <button type="button" className="rp-link" onClick={() => setRemembered(true)}>Memory</button>
         <button type="button" className="rp-link" onClick={() => setAway(true)}>While away</button>
         <button type="button" className="rp-link" onClick={() => setSettings(true)}>Settings</button>
@@ -46,7 +56,7 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
         <ul className="hp-skills">
           {SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
-        <button type="button" className="rp-link hp-past" onClick={() => setActivity(true)}>Activity</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setActivity(true)}>Activity{count}</button>
         <button type="button" className="rp-link hp-past" onClick={() => setRemembered(true)}>What I remember</button>
         <button type="button" className="rp-link hp-past" onClick={() => setAway(true)}>While you’re away</button>
         {status && status.limitCents > 0 && (
@@ -59,7 +69,7 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
         )}
       </aside>
       <Activity open={activity} onClose={() => setActivity(false)} />
-      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /><WhoCanSayYes /></Dialog>
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /><WhoCanSayYes /><UseYourOwnAi /></Dialog>
       <Remembered open={remembered} onClose={() => setRemembered(false)} />
       <WhileAway open={away} onClose={() => setAway(false)} />
     </div>

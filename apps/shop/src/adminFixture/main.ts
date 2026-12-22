@@ -2265,6 +2265,9 @@ let helperShown = false;
     const { shopHelperApi } = await import("../app/admin/shopHelper");
     let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
+    const { ownAiApi } = await import("../app/admin/shopHelper");
+    let ownAis = { address: "https://colophon.example/api/ai/mcp", links: sample === "own" ? [{ id: "ai-1", name: "Claude", by: "owner@example.com", createdAt: "2026-12-20T14:00:00Z", lastUsedAt: "2026-12-22T14:00:00Z" }] : [] };
+    ownAiApi.call = async (body) => (ownAis = body.op === "unlink" ? { ...ownAis, links: [] } : ownAis);
     // The helper's chat answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
     const { shopActionsApi } = await import("../app/admin/shopHelper");
     const line = (product: string, field: string, label: string, from: unknown, to: unknown) => ({ product, productId: product, variantId: "", field, label, from, to });
@@ -2282,9 +2285,12 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      if (body.op === "waiting") return { waiting: sample === "own" ? 2 : 1 };
+      if ((body.op === "apply" || body.op === "dismiss") && /^a\d/.test(body.id)) return { change: plan("Change 1 product", { status: body.op === "apply" ? "done" : "dismissed" }) };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
       const seen = (id: string, over: object): any => ({ type: "change", id, summary: "", asked: "", by: "owner@example.com", approvedBy: "", undoneBy: "", model: "deepseek-ai/deepseek-v4.1-flash-maas", secondOpinion: false, createdAt: "2026-12-22T15:00:00Z", approvedAt: "", undoneAt: "", status: "done", changes: [], make: null, skipped: [], ...over });
       if (body.op === "activity") return { more: body.before ? "" : "2026-12-01T00:00:00Z", activity: body.before ? [seen("a9", { summary: "Add the draft product “Linen tea towel”", asked: "Add a linen tea towel for $14", createdAt: "2026-11-30T15:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-11-30T15:01:00Z", make: { type: "product", data: { title: "Linen tea towel", retailPrice: 14, stockLevel: 0 } } })] : [
+        ...(sample === "own" ? [seen("a0", { summary: "Change 2 products", by: "Claude", outside: true, model: "", createdAt: "2026-12-22T15:10:00Z", status: "proposed", changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13), line("Fig leaf candle", "retailPrice", "Price", 22, 24)] })] : []),
         seen("a1", { summary: "Change 1 product", asked: "Put the press shirt up to $34", by: "sam@example.com", status: "proposed", changes: [line("Press shirt", "retailPrice", "Price", 30, 34)] }),
         seen("a2", { summary: "Put 2 products on sale, 20% off", asked: "Both candles 20% off until Sunday, please", model: "gemini-3.1-flash-lite", secondOpinion: true, createdAt: "2026-12-21T16:20:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-21T16:22:00Z", changes: sale().changes.slice(0, 5) }),
         seen("a3", { type: "job", summary: "Holiday prices", asked: "Fig candle to $25 now and back to $22 on January 4", status: "running", createdAt: "2026-12-20T14:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-20T14:01:00Z", steps: [step("2026-12-20", "done", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 22, 25)] }), step("2027-01-04", "waiting", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 25, 22)] })] }),

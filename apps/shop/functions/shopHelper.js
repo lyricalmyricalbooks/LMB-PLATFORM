@@ -7,6 +7,7 @@
 //   set({ on?, limitCents? })        -> the same, or { error }
 //   ask(request, { second? })        -> { ok: true, data, model, proven } | { ok: false, code, message }
 //   miss({ asked, said, want })      -> { ok: true } | { failed: true, message }   (already cleaned: shopMisses.js)
+//   links(), unlink(id, by)          -> { address, links } | { error }    (the owner's own AI, services/helper/ownAi.js)
 //
 // None of these throws: a helper that can't be reached is a plain answer, never a broken page.
 const CLOSED = Object.freeze({ available: false, on: false, limitCents: 0, usedCents: 0, currency: "CAD", trial: false, stopped: "" });
@@ -41,6 +42,9 @@ function createShopHelper({ url, shopId, serviceKey, fetch = globalThis.fetch, t
       return answer.failed ? { error: answer.message } : answer;
     },
     miss: (words) => call("miss", words),
+    /** The owner's own Claude or ChatGPT: { address, links }, or { error }. */
+    async links() { const answer = await call("links"); return answer.failed ? { error: answer.message } : answer; },
+    async unlink(id, by) { const answer = await call("unlink", { id, by }); return answer.failed ? { error: answer.message } : answer; },
     async ask(request, { second = false } = {}) {
       const answer = await call("ask", { request, ...(second ? { second } : {}) });
       return answer.failed ? { ok: false, code: "unreached", message: answer.message } : answer;

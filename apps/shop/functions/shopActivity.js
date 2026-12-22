@@ -1,8 +1,10 @@
 // Everything the helper was asked to change, newest first: the owner's words, what was proposed, who said yes, which
 // model answered, and what became of it. Read from the records shopActions and shopJobs keep; nothing is written here.
 //
-//   createShopActivity({ db, now }) -> { list({ before }) }   -> { activity, more }  (`more`: pass it as `before` for older)
+//   createShopActivity({ db, now }) -> { list({ before }), waiting() }
+//     list -> { activity, more }  (`more`: pass it as `before` for older);  waiting -> how many still wait for a yes
 "use strict";
+const { kindsOf } = require("./shopApprovals");
 const PAGE = 30;
 /** A job makes its steps as changes of its own: they show inside the job. */
 const JOB = "Shop helper job";
@@ -17,7 +19,7 @@ function createShopActivity({ db, now = () => new Date() }) {
   const at = () => now().getTime();
   const shared = (id, r) => ({
     id, asked: r.asked || "", by: r.by || "", approvedBy: r.appliedBy || "", undoneBy: r.undoneBy || "",
-    model: r.model || "", secondOpinion: r.secondOpinion === true,
+    model: r.model || "", outside: r.outside === true, secondOpinion: r.secondOpinion === true,
     createdAt: r.createdAt, approvedAt: r.appliedAt || "", undoneAt: r.undoneAt || "",
     status: r.status === "proposed" && at() > Date.parse(r.expiresAt || "") ? "expired" : r.status,
   });
@@ -28,10 +30,11 @@ function createShopActivity({ db, now = () => new Date() }) {
     const all = [
       ...changes.map(({ id, record: r }) => ({
         type: "change", hidden: r.by === JOB, ...shared(id, r), summary: r.summary,
-        changes: r.lines.map(({ guards, ...line }) => line), make: r.make || null, skipped: r.skipped || [],
+        changes: r.lines.map(({ guards, ...line }) => line), make: r.make || null, skipped: r.skipped || [], kinds: kindsOf(r),
       })),
       ...jobs.map(({ id, record: r }) => ({
         type: "job", hidden: false, ...shared(id, r), summary: r.title,
+        kinds: r.steps.flatMap((s) => kindsOf({ action: s.request?.action, changes: s.shown.changes })),
         steps: r.steps.map((s) => ({ on: s.on, summary: s.summary, status: s.status, note: s.note || "", changes: s.shown.changes, make: s.shown.make })),
       })),
     ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -43,7 +46,15 @@ function createShopActivity({ db, now = () => new Date() }) {
     };
   }
 
-  return { list };
+  /** Asked for and not answered yet. A plan older than a week can't be said yes to, so it isn't counted. */
+  async function waiting() {
+    const open = async (name) => (await db.collection(name).where("status", "==", "proposed").limit(200).get()).docs.map((d) => d.data())
+      .filter((r) => r.by !== JOB && at() <= Date.parse(r.expiresAt || "")).length;
+    const [changes, jobs] = await Promise.all([open("helperChanges"), open("helperJobs")]);
+    return changes + jobs;
+  }
+
+  return { list, waiting };
 }
 
 module.exports = { createShopActivity };

@@ -23,6 +23,10 @@
 //     Someone unsubscribed in the app (an email marketing app such as Mailchimp): the same as the unsubscribe link in
 //     the shop's own emails. The opt-out is recorded (`marketing-optout`, source `app:<appId>`) and the address leaves
 //     the newsletter list. Safe to repeat.
+//   helper.propose  { action, … }   (the owner's own Claude or ChatGPT, LMB-PLATFORM services/helper/ownAi.js)
+//     Prepares one change in the shop's Helper, with the same checks as the helper's own (shopActions.js). Nothing
+//     changes: it waits under Activity for a yes from someone signed in here. Refused while 20 from outside wait.
+//     Result: { id, summary, changes, make }.
 const { externalDispatchProblem } = require("./fulfillmentGuard");
 const { optOutId, normEmail } = require("./marketingOptOut");
 
@@ -208,6 +212,23 @@ async function tagCustomer(db, request, now) {
   return { status: "done", result: { email, tags }, reason: `Tagged customer with "${tag}".` };
 }
 
+const OUTSIDE_WAITING = 20;
+async function proposeChange(db, request, now) {
+  const { createShopActions, Refused } = require("./shopActions");
+  const from = text(request.appName, 40) || "Your AI";
+  const waiting = await db.collection("helperChanges").where("status", "==", "proposed").limit(200).get();
+  const mine = waiting.docs.map((d) => d.data()).filter((r) => r.outside === true && now.toISOString() <= r.expiresAt);
+  if (mine.length >= OUTSIDE_WAITING) return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
+  try {
+    const actions = createShopActions({ db, deleted: () => null, now: () => now });
+    const { id, summary, changes, make } = await actions.propose(request.input || {}, from, { origin: { outside: true } });
+    return { status: "done", result: { id, summary, changes: changes.map(({ product, label, from: was, to }) => ({ product, label, from: was ?? null, to: to ?? null })), make }, reason: `Waiting for a yes in the Helper: ${summary}` };
+  } catch (error) {
+    if (error instanceof Refused) return { status: "refused", reason: error.message };
+    throw error;
+  }
+}
+
 const OPS = {
   "order.dispatch": dispatchOrder,
   "inventory.adjust": adjustStock,
@@ -216,6 +237,7 @@ const OPS = {
   "product.update": updateProduct,
   "discount.create": createDiscount,
   "customer.tag": tagCustomer,
+  "helper.propose": proposeChange,
 };
 
 /** Applies one request and writes the answer on its document. Answers once: a request already answered is left alone. */

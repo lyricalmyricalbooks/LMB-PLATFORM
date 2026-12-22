@@ -13,6 +13,7 @@ function normalizeRoute(path) {
   const clean = String(path ?? "/").split("?")[0].replace(/\/+$/, "") || "/";
   if (clean.startsWith("/api/payments/")) return "/api/payments/*";
   if (clean.startsWith("/api/apps/v1/")) return "/api/apps/v1/*";
+  if (clean.startsWith("/.well-known/")) return "/.well-known/*";
   if (clean.startsWith("/api/control/")) return clean.split("/").slice(0, 4).join("/");
   if (clean.startsWith("/api/shop-billing/")) return "/api/shop-billing/*";
   return clean;
