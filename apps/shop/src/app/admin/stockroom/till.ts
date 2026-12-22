@@ -7,6 +7,7 @@ import { bookCurrencyCode } from "@stockroom/currency-migration.js";
 import { localDay } from "@stockroom/calendar-day.js";
 
 import type { BookState } from "./planSave";
+import { recordDrawerMovement, type CashDrawerState } from "./tillDrawer";
 import type { StockroomRecords, StockBook } from "./stockroomData";
 import { SHOP_CURRENCY, US_SHOP } from "../moneySign";
 
@@ -21,13 +22,14 @@ export const OTHER_METHODS = [
   { value: "Bank Transfer", label: US_SHOP ? "Bank transfer" : "E-transfer" },
   { value: "Comp/Gift", label: "Free copy" },
 ] as const;
-export const ALL_METHODS: ReadonlyArray<{ value: string; label: string }> = [...TILL_METHODS, ...OTHER_METHODS];
+export const ALL_METHODS: ReadonlyArray<{ value: string; label: string }> = [...TILL_METHODS, ...OTHER_METHODS, { value: "Split", label: "Split" }];
 
 /** The payment sheet's ways to pay (v4 mockup 1j). Other holds the two in OTHER_METHODS. */
 export const SHEET_PAYS = [
   { value: "Cash", label: "Cash" },
   { value: "Card", label: "Card reader" },
   { value: "Stripe QR", label: "QR" },
+  { value: "Split", label: "Split" },
   { value: "Other", label: "Other" },
 ] as const;
 export type SheetPay = typeof SHEET_PAYS[number]["value"];
@@ -46,6 +48,16 @@ export function cashChange(total: number, given: string): { covered: boolean; am
   const diff = Math.round((n - total) * 100) / 100;
   return diff >= 0 ? { covered: true, amount: diff } : { covered: false, amount: -diff };
 }
+
+/** The till works in decimal money; tips, split payments and the drawer work in cents. This is the one crossing. */
+export const toCents = (amount: number) => Math.round(amount * 100);
+
+/** One part of a split payment, as kept on the sale (cash is what stayed in the drawer, after change). */
+export type TillTender = { method: "Cash" | "Card" | "Stripe QR"; cents: number };
+
+/** The note's way of paying for a split sale, which the stockroom reads back as "Split" (fair-mode.js `saleMethod`). */
+export const splitMethodText = (tenders: TillTender[]) =>
+  `Split (${tenders.map((t) => `${t.method} ${(t.cents / 100).toFixed(2)}`).join(" + ")})`;
 
 /** The tile colours, in turn (Colophon tile tokens). */
 export const TILE_TONES = ["mint", "apricot", "sky", "lilac"] as const;
@@ -131,6 +143,9 @@ export type TillLine = { bookId: string; title: string; qty: number; price: numb
 export type TillSale = {
   /** The checkout's number, shared by its rows ("POS-123456", as the stockroom's register numbers them). */
   num: string; at: number; day: string; method: string; fair: string; lines: TillLine[];
+  /** A tip on top of the items: kept off every item's sale row, so it never counts as sales or royalty income. */
+  tipCents?: number;
+  tenders?: TillTender[];
   /** Why the records refused it (a person has to look); the sale stays here until then. */
   problem?: string;
 };
@@ -211,4 +226,73 @@ export function uploadLine({ online, waiting, kept }: { online: boolean; waiting
   if (!online) return { tone: "wait", text: waiting ? `Offline · ${sales} waiting to upload` : "Offline · sales wait on this device" };
   if (waiting) return { tone: "wait", text: `Uploading · ${sales} waiting` };
   return { tone: "ok", text: "All sales uploaded" };
+}
+
+// ── Today's drawer and tips, on this device ───────────────────────────────────────────────────────────────────────
+// A drawer is one box at one till, so it lives here and not in the shop's records.
+
+export type TillDay = { day: string; drawer: CashDrawerState | null; tips: Record<string, number> };
+const DAY_KEY = "lm-admin-till-day";
+const freshDay = (day: string): TillDay => ({ day, drawer: null, tips: {} });
+
+/** Day records this device refused to store (full or blocked storage), kept while the page is open. */
+const held = new Map<string, TillDay>();
+
+/** Today's record; another day's, or anything unreadable, counts as none. */
+export function readTillDay(day: string, storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): TillDay {
+  const unsaved = held.get(day);
+  if (unsaved) return unsaved;
+  try {
+    const v = JSON.parse(storage?.getItem(DAY_KEY) || "null");
+    if (v && v.day === day && typeof v === "object") return { day, drawer: v.drawer && Array.isArray(v.drawer.movements) ? v.drawer : null, tips: v.tips || {} };
+  } catch { /* storage blocked or damaged */ }
+  return freshDay(day);
+}
+
+export function writeTillDay(record: TillDay, storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage): boolean {
+  try { storage?.setItem(DAY_KEY, JSON.stringify(record)); if (storage) for (const day of held.keys()) { if (day <= record.day) held.delete(day); } return !!storage; } catch { return false; }
+}
+
+/** Saves a day that already took money: one the device refuses is held in memory and tried again. */
+export function keepTillDay(record: TillDay, storage?: Pick<Storage, "setItem">): boolean {
+  const saved = writeTillDay(record, storage);
+  if (!saved) held.set(record.day, record);
+  return saved;
+}
+
+/** Tries the held days again; true when nothing is left unsaved. One key holds one day, so saving a day drops any
+ *  older held one: retrying it would overwrite the newer day. */
+export function retryTillDays(): boolean {
+  const newest = [...held.keys()].sort().pop();
+  if (newest) writeTillDay(held.get(newest)!);
+  return held.size === 0;
+}
+
+/** The cash a sale leaves in the drawer, in cents (a cash sale with its tip, or the cash parts of a split). */
+export function cashKept(sale: TillSale): number {
+  if (sale.tenders) return sale.tenders.filter((t) => t.method === "Cash").reduce((sum, t) => sum + t.cents, 0);
+  if (sale.method !== "Cash") return 0;
+  return sale.lines.reduce((sum, l) => sum + toCents(l.qty * l.price), 0) + (sale.tipCents || 0);
+}
+
+/** A charged sale added to today: its tip, and its cash when a drawer in the sale's currency is open. */
+export function addSaleToDay(record: TillDay, sale: TillSale, at = new Date(sale.at).toISOString()): TillDay {
+  const cur = sale.lines[0]?.cur || SHOP_CURRENCY;
+  const tips = sale.tipCents ? { ...record.tips, [cur]: (record.tips[cur] || 0) + sale.tipCents } : record.tips;
+  const cash = cashKept(sale);
+  const oneCurrency = sale.lines.every((l) => l.cur === record.drawer?.currency);
+  const drawer = record.drawer && cash > 0 && oneCurrency
+    ? recordDrawerMovement(record.drawer, { kind: "cash_sale", amountCents: cash, note: sale.num, at })
+    : record.drawer;
+  return { ...record, tips, drawer };
+}
+
+/** An undone sale taken back out. */
+export function removeSaleFromDay(record: TillDay, sale: TillSale): TillDay {
+  const cur = sale.lines[0]?.cur || SHOP_CURRENCY;
+  const tips = sale.tipCents ? { ...record.tips, [cur]: Math.max(0, (record.tips[cur] || 0) - sale.tipCents) } : record.tips;
+  // Sale numbers repeat every few minutes, so the time of the sale is matched too.
+  const at = new Date(sale.at).toISOString();
+  const drawer = record.drawer ? { ...record.drawer, movements: record.drawer.movements.filter((m) => m.note !== sale.num || m.at !== at) } : null;
+  return { ...record, tips, drawer };
 }

@@ -6,11 +6,11 @@
 // `shops/<id>/lyrical`. `settings/modeFlags` says which store holds the catalogue and each item; a store that turns
 // out empty falls back to the other, exactly as the stockroom reads them.
 import type { ServiceSale } from "./serviceSales";
-import { getDatabase, get, ref } from "firebase/database";
-import { collection, doc, getDoc, getDocs, getFirestore, type DocumentReference } from "firebase/firestore";
+import { get, ref } from "firebase/database";
+import { collection, doc, getDoc, getDocs, type DocumentReference } from "firebase/firestore";
 import { assembleParts, stitchState } from "@stockroom/merge-state.js";
 
-import { app } from "../../../lib/firebase";
+import { stockroomDatabase, stockroomFirestore } from "./stockroomStores";
 import { SHOP_FOLDER } from "../../../lib/shopFolder";
 import { shopProfile } from "../../../lib/shopProfile";
 import { homeCurrency } from "../moneySign";
@@ -85,14 +85,13 @@ export type StockroomReads = {
 /** The shop's folder in the stockroom's own database: every stockroom document lives under it. */
 export function stockroomHome(): DocumentReference {
   const place = stockroomPlace();
-  const fs = place.firestoreDatabase ? getFirestore(app, place.firestoreDatabase) : getFirestore(app);
-  return doc(fs, SHOP_FOLDER);
+  return doc(stockroomFirestore(place.firestoreDatabase), SHOP_FOLDER);
 }
 
 function liveReads(): StockroomReads {
   const place = stockroomPlace();
   const home = stockroomHome();
-  const rt = getDatabase(app, place.databaseURL);
+  const rt = stockroomDatabase(place.databaseURL);
   const root = `${SHOP_FOLDER}/lyrical`;
   const old = async (path: string) => { const snap = await get(ref(rt, `${root}/${path}`)); return snap.exists() ? snap.val()?.data : null; };
   return {

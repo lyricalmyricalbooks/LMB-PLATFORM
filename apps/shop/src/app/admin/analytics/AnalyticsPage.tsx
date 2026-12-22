@@ -183,9 +183,11 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
 
           {on("an-traffic") && <div className="rp-an-grid">
             <TableCard title="Where visitors came from" head={google ? ["Channel", "Visits", "Share"] : ["Source", "Visitors", "Bought"]} rows={model.sources}
-              empty={google ? "No visits yet" : "Not recorded yet"} />
+              empty={google ? "No visits yet" : "Not recorded yet"}
+              note={model.ai ? `From AI tools: ${fmt(model.ai.visits)} ${model.ai.visits === 1 ? "visit" : "visits"} · ${fmt(model.ai.orders)} ${model.ai.orders === 1 ? "order" : "orders"}` : undefined} />
             <TableCard title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />
             {google && <TableCard title="Top pages" head={["Page", "Views"]} rows={model.pages} mono empty="No page views yet" />}
+            {model.missing.length > 0 && <TableCard title="Pages people couldn't find" head={["Address", "Times"]} rows={model.missing} mono empty="" />}
             <TableCard title="Devices" head={["Device", "Visitors", "Share"]} rows={model.devices} empty="Not recorded yet" />
             {google && <TableCard title="Countries" head={["Country", "Visitors"]} rows={model.countries} empty="No visits yet" />}
             <TableCard title="What people searched for" head={["Search", "Times"]} rows={model.searches} empty="Not recorded yet" />
@@ -240,8 +242,8 @@ function VisitorBars({ bars, grain, recorded }: { bars: Bar[]; grain: string; re
   );
 }
 
-function TableCard({ title, head, rows, empty, mono, action }: {
-  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void };
+function TableCard({ title, head, rows, empty, mono, action, note }: {
+  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void }; note?: string;
 }) {
   return (
     <section className="rp-tablecard rp-an-card" aria-label={title}>
@@ -262,6 +264,7 @@ function TableCard({ title, head, rows, empty, mono, action }: {
           </tbody>
         </table>
       )}
+      {note && <p className="rp-hint rp-an-note">{note}</p>}
     </section>
   );
 }

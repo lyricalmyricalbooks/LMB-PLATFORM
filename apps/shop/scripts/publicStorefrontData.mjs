@@ -139,3 +139,18 @@ export function publishedFingerprint({ books, pages, settings, reviews = [] }, n
   const snapshot = { dated: Object.fromEntries(live.map(book => [book.id, dateDrivenState(book, now)])), reviews: ratings, books: [...live].sort((a, b) => a.id.localeCompare(b.id)), pages: pages.filter(page => pageLive(page, now)).sort((a, b) => a.id.localeCompare(b.id)), settings: publishedSettings };
   return createHash('sha256').update(JSON.stringify(stable(snapshot))).digest('hex');
 }
+
+/**
+ * The country codes the shop's shipping zones name (firestore.rules let anyone read shipping-profiles, as checkout does).
+ * [] when it can't be read: agent-commerce.json then says nothing about where the shop ships.
+ */
+export async function readShippingCountries(endpoint, fetchImpl = fetch) {
+  try {
+    const response = await fetchImpl(endpoint.replace(/\/$/, '') + '/shipping-profiles?pageSize=100', { signal: AbortSignal.timeout(30000) });
+    if (!response.ok) return [];
+    const profiles = ((await response.json()).documents || []).map(decodeDocument);
+    return profiles.flatMap(profile => (profile.zones || []).flatMap(zone => zone?.countries || []));
+  } catch {
+    return [];
+  }
+}

@@ -1,7 +1,7 @@
 // Settings › Shipping › Overview (Julian's shipping handoff, frame 1a): what stops customers buying first, with a Fix for
 // each, then three figures and every profile at a glance. Problems come from summarizeShipping and carrierIssues.
 import { useShopWords } from "../shopWords";
-import type { ShippingIssue } from "../shippingHealth";
+import { isFlatPriced, type ShippingIssue } from "../shippingHealth";
 import { GENERAL, zoneRate } from "./profilesWorkspace";
 import { lacksEverywhereElse } from "./zonePlaces";
 import "./shippingOverview.css";
@@ -71,16 +71,17 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
         <div className="shp-cards">
           {profiles.map((p) => {
             const zones = p.zones || [];
+            const flat = isFlatPriced(p, profiles);
             const from = fromPrice(p);
             const n = booksOn(p.id);
-            const warn = issueProfiles.has(p.id) || zones.length === 0 || lacksEverywhereElse(zones);
+            const warn = !flat && (issueProfiles.has(p.id) || zones.length === 0 || lacksEverywhereElse(zones));
             const first = zoneRate(zones[0]);
             return (
               <button key={p.id} type="button" className="shp-card" onClick={() => onOpenProfile(p)} aria-label={`Open ${p.name || "profile"}`}>
                 <b>{p.name || "Untitled profile"}{warn && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
                 <small>{w(`${n} book${n === 1 ? "" : "s"}`)}{p.id === GENERAL ? " · default" : ""}</small>
-                <span>{zones.length ? zones.map((z: any) => z.name || "Zone").join(", ") : "Ships nowhere yet"}</span>
-                <strong>{from === null ? (first ? "no prices yet" : "no zones yet") : from === 0 ? "free" : `from ${money(from)}`}</strong>
+                <span>{zones.length ? zones.map((z: any) => z.name || "Zone").join(", ") : flat ? "Ships everywhere" : "Ships nowhere yet"}</span>
+                <strong>{flat ? "one flat price" : from === null ? (first ? "no prices yet" : "no zones yet") : from === 0 ? "free" : `from ${money(from)}`}</strong>
               </button>
             );
           })}

@@ -1,3 +1,4 @@
+import { tellSearchEngines } from "./run-page-refresh.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_PER_RUN, drawnShops, refreshShopPages, stalePages, timeKey } from "./pageRefresh.js";
@@ -89,4 +90,30 @@ test("the run's summary is plain words", () => {
   const text = refreshSummary({ checked: 3, stale: [{ shopId: "a" }], drawn: ["a"], failed: [{ shopId: "b", error: "the build stopped" }], later: [] });
   assert.match(text, /Drawn again: a\./);
   assert.match(text, /b keeps its last good pages: the build stopped/);
+});
+
+const indexNow = { key: "a".repeat(32), urls: [{ loc: "https://moth.example/books/new", lastmod: "2026-12-10" }, { loc: "https://moth.example/books/old", lastmod: "2026-11-01" }, { loc: "https://moth.example/page/x", lastmod: null }] };
+const ping = async (row, submit = async () => ({ ok: true })) => {
+  const sent = [], saved = [];
+  await tellSearchEngines({
+    registry: { updateShop: async (id, fields) => saved.push([id, fields]) }, row: { shopId: "moth", ...row }, indexNow,
+    siteUrl: "https://moth.example", startedAt: "2026-12-12T00:00:00.000Z", submit: async (args) => { sent.push(args); return submit(); },
+  });
+  return { sent, saved };
+};
+
+test("search engines: the first run only records the time, later runs send what changed", async () => {
+  const first = await ping({});
+  assert.equal(first.sent.length, 0);
+  assert.deepEqual(first.saved, [["moth", { indexNowAt: "2026-12-12T00:00:00.000Z" }]]);
+  const next = await ping({ indexNowAt: "2026-12-01T09:00:00.000Z" });
+  assert.deepEqual(next.sent[0].urls, ["https://moth.example/books/new"]);
+  assert.equal(next.sent[0].host, "moth.example");
+});
+
+test("search engines: a failed ping doesn't fail the run, and a paused shop is skipped", async () => {
+  const failed = await ping({ indexNowAt: "2026-12-01T00:00:00.000Z" }, async () => { throw new Error("down"); });
+  assert.equal(failed.sent.length, 1);
+  const paused = await ping({ indexNowAt: "2026-12-01T00:00:00.000Z", closing: { stage: "paused" } });
+  assert.deepEqual(paused, { sent: [], saved: [] });
 });

@@ -769,7 +769,7 @@ function SketchOf({ kind }: { kind: EmptySketch }) {
 export function EmptyState({ title, description, action, icon, inline, sketch }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean; sketch?: EmptySketch }) {
   if (inline) {
     return (
-      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "8px 0 4px", minHeight: 0 }}>
+      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, minHeight: 0 }}>
         <p className="rp-state-title" style={{ fontSize: "var(--rp-text-base)", fontStyle: "normal", fontFamily: "var(--rp-font-body)", fontWeight: 700 }}>{title}</p>
         {description && <p className="rp-state-desc">{description}</p>}
         {action}

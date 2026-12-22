@@ -13,6 +13,6 @@
   - Control Room stuck-shop inspector, lock releaser, force-resume, and welcome resend (`control-room/openingRescue.js`).
 - [x] **Pillar O3 — Zero-Friction Front Door & Single-Sign-In Handoff**:
   - Spaced/dashed 6-digit code normalization, blocked popup & in-app browser email-code fallback, onboarding draft persistence, and single-sign-in handoff retry (`signup/signInAssist.js`, `join/app.js`).
-- [x] **Pillar O4 — Path-Aware Guided Launch, Sample Store & Practice Order** (`apps/shop/src/app/admin/onboardingTracks.ts`).
-- [x] **Pillar O5 — Country Starter Defaults & 5-Point Go-Live Gate** (`apps/shop/src/app/admin/launchGate.ts`).
-- [x] **Pillar O6 — Stuck-Signup Alerting & First-48-Hour Activation Nudges** (`services/health/stuckSignups.js`, `signup/activationNudges.js`).
+- [x] **Pillar O4 — Path-Aware Guided Launch, Sample Store & Practice Order** (`apps/shop/src/app/admin/onboardingTracks.ts`). Removed in Phase 29: copy of the live opening wizard.
+- [x] **Pillar O5 — Country Starter Defaults & 5-Point Go-Live Gate** (`apps/shop/src/app/admin/launchGate.ts`). Removed in Phase 29: copy of the live opening wizard.
+- [x] **Pillar O6 — Stuck-Signup Alerting & First-48-Hour Activation Nudges** (`services/health/stuckSignups.js`, `signup/activationNudges.js`). Activation nudges removed in Phase 29: copy of the live setup reminders.

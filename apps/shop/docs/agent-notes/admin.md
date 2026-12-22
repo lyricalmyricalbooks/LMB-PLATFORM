@@ -1844,3 +1844,9 @@ copies to `restores/<stamp>-<part>/before.ndjson.gz`, and writes one audit-log l
 ### 12 December 2026 — Catalogue actions and shortcuts
 
 Products › More prints a wholesale line sheet of the filtered list. The selection menu prints only selected products. A row needs both prices. Changing kind uses the same format rule as the single editor. Undo restores only kind and format, keeping newer unrelated fields. The dashboard listens for two-key navigation only for available menu destinations, outside Studio, product editing, fields and dialogs. The search component still handles Cmd/Ctrl+K.
+
+## 22 December 2026: till tips, split payment, cash float
+The Till (`stockroom/TillPage.tsx`) takes tips and split payments for one-currency carts. Tips and tenders ride on the
+queued sale but never on an item's history row, so they are not sales or royalty income. The float and the day's tips are
+per device (`lm-admin-till-day`). A split sale's note starts "Split (…)", which `fair-mode.js` `saleMethod` reads as Split
+without adding Split to `FAIR_METHODS` (that list is also the fair helper's payment buttons).

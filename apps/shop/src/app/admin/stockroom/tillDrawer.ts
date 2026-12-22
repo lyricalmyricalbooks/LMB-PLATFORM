@@ -1,5 +1,3 @@
-import { FREE_COPY, type TillSale } from "./till";
-
 export type DrawerMovementKind = "cash_sale" | "cash_refund" | "cash_drop" | "payout";
 
 export interface DrawerMovement {
@@ -31,23 +29,6 @@ export interface DrawerReconciliation {
   status: "balanced" | "over" | "short";
   closedBy: string;
   closedAt: string;
-}
-
-export interface DailyZReport {
-  day: string;
-  currency: string;
-  saleCount: number;
-  freeCopiesCount: number;
-  grossSalesCents: number;
-  byMethodCents: Record<string, number>;
-  cashReconciliation: DrawerReconciliation;
-  bookkeepingRows: Array<{
-    day: string;
-    source: "in-person";
-    method: string;
-    grossCents: number;
-    currency: string;
-  }>;
 }
 
 export function openCashDrawer(opts: {
@@ -115,56 +96,5 @@ export function reconcileCashDrawer(
     status,
     closedBy: opts.closedBy,
     closedAt: opts.closedAt,
-  };
-}
-
-export function buildDailyZReport(opts: {
-  drawer: CashDrawerState;
-  reconciliation: DrawerReconciliation;
-  sales: TillSale[];
-  day: string;
-  currency: string;
-}): DailyZReport {
-  const currency = String(opts.currency || "CAD").toUpperCase();
-  const byMethodCents: Record<string, number> = {};
-  let saleCount = 0;
-  let freeCopiesCount = 0;
-  let grossSalesCents = 0;
-
-  for (const sale of opts.sales) {
-    if (sale.day !== opts.day) continue;
-    saleCount += 1;
-    if (sale.method === FREE_COPY) {
-      freeCopiesCount += sale.lines.reduce((sum, l) => sum + l.qty, 0);
-      byMethodCents[sale.method] = byMethodCents[sale.method] || 0;
-      continue;
-    }
-    const saleCents = sale.lines.reduce(
-      (sum, l) => sum + Math.round(l.qty * l.price * 100),
-      0,
-    );
-    grossSalesCents += saleCents;
-    byMethodCents[sale.method] = (byMethodCents[sale.method] || 0) + saleCents;
-  }
-
-  const bookkeepingRows = Object.entries(byMethodCents)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([method, grossCents]) => ({
-      day: opts.day,
-      source: "in-person" as const,
-      method,
-      grossCents,
-      currency,
-    }));
-
-  return {
-    day: opts.day,
-    currency,
-    saleCount,
-    freeCopiesCount,
-    grossSalesCents,
-    byMethodCents,
-    cashReconciliation: opts.reconciliation,
-    bookkeepingRows,
   };
 }
