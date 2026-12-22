@@ -1,6 +1,7 @@
 name: Draw changed shops' pages
 
-# Every 15 minutes, each shared shop whose catalogue changed since its pages were drawn gets them drawn again
+# The safety net: the platform's own server starts this work within minutes (services/release-runner/drawing.js), because
+# GitHub really starts this schedule every few hours. Every 15 minutes, each shared shop whose catalogue changed since its pages were drawn gets them drawn again
 # (services/release-runner/pageRefresh.js; Julian, 17 November 2026, to cut shops' running costs). Until then every
 # shopper's page reads the shop's books one by one from the database instead of from its one catalogue file. A look that
 # finds nothing changed stops after the check, without setting up the build tools.

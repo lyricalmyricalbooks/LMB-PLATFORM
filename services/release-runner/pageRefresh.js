@@ -5,7 +5,8 @@
 // (stamped by the shared server after every change to a published book, page, the website settings or a shipping
 // profile) is not newer than the file's snapshot (`readTime`). After any change every shopper's page reads each book from
 // the database instead, one record at a time, until the file is drawn again. A release draws every shop again; this
-// draws again only the shops that changed since, every 15 minutes (.github/workflows/shop-pages.yml), so the file is
+// draws again only the shops that changed since: the platform's server starts it within minutes (drawing.js), and
+// .github/workflows/shop-pages.yml looks again on GitHub's schedule, so the file is
 // stale for minutes, not until the next release. The pages search engines see, the sitemap and the feeds come along.
 //
 // `stalePages(row, { readMarker, readLabels })`: why one shop needs drawing again, or null. The file's snapshot time is
@@ -61,11 +62,12 @@ export async function stalePages(row, { readMarker, readLabels }) {
  * The run. `registry.listShops()`; `projectIds` the shared projects whose shops it looks at; `publishShop(row, version)`
  * draws one shop with the build of `version` (setup/shopSite.js buildAndPublish). A shop is drawn with the version its
  * pages last had (`row.release.version`); one that never had a release is left to its first one.
+ * `only(row)` narrows the run to some shops (the server's own drawing runs name theirs).
  * `listOnly` changes nothing and answers which shops would be drawn. Returns { checked, stale: [{ shopId, why }],
  * drawn: [shopId], failed: [{ shopId, error }], later: [shopId] }.
  */
-export async function refreshShopPages({ registry, projectIds, readMarker, readLabels, publishShop, listOnly = false, max = MAX_PER_RUN, print = () => {} }) {
-  const rows = drawnShops(await registry.listShops(), projectIds);
+export async function refreshShopPages({ registry, projectIds, readMarker, readLabels, publishShop, only = () => true, listOnly = false, max = MAX_PER_RUN, print = () => {} }) {
+  const rows = drawnShops(await registry.listShops(), projectIds).filter(only);
   const stale = [];
   const failed = [];
   for (const row of rows) {

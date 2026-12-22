@@ -31,6 +31,7 @@ import { siteCheckClient } from "../../clients/shop.js";
 import { firestorePlatformState } from "../../clients/stores.js";
 import { pauseReview, releasesPaused } from "../../control-room/runbook.js";
 import { releaseBuilder } from "./builder.js";
+import { keepPackage } from "./packages.js";
 import { commandRunner } from "./run.js";
 import { runSharedRelease, sharedProjectProfile } from "./shared.js";
 
@@ -129,7 +130,7 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
     if (!version) throw new Error(`${projects[0].projectId} has no version to send on; merge a change first, or name one`);
     print(`The test shop runs ${version}; sending that one.`);
   }
-  return runSharedRelease({
+  const result = await runSharedRelease({
     version, dryRun, print, region, platformUrl: env.PLATFORM_URL, projects, registry, auditLog, builder, deploy,
     keepOnFailedCheck: testShopOnly,
     migrations: createRequire(import.meta.url)("../../apps/shop/functions/migrations/list.js").length,
@@ -153,6 +154,18 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
       return { ...pause, counts, sampled: review.total > review.shops.length };
     },
   });
+  // Shops now run this version (or, on the test shop, kept it to be looked at): the server draws them with its package.
+  if (!dryRun && (result.ok || result.projects?.[0]?.status === "kept-check-failed")) {
+    await keepPackage({
+      version, dir: builder.dir(version), workDir: env.RELEASE_BUILD_ROOT, project: PLATFORM_PROJECT, run, registry, print,
+      list: async (bucket) => {
+        const answer = await fetch(`https://storage.googleapis.com/storage/v1/b/${bucket}/o?fields=items(name)`, { headers: { Authorization: `Bearer ${await token()}` } });
+        if (!answer.ok) throw new Error(`the package bucket answered ${answer.status}`);
+        return ((await answer.json()).items ?? []).map((item) => item.name);
+      },
+    });
+  }
+  return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
