@@ -28,6 +28,7 @@ import { contentMaxWidth } from "./headerNav";
 import { StoreFooter } from "./StoreFooter";
 import { TemplateSections, GlobalSections } from "../../components/sectionRender";
 import { SectionPageContext } from "../../components/sectionCopy";
+import { ProductPartsContext } from "../../components/productParts";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { ShareMenu } from "./ShareMenu";
@@ -105,7 +106,7 @@ import { orderTabs } from "./pdpTabOrder";
 import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
-import { productPageCss, productPageFontNames, productPageLayout, titleFitSize } from "./productPageStyle";
+import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, titleFitSize } from "./productPageStyle";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
 
@@ -215,7 +216,7 @@ export default function BookDetail() {
   const storefrontDesign       = resolveProductDesign(settings?.design, productSurface);
   const productImageLayout     = storefrontDesign.productImageLayout     || "slider";
   const productContentPosition = storefrontDesign.productContentPosition || "right";
-  const showRelatedProducts    = storefrontDesign.showRelatedProducts    ?? true;
+  const onTop                  = photosOnTop(storefrontDesign);
   const showSoldOutBadge       = storefrontDesign.showSoldOutBadge       ?? true;
   const showSocialShare        = storefrontDesign.showSocialShare        ?? true;
   const showPdpWishlist        = storefrontDesign.showPdpWishlist        ?? true;
@@ -1116,8 +1117,14 @@ export default function BookDetail() {
     );
   }
 
+  // In Studio's preview each piece of "Photos and buying" can be picked on its own. The wrapper takes no space and is
+  // left out of the shop itself, so shoppers get exactly the same page.
+  const piece = (id: string, node: React.ReactNode): React.ReactNode =>
+    !inPreview || node === null || node === undefined || node === false ? node
+      : <div key={id} data-fm-block={id} style={{ display: "contents" }}>{node}</div>;
+
   // ── page ───────────────────────────────────────────────────────────────────
-  // Blocks the owner added in Studio (Page › Buy box blocks). Their words can be connected to this book's
+  // Blocks the owner added in Studio (Page › Photos and buying). Their words can be connected to this book's
   // details (2.7); with Hide when empty a block whose connected detail is missing is left out.
   const renderCustomBlock = (block: ProductBlock): React.ReactNode => {
     const resolved = resolveDynamicSettings(block.settings || {}, { book }, { preview: inPreview });
@@ -1127,7 +1134,12 @@ export default function BookDetail() {
     const hook = { "data-studio-target": "style:productCard|copy:Product page", "data-studio-label": blockLabel(block), "data-pdp-block": block.id };
     switch (block.type) {
       case "text":
-        return text("text") ? <p key={block.id} {...hook} className="fm-pdp-text w-full text-[14px] leading-[1.7] whitespace-pre-line">{text("text")}</p> : null;
+        return text("text") || text("bold") ? (
+          <p key={block.id} {...hook} data-box={v.box ? "on" : undefined} style={v.box ? { background: "rgba(var(--fg-rgb), .06)", borderRadius: productBorderRadius } : undefined}
+            className={`fm-pdp-text w-full text-[14px] leading-[1.7] whitespace-pre-line${v.box ? " px-4 py-3" : ""}`}>
+            {text("bold") && <strong className="font-semibold">{text("bold")}{text("text") ? " " : ""}</strong>}{text("text")}
+          </p>
+        ) : null;
       case "collapsible":
         return text("heading") ? (
           <details key={block.id} {...hook} className="fm-pdp-collapsible w-full">
@@ -1628,7 +1640,11 @@ export default function BookDetail() {
       <StoreHeader design={settings?.design} pages={pages} books={books} />
 
       {/* ── hero layout ── */}
+      {/* The page's parts and its sections, in the order the owner chose (pageParts.ts): each part is drawn here and
+          placed by TemplateSections. */}
       <main className="relative z-10">
+        <SectionPageContext.Provider value={sectionPage}>
+        <ProductPartsContext.Provider value={{ ProductMainSection: (
         <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" style={{ maxWidth: pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
@@ -1664,7 +1680,7 @@ export default function BookDetail() {
           )}
 
           {/* Style › Product page › Product page design (frame designs): empty is the boxed buy card. */}
-          <div data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-10 xl:gap-14 items-start ${
+          <div data-pdp-layout={productPageLayout(tokenSource) || undefined} className={`fm-pdp-grid mt-8 lg:mt-10 grid grid-cols-1 ${onTop ? "" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"} gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -1674,9 +1690,10 @@ export default function BookDetail() {
               data-studio-target="style:productCard" data-studio-label="Product photos"
               ref={photoColumnRef}
               onPointerEnter={warmGallery} onTouchStart={warmGallery} onFocus={warmGallery}
-              className={`fm-pdp-photos w-full min-w-0 mx-auto lg:mx-0 lg:justify-self-end${stickyPhotos ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
+              data-fm-block={inPreview ? "photos" : undefined}
+              className={`fm-pdp-photos w-full min-w-0 mx-auto${onTop ? "" : " lg:mx-0 lg:justify-self-end"}${stickyPhotos && !onTop ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
               style={{
-                maxWidth: productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
+                maxWidth: (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
                 // A layout that lets the photos fill their column still takes the owner's own Photo size (max width).
                 ...(storefrontDesign.productImageMaxWidth != null && storefrontDesign.productImageMaxWidth !== ""
                   ? { "--pdp-photo-max": `${productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0)}px` } : {}),
@@ -1935,9 +1952,10 @@ export default function BookDetail() {
                   </figure>
                 </div>
               ) : (
-                <div className={productImageLayout === "grid" ? "grid grid-cols-2 gap-4" : "space-y-4"}>
+                // One below the other on a computer; a phone swipes through them, so the price stays close.
+                <div data-photos={productImageLayout} className={productImageLayout === "grid" ? "grid grid-cols-2 gap-4" : "flex gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory lg:block lg:space-y-4 lg:overflow-visible"}>
                   {photos.map((photo: any, i: number) => (
-                    <div key={i} className={`${productImageLayout === "grid" && i === 0 ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
+                    <div key={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
                       {isVideoItem(photo)
                         ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
                         : <img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} />}
@@ -1955,17 +1973,17 @@ export default function BookDetail() {
             </div>
 
             {/* ── INFO COLUMN ── */}
-            <div ref={infoColumnRef} data-section="products" className="fm-pdp-info flex flex-col gap-8 lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)] w-full min-w-0">
+            <div ref={infoColumnRef} data-section="products" className={`fm-pdp-info flex flex-col gap-8 w-full min-w-0 ${onTop ? "mx-auto max-w-[760px]" : "lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]"}`}>
               <div className="fm-pdp-card" data-studio-target="style:productCard|copy:Product page" data-studio-label="Buy card">
 
                 {(pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
                   // A section shows only when something in it does (the description section used to be conditional).
-                  const parts = section.map(renderBlock).filter(part => part !== null && part !== false && part !== undefined);
+                  const parts = section.map(b => piece(b.id, renderBlock(b))).filter(part => part !== null && part !== false && part !== undefined);
                   return parts.length ? <div key={index} className={`fm-pdp-card-section ${alignCls}`}>{parts}</div> : null;
                 })}
               </div>
 
-              {!pdpDetailsBelow && detailsBlock}
+              {!pdpDetailsBelow && piece("details", detailsBlock)}
 
               {/* Frequently Bought Together Widget */}
               {showBundleWidget !== false && bundleBook && (
@@ -2019,11 +2037,12 @@ export default function BookDetail() {
             </div>
           </div>
 
-          {pdpDetailsBelow && detailsBlock && <div className="mt-12 lg:mt-16">{detailsBlock}</div>}
+          {pdpDetailsBelow && detailsBlock && <div className="mt-12 lg:mt-16">{piece("details", detailsBlock)}</div>}
         </div>
+        ),
 
-        {/* ── Related books ── */}
-        {showRelatedProducts && otherBooks.length > 0 && (
+        /* ── Related books ── */
+        ProductRelatedSection: otherBooks.length > 0 && (
           <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="relative z-10 mt-16 border-t border-white/[0.06]">
             <div className="mx-auto px-6 py-20" style={{ maxWidth: pageMaxWidth }}>
               <div {...regionProps("relatedHeading")} className="flex items-center gap-6 mb-12">
@@ -2104,12 +2123,18 @@ export default function BookDetail() {
               </div>
             </div>
           </section>
-        )}
+        ),
 
-        {/* ── Reviews ── */}
-        {productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (
+        /* ── Reviews ── */
+        ProductReviewsSection: productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (
           <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} /></div>
-        )}
+        ),
+
+        /* ── Recently viewed ── */
+        ProductRecentSection: <RecentlyViewedRow excludeId={book?.id} onProductPage />,
+        }}>
+          <TemplateSections design={settings?.design} templateId={productSurface} books={books} />
+        </ProductPartsContext.Provider>
 
         {/* ── Sticky add-to-bag bar ── */}
         {stickyBar && book && !isOutOfStock && !isComingSoon && buyGone && (
@@ -2165,12 +2190,6 @@ export default function BookDetail() {
             </div>
           </div>
         )}
-
-        {/* ── Recently viewed ── */}
-        <RecentlyViewedRow excludeId={book?.id} />
-
-        <SectionPageContext.Provider value={sectionPage}>
-          <TemplateSections design={settings?.design} templateId={productSurface} books={books} />
 
           <GlobalSections design={settings?.design} books={books} />
         </SectionPageContext.Provider>

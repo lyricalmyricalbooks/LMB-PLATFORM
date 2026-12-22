@@ -19,7 +19,7 @@ describe("sections", () => {
   const t = { kind: "template", id: "productPage" } as const;
   it("reads/writes template and global lists", () => {
     let d: any = normalizeDesign({}, {});
-    expect(getSections(d, t)).toEqual([]);
+    expect(getSections(d, t).map(x => x.type)).toEqual(["ProductMainSection", "ProductRelatedSection", "ProductReviewsSection", "ProductRecentSection"]);
     const s = makeSection("HeroSection", { title: "Hi" });
     d = setSections(d, t, [s]);
     expect(d.productPage.sections[0].settings.title).toBe("Hi");

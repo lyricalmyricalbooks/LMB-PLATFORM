@@ -461,12 +461,20 @@ export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
 }
 
+/**
+ * Where the photos sit on a computer (Studio › Product page › Photos and buying › Layout), whichever design is on:
+ * beside the details, or "top": one big photo across the page with the details under it.
+ */
+export const photosOnTop = (d: any): boolean => d?.productContentPosition === "below";
+
 /** Computers wide enough for the two-column product page (Tailwind's lg). */
 const PDP_WIDE = "(min-width:1024px)";
 
 export function productPageLayoutCss(d: any): string {
   const layout = productPageLayout(d);
   if (!layout) return "";
+  // With the photos on top the page is one column (BookDetail.tsx), so a design's own two columns stay out of the way.
+  const beside = (css: string) => (photosOnTop(d) ? "" : css);
   const L = `${S} [data-pdp-layout="${layout}"]`;
   // Every design but the buy card drops the box: no outline, no offset shadow, no fill.
   const open = `${L} .fm-pdp-card{background:transparent;border:0;box-shadow:none;border-radius:0;}`
@@ -478,7 +486,7 @@ export function productPageLayoutCss(d: any): string {
   switch (layout) {
     case "open":
       return open + `${L} .fm-pdp-caption{padding-inline:0;}`
-        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) !important;gap:56px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`;
+        + beside(`@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) !important;gap:56px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`);
     case "hero":
       return open + centred
         + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) !important;}`
@@ -514,7 +522,7 @@ export function productPageLayoutCss(d: any): string {
         + `${L} .fm-pdp-panel > div{padding-left:0 !important;padding-right:0 !important;}`
         + `${L} .fm-pdp-frame{border-radius:16px !important;overflow:hidden;}`
         + `${L} .fm-pdp-thumb{border-radius:12px !important;}`
-        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`;
+        + beside(`@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:64px !important;}${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}}`);
     case "quiet": {
       // Gallery's Limestone Plinth (2 December 2026): nothing shouts. Small words in sentence case, the price in the
       // body font at reading size, square photos and buttons, the details as plain ruled rows. The doubled attribute
@@ -541,15 +549,15 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-panel > button svg:first-child{display:none;}`
         + `${Q} .fm-pdp-panel > div{padding-left:0;padding-right:0;}`
         + `${Q} .fm-pdp-tab{text-transform:none;letter-spacing:0;}`
-        + `@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`;
+        + beside(`@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`);
     }
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`
         + `${L} .fm-pdp-card{border:0;box-shadow:none;border-radius:0;}`
-        + `@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:0 !important;align-items:stretch !important;}`
+        + beside(`@media ${PDP_WIDE}{${L}.fm-pdp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:0 !important;align-items:stretch !important;}`
         + `${L} .fm-pdp-photos{max-width:var(--pdp-photo-max, none) !important;}${L} .fm-pdp-frame{aspect-ratio:4/5 !important;}`
         + `${L} .fm-pdp-card-section{padding-left:56px;padding-right:56px;}`
-        + `${L} .fm-pdp-card-section:first-child{padding-top:64px;}}`;
+        + `${L} .fm-pdp-card-section:first-child{padding-top:64px;}}`);
     default:
       return "";
   }

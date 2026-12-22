@@ -33,6 +33,8 @@ type Props = {
   onPage: () => void;
   /** Opens Add section at the end of the list. */
   onAddSection: () => void;
+  /** The page's built-in parts are rows of its section list (the product page), so there is no row for the page as a whole. */
+  partsInList?: boolean;
   /** The page's sections (the sortable outline). */
   children: ReactNode;
 };
@@ -110,7 +112,7 @@ export function StudioStructure(p: Props) {
       {p.showGlobal
         ? <button className="studio-structure-switch" onClick={p.onPage}>← Back to {p.pageLabel}</button>
         : <>
-          {s?.page.map(i => row(i))}
+          {!p.partsInList && s?.page.map(i => row(i))}
           {s && s.main.length > 0 && <div className="studio-structure-builtin">
             {s.main.map(i => row(i))}
           </div>}

@@ -2,7 +2,7 @@ import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } fro
 import { sectionTransitions, scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowRightLeft, Check, ChevronRight, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronRight, Copy, Eye, EyeOff, GripVertical, Lock, Plus, Trash2 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
 import { getBlocksKey, getBlockFields, getSectionMeta } from "../ThemeEditorExtensions";
 import { ActionMenu, IconButton, SelectField, SecondaryButton } from "../riso/components";
@@ -11,6 +11,7 @@ import { outlineMatches } from "./studioNavigation";
 import { updateBlocks } from "./studioWorkflow";
 import { moveBlockBy } from "./inspectorState";
 import { sectionPreviewNote } from "./sectionStatus";
+import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 
 /** Extra list tools the editor provides (menus, copy/paste, moving, bulk actions). */
@@ -94,7 +95,7 @@ export function NestedBlocks({ blocks, section, depth, selectedId, blockId, labe
   </div>;
 }
 
-export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false }: {
+export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false, notes = {} }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
   device?: string; previewAt?: number; onPreviewAt?: (at?: number) => void;
@@ -112,17 +113,22 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   actions?: OutlineActions;
   /** Shows the search, filter and schedule preview above the list (the panel's ⋯ menu › Find or filter sections). */
   tools?: boolean;
+  /** Extra words under a row's name, by section id (where a page's reviews show, for example). */
+  notes?: Record<string, string>;
 }) {
   // Sections picked for bulk actions (Ctrl/⌘-click, Shift-click for a range, or "Select" in a row's menu).
   const [picked, setPicked] = useState<string[]>([]);
   const lastPick = useRef<string | null>(null);
   useEffect(() => { setPicked(p => p.filter(id => sections.some(s => s.id === id))); }, [sections]);
+  // The page's built-in parts belong to this page: they can't be copied, moved away or removed, so they aren't picked in bulk.
+  const pickable = (id: string) => !isPagePart(sections.find(s => s.id === id)?.type);
   const pick = (id: string, range: boolean) => setPicked(prev => {
+    if (!pickable(id)) return prev;
     if (range && lastPick.current) {
       // While searching, a range covers only the rows on screen, never hidden sections in between.
       const rows = visibleRows();
       const a = rows.findIndex(s => s.id === lastPick.current), b = rows.findIndex(s => s.id === id);
-      if (a >= 0 && b >= 0) { const span = rows.slice(Math.min(a, b), Math.max(a, b) + 1).map(s => s.id); return [...new Set([...prev, ...span])]; }
+      if (a >= 0 && b >= 0) { const span = rows.slice(Math.min(a, b), Math.max(a, b) + 1).map(s => s.id).filter(pickable); return [...new Set([...prev, ...span])]; }
     }
     lastPick.current = id;
     return prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
@@ -239,7 +245,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
       {actions.canPasteStyle && <button onClick={() => actions.pasteStyle(active)}>Paste style</button>}
       <button onClick={() => actions.moveToPage(active)}>Move to page…</button>
       <button onClick={() => { actions.remove(active); setPicked([]); }}>Delete</button>
-      <button onClick={() => setPicked(visibleRows().map(s => s.id))}>Select all</button>
+      <button onClick={() => setPicked(visibleRows().map(s => s.id).filter(pickable))}>Select all</button>
       <button onClick={() => setPicked([])}>Clear</button>
     </div>}
     {sections.length >= 25 && <p role="status" className="studio-hint">{sections.length} sections — consider fewer sections for a faster page.</p>}
@@ -251,7 +257,9 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const key = getBlocksKey(section.type);
         const blocks = section.settings[key] || section.settings.blocks || [];
         const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
-        const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || "";
+        const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
+        const part = isPagePart(section.type), fixed = isRequiredPart(section.type);
+        const name = (section as any).label || meta?.label || "Section";
         const patchBlocks = (fn: (blocks: any[]) => any[]) => onPatch(section.id, updateBlocks(section, key, fn));
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">
@@ -260,13 +268,14 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                 data-picked={picked.includes(section.id) || undefined}
                 data-hovered={hoveredId === section.id} onMouseEnter={() => onHover?.(section.id)} onMouseLeave={() => onHover?.(null)}
                 onContextMenu={e => openMenu(section.id, e)}>
-                <button {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${meta?.label || "section"}`}><GripVertical size={15} /></button>
-                <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions ? picked.includes(section.id) : undefined}
-                  onClick={e => { if (actions && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
-                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{(section as any).label || meta?.label || "Section"}</strong>
+                {fixed ? <span className="studio-grip" title="Always on this page. Sections can go above and below it."><Lock size={14} aria-label="Always on this page" /></span>
+                  : <button {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${meta?.label || "section"}`}><GripVertical size={15} /></button>}
+                <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
+                  onClick={e => { if (actions && !part && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
+                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}</strong>
                   {note && <small>{note}</small>}
                 </button>
-                <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>
+                {!fixed && <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>}
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}
                   onKeyDown={e => {
                     if (e.key !== "Escape") return;
@@ -274,8 +283,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                     menu.open = false; menu.querySelector<HTMLElement>("summary")?.focus();
                   }}
                   onClick={e => { if ((e.target as HTMLElement).closest("div button")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
-                  <summary title="More actions: move, rename, duplicate, copy, remove" aria-label={`Actions for ${(section as any).label || meta?.label}`}>···</summary><div>
-                  {!searching && <>
+                  <summary title={part ? "More actions" : "More actions: move, rename, duplicate, copy, remove"} aria-label={`Actions for ${name}`}>···</summary><div>
+                  {!searching && !fixed && <>
                     <button disabled={index === 0} onClick={() => {
                       const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onReorder(next);
                     }}>Move up</button>
@@ -284,9 +293,10 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                     }}>Move down</button>
                   </>}
                   {!searching && <button onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a section below</button>}
-                  {onRename && <button onClick={() => onRename(section.id)}>Rename</button>}
-                  <button onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>
-                  {actions && <>
+                  {!part && onRename && <button onClick={() => onRename(section.id)}>Rename</button>}
+                  {part && actions?.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
+                  {!part && <button onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
+                  {!part && actions && <>
                     <button onClick={() => actions.copy(section.id)}>Copy section</button>
                     {actions.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
                     <button onClick={() => actions.copyStyle(section.id)}>Copy style</button>
@@ -295,7 +305,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                     <button onClick={() => actions.saveForReuse(section.id)}>Save for reuse</button>
                     <button onClick={() => pick(section.id, false)}>{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
                   </>}
-                  <button onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>
+                  {!part && <button onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
                 </div></details>
                 <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
               </div>
