@@ -96,3 +96,29 @@ describe("delivery to other countries", () => {
     expect(data.offers).not.toHaveProperty("shippingDetails");
   });
 });
+
+describe("product facts for Google (search plan, round 2)", () => {
+  const url = "https://shop.example/products/tee";
+  const kindFacets = {
+    fabric: { name: "Fabric", values: [["cotton", "Cotton"]] }, neckline: { name: "Neckline", values: [["crew", "Crew"]] },
+    color: { name: "Colour", values: [["black", "Black"]] }, "target-gender": { name: "Target gender", values: [["unisex", "Unisex"]] },
+  };
+  const named = (data: any) => Object.fromEntries((data.additionalProperty || []).map((p: any) => [p.name, p.value]));
+  it("names what schema.org names, and lists every fact the page shows", () => {
+    const data: any = bookStructuredData({ id: "t", title: "Tee", slug: "tee", kind: "clothing", kindFacets, detailRows: [{ key: "kind:neckline", hidden: true }] } as any, { currency: "CAD", price: 30, url });
+    expect(data).toMatchObject({ material: "Cotton", color: "Black", audience: { suggestedGender: "unisex" } });
+    expect(named(data)).toEqual({ Fabric: "Cotton", Colour: "Black", "Target gender": "Unisex" });
+  });
+  it("keeps each version's own colour, and says shared facts once", () => {
+    const data: any = bookStructuredData({ id: "t", title: "Tee", slug: "tee", kind: "clothing", kindFacets, options: [{ name: "Colour", values: ["Bone"] }],
+      variants: [{ id: "v", name: "Bone", options: { Colour: "Bone" }, price: 30, stockLevel: 1 }] } as any, { currency: "CAD", price: 30, url });
+    expect(data["@type"]).toBe("ProductGroup");
+    expect(data.color).toBeUndefined();
+    expect(named(data)).toEqual({ Fabric: "Cotton", Neckline: "Crew", "Target gender": "Unisex" });
+    expect(data.hasVariant[0]).toMatchObject({ color: "Bone", material: "Cotton" });
+    expect(data.hasVariant[0].additionalProperty).toBeUndefined();
+  });
+  it("adds nothing to a product with no facts, or a book", () => {
+    for (const kind of ["clothing", "book"]) expect(bookStructuredData({ id: "x", title: "X", slug: "x", kind, ...(kind === "book" ? { kindFacets } : {}) } as any, { currency: "CAD", price: 5, url })).not.toHaveProperty("additionalProperty");
+  });
+});

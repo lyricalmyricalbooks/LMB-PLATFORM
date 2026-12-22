@@ -375,6 +375,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "specBrand", label: "Spec: brand or maker (products that aren't books)", default: "Brand" },
       { key: "specMaterial", label: "Spec: material (products that aren't books)", default: "Material" },
       { key: "specCare", label: "Spec: care (products that aren't books)", default: "Care" },
+      { key: "specFor", label: "Spec: who it's for (products that aren't books)", default: "For" },
+      { key: "specAge", label: "Spec: age group (products that aren't books)", default: "Age" },
       { key: "specAvailability", label: "Spec: availability", default: "Availability" },
       { key: "specRemaining", label: "Spec: stock left", default: "{count} remaining", hint: "Use {count} for the number left." },
       { key: "priceOnRequest", label: "Price missing text", default: "Price on request" },

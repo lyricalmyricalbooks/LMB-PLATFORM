@@ -6,9 +6,10 @@ import { descriptionPlainText } from '../features/site/descriptionLinks';
 import { describedAlt } from '../features/site/photoAlt';
 import { canonicalUrl } from './canonicalUrl';
 import { homeCountryName } from '../../lib/shopProfile';
-import { googleCategory, gtinOf, shopOffset } from '../features/site/merchantFeed.mjs';
+import { detailAttributes, googleCategory, gtinOf, shopOffset } from '../features/site/merchantFeed.mjs';
 import { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet } from '../../shared/searchWords';
 export { autoBookSeo, bookCreators, bookMetadata, fittingTitle, leadSentences, searchText, sentenceCount, snippet };
+import { productFacts } from '../features/site/detailRows';
 import { isBookKind, photoChoice, productKind, productOptions } from '../../shared/productOptions';
 import { saleWindowOpen, variantSalePrice } from '../../shared/promotions';
 import { quoteShipping, type ShippingItem } from '../../shared/shippingEngine';
@@ -466,7 +467,8 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
     ...shippingProp(options.shipping),
   };
   const groupId = String(book.sku || book.id || '').slice(0, 50);
-  const material = searchText(String(book.material || ''));
+  // What every version shares: said on the group, and material and colour again on each version Google lists by itself.
+  const { material = '', color = '', ...facts } = factsData(book);
   const variesBy = [...new Set(opts.map(o => variesByKey(o.name)).filter(Boolean))].map(k => `https://schema.org/${k}`);
   const hasVariant = (book.variants || []).filter((v: any) => v && v.id && !v.notMade).flatMap((v: any) => {
     const regular = Number(v.price);
@@ -490,6 +492,7 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
       ...(photo && abs(photo) ? { image: abs(photo) } : {}),
       ...attrs,
       ...(material && !attrs.material ? { material } : {}),
+      ...(color && !attrs.color ? { color } : {}),
       offers: {
         '@type': 'Offer', url: `${options.url}${sep}variant=${encodeURIComponent(v.id)}`, priceCurrency: options.currency, price: price.toFixed(2),
         availability: `https://schema.org/${preorder && inStock ? 'PreOrder' : !inStock ? 'OutOfStock' : backorder ? 'BackOrder' : 'InStock'}`,
@@ -508,10 +511,30 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
     ...imageData(photos.map(p => p.url), options.url),
     ...(groupId ? { productGroupID: groupId } : {}),
     ...(variesBy.length ? { variesBy } : {}),
+    ...facts,
     ...categoryData(book),
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
     hasVariant,
     ...ratingData(options.reviews, options.ratingSummary),
+  };
+}
+
+/**
+ * The facts on a product's Details rows (fabric, fit, neckline…) for Google and AI tools: the ones schema.org has a name for
+ * under that name, every one as a named value. A row the owner hid, or reworded, is told the same way as the page shows it.
+ */
+export function factsData(book: Book & Record<string, any>) {
+  const own = detailAttributes(book);
+  const material = searchText(String(book.material || '')) || own.material;
+  const rows = new Map<string, any>((Array.isArray(book.detailRows) ? book.detailRows : []).map((r: any) => [r?.key, r]));
+  const facts = productFacts(book).filter((f) => rows.get(f.key)?.hidden !== true)
+    .map((f) => ({ '@type': 'PropertyValue', name: searchText(rows.get(f.key)?.label) || f.name, value: searchText(rows.get(f.key)?.value) || f.value }));
+  return {
+    ...(material ? { material } : {}),
+    ...(own.color ? { color: own.color } : {}),
+    ...(own.pattern ? { pattern: own.pattern } : {}),
+    ...(own.gender ? { audience: { '@type': 'PeopleAudience', suggestedGender: own.gender } } : {}),
+    ...(facts.length ? { additionalProperty: facts } : {}),
   };
 }
 
@@ -567,7 +590,6 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
       ...shared,
     };
   }
-  const material = searchText(String(book.material || ''));
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -578,7 +600,7 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
     ...imageData([...(book.photos || []).map((p: any) => p.url), book.seoImage], options.url),
     ...(book.sku ? { sku: book.sku } : {}),
     ...gtinData(book.barcode),
-    ...(material ? { material } : {}),
+    ...factsData(book),
     ...categoryData(book),
     // Google's merchant listings ask for a brand: the shop's.
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
@@ -644,7 +666,7 @@ export function seoChecks(book: Partial<Book>, listingTitle = bookMetadata(book)
     { id: 'title', ok: listingTitle.length > 0 && listingTitle.length <= 60, label: 'Keep the search title clear and under about 60 characters, so Google shows all of it.' },
     { id: 'description', ok: meta.description.length >= 80 && meta.description.length <= 160, label: 'Keep the search summary between about 80 and 160 characters. Google may choose its own.' },
     { id: 'content', ok: sentenceCount(plainDescription) >= 2, label: isBook ? 'Add a description of at least two sentences: what the book is about, who made it and the edition.' : 'Add a description of at least two sentences.' },
-    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!searchText((book as any).material), label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
+    ...(isBook || kind === 'music' ? [] : [{ id: 'material', ok: !!factsData(book as any).material, label: 'Say what it\u2019s made of (under Material), so searches for the material find it.' }]),
     { id: 'cover', ok: !!photos[0]?.url, label: `Add a photo, so Google can show the ${thing} with a picture.` },
     { id: 'alt', ok: photos.length > 0 && photos.every(p => !!describedAlt(p.altText)), label: 'Describe the photos (a file name like "IMG_1234" doesn\u2019t count).' },
     ...(isBook ? creatorChecks(book, listingTitle, meta.description) : []),

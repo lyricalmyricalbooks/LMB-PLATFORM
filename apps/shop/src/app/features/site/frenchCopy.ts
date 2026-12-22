@@ -361,6 +361,8 @@ export const FRENCH_COPY: Record<string, string> = {
   specBrand: "Marque",
   specMaterial: "Matériau",
   specCare: "Entretien",
+  specFor: "Pour",
+  specAge: "Âge",
   specAvailability: "Disponibilité",
   specRemaining: "{count} restant(s)",
   priceOnRequest: "Prix sur demande",

@@ -1243,3 +1243,9 @@ SearchPage's `SUMMARY_ORDER`.
 - **Handling days** have no starting answer: an unset `seoHandlingDays` promises nothing.
 - **Sales**: `saleData` gives the price before the sale and the day it ends, in the shop's own time zone (`feedTimeZone`, also used by
   the feed, the sitemap and the published-change check). Tests: `searchPromises.test.ts`, `feedTimeZone.test.ts`.
+
+## 2026-12-22: Product facts on the page and in the search data
+The ready-made details an owner sets (`kindFacets`) show as Details rows through `productFacts` (`features/site/detailRows.ts`, keys
+`kind:<detail>`), so every website design shows them in its own style and the owner can move, reword or hide each one. Left out:
+books, a detail shoppers pick on the page, and one the Material or Care box already answers. `factsData` (`lib/bookSeo.ts`) says the
+same rows to Google: named properties where schema.org has one, all of them as `additionalProperty`. Studio switch: `showPdpFacts`.

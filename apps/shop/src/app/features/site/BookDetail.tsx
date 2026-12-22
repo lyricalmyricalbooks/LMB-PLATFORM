@@ -870,6 +870,7 @@ export default function BookDetail() {
   const SPEC_ICONS: Record<string, React.ReactNode> = { specLanguage: <Globe size={11} />, specDimensions: <Ruler size={11} />, specIsbn: <Package size={11} />, specWeight: <Weight size={11} /> };
   const specRows = shownDetailRows(bk, (key) => getCopy(settings?.design, key), {
     showEditionFacts: storefrontDesign.showPdpEditionDetails !== false,
+    showFacts: storefrontDesign.showPdpFacts !== false,
     edition: selectedVariant?.name,
   }).map((r) => ({ ...r, icon: SPEC_ICONS[r.key] || (isBookKind(productKind(bk)) ? <BookOpen size={11} /> : <Package size={11} />) }));
   // Books › edit › Search (SEO) › Artist links: the artist's own website, a normal followed link (Studio › Style ›

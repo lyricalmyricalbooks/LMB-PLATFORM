@@ -57,7 +57,7 @@ import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
 import { BookTemplatePicker } from "./BookTemplatePicker";
-import { BUILTIN_DETAILS, builtinDetailValue, editorDetailRows, type DetailRow } from "../features/site/detailRows";
+import { BUILTIN_DETAILS, builtinDetailValue, editorDetailRows, productFacts, type DetailRow } from "../features/site/detailRows";
 import { LicenceKeysCard } from "./LicenceKeysCard";
 import { DigitalFilesEditor } from "./DigitalFilesEditor";
 import { DigitalUpdateCard } from "./DigitalUpdateCard";
@@ -2100,12 +2100,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <div>
                   {(() => {
                     const rows = editorDetailRows(formData);
+                    const facts = productFacts(formData);
                     const put = (next: DetailRow[]) => setFormData((prev: any) => ({ ...prev, detailRows: next, extraDetails: [] }));
                     return (
                       <>
                         {rows.map((row, i) => {
-                          const builtin = BUILTIN_DETAILS.find((b) => b.key === row.key);
-                          const fieldValue = builtin ? builtinDetailValue(formData, row.key) : "";
+                          const fact = facts.find((f) => f.key === row.key);
+                          const builtin = fact ?? BUILTIN_DETAILS.find((b) => b.key === row.key);
+                          const fieldValue = fact ? fact.value : builtin ? builtinDetailValue(formData, row.key) : "";
                           const name = builtin ? builtin.name : `Row ${i + 1}`;
                           return (
                             <div key={row.key} className="be-detail-row" data-hidden={row.hidden || undefined}>
@@ -2114,7 +2116,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))} />
                               <TextArea label={`${name} · value`} value={row.value || ""} rows={2} maxLength={500}
                                 placeholder={builtin ? (fieldValue || "Empty — fill it in Publishing details, or type here") : "Mohawk Digital 80lb"}
-                                hint={builtin && !row.value ? (fieldValue ? "Using what Publishing details says. Type here to show something else." : "Empty rows don't show.") : undefined}
+                                hint={builtin && !row.value ? (fieldValue ? `Using what ${fact ? "this product's details say" : "Publishing details says"}. Type here to show something else.` : "Empty rows don't show.") : undefined}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
                               <div className="be-detail-row-tools">
                                 <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === 0} aria-label={`Move ${name} up`}
