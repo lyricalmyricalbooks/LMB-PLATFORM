@@ -55,8 +55,10 @@ export function buildFixPanel({ el, button, item, me, run, go, ask, send, change
     }
   });
   let note = box;
-  if (written) write();
-  else {
+  if (written) {
+    write();
+    requestAnimationFrame(grow); // its height can only be measured once the panel is on the page
+  } else {
     // Nothing needs saying to the owner here, so the note waits behind a quiet button.
     const open = button(`Write to ${who}`, "ghost");
     note = el("div", { className: "cr-note-later" }, open);

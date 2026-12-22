@@ -90,7 +90,7 @@ const PARTS = {
   domain(need, { name, now }) {
     if (!need.brokeAt) {
       const days = Math.max(1, Math.ceil((Date.parse(need.expiresAt) - now.getTime()) / DAY));
-      return [{ id: `domain:${need.domain}`, rank: 40, need, title: `${ownerOf(name)} web address runs out in ${plural(days, "day")}`, why: `${need.domain} needs renewing where they bought it.`,
+      return [{ id: `domain:${need.domain}`, rank: 40, need, short: "Web address runs out soon", title: `${ownerOf(name)} web address runs out in ${plural(days, "day")}`, why: `${need.domain} needs renewing where they bought it.`,
         happened: `${need.domain} runs out in ${plural(days, "day")}. If it isn’t renewed, that address stops opening the shop.`,
         steps: [{ do: "address-check", args: { domain: need.domain }, title: "Check the web address again", words: "They may have renewed it already.", label: "Check" }],
         note: (owner, me) => ({ subject: "Your web address runs out soon", body: `${hello(owner)}\n\nYour web address ${need.domain} runs out in ${plural(days, "day")}. Renew it with the company you bought it from, so your shop keeps opening there.\n\n${me}` }) }];
@@ -100,7 +100,7 @@ const PARTS = {
     const cause = ranOut ? "It ran out and wasn’t renewed." : "The likely cause is that it ran out, or its settings were changed where they bought it.";
     const check = { do: "address-check", args: { domain: need.domain }, title: "Check the web address again", words: checkedWords(need.checkedAt, now), label: "Check" };
     if (!need.main) {
-      return [{ id: `domain:${need.domain}`, rank: 30, need, title: `${ownerOf(name)} web address stopped working`, why: need.standIn ? "The shop is open at its free address until it’s back." : `${need.domain} doesn’t open the shop. Its main address does.`,
+      return [{ id: `domain:${need.domain}`, rank: 30, need, title: `${ownerOf(name)} web address stopped working`, short: "On its free address", why: need.standIn ? "The shop is open at its free address until it’s back." : `${need.domain} doesn’t open the shop. Its main address does.`,
         happened: `${need.domain} stopped opening the shop${space(since)}. ${cause} The shop is open at ${need.standIn ? need.own : "its main address"}.`,
         steps: [check], note: (owner, me) => ({ subject: "Your web address", body: `${hello(owner)}\n\nYour web address ${need.domain} stopped working${space(since)}${ranOut ? " because it ran out" : ""}. Your shop is still open${need.standIn ? ` at ${need.own}` : ""}. Renew it where you bought it and it comes back by itself.\n\n${me}` }) }];
     }
