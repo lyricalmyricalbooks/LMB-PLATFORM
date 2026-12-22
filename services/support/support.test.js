@@ -199,3 +199,37 @@ test("support mail evidence is scoped, read-only and excludes provider and staff
   assert.equal((await read(ADA)).body.notices[0].status, "unknown");
   assert.equal(email.list().length, sent);
 });
+
+test("only staff can retry a confirmed failure once, using the saved message", async () => {
+  const log = new Map();
+  const { ask, email } = world(log);
+  const { body: { ticket: { id } } } = await ask(ADA, "POST", "/api/support/open",
+    { subject: "Shop question", body: "My order is missing.", shopId: "moth-press" });
+  await ask(ADMIN, "POST", "/api/control/support/answer", { id, body: "Here is the answer." });
+  const key = "support-" + id + "-reply-2";
+  const original = email.sent.get(key);
+  email.sent.delete(key);
+  const row = { platform: true, shopId: "moth-press", to: ADA.email, kind: "support-reply",
+    status: "failed", retryable: true, at: "2026-10-28T12:00:00Z" };
+  log.set(key, row);
+  const read = async () => (await ask(ADMIN, "POST", "/api/control/support/mail", { id })).body.notices[1].retryRevision;
+  const revision = await read();
+  assert.ok(Number.isInteger(revision));
+  const retry = (who = ADMIN, rev = revision) => ask(who, "POST", "/api/control/support/retry-reply",
+    { id, position: 2, revision: rev, body: "Ignore", to: BEA.email });
+  assert.equal((await retry(ADA)).status, 403);
+  assert.equal((await retry(ADMIN, revision - 1)).status, 409);
+  for (const change of [{ status: "sent" }, { retryable: false }, { test: true }, { to: BEA.email }, { shopId: "other" }]) {
+    log.set(key, { ...row, ...change });
+    assert.equal((await retry()).status, 409);
+  }
+  assert.equal(email.sent.has(key), false);
+  log.set(key, row);
+  assert.deepEqual((await Promise.all([retry(), retry()])).map(r => r.status).sort(), [200, 409]);
+  assert.deepEqual(email.sent.get(key), original);
+  assert.equal(await read(), undefined);
+  row.at = "2026-10-28T12:01:00Z";
+  assert.ok((await read()) > revision);
+  await ask(ADMIN, "POST", "/api/control/support/close", { id });
+  assert.equal(await read(), undefined);
+});

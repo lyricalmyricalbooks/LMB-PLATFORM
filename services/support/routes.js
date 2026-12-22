@@ -14,6 +14,7 @@ export function supportRoutes(inbox) {
   return {
     "POST /api/support/open": (claims, request) => inbox.open(claims, body(request)),
     "POST /api/support/mail": (claims, request) => inbox.myMail(claims, body(request)),
+    "POST /api/control/support/retry-reply": (claims, request) => inbox.retryReply(claims, body(request)),
     "POST /api/control/support/mail": (claims, request) => inbox.teamMail(claims, body(request)),
     "GET /api/support/mine": (claims) => inbox.mine(claims),
     "POST /api/support/add": (claims, request) => inbox.addTo(claims, body(request)),
