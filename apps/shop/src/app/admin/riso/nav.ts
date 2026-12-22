@@ -6,6 +6,7 @@ import {
   Shapes, Layers,
   Database,
   DoorClosed,
+  ArrowDownToLine,
 } from "lucide-react";
 import type { NavEntry } from "./components";
 import { COMBINED_PAGES, REORDER_TAB, SALES_TAB, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES } from "../combined";
@@ -59,6 +60,8 @@ export const NAV: NavEntry[] = [
     // What installed apps changed, and why a change was refused (AppsSettings.tsx); hidden on a shop not run by Colophon.
     { id: "apps", label: "Apps", icon: Blocks },
     { id: "data", label: "Your data", icon: Database },
+    // Everything from an old shop in one place (MoveShopPage.tsx).
+    { id: "move", label: "Move your shop", icon: ArrowDownToLine },
     { id: "team", label: "Team", icon: UserPlus },
     // Two-step sign-in with an authenticator app, for whoever is signed in (22.6).
     { id: "security", label: "Security", icon: ShieldCheck },
@@ -167,7 +170,7 @@ export const FAIR_MENU: Menu = [
  * missing here (one added later) is listed under the last group, so nothing goes missing.
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
-  { label: "Shop", pages: ["general", "notifications", "team", "plan"] },
+  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan"] },
   { label: "Selling", pages: ["shipping", "payments", "taxes"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
