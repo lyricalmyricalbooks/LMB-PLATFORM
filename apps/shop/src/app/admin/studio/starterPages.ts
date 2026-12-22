@@ -260,6 +260,6 @@ export function starterBookingSamples(look: any): { starterServices: any[]; star
       payment: "full", location: "The studio", group: s.group, photo: s.photo, ...(s.places && s.places > 1 ? { places: s.places } : {}),
       ...(s.priceShown ? { priceShown: s.priceShown } : {}), ...(s.longer ? { lengthAtLeast: true } : {}),
     })),
-    starterTeam: team.map((t, i) => ({ id: `starter-team-${i + 1}`, name: t.name, bio: t.bio, serviceIds: [] })),
+    starterTeam: team.map((t, i) => ({ id: `starter-team-${i + 1}`, name: t.name, bio: t.bio, serviceIds: [], days: [[2, 3, 4, 5], [3, 4, 5, 6], [1, 2, 4]][i % 3] })),
   };
 }

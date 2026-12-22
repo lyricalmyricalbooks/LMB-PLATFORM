@@ -228,7 +228,7 @@ export function Dashboard() {
   // Links from the inventory app's search: `#search=<text>` opens the admin search, `#catalog/book/<id>` a book.
   const [searchRequest, setSearchRequest] = useState<{ q: string; n: number } | null>(null);
   const [appSearch, setAppSearch] = useState<{ books: AppBookEntry[] | null; connected: boolean }>({ books: null, connected: false });
-  const openBookById = useRef<(id: string) => void>(() => {});
+  const openBookById = useRef<(id: string, at?: "seo") => void>(() => {});
   const [bookLinkProblem, setBookLinkProblem] = useState<string | null>(null);
   // Back/Forward must not close the book editor or Studio underneath unsaved work.
   const takeoverOpen = useRef(false);
@@ -501,6 +501,7 @@ export function Dashboard() {
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   // Round 3, Make a copy: the copy opens with its name selected, ready to type over.
   const [renameBookId, setRenameBookId] = useState<string | null>(null);
+  const [openBookAt, setOpenBookAt] = useState<"seo" | undefined>();
   const [showLogs, setShowLogs] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -779,8 +780,9 @@ export function Dashboard() {
     }
   };
 
-  const handleEditBook = (book: any, opts?: { rename?: boolean }) => {
+  const handleEditBook = (book: any, opts?: { rename?: boolean; at?: "seo" }) => {
     setRenameBookId(opts?.rename ? book.id : null);
+    setOpenBookAt(opts?.at);
     setEditingBook(book);
     setShowEditor(true);
   };
@@ -788,9 +790,9 @@ export function Dashboard() {
     setCatalogRefreshKey((prev) => prev + 1);
     handleEditBook(copy, { rename: true });
   };
-  openBookById.current = (id: string) => {
+  openBookById.current = (id: string, at?: "seo") => {
     adminApi.getBook(id)
-      .then((book: any) => { if (book) handleEditBook(book); else setBookLinkProblem(w("That book isn't on the website any more. It may have been deleted.")); })
+      .then((book: any) => { if (book) handleEditBook(book, { at }); else setBookLinkProblem(w("That book isn't on the website any more. It may have been deleted.")); })
       .catch(() => setBookLinkProblem(w("That book couldn't be opened just now. Try the link again in a minute, or find it on this Books page.")));
   };
 
@@ -1062,8 +1064,10 @@ export function Dashboard() {
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
-      case "searchCheck": return settings ? <SearchPage settings={settings} onOpenBook={(id) => openBookById.current(id)}
+      case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
+        onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
+        onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}
         onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "socialPosts": return <SocialPosts onOpen={(page) => goTo(page)} startWithBook={postBook} onStarted={() => setPostBook(null)} />;
       case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}
@@ -1327,6 +1331,7 @@ export function Dashboard() {
                 book={editingBook}
                 onAddAnother={editingBook ? undefined : (start) => { startProduct(start); window.scrollTo({ top: 0 }); }}
                 onOpenCopy={openCopy}
+                openAt={editingBook ? openBookAt : undefined}
                 renameOnOpen={!!editingBook && renameBookId === editingBook.id}
                 prefill={editingBook ? null : newBookStart?.prefill}
                 photoReview={editingBook ? null : newBookStart?.review}

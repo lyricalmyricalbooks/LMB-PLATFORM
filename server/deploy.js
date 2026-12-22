@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { API_SERVICE, JOBS_SERVICE, REGION, schedulerAccount } from "./schedules.js";
+import { DRAWING_ACCOUNT, drawingAccount, packagesBucket } from "../services/release-runner/drawing.js";
 import { DEFAULT_PROJECT } from "./world.js";
 import { MAIL_ACCOUNT_NAME } from "../services/email/index.js";
 import { LIVE_PAYMENT_SECRETS, PAYMENTS_SECRETS } from "../services/payments/index.js";
@@ -84,6 +85,37 @@ export const ACCOUNTS = Object.freeze([
   // gmail.send, plus gmail.modify for receipts by email), and the two services may sign as it (MAIL_SENDERS below).
   { name: MAIL_ACCOUNT_NAME, words: "Sends the platform's emails through Google", roles: [] },
 ]);
+
+/**
+ * What the drawing account holds in each shared shops' project: it reads the shops it draws and writes their published
+ * files (services/release-runner/drawing.js). It has no access to any key.
+ */
+export const DRAWING_ROLES = Object.freeze(["roles/datastore.viewer", "roles/storage.objectAdmin", "roles/firebasestorage.viewer", "roles/serviceusage.serviceUsageConsumer"]);
+
+/** The steps that let the jobs server start drawing runs. None of them ever stops a release: GitHub's schedule draws too. */
+export function drawingSteps({ project, region, shopProjects }) {
+  const at = [`--project=${project}`];
+  const account = drawingAccount(project);
+  const jobs = accountOf(JOBS_SERVICE, project);
+  const bucket = `gs://${packagesBucket(project)}`;
+  const give = (where, member, role) => ({ title: `Give ${member} ${role} in ${where}`, args: ["projects", "add-iam-policy-binding", where, `--member=serviceAccount:${member}`, `--role=${role}`, "--condition=None", "--quiet"] });
+  return [
+    {
+      title: `Make the ${DRAWING_ACCOUNT} account (once)`, args: ["iam", "service-accounts", "create", DRAWING_ACCOUNT, "--display-name=Draws changed shops' pages again", ...at],
+      unless: { command: "gcloud", args: ["iam", "service-accounts", "describe", account, ...at] },
+    },
+    give(project, account, "roles/datastore.user"),
+    give(project, account, "roles/logging.logWriter"),
+    ...shopProjects.flatMap((where) => DRAWING_ROLES.map((role) => give(where, account, role))),
+    give(project, jobs, "roles/cloudbuild.builds.editor"),
+    { title: "Let the jobs server start runs as it", args: ["iam", "service-accounts", "add-iam-policy-binding", account, `--member=serviceAccount:${jobs}`, "--role=roles/iam.serviceAccountUser", "--condition=None", "--quiet", ...at] },
+    {
+      title: "Make the private store of release packages (once)", args: ["storage", "buckets", "create", bucket, ...at, `--location=${region}`, "--uniform-bucket-level-access", "--public-access-prevention"],
+      unless: { command: "gcloud", args: ["storage", "buckets", "describe", bucket, ...at] },
+    },
+    ...[account, jobs].map((member) => ({ title: `Let ${member} read the packages`, args: ["storage", "buckets", "add-iam-policy-binding", bucket, `--member=serviceAccount:${member}`, "--role=roles/storage.objectViewer", "--quiet"] })),
+  ].map((step) => ({ command: "gcloud", optional: true, ...step }));
+}
 
 /** The services that send email as the mail account. */
 export const MAIL_SENDERS = Object.freeze([API_SERVICE, JOBS_SERVICE]);
@@ -158,7 +190,7 @@ export const rollbackArgs = (name, { project = DEFAULT_PROJECT, region = REGION,
  * The plan: [{ title, command, args, cwd?, unless? }]. `unless` is a read-only command that, when it works, means the
  * step is already done (an account or image store that is there).
  */
-export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, mode = "test", present = new Set(deploymentSecrets(mode).map((s) => s.secret)), canary = false }) {
+export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version, envFiles, mode = "test", present = new Set(deploymentSecrets(mode).map((s) => s.secret)), canary = false, shopProjects = [] }) {
   if (!/^[0-9a-f]{7,40}$/.test(version ?? "")) throw new Error("the version must be a commit id");
   const bindings = deploymentSecrets(mode);
   const image = `${region}-docker.pkg.dev/${project}/${IMAGE_STORE}/server:${version}`;
@@ -177,6 +209,7 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
       steps.push({ title: `Give ${account.name} ${role}`, command: "gcloud", args: ["projects", "add-iam-policy-binding", project, `--member=serviceAccount:${accountOf(account.name, project)}`, `--role=${role}`, "--condition=None", "--quiet"] });
     }
   }
+  steps.push(...drawingSteps({ project, region, shopProjects }));
   // Email: both services may sign as the mail account, and the log shows its client id for the Workspace admin's
   // domain-wide delegation (server/README.md, "Email through Google").
   const mail = accountOf(MAIL_ACCOUNT_NAME, project);
@@ -289,7 +322,7 @@ export async function deploy({ project = DEFAULT_PROJECT, region = REGION, versi
   if (mode === "live" && PAYMENTS_SECRETS.some((s) => !present.has(s.secret))) throw new Error("Live deployment requires test checkout for shop setup");
   const missing = bindings.filter((s) => !present.has(s.secret)).map((s) => s.secret);
   if (missing.length) print(`Not connected yet (no secret): ${missing.join(", ")}. The server starts without them.`);
-  const { image, steps } = deployPlan({ project, region, version, envFiles, mode, present, canary });
+  const { image, steps } = deployPlan({ project, region, version, envFiles, mode, present, canary, shopProjects: [...new Set([settings.SHARED_SHOPS_TEST_PROJECT || "lmb-test-shop", settings.SHARED_SHOPS_PROJECT].filter(Boolean))] });
   print(`${apply ? "Putting" : "Plan: put"} the platform's server live in ${project} (${region}), image ${image}`);
   for (const role of ["api", "jobs"]) print(`  ${role} settings: ${Object.keys(envs[role]).sort().join(", ")}; keys from Secret Manager: ${bindings.filter((s) => s[role] && present.has(s.secret)).map((s) => s.secret).join(", ")}`);
   const done = [];

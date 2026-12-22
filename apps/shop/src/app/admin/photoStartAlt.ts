@@ -1,33 +1,11 @@
 // Starting photo descriptions (sizes and colours plan step 13): a new photo is described from the product's name and,
 // for a colour's photo, its colour ("Linen work shirt in red"). One tap on a view ("Back") makes it "…, from the back".
 // The owner's own words are never replaced: only a blank description, a file name or one written here follows along.
-import { looksLikeFileName } from "../features/site/photoAlt";
+import { PHOTO_VIEWS, looksLikeFileName, startingAlt, type PhotoView } from "../../shared/searchWords";
+export { PHOTO_VIEWS, startingAlt, type PhotoView };
 import { photoChoice } from "../../shared/productOptions";
 
-export const PHOTO_VIEWS = [
-  { id: "front", label: "Front", words: "from the front" },
-  { id: "back", label: "Back", words: "from the back" },
-  { id: "side", label: "Side", words: "from the side" },
-  { id: "close", label: "Close up", words: "close up" },
-  { id: "use", label: "In use", words: "in use" },
-] as const;
-export type PhotoView = (typeof PHOTO_VIEWS)[number]["id"];
-
 const clean = (value: unknown) => String(value ?? "").replace(/\s+/g, " ").trim();
-
-/** A colour as it reads mid-sentence: "Oat" → "oat", but "RAL 9005" or "OD Green" stay as typed. */
-function colourWords(value: string): string {
-  return /^[A-Z][a-z'’-]*(\s[A-Z]?[a-z'’-]+)*$/.test(value) ? value.toLocaleLowerCase() : value;
-}
-
-/** "Linen work shirt in red, from the back"; "" while the product has no name. */
-export function startingAlt(title: unknown, choice?: string | null, view?: PhotoView | null): string {
-  const name = clean(title);
-  if (!name) return "";
-  const colour = clean(choice);
-  const words = PHOTO_VIEWS.find((v) => v.id === view)?.words;
-  return `${name}${colour ? ` in ${colourWords(colour)}` : ""}${words ? `, ${words}` : ""}`;
-}
 
 /** True when a description is blank, a file name or one startingAlt wrote for this name and colour (any view). */
 export function isStartingAlt(alt: unknown, title: unknown, choice?: string | null): boolean {

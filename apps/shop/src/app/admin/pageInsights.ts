@@ -1,6 +1,5 @@
 // Page helpers: SEO guidance, duplication and menu ordering. Pure.
-import { pageBodyText } from "../features/site/pageBody";
-import { fittingTitle, leadSentences } from "../lib/bookSeo";
+export { autoSeo, missingSeo } from "../../shared/searchWords";
 export interface SeoHint { level: "good" | "warn"; text: string }
 
 /** Length guidance for a page's search listing. `formatTitle` is the shop's tab-title format
@@ -20,26 +19,6 @@ export function seoHints(title: string, seoTitle: string, meta: string, formatTi
   else if (m.length > 160) hints.push({ level: "warn", text: `Description may be cut off (${m.length}). Aim for 70–160 characters.` });
   else hints.push({ level: "good", text: `Description length is good (${m.length}).` });
   return hints;
-}
-
-/** Search title and description written from the page itself (Studio › Pages › Auto-fill from page).
- *  The title is the page title (the storefront adds the shop name around it, so `formatTitle` shortens it
- *  to fit 60 characters with the name); the description is the
- *  body's opening sentences (headings skipped unless the page has nothing else), ending on a whole
- *  sentence or word within 160 characters. */
-export function autoSeo(page: { title?: string; body?: string }, formatTitle: (title: string) => string = (t) => t): { seoTitle: string; metaDescription: string } {
-  const body = String(page.body || "");
-  const text = pageBodyText(body.replace(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi, " ")) || pageBodyText(body);
-  return { seoTitle: fittingTitle([String(page.title || "")], formatTitle), metaDescription: leadSentences(text) };
-}
-
-/** Only the search fields this page leaves blank, filled from the page; {} when nothing would change. */
-export function missingSeo(page: { title?: string; body?: string; seoTitle?: string; metaDescription?: string }, formatTitle?: (title: string) => string) {
-  const auto = autoSeo(page, formatTitle);
-  const patch: { seoTitle?: string; metaDescription?: string } = {};
-  if (!String(page.seoTitle || "").trim() && auto.seoTitle) patch.seoTitle = auto.seoTitle;
-  if (!String(page.metaDescription || "").trim() && auto.metaDescription) patch.metaDescription = auto.metaDescription;
-  return patch;
 }
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();

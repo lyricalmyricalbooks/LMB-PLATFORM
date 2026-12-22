@@ -39,6 +39,8 @@ export const RUNNERS = Object.freeze({
   // The shared system makes shops once its two settings are there (server/world.js sharedShopRun).
   "shop-maker": ({ shopMaker, parts }) => (parts?.sharedShops ? () => shopMaker.sweep() : notConnectedFn(NOT_CONNECTED.shopMaking)),
   "web-addresses": ({ parts }) => (parts?.domains ? () => parts.domains.checkAll() : notConnectedFn(NOT_CONNECTED.domains)),
+  // Changed shops' pages, drawn on Google within minutes (services/release-runner/drawing.js).
+  "shop-pages": ({ parts }) => () => parts.drawing.run(),
   "nightly-backups": ({ parts }) => () => health(parts, "nightly"),
   "bot-check": ({ parts }) => () => health(parts, "botcheck"),
   "keep-times": ({ parts }) => () => realRetention({ fetch: parts.fetch, token: parts.token, projectId: parts.projectId, print: quiet }),

@@ -1,7 +1,7 @@
 import { tellSearchEngines } from "./run-page-refresh.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_PER_RUN, drawnShops, refreshShopPages, stalePages, timeKey } from "./pageRefresh.js";
+import { MAX_PER_RUN, drawnShops, lastChange, refreshShopPages, stalePages, timeKey } from "./pageRefresh.js";
 import { refreshSummary } from "./run-page-refresh.js";
 
 const row = (shopId, extra = {}) => ({ shopId, shared: true, status: "live", projectId: "lmb-test-shop", release: { version: "1.2.40-gabc1234" }, ...extra });
@@ -12,6 +12,15 @@ test("Firestore times compare at full precision, whatever their number of fracti
   assert.ok(timeKey("2026-11-17T01:02:03.000000002Z") > timeKey("2026-11-17T01:02:03.000000001Z"));
   assert.ok(timeKey("2026-11-17T01:02:03.1Z") > timeKey("2026-11-17T01:02:03.099999999Z"));
   for (const bad of [null, "", "yesterday", "2026-11-17T01:02:03+01:00", "2026-11-17T01:02:03.1234567890Z"]) assert.equal(timeKey(bad), null);
+});
+
+test("a change to a service, an event or a post counts beside the catalogue's own, whichever is later", () => {
+  const a = "2026-11-17T01:00:00Z", b = "2026-11-17T02:00:00Z";
+  assert.equal(lastChange(null), null);
+  assert.equal(lastChange({ changedAt: a }), a);
+  assert.equal(lastChange({ pagesChangedAt: a }), a);
+  assert.equal(lastChange({ changedAt: a, pagesChangedAt: b }), b);
+  assert.equal(lastChange({ changedAt: b, pagesChangedAt: a }), b);
 });
 
 test("only live shared shops in the named projects are drawn, never one being deleted", () => {

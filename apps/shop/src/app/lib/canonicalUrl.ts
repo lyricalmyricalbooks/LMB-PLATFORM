@@ -20,10 +20,12 @@ export function canonicalUrl(value: string, origin?: string): string {
     url.protocol = home.protocol;
     url.host = home.host;
   }
-  url.search = '';
+  // One event is a page of its own (/events?event=<id>); every other query only changes the view of the same page.
+  const event = /\/events\/?$/.test(url.pathname) ? url.searchParams.get('event') || '' : '';
+  url.search = /^[A-Za-z0-9_-]{6,40}$/.test(event) ? `?event=${event}` : '';
   url.hash = '';
   // Content routes are published slash-less (`books/<slug>.html`, sitemap, JSON-LD); a visitor who
   // arrived on `/books/<slug>/` must still name the same canonical URL.
-  url.pathname = url.pathname.replace(/(\/(?:books|products|page|collections)\/[^/]+)\/+$/, '$1');
+  url.pathname = url.pathname.replace(/(\/(?:books|products|page|collections|journal|book)\/[^/]+|\/(?:book|events|classes|support|membership|rentals|journal))\/+$/, '$1');
   return url.href;
 }

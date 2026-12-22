@@ -26,15 +26,22 @@ export function feedShopName(settings) {
 }
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-export const shopDate = (now = new Date()) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+/** The shop's own clock, from its profile (as src/shared/shopTimeZone.ts, which a plain script can't import). */
+export function feedTimeZone() {
+  const zone = (globalThis.window?.__SHOP_PROFILE__ ?? globalThis.__SHOP_PROFILE__)?.timeZone;
+  try { if (typeof zone === 'string' && zone.includes('/')) { new Intl.DateTimeFormat('en-CA', { timeZone: zone }); return zone; } } catch { /* not a zone */ }
+  return 'America/Toronto';
+}
 
-/** "-04:00" / "-05:00": Toronto's UTC offset on that calendar day. */
-function torontoOffset(day) {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', timeZoneName: 'shortOffset' })
-    .formatToParts(new Date(`${day}T12:00:00Z`)).find(part => part.type === 'timeZoneName')?.value || 'GMT-5';
+export const shopDate = (now = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: feedTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+/** "-04:00" / "-05:00": the shop's UTC offset on that calendar day. */
+export function shopOffset(day) {
+  const name = new Intl.DateTimeFormat('en-US', { timeZone: feedTimeZone(), timeZoneName: 'shortOffset' })
+    .formatToParts(new Date(`${day}T12:00:00Z`)).find(part => part.type === 'timeZoneName')?.value || 'GMT';
   const m = name.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-  return m ? `${m[1]}${m[2].padStart(2, '0')}:${m[3] || '00'}` : '-05:00';
+  return m ? `${m[1]}${m[2].padStart(2, '0')}:${m[3] || '00'}` : '+00:00';
 }
 
 /** Same rule as liveBook.ts / scripts/publicStorefrontData.mjs releaseArrived. */
@@ -253,7 +260,7 @@ export function gtinOf(value) {
 // A product with a type (product types plan, change 8) carries its own Google category, set when the type was picked.
 // A product typed before that (a typeId and no googleCategory) gets its type's category from `typeCategory`, which the
 // caller passes because this plain script can't import the TypeScript type list.
-function googleCategory(format, kind = 'book', own = '') {
+export function googleCategory(format, kind = 'book', own = '') {
   if (!isBook(kind)) return (typeof own === 'string' && own.trim()) || KIND_CATEGORY[kind] || '';
   const f = String(format || '').toLowerCase();
   if (/audio/.test(f)) return 'Media > Books > Audiobooks';
@@ -327,7 +334,7 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         salePrice: '',
         saleDates: '',
         availability,
-        availabilityDate: pre ? `${pre}T00:00${torontoOffset(pre)}` : '',
+        availabilityDate: pre ? `${pre}T00:00${shopOffset(pre)}` : '',
         gtin: isBook(kind) ? isbn13(variant?.isbn) || isbn13(book.isbn)
           : gtinOf(variant?.barcode) || gtinOf(variant?.isbn) || gtinOf(book.barcode) || gtinOf(book.isbn),
         ...(isBook(kind) ? {} : productAttributes(book, kind, variant)),
@@ -339,7 +346,7 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         const end = String(book.saleEndsAt || '').slice(0, 10);
         if (DATE_ONLY.test(end)) {
           const from = DATE_ONLY.test(start) ? start : shopDate(now);
-          item.saleDates = `${from}T00:00${torontoOffset(from)}/${end}T23:59${torontoOffset(end)}`;
+          item.saleDates = `${from}T00:00${shopOffset(from)}/${end}T23:59${shopOffset(end)}`;
         }
       }
       items.push(item);

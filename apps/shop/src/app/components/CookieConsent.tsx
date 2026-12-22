@@ -49,7 +49,7 @@ export function CookieConsent() {
   const onAdmin = /^\/admin(?:\/|$)/.test(pathname);
   // The booking page, often opened from an Instagram link on a phone (Booking menu plan, part 4): a slim bar at the foot
   // instead of the panel, with room kept for it below the page, so it never covers the services. Customize opens the panel.
-  const slim = /^\/book\/?$/.test(pathname) && !showDetails;
+  const slim = /^\/book(?:\/[^/]+)?\/?$/.test(pathname) && !showDetails;
 
   // Studio preview: Studio opens the banner on request (Page › Pop-overs › Cookie banner) even when
   // this browser has already answered it, and an answer given in the preview is never saved.

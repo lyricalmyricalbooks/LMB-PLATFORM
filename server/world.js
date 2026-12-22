@@ -101,6 +101,8 @@ import { createShopEraser } from "../services/billing/eraser.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
 import { shopFiles } from "../clients/shopFiles.js";
 import { googleClients } from "../clients/google.js";
+import { hostedDrawing } from "../services/release-runner/drawing.js";
+import { REGION } from "./schedules.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -589,9 +591,13 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The terms promise 30 days' email before new words apply (terms/notice.js).
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
 
+  // Changed shops' pages drawn again within minutes, on Google (services/release-runner/drawing.js).
+  const drawing = hostedDrawing({ env, fetch, token, project: projectId, region: REGION, registry, storesOf, siteFiles: googleClients({ fetch, token }).siteFiles, now: nowMs });
+
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
+    "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),

@@ -57,7 +57,7 @@ import { Book, Variant } from "../features/site/types";
 import { useCurrency } from "../CurrencyContext";
 import { BookCustomFields } from "./BookCustomFields";
 import { BookTemplatePicker } from "./BookTemplatePicker";
-import { BUILTIN_DETAILS, builtinDetailValue, editorDetailRows, type DetailRow } from "../features/site/detailRows";
+import { BUILTIN_DETAILS, builtinDetailValue, editorDetailRows, productFacts, type DetailRow } from "../features/site/detailRows";
 import { LicenceKeysCard } from "./LicenceKeysCard";
 import { DigitalFilesEditor } from "./DigitalFilesEditor";
 import { DigitalUpdateCard } from "./DigitalUpdateCard";
@@ -226,6 +226,8 @@ interface BookEditorProps {
   onOpenCopy?: (copy: any) => void;
   /** Open with the name selected, ready to type over (a copy just made). */
   renameOnOpen?: boolean;
+  /** Opens on one part instead of the top ("seo": its search title and summary). */
+  openAt?: "seo";
 }
 
 const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] = [
@@ -242,7 +244,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt }: BookEditorProps) {
   const { rates } = useCurrency();
   const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
   const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
@@ -1447,6 +1449,13 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     }, 150);
     return () => window.clearTimeout(timer);
   }, [renameOnOpen]);
+  useEffect(() => {
+    if (!openAt) return;
+    // After the page's own first layout, so the part is there to go to.
+    const timer = window.setTimeout(() => goTo(openAt, "metaTitle"), 200);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when this product opens
+  }, [openAt]);
   const STATUS_WORDS: Record<string, string> = { published: "Published", draft: "Draft", archived: "Archived" };
 
   // Product types plan, change 10: on a new product every part but the essentials is a row with a plain summary.
@@ -2104,12 +2113,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <div>
                   {(() => {
                     const rows = editorDetailRows(formData);
+                    const facts = productFacts(formData);
                     const put = (next: DetailRow[]) => setFormData((prev: any) => ({ ...prev, detailRows: next, extraDetails: [] }));
                     return (
                       <>
                         {rows.map((row, i) => {
-                          const builtin = BUILTIN_DETAILS.find((b) => b.key === row.key);
-                          const fieldValue = builtin ? builtinDetailValue(formData, row.key) : "";
+                          const fact = facts.find((f) => f.key === row.key);
+                          const builtin = fact ?? BUILTIN_DETAILS.find((b) => b.key === row.key);
+                          const fieldValue = fact ? fact.value : builtin ? builtinDetailValue(formData, row.key) : "";
                           const name = builtin ? builtin.name : `Row ${i + 1}`;
                           return (
                             <div key={row.key} className="be-detail-row" data-hidden={row.hidden || undefined}>
@@ -2118,7 +2129,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))} />
                               <TextArea label={`${name} · value`} value={row.value || ""} rows={2} maxLength={500}
                                 placeholder={builtin ? (fieldValue || "Empty — fill it in Publishing details, or type here") : "Mohawk Digital 80lb"}
-                                hint={builtin && !row.value ? (fieldValue ? "Using what Publishing details says. Type here to show something else." : "Empty rows don't show.") : undefined}
+                                hint={builtin && !row.value ? (fieldValue ? `Using what ${fact ? "this product's details say" : "Publishing details says"}. Type here to show something else.` : "Empty rows don't show.") : undefined}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
                               <div className="be-detail-row-tools">
                                 <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === 0} aria-label={`Move ${name} up`}

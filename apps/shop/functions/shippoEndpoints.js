@@ -5,6 +5,7 @@
 
 const { withPlatformKey } = require("./platformKey");
 const { perShop } = require("./shopScope");
+const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shipLimits, carrierRatesFor } = require("./shared/shippingLimits");
 function shippoEndpoints({
   onBrowserRequest, onRequest, db, applyCors, requireAdmin, hitLimit, LIMITS, IS_EMULATOR, RESEND_API_KEY,
@@ -35,6 +36,8 @@ function shippoEndpoints({
       const configDoc = await SHIPPO_CONFIG_DOC().get();
       const config = configDoc.exists ? configDoc.data() : {};
       const fallbackToken = await getShippoToken();
+      // A shop that switched live prices on before the website was told catches up the next time this page opens.
+      if (config?.dynamicRatesEnabled === true) await tellWebsiteLiveRates(db, config);
       res.status(200).json({
         configured: Boolean(fallbackToken),
         source: configDoc.exists && config?.apiToken ? "firebase" : fallbackToken ? "environment" : null,
@@ -88,6 +91,7 @@ function shippoEndpoints({
         updatedAt: new Date().toISOString(),
         updatedBy: adminUser.email,
       });
+      await tellWebsiteLiveRates(db, { dynamicRatesEnabled: enabled, dynamicRateCountries: dynamicRateCountries ?? current?.dynamicRateCountries });
       res.status(200).json({
         success: true,
         dynamicRatesEnabled: enabled,

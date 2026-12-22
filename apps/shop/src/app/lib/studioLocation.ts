@@ -8,6 +8,8 @@ export type StudioLocation = {
   yours?: boolean;
   /** Open on Version history › Compare with the starter, where a new version of the starter is offered (`starter=1`). */
   starter?: boolean;
+  /** Open Text & labels on Site & sharing, the home page's own words for Google (`words=site`). */
+  siteWords?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -31,6 +33,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const d = q.get("d"); if (d && DEVICES.has(d)) loc.device = d as StudioLocation["device"];
   if (q.get("yours") === "1") loc.yours = true;
   if (q.get("starter") === "1") loc.starter = true;
+  if (q.get("words") === "site") { loc.siteWords = true; loc.leftTab = "text"; }
   return loc;
 }
 
@@ -44,6 +47,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.device) q.set("d", loc.device);
   if (loc.yours) q.set("yours", "1");
   if (loc.starter) q.set("starter", "1");
+  if (loc.siteWords) q.set("words", "site");
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;
 }
@@ -60,7 +64,7 @@ export function locationForPath(pathname: string, base = "/"): StudioLocation {
   if (path === "/wishlist") return { templateId: "wishlistPage" };
   if (path.startsWith("/account")) return { templateId: "accountPage" };
   if (path === "/track") return { templateId: "trackingPage" };
-  if (path === "/book") return { templateId: "bookingsPage" };
+  if (path === "/book" || path.startsWith("/book/")) return { templateId: "bookingsPage" };
   if (path === "/events") return { templateId: "eventsPage" };
   if (path === "/classes") return { templateId: "classesPage" };
   if (path === "/support") return { templateId: "supportPage" };

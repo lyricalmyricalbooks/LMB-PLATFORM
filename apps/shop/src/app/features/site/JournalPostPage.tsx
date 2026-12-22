@@ -12,6 +12,7 @@ import { useSiteData } from "./useSiteData";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 import { useSEO } from "../../lib/seo";
 import { shopOrigin } from "../../lib/canonicalUrl";
+import { blogPostingData, breadcrumbData } from "../../lib/bookSeo";
 import { publicApi } from "../../lib/publicApi";
 import type { JournalPost } from "../../../shared/journalPosts";
 import type { Book } from "./types";
@@ -68,25 +69,24 @@ export function JournalPostPage() {
 
   const articleLd = useMemo(() => {
     if (!post) return undefined;
-    const origin = shopOrigin();
-    return {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: title,
-      description: seoDescription || undefined,
-      image: post.coverImage ? [post.coverImage] : undefined,
-      datePublished: post.publishedAt,
-      dateModified: post.updatedAt || post.publishedAt,
-      author: post.authorName ? { "@type": "Person", name: post.authorName } : undefined,
-      mainEntityOfPage: origin + links.article(post.slug),
-    };
-  }, [post, title, seoDescription, lang, location.pathname]);
+    const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
+    const url = shopOrigin() + links.article(post.slug);
+    return [
+      blogPostingData({
+        headline: title, description: seoDescription || undefined, url, image: post.coverImage || undefined, authorName: post.authorName || undefined,
+        publisherName: getCopy(design, "siteName"), publisherUrl: siteBase,
+        datePublished: post.publishedAt || "", dateModified: post.updatedAt || undefined, language: lang,
+      }),
+      breadcrumbData([{ name: getCopy(design, "breadcrumbHome"), url: siteBase }, { name: getCopy(design, "journalTitle"), url: shopOrigin() + links.index() }, { name: title, url }]),
+    ];
+  }, [post, title, seoDescription, lang, location.pathname, design]);
 
   useSEO({
     title: seoTitle || undefined,
     description: seoDescription || undefined,
     image: post?.coverImage,
     type: "article",
+    noindex: post === null,
     jsonLd: articleLd,
   });
 
@@ -95,7 +95,7 @@ export function JournalPostPage() {
   return (
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
-      <div className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
+      <div data-seo-journal={post ? slug : undefined} className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
         <StoreHeader design={design} pages={pages} books={books} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
           {failed ? <JournalFailure design={design} retry={() => setRetry(n => n + 1)} /> : post === undefined ? (

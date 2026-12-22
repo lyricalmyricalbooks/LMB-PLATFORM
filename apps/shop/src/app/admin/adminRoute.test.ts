@@ -47,10 +47,10 @@ describe("admin route ↔ hash", () => {
 
   it("round-trips every sub tab with a readable slug, the default tab with none", () => {
     for (const [page, tabs] of Object.entries(SUB_TABS)) {
-      const base = page === "inventory" || page === "analytics" ? { tab: page } : { tab: "settings", settingsTab: page };
+      const base = page === "inventory" || page === "analytics" || page === "searchCheck" ? { tab: page } : { tab: "settings", settingsTab: page };
       tabs.forEach(([slug, id], i) => {
         const hash = hashForRoute({ ...base, subTab: id });
-        expect(hash.endsWith(i === 0 ? page : `/${slug}`)).toBe(true);
+        expect(hash.endsWith(i === 0 ? (page === "searchCheck" ? "search-check" : page) : `/${slug}`)).toBe(true);
         expect(routeFromHash(hash)).toEqual(i === 0 ? base : { ...base, subTab: id });
         expect(subTabPage(base)).toBe(page);
       });
