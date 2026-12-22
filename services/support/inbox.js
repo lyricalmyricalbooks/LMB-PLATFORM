@@ -61,7 +61,10 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
         const row = await sentLog?.get(prefix + key);
         if (!row || row.test || !row.platform || row.kind !== kind || (row.shopId ?? null) !== (ticket.shopId ?? null)
           || row.to?.toLowerCase() !== recipient?.toLowerCase() || !["sent", "failed"].includes(row.status)) return unknown;
-        return { type, position, status: row.status, at: Number.isFinite(Date.parse(row.at)) ? new Date(row.at).toISOString() : null };
+        const canRetry = staff && type === "reply" && ticket.status === "answered" && position === ticket.messages.length
+          && row.status === "failed" && row.retryable === true && Number.isFinite(Date.parse(row.at))
+          && !(ticket.replyRetry?.position === position && ticket.replyRetry.failedAt === new Date(row.at).toISOString());
+        return { type, position, ...(canRetry ? { retryRevision: ticket.revision ?? 0 } : {}), status: row.status, at: Number.isFinite(Date.parse(row.at)) ? new Date(row.at).toISOString() : null };
       } catch { return unknown; }
     }
     return { notices: await Promise.all([
@@ -69,6 +72,14 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
       ...(reply ? [read("reply", "reply-" + reply, "support-reply", ticket.email, reply)] : []),
       ...(staff ? [read("team", press > 1 ? "press-" + press : "new", "support-new", settings.supportEmail, press)] : []),
     ]) };
+  }
+
+  function sendReply(ticket, position) {
+    return email.sendPlatform({
+      kind: "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
+      data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: ticket.messages[position - 1].body },
+      idempotencyKey: `support-${ticket.id}-reply-${position}`,
+    });
   }
 
   async function save(ticket, expected = ticket.revision ?? 0) {
@@ -224,12 +235,23 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
       const ticket = await adminTicket(id);
       const { body: text } = words({ body }, { needSubject: false });
       const position = await append(ticket, "support", by, text, requestId);
-      await email.sendPlatform({
-        kind: "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
-        data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: text },
-        idempotencyKey: `support-${ticket.id}-reply-${position}`,
-      });
+      await sendReply(ticket, position);
       return { ticket };
+    },
+
+    async retryReply(claims, { id, revision, position } = {}) {
+      const by = adminOf(claims, admins);
+      const ticket = await adminTicket(id);
+      const { notices } = await mailStatus(ticket, true);
+      const reply = notices.find(n => n.type === "reply");
+      if (!Number.isInteger(revision) || reply?.retryRevision !== revision || reply.position !== position) {
+        throw new SignupError(409, "Check the latest conversation and email status before trying again.");
+      }
+      // Claim this failure once. A subsequent provider failure gets its own timestamp.
+      ticket.replyRetry = { by, at: at(), position, failedAt: reply.at };
+      await save(ticket);
+      await sendReply(ticket, position);
+      return mailStatus(ticket, true);
     },
 
     async close(claims, { id } = {}) {

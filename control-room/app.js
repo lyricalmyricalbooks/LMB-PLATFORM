@@ -6110,6 +6110,27 @@ function supportMailStatus(ticket) {
       output.replaceChildren(...notices.map(n => el("p", { textContent: [names[n.type], "Message " + n.position,
         n.status === "sent" ? "Accepted by mail service" : n.status === "failed" ? "Sending failed" : "Unconfirmed",
         n.at && when(n.at)].filter(Boolean).join(" · ") })));
+      const reply = notices.find(n => n.type === "reply" && Number.isInteger(n.retryRevision));
+      if (reply && reply.position === ticket.messages.length) {
+        const retry = button("Retry failed reply", "secondary");
+        output.append(retry);
+        retry.addEventListener("click", async () => {
+          retry.disabled = check.disabled = true;
+          try {
+            if (!await askYes("Send message " + reply.position + " again to " + ticket.email + "?", { yes: "Retry email" })) return;
+            await api("POST", "/control/support/retry-reply", {
+              id: ticket.id, position: reply.position, revision: reply.retryRevision,
+            });
+            check.disabled = false;
+            check.click();
+          } catch {
+            output.textContent = "Could not confirm delivery. Check email status again before retrying.";
+          } finally {
+            retry.disabled = false;
+            if (output.contains(retry) || !output.children.length) check.disabled = false;
+          }
+        });
+      }
     } catch { output.textContent = "Could not check email status. Try again."; }
     finally { check.disabled = false; }
   });
