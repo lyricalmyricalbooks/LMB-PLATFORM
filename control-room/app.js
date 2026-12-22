@@ -21,6 +21,7 @@ import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
 import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
+import { showClosedShops } from "./ui/closedShopsUi.js";
 import { PROTECTION_ROWS, renderProtectionList, renderProtectionTile } from "./ui/protectionUi.js";
 import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
@@ -399,7 +400,16 @@ function refreshBulkBar(shown) {
   if (!shown?.length && !ids.length) host.replaceChildren();
 }
 
+/** Shops whose date to be deleted has come (the tile above the list; hidden when there are none). */
+function loadClosedShops() {
+  return showClosedShops({
+    target: $("#closed-shops"), el, button, api, when: dateOnly, ask: (words) => askYes(words, { yes: "Delete for good", danger: true }),
+    say: (words) => { status.textContent = words; }, done: () => loadShops(),
+  });
+}
+
 async function loadShops() {
+  loadClosedShops();
   allShops = (await api("GET", "/control/shops")).shops;
   setBadge("brands-leaving", allShops.filter((s) => riskMatches(s, "at-risk")).length);
   showShops();

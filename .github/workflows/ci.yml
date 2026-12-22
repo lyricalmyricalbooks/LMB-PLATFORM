@@ -509,6 +509,10 @@ jobs:
       - name: A backup really brings a shop back
         working-directory: ${{ runner.temp }}/rules-test
         run: npx firebase emulators:exec --only firestore --project demo-rehearsal "node '$GITHUB_WORKSPACE/apps/shop/scripts/restore-rehearsal.mjs'"
+      # Delete for good is rehearsed on a practice shop: it goes, and the shop next door keeps every record.
+      - name: Deleting a closed shop leaves its neighbours alone
+        working-directory: ${{ runner.temp }}/rules-test
+        run: npx firebase emulators:exec --only firestore --project lmb-test-shop "node '$GITHUB_WORKSPACE/services/billing/erase-rehearsal.mjs'"
 
   # The stockroom copy's three rule files against the real rules engines (apps/stockroom/scripts/rules-emulator.mjs):
   # who counts as the publisher (owner address or owner role, verified; not staff), and authors keep their own book.

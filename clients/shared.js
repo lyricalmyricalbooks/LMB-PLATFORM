@@ -45,6 +45,8 @@ export function realtimeRecords({ fetch, token, databaseUrl }) {
       return found && typeof found === "object" && !("raw" in found) && Object.keys(found).length ? found : null;
     },
     set: (shopId, data) => call("PUT", url(shopId), { body: data }),
+    /** Everything the shop keeps in the live database, its record included (a closed shop being deleted). */
+    removeShop: (shopId) => call("DELETE", url(shopId).replace(/\/record\.json$/, ".json")),
   };
 }
 
@@ -58,6 +60,7 @@ export function sharedStores({ fetch, token, projectId, databaseUrl = "" }) {
   const recordStore = (db) => ({
     get: (shopId) => db.get(`shops/${shopIdOf(shopId)}`),
     set: (shopId, data, options) => db.set(`shops/${shopIdOf(shopId)}`, data, options),
+    remove: (shopId) => db.remove(`shops/${shopIdOf(shopId)}`),
   });
   return {
     projectId,

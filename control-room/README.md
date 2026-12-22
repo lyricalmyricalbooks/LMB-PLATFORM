@@ -567,3 +567,11 @@ health moved here from Messages; Messages keeps Messages to brands and the Launc
 - **Today**: when a Colophon email failed in the last day and none has gone out since, a red line and a banner say
   emails have stopped (`stopped` in `summarizePlatformEmails`).
 - Words change through code only (templates.js / templatesFr.js, French too); the control room never edits an email.
+
+## Shops past their date (`closedShops.js`)
+
+The Shops page shows, above the list and only when there are any, each shared-system shop that has been closed for 90
+days with both warnings sent, with what it holds and **Delete for good** (a plain yes or no). The deleting is
+`services/billing/eraser.js`, asked for through the closing sweep (`deleteNow`). Test shops are never listed.
+
+- `GET /api/control/closed-shops`, `POST /api/control/closed-shops/holds {shopId}`, `POST /api/control/closed-shops/delete {shopId}`
