@@ -258,6 +258,14 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
             res.status(200).json({ dashboardUrl: SHIPPO_DASHBOARD_URL, shippoOrderId: null });
             return;
           }
+          if (mode === "rates") {
+            // Practice shop only: two made-up prices, so asking for prices never "buys" the mock label.
+            const shipmentId = `mock-shipment-${orderId}`;
+            await operationsRef.set({ quotedShipmentId: shipmentId, quotedAddress: JSON.stringify(order.customer.address) }, { merge: true });
+            const sample = (id, name, amount, days) => ({ id, name, carrier: "Sample", soldService: false, amount, currency: shopCurrency(), estimatedDays: days, durationTerms: "" });
+            res.status(200).json({ shipmentId, customs: false, rates: [sample("mock-ground", "Ground (sample price)", 9.4, 5), sample("mock-express", "Express (sample price)", 18.75, 2)] });
+            return;
+          }
           console.warn("Using dev label generation fallback (mock PDF and tracking).");
           const mockTracking = `MOCK-${Math.floor(10000000 + Math.random() * 90000000)}`;
           const mockLabelUrl = "https://goshippo.com/wp-content/uploads/2016/04/Shippo_Label.pdf";
