@@ -1,16 +1,19 @@
 import { useRef, useState } from "react";
 import { shopCurrency } from "../../../lib/shopProfile";
 import { cleanService, type BookingService } from "../../../shared/bookingTimes";
-import { PrimaryButton, SecondaryButton } from "../riso/components";
+import { WizardActions, type WizardAction } from "./WizardActions";
 
 function amount(value: string) {
   const match = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(value.trim());
   return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : NaN;
 }
 
-export function QuickFirstService({ onSaved, onCalendar }: {
+/** The services step's form: a name, a length and a price, saved straight into the calendar. */
+export function QuickFirstService({ onSaved, onCalendar, later }: {
   onSaved?: (service: BookingService) => void;
   onCalendar: () => void;
+  /** The opener's "Do this later", drawn beside the save button in its footer. */
+  later?: WizardAction | null;
 }) {
   const [fr, setFr] = useState(() => typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang || navigator.language));
   const t = (en: string, french: string) => fr ? french : en;
@@ -72,11 +75,9 @@ export function QuickFirstService({ onSaved, onCalendar }: {
     }
   };
   const field = { display: "grid", gap: 4, minWidth: 0 };
-  return <details open={saved ? true : undefined} style={{ marginBlock: 12, padding: 16, background: "var(--rp-primary-tint)", borderRadius: "var(--rp-radius, 12px)" }}>
-    <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t("Add a service here", "Ajouter un service ici")}</summary>
-    {saved ? <p role="status">{t("Saved in Calendar", "Enregistré dans le calendrier")} · {saved.name} · {saved.minutes} min</p> :
-      <fieldset disabled={busy} style={{ border: 0, margin: "12px 0", padding: 0, minWidth: 0, display: "grid", gap: 12 }}>
-        <button type="button" className="rp-link-btn" style={{ justifySelf: "end" }} onClick={() => setFr(!fr)}>{fr ? "English" : "Français"}</button>
+  if (saved) return <p role="status">{t("Saved in Calendar", "Enregistré dans le calendrier")} · {saved.name} · {saved.minutes} min</p>;
+  return <form className="rp-quick-service" noValidate onSubmit={e => { e.preventDefault(); void add(); }}>
+      <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: "grid", gap: 14 }}>
         <label style={field}>{t("Service name", "Nom du service")}<input className="rp-input" maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 12rem),1fr))", gap: 12 }}>
           <label style={field}>{t("Minutes", "Durée en minutes")}<input className="rp-input" type="number" min={5} max={480} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
@@ -92,10 +93,15 @@ export function QuickFirstService({ onSaved, onCalendar }: {
           {payment === "deposit" && <label style={field}>{t("Deposit", "Acompte")} ({currency})<input className="rp-input" inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)} /></label>}
         </div>
         <label style={field}>{t("Location (optional)", "Lieu (facultatif)")}<input className="rp-input" maxLength={160} value={location} onChange={e => setLocation(e.target.value)} /></label>
-        <span className="rp-hint">{t("Saves an active service. If online booking is already live, clients may see it immediately. Set hours and staff in Calendar.", "Le service sera actif et visible si la réservation en ligne est ouverte. Configurez les heures et le personnel dans le calendrier.")}</span>
-        {error && <p role="alert">{error}</p>}
-        <div><PrimaryButton disabled={busy} onClick={() => void add()}>{busy ? t("Saving…", "Enregistrement…") : t("Save service", "Enregistrer le service")}</PrimaryButton></div>
-      </fieldset>}
-    <SecondaryButton size="sm" disabled={busy} onClick={onCalendar}>{t("Manage schedule", "Gérer l’horaire")}</SecondaryButton>
-  </details>;
+        <span className="rp-hint">{t("You set your hours and staff in Calendar.", "Vous réglez vos heures et votre personnel dans le calendrier.")}</span>
+        {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
+        <button type="submit" hidden aria-hidden tabIndex={-1} />
+      </fieldset>
+      <p className="rp-quick-service-links">
+        <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
+        <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={() => setFr(!fr)}>{fr ? "English" : "Français"}</button>
+      </p>
+      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save service", "Enregistrer le service"), busy, onClick: () => void add() }}
+        later={later ? { ...later, label: t(later.label, "Plus tard"), disabled: later.disabled || busy } : null} />
+  </form>;
 }
