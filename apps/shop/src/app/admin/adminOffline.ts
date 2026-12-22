@@ -18,7 +18,9 @@ export async function keepAdminOffline(on: boolean, { base = import.meta.env.BAS
   try {
     if (on) { await workers.register(url, { scope }); return true; }
     for (const r of await workers.getRegistrations()) {
-      if (new URL(r.scope).pathname === scope && (r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || "").endsWith(`/${ADMIN_SW}`)) await r.unregister();
+      if (new URL(r.scope).pathname === scope && (r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || "").endsWith(`/${ADMIN_SW}`)
+        // A device that asked for order alerts (phoneAlerts.ts) needs the worker to show them.
+        && !(await r.pushManager?.getSubscription().catch(() => null))) await r.unregister();
     }
   } catch { /* private window, or service workers turned off: the admin simply needs a connection */ }
   return false;
