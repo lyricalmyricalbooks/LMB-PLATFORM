@@ -52,6 +52,7 @@ export const JOBS = Object.freeze([
   { name: "running-costs", words: "Put last month's running cost on each shop's next bill (from the 3rd), and email presses whose month looks set to pass their amount", every: DAY, code: "services/billing/runningCostJob.js runRunningCosts" },
   { name: "bank-feed", words: "Disconnect the banks of paused and closed shops, and put last month's bank feed add-on on each shop's next bill", every: DAY, code: "services/bankfeed/index.js runBankFeed" },
   { name: "texts", words: "Put last month's text-message reminders on each shop's next bill, at cost", every: DAY, code: "services/texts/index.js runTexts" },
+  { name: "helper", words: "Put last month's shop helper use on each shop's next bill, at cost", every: DAY, code: "services/helper/index.js runHelper" },
   { name: "income-record", words: "Write down the night's income, and remind presses a month before their card runs out", every: DAY, code: "control-room/nightly.js runBusinessNightly" },
   { name: "app-alerts", words: "Tell installed apps about new orders, sent orders, refunds, product and stock changes", every: 5, code: "services/apps/alerts.js sweep" },
   { name: "chitchats-tracking", words: "Mark orders sent once Chit Chats has their tracking numbers", every: 10, code: "services/chitchats/app.js sweep" },

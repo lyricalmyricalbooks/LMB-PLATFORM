@@ -602,6 +602,15 @@ export const PRESS_TEMPLATES_FR = {
     });
   },
 
+  /** French twin of "helper-limit". */
+  "helper-limit": ({ month, limit, link }, { settings, pressName }) => layout({
+    subject: `L'assistant de ${pressName} approche de sa limite`,
+    greeting: "Bonjour,",
+    paragraphs: [`L'assistant de boutique a utilisé la plus grande partie des ${limit} que vous avez fixés pour ${month}.`, "Une fois la limite atteinte, il attend le mois suivant. Votre boutique continue comme d'habitude. Vous pouvez changer la limite dans les réglages."],
+    buttons: [["Voir les réglages de la boutique", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "card-expiring". */
   "card-expiring": ({ card, date, month, link }, { settings, pressName }) => layout({
     subject: `Votre carte pour ${pressName} expire bientôt`,

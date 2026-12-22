@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { createHelper, runHelper, TRIAL_LIMIT_CENTS } from "./index.js";
+import { cleanRequest } from "./request.js";
+
+const KEY = "k".repeat(40);
+const request = { contents: [{ role: "user", parts: [{ text: "Write about salt." }] }], generationConfig: { maxOutputTokens: 1000 } };
+const reply = (inTokens = 1000, outTokens = 500) => ({ candidates: [{ content: { parts: [{ text: "ok" }] } }], usageMetadata: { promptTokenCount: inTokens, candidatesTokenCount: outTokens } });
+
+function memoryStore() {
+  const shops = new Map(), months = new Map();
+  const blank = (shopId, month) => ({ shopId, month, micros: 0, held: 0, calls: 0 });
+  const get = (id, m) => months.get(`${id || "all"}_${m}`) ?? blank(id, m);
+  return {
+    months,
+    getShop: async (id) => shops.get(id) ?? null,
+    setShop: async (id, v) => void shops.set(id, v),
+    getMonth: async (id, m) => get(id, m),
+    async update(id, m, change) {
+      const next = change(get(id, m), get("", m));
+      if (next.shop) months.set(`${id}_${m}`, next.shop);
+      if (next.all) months.set(`all_${m}`, next.all);
+      return next.result;
+    },
+    listMonth: async (m) => [...months.values()].filter((r) => r.month === m && r.shopId),
+  };
+}
+
+function setup({ billing = {}, offered = null, paused = null, ask, ceiling } = {}) {
+  const row = { shopId: "moth", serviceKeyHash: createHash("sha256").update(KEY).digest("hex"), billing: { currency: "USD", ...billing } };
+  const store = memoryStore();
+  const warned = [], asked = [];
+  const helper = createHelper({
+    env: {},
+    registry: { getShop: async (id) => (id === "moth" ? row : null) },
+    store,
+    ask: ask ?? (async (model, body) => { asked.push({ model, body }); return reply(); }),
+    offered, paused,
+    platformState: { get: async () => (ceiling === undefined ? null : { ceilingCents: ceiling }), set: async () => {} },
+    warn: async (note) => warned.push(note),
+    now: () => new Date("2026-12-10T12:00:00Z"),
+  });
+  const call = (op, args = {}, key = KEY) => helper.shopCall({ headers: { "x-shop-id": "moth", authorization: `Bearer ${key}` }, body: { op, args } });
+  return { helper, call, store, warned, asked };
+}
+
+test("the helper is off until the owner turns it on, then asks and counts what it cost", async () => {
+  const { call, asked, helper } = setup();
+  assert.deepEqual(await call("helper.ask", { request }), { ok: false, code: "off", message: "The shop helper is switched off. Turn it on under Settings, then try again." });
+  assert.equal(asked.length, 0);
+  assert.equal((await call("helper.set", { on: true })).on, true);
+  const answer = await call("helper.ask", { request });
+  assert.equal(answer.ok, true);
+  assert.equal(asked[0].model, "gemini-3.1-flash-lite");
+  // 1,000 tokens in at 0.25 and 500 out at 1.5 millionths of a US dollar.
+  assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 1000, calls: 1 } });
+  assert.equal(helper.cents("USD", 1_000_000), 100);
+  assert.equal(helper.cents("CAD", 1_000_000), 144);
+});
+
+test("only the shop with its own key gets in", async () => {
+  const { call } = setup();
+  await assert.rejects(call("helper.status", {}, "wrong"), { status: 401 });
+});
+
+test("a shop outside the rollout, a paused switch, a closed shop or an unpaid bill asks nothing", async () => {
+  for (const [options, code] of [[{ offered: async () => false }, "unavailable"], [{ paused: async () => true }, "unavailable"], [{ billing: { access: "paused" } }, "paused"], [{ billing: { status: "past_due" } }, "unpaid"]]) {
+    const { call, asked, store } = setup(options);
+    await store.setShop("moth", { on: true });
+    assert.equal((await call("helper.ask", { request })).code, code);
+    assert.equal(asked.length, 0);
+  }
+});
+
+test("the monthly limit, the trial's smaller limit and the ceiling for all shops stop calls", async () => {
+  const limited = setup();
+  await limited.store.setShop("moth", { on: true, limitCents: 100 });
+  await limited.store.update("moth", "2026-12", (shop) => ({ shop: { ...shop, micros: 1_000_000 } }));
+  assert.equal((await limited.call("helper.ask", { request })).code, "limit");
+
+  const trial = setup({ billing: { status: "trialing" } });
+  await trial.store.setShop("moth", { on: true, limitCents: 500 });
+  await trial.store.update("moth", "2026-12", (shop) => ({ shop: { ...shop, micros: TRIAL_LIMIT_CENTS * 10_000 } }));
+  assert.equal((await trial.call("helper.ask", { request })).code, "limit");
+
+  const full = setup({ ceiling: 0 });
+  await full.store.setShop("moth", { on: true });
+  assert.equal((await full.call("helper.ask", { request })).code, "ceiling");
+});
+
+test("what's held back for a call is let go when the model refuses", async () => {
+  const { call, store } = setup({ ask: async () => { throw Object.assign(new Error("busy"), { status: 429 }); } });
+  await store.setShop("moth", { on: true });
+  assert.equal((await call("helper.ask", { request })).code, "busy");
+  assert.deepEqual([store.months.get("moth_2026-12").held, store.months.get("moth_2026-12").micros, store.months.get("all_2026-12").held], [0, 0, 0]);
+});
+
+test("passing 80% of the limit tells the owner once", async () => {
+  const { call, store, warned } = setup({ ask: async () => reply(0, 600_000) });
+  await store.setShop("moth", { on: true, limitCents: 100 });
+  await call("helper.ask", { request });
+  await call("helper.ask", { request });
+  assert.equal(warned.length, 1);
+  assert.equal(warned[0].limitCents, 100);
+});
+
+test("the limit is a whole amount from $1 to $100", async () => {
+  const { call } = setup();
+  await assert.rejects(call("helper.set", { limitCents: 50 }), { status: 400 });
+  assert.equal((await call("helper.set", { limitCents: 1500 })).limitCents, 1500);
+});
+
+test("only words, photos and PDFs reach the model: no tools, no file addresses", () => {
+  const { body } = cleanRequest({ ...request, tools: [{ codeExecution: {} }], cachedContent: "x", generationConfig: { maxOutputTokens: 10 ** 9, thinkingConfig: {} } });
+  assert.deepEqual(Object.keys(body).sort(), ["contents", "generationConfig"]);
+  assert.equal(body.generationConfig.maxOutputTokens, 8192);
+  assert.throws(() => cleanRequest({ contents: [{ parts: [{ fileData: { fileUri: "gs://other/shop" } }] }] }));
+  assert.throws(() => cleanRequest({ contents: [{ parts: [{ text: "x".repeat(300_000) }] }] }));
+});
+
+test("the daily job bills last month", async () => {
+  const billed = [];
+  const out = await runHelper({
+    helper: { monthUse: async (month) => (month === "2026-11" ? { moth: { micros: 5, calls: 1 } } : {}), cents: () => 0 },
+    billing: { billHelper: async (input) => { billed.push(input.month); return { billed: [] }; } },
+    now: () => new Date("2026-12-03T00:00:00Z"),
+  });
+  assert.deepEqual(billed, ["2026-11"]);
+  assert.match(out.summary, /1 shop;/);
+});

@@ -659,6 +659,15 @@ export const TEMPLATES = {
     footer: signOff(settings),
   }),
 
+  /** The shop helper's month passed 80% of the owner's limit. `data`: { month, limit, link }. */
+  "helper-limit": ({ month, limit, link }, { settings, pressName }) => layout({
+    subject: `${pressName}'s shop helper is close to its limit`,
+    greeting: "Hello,",
+    paragraphs: [`The shop helper has used most of the ${limit} you set for ${month}.`, "When it reaches the limit it waits until next month. Your shop carries on as usual. You can change the limit under Settings."],
+    buttons: [["See your shop's settings", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** Pay what you use: this month's bill looks set to pass the amount the press chose. `data`: { month, projected, limit, link }. */
   "bill-heads-up": ({ month, projected, limit, link }, { settings, pressName }) => layout({
     subject: `${pressName}'s bill for ${month} may pass ${limit}`,

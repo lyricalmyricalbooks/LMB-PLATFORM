@@ -4668,6 +4668,7 @@ async function loadUsage(month) {
     target.replaceChildren(
       el("div", { className: "cr-head" }, el("h2", { textContent: "Each shop's use" }), el("div", { className: "rp-field" }, picker)),
       el("p", { className: "rp-hint", textContent: report.reconciled ? `${report.month}'s bill is split: ${money(report.totals.costCents, "CAD")} across ${plural(report.shops.length, "shop")}.` : `${report.month} so far: owners' trackers add up to ${money(report.totals.soFarCents, "CAD")}${report.totals.monthEndCents ? `, heading for about ${money(report.totals.monthEndCents, "CAD")}` : ""}. Each shop's share of the bill is worked out once Google's bill for the month is in (from the 3rd of the next month).` }),
+      report.helperCeilingCents == null ? el("span") : helperCeilingLine(report, month),
       report.shops.length ? table({
         caption: `Each shop's use, ${report.month}`,
         rows: report.shops,
@@ -4680,6 +4681,8 @@ async function loadUsage(month) {
           { header: "Emails", end: true, render: (row) => num(row.emails) },
           // Booking reminders by text: their own line on the shop's next bill, at cost (services/texts).
           { header: "Texts", end: true, render: (row) => el("div", {}, num(row.texts || null), meta(row.texts ? `${money(row.textCents, "CAD")} at cost` : null)) },
+          // The shop helper (services/helper): its own line on the shop's next bill, at cost.
+          { header: "Helper", end: true, render: (row) => el("div", {}, num(row.helperCalls || null), meta(row.helperCalls ? `${money(row.helperCents, "CAD")} at cost` : null)) },
           // What the owner's own tracker shows them (Settings › Billing › Running costs), in CAD.
           { header: "Owner sees so far", end: true, render: (row) => el("div", {}, num(row.soFarCents, (n) => money(n, "CAD")), meta(row.monthEndCents == null ? null : `about ${money(row.monthEndCents, "CAD")} by month end`)) },
           { header: "Share of the bill", end: true, render: (row) => (row.costCents == null ? el("span", { className: "rp-hint", textContent: "not split yet" }) : num(row.costCents, (n) => money(n, "CAD"))) },
@@ -4688,6 +4691,28 @@ async function loadUsage(month) {
   } catch (failure) {
     target.replaceChildren(el("p", { className: "rp-hint", textContent: `Couldn't read each shop's use: ${failure.message}` }));
   }
+}
+
+// The most every shop's helper may cost together in a month: past it, the helper waits everywhere.
+function helperCeilingLine(report, month) {
+  const input = el("input", { className: "rp-input", type: "number", min: "0", step: "1", value: String(report.helperCeilingCents / 100) });
+  input.setAttribute("aria-label", "Most the shop helper may cost all shops in a month, in dollars");
+  const save = button("Save ceiling", "secondary");
+  save.addEventListener("click", async () => {
+    const cents = Math.round(Number(input.value) * 100);
+    save.disabled = true;
+    try {
+      await api("POST", "/control/helper-ceiling", { ceilingCents: cents });
+      status.textContent = `The shop helper may now cost all shops up to ${money(cents, "CAD")} a month.`;
+      await loadUsage(month);
+    } catch (failure) {
+      status.textContent = failure.message;
+      save.disabled = false;
+    }
+  });
+  return el("div", { className: "cr-head" },
+    el("p", { className: "rp-hint", textContent: `Shop helper this month: ${money(report.totals.helperCents, "CAD")} of a ${money(report.helperCeilingCents, "CAD")} ceiling for all shops.` }),
+    el("div", { className: "rp-field" }, input), save);
 }
 
 // ── A press's data, on request (plan 19.16): every file of the shop and stockroom, a link emailed to the owner. ──

@@ -1329,6 +1329,54 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     },
 
     /**
+     * The shop helper (services/helper): last month's AI use goes on the shop's next bill as its own line, at what it
+     * cost. `use` is { [shopId]: { micros, calls } }; `cents(currency, micros)` prices it. As with texts, a trial month
+     * and a test shop cost nothing. After the month, once per shop and month, safe to run every day.
+     */
+    async billHelper({ month, use = {}, cents }) {
+      const { end } = monthBounds(month);
+      const billed = [], skipped = [], failed = [];
+      for (const row of await subscriptions.list()) {
+        const used = use[row.shopId];
+        if (!row.subscriptionId || !(used?.micros > 0) || row.helperBills?.[month]) continue;
+        if (ENDED.has(row.status) || row.testShop === true || currentPaymentWay(row, now()) === "payAsYouSell") { skipped.push(row.shopId); continue; }
+        try {
+          const currency = cur(row);
+          const paid = !row.trialEnd || Date.parse(row.trialEnd) < end;
+          const amount = paid ? cents(currency, used.micros) : 0;
+          let invoiceItemId = null;
+          const made = amount > 0 ? await runningCostLine(row, month, "helper") : null;
+          if (made) invoiceItemId = made.id;
+          else if (amount > 0) {
+            const item = await call("POST", "/v1/invoiceitems", {
+              params: {
+                customer: row.customerId, subscription: row.subscriptionId, amount, currency: currency.toLowerCase(),
+                description: `Shop helper, ${monthWords(month)} / Assistant de boutique`, discountable: false,
+                ...(tax ? { tax_behavior: "exclusive", tax_code: settings.taxCode } : {}),
+                metadata: { lmb_shop_id: row.shopId, lmb_month: month, lmb_kind: "helper", lmb_calls: String(used.calls) },
+              },
+              idempotencyKey: `helper-${row.shopId}-${month}`,
+            });
+            invoiceItemId = item?.id ?? null;
+          }
+          const entry = { cents: made ? made.amount : amount, calls: used.calls, invoiceItemId, at: at() };
+          await save(row.shopId, { helperBills: { ...(row.helperBills ?? {}), [month]: entry } }, null);
+          await logChange(row.shopId, "helper-billed", { month, cents: entry.cents, calls: used.calls });
+          billed.push({ shopId: row.shopId, cents: entry.cents });
+        } catch (failure) {
+          failed.push(`${row.shopId}: ${failure.message}`);
+        }
+      }
+      if (failed.length) throw new Error(`The shop helper was billed, but ${failed.length} shop${failed.length > 1 ? "s" : ""} had trouble: ${failed.join("; ")}`);
+      return { month, billed, skipped };
+    },
+
+    /** The heads-up when a shop's month of the shop helper passes 80% of its limit, once a month. */
+    async helperLimitNear({ shopId, month, monthWords: words, limitCents, currency }) {
+      return notify(shopId, "helper-limit", { month: words, limit: moneyText(limitCents, currency) }, `${shopId}/helper-limit/${month}`);
+    },
+
+    /**
      * The daily heads-up: when this month's bill (fee plus running cost so far, carried on to the month's end) looks set
      * to pass the amount the press chose (DEFAULT_ALERT_CENTS unless they set one), they're emailed once that month.
      * `soFar` is { [shopId]: cents } for the month so far.

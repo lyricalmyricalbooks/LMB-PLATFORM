@@ -16,6 +16,7 @@ import { runBusinessNightly } from "../control-room/nightly.js";
 import { runRunningCosts } from "../services/billing/runningCostJob.js";
 import { runBankFeed } from "../services/bankfeed/index.js";
 import { runTexts } from "../services/texts/index.js";
+import { runHelper } from "../services/helper/index.js";
 import { weeklyDeletionNote } from "../control-room/deletionNote.js";
 import { weeklyBannedScan } from "../control-room/bannedScan.js";
 import { paymentMonitor } from "../services/health/paidNoOrder.js";
@@ -58,6 +59,8 @@ export const RUNNERS = Object.freeze({
   "bank-feed": ({ billing, parts }) => () => runBankFeed({ bankFeed: parts.bankFeed, billing, now: parts.now }),
   // Text-message reminders: bill last month's texts at cost (services/texts).
   texts: ({ billing, parts }) => () => runTexts({ texts: parts.texts, billing, now: parts.now }),
+  // The shop helper: bill last month's AI use at cost (services/helper).
+  helper: ({ billing, parts }) => () => runHelper({ helper: parts.helper, billing, now: parts.now }),
   "trial-tips": ({ trialTips }) => (trialTips ? () => trialTips.run() : notConnectedFn(NOT_CONNECTED.trialTips)),
   "shop-checkup": ({ checkups }) => (checkups ? () => checkups.run() : notConnectedFn(NOT_CONNECTED.checkups)),
   // QuickBooks: warns each owner 30 days before their connection ends (services/accounting nightly()). The sales
