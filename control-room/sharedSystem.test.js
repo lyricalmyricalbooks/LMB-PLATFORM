@@ -18,7 +18,7 @@ function fakeMeters(records = {}) {
   return { get: async (shopId, month) => structuredClone(records[`${shopId}_${month}`] ?? null) };
 }
 
-async function world({ meters = fakeMeters(), texts = null } = {}) {
+async function world({ meters = fakeMeters(), texts = null, helper = null } = {}) {
   const registry = fakeRegistry();
   await registry.createShop("moth", { shopId: "moth", pressName: "Moth Press", status: "live", shared: true, projectId: "demo-shared" });
   await registry.createShop("wasp", { shopId: "wasp", pressName: "Wasp Books", status: "live", shared: true, projectId: "demo-shared" });
@@ -28,7 +28,7 @@ async function world({ meters = fakeMeters(), texts = null } = {}) {
   await registry.recordRelease({ kind: "shared-first-release", version: "1.1.0", runId: "r1", startedAt: "2026-11-09T10:00:00Z", ok: true, projects: [{ projectId: "demo-shared", status: "shipped" }] });
   await registry.recordRelease({ kind: "shared-release", version: "1.2.0", runId: "r2", startedAt: "2026-11-10T10:00:00Z", finishedAt: "2026-11-10T10:05:00Z", ok: false, error: "demo-shared: the check failed",
     projects: [{ projectId: "lmb-test-shop", status: "shipped", pages: { done: ["test-press"], failed: [] } }, { projectId: "demo-shared", status: "rolled-back", error: "the check failed", pages: { done: ["moth"], failed: [{ shopId: "wasp", error: "timed out" }] } }, { projectId: "demo-later", status: "not-run" }] });
-  const desk = createSharedSystemDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, meters, texts, now: () => new Date(NOW) });
+  const desk = createSharedSystemDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry, meters, texts, helper, now: () => new Date(NOW) });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: sharedSystemRoutes(desk), log: () => {} });
   const ask = (claims, method, path, body) => api({ method, path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
   return { desk, ask, registry };
@@ -99,6 +99,18 @@ test("each shop's text reminders this month sit beside its use, at cost", async 
 test("before the shared system is on, the use says so", async () => {
   const w = await world({ meters: null });
   assert.deepEqual(await w.desk.usage(ADMIN), { month: "2026-11", connected: false, shops: [] });
+});
+
+test("the shop helper's health is for admins, and a wrong answer is ticked off once", async () => {
+  const open = [{ id: "m1", asked: "Mark it down", said: "", want: "", at: "2026-11-09T10:00:00Z" }];
+  const helper = { health: async () => ({ month: "2026-11", calls: 9, failed: 1, seconds: 2, misses: 1, models: [] }), misses: async () => open, missDone: async (id) => id === "m1" };
+  const w = await world({ helper });
+  assert.equal((await w.ask(PRESS, "GET", "/api/control/helper-health")).status, 403);
+  assert.equal((await w.ask(PRESS, "POST", "/api/control/helper-miss-done", { id: "m1" })).status, 403);
+  assert.deepEqual((await w.desk.helperHealth(ADMIN)).open, open);
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/helper-miss-done", { id: "m1" })).status, 200);
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/helper-miss-done", { id: "a/b" })).status, 404);
+  assert.deepEqual(await (await world()).desk.helperHealth(ADMIN), { connected: false });
 });
 
 test("both worlds serve the routes and the page shows them", () => {

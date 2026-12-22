@@ -2310,8 +2310,13 @@ let helperShown = false;
         { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
+      if (body.op === "propose" && (body.request as any)?.action === "product.update") return { change: (current = plan("Change the Google words of 2 products", { changes: [
+        line("Round bud vase", "metaTitle", "Search title", "", "Round bud vase in hand-thrown terracotta"), line("Round bud vase", "metaDescription", "Search description", "", "A small terracotta vase with a narrow neck, thrown by hand for a stem or two of dried grass or a single flower."),
+        line("Studio mug", "metaDescription", "Search description", "", "A stoneware mug that holds a proper cup of tea, glazed in moss or sand and fired twice so it stands up to every day."),
+      ] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "skip") return {};
+      if (body.op === "miss") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
@@ -2341,7 +2346,13 @@ let helperShown = false;
       bought("1031", 13, [["m", "Studio mug", 2, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1030", 15, [["v", "Round bud vase", 2, 38]], { fulfillmentStatus: "delivered", status: "completed" }),
     ]);
     const kept = (id: string, title: string, stockLevel: number, retailPrice: number) => ({ id, title, stockLevel, retailPrice, trackInventory: true, status: "published", createdAt: ago(300) });
-    helperData.books = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    // "Get found on Google": two mugs without Google words, one photo missing, a home page still on its starting words.
+    const said: Record<string, string> = { v: "A small round vase with a narrow neck, thrown by hand in terracotta for a stem or two of dried grass.", m: "A stoneware mug that holds a proper cup of tea, glazed in moss or sand and fired twice.", c: "Cedar" };
+    helperData.pages = async () => [{ id: "about", slug: "about", title: "About the studio", status: "published", updatedAt: ago(20), body: "<p>We make pots.</p>" }];
+    helperData.settings = async () => ({ info: { name: "Harbour Clay" } });
+    helperData.searched = async () => [{ key: "https://shop.example/products/round-bud-vase", clicks: 1, impressions: 640, ctr: 0.0016, position: 7 }];
+    const plain = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    helperData.books = async () => (await plain()).map((b) => ({ ...b, slug: b.title.toLowerCase().replace(/ /g, "-"), description: said[b.id] || "", photos: b.id === "t" ? [] : [{ url: "/sample.png", altText: b.title }] }));
     helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
     helperData.reorderTab = () => "reorder";
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
@@ -2355,7 +2366,7 @@ let helperShown = false;
     const words: Record<string, object> = {
       newsletterDraft: { subject: "Winter hours, and new mugs from Ana", body: "Our winter hours start on Monday: we're open 10 to 4.\n\nAna's new mugs are in, and they're on the shelf now.\n\nWe're also open late on the 18th, until 8, if you'd like to come by after work." },
       bookDescription: { description: "A sample description written for you to check." },
-      bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it." },
+      bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it to your product." },
       photoAlt: { alt: "A sample photo description" },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },

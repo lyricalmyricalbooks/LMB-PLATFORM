@@ -846,8 +846,10 @@ export function Dashboard() {
     setSidebarOpen(false);
     return true;
   };
-  /** A page the helper names, or one order (`orders/<id>`). */
+  /** A page the helper names, one order (`orders/<id>`), or a product's page (`products/<id>`). */
   const openFromHelper = (place: string) => {
+    const product = /^products\/(.+)$/.exec(place)?.[1];
+    if (product) { openBookById.current(product); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
     void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
   };

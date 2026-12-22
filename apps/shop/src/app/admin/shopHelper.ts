@@ -61,7 +61,7 @@ export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

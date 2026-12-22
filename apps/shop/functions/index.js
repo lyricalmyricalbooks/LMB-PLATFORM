@@ -2092,6 +2092,8 @@ async function handleShopActions(req, res) {
       if (op === "skip") return void res.status((await shopNotices.skip(id)) ? 200 : 400).json({});
       return void res.status(200).json({ items: await shopRoutines.show(await shopNotices.list()) });
     }
+    // "Not right?": the question goes to Colophon with every customer detail taken out (shopMisses.js).
+    if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
       const { decide, shopForAsk, MAX_WORDS } = require("./shopAsk");
