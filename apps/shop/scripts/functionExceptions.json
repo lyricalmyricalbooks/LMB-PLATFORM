@@ -23,10 +23,6 @@
     "reason": "Shopper privacy requests awaiting integration",
     "disposition": "requires-integration"
   },
-  "functions/singlePageRefresh.js": {
-    "reason": "Legacy page refresh implementation",
-    "disposition": "tooling"
-  },
   "functions/storeCredit.js": {
     "reason": "Pending server-authorized redemption",
     "disposition": "requires-integration"

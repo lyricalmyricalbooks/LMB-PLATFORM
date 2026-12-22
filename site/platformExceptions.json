@@ -95,10 +95,6 @@
     "reason": "Copied into each page by the design sync script",
     "disposition": "tooling"
   },
-  "signup/activationNudges.js": {
-    "reason": "Legacy onboarding reminder rules",
-    "disposition": "requires-integration"
-  },
   "waitlist/firestore-emulator.mjs": {
     "reason": "Rules test harness",
     "disposition": "tooling"

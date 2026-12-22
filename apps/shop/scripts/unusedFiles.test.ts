@@ -12,15 +12,12 @@ const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 
 /** Kept although no page reaches them. */
 const KEPT: Record<string, string> = {
-  "src/app/admin/orderTabs.ts": "tested order tab rules, not wired yet",
   "src/app/admin/studio/themeReadability.ts": "test helper: the theme readability sweep",
   "src/app/admin/studio/themeCheck.ts": "test helper: every look and starter only sets keys Studio can change (Import a theme file left on 26 November 2026)",
   "src/app/admin/studio/starterScreens.ts": "the starter screen list, walked by scripts/starter-check.mjs (starter playbook part 1)",
   "src/app/features/site/storefrontColorScan.ts": "test helper: the storefront colour scan",
   "src/app/admin/studio/studioPerf.bench.ts": "benchmark, run by hand",
   "src/shared/membershipRules.ts": "memberships rules the server uses now; the Members and Membership pages read it in M1c",
-  "src/app/admin/bulkEditor.ts": "tested bulk catalog editor rules, ready for admin Products table wiring",
-  "src/app/admin/liveAlerts.ts": "tested operational alert prioritization rules, ready for admin header wiring",
   "src/app/admin/studio/appBlocks.ts": "tested Studio app block slot & payload validator",
   "src/app/admin/studio/collaboration.ts": "tested Studio 3-way draft merge & comment helpers",
   "src/app/features/site/agentDiscovery.ts": "tested agent-commerce.json & enhanced llms.txt builders used by build/publish scripts",
@@ -30,17 +27,13 @@ const KEPT: Record<string, string> = {
   "src/shared/emailFlows.ts": "shared lifecycle email automation rules read by functions/lifecycleFlows.js",
   "src/shared/onix3.ts": "shared bookshop-gated ONIX 3.0 feed builder compiled to functions/shared/",
   "src/shared/localSeo.ts": "shared LocalBusiness NAP audit & Google Local Inventory Feed XML builder compiled to functions/shared/",
-  "src/app/lib/cwvInsights.ts": "tested Core Web Vitals p75 evaluator & AVIF/WebP srcset helpers",
   "src/app/features/site/crawlBudget.ts": "tested URL canonicalizer, faceted robots rules, 404 ranker & orphan detector",
   "src/app/lib/aiReferrals.ts": "tested AI search referrer classifier & revenue attribution aggregator",
   "src/app/features/site/geoAnswerBlocks.ts": "tested Answer-First GEO summary & 90-day freshness helpers",
   "src/app/admin/seoCoach.ts": "tested plain-English SEO health audit, SERP preview, OG SVG card & zero-result search helpers",
-  "src/app/admin/stockroom/tillOffline.ts": "tested offline IndexedDB/localStorage fair queue and stock reconciliation helpers",
   "src/app/admin/stockroom/tillCustomer.ts": "tested counter customer lookup and gift card/store credit/loyalty stacking helpers",
   "src/app/admin/stockroom/tillTender.ts": "tested split-tender payment validation, tips, and QR/email/SMS receipt helpers",
   "src/app/admin/stockroom/tillDrawer.ts": "tested end-of-day cash drawer reconciliation and Z-report helpers",
-  "src/app/admin/onboardingTracks.ts": "tested path-aware 5-step onboarding tracks, sample store toggle, and practice order helpers",
-  "src/app/admin/launchGate.ts": "tested country starter defaults, 5-point Go-Live Gate, and practice mode banner helpers",
 };
 
 const isTest = (f: string) => /\.test\.|\.bench\.|\/fixtures?\/|\/testdata\//.test(f) || f.endsWith(".d.ts");
