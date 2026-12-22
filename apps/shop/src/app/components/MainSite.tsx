@@ -938,7 +938,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           )}
 
           {filteredItems.length === 0 && (
-            <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/30 uppercase">
+            <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/60 uppercase">
               {getCopy(storefrontDesign, "catalogEmpty")}
             </p>
           )}

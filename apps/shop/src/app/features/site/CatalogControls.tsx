@@ -394,7 +394,7 @@ export function CatalogControls({
         <div className={drawerMode ? "flex flex-col gap-6" : "flex flex-wrap items-center gap-x-6 gap-y-3"}>
           {showOptions && optionFilters.map(filter => (
             <div key={filter.key} {...regionProps("catalogFormat")} role="group" aria-label={filter.name} className="flex flex-wrap items-center gap-2" data-option-filter={filter.key}>
-              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{filter.name}</span>
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/60`} aria-hidden="true">{filter.name}</span>
               {filter.values.map(value => {
                 const on = (filters.options?.[filter.key] ?? []).includes(value.key);
                 const swatch = swatchColorFor(value.label);
@@ -415,7 +415,7 @@ export function CatalogControls({
           ))}
           {showFormats && (
             <div {...regionProps("catalogFormat")} role="group" aria-label={c("filterFormatLabel")} className="flex flex-wrap items-center gap-2">
-              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{c("filterFormatLabel")}</span>
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/60`} aria-hidden="true">{c("filterFormatLabel")}</span>
               {availableFormats.map(key => (
                 <button key={key} type="button" aria-pressed={filters.formats.includes(key)} onClick={() => toggleFormat(key)} className={chip(filters.formats.includes(key))}>
                   {c("filterFormat_" + key)}
@@ -425,7 +425,7 @@ export function CatalogControls({
           )}
           {showPriceBoxes && (
             <div {...regionProps("catalogPrice")} role="group" aria-label={c("filterPriceLabel")} className="flex flex-wrap items-center gap-2">
-              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/30`} aria-hidden="true">{c("filterPriceLabel")}</span>
+              <span className={`${drawerMode ? "w-full mb-1" : "mr-1"} text-[10px] tracking-widest uppercase text-white/60`} aria-hidden="true">{c("filterPriceLabel")}</span>
               {(["minPrice", "maxPrice"] as const).map(field => (
                 <input
                   key={field}
@@ -449,7 +449,7 @@ export function CatalogControls({
   );
   const active = filtersActive(filters, query, inStockOnly, { availableFormats: showFormats ? availableFormats : [], showPrice: showPriceBoxes, hasSale: showSale, optionFilters: showOptions ? optionFilters : [] });
   const resultsRow = <div className="flex flex-wrap items-center gap-4">
-    <p {...regionProps("catalogResults")} className="text-[10px] tracking-widest uppercase text-white/30" aria-live="polite">{c("filterResults", { count: resultCount })}</p>
+    <p {...regionProps("catalogResults")} className="text-[10px] tracking-widest uppercase text-white/60" aria-live="polite">{c("filterResults", { count: resultCount })}</p>
     {active && (
       <button {...regionProps("catalogClear")} type="button" onClick={clearAll} className="relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-3 max-md:before:content-[''] text-[10px] tracking-widest uppercase text-white/60 underline underline-offset-4 hover:text-white transition-colors">
         {c("filterClear")}

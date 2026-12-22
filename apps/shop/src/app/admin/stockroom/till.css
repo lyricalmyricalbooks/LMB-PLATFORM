@@ -95,3 +95,6 @@
 .rp-till-split-row input { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-till-tips { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
 .rp-till-day > .rp-till-change { margin-top: 12px; }
+
+.rp .rp-till-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--rp-text-subtle); }
+.rp .rp-till-receipt .rp-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; background: var(--rp-surface); color: var(--rp-text); }

@@ -3,6 +3,7 @@
 const defaultCrypto = require("node:crypto");
 
 const { checkoutRefusal } = require("./paymentGuards");
+const { giftOf } = require("./giftNote");
 
 // How long the same bag, typed by the same shopper, is read as one attempt being retried (the browser keeps a card
 // attempt 25 minutes). After that it is a new purchase: without a limit, anyone buying the same things twice was handed
@@ -149,8 +150,10 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
         ? req.body.notes.filter((n) => typeof n === "string" && n.trim()).slice(0, 2).map((n) => n.trim().slice(0, 300))
         : [];
 
+      const { gift: _gift, giftMessage: _giftMessage, ...rest } = draft;
       const safeOrder = {
-        ...draft,
+        ...rest,
+        ...giftOf(draft),
         customer: {
           name: typeof customer.name === "string" ? customer.name.trim().slice(0, 200) : "",
           email,
