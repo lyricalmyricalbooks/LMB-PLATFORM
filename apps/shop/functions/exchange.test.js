@@ -60,6 +60,19 @@ test("a box set is never exchanged", () => {
   expect(() => planExchange(o, returned(), swap(), books())).toThrow(/box set/i);
 });
 
+test("versions that share one pile are asked for together", () => {
+  const o = order();
+  o.items.push({ ...o.items[0] });
+  const row = returned().inspection[0];
+  const record = returned({ inspection: [row, { ...row, index: 1 }] });
+  const b = shirt(); b.variants.push({ id: "p", name: "Pooled L", price: 28, stockLevel: 2 }, { id: "q", name: "Signed L", price: 28, stockLevel: 2 });
+  const all = books(b);
+  all[require("./stockPools").POOLS] = { shirt: { p: "inv-l", q: "inv-l" } };
+  const holds = new Map([["shirt", { other: { lines: { p: 1 }, expiresAt: Date.now() + 60000 } }]]);
+  const swaps = [...swap({ toVariantId: "p" }), ...swap({ index: 1, toVariantId: "q" })];
+  expect(() => planExchange(o, record, swaps, all, holds)).toThrow(/only 1 left/);
+});
+
 test("a product that doesn't track stock swaps without a stock check", () => {
   const b = shirt(); b.trackInventory = false;
   const plan = planExchange(order(), returned(), swap({ toVariantId: "l" }), books(b));

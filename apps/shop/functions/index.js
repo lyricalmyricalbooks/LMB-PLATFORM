@@ -3294,7 +3294,10 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
         // Swap for another size (plan 10.22): the returned copies go back, the new version comes off the shelf, no money moves.
         const wanted = (Array.isArray(swaps) ? swaps : []).map(swap => ({ id: (order.items || [])[swap?.index]?.id, quantity: 1 })).filter(row => row.id);
         const books = await readBooks(tx, db, wanted);
-        const plan = planExchange(order, ops.returnCase, swaps, books);
+        const holdIds = [...books.keys()];
+        const holdSnaps = await Promise.all(holdIds.map(id => tx.get(db.collection("stock-holds").doc(id))));
+        const holds = new Map(holdIds.map((id, i) => [id, holdSnaps[i].data()?.holds]));
+        const plan = planExchange(order, ops.returnCase, swaps, books, holds);
         const actor = user.email || user.uid;
         const progress = { ...publicReturn(ops.returnCase), state: "completed", updatedAt: now };
         if (!(order.sandboxPayment === true && !sandboxStockTaken(order, shopConfig.testShop))) {
