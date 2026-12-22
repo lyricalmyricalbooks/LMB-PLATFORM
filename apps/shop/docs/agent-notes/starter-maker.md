@@ -29,3 +29,12 @@ in `templateStyles.ts`).
 ## Not yet
 - Product page, header and footer sections wait for Studio's move to blocks; then the made starters are re-made.
 - Titles and descriptions for search belong to the SEO code, never to a starter.
+
+### Lifting the older starters (22 December 2026)
+
+Warehouse and Larder went to twelve sample products in at least four categories. Two rows on one home page must not repeat
+the same products: the first eight in `sampleProducts` fill the "new" row, and the category row below it is sorted by price
+(`productSort: "priceLow"`, four shown) so it lands on the other four. Check that again when a price or the order changes.
+`CollectionListSection` gained the design `cards` (rounded photos, name underneath, two across on phones); the older
+rounded design keeps all its columns on phones, so don't use it for four categories. French lives in
+`demoShop/french/lifted.ts`.
