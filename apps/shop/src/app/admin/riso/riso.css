@@ -107,7 +107,6 @@ html:has(.rp-app), body:has(.rp-app) { overflow: hidden; background: var(--rp-pa
 html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearance="dark"] .rp-app) { background: var(--rp-page-dark); }
 .rp-app-body { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .rp-workspace {
-  position: relative; /* keeps screen-reader-only text inside the page, so jumping to a section never shifts the whole admin */
   flex: 1; overflow-y: auto; padding: var(--rp-space-6) clamp(16px, 4vw, 56px) 96px;
   background-image: radial-gradient(var(--rp-paper-dot) 0.6px, transparent 0.8px);
   background-size: 6px 6px;
@@ -2921,7 +2920,3 @@ div.rp-listcard-main { cursor: default; }
 /* Settings: the section's title sits above its card, so the form uses the whole width beside the settings menu. */
 .rp .rp-settings .rp-fk-section-head { flex-basis: 100%; }
 .rp .rp-settings .rp-fk-section > :not(.rp-fk-section-head) { flex: 1 1 100%; }
-
-/* Jump links at the top of a long settings page. */
-.rp .rp-jump { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.rp .rp-jump button { border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
