@@ -68,6 +68,8 @@ type Props = {
   onReplaceLabel?: () => void;
   /** A label bought in the inventory app won't be used: take its tracking off this order. */
   onClearAppLabel?: () => void;
+  /** Opens the stock count for one line in a side panel. */
+  onFixStock?: (item: any) => void;
 };
 export function FulfillmentWorkbench({
   order,
@@ -94,6 +96,7 @@ export function FulfillmentWorkbench({
   onClearAppLabel,
   labelStep,
   books,
+  onFixStock,
 }: Props) {
   const w = useShopWords();
   const queue = queueOf(order);
@@ -419,6 +422,9 @@ export function FulfillmentWorkbench({
                       )}
                       {info.shelf && !isDigitalItem(item) && (
                         <span className="fw-item-shelf">Shelf {info.shelf}</span>
+                      )}
+                      {onFixStock && item.id && !isDigitalItem(item) && !isGiftCardLine(item) && (
+                        <button type="button" className="fw-item-count" onClick={() => onFixStock(item)} aria-label={`Count wrong? Fix the stock for ${item.title}`}>Count wrong? Fix it here</button>
                       )}
                     </div>
                   </>

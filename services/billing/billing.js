@@ -1069,6 +1069,34 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     },
 
     /**
+     * Every shop's bills since a date, newest first, for the control room's Bills tab (control-room/moneyMonth.js):
+     * { bills, more }. A draft isn't a bill yet and one for nothing isn't a bill, so neither is listed.
+     */
+    async recentBills({ since, limit = 500 } = {}) {
+      const bills = [];
+      let cursor = null;
+      let more = false;
+      do {
+        const list = await call("GET", "/v1/invoices", { params: { limit: 100, ...(since ? { created: { gte: Math.floor(since.getTime() / 1000) } } : {}), ...(cursor ? { starting_after: cursor } : {}) } });
+        const data = list?.data ?? [];
+        for (const invoice of data) {
+          cursor = invoice.id;
+          const total = invoice.total ?? invoice.amount_due ?? 0;
+          if (invoice.status === "draft" || !total) continue;
+          const details = invoice.parent?.subscription_details ?? invoice.subscription_details ?? {};
+          bills.push({
+            id: invoice.id, number: invoice.number ?? "", date: iso(invoice.created), covers: billCovers(invoice),
+            shopId: details.metadata?.lmb_shop_id ?? null, subscriptionId: invoice.subscription ?? details.subscription ?? null,
+            currency: String(invoice.currency ?? settings.currency).toUpperCase(), totalCents: total, status: invoice.status,
+            pdfUrl: httpsOrNull(invoice.invoice_pdf), pageUrl: httpsOrNull(invoice.hosted_invoice_url),
+          });
+        }
+        more = Boolean(list?.has_more) && data.length > 0;
+      } while (more && bills.length < limit);
+      return { bills, more };
+    },
+
+    /**
      * One page of a shop's platform bills, newest first: { invoices, more, after }. Every bill the shop was ever sent,
      * not only its current plan's: one Stripe customer can pay for several shops, and a shop that ended and came back
      * has a new subscription, so the customer's bills are read and kept when their subscription is this shop's (its id,

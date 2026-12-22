@@ -58,6 +58,8 @@ function controlAction(what, d = {}) {
     case "tags-set": return { kind: "other", words: `Set the tags to ${(d.tags ?? []).join(", ") || "none"}${why(d.reason)}` };
     case "today-snoozed": return { kind: "other", words: `Snoozed a line on Today for ${d.days ?? "?"} days` };
     case "today-woken": return { kind: "other", words: "Put a line back on Today" };
+    case "reminder-set": return { kind: "other", words: `Set a reminder for ${d.on ?? "a day"}` };
+    case "reminder-cleared": return { kind: "other", words: "Took a reminder off" };
     case "drift-snoozed": return { kind: "other", words: `Snoozed the drift warning for ${d.days ?? "?"} days${why(d.reason)}` };
     case "drift-woken": return { kind: "other", words: `Ended the drift warning's snooze${why(d.reason)}` };
     case "bookings-set": return { kind: "switch", words: `Turned Bookings (beta) ${d.to ? "on" : "off"}` };

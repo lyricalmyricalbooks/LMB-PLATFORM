@@ -1,4 +1,4 @@
-// Alerts on the owner's phone when an order comes in: standard web push, so it costs nothing and needs no app store.
+// Alerts on the owner's phone when an order comes in (and, each person choosing, the other things that wait on them): standard web push, so it costs nothing and needs no app store.
 // The admin asks to be alerted per device (Settings › Emails › Shop alerts). The shop makes its own signing
 // keys the first time; they and the device list sit in collections no browser can read (no rule matches them).
 // A device is only alerted while the person who added it can still open the admin. Tested in phoneAlerts.test.js.
@@ -6,6 +6,9 @@ const nodeCrypto = require("crypto");
 const { supportOf, ADMIN_ROLES } = require("./roles");
 
 const MAX_DEVICES = 20;
+// What a device can be buzzed for. A device that never chose hears all of them.
+const KINDS = ["orders", "returns", "messages", "bookings", "stock", "payments"];
+const kindsOf = device => (Array.isArray(device?.kinds) ? KINDS.filter(kind => device.kinds.includes(kind)) : KINDS);
 // Only the browsers' own push services: the server never posts to an address a caller made up.
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/];
 
@@ -36,6 +39,39 @@ function orderAlertWords(orderId, order, money) {
     path: `/admin#orders/${encodeURIComponent(orderId)}`,
     tag: `order-${orderId}`,
   };
+}
+
+const orderPath = orderId => `/admin#orders/${encodeURIComponent(orderId)}`;
+const about = (...parts) => parts.map(part => clean(part, 80)).filter(Boolean).join(" · ");
+
+/** A shopper asked to cancel or return, or null when this write isn't a new request. */
+function requestAlertWords(orderId, before, after) {
+  const request = after?.customerRequest;
+  if (!request?.createdAt || request.createdAt === before?.customerRequest?.createdAt || request.status !== "open") return null;
+  return { title: request.type === "cancel" ? "Cancellation asked for" : "Return asked for", body: about(after.orderId || orderId, after.customer?.name), path: orderPath(orderId), tag: `request-${orderId}` };
+}
+
+/** A delayed payment (a bank debit) that didn't go through, or null. */
+function paymentFailedWords(orderId, before, after) {
+  if (before?.paymentStatus === "failed" || after?.paymentStatus !== "failed" || after.status === "cancelled") return null;
+  return { title: "A payment didn't go through", body: about(after.orderId || orderId, after.customer?.name), path: orderPath(orderId), tag: `payment-${orderId}` };
+}
+
+function messageAlertWords(id, message) {
+  return { title: "New message", body: about(message?.name, message?.subject), path: "/admin#messages", tag: `message-${id}` };
+}
+
+/** A customer booked or asked to, or null: moves, the owner's own bookings and later visits of a repeat stay quiet. */
+function bookingAlertWords(id, before, after, when) {
+  if (!after || after.source === "admin" || Number(after.series?.visit) > 1) return null;
+  const booked = after.status === "confirmed" && (!before || before.status === "held");
+  const asked = after.status === "requested" && before?.status !== "requested";
+  if (!booked && !asked) return null;
+  return { title: asked ? "Booking request" : "New booking", body: about(after.serviceName, after.customer?.name, when(after.start)), path: "/admin#bookings", tag: `booking-${id}` };
+}
+
+function stockAlertWords(bookId, title, soldOut) {
+  return { title: soldOut ? "Sold out" : "Running low", body: about(title), path: "/admin#inventory", tag: `stock-${bookId}` };
 }
 
 /**
@@ -93,18 +129,20 @@ function phoneAlertActions({ db, requireAdmin, ownerEmail, siteLink, money, push
     return sent.reduce((a, b) => a + b, 0);
   }
 
-  /** Never throws: an alert must not get in the way of the order's emails. */
-  async function orderAlert(orderId, order) {
+  /** Buzzes the devices that want this kind. Never throws: an alert must not get in the way of the emails beside it. */
+  async function alert(kind, words) {
+    if (!words) return 0;
     try {
       const all = await devices().limit(MAX_DEVICES).get();
-      return await sendTo(all.docs, orderAlertWords(orderId, order, money));
+      return await sendTo(all.docs.filter(doc => kindsOf(doc.data()).includes(kind)), words);
     } catch (err) {
       console.warn("Phone alert failed:", err?.message || err);
       return 0;
     }
   }
+  const orderAlert = (orderId, order) => alert("orders", orderAlertWords(orderId, order, money));
 
-  // Action "phoneAlerts": step "status" | "add" | "remove" | "test". Owner and staff only.
+  // Action "phoneAlerts": step "status" | "add" | "choose" | "remove" | "test". Owner and staff only.
   async function handlePhoneAlerts(req, res) {
     const token = await requireAdmin(req, res);
     if (!token) return;
@@ -119,7 +157,13 @@ function phoneAlertActions({ db, requireAdmin, ownerEmail, siteLink, money, push
         const all = await devices().limit(MAX_DEVICES).get();
         const id = deviceId(subscription.endpoint);
         if (all.docs.length >= MAX_DEVICES && !all.docs.some(doc => doc.id === id)) return res.status(409).json({ error: "That's 20 devices already. Remove one first." });
-        await devices().doc(id).set({ ...subscription, email, label: clean(req.body.label, 60) || "A device", addedAt: now().toISOString() });
+        const before = all.docs.find(doc => doc.id === id)?.data();
+        await devices().doc(id).set({ ...subscription, email, label: clean(req.body.label, 60) || "A device", addedAt: now().toISOString(), ...(before?.kinds ? { kinds: before.kinds } : {}) });
+      } else if (step === "choose") {
+        const ref = devices().doc(String(req.body.id || "none").slice(0, 40));
+        const snap = await ref.get();
+        if (!snap.exists || !Array.isArray(req.body.kinds)) return res.status(404).json({ error: "Turn alerts on for this device first." });
+        await ref.set({ ...snap.data(), kinds: KINDS.filter(kind => req.body.kinds.includes(kind)) });
       } else if (step === "remove") {
         const id = String(req.body.id || "");
         if (/^[a-f0-9]{40}$/.test(id)) await devices().doc(id).delete();
@@ -131,7 +175,7 @@ function phoneAlertActions({ db, requireAdmin, ownerEmail, siteLink, money, push
       const list = await devices().limit(MAX_DEVICES).get();
       res.json({
         publicKey: (await keys()).publicKey,
-        devices: list.docs.map(doc => ({ id: doc.id, label: doc.data().label, email: doc.data().email, addedAt: doc.data().addedAt })),
+        devices: list.docs.map(doc => ({ id: doc.id, label: doc.data().label, email: doc.data().email, addedAt: doc.data().addedAt, kinds: kindsOf(doc.data()) })),
       });
     } catch (err) {
       console.error("Phone alerts failed:", err);
@@ -139,7 +183,7 @@ function phoneAlertActions({ db, requireAdmin, ownerEmail, siteLink, money, push
     }
   }
 
-  return { handlePhoneAlerts, orderAlert };
+  return { handlePhoneAlerts, orderAlert, alert };
 }
 
-module.exports = { phoneAlertActions, orderAlertWords, readSubscription };
+module.exports = { phoneAlertActions, orderAlertWords, readSubscription, requestAlertWords, paymentFailedWords, messageAlertWords, bookingAlertWords, stockAlertWords, KINDS };

@@ -159,8 +159,8 @@ async function seedHistory(world) {
     const session = String(asked.body?.url ?? "").split("/").pop();
     if (session) await world.stripeEvent("checkout.session.completed", world.stripe.completeSetup(session));
     const now = Math.floor(world.clock.ms() / 1000);
-    world.stripe.addInvoice(sub.id, { created: now - 61 * DAY_SECONDS });
-    world.stripe.addInvoice(sub.id, { created: now - 31 * DAY_SECONDS });
+    world.stripe.addInvoice(sub.id, { created: now - 61 * DAY_SECONDS, total: 1040 });
+    world.stripe.addInvoice(sub.id, { created: now - 31 * DAY_SECONDS, total: 1120 });
     await world.stripeEvent("customer.subscription.updated", world.stripe.payMonth(sub.id));
   }
   await world.ask(OWNER_CLAIMS, "POST", "/api/accounts/invite", { shopId: "moth-press", email: "sam@example.com", role: "staff" }).catch(() => {});
@@ -170,13 +170,49 @@ async function seedHistory(world) {
   }).catch(() => {});
   const checkedAt = world.clock.date().toISOString();
   const checks = Object.fromEntries(["pages", "checkout", "webhook", "backup"].map((id) => [id, { ok: true }]));
+  // Last night's copies, one shop's two nights old, and the monthly try-out of one of them (services/health/restoreDrill.js).
+  const hoursAgo = (hours) => new Date(world.clock.ms() - hours * 3_600_000).toISOString();
   for (const row of await world.registry.listShops()) {
     if (row.status === "live" && !row.health?.checks) await world.registry.updateShop(row.shopId, { health: { checkedAt, ok: true, checks } });
+    if (row.status !== "live") continue;
+    const at = hoursAgo(row.shopId === "driftwood" ? 53 : 9);
+    const { health } = await world.registry.getShop(row.shopId);
+    const release = row.testShop ? { version: "1.2.146-g9ad3f1c02b67", at: hoursAgo(9), runId: "walk-run-2" } : { version: row.shopId === "driftwood" ? "1.2.118-g41b7d02e9a51" : "1.2.131-g7c0e55b1d3f8", at: hoursAgo(row.shopId === "driftwood" ? 384 : 216), runId: "walk-run-1" };
+    await world.registry.updateShop(row.shopId, {
+      release, health: { ...health, checks: { ...health.checks, backup: { ok: row.shopId !== "driftwood", memo: { shopAt: at, stockroomAt: at } } } },
+      ...(row.shopId === "kestrel" ? { restoreDrill: { at: hoursAgo(20 * 24), ok: true, folder: "walkthrough", counts: { orders: { restored: 212, live: 212 }, books: { restored: 48, live: 48 } } } } : {}),
+    });
+  }
+  // Money: last month's running cost on each paying shop's bill, three months of bills, and one still to be paid.
+  const seconds = Math.floor(world.clock.ms() / 1000);
+  const lantern = [...world.stripe.world.subscriptions.values()].find((one) => one.metadata?.lmb_shop_id === "lantern-zines");
+  if (lantern) {
+    Object.assign(world.stripe.pastDue(lantern.id), { total: 683, amount_due: 683 });
+    await world.stripeEvent("customer.subscription.updated", world.stripe.subscription(lantern.id));
+  }
+  // After that event, which writes the billing copy on the registry row afresh.
+  const month = new Date(Date.UTC(world.clock.date().getUTCFullYear(), world.clock.date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  for (const [shopId, cents, months] of [["kestrel", 412, 3], ["fieldnote", 620, 0], ["lantern-zines", 308, 3]]) {
+    const row = await world.registry.getShop(shopId);
+    if (!row) continue;
+    await world.registry.updateShop(shopId, { billing: { ...row.billing, lastRunningCost: { month, cents }, ...(shopId === "fieldnote" ? {} : { founding: true, percentOff: 25 }) } });
+    const mine = [...world.stripe.world.subscriptions.values()].find((one) => one.metadata?.lmb_shop_id === shopId);
+    for (let back = shopId === "lantern-zines" ? 1 : 0; mine && back < months; back += 1) world.stripe.addInvoice(mine.id, { created: seconds - (4 + back * 30) * DAY_SECONDS, total: 375 + cents - back * 40 });
+  }
+  // The bills the pretend Stripe made by itself get the number and the file every real one has.
+  for (const [i, invoice] of [...world.stripe.world.invoices.values()].filter((one) => !one.number).entries()) {
+    const own = invoice.parent?.subscription_details?.metadata?.lmb_shop_id;
+    Object.assign(invoice, { number: `COL-${String(11 + i).padStart(4, "0")}`, invoice_pdf: `https://pay.stripe.example/invoice/${invoice.id}/pdf`, hosted_invoice_url: `https://invoice.stripe.example/${invoice.id}` }, own === "fieldnote" ? { total: 1120, amount_due: 1120 } : own === "paper-wasp" ? { created: seconds - 40 * DAY_SECONDS } : {});
+  }
+  // A few of the jobs that run by themselves, as the hosted schedule records them.
+  for (const [i, name] of ["health-checks", "web-addresses", "nightly-backups", "self-checks", "closing", "drift-watch", "usage-meters", "running-costs", "income-record", "search-watch", "keep-times", "shop-checkup"].entries()) {
+    const startedAt = new Date(world.clock.ms() - (4 + i * 3) * 60_000).toISOString();
+    await world.jobRuns.add(name, { name, startedAt, finishedAt: startedAt, ms: 900 + i * 400, ok: true, error: null, summary: "" });
   }
   // Income over time (19.7): a few pretend month-ends so Today's line has a shape, then tonight's real record.
   if (world.incomeHistory) {
     const at = world.clock.date();
-    for (const [back, incomeCents, paying] of [[5, 2900, 1], [4, 2900, 1], [3, 6800, 2], [2, 4800, 2], [1, 7700, 3]]) {
+    for (const [back, incomeCents, paying] of [[5, 500, 1], [4, 560, 1], [3, 1240, 2], [2, 1310, 2], [1, 2190, 3]]) {
       const end = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() - back + 1, 0, 12));
       const day = end.toISOString().slice(0, 10);
       await world.incomeHistory.set(day, { day, at: end.toISOString(), currency: world.settings.currency, incomeCents, paying, trial: 1, paused: 0, closed: 0, first: back === 5, moves: {} });

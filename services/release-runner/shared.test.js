@@ -397,3 +397,13 @@ test("a repeated test-only release preserves a waiting purchase on the already i
   assert.equal(result.projects[0].status, "already-on");
   assert.match(result.projects[0].waiting, /publishable key/);
 });
+
+test("what's new is kept with the run, and notes that can't be read never stop a release", async () => {
+  const { run, registry } = await setup();
+  const notes = [{ id: "n", date: "2026-11-09", title: "Something new" }];
+  assert.equal((await run("1.1.0", { notesOf: async () => notes })).ok, true);
+  assert.deepEqual(registry.releases.get("1.1.0-run-1").notes, notes);
+  const two = await setup();
+  assert.equal((await two.run("1.1.0", { notesOf: async () => { throw new Error("gone"); } })).ok, true);
+  assert.equal("notes" in two.registry.releases.get("1.1.0-run-1"), false);
+});

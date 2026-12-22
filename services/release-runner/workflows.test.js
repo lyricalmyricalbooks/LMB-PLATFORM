@@ -39,3 +39,11 @@ test("the platform deploy puts the server live again only when a folder its imag
   assert.match(text, /steps\.already\.outputs\.cache-hit != 'true'/);
   assert.match(text, /github\.event_name == 'push'/, "Run workflow always puts the server live");
 });
+
+test("an update asked for in the control room is started by the 15-minute look, which can only press the button", () => {
+  const text = read("shop-pages.yml");
+  assert.match(text, /continue-on-error: true\n\s+env:\n\s+GH_TOKEN: \$\{\{ github\.token \}\}\n\s+run: node services\/release-runner\/run-send-request\.js/);
+  assert.equal((text.match(/github\.token/g) ?? []).length, 1, "no other step holds the token");
+  assert.match(text, /permissions:\n\s+contents: read\n\s+id-token: write\n(\s+#.*\n)?\s+actions: write/);
+  assert.doesNotMatch(text, /run-shared\.js/, "the look itself never sends an update");
+});

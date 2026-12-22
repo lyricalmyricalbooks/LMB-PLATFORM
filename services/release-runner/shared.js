@@ -105,6 +105,7 @@ export function sharedProjectProfile(projectId, { region = REGION } = {}) {
  * - `projects`: the shared projects in order, `[{ projectId, test: true }, { projectId }]`; the first must be the test one.
  * - `deploy`: clients/deploy.js (its profile for a shared project is `sharedProjectProfile`).
  * - `publishShop(row, version)`: draws one shop's pages from the release's build and uploads them (setup/shopSite.js).
+ * - `notesOf(version)`: what's new in it, in shop owners' words (notes.js), kept with the run for the control room.
  * - `migrations`: the number of data changes in the release (apps/shop/functions/migrations/list.js).
  * - `keepOnFailedCheck`: a merge's update of the test shop alone. When only the release check fails (every part is on
  *   the version and answers), the test shop keeps it to be looked at (status "kept-check-failed") and the run fails;
@@ -112,7 +113,7 @@ export function sharedProjectProfile(projectId, { region = REGION } = {}) {
  */
 export async function runSharedRelease({
   version, projects = [], registry, auditLog, builder, deploy, siteCheck, releaseCheck, publishShop, migrations = 0,
-  migrationList = [], runMigration = null, prepareTestShops = null,
+  migrationList = [], runMigration = null, prepareTestShops = null, notesOf = null,
   platformUrl, region = REGION, dryRun = false, print = () => {}, now = () => new Date(), runId = randomUUID(),
   lockMinutes = LOCK_MINUTES, paused = async () => null, keepOnFailedCheck = false,
 }) {
@@ -154,9 +155,12 @@ export async function runSharedRelease({
   const startedAt = now().toISOString();
   const results = projects.map(({ projectId }) => ({ projectId, status: "not-run" }));
   let error = null;
+  let notes = null;
   try {
     try {
       await builder.build(version);
+      // Only words for a page: a release never fails over them.
+      notes = notesOf ? await notesOf(version).catch(() => null) : null;
     } catch (buildError) {
       error = `the build of ${version} failed: ${message(buildError)}`;
       print(`${error}. Nothing was deployed.`);
@@ -201,7 +205,7 @@ export async function runSharedRelease({
     error ||= message(thrown);
     throw thrown;
   } finally {
-    await registry.recordRelease({ kind: "shared-release", version, runId, startedAt, finishedAt: now().toISOString(), ok: !error, ...(error ? { error } : {}), projects: results });
+    await registry.recordRelease({ kind: "shared-release", version, runId, startedAt, finishedAt: now().toISOString(), ok: !error, ...(error ? { error } : {}), ...(notes ? { notes } : {}), projects: results });
     await registry.releaseLock(SHARED_RELEASE_LOCK, runId);
     print(error ? `Release ${version} stopped: ${error}.` : `Release ${version} reached every shared project.`);
   }

@@ -41,7 +41,7 @@ export function ReviewsSummary({ count, average }: { count: number; average: num
   const c = (k: string, v?: Record<string, string | number>) => getCopy(settings?.design, k, v);
   if (!count) {
     return (
-      <p className="text-[9px] font-black tracking-widest text-white/30 uppercase">{c("reviewsNone")}</p>
+      <p className="text-[9px] font-black tracking-widest text-white/60 uppercase">{c("reviewsNone")}</p>
     );
   }
   return (
@@ -170,14 +170,14 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
         {!hideHeader && (
           <header {...regionProps("reviewsHeading")} className="flex items-center justify-between mb-10">
             <div>
-              <p className="text-[9px] font-black tracking-[0.4em] uppercase text-white/30 mb-2">{c("reviewsHeading")}</p>
+              <p className="text-[9px] font-black tracking-[0.4em] uppercase text-white/60 mb-2">{c("reviewsHeading")}</p>
               {!loadError && <ReviewsSummary count={aggregate.count} average={aggregate.average} />}
             </div>
           </header>
         )}
 
         {loading ? (
-          <p {...regionProps("reviewsEmpty")} className="text-[10px] tracking-widest text-white/30 uppercase">{c("reviewsLoading")}</p>
+          <p {...regionProps("reviewsEmpty")} className="text-[10px] tracking-widest text-white/60 uppercase">{c("reviewsLoading")}</p>
         ) : loadError ? (
           <div {...regionProps("reviewsEmpty")} role="alert" className="mb-12 flex flex-wrap items-center gap-4">
             <p className="text-white/60 text-sm">{c("reviewsLoadError")}</p>
@@ -258,7 +258,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                       </span>
                     )}
                   </span>
-                  <span {...regionProps("reviewsDate")} className="text-[9px] tracking-widest text-white/30 uppercase">
+                  <span {...regionProps("reviewsDate")} className="text-[9px] tracking-widest text-white/60 uppercase">
                     {new Date(r.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -358,7 +358,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                 {submitting ? <Loader2 size={12} className="animate-spin" /> : null}
                 {c("reviewsSubmit")}
               </button>
-              <p {...regionProps("reviewsGuidance")} className="text-[9px] tracking-widest text-white/30 uppercase">
+              <p {...regionProps("reviewsGuidance")} className="text-[9px] tracking-widest text-white/60 uppercase">
                 {c("reviewsModerated")}
               </p>
             </form>

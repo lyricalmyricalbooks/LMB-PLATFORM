@@ -3,12 +3,12 @@ import { restoredUser } from "../../lib/authSession";
 import { functionFetch } from "../lib/functionsBase";
 import { adminWorker } from "./adminOffline";
 
-export type AlertDevice = { id: string; label: string; email: string; addedAt: string };
+export type AlertDevice = { id: string; label: string; email: string; addedAt: string; kinds?: string[] };
 export type AlertState = { publicKey: string; devices: AlertDevice[] };
 /** "ready" can be turned on; "install" is an iPhone or iPad that needs the admin on its Home Screen first. */
 export type AlertSupport = "ready" | "install" | "blocked" | "unsupported";
 
-export async function phoneAlerts(step: "status" | "add" | "remove" | "test", extra: Record<string, unknown> = {}): Promise<AlertState> {
+export async function phoneAlerts(step: "status" | "add" | "choose" | "remove" | "test", extra: Record<string, unknown> = {}): Promise<AlertState> {
   const token = await (await restoredUser())?.getIdToken();
   if (!token) throw new Error("Sign in again to change alerts.");
   const response = await functionFetch("createStripeCheckoutSession", {

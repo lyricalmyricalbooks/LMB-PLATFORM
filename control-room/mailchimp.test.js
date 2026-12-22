@@ -56,5 +56,6 @@ test("says when Mailchimp isn't switched on", async () => {
 test("both worlds serve the route and the page shows it", () => {
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /mailchimpDeskRoutes\(createMailchimpDesk/, door);
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/mailchimp"/);
-  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="mailchimp"/);
+  // Its shops fold out under its row in "Made by Colophon" (ui/offerUi.js renderOwnApps).
+  assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /linked\.Mailchimp = \{/);
 });
