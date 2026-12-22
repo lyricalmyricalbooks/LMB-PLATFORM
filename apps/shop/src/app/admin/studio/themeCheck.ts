@@ -20,8 +20,8 @@ import { STYLE_GROUPS } from "./styleSchema";
 import { PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 
 /** Keys that describe the theme rather than set the shop. */
-// styleId / styleName: the named style a starter is in (starterStyles.ts); checkId only names a style in the tests.
-export const THEME_META_KEYS = ["id", "name", "mood", "global", "homeLayoutTemplate", "palettePreset", "content", "styleId", "styleName", "checkId"];
+// styleId / styleName: the named style a starter is in (starterStyles.ts); checkId only names a style in the tests. mix: the answers behind a website from Mix your own.
+export const THEME_META_KEYS = ["id", "name", "mood", "global", "homeLayoutTemplate", "palettePreset", "content", "styleId", "styleName", "checkId", "mix"];
 /** Older keys some themes still carry; the shop never reads them and Apply doesn't copy them. */
 export const THEME_LEGACY_KEYS = ["fontSize", "cornerStyle", "animationLevel"];
 
