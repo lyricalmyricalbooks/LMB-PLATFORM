@@ -16,7 +16,7 @@ describe("stockroom to-dos on Home", () => {
     const { rows, count } = stockroomRunRows({ items: [todo("c1", "catalogue", "Missing book cover"), todo("m1", "money"), todo("m2", "money")], loading: false, failed: false }, words);
     expect(count).toBe(3);
     const catalogue = rows.find((r) => r.key === "stockroom-catalogue")!;
-    expect(catalogue.props).toMatchObject({ label: "product details to fill in", count: 1, detail: "Missing product cover" });
+    expect(catalogue.props).toMatchObject({ label: "product details to fill in", count: 1, title: "Missing product cover", detail: "In your stockroom" });
     catalogue.props.onOpen();
     expect(stockroomBridge.openPage).toHaveBeenLastCalledWith("todo", { todo: "c1" });
     const money = rows.find((r) => r.key === "stockroom-money")!;

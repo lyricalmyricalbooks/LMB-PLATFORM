@@ -171,8 +171,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
             <span className="rp-listcard-name">Google &amp; YouTube</span>
             <span className="rp-listcard-sub">Free Shopping listings, with your Google sign-in</span>
           </button>
-          <StatusBadge tone="neutral" glyph={false}>In Settings</StatusBadge>
-          <ActionMenu label="Actions for Google & YouTube" actions={[{ label: "Open settings", onSelect: () => onOpen("general") }]} />
+          <PrimaryButton size="sm" aria-label="Set up Google & YouTube in Settings" onClick={() => onOpen("general")}>Set up</PrimaryButton>
+          <span className="sc-menu-gap" aria-hidden="true" />
         </li>
       </ul>
 

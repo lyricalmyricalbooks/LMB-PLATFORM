@@ -1,97 +1,120 @@
-/* Home, to the "Shop Admin Redesign" mockup (HomeToday.tsx). Colours are the look's tokens only. */
-.rp-home { display: flex; flex-direction: column; gap: 28px; margin-top: 14px; }
-.rp-home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.rp-home-title { margin: 0; font: 600 clamp(28px, 4vw, 38px)/1.1 var(--rp-font-body); letter-spacing: -0.02em; color: var(--rp-text); }
-.rp-home-sub { margin: 6px 0 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-home-h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; font: 600 20px/1.2 var(--rp-font-body); color: var(--rp-text); }
-.rp-home-h2 small { font-size: var(--rp-text-sm); font-weight: 400; color: var(--rp-text-muted); }
-.rp-home-h2 .rp-home-link { margin-left: auto; }
-.rp-home-h3 { margin: 0; font: 600 18px/1.2 var(--rp-font-body); color: inherit; }
-.rp-home-link { background: none; border: 0; padding: 0; font: 500 var(--rp-text-sm)/1.2 var(--rp-font-body); color: var(--rp-text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.rp-home-link:hover { color: var(--rp-text); }
+/* Home (Home redesign "One list", 22 December 2026): one To do list beside the day's takings, two columns that become one on
+   a phone, then slim lines. HomePage draws it; HomeToday and HomeServices share it. Colours are the look's tokens only. */
+.rp-home { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.rp-home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.rp-home-title { margin: 0; font: 600 clamp(28px, 4vw, 38px)/1.1 var(--rp-font-body); letter-spacing: -0.02em; color: var(--rp-text); overflow-wrap: anywhere; }
+.rp-home-sub { margin: 8px 0 0; font-size: 16px; line-height: 1.4; color: var(--rp-text-muted); }
+.rp-home-h2 { margin: 0; font: 600 18px/1.25 var(--rp-font-body); letter-spacing: -0.01em; color: inherit; }
+.rp-home-link { background: none; border: 0; padding: 0; font: 500 var(--rp-text-sm)/1.2 var(--rp-font-body); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp-home-card .rp-home-link { color: var(--rp-text-muted); }
+.rp-home-card .rp-home-link:hover { color: var(--rp-text); }
 .rp-home-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-.rp-home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.rp-home-tile, .rp-home-card { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border-radius: var(--rp-radius-lg); min-width: 0; min-height: 300px; }
+.rp-home-grid, .rp-home-thirds, .rp-home-slims { display: grid; gap: 16px; align-items: stretch; }
+.rp-home-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.rp-home-grid > [data-wide], .rp-home-grid:has(> :only-child) > * { grid-column: 1 / -1; }
+.rp-home-thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rp-home-slims { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.rp-home-slims:empty, .rp-home-setup:empty { display: none; }
+.rp-home-setup { display: grid; gap: 16px; min-width: 0; }
+.rp-home-setup > *, .rp-home-grid > .rp-sg { margin-bottom: 0 !important; min-width: 0; }
+
+.rp-home-tile, .rp-home-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--rp-radius-lg); min-width: 0; container-type: inline-size; }
+.rp-home-card { background: var(--rp-surface); color: var(--rp-text); }
+.rp-home-card[hidden] { display: none; }
 .rp-home-tile { color: var(--rp-on-tile, var(--rp-text)); }
 .rp-home-tile[data-tone="mint"] { background: var(--rp-tile-mint, var(--rp-success-tint)); }
-.rp-home-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-info-tint)); }
-.rp-home-card { background: var(--rp-surface); color: var(--rp-text); min-height: 0; }
-.rp-home-kicker { font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; }
-.rp-home-big { font: 700 clamp(36px, 4.4vw, 52px)/1.05 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 6px; }
-.rp-home-mid { font: 700 34px/1.1 var(--rp-font-body); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-top: 14px; }
-.rp-home-line { font-size: var(--rp-text-sm); }
-.rp-home-foot { margin-top: auto; }
-.rp-home-bars { margin-top: auto; display: flex; align-items: flex-end; gap: 6px; height: 80px; }
-.rp-home-bars span { flex: 1; border-radius: 4px; background: currentColor; opacity: .45; min-width: 4px; }
-.rp-home-bars span[data-today] { opacity: 1; }
-.rp-home-bars-key { display: flex; justify-content: space-between; margin-top: 6px; font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); opacity: .75; }
-
 .rp-home-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rp-home-empty { margin: 8px 0 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-home-rows { list-style: none; margin: 6px 0 0; padding: 0; }
-.rp-home-rows li { display: grid; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.rp-home-kicker { font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; }
+.rp-home-big { margin-top: 6px; font: 700 clamp(34px, 14cqi, 52px)/1.05 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-home-mid { font: 700 28px/1.15 var(--rp-font-body); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-home-line { font-size: var(--rp-text-sm); line-height: 1.5; }
+.rp-home-muted { color: var(--rp-text-muted); }
+.rp-home-empty { margin: 4px 0 0; font-size: var(--rp-text-sm); line-height: 1.5; color: var(--rp-text-muted); max-width: 60ch; }
+.rp-home-bars { margin-top: auto; padding-top: 16px; display: flex; align-items: flex-end; gap: 6px; flex: 0 1 220px; min-height: 112px; }
+.rp-home-bars span { flex: 1; border-radius: 4px; background: currentColor; opacity: .35; min-width: 4px; }
+.rp-home-bars span[data-today] { opacity: 1; }
+.rp-home-bars-key { display: flex; justify-content: space-between; font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); opacity: .75; }
+
+/* The one list. Only the most urgent line is orange. */
+.rp-home-jobs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 0; }
+.rp-home-jobs:empty { display: none; }
+.rp-home-job { display: flex; align-items: center; gap: 8px 12px; min-height: 64px; padding: 10px 0; }
+.rp-home-job + .rp-home-job:not([data-lead]) { border-top: 1px solid var(--rp-border); }
+.rp-home-job[data-lead] { margin: 4px -10px 8px; padding: 14px 10px 14px 16px; border-radius: var(--rp-radius-md); background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-home-job[data-lead] + .rp-home-job:not([data-lead]) { border-top: 0; }
+.rp-home-job-words { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.rp-home-job-title { font: 600 15px/1.35 var(--rp-font-body); }
+.rp-home-job-detail { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
+.rp-home-job[data-lead] .rp-home-job-detail, .rp-home-job[data-lead] .rp-menu-trigger { color: inherit; }
+.rp-home-go { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--rp-border-strong, var(--rp-border)); border-radius: 999px; background: transparent;
+  color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.rp-home-go:hover { background: var(--rp-surface-2); }
+.rp-home-go[data-main] { border-color: transparent; background: var(--rp-text); color: var(--rp-canvas); }
+.rp-home-go[data-main]:hover { opacity: .85; }
+.rp-home-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-home-more { align-self: flex-start; padding: 8px 0 !important; }
+.rp-home-clear { display: grid; gap: 6px; margin: auto 0; padding: 12px 0; }
+
+.rp-home-rows { list-style: none; margin: 4px 0 0; padding: 0; }
+.rp-home-rows li { display: grid; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; font-size: var(--rp-text-sm); }
+.rp-home-rows li + li { border-top: 1px solid var(--rp-border); }
+.rp-home-rows li[data-past] { color: var(--rp-text-muted); }
 .rp-home-order { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-.rp-home-order a { color: var(--rp-text); text-decoration: none; }
+.rp-home-order a { color: inherit; text-decoration: none; }
 .rp-home-order a:hover { text-decoration: underline; }
+.rp-home-time { min-width: 5ch; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-home-name { min-width: 0; overflow-wrap: anywhere; }
 .rp-home-money { font-variant-numeric: tabular-nums; }
-.rp-home-best { grid-template-columns: 34px minmax(0, 1fr) auto; }
-/* A services shop's Home (HomeServices.tsx): an appointment that is over steps back; Coming up is a time and a name. */
-.rp-home-rows li[data-past] { color: var(--rp-text-muted); }
-.rp-home-next { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+.rp-home-best { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .rp-home-sold { color: var(--rp-text-muted); }
-.rp-home-initials { display: grid; place-items: center; width: 34px; height: 44px; border-radius: 6px; font-weight: 700; font-size: 12px; color: var(--rp-on-tile, var(--rp-text)); background: var(--rp-tile-mint, var(--rp-success-tint)); }
-.rp-home-initials[data-tone="1"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); }
-.rp-home-initials[data-tone="2"] { background: var(--rp-tile-sky, var(--rp-info-tint)); }
-.rp-home-initials[data-tone="3"] { background: var(--rp-tile-lilac, var(--rp-surface-sunken)); }
+.rp-home-photo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; font-weight: 700; font-size: 12px; color: var(--rp-on-tile, var(--rp-text)); background: var(--rp-tile-mint, var(--rp-success-tint)); }
+.rp-home-photo[data-tone="1"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); }
+.rp-home-photo[data-tone="2"] { background: var(--rp-tile-sky, var(--rp-info-tint)); }
+.rp-home-photo[data-tone="3"] { background: var(--rp-tile-lilac, var(--rp-surface-sunken)); }
 
-/* Three across with all four Today cards: takings and the till run two rows tall, so Best sellers sits under Latest
-   orders instead of alone on a row of its own. */
-@media (min-width: 1101px) {
-  .rp-home-grid:has(> :nth-child(4):last-child) > :nth-child(-n+2) { grid-row: span 2; }
-  .rp-home-grid:has(> :nth-child(4):last-child) .rp-home-bars { height: 180px; }
-}
-@media (max-width: 1100px) { .rp-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) {
-  .rp-home { gap: 22px; }
+/* One line high: the till, Connect Google. */
+.rp-home-slim { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; container-type: normal; }
+.rp-home-slim > :first-child { min-width: 0; display: grid; gap: 3px; }
+.rp-home-slim .rp-home-h2 { font-size: 15px; }
+.rp-home-slim button { flex: none; white-space: nowrap; }
+
+/* The owner's shop beside the setup guide until it opens (ShopPreviewTile.tsx). */
+.rp-home-shop { gap: 12px; align-self: start; }
+.rp-home-shop-shot { display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--rp-radius-md); background: var(--rp-surface-2); }
+.rp-home-shop-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.rp-home-shop-shot span { padding: 16px; font: 600 26px/1.2 var(--rp-font-display, var(--rp-font-body)); text-align: center; overflow-wrap: anywhere; }
+.rp-home-address { overflow-wrap: anywhere; }
+.rp-home-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 960px) {
   .rp-home-grid { grid-template-columns: minmax(0, 1fr); }
-  .rp-home-tile { min-height: 0; }
-  .rp-home-h2 { flex-wrap: wrap; }
+  .rp-home-thirds { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+@media (max-width: 640px) {
+  .rp-home { gap: 12px; }
+  .rp-home-head { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+  .rp-home-head > :first-child { min-width: 0; }
+  .rp-home-grid, .rp-home-thirds, .rp-home-slims, .rp-home-setup { gap: 12px; }
+  .rp-home-slims, .rp-home-thirds { grid-template-columns: minmax(0, 1fr); }
+  .rp-home-tile, .rp-home-card { padding: 18px; }
+  .rp-home-go { min-height: var(--rp-touch, 44px); }
+  .rp-home-bars { flex-basis: 96px; min-height: 96px; }
 }
 
-/* Narrow tiles (three across at laptop widths): the big figure follows its tile's own width, and an order row turns into
-   two lines (number and amount, then name and status) so the name never shrinks to a letter per line. */
-.rp-home-tile, .rp-home-card { container-type: inline-size; }
-.rp-home-big { font-size: clamp(30px, 15cqi, 52px); overflow-wrap: anywhere; }
-@container (max-width: 380px) {
+/* A narrow card: an order row turns into two lines (number and amount, then name and status) so the name never shrinks to a
+   letter per line, and a job's button drops under its words. */
+@container (max-width: 420px) {
   .rp-home-order { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num money" "name badge"; row-gap: 4px; }
-  .rp-home-order > a { grid-area: num; }
-  .rp-home-order > .rp-home-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; color: var(--rp-text-muted); }
+  .rp-home-order > :first-child { grid-area: num; }
+  .rp-home-order > .rp-home-name { grid-area: name; color: var(--rp-text-muted); }
   .rp-home-order > .rp-home-money { grid-area: money; text-align: right; }
   .rp-home-order > :last-child { grid-area: badge; justify-self: end; }
+  .rp-home-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-home-job > .rp-home-job-words { grid-column: 1; }
+  .rp-home-job > :last-child { grid-column: 2; grid-row: 1; align-self: start; }
+  .rp-home-job > .rp-home-go { grid-column: 1; grid-row: 2; justify-self: start; }
 }
-
-/* A button on a tile matches the To do tiles' buttons, so night look gives it the light pill too. */
-.rp-home-tile .rp-todo-go { background: var(--rp-text); color: var(--rp-canvas); }
-
-
-/* A services shop's Home, phase 6 (HomeServices.tsx): Next client, Needs you (ink) and the small chips on tiles. */
-.rp-home-tile[data-tone="ink"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
-.rp-home-in { font: 500 var(--rp-text-sm)/1 var(--rp-font-body); letter-spacing: 0; opacity: .75; }
-.rp-home-who { font: 600 18px/1.3 var(--rp-font-body); overflow-wrap: anywhere; }
-.rp-home-muted { color: var(--rp-text-muted); }
-.rp-home-calm { opacity: .8; }
-.rp-home-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
-.rp-home-chip { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); cursor: pointer; white-space: nowrap; }
-.rp-home-chip[data-ghost] { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
-.rp-home-chip[data-light] { background: var(--rp-on-inverse); color: var(--rp-inverse); }
-.rp-home-chip:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-home-needs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
-.rp-home-needs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
-.rp-home-needs li:first-child { border-top: 0; }
-.rp-home-needs span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: var(--rp-text-sm); }
-.rp-home-needs small { opacity: .75; font-size: var(--rp-text-xs); }
 
 /* The fundraiser card (HomeFundraiser.tsx, Donations beta): title, what is in, the goal bar (giving.css) and the facts. */
 .rp-home-fund { gap: 10px; }

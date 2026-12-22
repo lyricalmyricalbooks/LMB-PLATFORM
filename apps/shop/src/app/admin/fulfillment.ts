@@ -58,6 +58,11 @@ export function addressIssues(o: any): string[] {
 // Gift cards are emailed (never packed or shipped), like e-books.
 export const isDigitalItem = (i: any) => i?.digital === true || i?.isDigital === true || i?.giftCard === true || i?.productType === "giftCard" || /digital|e-book|ebook|epub|pdf|audiobook/.test(String(i?.format || "").toLowerCase());
 export const physicalItems = (o: any) => (o.items || []).filter((i: any) => !isDigitalItem(i));
+/**
+ * A test order that isn't the owner's own practice order: it can't be packed or shipped. A practice order can, so the
+ * owner can rehearse the whole job; no postage is ever bought for one (functions/fulfillmentGuard.js labelProblem).
+ */
+export const blockedTest = (o: any) => o?.isTest === true && o?.practiceOrder !== true;
 /** What goes in the parcel now: physical lines with their copies still to send, lines with none left dropped. */
 export const itemsToPack = (o: any) => (o.items || []).map((i: any, index: number) => (isDigitalItem(i) ? null : { ...i, quantity: copiesToSend(o, index) }))
  .filter((i: any) => i && i.quantity > 0);
@@ -90,7 +95,7 @@ export function queueOf(o: any): string {
  if (o.fulfillmentStatus === "ready_for_pickup") return "Ready for pickup";
  if (o.fulfillmentStatus === "ready_for_delivery") return "Ready for local delivery";
  const needsAddressReview = method !== "pickup" && (addressIssues(o).length || o.operations?.addressReviewed !== addressKey(o));
- if (!o.items?.length || o.isTest || o.operations?.hold || needsAddressReview) return "Needs attention";
+ if (!o.items?.length || blockedTest(o) || o.operations?.hold || needsAddressReview) return "Needs attention";
  if (o.operations?.packed !== packingKey(o)) return "Ready to pack";
  return method === "pickup" ? "Ready for pickup" : method === "local_delivery" ? "Ready for local delivery" : "Ready to ship";
 }
@@ -117,7 +122,7 @@ export const booksLeftOutAfterRefund = (o: any) => ["refunded", "refund_pending"
   && (o?.sandboxPayment !== true || o?.inventoryDecrementedAt != null)
   && (o?.items || []).some((item: any) => item && !isDigitalItem(item) && Number(item.quantity) > 0);
 export function dispatchProblem(o: any): string {
- if (o.isTest) return "Practice orders can't be packed or shipped.";
+ if (blockedTest(o)) return "Test orders can't be packed or shipped.";
  if (terminal(o) || o.paymentStatus !== "paid") return "Only paid, open orders can be shipped.";
  const q = queueOf(o);
  if (fulfillmentMethod(o) !== "shipping") return "Pickup and local delivery orders aren't sent by a carrier.";
