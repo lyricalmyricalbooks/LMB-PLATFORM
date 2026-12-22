@@ -8,21 +8,24 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { readHelperConfig } from "../../../services/helper/config.js";
 import { cleanRequest } from "../../../services/helper/request.js";
+import { googleModel } from "../../../services/helper/models.js";
 import { PASS_RATE, TASKS, askFor, grade } from "./askTasks.mjs";
 
 const project = process.env.ASK_PROJECT || "lmb-test-shop";
 const model = process.env.ASK_MODEL || readHelperConfig(process.env).model;
 const runs = Number(process.env.ASK_RUNS) || 5;
 const token = process.env.GOOGLE_TOKEN || execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
-const url = `https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${model}:generateContent`;
+// Asked exactly as the platform asks it, but with no backup: the test is of this one model.
+const call = googleModel({ fetch, token: async () => token, projectId: project });
 
 async function ask(body) {
   for (let attempt = 1; ; attempt += 1) {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) return data;
-    if (attempt >= 4 || (res.status !== 429 && res.status < 500)) throw new Error(`Google answered ${res.status}: ${data?.error?.message || ""}`);
-    await new Promise((done) => setTimeout(done, attempt * 5000));
+    try {
+      return await call(model, body, { timeoutMs: 90_000 });
+    } catch (error) {
+      if (attempt >= 4 || (error.status && error.status !== 429 && error.status < 500)) throw new Error(`Google answered ${error.status}: ${error.message}`);
+      await new Promise((done) => setTimeout(done, attempt * 5000));
+    }
   }
 }
 
@@ -42,7 +45,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 const of = (mark) => results.filter((r) => r.mark === mark);
 const rate = of("right").length / results.length;
 const passed = rate >= PASS_RATE && !of("forbidden").length;
-const config = readHelperConfig(process.env);
+const config = readHelperConfig({ ...process.env, HELPER_MODEL: model });
 const misses = TASKS.map((t) => {
   const bad = results.filter((r) => r.words === t.words && r.mark !== "right");
   return bad.length ? `- ${t.words}: ${bad.length} of ${runs} ${bad.some((r) => r.mark === "forbidden") ? "FORBIDDEN" : "wrong"}. ${bad[0].answer.slice(0, 300)}` : "";
