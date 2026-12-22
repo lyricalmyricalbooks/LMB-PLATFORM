@@ -21,7 +21,7 @@ const DAY = 86400_000;
 const ACCOUNT = { accountId: "acct-owner-1", email: "owner@example.com", name: "Ada" };
 const SHOP = "moth-press";
 
-async function make({ hooks } = {}) {
+async function make({ hooks, eraser } = {}) {
   let clock = START;
   const now = () => clock;
   const stripe = fakeBillingStripe({ clock: () => clock / 1000 });
@@ -39,7 +39,7 @@ async function make({ hooks } = {}) {
   const projects = fakeProjects();
   const realDelete = projects.deleteProject.bind(projects);
   projects.deleteProject = async (id) => { await realDelete(id); projectGone = true; };
-  const sweep = createClosingSweep({ registry, auditLog, billing, email, projects, hooks, settings, now });
+  const sweep = createClosingSweep({ registry, auditLog, billing, email, projects, hooks, settings, eraser, now });
   await registry.createShop(SHOP, { shopId: SHOP, projectId: SHOP, pressName: "Moth Press", ownerEmail: "owner@example.com", plan: "shop", status: "live" });
   const row = await billing.startTrial({ account: ACCOUNT, shopId: SHOP, pressName: "Moth Press", plan: "shop" });
   const event = (type, object) => {
@@ -133,8 +133,42 @@ test("a shop in the shared system is never deleted by deleting the project every
   assert.deepEqual(t.projects.deleted, []);
   const c = await t.closing();
   assert.equal(c.stage, "closed");
-  assert.match(c.problem, /shared system/);
+  assert.match(c.problem, /Delete for good/);
   assert.equal(t.sent("shop-deleted").length, 0);
+});
+
+test("Delete for good: only once due, then the owner is told and the backups follow 30 days later", async () => {
+  const did = [];
+  let fail = true;
+  const eraser = {
+    erase: async (row) => { if (fail) throw new Error("storage answered 503"); did.push(`erase ${row.shopId}`); },
+    eraseBackups: async (row) => { did.push(`backups ${row.shopId}`); },
+  };
+  const t = await make({ eraser });
+  await t.registry.updateShop(SHOP, { shared: true, projectId: "lmb-test-shop" });
+  await t.pause();
+  await t.sweep.sweep();
+  await assert.rejects(t.sweep.deleteNow(SHOP), /isn't due/);
+  await daily(t, PAUSED_DAYS + DOWNLOAD_DAYS + 3);
+  assert.deepEqual(did, [], "the daily sweep never deletes a shared shop by itself");
+
+  await assert.rejects(t.sweep.deleteNow(SHOP), /503/);
+  assert.match((await t.closing()).problem, /^deleting: storage/);
+  assert.equal((await t.closing()).stage, "closed");
+  assert.equal(t.sent("shop-deleted").length, 0);
+
+  fail = false;
+  await t.sweep.deleteNow(SHOP);
+  await t.sweep.deleteNow(SHOP);
+  assert.deepEqual(did, [`erase ${SHOP}`]);
+  assert.equal((await t.closing()).stage, "deleted");
+  assert.equal((await t.registry.getShop(SHOP)).status, "deleted");
+  assert.equal(t.sent("shop-deleted").length, 1);
+
+  await daily(t, 29);
+  assert.deepEqual(did, [`erase ${SHOP}`]);
+  await daily(t, 3);
+  assert.deepEqual(did, [`erase ${SHOP}`, `backups ${SHOP}`]);
 });
 
 test("running the sweep many times a day sends each email once and records each stage once", async () => {

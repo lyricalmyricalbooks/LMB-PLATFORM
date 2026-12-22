@@ -6,7 +6,7 @@ import { shopProfile } from "./shopProfile";
  * project is a made-up `demo-` one, which the emulators never send to Google. A real shop's build and profile never
  * set either, so nothing changes for them. The ports are the demo's (LMB-PLATFORM demo/config.js PORTS).
  */
-export const EMULATOR_PORTS = { auth: 9099, firestore: 8080, storage: 9199, functions: 5001 } as const;
+export const EMULATOR_PORTS = { auth: 9099, firestore: 8080, storage: 9199, database: 9000, functions: 5001 } as const;
 
 export type EmulatorSettings = { host: string; ports: typeof EMULATOR_PORTS };
 type EmulatorEnvironment = { VITE_FIREBASE_EMULATORS?: string; VITE_FIREBASE_EMULATOR_HOST?: string; [key: string]: unknown };

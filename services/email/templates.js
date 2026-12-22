@@ -529,6 +529,30 @@ export const TEMPLATES = {
     footer: signOff(settings),
   }),
 
+  /** A season's break began. `data`: { date: when it opens again, fee, link }. */
+  "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
+    subject: `${pressName} is taking a break`,
+    greeting: "Hello,",
+    paragraphs: [
+      `${pressName} now shows its short-break page and takes no orders. Your address and listings stay as they are, and nothing is deleted.`,
+      `While it rests you pay ${fee} a month, plus your shop's running cost. It opens again by itself on ${date}, or sooner if you like.`,
+    ],
+    buttons: [["See your plan", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** A season's break ended. `data`: { price, link }. */
+  "season-pause-ended": ({ price, link }, { settings, pressName }) => layout({
+    subject: `${pressName} is open again`,
+    greeting: "Hello,",
+    paragraphs: [
+      `The break is over: ${pressName} is open and shoppers can order.`,
+      `Your plan is back to ${price} a month from your next payment.`,
+    ],
+    buttons: [["See your plan", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** The press asked to cancel: the shop stays open until the end of the period already paid for. */
   "subscription-cancelled": ({ date, link }, { settings, pressName }) => layout({
     subject: `${pressName} will close on ${date}`,
@@ -656,6 +680,15 @@ export const TEMPLATES = {
     greeting: "Hello,",
     paragraphs: [`The ${card || "card"} you pay for ${pressName} with runs out ${month ? `at the end of ${month}` : `on ${date}`}.`, "Add your new card before then so your shop stays open without a break."],
     buttons: [["Update your card", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** The shop helper's month passed 80% of the owner's limit. `data`: { month, limit, link }. */
+  "helper-limit": ({ month, limit, link }, { settings, pressName }) => layout({
+    subject: `${pressName}'s shop helper is close to its limit`,
+    greeting: "Hello,",
+    paragraphs: [`The shop helper has used most of the ${limit} you set for ${month}.`, "When it reaches the limit it waits until next month. Your shop carries on as usual. You can change the limit under Settings."],
+    buttons: [["See your shop's settings", safeLink(link)]],
     footer: signOff(settings),
   }),
 

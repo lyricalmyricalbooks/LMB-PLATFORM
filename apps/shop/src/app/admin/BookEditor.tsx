@@ -83,7 +83,8 @@ import { studioHash } from "../lib/studioLocation";
 import { BookSeoPane } from "./BookSeoPane";
 import { ProductReportCard } from "./ProductReportCard";
 import { lowLineFor } from "../../shared/lowStock";
-import { askAi, aiWriterAvailable, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
+import { askAi, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
+import { aiWriterPlace, useAiWriter } from "./shopHelper";
 import { describedAlt } from "../features/site/photoAlt";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "../features/site/preorder";
 import { customsDefaultsFor, validHsCode } from "./customsFields";
@@ -121,6 +122,8 @@ import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { withStandardKind } from "./ProductKindField";
+import { PhotoReviewCard } from "./helper/PhotoReviewCard";
+import type { PhotoReview } from "./helper/photos";
 import type { StandardKind } from "../../shared/productKinds";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
@@ -144,6 +147,7 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
   productTitle?: string; onView?: (id: string, view: PhotoView) => void;
 }) {
   const altRef = useRef<HTMLInputElement>(null);
+  const aiOn = useAiWriter();
   const pickedView = startingView(photo.altText, productTitle, photoChoice(photo));
   const fileNameAlt = !isVideoItem(photo) && !!String(photo.altText || "").trim() && !describedAlt(photo.altText);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
@@ -165,7 +169,7 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
       </div>
       <input ref={altRef} className="rp-input" aria-label={`${isVideoItem(photo) ? "Description of video" : "Alt text for image"} ${index + 1}`} placeholder={isVideoItem(photo) ? "What the video shows" : startingAlt(productTitle, photoChoice(photo)) || "Describe this photo"} value={photo.altText || ""} onChange={(e) => onAlt(photo.id, e.target.value)}
         aria-describedby={fileNameAlt ? `be-alt-hint-${photo.id}` : undefined} />
-      {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo, or use Describe with AI.</p>}
+      {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo{aiOn ? ", or use Describe with AI" : ""}.</p>}
       {!isVideoItem(photo) && onView && String(productTitle || "").trim() && (
         <div className="be-photo-views" role="group" aria-label={`What ${index === 0 ? "the cover" : `image ${index + 1}`} shows`}>
           {PHOTO_VIEWS.map((view) => (
@@ -189,7 +193,7 @@ function SortablePhoto({ photo, index, onRemove, onAlt, onMakeCover, onCrop, onD
         );
       })()}
       <div className="be-photo-actions">
-        {!isVideoItem(photo) && aiWriterAvailable() && (
+        {!isVideoItem(photo) && aiOn && (
           <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onDescribe(photo.id)} disabled={aiLocked}
             aria-label={`Describe ${index === 0 ? "the cover" : `image ${index + 1}`} with AI`}>
             {describing ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Sparkles size={13} aria-hidden />} {describing ? "Describing…" : "Describe with AI"}
@@ -210,6 +214,8 @@ interface BookEditorProps {
   onSave: (opts?: { stayOpen?: boolean }) => void;
   /** A new book only: fields to start from (e.g. "Add to the shop" from a stockroom book). */
   prefill?: Record<string, any> | null;
+  /** Filled in from photos: what to check, noted at the top of the page. */
+  photoReview?: PhotoReview | null;
   /** A new book only: called once with its id after the first save creates it. */
   onCreated?: (id: string) => void;
   /** A new product only: after it is saved, start the next one from it (product types plan, change 11). */
@@ -234,7 +240,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
   const { rates } = useCurrency();
   const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
   const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
@@ -1125,6 +1131,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
   // Write with AI (Gemini, Settings › General › AI writing assistant): drafts or improves the description in
   // the box; the text before it stays one click away (Undo AI draft).
+  const [review, setReview] = useState(photoReview);
+  const aiOn = useAiWriter();
   const [descAiBusy, setDescAiBusy] = useState(false);
   const [descBeforeAi, setDescBeforeAi] = useState<string | null>(null);
   const writeDescriptionWithAi = async () => {
@@ -1132,7 +1140,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
     if (current.trim() && !(await askConfirm({
       title: "Improve the description with AI?",
-      message: "The AI rewrites the description from what is written now and the book's details. You can undo it, and nothing is saved until you save the book. Check every fact before saving.",
+      message: w("The AI rewrites the description from what is written now and the book's details. You can undo it, and nothing is saved until you save the book. Check every fact before saving."),
       confirmLabel: "Improve it",
     }))) return;
     setDescAiBusy(true);
@@ -1140,7 +1148,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
       const { description } = await askAi("bookDescription", bookAiInput(formData));
       setDescBeforeAi(current);
       set("description", description);
-      toast.success("Description drafted with AI. Check every fact, then save the book.");
+      toast.success(w("Description drafted with AI. Check every fact, then save the book."));
     } catch (err: any) {
       toast.error(err?.message || "The AI assistant couldn't answer.");
     } finally {
@@ -1167,11 +1175,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     const index = formData.photos.findIndex((p: any) => p.id === id);
     if (index < 0) return;
     const current = describedAlt(formData.photos[index].altText);
-    if (current && !(await askConfirm({ title: "Replace this description?", message: `The AI writes a new description for this photo in place of “${current}”. Nothing is saved until you save the book.`, confirmLabel: "Replace it" }))) return;
+    if (current && !(await askConfirm({ title: "Replace this description?", message: `The AI writes a new description for this photo in place of “${current}”. ${w("Nothing is saved until you save the book.")}`, confirmLabel: "Replace it" }))) return;
     markDescribing(id, true);
     try {
       const out = await describePhoto(formData.photos[index], index);
-      toast.success(out.fellBack ? `Photo described. ${backupNote} it. Check it, then save the book.` : "Photo described. Check it, then save the book.");
+      toast.success(`Photo described.${out.fellBack ? ` ${backupNote} it.` : ""} ${w("Check it, then save the book.")}`);
     } catch (err: any) {
       toast.error(err?.message || "The AI assistant couldn't answer.");
     } finally {
@@ -1188,7 +1196,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     setDescribeAll({ done: 0, total: todo.length });
     let finished = 0;
     let byBackup = 0;
-    // A 429 means the AI ran out even after the backup was tried (or no key is saved): more would fail the same way.
+    // 429 = the AI ran out (or the month's limit is used up), 412 = it is switched off: more would fail the same way.
     const { done, failed, firstError } = await runPool(todo, DESCRIBE_AT_ONCE, async ({ photo, index }) => {
       markDescribing(photo.id, true);
       try {
@@ -1199,11 +1207,11 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         finished += 1;
         setDescribeAll({ done: finished, total: todo.length });
       }
-    }, (err: any) => err?.status === 429 || err?.needsKey === true);
+    }, (err: any) => [412, 429].includes(err?.status));
     setDescribeAll(null);
     const backup = byBackup ? ` ${backupNote} ${byBackup === done ? "them" : `${byBackup} of them`}.` : "";
     if (!failed) {
-      toast.success(`${done} ${done === 1 ? "photo" : "photos"} described.${backup} Check them, then save the book.`);
+      toast.success(`${done} ${done === 1 ? "photo" : "photos"} described.${backup} ${w("Check them, then save the book.")}`);
     } else {
       const reason = (firstError as any)?.message || "The AI assistant couldn't answer.";
       toast.error(`${done} of ${todo.length} described.${backup} The rest didn't work: ${reason}`);
@@ -1540,6 +1548,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         message="You have edits that haven't been saved. Closing now will lose them."
         onConfirm={() => { setConfirmDiscard(false); onClose(); }} onCancel={() => setConfirmDiscard(false)} />
 
+      {review && <PhotoReviewCard review={review} onDone={() => setReview(null)} onGo={(field) => goTo(field === "retailPrice" ? "pricing" as BookTab : field === "stockLevel" ? "inventory" as BookTab : "details" as BookTab, field)} />}
       {pageTabs.length > 1 && (
         <div className="be-tabbar shrink-0">
           <Tabs variant="page" label={w("Book editor sections")} tabs={pageTabs} value={shownTab} onChange={setTab} />
@@ -1584,7 +1593,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <SectionCard title={w("Book images")} description={photosHint(bookKind)}
               actions={<>
                 <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => fileInputRef.current?.click()} disabled={uploading || formData.photos.length >= MAX_BOOK_PHOTOS}><Upload size={14} aria-hidden /> Upload images</button>
-                {photosToDescribe.length > 0 && aiWriterAvailable() && (
+                {photosToDescribe.length > 0 && aiOn && (
                   <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={describeAllPhotos} disabled={describingIds.size > 0 || uploading}>
                     {describeAll ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Sparkles size={14} aria-hidden />}{" "}
                     {describeAll ? `Described ${describeAll.done} of ${describeAll.total}…` : `Describe ${photosToDescribe.length} ${photosToDescribe.length === 1 ? "photo" : "photos"} with AI`}
@@ -1889,8 +1898,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       ))}
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" title="Add link" onMouseDown={(e) => e.preventDefault()} onClick={() => openDescLink("description")}><Link2 size={14} aria-hidden /> Add link</button>
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-pressed={descPreview} onClick={() => setDescPreview((v) => !v)}><Eye size={14} aria-hidden /> {descPreview ? "Hide preview" : "Preview"}</button>
-                      {aiWriterAvailable() && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={descAiBusy} onClick={() => void writeDescriptionWithAi()}
-                        title="Draft this description with AI (Settings › Apps › AI writing assistant)">
+                      {aiOn && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={descAiBusy} onClick={() => void writeDescriptionWithAi()}
+                        title={`Draft this description with AI (${aiWriterPlace()})`}>
                         {descAiBusy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Sparkles size={14} aria-hidden />} {descAiBusy ? "Writing…" : (formData.description || "").trim() ? "Improve with AI" : "Write with AI"}
                       </button>}
                       {descBeforeAi !== null && (
@@ -1940,7 +1949,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     )}
               </SectionCard></Part></div>
               {!bookKind && !giftCard && typeOfProduct(formData) && (
-                <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
+                <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} check={review?.check.map((c) => c.field)} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
               )}
               {!bookKind && !giftCard && (
                 <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} /></div>

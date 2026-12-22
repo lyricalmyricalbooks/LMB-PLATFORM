@@ -44,19 +44,28 @@ export function statusSummary(rows, { now = () => new Date(), platformChecks = n
   return { updatedAt: now().toISOString(), checkedAt, overall: ["working", "some", "most"][worst], parts };
 }
 
+const PART_NAMES_FR = Object.freeze({
+  pages: "Pages de la boutique et de l'inventaire", checkout: "Caisse", errors: "Stabilité de la caisse", webhook: "Paiements",
+  backup: "Sauvegardes", platformApi: "Accès à la plateforme", email: "Envoi des courriels",
+});
+
 /** What the page says for a summary, in plain words. `now` lets the page notice a summary that stopped updating. */
-export function statusWords(summary, { now = () => new Date() } = {}) {
-  if (!summary?.checkedAt) return { headline: "Status checks haven't started yet.", tone: "quiet", parts: [] };
+export function statusWords(summary, { now = () => new Date(), lang = "en" } = {}) {
+  const fr = lang === "fr";
+  if (!summary?.checkedAt) return { headline: fr ? "Les vérifications n'ont pas encore commencé." : "Status checks haven't started yet.", tone: "quiet", parts: [] };
   const minutes = (now().getTime() - Date.parse(summary.checkedAt)) / 60_000;
   const late = minutes > STALE_MINUTES;
   const headline = late
-    ? "We can't confirm the current status: the checks haven't reported recently."
-    : { working: "Everything is working.", some: "Some shops are having trouble.", most: "We're having a problem across shops." }[summary.overall];
+    ? (fr ? "Impossible de confirmer l'état actuel : les vérifications n'ont rien envoyé récemment." : "We can't confirm the current status: the checks haven't reported recently.")
+    : (fr
+      ? { working: "Tout fonctionne.", some: "Certaines boutiques ont des ennuis.", most: "Un problème touche plusieurs boutiques." }
+      : { working: "Everything is working.", some: "Some shops are having trouble.", most: "We're having a problem across shops." })[summary.overall];
   const tone = late ? "quiet" : { working: "good", some: "warn", most: "bad" }[summary.overall];
   const parts = summary.parts.filter((part) => part.state !== "none").map((part) => ({
-    name: part.name,
+    name: (fr && PART_NAMES_FR[part.id]) || part.name,
     state: part.state,
-    words: part.state === "working" ? "Working" : `Trouble for ${part.affected} of ${part.total} shops`,
+    words: part.state === "working" ? (fr ? "Fonctionne" : "Working")
+      : fr ? `Ennuis pour ${part.affected} boutique${part.affected === 1 ? "" : "s"} sur ${part.total}` : `Trouble for ${part.affected} of ${part.total} shops`,
   }));
   return { headline, tone, parts, checkedAt: summary.checkedAt };
 }

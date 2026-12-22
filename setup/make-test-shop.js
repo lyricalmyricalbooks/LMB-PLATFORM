@@ -203,8 +203,10 @@ export const PLATFORM_JOBS_ACCOUNT = `${JOBS_SERVICE}@${PLATFORM_PROJECT}.iam.gs
  *   jobs: reads each shop's data for the checks, and exports the databases for the nightly backup.
  */
 export const PLATFORM_ACCESS = Object.freeze([
-  { account: PLATFORM_SERVER_ACCOUNT, words: "the control room", signIn: true, roles: ["roles/datastore.user", AUTH_ADMIN, "roles/identitytoolkit.admin", "roles/serviceusage.serviceUsageConsumer"] },
-  { account: PLATFORM_JOBS_ACCOUNT, words: "the health checks", signIn: false, roles: ["roles/datastore.user", BACKUP_ROLE, "roles/firebasestorage.viewer", "roles/storage.objectViewer", "roles/serviceusage.serviceUsageConsumer"] },
+  // Deleting a closed shop (services/billing/eraser.js) needs to delete its files and its part of the live database.
+  { account: PLATFORM_SERVER_ACCOUNT, words: "the control room", signIn: true, roles: ["roles/datastore.user", AUTH_ADMIN, "roles/identitytoolkit.admin", "roles/serviceusage.serviceUsageConsumer", "roles/storage.objectAdmin", "roles/firebasedatabase.admin"] },
+  // The jobs take a deleted shop's backups away 30 days later.
+  { account: PLATFORM_JOBS_ACCOUNT, words: "the health checks", signIn: false, roles: ["roles/datastore.user", BACKUP_ROLE, "roles/firebasestorage.viewer", "roles/storage.objectAdmin", "roles/serviceusage.serviceUsageConsumer"] },
 ]);
 
 /**

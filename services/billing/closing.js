@@ -49,6 +49,7 @@
 //   settings   platformSettings(env): platformUrl, for the links
 import { dateText } from "./billing.js";
 import { mailLanguage } from "../email/templatesFr.js";
+import { BACKUP_KEEP_DAYS } from "../../terms/terms.js";
 
 const DAY = 86400_000;
 export const PAUSED_DAYS = 60;
@@ -86,9 +87,11 @@ export function deletionAllowed(closing, nowMs) {
 
 export class DeletionRefused extends Error {}
 
-const SHARED_PROBLEM = "this shop is in the shared system: a person removes its folder (never the shared project)";
+const SHARED_PROBLEM = "waiting for you to press Delete for good in the control room";
+/** A deleted shop's backups stay this long, as the terms promise (terms/terms.js BACKUP_KEEP_DAYS). */
+const BACKUP_DAYS = BACKUP_KEEP_DAYS;
 
-export function createClosingSweep({ registry, auditLog, billing, email, projects, hooks = {}, settings, now = () => Date.now() }) {
+export function createClosingSweep({ registry, auditLog, billing, email, projects, hooks = {}, settings, eraser = null, now = () => Date.now() }) {
   const allHooks = { ...noHooks(), ...hooks };
   for (const name of Object.keys(allHooks)) {
     if (!HOOK_NAMES.includes(name)) throw new Error(`the closing sweep has no hook called ${name}`);
@@ -189,7 +192,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     closing = (await registry.getShop(shop.shopId)).closing;
     if (!deletionAllowed(closing, now())) throw new DeletionRefused(`${shop.shopId} isn't due for deletion`);
     // A shop in the shared system lives in a folder of the one project every shop shares: deleting "its" project
-    // would delete every shop. Its folder, sign-in list and addresses are taken away by a person for now.
+    // would delete every shop. Its own pieces are deleted when the platform's owner says so (`deleteNow` below).
     if (shop.shared === true) {
       if (closing.problem !== SHARED_PROBLEM) {
         await setClosing(shop.shopId, { ...closing, problem: SHARED_PROBLEM });
@@ -208,6 +211,57 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     const next = await setClosing(shop.shopId, { ...closing, stage: "deleted", deletedAt, problem: null, pending: ["shop-deleted"] });
     await registry.recordEvent(shop.shopId, { id: `closing-${deletedAt}-deleted`, source: "closing", at: deletedAt, what: "deleted" });
     await settle(shop, next);
+  }
+
+  /**
+   * Delete for good, pressed in the control room: a shared-system shop past its date, with both warnings sent. Its own
+   * pieces go (eraser.js), the owner is emailed, and its backups follow BACKUP_DAYS later. Safe to press again.
+   */
+  async function deleteNow(shopId) {
+    const shop = await registry.getShop(shopId);
+    if (!shop) throw new DeletionRefused("No shop has that name.");
+    if (!eraser || shop.shared !== true) throw new DeletionRefused("Deleting this shop isn't switched on here.");
+    let closing = shop.closing;
+    if (closing?.stage === "deleted") return closing;
+    if (shop.billing?.access === "open") throw new DeletionRefused("This shop has a plan again, so it isn't deleted.");
+    if (!deletionAllowed(closing, now())) throw new DeletionRefused("This shop isn't due for deletion yet.");
+    if (!(await runHooks(shop, closing, "beforeDelete"))) {
+      throw new DeletionRefused(`Not yet: ${(await registry.getShop(shopId)).closing.problem}`);
+    }
+    const fresh = await registry.getShop(shopId);
+    closing = fresh.closing;
+    if (!deletionAllowed(closing, now())) throw new DeletionRefused("This shop isn't due for deletion yet.");
+    try {
+      await eraser.erase(fresh);
+    } catch (error) {
+      await setClosing(shopId, { ...closing, problem: `deleting: ${error.message}` });
+      await log(shopId, "delete-failed", { message: error.message });
+      throw error;
+    }
+    const deletedAt = iso(now());
+    const next = await setClosing(shopId, {
+      ...closing, stage: "deleted", deletedAt, problem: null, pending: ["shop-deleted"],
+      backupsDeleteAfter: iso(now() + BACKUP_DAYS * DAY), backupsDeletedAt: null,
+    });
+    // Its status changes too, so no check, job or message treats it as a running shop.
+    await registry.updateShop(shopId, { status: "deleted" });
+    await registry.recordEvent(shopId, { id: `closing-${deletedAt}-deleted`, source: "closing", at: deletedAt, what: "deleted" });
+    await settle(shop, next);
+    return (await registry.getShop(shopId)).closing;
+  }
+
+  /** The backups of a deleted shop, once their days are up. A failure is tried again on the next run. */
+  async function removeBackups(shop, closing) {
+    if (!eraser || closing.backupsDeletedAt || !closing.backupsDeleteAfter || now() < ms(closing.backupsDeleteAfter)) return;
+    try {
+      await eraser.eraseBackups(shop);
+    } catch (error) {
+      await setClosing(shop.shopId, { ...closing, problem: `backups: ${error.message}` });
+      await log(shop.shopId, "backups-delete-failed", { message: error.message });
+      return;
+    }
+    await setClosing(shop.shopId, { ...closing, backupsDeletedAt: iso(now()), problem: null });
+    await registry.recordEvent(shop.shopId, { id: `closing-${iso(now())}-backups-deleted`, source: "closing", at: iso(now()), what: "backups-deleted" });
   }
 
   /** A shop opened again: its jobs come back, its plan copy says open, and only then is the closing cleared. */
@@ -234,10 +288,13 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
   async function step(shop) {
     let closing = shop.closing ?? null;
     if (closing?.stage === "deleted") {
-      if (closing.pending?.length) await settle(shop, closing); // the "deleted" email, if it didn't go
+      if (closing.pending?.length && !(await settle(shop, closing))) return "deleted"; // the "deleted" email, if it didn't go
+      await removeBackups(shop, (await registry.getShop(shop.shopId)).closing);
       return "deleted";
     }
-    const access = shop.billing?.access;
+    // A season's break the press chose is not a plan that stopped: no 60 days run, and nothing closes.
+    const resting = shop.billing?.seasonPause && shop.billing.access === "paused" && !["closed", "reopening"].includes(closing?.stage);
+    const access = resting ? "open" : shop.billing?.access;
     if (!access) return null;
 
     if (access === "open") return closing ? reopen(shop, closing) : null;
@@ -293,6 +350,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
 
   return {
     step,
+    deleteNow,
     /**
      * The owner pressed Close shop with no paid time left (a free trial, or a payment that failed): the plan ends and the
      * shop closes today, exactly as the sweep would close it, with the same 90 days, emails and reminders. Safe to run

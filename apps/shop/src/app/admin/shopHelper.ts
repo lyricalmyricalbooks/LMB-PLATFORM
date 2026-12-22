@@ -1,0 +1,102 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { auth } from "../../lib/firebase";
+import { runsOnColophon } from "../../lib/shopProfile";
+import { functionFetch } from "../lib/functionsBase";
+
+// The shop helper as the admin sees it: one shared answer to "has the owner switched it on?", read once and kept, so
+// the card in Settings › Billing and every writing button agree. The switch, the limit and the price are the
+// platform's (services/helper); this only reads them and sends the owner's choice (functions/shopHelper.js).
+
+export type ShopHelperStatus = {
+  available: boolean; on: boolean; limitCents: number; usedCents: number; currency: "CAD" | "USD";
+  trial: boolean; trialLimitCents?: number; stopped: "" | "paused" | "unpaid";
+};
+
+/** How the admin reaches the shop's server. The admin fixture answers with a sample instead. */
+export const shopHelperApi = {
+  async call(body: { op?: "set"; on?: boolean; limitCents?: number } = {}): Promise<ShopHelperStatus> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to change this.");
+    const res = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "shopHelper", ...body }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new Error(data?.error || "That didn't save. Try again in a minute.");
+    return data as ShopHelperStatus;
+  },
+};
+
+/** One line of a plan: what it is now, and what it would become. */
+export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown };
+export type HelperChange = {
+  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
+  createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];
+  make: null | { type: "product" | "discount"; data: Record<string, any> };
+  skipped: { product: string; label: string; reason: string }[];
+};
+/** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
+export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string };
+export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[] };
+
+/** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
+export const shopActionsApi = {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss"; id: string } | { op: "list" | "notices" } | { op: "propose"; request: unknown } | { op: "skip"; id: string }): Promise<HelperReply> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to change this.");
+    const res = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "shopActions", ...body }),
+    });
+    const data = await res.json().catch(() => null);
+    // These messages are the server's own plain words (shopActions.js, shopAsk.js, the helper's limit).
+    if (!res.ok || !data) throw new Error(data?.error || "That didn't work. Try again in a minute.");
+    return data as HelperReply;
+  },
+};
+
+/** Another tab may have switched it since, so an answer this old is asked for again when a screen opens. */
+const FRESH_MS = 5 * 60 * 1000;
+let writes = false;
+let readAt = 0;
+let reading: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+
+/** The latest status, from the card or a read: the writing buttons follow it at once. */
+export function noteShopHelper(status: ShopHelperStatus) {
+  readAt = Date.now();
+  const next = status.available && status.on && !status.stopped;
+  if (next === writes) return;
+  writes = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** Forgets the answer (tests, and signing in to another shop). */
+export function resetShopHelper() {
+  readAt = 0; reading = null;
+  if (writes) { writes = false; listeners.forEach((listener) => listener()); }
+}
+
+function readOnce() {
+  if (reading || Date.now() - readAt < FRESH_MS) return;
+  // A read that fails keeps the last answer and is tried again by the next screen that asks.
+  const mine: Promise<void> = shopHelperApi.call().then(noteShopHelper, () => {}).finally(() => { if (reading === mine) reading = null; });
+  reading = mine;
+}
+
+/**
+ * Whether the writing buttons show. A shop run by Colophon has them only while its owner has the shop helper switched
+ * on; a shop on its own keys always does (it saves a key under Settings › Apps).
+ */
+export function useAiWriter(): boolean {
+  const colophon = runsOnColophon();
+  const on = useSyncExternalStore(subscribe, () => writes, () => false);
+  useEffect(() => { if (colophon) readOnce(); }, [colophon]);
+  return !colophon || on;
+}
+
+/** Where the writing help is switched on or set up, for the words beside a button. */
+export const aiWriterPlace = () => (runsOnColophon() ? "Settings › Plan & billing › Shop helper" : "Settings › Apps › AI writing assistant");

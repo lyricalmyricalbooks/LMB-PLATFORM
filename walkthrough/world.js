@@ -61,6 +61,8 @@ import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { fakeBillingStores, fakeBillingStripe } from "../services/billing/fakes.js";
 import { practicePlatformEmail } from "./practiceEmail.js";
 import { fakeStockroomData } from "../services/billing/closingFakes.js";
+import { createClosingSweep } from "../services/billing/closing.js";
+import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
 import { shopPlanCopies } from "../services/billing/shopPlan.js";
 import { fakeFeeLedgerStore } from "../services/payments/feeLedgerFakes.js";
 import { signatureHeader } from "../services/payments/stripeSignature.js";
@@ -242,6 +244,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Payments and email delivery per shop (19.12): nothing counts payment events in the practice world yet.
   const deliveryStats = fakeDeliveryStats();
   const shopAccess = fakeShopAccess();
+  const practiceEraser = {
+    holds: async (row) => ({ records: 1284, files: 212, bytes: 340_500_000, backups: 8, addresses: [row.freeAddress].filter(Boolean) }),
+    erase: async () => {},
+    eraseBackups: async () => {},
+  };
   const room = createControlRoom({
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
@@ -390,6 +397,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...productApprovalRoutes(productApproval),
     ...waysBetaRoutes(waysBeta),
     ...flagRoutes(flagDesk),
+    // Delete for good, on a pretend shared project: the real sweep and desk, with nothing real behind the deleting.
+    ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date,
+      closing: createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms }) })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),

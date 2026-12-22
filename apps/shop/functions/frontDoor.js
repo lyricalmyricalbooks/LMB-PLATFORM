@@ -30,6 +30,8 @@ const SITE_FILES = new Set([
 ]);
 /** Google's Search Console proof file, which the platform's Connect Google puts in the shop's site folder. */
 const VERIFICATION_FILE = /^google[0-9a-f]{8,32}\.html$/;
+/** IndexNow's proof that the shop owns its address (scripts/discoveryFiles.mjs), in the shop's site folder. */
+const KEY_FILE = /^[0-9a-f]{32}\.txt$/;
 const PROFILE_PATHS = new Set(["/shop-profile.js", "/stockroom/shop-profile.js"]);
 const SNAPSHOT_KINDS = new Set(["books", "products", "page", "collections", "journal"]);
 const TYPES = {
@@ -312,10 +314,11 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
     if (SITE_FILES.has(name)) {
       const type = TYPES[name.slice(name.lastIndexOf("."))];
       // Marketing › Search › Let AI tools read my shop: turned off, it counts from the next request, not the next
-      // publish run. robots.txt asks the AI readers to stay away and llms.txt is gone.
-      const aiOff = (name === "robots.txt" || name === "llms.txt") && typeof routeCheck?.aiCrawlersAllowed === "function"
+      // publish run. robots.txt asks the AI readers to stay away; llms.txt and agent-commerce.json are gone.
+      const hidden = name === "llms.txt" || name === "agent-commerce.json";
+      const aiOff = (name === "robots.txt" || hidden) && typeof routeCheck?.aiCrawlersAllowed === "function"
         && !(await routeCheck.aiCrawlersAllowed(shop));
-      if (aiOff && name === "llms.txt") return send(404, TYPES[".txt"], "Not published.");
+      if (aiOff && hidden) return send(404, TYPES[".txt"], "Not published.");
       const entry = await siteFileEntry(shop.id, name);
       if (aiOff) {
         const robots = entry.body ? entry.body.toString("utf8") : defaultRobots(siteOf(shop.record?.profile) || `https://${host}`);
@@ -326,9 +329,9 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
       return send(404, TYPES[".txt"], "Not published yet.");
     }
 
-    if (VERIFICATION_FILE.test(name)) {
+    if (VERIFICATION_FILE.test(name) || KEY_FILE.test(name)) {
       const entry = await siteFileEntry(shop.id, name);
-      return entry.body ? send(200, TYPES[".html"], entry.body, PUBLIC_FILE_CACHE, entry) : send(404, TYPES[".txt"], "Not published.");
+      return entry.body ? send(200, TYPES[name.slice(name.lastIndexOf("."))], entry.body, PUBLIC_FILE_CACHE, entry) : send(404, TYPES[".txt"], "Not published.");
     }
 
     const snapshot = snapshotFile(pathname);
@@ -365,4 +368,4 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
   };
 }
 
-module.exports = { appScript, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };
+module.exports = { appScript, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, KEY_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };

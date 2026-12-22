@@ -6,7 +6,8 @@ import { ArrowLeft, Check, Loader2, Sparkles } from "lucide-react";
 import { PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
 import { googleFontHref } from "../../features/site/fonts";
 import { adminApi } from "../api";
-import { aiWriterAvailable, askAi, AiWriteError } from "../aiWriter";
+import { askAi, AiWriteError } from "../aiWriter";
+import { useAiWriter } from "../shopHelper";
 import { brandAccent } from "./brandKit";
 import { logoColours } from "./logoColours";
 import { PAGE_STARTERS, pageFromStarter } from "./pageStarters";
@@ -72,7 +73,7 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
   // Write my words: the owner's sentence on the homepage's opening, or the AI's headline and line from it.
   const [sentence, setSentence] = useState("");
   const [writing, setWriting] = useState(false);
-  const ai = aiWriterAvailable();
+  const ai = useAiWriter();
   const writeWords = async () => {
     const brief = sentence.trim();
     if (!brief || writing) return;

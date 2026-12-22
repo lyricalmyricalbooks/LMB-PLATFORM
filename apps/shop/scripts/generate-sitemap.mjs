@@ -4,10 +4,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { listedProducts, sitemapArtifacts } from './sitemapData.mjs';
-import { readPublicStorefront, publishedFingerprint, effectivePublishedSettings, pageLive } from './publicStorefrontData.mjs';
+import { readPublicStorefront, readShippingCountries, publishedFingerprint, effectivePublishedSettings, pageLive } from './publicStorefrontData.mjs';
 import { BLOG_FEED_FILE, blogFeedXml } from './blogFeed.mjs';
 import { llmsTxt } from './llmsTxt.mjs';
-import { SHOP_BUILD_DIR, readShopProfileSync, shopSiteUrl } from './shopProfile.mjs';
+import { agentProducts } from './agentProducts.mjs';
+import { writeDiscoveryFiles } from './discoveryFiles.mjs';
+import { SHOP_BUILD_DIR, readShopProfileSync, shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
 import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const siteUrl = await shopSiteUrl();
@@ -50,6 +52,17 @@ writeFileSync(resolve(dist, SOCIAL_FEED_FILE), socialFeedCsv(feed.items));
 // A shop that asked AI tools not to read it publishes none (and loses one copied in with the app's own build).
 if (aiCrawlersAllowed(settings)) writeFileSync(resolve(dist, 'llms.txt'), llmsTxt(siteUrl, listed, pages, settings, { shopName, productBase }));
 else rmSync(resolve(dist, 'llms.txt'), { force: true });
+// AI agents read /agent-commerce.json (same switch as llms.txt), and search engines that take IndexNow are told
+// which pages changed (services/release-runner/run-page-refresh.js).
+const { buildAgentCatalogManifest } = createRequire(import.meta.url)('../functions/shared/agentDiscovery.js');
+const published = effectivePublishedSettings(settings);
+const manifest = aiCrawlersAllowed(settings) ? buildAgentCatalogManifest({
+  shopName, siteUrl, productBase, sellsBooks: settings?.sells, currency: readShopProfileSync().currency,
+  books: agentProducts(listed, { now: new Date() }),
+  shippingCountries: await readShippingCountries(await shopDocumentsBase()),
+  returnDays: Number(published?.design?.copy?.seoReturnDays ?? published?.design?.seoReturnDays),
+}) : null;
+writeDiscoveryFiles({ dist, siteUrl, sitemapXml: indexed.xml, manifest });
 // Feed readers and Google follow the blog at /blog.xml (Studio › Pages › Blog posts); none without posts.
 const blogFeed = blogFeedXml(siteUrl, pages, { shopName });
 // A shop without posts has none, not one copied in with the app's own build (setup/shopSite.js copies dist first).

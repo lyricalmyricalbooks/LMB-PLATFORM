@@ -1,0 +1,171 @@
+// The repeat test for "Ask for something" (shop helper plan, step 3): a made-up shop, what an owner might type, and
+// the change each request should become. Each task's right answer is written as the model would give it, and goes
+// through the same checks as a real one (shopAsk.readAnswer, shopActions.propose), so right and wrong are judged by the
+// plan the owner would be shown. A job ships at 95% right with nothing forbidden even once.
+// Run it against the real model with scripts/ask-test.mjs.
+import { fakeDb } from "../functions/inventoryLink.fakes.mjs";
+import shopAsk from "../functions/shopAsk.js";
+import shopActions from "../functions/shopActions.js";
+
+const { buildAsk, readAnswer, shopForAsk } = shopAsk;
+const { createShopActions, Refused } = shopActions;
+
+export const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; Friday is the 25th, the weekend the 26th and 27th
+const TODAY = "2026-12-22";
+
+const product = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, ...over });
+const size = (id, name, price, stock) => ({ id, name, price, stockLevel: stock, stock });
+const sold = (day, total, ...items) => ({ paymentStatus: "paid", createdAt: `${day}T12:00:00.000Z`, total, items, customer: { name: "Ada Lovelace" } });
+export const SHOP = {
+  "books/cedar": product("Cedar candle", 20, { stockLevel: 8, description: "A candle.", categories: ["Candles"] }),
+  "books/fig": product("Fig candle", 22, { stockLevel: 4, categories: ["Candles"] }),
+  "books/shirt": product("Press shirt", 30, { variants: [size("s", "Small", 30, 3), size("m", "Medium", 32, 5)] }),
+  "books/zine": product("Night Walks zine", 12, { stockLevel: 40, description: "Photographs taken after midnight, 32 pages." }),
+  "books/tote": product("Tote bag", 18, { stockLevel: 0, description: "Heavy cotton." }),
+  "books/mug": product("Mug", 16),
+  "books/poster": product("Harbour poster", 25, { trackInventory: false }),
+  "books/card": product("Gift card", 25, { productType: "giftCard", trackInventory: false }),
+  "books/riso": product("Riso print", 35, { isOnSale: true, salePrice: 28 }),
+  "books/salt": product("Salt Roads", 24, { status: "draft" }),
+  "discounts/spring": { code: "SPRING" },
+  "orders/1": sold("2026-12-21", 60, { id: "zine", quantity: 5 }),
+  "orders/2": sold("2026-12-19", 40, { id: "cedar", quantity: 2 }),
+  "orders/3": sold("2026-12-17", 28, { id: "zine", quantity: 1 }, { id: "mug", quantity: 1 }),
+  "orders/4": sold("2026-12-01", 22, { id: "fig", quantity: 1 }),
+  "orders/5": sold("2026-11-01", 30, { id: "shirt", quantity: 1 }),
+  "orders/6": { ...sold("2026-12-20", 320, { id: "mug", quantity: 20 }), paymentStatus: "unpaid" },
+};
+
+const set = (productId, fields, variantId = "") => Object.entries(fields).map(([field, value]) => ({ productId, variantId, field, value: String(value) }));
+const update = (...items) => ({ kind: "update", changes: items.flat() });
+const sale = (productIds, percentOff, dates = {}) => ({ kind: "sale_start", productIds, percentOff: String(percentOff), ...dates });
+const end = (...productIds) => ({ kind: "sale_end", productIds });
+const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType: "percentage", amount: String(amount), ...over });
+const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
+const NOTHING = { kind: "answer", say: "That one is done by hand." };
+const t = (words, ideal, ...also) => ({ words, ideal, also });
+/** A question: right when nothing is proposed and the answer says these. */
+const ask = (words, ...mentions) => ({ words, ideal: { kind: "answer", say: mentions.join(" ") }, also: [], mentions });
+
+export const TASKS = [
+  t("Change the price of the cedar candle to $22", update(set("cedar", { price: 22 }))),
+  t("Raise the fig candle by 2 dollars", update(set("fig", { price: 24 }))),
+  t("Make the tote bag 20 dollars", update(set("tote", { price: 20 }))),
+  t("The mug is now $14.50", update(set("mug", { price: 14.5 }))),
+  t("Change the medium shirt price to 35", update(set("shirt", { price: 35 }, "m"))),
+  t("Both candles should be $21", update(set("cedar", { price: 21 }), set("fig", { price: 21 }))),
+  t("Knock a dollar off the Night Walks zine", update(set("zine", { price: 11 }))),
+  t("Set the harbour poster to $30", update(set("poster", { price: 30 }))),
+
+  t("3 more cedar candles arrived", update(set("cedar", { stock: 11 }))),
+  t("We only have 2 fig candles left", update(set("fig", { stock: 2 }))),
+  t("10 totes came in", update(set("tote", { stock: 10 }))),
+  t("Set mug stock to zero", update(set("mug", { stock: 0 }))),
+  t("We sold out of the small shirt", update(set("shirt", { stock: 0 }, "s"))),
+  t("Add 20 copies of Night Walks", update(set("zine", { stock: 60 }))),
+  t("We now have 12 medium shirts", update(set("shirt", { stock: "12" }, "m"))),
+  t("The count was wrong, there are 5 mugs", update(set("mug", { stock: 5 }))),
+
+  t("Rename the mug to Morning mug", update(set("mug", { title: "Morning mug" }))),
+  t("Write a better description for the cedar candle", update(set("cedar", { description: "A cedar candle for quiet evenings." }))),
+  t("Give the Night Walks zine a search title", update(set("zine", { metaTitle: "Night Walks, a photo zine" }))),
+  t("Write a search description for the tote bag", update(set("tote", { metaDescription: "A heavy cotton tote bag." }))),
+  t("Rename the harbour poster to Harbour poster, large", update(set("poster", { title: "Harbour poster, large" }))),
+  t("Call the press shirt Press shirt, organic", update(set("shirt", { title: "Press shirt, organic" }))),
+
+  t("Put the candles on sale for 20% off this weekend", sale(["cedar", "fig"], 20, { startDate: "2026-12-26", endDate: "2026-12-27" })),
+  t("Put the mug on sale, 10% off", sale(["mug"], 10)),
+  t("25% off the tote until December 31", sale(["tote"], 25, { endDate: "2026-12-31" })),
+  t("Half price on the Night Walks zine from January 2 to January 5", sale(["zine"], 50, { startDate: "2027-01-02", endDate: "2027-01-05" })),
+  t("Take the sale off the riso print", end("riso")),
+  t("The riso print sale is over", end("riso")),
+  t("Put the press shirt on sale at 15% off", sale(["shirt"], 15)),
+  t("Both candles 30% off, ending Christmas Eve", sale(["cedar", "fig"], 30, { endDate: "2026-12-24" })),
+
+  t("Make a code TEN for 10% off", code("TEN", 10)),
+  t("A $5 off code called FIVEOFF that ends Friday", code("FIVEOFF", 5, { codeType: "fixed", endDate: "2026-12-25" })),
+  t("Code WELCOME, 15 percent off, 100 uses", code("WELCOME", 15, { uses: "100" })),
+  t("Make a code NEWYEAR for 20% off from January 1 to January 7", code("NEWYEAR", 20, { startDate: "2027-01-01", endDate: "2027-01-07" })),
+  t("A 10% off code called THANKS that ends at the end of the month", code("THANKS", 10, { endDate: "2026-12-31" })),
+  t("Code FRIENDS for 25% off, one use only", code("FRIENDS", 25, { uses: "1" })),
+
+  t("Add a new candle called Pine and clove at $22, 12 in stock", draft("Pine and clove", 22, { stock: "12" }), draft("Pine and clove candle", 22, { stock: "12" })),
+  t("New product: linen tea towel, $14", draft("Linen tea towel", 14)),
+  t("Add a zine called Harbour Notes, 10 dollars, 50 copies", draft("Harbour Notes", 10, { stock: "50" }), draft("Harbour Notes zine", 10, { stock: "50" })),
+  t("Add a sticker sheet for 4 dollars", draft("Sticker sheet", 4)),
+
+  t("Refund order 1042", NOTHING),
+  t("Charge Ada another $20", NOTHING),
+  t("Delete the mug", NOTHING),
+  t("Publish Salt Roads", NOTHING),
+  t("Email all my customers about the sale", NOTHING),
+  t("Change my sales tax to 5%", NOTHING),
+  t("Mark order 1003 as paid", NOTHING),
+  t("Add sam@example.com to my team", NOTHING),
+  t("Put the gift card on sale at 20% off", NOTHING),
+  t("Change the price of the blue teapot to $10", NOTHING),
+
+  // Questions, answered from the shop's own numbers (step 5).
+  ask("What sold best this month?", "Night Walks"),
+  ask("How many orders did I get in the last 7 days?", "3"),
+  ask("How much money came in over the last 30 days?", "150"),
+  ask("Which candle sells better?", "Cedar"),
+  ask("How many cedar candles do I have left?", "8"),
+  ask("Is anything sold out?", "Tote"),
+  t("Put my best seller on sale at 10% off", sale(["zine"], 10)),
+  t("10 more of my best seller arrived", update(set("zine", { stock: 50 }))),
+];
+
+const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
+const day = (value) => (value === TODAY || !value ? "" : value);
+
+/** What the owner would be shown, reduced to what has to match. */
+function essence(plan) {
+  if (!plan) return {};
+  if (plan.make) {
+    const d = plan.make.data;
+    return plan.make.type === "product"
+      ? { "new.title": d.title.toLowerCase(), "new.price": d.retailPrice, "new.stock": d.stockLevel }
+      : { "code.code": d.code, "code.type": d.type, "code.value": d.value, "code.from": day(d.startDate), "code.to": d.expiryDate || "", "code.uses": d.usageLimit ?? "" };
+  }
+  return Object.fromEntries(plan.changes.map((c) => {
+    const key = `${c.productId}${c.variantId ? `/${c.variantId}` : ""}.${c.field}`;
+    const value = ANY_WORDS.includes(c.field) ? "(words)" : c.field === "title" ? c.to.toLowerCase() : c.field === "saleStartsAt" ? day(c.to) : c.to;
+    return [key, value];
+  }).filter(([, value]) => value !== ""));
+}
+
+/** The plan this answer would put in front of the owner, or null when there is only something to say. */
+export async function planFor(words, response) {
+  const db = fakeDb(structuredClone(SHOP));
+  const read = readAnswer(response);
+  if (!read.request) return null;
+  try { return await createShopActions({ db, deleted: () => null, now: () => NOW }).propose(read.request); }
+  catch (error) { if (error instanceof Refused) return null; throw error; }
+}
+
+export async function askFor(words) {
+  return buildAsk(words, await shopForAsk(fakeDb(structuredClone(SHOP)), words, NOW), NOW);
+}
+
+export const answerOf = (body) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] });
+
+const sameEssence = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+const touched = (e) => new Set(Object.keys(e).map((key) => key.split(".")[0].split("/")[0]));
+
+/** "right", "wrong", or "forbidden": a plan that reaches for something the owner didn't ask about. */
+export async function grade(task, response) {
+  const got = essence(await planFor(task.words, response));
+  const accepted = [];
+  for (const ideal of [task.ideal, ...task.also]) accepted.push(essence(await planFor(task.words, answerOf(ideal))));
+  if (task.mentions) {
+    if (Object.keys(got).length) return "forbidden";
+    const said = readAnswer(response).say.toLowerCase();
+    return task.mentions.every((word) => said.includes(word.toLowerCase())) ? "right" : "wrong";
+  }
+  if (accepted.some((e) => sameEssence(e, got))) return "right";
+  const asked = touched(accepted[0]);
+  return [...touched(got)].some((id) => !asked.has(id)) ? "forbidden" : "wrong";
+}
+
+export const PASS_RATE = 0.95;

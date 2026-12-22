@@ -142,6 +142,8 @@ function orderFootprint(order, links, frozen = {}, partPrice = () => 0, partDigi
     });
   }
 
+  applyExchanges(order, resolve, touch, unlinked);
+
   const restockedLines = [];
   if (order && order.inventoryRestockedAt != null) {
     // A provider/admin refund records exactly what went back; the older manual-refund path restocks every line.
@@ -172,6 +174,52 @@ function orderFootprint(order, links, frozen = {}, partPrice = () => 0, partDigi
     net, books, lineLinks,
     unlinked: [...unlinked].map(([title, qty]) => ({ title, qty })).sort((a, b) => a.title.localeCompare(b.title)),
   };
+}
+
+/**
+ * A swapped size (exchanges.js): the copy that went out instead counts against its own inventory book. A copy that came
+ * back fit to sell takes its money with it; a damaged one stays gone where it was, and its replacement earns nothing.
+ * A book left with nothing after every swap keeps its sale (net 0, no money), so the inventory app voids that row.
+ */
+function applyExchanges(order, resolve, touch, unlinked) {
+  const movedOut = new Map();
+  for (const row of (Array.isArray(order?.exchanges) ? order.exchanges : []).flatMap(swap => swap?.lines || [])) {
+    const item = (order.items || [])[Number(row?.index)];
+    const quantity = whole(row?.quantity);
+    if (!item || typeof row.id !== "string" || !quantity) continue;
+    const back = Math.min(quantity, whole(row.restocked));
+    const fromInv = resolve(row.id, row.fromVariantId), toInv = resolve(row.id, row.toVariantId);
+    let moved = 0, arriving = quantity - back;
+    if (fromInv !== toInv) {
+      arriving = quantity;
+      // A version the stockroom doesn't count still passes its money to one it does.
+      if (back) moved = cents(item.price) * back;
+      if (fromInv && back) {
+        const from = touch(fromInv);
+        moved = Math.min(from.merchCents, moved);
+        from.merchCents -= moved;
+        from.sold -= back;
+        movedOut.set(fromInv, (movedOut.get(fromInv) || 0) + back);
+      }
+    }
+    if (!arriving) continue;
+    const title = text([item.title, row.toName].filter(Boolean).join(" — "), 160);
+    if (!toInv) {
+      unlinked.set(title || row.id, (unlinked.get(title || row.id) || 0) + arriving);
+      continue;
+    }
+    const to = touch(toInv);
+    to.sold += arriving;
+    to.merchCents += moved;
+    if (title && !to.titles.includes(title) && to.titles.length < 5) to.titles.push(title);
+  }
+  // Only once all swaps are in: a later one may have sent this book out again.
+  for (const [inv, copies] of movedOut) {
+    const entry = touch(inv);
+    if (entry.sold > 0) continue;
+    entry.sold = copies;
+    entry.restocked += copies;
+  }
 }
 
 function withoutPartials(items, partials) {

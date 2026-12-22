@@ -34,7 +34,7 @@ import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { paysOnSquare } from "../../lib/shopProfile";
 import { copyText } from "./clipboard";
 import { ArrivalAction } from "./ArrivalAction";
-import { arrivalList, type ArrivalFilter } from "./bookingsView";
+import { arrivalList, withHeldPlaces, type ArrivalFilter } from "./bookingsView";
 import { daySheetHtml, printDaySheet } from "./bookingsDaySheet";
 import { toCsv } from "./spreadsheetFile";
 import { qrPicture } from "./stockroom/qrCodesStore";
@@ -425,6 +425,7 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
               const holds = placeHolds(heldPlaces(waitingDays.get(d) || []), blocks.filter((x) => x.places > 1).map((x) => ({ serviceId: x.serviceId, start: x.start })));
               const dayStart = zonedTime(d, "00:00", ZONE);
               const minute = (iso: string) => Math.round((Date.parse(iso) - dayStart) / 60_000) - grid.startMin;
+              const laid = withHeldPlaces(blocks, holds.loose, minute);
               return (
                 <section key={d} className="bkg-wgrid-col" data-drop-day={d} aria-label={`${dayText(d, "long")}: ${blocks.length ? `${blocks.length} booked` : closed ? "closed" : "nothing booked"}`}
                   data-phone-shown={phoneDay === d || undefined} data-today={d === now || undefined} data-past={d < now || undefined} data-closed={closed || undefined} style={{ height: at(span) }}
@@ -441,16 +442,17 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
                   {blockedBands(settings.blocks, d, grid.startMin, grid.endMin, settings.staff).map((band) => (
                     <BlockedBandButton key={band.block.id} band={band} at={at} showWho onBlock={onBlock} />
                   ))}
-                  {blocks.map((blk) => {
+                  {laid.blocks.map((blk) => {
                     const first = blk.people[0];
                     const isClass = blk.places > 1;
                     const held = isClass ? holds.inClass(blk.serviceId, blk.start) : [];
                     const taken = blk.people.length + held.length;
                     return (
-                      <button key={blk.key} type="button" className="bkg-tday-block" data-ink={blk.ink} data-status={isClass ? undefined : first.status} data-noshow={(!isClass && first.noShow) || undefined} data-short={blk.height < 45 || undefined}
+                      <button key={blk.key} type="button" className="bkg-tday-block" data-ink={blk.ink} data-status={isClass ? undefined : first.status} data-noshow={(!isClass && first.noShow) || undefined} data-short={blk.height < 45 || undefined} data-narrow={blk.lanes > 1 || undefined}
                         data-lifted={dragging.ghost?.booking.id === first.id || undefined} {...dragging.props(first, blk.places, span)}
                         style={{ top: at(blk.top), height: at(blk.height), left: `calc(${(blk.lane / blk.lanes) * 100}% + 3px)`, width: `calc(${100 / blk.lanes}% - 6px)` }}
                         aria-label={`${timeText(blk.start, ZONE)}, ${isClass ? `${blk.serviceName}, ${classCount(taken, blk.places)}` : `${first.customer.name}, ${blk.serviceName}${first.staffName ? ` with ${first.staffName}` : ""}`}`}
+                        title={isClass ? blk.serviceName : `${first.customer.name} · ${blk.serviceName}`}
                         onClick={dragging.clicked(() => (isClass ? setClassOpen({ day: d, key: blk.key }) : onOpen(first)))}>
                         {!isClass && <ProcessingBand booking={first} heightMin={blk.height} />}
                         <span className="bkg-slot-time">{timeText(blk.start, ZONE)}</span>
@@ -468,8 +470,9 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
                   {dragging.ghost?.day === d && <i className="bkg-tday-ghost" aria-hidden style={{ top: at(Math.max(0, minute(dragging.ghost.start))), height: at(dragging.ghost.minutes) }}>
                     <span>{timeText(dragging.ghost.start, ZONE)}–{timeText(new Date(Date.parse(dragging.ghost.start) + dragging.ghost.minutes * 60_000).toISOString(), ZONE)}</span>
                   </i>}
-                  {holds.loose.map((h) => (
-                    <button key={h.id} type="button" className="bkg-tday-block" data-status="offer" data-short style={{ top: at(Math.max(0, minute(h.heldStart))), height: at(30), left: "3px", width: "calc(100% - 6px)" }}
+                  {laid.held.map(({ hold: h, ...card }) => (
+                    <button key={h.id} type="button" className="bkg-tday-block" data-status="offer" data-short data-narrow={card.lanes > 1 || undefined} style={{ top: at(card.top), height: at(card.height), left: `calc(${(card.lane / card.lanes) * 100}% + 3px)`, width: `calc(${100 / card.lanes}% - 6px)` }}
+                      aria-label={`${timeText(h.heldStart, ZONE)}, held for ${h.name} until ${timeText(h.heldUntil, ZONE)}`}
                       onClick={() => setWaitingDay(d)}>
                       <span className="bkg-slot-time">{timeText(h.heldStart, ZONE)}</span>
                       <span className="bkg-slot-who">{h.name}</span>
@@ -847,7 +850,7 @@ function TeamDayView({ day, setDay, rows, error, settings, onOpen, onBlock, onBo
                   const first = blk.people[0];
                   const many = blk.people.length > 1;
                   return (
-                    <button key={blk.key} type="button" className="bkg-tday-block" data-status={first.status} data-noshow={(!many && first.noShow) || undefined} data-short={blk.height < 45 || undefined}
+                    <button key={blk.key} type="button" className="bkg-tday-block" data-status={first.status} data-noshow={(!many && first.noShow) || undefined} data-short={blk.height < 45 || undefined} data-narrow={blk.lanes > 1 || undefined}
                       data-lifted={dragging.ghost?.booking.id === first.id || undefined} {...(many ? {} : dragging.props(first, 1, span))}
                       style={{ top: at(blk.top), height: at(blk.height), left: `calc(${(blk.lane / blk.lanes) * 100}% + 3px)`, width: `calc(${100 / blk.lanes}% - 6px)` }}
                       aria-label={`${timeText(blk.start, ZONE)}, ${many ? `${blk.serviceName}, ${blk.people.length} people` : `${first.customer.name}, ${blk.serviceName}`}`}

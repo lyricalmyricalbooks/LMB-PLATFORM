@@ -1,22 +1,19 @@
-import { describe, it, expect } from "vitest";
-import { classifyAiReferrer, summarizeAiTraffic } from "./aiReferrals";
+import { describe, expect, it } from "vitest";
+import { aiEngineOfSourceKey, aiVisitsLine } from "./aiReferrals";
+import { referralSourceOf } from "./referralSource";
 
-describe("aiReferrals (Pillar 6)", () => {
-  it("classifies AI answer-engine referrers and utm_source tags", () => {
-    expect(classifyAiReferrer("https://chatgpt.com/c/123")).toEqual({ isAi: true, engine: "ChatGPT" });
-    expect(classifyAiReferrer("https://www.perplexity.ai/search/foo")).toEqual({ isAi: true, engine: "Perplexity" });
-    expect(classifyAiReferrer("", "claude")).toEqual({ isAi: true, engine: "Claude" });
-    expect(classifyAiReferrer("https://www.google.com/")).toEqual({ isAi: false, engine: null });
+describe("visits from AI tools", () => {
+  it("knows the stored source keys", () => {
+    expect(["chatgpt.com", "chatgpt com", "chatgpt", "perplexity ai", "gemini", "claude.ai", "copilot microsoft com"].map(aiEngineOfSourceKey))
+      .toEqual(["ChatGPT", "ChatGPT", "ChatGPT", "Perplexity", "Gemini", "Claude", "Copilot"]);
+    expect(["google", "direct", "instagram", "openairfest"].map(aiEngineOfSourceKey)).toEqual([null, null, null, null]);
   });
-
-  it("summarizes AI sessions, orders, revenue, and conversion rate cleanly", () => {
-    const summary = summarizeAiTraffic(
-      [{ referrer: "https://chatgpt.com/" }, { referrer: "https://perplexity.ai/" }, { referrer: "https://google.com/" }],
-      [{ referrer: "https://chatgpt.com/", total: 48, paymentStatus: "paid" }],
-    );
-    expect(summary.totalAiSessions).toBe(2);
-    expect(summary.totalAiOrders).toBe(1);
-    expect(summary.totalAiRevenue).toBe(48);
-    expect(summary.conversionRatePct).toBe(50);
+  it("keeps Gemini apart from Google searches", () => {
+    expect(referralSourceOf("https://gemini.google.com/app", "shop.example")).toBe("gemini");
+    expect(referralSourceOf("https://www.google.ca/search?q=a", "shop.example")).toBe("google");
+  });
+  it("adds up AI visits and orders, and says nothing without visits", () => {
+    expect(aiVisitsLine([{ source: "chatgpt com", visits: 3, orders: 1 }, { source: "instagram", visits: 9, orders: 2 }])).toEqual({ visits: 3, orders: 1 });
+    expect(aiVisitsLine([{ source: "instagram", visits: 9, orders: 2 }])).toBeNull();
   });
 });

@@ -20,28 +20,43 @@
 <main id="main" tabindex="-1">
   <div class="cp-wrap cp-main">
     <h1 class="rp-sr-only">Is everything working?</h1>
+    <p class="lang"><a href="./?lang=fr" hreflang="fr" lang="fr">Lire en français</a></p>
     <div class="stack">
       <div id="status" role="status" aria-live="polite"><p class="headline tone-quiet">Loading…</p></div>
       <aside class="cp-grid2">
-        <div class="card"><h3>How this page works</h3><p class="hint">Checked every 15 minutes. It shows how many shops each part is working for, and never names a shop.</p></div>
-        <div class="card"><h3>Trouble with your own shop?</h3><p class="hint">Reply to any email from Colophon, or ask from your account page. A person answers.</p><div class="cp-actions cp-start"><a class="button primary" href="../account/#get-help">Get help</a></div></div>
+        <div class="card"><h3 id="how">How this page works</h3><p class="hint" id="how-words">Checked every 15 minutes. It shows how many shops each part is working for, and never names a shop.</p></div>
+        <div class="card"><h3 id="help">Trouble with your own shop?</h3><p class="hint" id="help-words">Reply to any email from Colophon, or ask from your account page. A person answers.</p><div class="cp-actions cp-start"><a class="button primary" href="../account/#get-help" id="help-go">Get help</a></div></div>
       </aside>
     </div>
   </div>
 </main>
 <footer>
-  <div class="cp-wrap"><span class="cp-word">Colophon</span><p style="margin:0">This page refreshes itself every five minutes.</p>
+  <div class="cp-wrap"><span class="cp-word">Colophon</span><p style="margin:0" id="refresh-words">This page refreshes itself every five minutes.</p>
     <div class="cp-links"><a href="../terms/">Terms &amp; privacy</a></div></div>
 </footer>
 <script type="module">
   import { STATUS_PROJECT, STATUS_URL } from "./config.js";
-  import { loadStatus, renderStatus } from "./page.js";
+  import { loadStatus, pageLanguage, renderStatus } from "./page.js";
+  const lang = pageLanguage(location.search);
+  if (lang === "fr") {
+    // The words the script doesn't draw.
+    document.documentElement.lang = "fr";
+    document.title = "État de Colophon";
+    const french = {
+      h1: "Est-ce que tout fonctionne?", "#how": "Comment fonctionne cette page", "#how-words": "Vérifiée toutes les 15 minutes. Elle montre pour combien de boutiques chaque partie fonctionne, sans jamais en nommer une.",
+      "#help": "Un ennui avec votre boutique?", "#help-words": "Répondez à un courriel de Colophon, ou écrivez depuis la page de votre compte. Une personne répond.", "#help-go": "Obtenir de l'aide",
+      "#refresh-words": "Cette page se rafraîchit toutes les cinq minutes.",
+    };
+    for (const [where, words] of Object.entries(french)) document.querySelector(where).textContent = words;
+    const other = document.querySelector(".lang a");
+    Object.assign(other, { textContent: "Read in English", href: "./", hreflang: "en", lang: "en" });
+  }
   const box = document.getElementById("status");
   async function refresh() {
     try {
-      box.innerHTML = renderStatus(await loadStatus({ projectId: STATUS_PROJECT, url: STATUS_URL }));
+      box.innerHTML = renderStatus(await loadStatus({ projectId: STATUS_PROJECT, url: STATUS_URL }), { lang });
     } catch (error) {
-      box.innerHTML = renderStatus(null, { error });
+      box.innerHTML = renderStatus(null, { error, lang });
     }
   }
   refresh();

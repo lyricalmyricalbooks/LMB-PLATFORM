@@ -2,7 +2,6 @@
 // Search Console, BigQuery journeys and the traffic-count reset. Every one is admin-only and never touches orders,
 // payments or stock. index.js passes in its own db, admin SDK and guards, so the handler tests' fakes still apply.
 const { handleAiWrite } = require("./aiWriter");
-const { shopConfig } = require("./shopConfig");
 const { handleGa4Report, metadataCredentials } = require("./googleAnalytics");
 const { handleSearchConsole, SCOPE: SEARCH_CONSOLE_SCOPE } = require("./searchConsole");
 const { foldersOn } = require("./shopScope");
@@ -14,7 +13,7 @@ const { shopCurrency } = require("./shopMoney");
 const { handleSocialCheck } = require("./socialCheck");
 const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
 
-function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS }) {
+function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS, shopHelper = null, sellsAnswer = async () => "" }) {
   /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
   async function handleBackups(req, res) {
     // Bringing data back writes over the shop's records: the owner only, never staff or a support visit.
@@ -42,7 +41,7 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     }
   }
 
-  // Admin AI writing assistant (Books › edit, Studio › Pages): Google Gemini or OpenRouter, keys in adminSecrets/ai.
+  // Admin AI writing assistant (Products › edit, Studio, Newsletter): Google Gemini or OpenRouter, keys in adminSecrets/ai.
   async function handleAiWriteRequest(req, res) {
     const adminUser = await requireAdmin(req, res);
     if (!adminUser) return;
@@ -58,11 +57,9 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
           return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider, voice: saved.voice };
         },
         allow: () => hitLimit(db, "ai-write", req, LIMITS.aiWrite),
-        // A shop run by Colophon needs no pasted key: the server's own account asks Google's AI in this project.
-        platformAi: shopConfig.platformGoogleUrl ? async () => ({
-          projectId: process.env.GCLOUD_PROJECT || admin.app().options.projectId || "",
-          accessToken: (await metadataCredentials(fetch, "https://www.googleapis.com/auth/cloud-platform")).accessToken,
-        }) : null,
+        // A shop run by Colophon needs no pasted key: the platform's helper asks, within the owner's switch and limit.
+        helper: shopHelper,
+        readSells: sellsAnswer,
         bucket: admin.app().options.storageBucket || `${process.env.GCLOUD_PROJECT || admin.app().options.projectId}.firebasestorage.app`,
       });
       res.status(status).json(body);

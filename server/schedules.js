@@ -32,6 +32,7 @@ export const FIXED_TIMES = Object.freeze({
   "running-costs": "45 2 * * *",
   "bank-feed": "55 2 * * *",
   texts: "5 3 * * *",
+  helper: "10 3 * * *",
   "income-record": "30 2 * * *",
   "self-checks": "0 3 * * *",
   bookkeeping: "30 3 * * *",

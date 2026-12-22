@@ -77,7 +77,7 @@ export const OPTIONAL_SECRETS = Object.freeze(new Set([...PAYMENTS_SECRETS, ...B
 
 /** The services' own accounts and the roles each holds in the platform project. */
 export const ACCOUNTS = Object.freeze([
-  { name: API_SERVICE, words: "The platform's web door", roles: ["roles/datastore.user", "roles/firebaseauth.admin", "roles/secretmanager.secretAccessor"] },
+  { name: API_SERVICE, words: "The platform's web door", roles: ["roles/datastore.user", "roles/firebaseauth.admin", "roles/secretmanager.secretAccessor", "roles/aiplatform.user"] },
   { name: JOBS_SERVICE, words: "The platform's scheduled jobs", roles: ["roles/datastore.user", "roles/secretmanager.secretAccessor"] },
   { name: "platform-scheduler", words: "Calls the platform's scheduled jobs", roles: [] },
   // Holds no project roles: the Workspace admin lets it send as the platform's mailbox (domain-wide delegation, scope
@@ -164,6 +164,9 @@ export function deployPlan({ project = DEFAULT_PROJECT, region = REGION, version
   const image = `${region}-docker.pkg.dev/${project}/${IMAGE_STORE}/server:${version}`;
   const at = [`--project=${project}`];
   const steps = [];
+  // The shop helper asks Google's AI in this project (services/helper). Turning it on never stops a release: until it
+  // is on, the helper answers "busy" and everything else works.
+  steps.push({ title: "Turn on Google's AI in the platform project", command: "gcloud", args: ["services", "enable", "aiplatform.googleapis.com", ...at], optional: true });
   for (const account of ACCOUNTS) {
     steps.push({
       title: `Make the ${account.name} account (once)`,
@@ -300,6 +303,11 @@ export async function deploy({ project = DEFAULT_PROJECT, region = REGION, versi
       continue;
     }
     const result = await run(step.command, step.args, { cwd: step.cwd });
+    if (!result.ok && step.optional) {
+      print(`   This step didn't work; the release carries on:\n${result.output.trim()}`);
+      done.push({ title: step.title, skipped: true });
+      continue;
+    }
     if (!result.ok) {
       print(`   This step didn't work, so nothing after it ran:\n${result.output.trim()}`);
       return { ok: false, image, done, failed: step.title };

@@ -7,7 +7,8 @@ import { resolveProductRoutes } from '../features/site/productRoutes';
 import { getCopy } from '../features/site/storeCopy';
 import { autoBookSeo, bookCreators, bookMetadata, defaultBookTitle, seoChecks } from '../lib/bookSeo';
 import type { Book } from '../features/site/types';
-import { askAi, aiWriterAvailable, bookAiInput } from './aiWriter';
+import { askAi, bookAiInput } from './aiWriter';
+import { aiWriterPlace, useAiWriter } from './shopHelper';
 import { runsOnColophon } from '../../lib/shopProfile';
 import { useShopWords } from "./shopWords";
 import { productSegment } from "../lib/productHref";
@@ -78,16 +79,17 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   // Write with AI (Gemini, Settings › General › AI writing assistant): same rule as Auto-fill — blank boxes are
   // filled straight away, written ones only after asking. The title is used exactly, so it may carry the shop name.
   const [aiBusy, setAiBusy] = useState(false);
+  const aiOn = useAiWriter();
   const writeWithAi = async () => {
-    if (!(book.title || '').trim()) { toast.error('Give the book a title first.'); return; }
+    if (!(book.title || '').trim()) { toast.error(w('Give the book a title first.')); return; }
     const written = (book.metaTitle || '').trim() || (book.metaDescription || '').trim();
-    if (written && !(await askConfirm({ title: 'Rewrite the search listing with AI?', message: 'The AI writes a new search title and description from the book’s details. Nothing is saved until you save the book.', confirmLabel: 'Rewrite' }))) return;
+    if (written && !(await askConfirm({ title: 'Rewrite the search listing with AI?', message: w('The AI writes a new search title and description from the book’s details. Nothing is saved until you save the book.'), confirmLabel: 'Rewrite' }))) return;
     setAiBusy(true);
     try {
       const out = await askAi('bookSeo', bookAiInput(book), { siteName: getCopy(design, 'siteName') });
       if (out.metaTitle) onChange('metaTitle', out.metaTitle);
       if (out.metaDescription) onChange('metaDescription', out.metaDescription);
-      toast.success('Search listing drafted with AI. Check it, then save the book.');
+      toast.success(w('Search listing drafted with AI. Check it, then save the book.'));
     } catch (err: any) {
       toast.error(err?.message || 'The AI assistant couldn’t answer.');
     } finally {
@@ -99,8 +101,8 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
     <SectionCard title="Search and sharing" description={w("How this product looks on Google and when someone shares its link. Google may rewrite titles and summaries.")}>
       <div><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={autoFill}
         title={w("Write the search title and summary again from the name and description")}>{w("Write again from the product")}</button>
-        {aiWriterAvailable() && <>{' '}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void writeWithAi()} disabled={aiBusy}
-          title="Draft the search title and description with AI (Settings › Apps › AI writing assistant)">{aiBusy ? 'Writing…' : '✦ Write with AI'}</button></>}</div>
+        {aiOn && <>{' '}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void writeWithAi()} disabled={aiBusy}
+          title={`Draft the search title and description with AI (${aiWriterPlace()})`}>{aiBusy ? 'Writing…' : '✦ Write with AI'}</button></>}</div>
       <label className="rp-hint"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Keep this product off Google</label>
       <p className="rp-hint">{w("For test and duplicate products. It stays in your shop, but Google is asked to leave it out.")}</p>
       <div className="be-grid">

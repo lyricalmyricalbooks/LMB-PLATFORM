@@ -5,13 +5,17 @@ import {
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
   Shapes, Layers,
   Database,
+  Sparkles,
   DoorClosed,
+  ArrowDownToLine,
 } from "lucide-react";
 import type { NavEntry } from "./components";
 import { COMBINED_PAGES, REORDER_TAB, SALES_TAB, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES } from "../combined";
 
 export const NAV: NavEntry[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  // The shop helper's chat: every AI feature in one place (helper/HelperPage.tsx); hidden until it is switched on.
+  { id: "helper", label: "Helper", icon: Sparkles },
   { id: "analytics", label: "Analytics", icon: ChartLine },
   { id: "orders", label: "Orders", icon: ShoppingCart },
   { id: "customers", label: "Customers", icon: Users },
@@ -59,6 +63,8 @@ export const NAV: NavEntry[] = [
     // What installed apps changed, and why a change was refused (AppsSettings.tsx); hidden on a shop not run by Colophon.
     { id: "apps", label: "Apps", icon: Blocks },
     { id: "data", label: "Your data", icon: Database },
+    // Everything from an old shop in one place (MoveShopPage.tsx).
+    { id: "move", label: "Move your shop", icon: ArrowDownToLine },
     { id: "team", label: "Team", icon: UserPlus },
     // Two-step sign-in with an authenticator app, for whoever is signed in (22.6).
     { id: "security", label: "Security", icon: ShieldCheck },
@@ -92,6 +98,7 @@ const SETTINGS_PAGES = (NAV.find((n) => n.id === "settings")?.children || []).ma
 export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
@@ -110,6 +117,7 @@ const S = (id: string) => STOCKROOM_ITEM_PREFIX + id;
 export type AdminSide = "website" | "stockroom";
 export const WEBSITE_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   // The v3 mockups (Julian, 11 November 2026): Messages is its own item; Customers is top-level. All sales moved to
   // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
@@ -167,7 +175,7 @@ export const FAIR_MENU: Menu = [
  * missing here (one added later) is listed under the last group, so nothing goes missing.
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
-  { label: "Shop", pages: ["general", "notifications", "team", "plan"] },
+  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan"] },
   { label: "Selling", pages: ["shipping", "payments", "taxes"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
@@ -203,6 +211,7 @@ export const COMBINED_MENU: Menu = [...WEBSITE_SIDE, ...STOCKROOM_SIDE];
 const SERVICES_SETTINGS = SETTINGS_PAGES.filter((id) => id !== SETTINGS_ITEM_PREFIX + "shipping");
 export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings"] },
   { label: "Take a payment", icon: HandCoins, pages: ["takePayment"] },
   // Simpler admin, change 6: every way to sell beyond products sits under one item, a pill for each one switched on.
@@ -225,6 +234,7 @@ export const SERVICES_MONEY_SIDE: Menu = [
 /** The shop-only admin (no stockroom) for a services shop: the same idea in five items. */
 export const SERVICES_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings"] },
   { label: "Take a payment", icon: HandCoins, pages: ["takePayment"] },
   // Simpler admin, change 6: every way to sell beyond products sits under one item, a pill for each one switched on.
@@ -243,6 +253,7 @@ export const SERVICES_MENU: Menu = [
 const WAYS_ONLY = ["events", "classes", "giving", "memberships", "rentals"];
 export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
@@ -256,6 +267,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
 ];
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
@@ -271,6 +283,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
 const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
@@ -279,6 +292,7 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
 ];
 export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
+  { label: "Helper", icon: Sparkles, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
@@ -363,6 +377,7 @@ export function menuItemFor(page: string, menu: Menu = MENU): string {
 
 export const PAGE_COPY: Record<string, { title: string; description: string }> = {
   overview: { title: "Overview", description: "What needs you today, and how sales are going." },
+  helper: { title: "Helper", description: "Ask for anything. You say yes before it changes." },
   alerts: { title: "Alerts", description: "Things in your shop that need you, most urgent first." },
   help: { title: "Help", description: "Ask a question, take the tour, or write to a person." },
   analytics: { title: "Analytics", description: "Who visits your shop, where they come from and what they look at." },

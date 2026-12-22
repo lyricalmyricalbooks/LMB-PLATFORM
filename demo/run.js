@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  addresses, DEMO_OWNER, DEMO_PROJECT, demoRules, emulatorConfig, FIREBASE_TOOLS, firebaseRc, javaMajor, PORTS,
+  addresses, DEMO_OWNER, DEMO_PROJECT, DEMO_SHOP_ID, demoRules, emulatorConfig, FIREBASE_TOOLS, firebaseRc, javaMajor, PORTS,
   profileScript, shopProfile, stockroomProfile, STOCKROOM_DATABASE, url, viteEnv,
 } from "./config.js";
 import { seedDemo } from "./seed.js";
@@ -320,7 +320,7 @@ async function main() {
 
   let practice = null;
   try {
-    practice = await startPracticeServices({ port: PORTS.practice, webhookUrl: url(PORTS.functions, `/${DEMO_PROJECT}/us-central1/stripeWebhook`), inboxFile: INBOX_SAVE });
+    practice = await startPracticeServices({ port: PORTS.practice, webhookUrl: url(PORTS.functions, `/${DEMO_PROJECT}/us-central1/stripeWebhook?shop=${DEMO_SHOP_ID}`), inboxFile: INBOX_SAVE });
   } catch (error) {
     stopWith(error?.code === "EADDRINUSE"
       ? `Something else is already using port ${PORTS.practice}, which the demo's practice payments and inbox need. Stop it and try again.`

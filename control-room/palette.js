@@ -30,7 +30,7 @@ export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue verdict" },
   { words: "Shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
   { words: "Onboarding & Sign-ups", go: "signups", group: "Sign-ups", keywords: "waitlist invite signup new shop" },
-  { words: "Opening Doctor and stuck sign-ups", go: "opening-doctor", group: "Sign-ups", keywords: "stuck signup opening doctor rescue resume welcome email" },
+  { words: "Shop setup check and stuck sign-ups", go: "opening-doctor", group: "Sign-ups", keywords: "stuck signup opening doctor rescue resume welcome email" },
   { words: "Setting up", go: "setting-up", group: "Sign-ups", keywords: "funnel looks dns domain setup" },
   { words: "Starter websites", go: "starters", group: "Websites", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Search", go: "search", group: "Websites", keywords: "seo google robots sitemap noindex indexed found ready for google products search console" },
@@ -71,7 +71,7 @@ export const PLACES = Object.freeze([
 /** The things you do often, each a place to go or a named job the page runs. */
 export const ACTIONS = Object.freeze([
   { words: "Open Test Lab", go: "test-lab", keywords: "test shop day-1 billing preview" },
-  { words: "Run Opening Doctor", go: "opening-doctor", keywords: "stuck signup rescue" },
+  { words: "Run the shop setup check", go: "opening-doctor", keywords: "stuck signup rescue opening doctor" },
   { words: "Check stuck sign-ups", go: "signups", keywords: "onboarding waitlist" },
   { words: "Invite someone to sign up", go: "invite-form", keywords: "new shop invite" },
   { words: "Send a message to brands", go: "message-form", keywords: "announcement notice email" },

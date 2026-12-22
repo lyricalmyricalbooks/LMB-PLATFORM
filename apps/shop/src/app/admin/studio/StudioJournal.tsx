@@ -1,6 +1,6 @@
 import { journalInstant, journalMatches, journalState } from "./journalDesk";
 import { isoToTorontoLocal, SHOP_TZ } from "../../features/site/shopTime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { cleanPost, postSlug, type JournalPost, type PostStatus } from "../../../shared/journalPosts";
@@ -8,7 +8,10 @@ import { PageBodyEditor } from "./PageBodyEditor";
 import { ImageUploadButton } from "./ImageUploadButton";
 import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
-import { askAi, aiWriterAvailable } from "../aiWriter";
+import { AiWriteError, askAi } from "../aiWriter";
+import { useAiWriter } from "../shopHelper";
+import { sanitizeRichText } from "./richText";
+import { richTextSignature } from "./aiStudio";
 
 const btn =
   "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
@@ -16,16 +19,18 @@ const btnPrimary =
   "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
 const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
 
-type Say = (kind: "ok" | "err", text: string) => void;
+type Say = (kind: "ok" | "err", text: string, action?: { label: string; run: () => void }) => void;
 
 export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?: boolean }) {
   const [askConfirm, confirmNode] = useConfirm();
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<JournalPost> | null>(null);
+  const latest = useRef(editing); latest.current = editing;
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const aiOn = useAiWriter();
   const [editLang, setEditLang] = useState<"en" | "fr">("en");
   const fr = /^fr/i.test(document.documentElement.lang);
   const [retry, setRetry] = useState(0);
@@ -137,7 +142,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
         say("ok", "Post updated.");
       }
     } catch (err: any) {
-      setError(friendlyError(err, "Couldn't save the post."));
+      setError(friendlyError(err, "save the post"));
     } finally {
       setSaving(false);
     }
@@ -156,22 +161,29 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
       if (editing?.id === post.id) setEditing(null);
       say("ok", "Post deleted.");
     } catch (err: any) {
-      say("err", friendlyError(err, "Couldn't delete the post."));
+      say("err", friendlyError(err, "delete the post"));
     }
   };
 
   const handleAiDraft = async () => {
-    if (!editing) return;
+    if (!editing || aiBusy) return;
+    const { title = "", excerpt = "", body = "" } = editing;
+    if (!title.trim() && !body.trim()) { say("err", "Give the post a title first, or a few notes to write from."); return; }
     setAiBusy(true);
     try {
-      const reply = await askAi("rewrite", {
-        text: editing.body || editing.excerpt || editing.title || "Studio notes",
-        instruction: `Write a warm, clear journal post titled "${editing.title || "Studio notes"}" with a short opening summary and 3 concise paragraphs.`,
-      });
-      const text = typeof reply?.text === "string" ? reply.text : "";
-      if (text) setEditing((prev) => (prev ? { ...prev, body: text } : prev));
+      const reply = await askAi("postDraft", { title, notes: body || excerpt });
+      const next = sanitizeRichText(String(reply.body || ""));
+      // The owner kept typing, or opened another post, while the AI worked: their words win.
+      const at = latest.current;
+      if (!at || at.id !== editing.id || (at.body || "") !== body) { say("err", "This post changed while the AI was writing, so its draft was left out."); return; }
+      setEditing((prev) => (prev ? { ...prev, body: next, excerpt: (prev.excerpt || "").trim() ? prev.excerpt : String(reply.excerpt || "") } : prev));
+      say("ok", "Post drafted with AI. Check every fact, then save it.", { label: "Undo", run: () => {
+        const now = latest.current;
+        if (!now || now.id !== editing.id || richTextSignature(now.body || "") !== richTextSignature(next)) { say("err", "The post was edited or closed after the draft, so Undo left it as it is."); return; }
+        setEditing({ ...now, body, excerpt });
+      } });
     } catch (err: any) {
-      say("err", friendlyError(err, "Couldn't draft the post."));
+      say("err", err instanceof AiWriteError ? err.message : friendlyError(err, "draft the post"));
     } finally {
       setAiBusy(false);
     }
@@ -343,7 +355,8 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] font-bold text-neutral-700">{isSecondary ? "French post" : "Post"}</label>
-              {aiWriterAvailable() && !isSecondary && (
+              {/* A draft replaces the words, so a post with pictures keeps to Rewrite with AI below, which holds them in place. */}
+              {aiOn && !isSecondary && !/<(img|video|iframe)\b/i.test(activeBody) && (
                 <button type="button" className={btn} disabled={aiBusy} onClick={handleAiDraft}>
                   <Sparkles className="w-3.5 h-3.5" /> {aiBusy ? "Writing…" : "Draft with AI"}
                 </button>

@@ -1,0 +1,32 @@
+/* A change from the helper, with each value as it is and as it would be, and the past changes. Tokens only. */
+.rp-ask-error { margin: 0 0 10px; padding: 12px 16px; border-radius: 14px; background: var(--rp-warning-tint); color: var(--rp-text); font-size: var(--rp-text-sm); }
+.rp-ask-summary { margin: 0; font: 600 var(--rp-text-md, 15px)/1.35 var(--rp-font-body); }
+.rp-ask-products, .rp-ask-products ul, .rp-ask-skipped, .rp-ask-past { margin: 0; padding: 0; list-style: none; }
+.rp-ask-products { display: grid; gap: 14px; max-height: 420px; overflow: auto; }
+.rp-ask-products > li > strong { display: block; margin-bottom: 4px; font-size: var(--rp-text-sm); }
+.rp-ask-products ul li { display: grid; grid-template-columns: 140px auto auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; }
+.rp-ask-label { color: var(--rp-text-muted); }
+.rp-ask-from { color: var(--rp-text-muted); text-decoration: line-through; }
+.rp-ask-to { font-weight: 600; }
+.rp-ask-products ul li[data-long] { grid-template-columns: 140px minmax(0, 1fr); }
+.rp-ask-products ul li[data-long] .rp-ask-arrow { display: none; }
+.rp-ask-products ul li[data-long] :is(.rp-ask-from, .rp-ask-to) { grid-column: 2; white-space: pre-line; overflow-wrap: anywhere; }
+.rp-ask-made { display: grid; gap: 0; margin: 0; }
+.rp-ask-made div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.rp-ask-made dt { color: var(--rp-text-muted); }
+.rp-ask-made dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.rp-ask-skipped { font-size: var(--rp-text-sm); }
+.rp-ask-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.rp-ask-acts:empty { display: none; }
+.rp-ask-past li { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.rp-ask-past li:first-child { border-top: 0; }
+.rp-ask-past li > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+
+@media (max-width: 720px) {
+  .rp-ask-products ul li, .rp-ask-products ul li[data-long] { grid-template-columns: auto auto minmax(0, 1fr); }
+  .rp-ask-products .rp-ask-label, .rp-ask-products ul li[data-long] :is(.rp-ask-from, .rp-ask-to) { grid-column: 1 / -1; }
+  .rp-ask-made div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .rp-ask-acts .rp-btn { flex: 1; }
+  .rp-ask-past li { flex-wrap: wrap; }
+  .rp-ask-past li > div { flex-basis: 100%; }
+}

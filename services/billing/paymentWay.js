@@ -255,6 +255,7 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
       if (!row?.subscriptionId) throw new BillingError(404, "This shop has no plan yet.");
       const chosen = row.paymentWay ?? "monthly";
       if (chosen === to) return { ...(await status(shopId)), changed: false };
+      if (row.seasonPause) throw new BillingError(409, "Your shop is taking a break. Open it again before changing how you pay.");
       if (to === "payAsYouSell") await toPayAsYouSell(shopId, row);
       else await toMonthly(shopId, row);
       return { ...(await status(shopId)), changed: true };

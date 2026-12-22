@@ -523,6 +523,30 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "season-pause-started". */
+  "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
+    subject: `${pressName} fait une pause`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `${pressName} affiche maintenant sa page de courte pause et ne prend pas de commandes. Votre adresse et vos fiches restent en place, et rien n'est supprimé.`,
+      `Pendant la pause, vous payez ${fee} par mois, plus les frais d'exploitation de votre boutique. Elle rouvre toute seule le ${frenchDay(date)}, ou plus tôt si vous le voulez.`,
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "season-pause-ended". */
+  "season-pause-ended": ({ price, link }, { settings, pressName }) => layout({
+    subject: `${pressName} est de nouveau ouverte`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `La pause est terminée : ${pressName} est ouverte et les clients peuvent commander.`,
+      `Votre forfait revient à ${price} par mois dès votre prochain paiement.`,
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "subscription-cancelled". */
   "subscription-cancelled": ({ date, link }, { settings, pressName }) => {
     const day = frenchDay(date);
@@ -601,6 +625,15 @@ export const PRESS_TEMPLATES_FR = {
       footer: signOff(settings),
     });
   },
+
+  /** French twin of "helper-limit". */
+  "helper-limit": ({ month, limit, link }, { settings, pressName }) => layout({
+    subject: `L'assistant de ${pressName} approche de sa limite`,
+    greeting: "Bonjour,",
+    paragraphs: [`L'assistant de boutique a utilisé la plus grande partie des ${limit} que vous avez fixés pour ${month}.`, "Une fois la limite atteinte, il attend le mois suivant. Votre boutique continue comme d'habitude. Vous pouvez changer la limite dans les réglages."],
+    buttons: [["Voir les réglages de la boutique", safeLink(link)]],
+    footer: signOff(settings),
+  }),
 
   /** French twin of "card-expiring". */
   "card-expiring": ({ card, date, month, link }, { settings, pressName }) => layout({

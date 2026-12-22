@@ -39,9 +39,9 @@
     "reason": "Deferred third-party marketplace isolation",
     "disposition": "deferred"
   },
-  "services/billing/retention.js": {
-    "reason": "Cancellation retention rules awaiting integration",
-    "disposition": "requires-integration"
+  "services/billing/erase-rehearsal.mjs": {
+    "reason": "Delete for good rehearsal, run by the checks",
+    "disposition": "tooling"
   },
   "services/domains/loadBalancer.js": {
     "reason": "Optional domain routing adapter",
@@ -94,10 +94,6 @@
   "shared/admin-look/platform-look.js": {
     "reason": "Copied into each page by the design sync script",
     "disposition": "tooling"
-  },
-  "signup/activationNudges.js": {
-    "reason": "Legacy onboarding reminder rules",
-    "disposition": "requires-integration"
   },
   "waitlist/firestore-emulator.mjs": {
     "reason": "Rules test harness",

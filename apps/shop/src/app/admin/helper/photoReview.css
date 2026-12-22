@@ -1,0 +1,16 @@
+/* The note on a product page that the helper filled in from photos. Tokens only. */
+.rp-tp-photos:focus-visible, .ps-drop:focus-visible, .ps-more:focus-visible, .ps-review button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.ps-review { margin: 0 0 18px; padding: 20px 22px; border-radius: 22px; background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-text); }
+.ps-review .ps-review-head button.rp-btn { flex: none; background: var(--rp-surface); }
+.ps-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ps-review h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+.ps-review p { margin: 2px 0 0; font-size: var(--rp-text-sm); line-height: 1.6; }
+.ps-review h3 { margin: 0 0 2px; font-size: var(--rp-text-sm); font-weight: 700; }
+.ps-review-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--rp-text) 16%, transparent); }
+.ps-review ul { margin: 0; padding: 0; list-style: none; font-size: var(--rp-text-sm); line-height: 1.6; }
+.ps-review li button { margin-right: 8px; }
+.ps-review-cols button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 640px) {
+  .ps-review-head { flex-direction: column; }
+  .ps-review-cols { grid-template-columns: 1fr; }
+}

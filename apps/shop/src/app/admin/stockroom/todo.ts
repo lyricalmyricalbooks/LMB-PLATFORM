@@ -60,6 +60,16 @@ export function buildTodo(records: StockroomRecords, opts: {
   return { signals, byGroup, total: signals.length, urgent: signals.filter((s) => s.status === "blocked" || s.status === "warn").length, hidden: raw.signals.length - signals.length };
 }
 
+/** Signals that are the same job (same words, same urgency) on different books, kept together in the list's order. */
+export function sameJobs(signals: Signal[]): Signal[][] {
+  const jobs = new Map<string, Signal[]>();
+  for (const signal of signals) {
+    const key = signal.fix?.bookId ? `${signal.status}|${signal.label}` : signal.id;
+    jobs.set(key, [...(jobs.get(key) || []), signal]);
+  }
+  return [...jobs.values()];
+}
+
 /** Where a fix button goes: the stockroom page, and the book to open there when the fix names one. */
 export function fixTarget(signal: Signal, isPage: (id: string) => boolean): { page: string; bookId?: string } | null {
   const fix = signal.fix;

@@ -12,7 +12,7 @@ export const PROMISES = Object.freeze([
   {
     id: "own-copy",
     title: "Your shop is walled off from every other",
-    words: "Every press's books, orders and customers sit in their own walled-off space. They are never mixed with another press's, and nobody signed in to another shop can reach them.",
+    words: "Every shop's products, orders and customers sit in their own walled-off space. They are never mixed with another shop's, and nobody signed in to another shop can reach them.",
     proof: { file: "apps/shop/firestore.rules", pattern: "match /shops/{shopId}" },
   },
   {
@@ -100,7 +100,7 @@ export const RUNNING = Object.freeze([
 export const COMPANIES = Object.freeze([
   { name: "Google", handles: "Your shop's website, records and photos, and the sign-in you use. Hosted in Montréal." },
   { name: "Stripe or Square", handles: "Your customers' card payments, into your own account with them. Colophon does not hold your money." },
-  { name: "Our email sender", handles: "Order and account emails sent in your press's name: the recipient's address and the message." },
+  { name: "Our email sender", handles: "Order and account emails sent in your shop's name: the recipient's address and the message." },
   { name: "Twilio (only if you turn on text reminders)", handles: "The client's mobile number and the reminder text." },
   { name: "Shippo (only if you turn on shipping labels)", handles: "The delivery address of the order being shipped." },
   { name: "Chit Chats (only if you turn on Chit Chats shipping)", handles: "The recipient's name, delivery address and parcel details." },

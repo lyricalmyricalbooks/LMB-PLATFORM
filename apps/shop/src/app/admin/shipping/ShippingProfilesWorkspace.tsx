@@ -9,7 +9,7 @@ import { useShopWords } from "../shopWords";
 import { useSettingsDirty } from "../settingsDirty";
 import { SHOP_COUNTRY } from "../moneySign";
 import { starterPrices, buildNewProfile, copyZones, type ProfileStarterId, type QuickZonePrice } from "../shippingProfileStarters";
-import { describeRateConditions, describeRatePrice } from "../shippingHealth";
+import { describeRateConditions, describeRatePrice, isFlatPriced } from "../shippingHealth";
 import { pickedChips, picksOf, takenBy, zoneFromPicks, zoneSummary, lacksEverywhereElse, uncoveredRegions, type Picks } from "./zonePlaces";
 import { GENERAL, cleanProfile, nameProblem, normalizeRate, profileHasProblems, savePlan, tryIt, withRate, zoneProblems, zoneRate } from "./profilesWorkspace";
 import { ZonePage, type FirstRate } from "./ZonePage";
@@ -165,11 +165,12 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
         {draft.map((p) => {
           const zs = p.zones || [];
           const n = booksOn(p.id).length;
+          const flat = isFlatPriced(p, draft);
           return (
             <button key={p.id} type="button" className="spw-prof" aria-current={p.id === profile.id} onClick={() => select(p.id)}>
-              <b>{p.name || "Untitled profile"}{(zs.length === 0 || lacksEverywhereElse(zs)) && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
+              <b>{p.name || "Untitled profile"}{!flat && (zs.length === 0 || lacksEverywhereElse(zs)) && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
               <small>{w(`${n} book${n === 1 ? "" : "s"}`)}{p.id === GENERAL ? " · default" : ""}</small>
-              <span>{zs.length ? zs.slice(0, 3).map((z: any) => z.name || "Zone").join(", ") + (zs.length > 3 ? ` · +${zs.length - 3}` : "") : "Ships nowhere yet"}</span>
+              <span>{zs.length ? zs.slice(0, 3).map((z: any) => z.name || "Zone").join(", ") + (zs.length > 3 ? ` · +${zs.length - 3}` : "") : flat ? "Ships everywhere, one flat price" : "Ships nowhere yet"}</span>
             </button>
           );
         })}

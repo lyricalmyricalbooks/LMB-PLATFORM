@@ -36,6 +36,15 @@ const BOOKKEEPING_INTRO = "Bookkeeping is the record of money in and out. Each p
 
 export const PAGE_HELP: Record<string, PageHelpEntry> = {
   // ── Website ──
+  helper: {
+    intro: "Ask for a change or add a photo. Nothing happens to your shop until you say yes.",
+    parts: [
+      { title: "Ask", text: "Say what you want in your own words, like a sale or a new price.", at: ["$.hp-composer"] },
+      { title: "Photos and packing slips", text: "Add photos to start a product, or a packing slip to add stock.", at: ["$.hp-composer"] },
+      { title: "Things I can do", text: "Pick one to start. You check it before anything changes.", at: ["Things I can do"] },
+      { title: "Past changes", text: "See what was changed and undo it.", at: ["Past changes"] },
+    ],
+  },
   alerts: {
     intro: "Anything in your shop that needs you, most urgent first. When nothing does, it says All clear.",
     parts: [
@@ -319,6 +328,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Shop errors", text: "Anything that broke on a shopper's screen.", at: ["Shop errors"] },
     ],
   },
+  "settings/move": {
+    intro: "Everything that can come over from your old shop, each part checked by you before it's saved.",
+    parts: [
+      { title: "See what comes across", text: "Type your old web address to see what's there. Nothing is saved.", at: ["See what comes across"] },
+      { title: "Bring it over", text: "Open a part, check every line, say yes. You can take it back.", at: ["Bring it over"] },
+    ],
+  },
   "settings/team": {
     intro: "People who help run your shop, and what each one can do.",
     parts: [
@@ -339,6 +355,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Take everything with you", text: "Download everything before you go.", at: ["Take everything with you"] },
       { title: "Close your shop", text: "Close it to shoppers. You can still sign in, download everything or open it again.", at: ["Close your shop"] },
       { title: "What happens next", text: "The dates: closed to shoppers, reminder emails, then deleted after 90 days.", at: ["What happens next"] },
+      { title: "Just a quiet season?", text: "Pause for one to three months at a lower price instead. Your address and products stay.", at: ["Just a quiet season?"] },
     ],
   },
   "settings/plan": {

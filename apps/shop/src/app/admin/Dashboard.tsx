@@ -55,8 +55,10 @@ import { LaunchChecklist } from "./LaunchChecklist";
 import { addStorePage, askPersonPage, planLocked, storesPage, trialPill } from "./platformPlan";
 import { usePlatformPlan } from "./platformPlanApi";
 import { PlatformMessagesBar } from "./PlatformMessagesBar";
+import type { PhotoReview } from "./helper/photos";
 import { LocalBackupAuto } from "./LocalBackupCard";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
+import { useAiWriter } from "./shopHelper";
 const AlertsPage = lazy(() => import("./AlertsPage").then(m => ({ default: m.AlertsPage })));
 const HelpPage = lazy(() => import("./HelpPage").then(m => ({ default: m.HelpPage })));
 const AutoReminders = lazy(() => import("./stockroom/AutoReminders").then((m) => ({ default: m.AutoReminders })));
@@ -127,6 +129,8 @@ const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
 const Messages = lazy(() => import("./Messages"));
+const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
+const HelperBubble = lazy(() => import("./helper/HelperBubble").then((m) => ({ default: m.HelperBubble })));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
 setOrdersLoader(() => refreshOrdersCache({ incremental: true }));
@@ -376,7 +380,10 @@ export function Dashboard() {
   const givingOn = waysOn.includes("giving");
   const membershipsOn = waysOn.includes("memberships");
   const rentalsOn = waysOn.includes("rentals");
-  const hiddenPages = new Set([...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps"]),
+  // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
+  const aiWriter = useAiWriter();
+  const helperOn = runsOnColophon() && aiWriter;
+  const hiddenPages = new Set([...(helperOn ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps"]),
     ...(hasPublisherTools(sellsAnswer) ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
     ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
@@ -512,7 +519,8 @@ export function Dashboard() {
   const endTour = () => { markTourSeen(); void markTourSeenOnAccount(); };
   // Change 3 (simpler admin): on Home the welcome waits until Get started and the setup guide are done.
   const setupShowing = useSetupShowing();
-  const tourMayOffer = activeTab !== "overview" || setupShowing === false;
+  // Studio has its own short tour, so the welcome waits until the owner is out of it.
+  const tourMayOffer = !(activeTab === "settings" && settingsTab === "designer") && (activeTab !== "overview" || setupShowing === false);
   useEffect(() => {
     if (!user || tourSeen() || !tourMayOffer || isTourSuppressedForVisit()) return;
     let alive = true;
@@ -720,7 +728,7 @@ export function Dashboard() {
   // A new book's starting values and what to do once it's saved ("Add to the shop" from an inventory app book).
   // Each new product gets a fresh editor (its prefill is read once), so "Add another" starts clean (change 11).
   const [newBookRound, setNewBookRound] = useState(0);
-  const [newBookStart, setNewBookStart] = useState<{ prefill: Record<string, any>; onCreated: (id: string) => void } | null>(null);
+  const [newBookStart, setNewBookStart] = useState<{ prefill: Record<string, any>; onCreated: (id: string) => void; review?: PhotoReview } | null>(null);
   const [pickingType, setPickingType] = useState(false);
 
   if (loading) {
@@ -787,9 +795,9 @@ export function Dashboard() {
 
   // Add product asks "What is it?" first (product types plan, change 3); the picked type shapes the new product's page.
   const handleAddBook = () => setPickingType(true);
-  const startProduct = (start: Record<string, any> | null) => {
+  const startProduct = (start: Record<string, any> | null, review?: PhotoReview) => {
     setPickingType(false);
-    setNewBookStart(start ? { prefill: start, onCreated: () => {} } : null);
+    setNewBookStart(start ? { prefill: start, onCreated: () => {}, review } : null);
     setEditingBook(null);
     setNewBookRound((n) => n + 1);
     setShowEditor(true);
@@ -998,7 +1006,7 @@ export function Dashboard() {
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "collections" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "searchCheck" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "close"));
+  const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "collections" || activeTab === "helper" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "searchCheck" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "move" || settingsTab === "close"));
   // Change 4 (simpler admin): alerts show at the top of Home's To do; #alerts still opens them on their own.
   const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} onSeeAll={onHome ? () => setActiveTab("alerts") : undefined} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
         onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll}
@@ -1024,6 +1032,7 @@ export function Dashboard() {
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
+      case "helper": return <HelperPage onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1211,7 +1220,7 @@ export function Dashboard() {
               )}
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
                 alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
-                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
+                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (link.tab.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(link.tab); return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
               <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help with this page"
                 aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { if (helpForPage && activeTab !== "help" && !headOverride && !selectedOrder) setPageHelp({ mode: "panel" }); else void goTo("help"); }}>
                 <HelpCircle size={18} aria-hidden />
@@ -1311,6 +1320,7 @@ export function Dashboard() {
                 onOpenCopy={openCopy}
                 renameOnOpen={!!editingBook && renameBookId === editingBook.id}
                 prefill={editingBook ? null : newBookStart?.prefill}
+                photoReview={editingBook ? null : newBookStart?.review}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
                 onClose={() => setShowEditor(false)}
                 onSave={(opts) => {
@@ -1329,6 +1339,7 @@ export function Dashboard() {
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
+        {helperOn && activeTab !== "helper" && !showEditor && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

@@ -32,6 +32,7 @@
 .rp-till-step button { width: 28px; height: 28px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; cursor: pointer; }
 .rp-till-step button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
 @media (pointer: coarse) { .rp-till-step button { width: 40px; height: 40px; } }
+.rp-till-cart .rp-till-none + .rp-till-total { margin-top: 16px; }
 .rp-till-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--rp-border); font-size: 26px; font-weight: 700; }
 .rp-till-total strong { font-variant-numeric: tabular-nums; text-align: right; }
 
@@ -85,3 +86,12 @@
 .rp-till-sheet-warn { margin: 0; font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
 .rp-dialog-foot .rp-btn[aria-disabled="true"] { opacity: 0.55; }
 @media (max-width: 480px) { .rp-till-cash-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tips, split payment and the drawer count. */
+.rp-till-split { display: grid; gap: 10px; }
+.rp-till-split > .rp-btn { justify-self: start; }
+.rp-till-split-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.rp-till-split-row :is(select, input) { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--rp-radius); background: var(--rp-input-bg); color: var(--rp-text); font: inherit; font-size: 16px; }
+.rp-till-split-row input { text-align: right; font-variant-numeric: tabular-nums; }
+.rp-till-tips { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
+.rp-till-day > .rp-till-change { margin-top: 12px; }

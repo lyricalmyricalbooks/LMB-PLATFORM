@@ -27,6 +27,8 @@ export const READERS = Object.freeze({
   "bank-feed": [["server/world.js", /offeredBy\("bank-feed"\)/], ["services/bankfeed/index.js", /await offered\(row\)/]],
   "receipt-mail": [["server/world.js", /offeredBy\("receipt-mail"\)/], ["services/receipts/index.js", /await offered\(row\)/]],
   "sms-reminders": [["server/world.js", /offeredBy\("sms-reminders"\)/], ["services/texts/index.js", /await offered\(row\)/]],
+  "shop-helper": [["server/world.js", /offeredBy\("shop-helper"\)/], ["services/helper/index.js", /await offered\(row\)/]],
+  "shop-helper-calls": [["server/world.js", /rollout\.paused\("shop-helper-calls"\)/], ["services/helper/index.js", /await paused\(\)/]],
   "custom-domains": [["server/world.js", /offeredBy\("custom-domains"\)/], ["services/domains/domains.js", /await ownDomainsOffered\(/], ["signup/shopMaker.js", /domains\.ownDomainsOpen\(shopId\)/]],
   // Emergency switches: what each one pauses.
   "plaid-sync": [["server/world.js", /rollout\.paused\("plaid-sync"\)/], ["services/bankfeed/index.js", /await pullsPaused\(\)/]],

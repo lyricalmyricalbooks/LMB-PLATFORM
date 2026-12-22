@@ -57,6 +57,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - `books` is public only when published; owner-only fields go in `PRIVATE_BOOK_KEYS` (`bookPrivate.ts` + migration script).
 - Support visits: one check in four copies (`roles.js` `supportOf`, `isSupport()` in both rules files, `admin/supportSession.ts`); support is staff, never owner.
 - Two-step backup `use` must never work on Google's token alone.
+- The shop helper changes the shop only through `shopActions.js` (show old and new, apply, undo). Never add an action that refunds, charges, pays, deletes, emails, publishes or changes settings; AI output is only ever a request to it.
 - Check every rules change with `scripts/firestore-rules-emulator.mjs`. Don't change consent defaults in `lib/consent.ts`.
 
 ### Deploy
@@ -122,3 +123,4 @@ Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-
 - Gift memberships (M5a, 18 November 2026)
 - Rentals (beta, R1, 18 November 2026)
 - Live carrier choices (moved from the root guide)
+- Shop helper actions (22 December 2026)

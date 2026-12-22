@@ -1258,3 +1258,23 @@
   .rp.cl .cr-need-group > .cr-need > .cr-need-actions { grid-area: actions; }
   .rp.cl .cr-need-group > .cr-need > .cr-remind-form { grid-column: 1 / -1; }
 }
+
+/* The shop helper's ceiling, above each shop's use. */
+.rp.cl .cr-helper-ceiling { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 12px; padding: 18px 24px; }
+.rp.cl .cr-helper-ceiling :is(h3, p) { margin: 0; }
+.rp.cl .cr-helper-ceiling-field { display: flex; align-items: flex-end; gap: 10px; }
+.rp.cl .cr-helper-ceiling-field .rp-input { width: 120px; }
+
+/* Shops past their date (Shops page). */
+.rp.cl #closed-shops { margin: 0 0 20px; }
+.rp.cl .cr-closed-card { padding: 20px 22px; }
+.rp.cl .cr-closed-card > .cr-card-title { margin-bottom: 4px; }
+.rp.cl .cr-closed-card > .rp-hint { margin: 0 0 6px; }
+.rp.cl .cr-closed-list { margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-closed-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid var(--rp-divider); }
+.rp.cl .cr-closed-row:last-child { padding-bottom: 0; }
+.rp.cl .cr-closed-words { flex: 1 1 320px; min-width: 0; }
+.rp.cl .cr-closed-words p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.rp.cl .cr-closed-name span, .rp.cl .cr-closed-holds { color: var(--rp-text-muted); }
+.rp.cl .cr-closed-holds { font-size: 13px; }
+.rp.cl .cr-closed-row .cr-closed-problem { margin-top: 4px; font-size: 13px; color: var(--rp-danger); }

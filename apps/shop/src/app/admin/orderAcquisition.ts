@@ -56,7 +56,7 @@ export function acquisitionRows(order: any): AcquisitionRow[] {
     const first = Date.parse(a.firstSeenAt);
     if (Number.isFinite(first)) rows.push({ label: "First visit", value: new Date(first).toLocaleString() });
   } else if (summary) {
-    rows.push({ label: "Note", value: "Placed before campaigns and landing pages were recorded; only the site name was saved." });
+    rows.push({ label: "Note", value: "Only the site they came from was recorded for this order, not the campaign or first page." });
   }
   const device = deviceFromUserAgent(order?.metadata?.userAgent);
   if (device) rows.push({ label: "Device", value: device });

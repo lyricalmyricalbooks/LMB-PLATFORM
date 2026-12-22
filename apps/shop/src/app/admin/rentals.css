@@ -11,11 +11,11 @@
 .rp .rnt-item-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .rp .rnt-item-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .rp .rnt-item-name h3 { margin: 0; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.rp .rnt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.rp .rnt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
 .rp .rnt-timeline { display: grid; gap: 4px; margin-top: 4px; }
 .rp .rnt-tl-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 8px; }
-.rp .rnt-tl-unit { font: 500 12px/1.2 var(--rp-font-mono, var(--rp-font-body)); color: var(--rp-text-muted); }
+.rp .rnt-tl-unit { font: 500 12px/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .rnt-tl-track { position: relative; height: 30px; border-radius: 8px; background: var(--rp-surface-2); overflow: hidden; }
 .rp .rnt-tl-scale { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: auto; background: transparent; }
 .rp .rnt-tl-scale span { font-size: 12px; color: var(--rp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -26,6 +26,9 @@
 .rp .rnt-tl-bar[data-status="returned"] { opacity: 0.45; }
 .rp .rnt-tl-bar[data-status="held"] { background: transparent; border: 1px dashed var(--rp-text); color: var(--rp-text); }
 .rp .rnt-tl-label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A bar only an hour or two long has no room for a name (it read "A."); the name is in the list below and on hover. */
+.rp .rnt-tl-bar { container-type: inline-size; }
+@container (max-width: 32px) { .rp .rnt-tl-label { visibility: hidden; } }
 .rp .rnt-tl-free { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; font-size: 12px; color: var(--rp-text-muted); }
 
 .rp .rnt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 24px; }
@@ -50,7 +53,7 @@
 }
 .rp .rnt-money { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; color: var(--rp-text-muted); }
 .rp .rnt-money li { overflow-wrap: anywhere; }
-.rp .rnt-late { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--rp-danger); background: var(--rp-danger-tint); font-size: 13px; line-height: 1.45; }
+.rp .rnt-late { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--rp-danger); border-radius: 0 12px 12px 0; background: var(--rp-danger-tint); font-size: 13px; line-height: 1.45; }
 
 /* R3: units out for repair, written off or sold. */
 .rp .rnt-units { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

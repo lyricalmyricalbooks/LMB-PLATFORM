@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { catalogBooks, isRefusal, loadStockroom, stockroomPlace, type StockroomReads } from "./stockroomData";
-import { buildTodo, fixPage, readDismissed, TODO_DISMISSED_KEY } from "./todo";
+import { buildTodo, fixPage, readDismissed, TODO_DISMISSED_KEY , sameJobs } from "./todo";
 
 const book = (id: string, extra: object = {}) => ({ id, title: id, maxPrint: 100, threshold: 10, ...extra });
 const reads = (over: Partial<StockroomReads>): StockroomReads => ({
@@ -110,5 +110,13 @@ describe("a read that fails is not an empty record", () => {
     expect(isRefusal({ code: "permission-denied" })).toBe(true);
     expect(isRefusal(new Error("Missing or insufficient permissions: permission-denied"))).toBe(true);
     expect(isRefusal(new Error("network request failed"))).toBe(false);
+  });
+});
+
+describe("sameJobs", () => {
+  const signal = (id: string, label: string, status = "warn", bookId?: string) => ({ id, label, status, fix: bookId ? { bookId } : undefined }) as any;
+  it("keeps the same job on several books together, and everything else on its own line", () => {
+    const jobs = sameJobs([signal("cost:a", "Cost missing", "warn", "a"), signal("isbn:a", "No ISBN", "info", "a"), signal("cost:b", "Cost missing", "warn", "b"), signal("web:1", "Check this"), signal("web:2", "Check this")]);
+    expect(jobs.map((j) => j.map((s) => s.id))).toEqual([["cost:a", "cost:b"], ["isbn:a"], ["web:1"], ["web:2"]]);
   });
 });

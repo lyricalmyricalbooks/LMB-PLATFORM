@@ -1093,6 +1093,7 @@ with the claim `support: { by, reason, until }` (`until` in seconds, at most an 
 
 - `manageReturn` with `action: "exchange"` and `swaps: [{ index, toVariantId, quantity }]` swaps an inspected return for another version of the same product. The rules are in `exchanges.js` (`planExchange`, pure): the order is paid with no refund request, the return is inspected, one swap per line, up to the copies that came back, the new version has the same price and enough stock, never a box set. The resellable copies go back and the new version comes off in one write per product (stock is never written twice from one snapshot).
 - It ends the return as `completed` (no new customer words), sets the request to handled, keeps `order.exchanges[]` and adds an activity line. No money moves; a price difference is refused (refund the return instead). A second swap is refused because the return is no longer `inspected`.
+- Copies held by other shoppers (`stock-holds`) are not free to swap to. The inventory app link counts `order.exchanges` (`applyExchanges` in `inventoryLink.js`): the order's lines keep the old version, so anything counting copies from `items` must apply the swaps too.
 
 ## Your data in the shopper's account (2 November 2026, platform plan 14.7)
 
@@ -1923,3 +1924,23 @@ waiting deliveries go too). Tests in `bookingHooks.test.js`.
   leaves out (bookings, events, rentals, giving, memberships).
 - `membershipsLive` (the website's Membership link) is now on only while a visible plan exists, and `savePlan` re-runs
   `tellWebsite`, so the link appears with the first plan and goes with the last hidden one.
+
+## Shop helper actions (22 December 2026)
+`shopActions.js`, behind `createStripeCheckoutSession` action `shopActions` (`op`: propose, apply, undo, dismiss, list; admin only; propose and apply only while the helper is switched on). Actions: `product.update` (words, price, stock), `product.draft`, `sale.start`, `sale.end`, `discount.create`. A plan is kept in `helperChanges/{id}` (server only, no rule) with each line's old and new value. Apply writes only lines still at the old value; a sale is all or nothing per product and is left out if the price it was worked from moved. Undo restores only lines still at the new value, archives a made draft and switches off a made code. Stockroom-linked and uncounted stock is refused. No screen yet: the asking screen is the plan's step 3.
+
+**Ask for something (step 3).** `shopActions` op `ask` (words ≤ 600) sends `shopAsk.buildAsk` to `shopHelper.ask` and
+turns the answer into a proposal (`{ change }`) or words only (`{ say }`). The model is shown products and discount
+codes, never orders, reviews or messages. The box is Home › Ask for something (`admin/overview/AskHelper.tsx`), shown
+only on a Colophon shop with the helper on; fixture: `admin-fixture.html?page=overview&helper=on`. The 50-task test is
+`scripts/askTasks.mjs`: run `node scripts/ask-test.mjs` (or the "Shop helper test" workflow) before changing the
+rules, the schema or the model.
+
+**What it notices (step 4).** `shopActions` ops `notices` (gives `{ items }`) and `skip` (id = item id, hidden 30 days,
+`helperNotices/skipped`, server only). Rules in `shopNotices.js`: orders paid over 3 days and not sent, unread messages,
+low stock, products with 10 or more and no sale in 60 days (carries a 20% sale to `propose`), missing descriptions. Items
+are `{ id, title, why, tab? , prepare?, prepareLabel? }`. No AI, and only counts from orders and messages. Screens go in
+the Helper tab.
+
+**Questions (step 5).** `shopForAsk` also sends `sold30`/`sold90` per product and order and money totals (7, 30, 90 days,
+waiting to send) from the latest 500 paid orders: numbers only, never who bought. The model answers in `say`; the repeat
+test grades those by the figures and names they must contain.

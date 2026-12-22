@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fakeRegistry } from "../setup/fakes.js";
-import { fromValue, loadStatus, renderStatus } from "./page.js";
+import { fromValue, loadStatus, renderStatus, pageLanguage, fixedIn } from "./page.js";
 import { STATUS_DOC, publishStatus } from "./publish.js";
 import { statusSummary, statusWords } from "./summary.js";
 
@@ -127,4 +127,15 @@ test("problems: open ones above the headline, fixed ones in the last 90 days bel
   const out = await republishStatus({ registry: fakeRegistry(), platform: { set: async (path, data) => void writes.push([path, data]) }, state, now });
   assert.equal(writes[0][0], STATUS_DOC);
   assert.equal(out.incidents.active[0].title, "Checkout slow");
+});
+
+test("the page reads in French when the address asks", () => {
+  assert.equal(pageLanguage("?lang=fr"), "fr");
+  const summary = { checkedAt: NOW, overall: "some", parts: [{ id: "checkout", name: "Checkout", state: "some", affected: 1, total: 3 }], incidents: { active: [], past: [] } };
+  const html = renderStatus(summary, { now: () => new Date(NOW), lang: "fr" });
+  assert.match(html, /Certaines boutiques ont des ennuis/);
+  assert.match(html, /Caisse<\/span><strong[^>]*>Ennuis pour 1 boutique sur 3/);
+  assert.match(html, /Aucun problème depuis 90 jours/);
+  assert.equal(fixedIn("2026-12-22T00:00:00Z", "2026-12-22T02:05:00Z", "fr"), "Réglé en 2 heures 5 minutes");
+  assert.match(renderStatus(null, { error: new Error("x"), lang: "fr" }), /Impossible de charger/);
 });

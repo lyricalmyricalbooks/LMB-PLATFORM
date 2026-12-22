@@ -14,12 +14,17 @@
 //            (a redirect's Location)
 //
 // Every answer carries the platform's safety headers (security/headers.js) and is never cached. A body over `maxBytes`
-// is refused with 413 before it is read in full; a door that throws answers 500 in plain words.
+// (or a LARGE_BODY_DOORS ceiling) is refused with 413 before it is read in full; a door that throws answers 500 in plain words.
 import { createServer } from "node:http";
 import { safetyHeaders } from "../security/headers.js";
 import { createLogger, parseTraceContext } from "./logger.js";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
+/**
+ * Doors that take a whole file in their JSON, with their own ceiling. The shop helper reads an emailed receipt of up
+ * to 5 MB (services/receipts/mailbox.js), which arrives a third larger as text.
+ */
+export const LARGE_BODY_DOORS = Object.freeze({ "/api/helper/shop": 11 * 1024 * 1024 });
 
 export class TooLarge extends Error {
   constructor() {
@@ -108,7 +113,8 @@ export function createHttpServer(handle, { maxBytes = MAX_BODY_BYTES, log = cons
     let requestPath = "/";
     let answer;
     try {
-      const request = await readRequest(req, { maxBytes });
+      const door = String(req.url ?? "").split("?")[0];
+      const request = await readRequest(req, { maxBytes: Object.hasOwn(LARGE_BODY_DOORS, door) ? Math.max(maxBytes, LARGE_BODY_DOORS[door]) : maxBytes });
       requestPath = request.path;
       request.requestId = traceCtx.requestId;
       request.trace = traceCtx;

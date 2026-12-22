@@ -8,6 +8,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
 import { mailchimp as LOGO } from "./look/brand-logos.js";
+import { MAILCHIMP_FR, localizePage } from "./pageFrench.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -15,6 +16,7 @@ const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = awa
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
+const { french, locale, t } = localizePage(MAILCHIMP_FR);
 const params = new URLSearchParams(location.search);
 const INSTALL_KEY = "colophon-mailchimp-state";
 const AWAY_KEY = "colophon-mailchimp-away";
@@ -67,8 +69,8 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
     body: JSON.stringify(body),
   });
-  const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
-  if (!response.ok || answer.ok === false) throw new Error(answer.message || "Something went wrong.");
+  const answer = await response.json().catch(() => ({ ok: false, message: t("We couldn't reach Colophon. Check your connection and try again.") }));
+  if (!response.ok || answer.ok === false) throw new Error(answer.message || t("Something went wrong."));
   return answer;
 }
 
@@ -77,9 +79,9 @@ const tidyAddress = () => history.replaceState(null, "", `${here}?shop=${encodeU
 
 function since(iso) {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  if (!Number.isFinite(minutes)) return "Soon";
-  if (minutes < 1) return "Just now";
-  const words = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (!Number.isFinite(minutes)) return t("Soon");
+  if (minutes < 1) return t("Just now");
+  const words = new Intl.RelativeTimeFormat(french ? locale : undefined, { numeric: "auto" });
   if (minutes < 60) return words.format(-minutes, "minute");
   if (minutes < 60 * 24) return words.format(-Math.round(minutes / 60), "hour");
   return words.format(-Math.round(minutes / 1440), "day");
@@ -111,12 +113,12 @@ function showChoose(lists, selected, { canCancel = false } = {}) {
   lists.forEach((list, i) => {
     const label = Object.assign(document.createElement("label"), { className: "choice" });
     const input = Object.assign(document.createElement("input"), { type: "radio", name: "listId", value: list.id, checked: selected ? list.id === selected : i === 0 });
-    const name = Object.assign(document.createElement("strong"), { textContent: list.name || "Untitled audience" });
-    const count = Object.assign(document.createElement("span"), { textContent: `${Number(list.members ?? 0).toLocaleString()} ${list.members === 1 ? "person" : "people"}` });
+    const name = Object.assign(document.createElement("strong"), { textContent: list.name || t("Untitled audience") });
+    const count = Object.assign(document.createElement("span"), { textContent: list.members === 1 ? t("1 person") : t("{n} people", { n: Number(list.members ?? 0).toLocaleString(french ? locale : undefined) }) });
     label.append(input, name, count);
     box.append(label);
   });
-  $("#choose-hint").textContent = canCancel ? "Switching starts the new audience with everyone on your list." : "Readers are added here from now on.";
+  $("#choose-hint").textContent = canCancel ? t("Switching starts the new audience with everyone on your list.") : t("Readers are added here from now on.");
   $("#choose-cancel").hidden = !canCancel;
   $("#choose-problem").hidden = true;
   show("choose", { focus: true });
@@ -124,8 +126,8 @@ function showChoose(lists, selected, { canCancel = false } = {}) {
 
 function showConnected(answer) {
   $("#audience-pill").textContent = answer.audience?.name ?? "";
-  $("#added").textContent = Number(answer.added ?? 0).toLocaleString();
-  $("#last-sync").textContent = answer.lastSyncAt ? since(answer.lastSyncAt) : "Within 15 minutes";
+  $("#added").textContent = Number(answer.added ?? 0).toLocaleString(french ? locale : undefined);
+  $("#last-sync").textContent = answer.lastSyncAt ? since(answer.lastSyncAt) : t("Within 15 minutes");
   const problem = answer.lastProblem?.words ? String(answer.lastProblem.words) : "";
   $("#last-problem").textContent = problem;
   $("#last-problem").hidden = !problem;
@@ -160,7 +162,7 @@ async function loadShopBackLink() {
 }
 
 async function load() {
-  if (!shopId) return fail("Open Mailchimp from Settings › Apps in your shop.");
+  if (!shopId) return fail(t("Open Mailchimp from Settings › Apps in your shop."));
   show("loading");
   void loadShopBackLink();
   try {
@@ -170,7 +172,7 @@ async function load() {
     if (from === "mailchimp") {
       keep(AWAY_KEY, null);
       tidyAddress();
-      if (!code) return showConnect("Mailchimp didn't connect. Press Connect Mailchimp to try again.");
+      if (!code) return showConnect(t("Mailchimp didn't connect. Press Connect Mailchimp to try again."));
       try {
         return render(await api("/mailchimp/finish", { shopId, code, state }));
       } catch (failure) {
@@ -200,16 +202,16 @@ $("#view-choose").addEventListener("submit", async (event) => {
   const listId = new FormData(event.target).get("listId");
   const problem = $("#choose-problem");
   if (!listId) {
-    problem.textContent = "Pick an audience.";
+    problem.textContent = t("Pick an audience.");
     problem.hidden = false;
     return;
   }
   const button = $("#choose");
   button.disabled = true;
-  status.textContent = "Saving…";
+  status.textContent = t("Saving…");
   try {
     render(await api("/mailchimp/audience", { shopId, listId }));
-    status.textContent = "Saved. Your readers are on their way.";
+    status.textContent = t("Saved. Your readers are on their way.");
   } catch (failure) {
     status.textContent = "";
     problem.textContent = failure.message;
@@ -236,7 +238,7 @@ $("#choose-cancel").addEventListener("click", () => showConnected(current));
 
 $("#again").addEventListener("click", () => goToPermission(current.appId));
 $("#disconnect").addEventListener("click", async () => {
-  if (!window.confirm("Disconnect Mailchimp? New readers stop going there. Everyone already there stays.")) return;
+  if (!window.confirm(t("Disconnect Mailchimp? New readers stop going there. Everyone already there stays."))) return;
   try {
     await api("/mailchimp/disconnect", { shopId });
     current = await api("/mailchimp/status", { shopId });
@@ -250,7 +252,7 @@ $("#google").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code !== "auth/popup-closed-by-user") status.textContent = "Google sign-in didn't finish. Try again, or use an email link from your shops page.";
+    if (error?.code !== "auth/popup-closed-by-user") status.textContent = t("Google sign-in didn't finish. Try again, or use an email link from your shops page.");
   }
 });
 $("#retry").addEventListener("click", () => load());

@@ -388,7 +388,9 @@ exports.syncMemberRole = onDocumentWritten({ document: "members/{email}", secret
   // Someone new on the Team (or Send invite again) gets an invitation: what they can do, the address to open and
   // which Google account to use (teamInvite.js). Once per invite; a failed send never undoes the role.
   if (change.invite) {
-    const invite = teamInviteEmail({ email: event.params.email, role: after.role, shopName: shopConfig.senderName, siteUrl: shopConfig.siteUrl, invitedBy: after.addedBy });
+    // The shop's own name as it is today (Text & labels), not the one it signed up with.
+    const website = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
+    const invite = teamInviteEmail({ email: event.params.email, role: after.role, shopName: pressName(website, shopConfig.senderName), siteUrl: shopConfig.siteUrl, invitedBy: after.addedBy });
     if (invite) {
       try {
         await sendOrderEmailOnce(inviteKey(event.params.email, after), "teamInvite", { ...invite, secret: resendSecretValue() });
@@ -2033,6 +2035,68 @@ const { handleShippoLink } = shippoLinkActions({ url: shopConfig.platformAppsUrl
 // platform's bank door (Plaid, read-only). The bookkeeper may look; connecting and deciding are the admin's.
 const bankFeed = require("./bankFeed").bankFeedActions({ url: shopConfig.platformBankFeedUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireBooksReader, db });
 
+// The shop helper (shopHelper.js): a Colophon shop's one way to an AI, through the platform. Null on a shop of its own.
+const shopHelper = shopConfig.platformHelperUrl ? require("./shopHelper").createShopHelper({ url: shopConfig.platformHelperUrl, shopId: platformShopId, serviceKey: platformServiceKey }) : null;
+
+// Settings › Billing › Shop helper: the owner's switch and monthly limit (the platform keeps both).
+async function handleShopHelper(req, res) {
+  if (!await requireAdmin(req, res)) return;
+  if (!shopHelper) return void res.status(200).json({ available: false });
+  if (req.body?.op === "set") {
+    // Turning it on or raising the limit agrees to charges: the owner only, never staff or a support visit.
+    if (!await requireOwner(req, res)) return;
+    const answer = await shopHelper.set({ on: req.body.on, limitCents: req.body.limitCents });
+    return void res.status(answer.error ? 400 : 200).json(answer);
+  }
+  res.status(200).json(await shopHelper.status());
+}
+
+// The shop helper's safe actions (shopActions.js): show the change, make it, undo it. Offered only while the helper is
+// switched on; looking at the record and undoing stay open after it is switched off.
+const shopActions = require("./shopActions").createShopActions({ db, deleted: () => admin.firestore.FieldValue.delete() });
+async function handleShopActions(req, res) {
+  const user = await requireAdmin(req, res);
+  if (!user) return;
+  const { op, id } = req.body || {};
+  const by = user.email || user.uid || "";
+  try {
+    if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
+    if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
+    if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
+    const status = shopHelper && await shopHelper.status();
+    if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    // What the helper notices (shopNotices.js): rules only, so no AI is asked.
+    if (op === "notices" || op === "skip") {
+      const shopNotices = require("./shopNotices").createShopNotices({ db });
+      if (op === "skip") return void res.status((await shopNotices.skip(id)) ? 200 : 400).json({});
+      return void res.status(200).json({ items: await shopNotices.list() });
+    }
+    // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
+    if (op === "ask") {
+      const { buildAsk, readAnswer, shopForAsk, MAX_WORDS } = require("./shopAsk");
+      const words = String(req.body.words || "").trim();
+      if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
+      const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
+      if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
+      const read = readAnswer(answer.data);
+      if (!read.request) return void res.status(200).json({ say: read.say });
+      try {
+        return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
+      } catch (error) {
+        if (!(error instanceof require("./shopActions").Refused)) throw error;
+        return void res.status(200).json({ say: error.message });
+      }
+    }
+    if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
+    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
+    res.status(400).json({ error: "Unknown request." });
+  } catch (error) {
+    if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });
+    console.error("shopActions failed", error);
+    res.status(500).json({ error: "That didn't work. Try again in a minute." });
+  }
+}
+
 // Bookkeeping › Receipts › Receipts by email (beta, receiptInbox.js): the shop's own receipts address, through the
 // platform's receipts door. Each forwarded email is read by the shop's AI (task receiptEmail) and waits for the owner.
 const receiptInbox = require("./receiptInbox").receiptInboxActions({
@@ -2046,10 +2110,7 @@ const receiptInbox = require("./receiptInbox").receiptInboxActions({
         return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider, voice: "" };
       },
       allow: async () => true,
-      platformAi: shopConfig.platformGoogleUrl ? async () => ({
-        projectId: process.env.GCLOUD_PROJECT || admin.app().options.projectId || "",
-        accessToken: (await require("./googleAnalytics").metadataCredentials(fetch, "https://www.googleapis.com/auth/cloud-platform")).accessToken,
-      }) : null,
+      helper: shopHelper,
     });
     return status === 200 ? body.result : null;
   },
@@ -2419,6 +2480,8 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
 const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto });
 
 const CHECKOUT_FUNCTION_ACTIONS = {
+  shopHelper: handleShopHelper,
+  shopActions: handleShopActions,
   create_guest_order: handleCreateGuestOrder,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
@@ -2441,7 +2504,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   inventoryLink: handleInventoryLinkAdmin,
   backupNow: handleBackupNow,
   restockRefunded: handleRestockRefunded,
-  ...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS }),
+  ...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS, shopHelper, sellsAnswer: shopSellsAnswer }),
   // Studio › Media › Free photos and the photo editor (plan phase 6): public-domain photo search and the shop's own
   // library pictures, admin only.
   ...photoSearchActions({ db, requireAdmin, hitLimit, bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`) }),
@@ -3294,7 +3357,10 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
         // Swap for another size (plan 10.22): the returned copies go back, the new version comes off the shelf, no money moves.
         const wanted = (Array.isArray(swaps) ? swaps : []).map(swap => ({ id: (order.items || [])[swap?.index]?.id, quantity: 1 })).filter(row => row.id);
         const books = await readBooks(tx, db, wanted);
-        const plan = planExchange(order, ops.returnCase, swaps, books);
+        const holdIds = [...books.keys()];
+        const holdSnaps = await Promise.all(holdIds.map(id => tx.get(db.collection("stock-holds").doc(id))));
+        const holds = new Map(holdIds.map((id, i) => [id, holdSnaps[i].data()?.holds]));
+        const plan = planExchange(order, ops.returnCase, swaps, books, holds);
         const actor = user.email || user.uid;
         const progress = { ...publicReturn(ops.returnCase), state: "completed", updatedAt: now };
         if (!(order.sandboxPayment === true && !sandboxStockTaken(order, shopConfig.testShop))) {

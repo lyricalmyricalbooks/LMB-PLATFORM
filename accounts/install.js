@@ -5,6 +5,7 @@
 // no framework, like the other account pages; the server (services/apps/installs.js) checks everything again.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
+import { INSTALL_FR, localizePage } from "./pageFrench.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -12,6 +13,7 @@ const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = awa
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
+const { t } = localizePage(INSTALL_FR);
 const params = new URLSearchParams(location.search);
 const ask = { appId: params.get("app") ?? "", shopId: params.get("shop") ?? "", returnAddress: params.get("back") ?? "" };
 const state = params.get("state") ?? undefined;
@@ -46,8 +48,8 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
-  if (!response.ok || answer.ok === false) throw new Error(answer.message || "Something went wrong.");
+  const answer = await response.json().catch(() => ({ ok: false, message: t("We couldn't reach Colophon. Check your connection and try again.") }));
+  if (!response.ok || answer.ok === false) throw new Error(answer.message || t("Something went wrong."));
   return answer;
 }
 
@@ -55,7 +57,7 @@ async function api(path, body) {
 async function pickShop() {
   const { shops } = await api("/accounts/shops");
   const owned = (shops ?? []).filter((shop) => shop.role === "owner");
-  if (!owned.length) throw new Error("Only a shop's owner can add apps. Ask your shop's owner to connect it.");
+  if (!owned.length) throw new Error(t("Only a shop's owner can add apps. Ask your shop's owner to connect it."));
   if (owned.length === 1) {
     ask.shopId = owned[0].shopId;
     return true;
@@ -75,15 +77,15 @@ async function pickShop() {
 }
 
 async function load() {
-  if (!ask.appId || !ask.returnAddress) return fail("This link is missing something. Go back to the app and press Install again.");
+  if (!ask.appId || !ask.returnAddress) return fail(t("This link is missing something. Go back to the app and press Install again."));
   show("loading");
   try {
     if (!ask.shopId && !(await pickShop())) return;
     const preview = await api("/apps/install/preview", ask);
     const { app } = preview;
-    document.title = `Add ${app.name} · Colophon`;
-    $("#shop-name").textContent = preview.shopName ?? "Your shop";
-    $("#title").textContent = `Add ${app.name}`;
+    document.title = t("Add {app} · Colophon", { app: app.name });
+    $("#shop-name").textContent = preview.shopName ?? t("Your shop");
+    $("#title").textContent = t("Add {app}", { app: app.name });
     const [ink, picture] = LOOK[app.category] ?? LOOK.other;
     const tile = $("#app-tile");
     tile.dataset.ink = ink;
@@ -96,15 +98,15 @@ async function load() {
     $("#permissions").replaceChildren(...preview.permissions.map((p) => {
       const item = document.createElement("li");
       if (p.scope.startsWith("write_")) item.dataset.change = "";
-      item.append(Object.assign(document.createElement("span"), { textContent: p.words }));
+      item.append(Object.assign(document.createElement("span"), { textContent: t(p.words) }));
       if (p.personal) {
-        const tag = Object.assign(document.createElement("span"), { className: "pill", textContent: "Personal details" });
+        const tag = Object.assign(document.createElement("span"), { className: "pill", textContent: t("Personal details") });
         tag.dataset.tone = "warning";
         item.append(tag);
       }
       return item;
     }));
-    $("#approve").textContent = preview.alreadyInstalled ? "Update access" : "Add app";
+    $("#approve").textContent = preview.alreadyInstalled ? t("Update access") : t("Add app");
     $("#support").hidden = !app.supportEmail;
     if (app.supportEmail) $("#support-link").href = `mailto:${app.supportEmail}`;
     $("#not-owner").hidden = preview.canApprove;
@@ -118,10 +120,10 @@ async function load() {
 $("#approve").addEventListener("click", async () => {
   const button = $("#approve");
   button.disabled = true;
-  status.textContent = "Adding…";
+  status.textContent = t("Adding…");
   try {
     const { redirect } = await api("/apps/install/approve", { ...ask, state });
-    status.textContent = "Added. Taking you back to the app…";
+    status.textContent = t("Added. Taking you back to the app…");
     location.assign(redirect);
   } catch (failure) {
     button.disabled = false;
@@ -134,7 +136,7 @@ $("#google").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code !== "auth/popup-closed-by-user") status.textContent = "Google sign-in didn't finish. Try again, or use an email link from your shops page.";
+    if (error?.code !== "auth/popup-closed-by-user") status.textContent = t("Google sign-in didn't finish. Try again, or use an email link from your shops page.");
   }
 });
 $("#retry").addEventListener("click", () => load());

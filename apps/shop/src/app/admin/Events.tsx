@@ -73,7 +73,7 @@ export function Events() {
           <p className="bkg-kicker">Next event</p>
           {next && nextWhen ? (
             <button type="button" className="bkg-next-body" onClick={() => setGuestsOf({ event: next, door: false })}>
-              <span className="bkg-next-when">{nextWhen.weekday} {nextWhen.day} {nextWhen.month}<span>{nextWhen.time}</span></span>
+              <span className="bkg-next-when">{nextWhen.date}<span>{nextWhen.time}</span></span>
               <span className="bkg-next-who">{next.title}</span>
               <span className="bkg-next-what">{soldLine(next).text}{next.venue ? ` · ${next.venue}` : ""}</span>
             </button>
@@ -140,7 +140,7 @@ function EventRow({ event, zone, currency, nowMs, onEdit, onGuests }: { event: A
           <h3 className="evt-title">{event.title}</h3>
           <StatusBadge tone={STATE_WORDS[state].tone}>{STATE_WORDS[state].label}</StatusBadge>
         </div>
-        <p className="evt-when">{when.weekday} {when.day} {when.month}, {when.time}{event.venue ? ` · ${event.venue}` : event.onlineUrl ? " · Online" : ""}</p>
+        <p className="evt-when">{when.date}, {when.time}{event.venue ? ` · ${event.venue}` : event.onlineUrl ? " · Online" : ""}</p>
         <div className="evt-sold">
           <div className="evt-bar" role="img" aria-label={sold.text}><i style={{ width: `${sold.percent}%` }} /></div>
           <span>{sold.text}{event.paidMinor ? ` · ${moneyText(event.paidMinor, currency)}` : ""}{event.arrived ? ` · ${event.arrived} arrived` : ""}</span>
@@ -329,7 +329,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
   };
 
   return (
-    <Drawer open onClose={onClose} title={door ? "At the door" : "Who's coming"} description={`${event.title} · ${when.weekday} ${when.day} ${when.month}, ${when.time}`} size="lg"
+    <Drawer open onClose={onClose} title={door ? "At the door" : "Who's coming"} description={`${event.title} · ${when.date}, ${when.time}`} size="lg"
       footerStart={held > 0 ? <DestructiveButton onClick={() => setCalling(true)}>{event.status === "cancelled" ? "Refund everyone" : "Cancel event"}</DestructiveButton> : undefined}
       footer={<><GhostButton onClick={onClose}>Close</GhostButton>
         <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={download} disabled={!orders?.length}>Download guest list</SecondaryButton></>}>
@@ -390,7 +390,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
                     </span>
                   </div>
                   {order.status === "refunded" && (
-                    <p className="evt-guest-gone">{order.refundedTickets === 1 ? "Their ticket was" : `Their ${order.refundedTickets || ""} tickets were`.replace("  ", " ")} given back{order.refundedAt ? ` on ${whenParts(order.refundedAt, zone).day} ${whenParts(order.refundedAt, zone).month}` : ""}. The places are on sale again.</p>
+                    <p className="evt-guest-gone">{order.refundedTickets === 1 ? "Their ticket was" : `Their ${order.refundedTickets || ""} tickets were`.replace("  ", " ")} given back{order.refundedAt ? ` on ${whenParts(order.refundedAt, zone).month} ${whenParts(order.refundedAt, zone).day}` : ""}. The places are on sale again.</p>
                   )}
                   {order.status === "paid" && !!extrasText(order) && <p className="evt-guest-extras"><span>Extras</span> {extrasText(order)}</p>}
                   <ul className="evt-codes">
@@ -523,7 +523,7 @@ function MoveDialog({ order, others, zone, onClose, onDone }: { order: TicketOrd
   const who = order.name || order.email;
   const count = order.tickets.length;
   const arrived = order.tickets.some((t) => t.usedAt);
-  const dayOf = (e: AdminEvent) => { const w = whenParts(e.start, zone); return `${w.weekday} ${w.day} ${w.month}, ${w.time}`; };
+  const dayOf = (e: AdminEvent) => { const w = whenParts(e.start, zone); return `${w.date}, ${w.time}`; };
   const go = async () => {
     if (!target) return;
     setBusy(true);

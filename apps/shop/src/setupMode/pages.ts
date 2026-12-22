@@ -26,9 +26,10 @@ export const setupLocked = (page: string): boolean => !SETUP_PAGES.has(page);
 /**
  * The menu: exactly the admin's own (v4: the Website · Stockroom switch, each side's items; Plan sits under Settings, as
  * it does once the shop opens), so the admin a press meets in setup is the one it keeps. Help is in the rail's foot.
- * Pages the platform turns on shop by shop (Bookings, Events, Classes, Giving and Members, in beta) aren't promised before the shop exists.
+ * Pages the platform turns on shop by shop (Bookings, Events, Classes, Giving and Members, in beta) aren't promised before the shop exists,
+ * and neither is the Helper, which only the platform turns on.
  */
-const NOT_IN_SETUP: ReadonlySet<string> = new Set(["bookings", "events", "classes", "giving", "memberships"]);
+const NOT_IN_SETUP: ReadonlySet<string> = new Set(["helper", "bookings", "events", "classes", "giving", "memberships"]);
 export function setupMenu(side: AdminSide = "website", nav: NavEntry[] = NAV): NavEntry[] {
   return withoutPages(sidebarItems(nav, sideMenu(side)), NOT_IN_SETUP);
 }
@@ -220,6 +221,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   [SETTINGS_ITEM_PREFIX + "apps"]: "What the apps you add change in your shop, after your shop's own checks.",
   [SETTINGS_ITEM_PREFIX + "security"]: "Two-step sign-in and who has signed in to your shop.",
   [SETTINGS_ITEM_PREFIX + "data"]: "Back up and download your shop, answer privacy requests and see problems shoppers hit.",
+  [SETTINGS_ITEM_PREFIX + "move"]: "Bring your products, customers, orders, codes and posts over from an old shop.",
   [SETTINGS_ITEM_PREFIX + "close"]: "Download everything, then close your shop. You have 90 days to change your mind.",
   [SETTINGS_ITEM_PREFIX + "bookkeeping"]: "Your sales and fees, ready for your accountant.",
   [SETTINGS_ITEM_PREFIX + "billing"]: "Your bills for your plan, and the card they're paid with.",

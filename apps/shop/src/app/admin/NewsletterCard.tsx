@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
+import { NewsletterAiDraft } from "./NewsletterAiDraft";
 import { draftProblem, isActiveIssue, NEWSLETTER_STATUS, reachedText, type NewsletterIssue } from "./newsletterIssues";
 import {
   DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField,
@@ -135,6 +136,7 @@ export function NewsletterCard() {
             <option value="buyers">Past buyers</option>
             <option value="everyone">Mailing list and past buyers</option>
           </SelectField>
+          <NewsletterAiDraft words={draft} locked={!!busy} onWords={(words) => setDraft((d) => ({ ...d, ...words }))} />
           <TextField label="Subject" value={draft.subject} onChange={set("subject")} maxLength={150} placeholder="New this month, and where to find us" />
           <TextArea label="Message" value={draft.body} onChange={set("body")} rows={12} maxLength={20000}
             hint="Leave a blank line between paragraphs. {{shop_name}} becomes your shop's name." />

@@ -1844,3 +1844,27 @@ copies to `restores/<stamp>-<part>/before.ndjson.gz`, and writes one audit-log l
 ### 12 December 2026 — Catalogue actions and shortcuts
 
 Products › More prints a wholesale line sheet of the filtered list. The selection menu prints only selected products. A row needs both prices. Changing kind uses the same format rule as the single editor. Undo restores only kind and format, keeping newer unrelated fields. The dashboard listens for two-key navigation only for available menu destinations, outside Studio, product editing, fields and dialogs. The search component still handles Cmd/Ctrl+K.
+
+## Shop helper (22 December 2026)
+- Switch and limit: Settings › Plan & billing, `ShopHelperCard.tsx`; shown only when the platform offers it. Sample: `admin-fixture.html?page=settings/billing&plan=open&helper=on` (off, full, trial, unpaid).
+- Every AI call in a Colophon shop goes through `functions/shopHelper.js` to `services/helper`, which enforces the switch, limit and ceiling. Never call an AI another way from a shop on Colophon.
+## 22 December 2026: till tips, split payment, cash float
+The Till (`stockroom/TillPage.tsx`) takes tips and split payments for one-currency carts. Tips and tenders ride on the
+queued sale but never on an item's history row, so they are not sales or royalty income. The float and the day's tips are
+per device (`lm-admin-till-day`). A split sale's note starts "Split (…)", which `fair-mode.js` `saleMethod` reads as Split
+without adding Split to `FAIR_METHODS` (that list is also the fair helper's payment buttons).
+
+## Writing help on Colophon shops (22 December 2026)
+
+The Write / Describe / Rewrite / Draft with AI buttons now show on a Colophon shop, only while its shop helper is available, on and
+not stopped. `admin/shopHelper.ts` keeps one shared answer: `useAiWriter()` (replaces `aiWriterAvailable()`) reads the status
+once and again after five minutes, `noteShopHelper` (called by `ShopHelperCard`) changes every button at once, and a failed read
+shows none. A shop on its own keys always has the buttons and never asks. `aiWriterPlace()` names the right settings page.
+Studio gives `StudioAiContext` null while it is off, so Rewrite, Draft and the Find anything entry all go. A month's limit that
+is used up keeps the buttons and shows the platform's own words (429); 412 (off, paused, unpaid) and 429 both stop Describe all.
+**Every kind of shop:** `functions/aiWriter.js` takes `readSells` (index.js `shopSellsAnswer`) for who the shop is, and a product
+that isn't a book comes from `bookAiInput` as `kind: "product"` with its type, choices and Details tab rows (`shownDetailRows`):
+its own prompts and `PRODUCT_HONESTY`, no book words. Books are asked for exactly as before. New tasks: `newsletterDraft`
+(`NewsletterAiDraft.tsx`, sends only the owner's notes; the shop's name is written as `{{shop_name}}`) and `postDraft` (Studio ›
+Journal, which used to lose its instruction in `rewrite`; hidden for a post with pictures, which a draft would drop).
+Reading a receipt photo hides while the helper is off too. Tests: `shopHelper.test.tsx`, `aiWriter.test.js`.

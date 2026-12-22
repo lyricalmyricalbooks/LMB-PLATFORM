@@ -6,6 +6,7 @@
 // Plain browser JavaScript like the other account pages; the server (services/chitchats/app.js) checks everything again.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
+import { CHITCHATS_FR, localizePage } from "./pageFrench.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
@@ -13,6 +14,7 @@ const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = awa
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
 const status = $("#status");
+const { t } = localizePage(CHITCHATS_FR);
 const params = new URLSearchParams(location.search);
 const STATE_KEY = "colophon-chitchats-state";
 const here = `${location.origin}${location.pathname}`;
@@ -45,8 +47,8 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}`, "X-Device-Id": deviceId() } : {}) },
     body: JSON.stringify(body),
   });
-  const answer = await response.json().catch(() => ({ ok: false, message: "We couldn't reach Colophon. Check your connection and try again." }));
-  if (!response.ok || answer.ok === false) throw new Error(answer.message || "Something went wrong.");
+  const answer = await response.json().catch(() => ({ ok: false, message: t("We couldn't reach Colophon. Check your connection and try again.") }));
+  if (!response.ok || answer.ok === false) throw new Error(answer.message || t("Something went wrong."));
   return answer;
 }
 
@@ -61,17 +63,17 @@ function showConnect(answer) {
   fillParcel(answer.parcel);
   $("#client-id").value = answer.clientId ?? "";
   $("#access-token").value = "";
-  $("#connect").textContent = answer.connected ? "Save" : "Connect Chit Chats";
+  $("#connect").textContent = answer.connected ? t("Save") : t("Connect Chit Chats");
   $("#connect-problem").hidden = true;
   show("connect");
 }
 
 function showConnected(answer) {
-  $("#client-pill").textContent = `Client ${answer.clientId}`;
+  $("#client-pill").textContent = t("Client {id}", { id: answer.clientId });
   $("#waiting").hidden = !answer.waiting;
-  $("#waiting").textContent = answer.waiting === 1 ? "1 order is waiting for postage." : `${answer.waiting} orders are waiting for postage.`;
+  $("#waiting").textContent = answer.waiting === 1 ? t("1 order is waiting for postage.") : t("{n} orders are waiting for postage.", { n: answer.waiting });
   $("#last-problem").hidden = !answer.lastProblem;
-  $("#last-problem").textContent = answer.lastProblem ? `Chit Chats stopped accepting your details${answer.lastProblem.words ? `: ${String(answer.lastProblem.words).replace(/\.$/, "")}` : ""}. Press Change details to enter them again.` : "";
+  $("#last-problem").textContent = answer.lastProblem ? t("Chit Chats stopped accepting your details{why}. Press Change details to enter them again.", { why: answer.lastProblem.words ? `: ${String(answer.lastProblem.words).replace(/\.$/, "")}` : "" }) : "";
   $("#emails").checked = answer.emails !== false;
   show("connected");
 }
@@ -100,7 +102,7 @@ async function loadShopBackLink() {
 }
 
 async function load() {
-  if (!shopId) return fail("Open Chit Chats from Settings › Apps in your shop.");
+  if (!shopId) return fail(t("Open Chit Chats from Settings › Apps in your shop."));
   show("loading");
   void loadShopBackLink();
   try {
@@ -120,7 +122,7 @@ $("#view-connect").addEventListener("submit", async (event) => {
   const problem = $("#connect-problem");
   problem.hidden = true;
   button.disabled = true;
-  status.textContent = "Checking with Chit Chats…";
+  status.textContent = t("Checking with Chit Chats…");
   try {
     const parcel = Object.fromEntries(["weight", "length", "width", "height"].map((id) => [$(`#${id}`).name, $(`#${id}`).value]));
     await api("/chitchats/connect", {
@@ -128,7 +130,7 @@ $("#view-connect").addEventListener("submit", async (event) => {
     });
     try { sessionStorage.removeItem(STATE_KEY); } catch { /* nothing kept */ }
     history.replaceState(null, "", `${here}?shop=${encodeURIComponent(shopId)}`);
-    status.textContent = "Connected.";
+    status.textContent = t("Connected.");
     current = await api("/chitchats/status", { shopId });
     showConnected(current);
   } catch (failure) {
@@ -146,7 +148,7 @@ $("#emails").addEventListener("change", async (event) => {
   try {
     const { emails } = await api("/chitchats/emails", { shopId, on: box.checked });
     current = { ...current, emails };
-    status.textContent = emails ? "We'll email you when an order needs you." : "No more emails about waiting orders.";
+    status.textContent = emails ? t("We'll email you when an order needs you.") : t("No more emails about waiting orders.");
   } catch (failure) {
     box.checked = !box.checked;
     fail(failure.message);
@@ -158,7 +160,7 @@ $("#emails").addEventListener("change", async (event) => {
 $("#again").addEventListener("click", () => goToPermission(current.appId));
 $("#edit").addEventListener("click", () => showConnect(current ?? {}));
 $("#disconnect").addEventListener("click", async () => {
-  if (!window.confirm("Disconnect Chit Chats? New orders stop going there. Orders already there stay.")) return;
+  if (!window.confirm(t("Disconnect Chit Chats? New orders stop going there. Orders already there stay."))) return;
   try {
     await api("/chitchats/disconnect", { shopId });
     current = await api("/chitchats/status", { shopId });
@@ -172,7 +174,7 @@ $("#google").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code !== "auth/popup-closed-by-user") status.textContent = "Google sign-in didn't finish. Try again, or use an email link from your shops page.";
+    if (error?.code !== "auth/popup-closed-by-user") status.textContent = t("Google sign-in didn't finish. Try again, or use an email link from your shops page.");
   }
 });
 $("#retry").addEventListener("click", () => load());

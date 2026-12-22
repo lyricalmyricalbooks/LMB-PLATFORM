@@ -6,6 +6,7 @@ import {
 } from "./riso/components";
 import { printBill } from "./billPaper";
 import { RunningCostCard } from "./RunningCosts";
+import { ShopHelperCard } from "./ShopHelperCard";
 import "./addOns.css";
 import { PlaidLogo } from "./stockroom/PlaidLogo";
 import { hubReady, planDate, type PlatformPlan } from "./platformPlan";
@@ -408,6 +409,8 @@ export function BillingPage({ plan }: Hub) {
       </SectionCard>
 
       {billing.usage && <RunningCostCard plan={plan} usage={billing.usage} bill={bill?.cents} change={change} />}
+
+      <ShopHelperCard />
 
       <SectionCard title="Payment methods" description="The primary card pays your plan. Cards are saved by our payment partner; we never see the full number."
         actions={<SecondaryButton size="sm" icon={<Plus size={14} aria-hidden />} busy={change.busy === "card"} onClick={() => void addCard()}>Add a card</SecondaryButton>} collapsible={false}>

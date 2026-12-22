@@ -22,8 +22,15 @@
     <header class="rp-topbar"><a class="cp-kicker" href="/account/">Colophon · Your account</a></header>
     <div class="rp-workspace"><div class="rp-workspace-inner">
 <!-- "Keep it" from the email a week before a dropped app closes (accounts/keep.js). The link is the proof: no sign-in. -->
-<main id="main" tabindex="-1">
-  <div class="rp-page-header"><div><div class="cp-kicker" style="margin-bottom:10px">Your plan</div><h1 class="rp-page-title">Keep your app</h1></div></div>
+<main id="main" tabindex="-1" class="ins">
+  <style>
+    /* The same centred column as the other pages an email or the shop admin sends people to. */
+    .cp .rp-workspace > .rp-workspace-inner > main.ins { max-width: 560px; margin: 0 auto; padding-block: 40px 64px; display: grid; gap: 24px; align-content: start; }
+    .ins-head { display: grid; gap: 8px; }
+    .ins-title { margin: 0; font: var(--rp-title-weight, 400) clamp(32px, 6vw, 44px)/1.02 var(--rp-font-display); text-transform: var(--rp-title-case, uppercase); letter-spacing: var(--rp-title-tracking, 0.01em); color: var(--rp-text); overflow-wrap: anywhere; }
+    @media (max-width: 480px) { .ins .cp-actions > * { flex: 1 1 auto; } }
+  </style>
+  <header class="ins-head"><div class="cp-kicker">Your plan</div><h1 class="ins-title">Keep your app</h1></header>
   <div class="card stack">
     <p id="keep-words">When you changed your plan, you left out an app. It stays open until the end of the month you've paid for, then closes. Keep it, and your plan goes back to what it was, at the same price as before.</p>
     <div class="cp-actions cp-start">

@@ -41,6 +41,9 @@
 //   PLATFORM_APPS_URL    the platform's app store door (https, LMB-PLATFORM services/apps/shopDoor.js, plan 26.5). Set:
 //                        Settings › Apps lists installed apps and the store, and can remove an app. Unset: the page
 //                        shows only the shop's own app activity.
+//   PLATFORM_HELPER_URL  the platform's helper door (https, LMB-PLATFORM services/helper). Set: the shop's AI is asked
+//                        through the platform, with the owner's switch and monthly limit, billed at cost. Unset: a shop
+//                        uses its own AI key, as before.
 //   PLATFORM_RECEIPTS_URL the platform's receipts door (https, LMB-PLATFORM services/receipts, beta). Set: Bookkeeping ›
 //                        Receipts offers Receipts by email (the shop's own address to forward receipts to). Unset: the
 //                        card says "Opening soon".
@@ -183,6 +186,7 @@ function readShopConfig(env = {}) {
     platformAppsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_APPS_URL)) ? text(env.PLATFORM_APPS_URL).replace(/\/+$/, "") : "",
     platformBankFeedUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_BANK_FEED_URL)) ? text(env.PLATFORM_BANK_FEED_URL).replace(/\/+$/, "") : "",
     platformTextsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_TEXTS_URL)) ? text(env.PLATFORM_TEXTS_URL).replace(/\/+$/, "") : "",
+    platformHelperUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_HELPER_URL)) ? text(env.PLATFORM_HELPER_URL).replace(/\/+$/, "") : "",
     platformReceiptsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_RECEIPTS_URL)) ? text(env.PLATFORM_RECEIPTS_URL).replace(/\/+$/, "") : "",
     platformAccountsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_ACCOUNTS_URL)) ? text(env.PLATFORM_ACCOUNTS_URL).replace(/\/+$/, "") : "",
     allowedOrigins: Object.freeze([...new Set([...LOCAL_ORIGINS, ...extraOrigins, ...(hosted ? [hosted] : []), siteUrl, ...www])]),

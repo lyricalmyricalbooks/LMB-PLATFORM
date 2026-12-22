@@ -190,12 +190,15 @@ export function eventTime(id) {
 /** Which way of paying a register row's note records ("Card · …" → "Card"). */
 export function saleMethod(notes) {
   const text = String(notes || '');
+  // The shop admin's till can take one sale in several ways: "Split (Cash 10.00 + Card 30.00) · …".
+  if (text.startsWith('Split (')) return 'Split';
   // Longest first, so "Stripe QR (printed …)" is not read as something shorter.
   const hit = [...FAIR_METHODS].sort((a, b) => b.value.length - a.value.length).find((m) => text.startsWith(m.value));
   return hit ? hit.value : 'Other';
 }
 
 export function methodLabel(value) {
+  if (value === 'Split') return 'Split';
   return FAIR_METHODS.find((m) => m.value === value)?.label || 'Other';
 }
 

@@ -21,6 +21,7 @@ import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
 import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
+import { showClosedShops } from "./ui/closedShopsUi.js";
 import { PROTECTION_ROWS, renderProtectionList, renderProtectionTile } from "./ui/protectionUi.js";
 import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
@@ -400,7 +401,16 @@ function refreshBulkBar(shown) {
   if (!shown?.length && !ids.length) host.replaceChildren();
 }
 
+/** Shops whose date to be deleted has come (the tile above the list; hidden when there are none). */
+function loadClosedShops() {
+  return showClosedShops({
+    target: $("#closed-shops"), el, button, api, when: dateOnly, ask: (words) => askYes(words, { yes: "Delete for good", danger: true }),
+    say: (words) => { status.textContent = words; }, done: () => loadShops(),
+  });
+}
+
 async function loadShops() {
+  loadClosedShops();
   allShops = (await api("GET", "/control/shops")).shops;
   shopsLoaded = true;
   if (routeId(location.hash).startsWith("shop/")) syncShopRoute();
@@ -4695,6 +4705,7 @@ async function loadUsage(month) {
     target.replaceChildren(
       el("div", { className: "cr-head" }, el("h2", { textContent: "Each shop's use" }), el("div", { className: "rp-field" }, picker)),
       el("p", { className: "rp-hint", textContent: report.reconciled ? `${report.month}'s bill is split: ${money(report.totals.costCents, "CAD")} across ${plural(report.shops.length, "shop")}.` : `${report.month} so far: owners' trackers add up to ${money(report.totals.soFarCents, "CAD")}${report.totals.monthEndCents ? `, heading for about ${money(report.totals.monthEndCents, "CAD")}` : ""}. Each shop's share of the bill is worked out once Google's bill for the month is in (from the 3rd of the next month).` }),
+      report.helperCeilingCents == null ? el("span") : helperCeilingLine(report, month),
       report.shops.length ? table({
         caption: `Each shop's use, ${report.month}`,
         rows: report.shops,
@@ -4707,6 +4718,8 @@ async function loadUsage(month) {
           { header: "Emails", end: true, render: (row) => num(row.emails) },
           // Booking reminders by text: their own line on the shop's next bill, at cost (services/texts).
           { header: "Texts", end: true, render: (row) => el("div", {}, num(row.texts || null), meta(row.texts ? `${money(row.textCents, "CAD")} at cost` : null)) },
+          // The shop helper (services/helper): its own line on the shop's next bill, at cost.
+          { header: "Helper", end: true, render: (row) => el("div", {}, num(row.helperCalls || null), meta(row.helperCalls ? `${money(row.helperCents, "CAD")} at cost` : null)) },
           // What the owner's own tracker shows them (Settings › Billing › Running costs), in CAD.
           { header: "Owner sees so far", end: true, render: (row) => el("div", {}, num(row.soFarCents, (n) => money(n, "CAD")), meta(row.monthEndCents == null ? null : `about ${money(row.monthEndCents, "CAD")} by month end`)) },
           { header: "Share of the bill", end: true, render: (row) => (row.costCents == null ? el("span", { className: "rp-hint", textContent: "not split yet" }) : num(row.costCents, (n) => money(n, "CAD"))) },
@@ -4715,6 +4728,32 @@ async function loadUsage(month) {
   } catch (failure) {
     target.replaceChildren(el("p", { className: "rp-hint", textContent: `Couldn't read each shop's use: ${failure.message}` }));
   }
+}
+
+// The most every shop's helper may cost together in a month: past it, the helper waits everywhere.
+function helperCeilingLine(report, month) {
+  const input = el("input", { className: "rp-input", type: "number", min: "0", step: "1", value: String(report.helperCeilingCents / 100) });
+  input.id = "helper-ceiling";
+  const save = button("Save ceiling", "secondary");
+  save.addEventListener("click", async () => {
+    const cents = Math.round(Number(input.value) * 100);
+    save.disabled = true;
+    try {
+      await api("POST", "/control/helper-ceiling", { ceilingCents: cents });
+      status.textContent = `The shop helper may now cost all shops up to ${money(cents, "CAD")} a month.`;
+      await loadUsage(month);
+    } catch (failure) {
+      status.textContent = failure.message;
+      save.disabled = false;
+    }
+  });
+  return el("div", { className: "rp-card cr-helper-ceiling" },
+    el("div", {},
+      el("h3", { className: "cr-card-title", textContent: "Shop helper" }),
+      el("p", { className: "rp-hint", textContent: `${money(report.totals.helperCents, "CAD")} of ${money(report.helperCeilingCents, "CAD")} used this month, all shops together.` })),
+    el("div", { className: "cr-helper-ceiling-field" },
+      el("div", { className: "rp-field" }, el("label", { className: "rp-label", htmlFor: "helper-ceiling", textContent: "Monthly ceiling, CA$" }), input),
+      save));
 }
 
 // ── A press's data, on request (plan 19.16): every file of the shop and stockroom, a link emailed to the owner. ──
@@ -5801,8 +5840,9 @@ function shopFeaturesSection(shop) {
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
         : "Ready for Google: no live products yet." }),
       el("p", { className: "rp-hint", textContent: features.aiCrawlers === false
-        ? "AI tools: the shop asked them not to read it (Marketing › Search). Google is not affected."
-        : "AI tools: welcome to read the shop (Marketing › Search)." }),
+        ? "AI tools: the shop asked them not to read it (Marketing › Search), so its summary for them (agent-commerce.json) is off too. Google is not affected."
+        : "AI tools: welcome to read the shop (Marketing › Search); its summary for them (agent-commerce.json) goes out with its pages." }),
+      el("p", { className: "rp-hint", textContent: `Visits from AI tools in the last 30 days: ${features.aiVisits}. Search engines last told about changed pages: ${features.indexNowAt ? dateOnly(features.indexNowAt) : "not yet"}.` }),
       el("p", { className: "rp-hint", textContent: ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
         : "App blocks: none." }),

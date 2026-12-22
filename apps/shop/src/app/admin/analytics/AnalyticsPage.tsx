@@ -13,6 +13,8 @@ import { MoreMenu, NotesLine } from "../riso/calm";
 import { analyticsModel, change, type Bar, type Pair, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv } from "./analyticsCohorts";
 import { useShopWords } from "../shopWords";
+import { SHOP_CURRENCY } from "../moneySign";
+import { shopMoney } from "../../../shared/shopCurrency";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
 import "./analytics.css";
@@ -163,7 +165,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
               URL.revokeObjectURL(url);
             };
             return (
-              <div className="rp-tablecard" data-testid="analytics-cohorts-panel">
+              <div className="rp-tablecard rp-an-customers" data-testid="analytics-cohorts-panel">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h3 className="rp-tablecard-title">Customers and profit</h3>
                   <div className="flex gap-2">
@@ -172,9 +174,9 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                   </div>
                 </div>
                 <div className="rp-tiles">
-                  <Tile tone="mint" label="Average spend per customer" value={`$${ltv.avgLtv.toFixed(2)}`} sub={`${ltv.uniqueCustomers} customers`} />
+                  <Tile tone="mint" label="Average spend per customer" value={shopMoney(ltv.avgLtv, SHOP_CURRENCY)} sub={`${fmt(ltv.uniqueCustomers)} ${ltv.uniqueCustomers === 1 ? "customer" : "customers"}`} />
                   <Tile tone="sky" label="Came back" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} bought again`} />
-                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit $${margins.grossProfit.toFixed(2)}`} />
+                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit ${shopMoney(margins.grossProfit, SHOP_CURRENCY)}`} />
                 </div>
               </div>
             );
@@ -183,9 +185,11 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
 
           {on("an-traffic") && <div className="rp-an-grid">
             <TableCard title="Where visitors came from" head={google ? ["Channel", "Visits", "Share"] : ["Source", "Visitors", "Bought"]} rows={model.sources}
-              empty={google ? "No visits yet" : "Not recorded yet"} />
+              empty={google ? "No visits yet" : "Not recorded yet"}
+              note={model.ai ? `From AI tools: ${fmt(model.ai.visits)} ${model.ai.visits === 1 ? "visit" : "visits"} · ${fmt(model.ai.orders)} ${model.ai.orders === 1 ? "order" : "orders"}` : undefined} />
             <TableCard title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />
             {google && <TableCard title="Top pages" head={["Page", "Views"]} rows={model.pages} mono empty="No page views yet" />}
+            {model.missing.length > 0 && <TableCard title="Pages people couldn't find" head={["Address", "Times"]} rows={model.missing} mono empty="" />}
             <TableCard title="Devices" head={["Device", "Visitors", "Share"]} rows={model.devices} empty="Not recorded yet" />
             {google && <TableCard title="Countries" head={["Country", "Visitors"]} rows={model.countries} empty="No visits yet" />}
             <TableCard title="What people searched for" head={["Search", "Times"]} rows={model.searches} empty="Not recorded yet" />
@@ -240,8 +244,8 @@ function VisitorBars({ bars, grain, recorded }: { bars: Bar[]; grain: string; re
   );
 }
 
-function TableCard({ title, head, rows, empty, mono, action }: {
-  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void };
+function TableCard({ title, head, rows, empty, mono, action, note }: {
+  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void }; note?: string;
 }) {
   return (
     <section className="rp-tablecard rp-an-card" aria-label={title}>
@@ -262,6 +266,7 @@ function TableCard({ title, head, rows, empty, mono, action }: {
           </tbody>
         </table>
       )}
+      {note && <p className="rp-hint rp-an-note">{note}</p>}
     </section>
   );
 }

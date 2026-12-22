@@ -583,6 +583,20 @@ export function weekGrid(rows: readonly Booking[], settings: Pick<BookingSetting
   };
 }
 
+/** A place held for someone on the waiting list, laid out as a card of its own on the week grid. */
+export type HeldCard = { hold: HeldPlace; top: number; height: number; lane: number; lanes: number };
+
+/**
+ * A day's bookings laid out again with the places held for the waiting list, so a held place sits beside a booking at the
+ * same time and never on top of it (at the same start the booking keeps the left). A held place is half an hour tall.
+ */
+export function withHeldPlaces(blocks: readonly WeekBlock[], holds: readonly HeldPlace[], minute: (iso: string) => number): { blocks: WeekBlock[]; held: HeldCard[] } {
+  const cards = blocks.map((blk) => ({ ...blk }));
+  const held = holds.map((hold): HeldCard => ({ hold, top: Math.max(0, minute(hold.heldStart)), height: 30, lane: 0, lanes: 1 }));
+  sideBySide<WeekBlock | HeldCard>([...cards, ...held]);
+  return { blocks: cards, held };
+}
+
 /** A stretch of blocked time drawn on a calendar column: where it sits (minutes from the grid's top) and whose it is. */
 export type BlockedBand = { block: TimeBlock; top: number; height: number; who: string };
 

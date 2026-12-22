@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from 'vitest';
-import { saleMethod, fairDaySummary, readCurrentFair, saveCurrentFair, fairSyncPill, registerSalesForDay, eventTime, FAIR_METHODS, FAIR_UNDO_MS, readLastMethod, rememberMethod, undoOpen, soldLabel, countLabel, fairTileHtml, keepScreenAwake } from '../src/lib/fair-mode.js';
+import { saleMethod, fairDaySummary, readCurrentFair, saveCurrentFair, fairSyncPill, registerSalesForDay, eventTime, FAIR_METHODS, FAIR_UNDO_MS, readLastMethod, rememberMethod, undoOpen, soldLabel, countLabel, fairTileHtml, keepScreenAwake, fairNameOf, methodLabel } from '../src/lib/fair-mode.js';
 
 const memStore = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 
@@ -220,5 +220,14 @@ describe('today at the fair, for the combined admin', () => {
   test('is empty, not broken, on a day with no sales', async () => {
     const { fairForAdmin } = await import('../src/lib/fair-mode.js');
     expect(fairForAdmin(undefined, null, undefined)).toMatchObject({ fair: null, sales: 0, units: 0, totals: [], titles: [], low: [], upload: { tone: 'ok' } });
+  });
+});
+
+describe("a split sale from the shop admin's till", () => {
+  test("reads as Split and keeps the fair's name", () => {
+    const note = "Split (Cash 10.00 + Card 30.00) · Harbour Fair";
+    expect(saleMethod(note)).toBe("Split");
+    expect(methodLabel("Split")).toBe("Split");
+    expect(fairNameOf(note)).toBe("Harbour Fair");
   });
 });

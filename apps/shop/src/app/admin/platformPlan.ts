@@ -33,6 +33,8 @@ export type PlatformPlan = {
   headsUp: { month: string; projected: string; limit: string } | null;
   /** This month's "your files cost more than $5" note (Digital D3b), from the platform's daily check. */
   storageNote?: { month: string; amount: string; size: string } | null;
+  /** A season's break the owner chose (services/billing retention.js): when the shop opens again by itself. */
+  seasonPause?: { resumeAt: string } | null;
   /** True only on the platform's own test shops (services/billing/sampleBilling.js). */
   sample?: boolean;
 };
@@ -72,6 +74,7 @@ export function parsePlatformPlan(raw: any): PlatformPlan | null {
     founding: raw.founding === true,
     closing,
     changing: parseChanging(raw.changing),
+    seasonPause: access === "paused" && time(raw.seasonPause?.resumeAt) ? { resumeAt: raw.seasonPause.resumeAt } : null,
     headsUp: parseHeadsUp(raw.headsUp),
     storageNote: parseStorageNote(raw.storageNote),
     sample: raw.sample === true,
@@ -139,6 +142,13 @@ export function planBanner(plan: PlatformPlan | null, now = Date.now()): PlanBan
         ? `Download your books, orders and customers before ${planDate(until)}. After that the shop and everything in it are deleted. Start a plan again before then to open it as it was.`
         : "Start a plan again to open it as it was.",
       action: "See your plan",
+    };
+  }
+  if (plan.state === "paused" && plan.seasonPause) {
+    return {
+      tone: "warning", kicker: "Plan", title: `Your shop is taking a break until ${planDate(plan.seasonPause.resumeAt)}.`,
+      detail: "Shoppers see a short-break page. It opens again by itself, or open it now whenever you like.",
+      action: "Open it now",
     };
   }
   if (plan.state === "paused") {

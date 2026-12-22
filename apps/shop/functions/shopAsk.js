@@ -1,0 +1,178 @@
+// "Ask for something" (shop helper plan, step 3): the owner's own words become one of the safe actions in
+// shopActions.js, or a short answer. The AI only ever fills in this form; it changes nothing. The shop's own products
+// and codes are all it is shown: nothing a customer wrote (orders, reviews, messages) ever reaches it.
+//
+//   buildAsk(words, shop)  -> the request for the helper (shopHelper.ask)
+//   readAnswer(data)       -> { say } or { request } for shopActions.propose
+//   shopForAsk(db, words)  -> the shop as the AI sees it
+"use strict";
+const { shopDate } = require("./shared/preorder");
+
+const MAX_WORDS = 600;
+const MAX_PRODUCTS = 300;
+const MAX_ORDERS = 500;
+const MAX_CATALOGUE_CHARS = 120_000;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const text = (value, max) => String(value ?? "").trim().slice(0, max);
+const lower = (value) => String(value ?? "").toLowerCase();
+
+const RULES = `You turn a shop owner's request into ONE change to their shop, as JSON. The shop software shows the owner the exact change and only makes it if they say yes.
+
+Fill every field. A field that doesn't belong to this kind is "" (or an empty list, or false). Numbers are plain digits with no currency or percent sign. Dates are exactly YYYY-MM-DD.
+
+Kinds:
+- "update": change a product's name, description, search title, search description, price or stock count. One entry in changes for each field of each product (or size, colour or edition): productId, variantId ("" for the product itself), field, and value, the new value. Stock is the new total, so for "3 more arrived" add 3 to the current stock. A sold out item has stock 0.
+- "draft": add a new product, hidden until the owner publishes it. name and price are needed; stock and description may be "".
+- "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
+- "sale_end": end the sale on productIds.
+- "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
+- "answer": questions, and anything else. Put a short plain answer or one question in say.
+
+Rules:
+- Use only product and variant ids from the list. Never invent a product, price, date or fact. If you cannot tell which product is meant, or a number is missing, use "answer" and ask.
+- If the request matches several products (for example "the candles"), include all of them.
+- A size, colour or edition has its own price and stock: use its variantId.
+- A weekend is Saturday and Sunday.
+- Answer questions about sales, stock and orders only from the numbers given: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say, say so.
+- "Best seller" means the most sold in the last 30 days.
+- You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
+- One kind of change per request. If they ask for two different kinds, do the first and set more to true.
+- Words you write must be true to what the list says about the product.
+- say is only for "answer": plain and short, in the language of the request. Never say a change has been made.`;
+
+const STRING = { type: "STRING" };
+const object = (properties) => ({ type: "OBJECT", properties, required: Object.keys(properties), propertyOrdering: Object.keys(properties) });
+const list = (items) => ({ type: "ARRAY", items });
+const pick = (...values) => ({ type: "STRING", enum: values });
+// Every field is required, in this order: the small model left out the ones it was allowed to (the 50-task test, 22
+// December 2026). Values are words, not numbers, because it also ran on for hundreds of decimals.
+const SCHEMA = object({
+  kind: pick("update", "draft", "sale_start", "sale_end", "code", "answer"),
+  changes: list(object({ productId: STRING, variantId: STRING, field: pick("title", "description", "metaTitle", "metaDescription", "price", "stock"), value: STRING })),
+  productIds: list(STRING),
+  percentOff: STRING, name: STRING, description: STRING, price: STRING, stock: STRING,
+  code: STRING, codeType: pick("percentage", "fixed"), amount: STRING, uses: STRING,
+  startDate: STRING, endDate: STRING,
+  more: { type: "BOOLEAN" },
+  say: STRING,
+});
+
+/** Descriptions are long, so only the products the owner seems to mean carry theirs. */
+function meant(product, words) {
+  const said = lower(words);
+  return lower(product.title).split(/[^\p{L}\p{N}]+/u).some((part) => part.length > 3 && said.includes(part));
+}
+
+const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
+/** The part of an order's total that was given back (mirrors refundedAmount in overviewInsights.ts). */
+function refunded(order) {
+  const total = Number(order.total) || 0, minor = Number(order.refundedAmountMinor) || 0, expected = Number(order.expectedAmountMinor) || 0;
+  if (minor <= 0 || total <= 0) return 0;
+  return Math.min(total, expected > 0 ? (total * minor) / expected : minor / 100);
+}
+
+/** Sales as numbers only: how many of each product, orders and money. Nothing about who bought. */
+function salesFrom(orders, now) {
+  const at = now.getTime();
+  const sold = { 30: {}, 90: {} };
+  const totals = Object.fromEntries([7, 30, 90].map((days) => [`last${days}Days`, { orders: 0, money: 0 }]));
+  let waitingToSend = 0;
+  for (const order of orders) {
+    if (order.paymentStatus !== "paid" || order.isTest === true) continue;
+    if (!DISPATCHED.includes(order.fulfillmentStatus) && order.status !== "completed" && order.status !== "cancelled") waitingToSend += 1;
+    const age = (at - Date.parse(order.createdAt || "")) / 86400000;
+    for (const days of [7, 30, 90]) {
+      if (!(age <= days)) continue;
+      const total = totals[`last${days}Days`];
+      total.orders += 1;
+      total.money = Math.round((total.money + (Number(order.total) || 0) - refunded(order)) * 100) / 100;
+      if (!sold[days]) continue;
+      for (const item of order.items || []) sold[days][item.id] = (sold[days][item.id] || 0) + (Number(item.quantity) || 1);
+    }
+  }
+  return { sold, totals: { ...totals, waitingToSend } };
+}
+
+async function shopForAsk(db, words, now = new Date()) {
+  const [books, codes, orders] = await Promise.all([
+    db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
+    db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
+  ]);
+  const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
+  const products = [];
+  let chars = 0;
+  for (const doc of books.docs) {
+    const book = doc.data();
+    if (book.status === "archived") continue;
+    const tracked = book.trackInventory === true;
+    const product = {
+      id: doc.id, title: text(book.title, 200), price: book.retailPrice ?? null, status: book.status || "draft",
+      ...(tracked ? { stock: book.stockLevel ?? 0 } : {}),
+      sold30: sold[30][doc.id] || 0, sold90: sold[90][doc.id] || 0,
+      ...(book.isOnSale ? { onSale: book.salePrice ?? true } : {}),
+      ...(Array.isArray(book.categories) && book.categories.length ? { categories: book.categories.slice(0, 5) } : {}),
+      ...(Array.isArray(book.variants) && book.variants.length ? {
+        variants: book.variants.filter(Boolean).slice(0, 60).map((v) => ({ id: v.id, name: text(v.name ?? v.title, 80), price: v.price, ...(tracked ? { stock: v.stockLevel ?? v.stock ?? 0 } : {}) })),
+      } : {}),
+    };
+    if (meant(product, words) && book.description) product.description = text(book.description, 4000);
+    chars += JSON.stringify(product).length;
+    if (chars > MAX_CATALOGUE_CHARS) break;
+    products.push(product);
+  }
+  return {
+    products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
+    sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
+  };
+}
+
+function buildAsk(words, shop, now = new Date()) {
+  return {
+    systemInstruction: { parts: [{ text: RULES }] },
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
+  };
+}
+
+const UNCLEAR = "I couldn't turn that into a change. Try naming the product and what should change.";
+const NUMBERS = ["price", "stock", "percentOff", "amount", "uses"];
+/** The filled-in ones, under the names shopActions uses. A "$" or "%" the model added anyway is taken off a number. */
+const only = (source, names) => Object.fromEntries(Object.entries(names).flatMap(([from, to]) => {
+  let value = String(source?.[from] ?? "").trim();
+  if (NUMBERS.includes(from)) value = value.replace(/^\$|%$/g, "").trim();
+  return value ? [[to, value]] : [];
+}));
+
+/** The model's answer as an action shopActions can check. Anything it got wrong is refused there, never guessed here. */
+function readAnswer(data) {
+  let out = null;
+  try {
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
+  } catch { /* said below */ }
+  if (!out || typeof out !== "object") return { say: UNCLEAR };
+  const productIds = Array.isArray(out.productIds) ? out.productIds : [];
+  const request = {
+    update: () => {
+      const items = new Map();
+      for (const change of Array.isArray(out.changes) ? out.changes : []) {
+        const set = only({ [change?.field]: change?.value }, { title: "title", description: "description", metaTitle: "metaTitle", metaDescription: "metaDescription", price: "price", stock: "stock" });
+        if (!Object.keys(set).length) continue;
+        const variantId = change.variantId || "";
+        const key = `${change.productId}|${variantId}`;
+        items.set(key, { productId: change.productId, variantId, set: { ...items.get(key)?.set, ...set } });
+      }
+      return items.size && { action: "product.update", items: [...items.values()] };
+    },
+    draft: () => ({ action: "product.draft", ...only(out, { name: "title", description: "description", price: "price", stock: "stock" }) }),
+    sale_start: () => productIds.length && { action: "sale.start", productIds, ...only(out, { percentOff: "percentOff", startDate: "startsAt", endDate: "endsAt" }) },
+    sale_end: () => productIds.length && { action: "sale.end", productIds },
+    code: () => ({ action: "discount.create", ...only(out, { code: "code", codeType: "type", amount: "value", startDate: "startDate", endDate: "expiryDate", uses: "usageLimit" }) }),
+  };
+  const made = Object.hasOwn(request, out.kind) ? request[out.kind]() : null;
+  // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
+  return made ? { request: made, say: out.more === true ? "That was two changes. Ask for the other one after this." : "" } : { say: text(out.say, 600) || UNCLEAR };
+}
+
+module.exports = { buildAsk, readAnswer, shopForAsk, MAX_WORDS };

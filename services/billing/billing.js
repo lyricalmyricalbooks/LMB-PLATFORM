@@ -61,6 +61,7 @@ import { cancelEndsAt, currentPaymentWay, payAsYouSellAccess, payAsYouSellEnds, 
 import { claimEvent, releaseEvent, IN_PROGRESS_STATUS } from "./eventClaims.js";
 import { CARD_WARNING_DAYS, cardEnds, cardRunningOut, cardWarningDue } from "./cardExpiry.js";
 import { leavingAnswer } from "./leaving.js";
+import { SEASONAL_PAUSE_FEE_PERCENT, SEASONAL_PAUSE_MONTHS, planSeasonalPause, shouldAutoResumePause } from "./retention.js";
 import { mailLanguage } from "../email/templatesFr.js";
 import { planNameFr } from "../email/templatesFrPress.js";
 import { DOWNLOAD_ENDING_DAYS, closedAppSteps, downloadHolds, dropReason, keepLinkProblem, newKeepLink } from "./closedApps.js";
@@ -284,6 +285,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const row = { ...before, ...fields, shopId, updatedAt: at() };
     // A press paying as they sell (6.19, paymentWay.js) has no subscription running, and the shop stays open.
     row.access = payAsYouSellAccess(row, now(), row.access) ?? row.access;
+    // A season's break the press asked for (retention.js): the shop is closed to orders while Stripe's plan runs on at
+    // the low fee, so Stripe's "active" must not open it again.
+    if (row.seasonPause && row.access === "open") row.access = "paused";
     // When a payment problem or a pause began (19.9): kept while it lasts, for the control room's payment-trouble list.
     row.troubleSince = inTrouble(row) ? (inTrouble(before) ? before.troubleSince ?? row.updatedAt : row.updatedAt) : null;
     await subscriptions.set(shopId, row);
@@ -299,7 +303,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const { plan, status, access, trialEnd, currentPeriodEnd, hasCard } = row;
     // "Cancelled" is the press's own choice: Stripe's cancel of a pay-as-you-sell plan is the switch (paymentWayState.js).
     const { cancelling: cancelAtPeriodEnd, endsAt } = planEnding(row);
-    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, percentOff: row.founding === true ? row.foundingPercentOff ?? null : null, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
+    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, percentOff: row.founding === true ? row.foundingPercentOff ?? null : null, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
   }
 
   // The shop's own platform/plan and platform/status (shopPlan.js), once its database exists.
@@ -544,6 +548,44 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     }
   }
 
+  /** The Stripe price for a paused season: the plan's own product at the low fee, made the first time it is needed. */
+  async function ensurePauseprice(plan, cents, currency) {
+    const price = planPrice(plan, fees, currency);
+    await ensurePrice(plan, currency); // makes the product the pause price hangs from
+    const lookupKey = `colophon_pause_${price.currency}_${cents}_monthly`;
+    if (priceIds.has(lookupKey)) return priceIds.get(lookupKey);
+    const found = await call("GET", "/v1/prices", { params: { lookup_keys: [lookupKey], active: true, limit: 1 } });
+    const id = found.data?.[0]?.id ?? (await call("POST", "/v1/prices", {
+      params: { product: price.productId, currency: price.currency, unit_amount: cents, recurring: { interval: "month" }, lookup_key: lookupKey, nickname: "Season pause monthly", metadata: { lmb_plan: plan }, ...(tax ? { tax_behavior: "exclusive" } : {}) },
+      idempotencyKey: `price-${lookupKey}`,
+    })).id;
+    priceIds.set(lookupKey, id);
+    return id;
+  }
+
+  /** May this plan take a season's break? Only a paid monthly plan that isn't ending or already paused. */
+  const canPause = (row) => Boolean(row?.subscriptionId) && row.status === "active" && row.paymentWay !== "payAsYouSell"
+    && !row.cancelAtPeriodEnd && !row.seasonPause && !row.appsClosing;
+
+  /** The monthly fee and the fee while paused, for the page that offers it. */
+  const pauseFeeOf = (row) => Math.round((ownPrice(row).amount * SEASONAL_PAUSE_FEE_PERCENT) / 100);
+
+  /** Ends a season's break: the price the plan had comes back and the shop opens. Safe to repeat. */
+  async function resumeSeason(shopId, what) {
+    const row = await rowFor(shopId);
+    const pause = row.seasonPause;
+    if (!pause) return row;
+    if (!ENDED.has(row.status)) {
+      await call("POST", `/v1/subscriptions/${row.subscriptionId}`, {
+        params: { items: [{ id: row.itemId, price: pause.priceId }], proration_behavior: "none" },
+        idempotencyKey: `season-resume-${shopId}-${pause.pausedAt}`,
+      });
+    }
+    const saved = await save(shopId, { seasonPause: null, priceId: pause.priceId, access: ACCESS[row.status] ?? "paused" }, what);
+    await notify(shopId, "season-pause-ended", {}, `${shopId}/season-ended/${pause.pausedAt}`);
+    return saved;
+  }
+
   /** One shop in the daily dropped-apps sweep: its closed apps, then a reminder or the close of a dropped one. */
   async function sweepOne(row, closed) {
     // The language of this shop's emails, for one billed before the province was kept (hub.js fillProvince).
@@ -554,6 +596,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     // Invoices in the same language (a shop billed before this was kept, or a change Stripe didn't take yesterday).
     await syncInvoiceLanguage(row.shopId);
     await endPayAsYouSell(row);
+    if (shouldAutoResumePause(row.seasonPause, new Date(now())) && !ENDED.has(row.status)) await resumeSeason(row.shopId, "season-ended");
     if (Object.keys(row.closedApps ?? {}).length) await afterClosing(row.shopId);
     if (!row.appsClosing?.apps?.length) return;
     // A week before: one reminder, with the way to keep it (keepClosingApps), for a press who never opens the admin.
@@ -805,6 +848,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         ...fromSubscription(sub), accountId: account.accountId, billingEmail: account.email, pressName: pressName ?? "", starts, planChanges: 0, currency,
         // The fee this plan started on, which it keeps (ownPrice).
         feeCents: planPrice(plan, fees, currency).amount,
+        seasonPause: null,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
         // A second shop of an account billed in Quebec writes in French too (hub.js saveBillingDetails sets it per account).
@@ -850,6 +894,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       if (row.paymentWay === "payAsYouSell" && row.payAsYouSell) return cancelPayAsYouSell(shopId, row, leaving);
       if (ENDED.has(row.status)) return row;
       if (row.cancelAtPeriodEnd) return row;
+      // A paused shop that cancels goes back to its plan's price first, so the month it leaves in is its own plan.
+      if (row.seasonPause) await resumeSeason(shopId, "season-ended");
       const sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true } });
       const fields = fromSubscription(sub);
       if (!fields.plan) delete fields.plan;
@@ -861,6 +907,33 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     },
 
     /**
+     * A season's break of one to three months (retention.js): the shop stops taking orders and shows its short-break
+     * page, its address and listings stay, the plan is billed at a fifth of its fee, and it comes back by itself.
+     */
+    async pause({ shopId, months }) {
+      const row = await rowFor(shopId);
+      if (row.seasonPause) return row;
+      if (!canPause(row)) throw new BillingError(409, "Only a shop on a paid monthly plan, with nothing ending or changing, can be paused.");
+      const plan = planSeasonalPause({ status: row.status, months, monthlyCents: ownPrice(row).amount, now: now() });
+      const priceId = await ensurePauseprice(row.plan, plan.hibernationFeeCents, cur(row));
+      await call("POST", `/v1/subscriptions/${row.subscriptionId}`, {
+        params: { items: [{ id: row.itemId, price: priceId }], proration_behavior: "none" },
+        idempotencyKey: `season-pause-${shopId}-${plan.pausedAt}`,
+      });
+      const saved = await save(shopId, {
+        seasonPause: { months, pausedAt: plan.pausedAt, resumeAt: plan.resumeAt, feeCents: plan.hibernationFeeCents, priceId: row.priceId },
+        priceId, access: "paused",
+      }, "season-paused");
+      await notify(shopId, "season-pause-started", { date: dateText(plan.resumeAt), fee: moneyText(plan.hibernationFeeCents, cur(row)) }, `${shopId}/season-started/${plan.pausedAt}`);
+      return saved;
+    },
+
+    /** Opens a paused shop again before its season is up. */
+    async resume({ shopId }) {
+      return resumeSeason(shopId, "season-ended");
+    },
+
+    /**
      * Ends the plan now, with no refund for the rest of the period: the closing sweep's step after 60 days paused
      * (closing.js). A plan that has ended already is left as it is.
      */
@@ -868,6 +941,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const row = await rowFor(shopId);
       if (ENDED.has(row.status)) return row;
       const sub = await call("DELETE", `/v1/subscriptions/${row.subscriptionId}`);
+      if (row.seasonPause) await save(shopId, { seasonPause: null }, null);
       return sync(shopId, sub, "plan-ended");
     },
 
@@ -923,6 +997,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       // The optional answer to "why are you dropping it?", checked before anything changes.
       const why = dropReason(reason, (message) => new BillingError(400, message));
       const row = await rowFor(shopId);
+      if (row.seasonPause) throw new BillingError(409, "Your shop is taking a break. Open it again before changing the plan.");
       // Paying as they sell (6.19): the subscription has ended on purpose, and the fees need the website.
       const asItSells = row.paymentWay === "payAsYouSell";
       if (asItSells && !PAY_AS_YOU_SELL_PLANS.includes(plan)) {
@@ -1074,6 +1149,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         cancelAtPeriodEnd: planEnding(row).cancelling, cancelEndsAt: cancelEndsAt(row, now()),
         hasCard: row.hasCard, card: row.hasCard && row.card ? { brand: row.card.brand, last4: row.card.last4, expMonth: row.card.expMonth, expYear: row.card.expYear, words: cardWords(row.card) } : null,
         appsClosing: row.appsClosing ?? null, closedApps: row.closedApps ?? {},
+        // A season's break: the one running, or what one would cost (null when this plan can't take one).
+        seasonPause: row.seasonPause ? { resumeAt: row.seasonPause.resumeAt, price: moneyText(row.seasonPause.feeCents, cur(row)) } : null,
+        pauseOffer: canPause(row) ? { months: [...SEASONAL_PAUSE_MONTHS], price: moneyText(pauseFeeOf(row), cur(row)) } : null,
         plans: PLAN_IDS.map((id) => { const p = priceOf(id, row); return { plan: id, name: p.name, price: p.priceText, apps: APPS.filter((app) => PLAN_APPS[id][app]) }; }),
         paymentWay: currentPaymentWay(row, now()),
         // Pay what you use: the flat fee plus last month's running cost, and the "tell me if it may pass" amount.
@@ -1326,6 +1404,55 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       }
       if (failed.length) throw new Error(`Texts billed, but ${failed.length} shop${failed.length > 1 ? "s" : ""} had trouble: ${failed.join("; ")}`);
       return { month, billed, skipped };
+    },
+
+    /**
+     * The shop helper (services/helper): last month's AI use goes on the shop's next bill as its own line, at what it
+     * cost. `use` is { [shopId]: { micros, calls } }; `cents(currency, micros)` prices it. As with texts, a trial month
+     * and a test shop cost nothing. After the month, once per shop and month, safe to run every day.
+     */
+    async billHelper({ month, use = {}, cents }) {
+      const { end } = monthBounds(month);
+      const billed = [], skipped = [], failed = [];
+      for (const row of await subscriptions.list()) {
+        const used = use[row.shopId];
+        if (!row.subscriptionId || !(used?.micros > 0) || row.helperBills?.[month]) continue;
+        if (ENDED.has(row.status) || row.testShop === true || currentPaymentWay(row, now()) === "payAsYouSell") { skipped.push(row.shopId); continue; }
+        try {
+          const currency = cur(row);
+          const paid = !row.trialEnd || Date.parse(row.trialEnd) < end;
+          // What was used during the free trial stays free, also when the trial ended partway through the month.
+          const amount = paid ? cents(currency, used.micros - (used.free ?? 0)) : 0;
+          let invoiceItemId = null;
+          const made = amount > 0 ? await runningCostLine(row, month, "helper") : null;
+          if (made) invoiceItemId = made.id;
+          else if (amount > 0) {
+            const item = await call("POST", "/v1/invoiceitems", {
+              params: {
+                customer: row.customerId, subscription: row.subscriptionId, amount, currency: currency.toLowerCase(),
+                description: `Shop helper, ${monthWords(month)} / Assistant de boutique`, discountable: false,
+                ...(tax ? { tax_behavior: "exclusive", tax_code: settings.taxCode } : {}),
+                metadata: { lmb_shop_id: row.shopId, lmb_month: month, lmb_kind: "helper", lmb_calls: String(used.calls) },
+              },
+              idempotencyKey: `helper-${row.shopId}-${month}`,
+            });
+            invoiceItemId = item?.id ?? null;
+          }
+          const entry = { cents: made ? made.amount : amount, calls: used.calls, invoiceItemId, at: at() };
+          await save(row.shopId, { helperBills: { ...(row.helperBills ?? {}), [month]: entry } }, null);
+          await logChange(row.shopId, "helper-billed", { month, cents: entry.cents, calls: used.calls });
+          billed.push({ shopId: row.shopId, cents: entry.cents });
+        } catch (failure) {
+          failed.push(`${row.shopId}: ${failure.message}`);
+        }
+      }
+      if (failed.length) throw new Error(`The shop helper was billed, but ${failed.length} shop${failed.length > 1 ? "s" : ""} had trouble: ${failed.join("; ")}`);
+      return { month, billed, skipped };
+    },
+
+    /** The heads-up when a shop's month of the shop helper passes 80% of its limit, once a month. */
+    async helperLimitNear({ shopId, month, monthWords: words, limitCents, currency }) {
+      return notify(shopId, "helper-limit", { month: words, limit: moneyText(limitCents, currency) }, `${shopId}/helper-limit/${month}`);
     },
 
     /**

@@ -190,8 +190,14 @@ Each shop's backups are in its own Storage bucket, one folder a day: `backups/<d
 - `backups/<day>/stockroom-export`: the stockroom's database. Restore it with the same command plus
   `--database=stockroom`.
 - `backups/<day>/json/`: the shop's own document copy, made even when the export is refused. Download the folder and
-  run `apps/shop/scripts/restore-json-backup.mjs`. It does a dry run first and writes only with `--apply`. Use
-  `--only books,orders` to put back only some collections.
+  run `apps/shop/scripts/restore-json-backup.mjs <folder> --shop <shop id> --project <project id>`. It does a dry run
+  first and writes only with `--apply`. Use `--only books,orders` to put back only some collections.
+- A shop owner who deleted or changed something can bring back products, customers or orders themselves:
+  Stockroom > Backups.
+
+**Rehearsal.** `apps/shop/scripts/restore-rehearsal.mjs` backs up a practice shop, breaks it, brings it back both ways
+and checks every document, on the database emulator only (never a real project). CI runs it on every pull request (job
+`shop-rules`); the command for your own computer is at the top of the file.
 
 A press can download their own copy from Settings › General › Backups & export. The same script reads that file too.
 
@@ -233,3 +239,18 @@ down (`POST /api/control/emergency/status-note`). Say what is affected and when 
 - Each shop's history in the registry, and its own audit log, which the press sees under Activity logs.
 - The control room's activity log: every control-room action, kept a year.
 - The emergency log (`emergencyLog/`): every use of the run book, with who and why.
+
+## IndexNow pings
+
+The page refresh tells search engines which pages changed. The key is made from the shop's address and published as
+`/<key>.txt`; the last ping is on the shop's record in the Control Room (`indexNowAt` in the registry). A ping that fails
+is only noted in the run's log, and nothing needs doing.
+
+## A closed shop is due to be deleted
+
+Control room › Shops shows it at the top, with what it still holds. **Delete for good** removes that one shop's web
+address, sign-ins, records and files, emails its owner, and can't be undone. Its backups are removed by the daily
+closing job 30 days later; its registry row, invoices and use records stay. If it stops half way, the tile says why:
+press the button again. Every check run rehearses this on a practice shop (`services/billing/erase-rehearsal.mjs`).
+The control room's and the jobs' server accounts need permission to delete files in the shared project
+(Storage Object Admin) and, for the control room, the live database (Firebase Realtime Database Admin).

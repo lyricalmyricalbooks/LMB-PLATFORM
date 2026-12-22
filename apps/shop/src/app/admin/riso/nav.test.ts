@@ -3,7 +3,7 @@ import { MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, menuItemFor, navPages, side
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {
@@ -13,7 +13,7 @@ describe("admin navigation", () => {
 
   it("keeps nested Settings navigation (general, shipping, payments, taxes, design, notifications, email sender, team)", () => {
     const settings = NAV.find((n) => n.id === "settings");
-    expect(settings?.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "designer", "notifications", "google", "apps", "data", "team", "security", "plan", "close"]);
+    expect(settings?.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "designer", "notifications", "google", "apps", "data", "move", "team", "security", "plan", "close"]);
     // Notifications and Email sender are one page, listed once as "Emails".
     expect(settings?.children?.find((c) => c.id === "notifications")?.label).toBe("Emails");
   });
@@ -29,9 +29,9 @@ describe("admin navigation", () => {
 describe("the five-item admin menu (plan 1.27)", () => {
   const items = sidebarItems(NAV);
 
-  it("has five items: Home, Orders, Books, Design and Settings", () => {
-    expect(items.map((i) => i.label)).toEqual(["Home", "Orders", "Books", "Design", "Settings"]);
-    expect(MENU).toHaveLength(5);
+  it("has six items: Home, Helper, Orders, Books, Design and Settings", () => {
+    expect(items.map((i) => i.label)).toEqual(["Home", "Helper", "Orders", "Books", "Design", "Settings"]);
+    expect(MENU).toHaveLength(6);
     for (const i of items) expect(typeof i.icon === "function" || typeof i.icon === "object").toBe(true);
   });
 
@@ -48,7 +48,7 @@ describe("the five-item admin menu (plan 1.27)", () => {
     expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Discounts", "Gift cards", "Social posts", "Search", "Messages"]);
     expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Inventory", "Reviews", "Sales channels"]);
     const settings = items.find((i) => i.label === "Settings")!;
-    expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "notifications", "google", "apps", "data", "team", "security", "plan", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
+    expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "notifications", "google", "apps", "data", "move", "team", "security", "plan", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
     expect(items.find((i) => i.label === "Design")!.children).toBeUndefined();
   });
 
@@ -56,7 +56,7 @@ describe("the five-item admin menu (plan 1.27)", () => {
     const hidden = withoutPages(items, new Set([SETTINGS_ITEM_PREFIX + "google"]));
     const settings = hidden.find((i) => i.label === "Settings")!;
     expect(settings.children?.map((c) => c.id)).not.toContain(SETTINGS_ITEM_PREFIX + "google");
-    expect(settings.children).toHaveLength(11);
+    expect(settings.children).toHaveLength(12);
     expect(withoutPages(items, new Set())).toBe(items);
   });
 

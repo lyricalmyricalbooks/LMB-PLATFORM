@@ -2657,6 +2657,14 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) .rp-btn-secondary { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-fk-card, .rp-cardbox, .rp-er):not(.rp-settings *) :is(.rp-card, .rp-er-item, .rp-conn-tile) .rp-btn-secondary { background: var(--rp-surface); }
+/* The Ways to sell pages (Events, Classes, Donations, Members, Rentals) build on .bkg-tile, which the rule above missed:
+   "Returned", "Refund" and "Edit" were loose words on every row. The row's quieter buttons get the same pill; on a
+   coloured or cream strip, or the cream page itself, it is white (daily polish, 22 December 2026). */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.cls-class > .rp-btn, .rnt-actions > .rp-btn, .gvg-actions > .rp-btn, .mbr-actions > .rp-btn, .evt-actions > .rp-btn, .mbr-plan-foot > .rp-btn, .rp-an-customers .rp-btn) { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.gvg-gift-reward > .rp-btn, .gvg-receipt > .rp-btn, .gvg-past .rp-btn, .mbr-head > .rp-btn, .gvg-funds-head > .rp-btn) { border: 0; background: var(--rp-surface); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.cls-class > .rp-btn, .rnt-actions > .rp-btn, .gvg-actions > .rp-btn, .mbr-actions > .rp-btn, .evt-actions > .rp-btn, .mbr-plan-foot > .rp-btn, .rp-an-customers .rp-btn, .gvg-gift-reward > .rp-btn, .gvg-receipt > .rp-btn, .gvg-past .rp-btn, .mbr-head > .rp-btn, .gvg-funds-head > .rp-btn):hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
+/* A notice on a page has round corners like the cards, not a square strip above them. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-alert { border-radius: var(--rp-radius); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-settings .rp-fk-control:has(> span > .rp-select + .rp-btn) { background: transparent; box-shadow: none; }
 /* A short word beside a menu label ("Beta"): small mono capitals in a thin outline, on the rail's own colours. */
 .rp-nav-tag { margin-left: 8px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 999px; font: 500 9px/1.2 var(--rp-font-mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.72; }
