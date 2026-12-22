@@ -20,7 +20,7 @@ import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead 
 import { GoogleSheetLink } from "./GoogleSheetLink";
 import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
-import { MoreMenu } from "./riso/calm";
+import { FilterTiles, MoreMenu } from "./riso/calm";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
@@ -464,6 +464,12 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
 
   const rows = useMemo(() => cards.map((c) => ({ card: c, status: giftCardStatus(c) })), [cards]);
   const selected = cards.find((c) => c.id === selectedId) || null;
+  const [show, setShow] = useState<"all" | "active" | "used" | "stopped">("all");
+
+  const kindOf = (key: string) => (key === "active" || key === "used" ? key : "stopped");
+  const countOf = (k: string) => rows.filter((r) => kindOf(r.status.key) === k).length;
+  const toSpend = rows.reduce((sum, r) => sum + (r.status.key === "active" ? Number(r.card.balanceMinor) || 0 : 0), 0);
+  const shownRows = show === "all" ? rows : rows.filter((r) => kindOf(r.status.key) === show);
 
   if (loading) return <LoadingState label="Loading gift cards…" />;
   if (failed) return <ErrorState description="Gift cards could not be loaded. Try again in a moment." onRetry={() => { setLoading(true); load(); }} />;
@@ -484,8 +490,16 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
             action={<div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>{issueButton}{importButton}</div>} />
         </SectionCard>
       ) : (
+        <>
+        <FilterTiles label="Which gift cards" value={show} onChange={setShow} tiles={[
+          { id: "all", label: "All", count: rows.length, note: "Sold or issued" },
+          { id: "active", label: "To spend", count: countOf("active"), tone: countOf("active") ? "mint" : undefined, note: `${formatMinor(toSpend)} left on them` },
+          { id: "used", label: "Spent", count: countOf("used"), note: "Nothing left" },
+          { id: "stopped", label: "Stopped", count: countOf("stopped"), note: "Turned off or expired" },
+        ]} />
+        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🎁" title="None like that" description="Tap another tile to see your other gift cards." /></SectionCard> :
         <ul className="rp-listcard" data-tone="lilac" aria-label="Gift cards">
-          {rows.map(({ card, status }) => (
+          {shownRows.map(({ card, status }) => (
             <li key={card.id}>
               <button type="button" className="rp-listcard-main" onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}`}>
                 <span className="rp-listcard-name is-code">{maskedCode(card)}</span>
@@ -497,7 +511,8 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
               </span>
             </li>
           ))}
-        </ul>
+        </ul>}
+        </>
       )}
       {selected && <CardDrawer key={selected.id} card={selected} onClose={() => setSelectedId(null)} onChanged={() => refreshOne(selected.id)} />}
       {selectedId && !selected && !loading && (
