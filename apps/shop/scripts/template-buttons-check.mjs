@@ -8,6 +8,7 @@
 //   CHROMIUM_PATH=/path/to/chrome …                use an installed Chromium
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 
 const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: "error" });
 await server.listen();
@@ -32,13 +33,17 @@ const PAGES = [
 
 const failures = [];
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-const page = await context.newPage();
-await page.route("**/*", (route) => (new URL(route.request().url()).origin === origin || route.request().url().startsWith("data:") ? route.continue() : undefined));
+const openTab = async () => {
+  const tab = await context.newPage();
+  await tab.route("**/*", (route) => (new URL(route.request().url()).origin === origin || route.request().url().startsWith("data:") ? route.continue() : undefined));
+  return tab;
+};
+const page = await openTab();
 await page.goto(`${base}/a11y-fixture.html`).catch(() => {}); // warm Vite's dependency cache
 await page.waitForTimeout(3000);
 
-for (const [id, theme] of looks) {
-  if (!theme) { failures.push(`${id}: no theme-library look uses it`); continue; }
+async function checkLook(page, [id, theme]) {
+  if (!theme) { failures.push(`${id}: no theme-library look uses it`); return; }
   for (const [path, ready, buttons, extra] of PAGES) {
     await page.goto(`${base}/a11y-fixture.html?theme=${theme}&path=${encodeURIComponent(path)}&design=${encodeURIComponent(JSON.stringify({ ...SET, ...extra }))}`);
     if (!(await page.waitForSelector(ready, { timeout: 60000 }).catch(() => null))) { failures.push(`${id}: ${path} did not open`); continue; }
@@ -57,8 +62,17 @@ for (const [id, theme] of looks) {
   }
 }
 
+// Three templates at once (TEMPLATE_WORKERS), each in its own tab.
+const queue = [...looks];
+await Promise.all(Array.from({ length: Math.max(1, Number(process.env.TEMPLATE_WORKERS) || 3) }, async (_, i) => {
+  const tab = i ? await openTab() : page;
+  for (let look = queue.shift(); look; look = queue.shift()) await checkLook(tab, look);
+}));
+
 await browser.close();
+const covered = listCovers("storefront", server);
 await server.close();
+if (!covered) process.exit(1);
 if (failures.length) {
   console.error(`\n${failures.length} template button(s) ignore the press's settings:\n  ${failures.join("\n  ")}`);
   process.exit(1);

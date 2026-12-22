@@ -19,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(here, "page-budget-baseline.json");
@@ -92,7 +93,11 @@ const over = (m) => Object.fromEntries(Object.entries(BUDGET).map(([k, max]) => 
 
 async function main() {
   const update = process.argv.includes("--update");
-  const pages = process.env.ADMIN_PAGES ? process.env.ADMIN_PAGES.split(",") : PAGES;
+  const all = process.env.ADMIN_PAGES ? process.env.ADMIN_PAGES.split(",") : PAGES;
+  // BUDGET_SHARD=1/2: every second page, for two CI machines.
+  const [shard, shards] = (process.env.BUDGET_SHARD || "1/1").split("/").map(Number);
+  if (!(shard >= 1 && shard <= shards && shards <= all.length)) throw new Error(`BUDGET_SHARD must look like 1/2, not ${process.env.BUDGET_SHARD}`);
+  const pages = all.filter((_, i) => i % shards === shard - 1);
   const shots = process.env.BUDGET_SHOTS;
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : {};
@@ -159,6 +164,7 @@ async function main() {
     }
   } finally {
     await browser.close();
+    if (!listCovers("admin", server)) failed = true;
     await server.close();
   }
   if (update) {

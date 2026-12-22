@@ -13,6 +13,7 @@ import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
 import { stockroomApi, tillOnlyItems, type StockroomRecords } from "./stockroomData";
 import { TillExtrasDialog } from "./TillExtrasDialog";
+import { TillReceiptDialog, type TillReceiptSale } from "./TillReceiptDialog";
 import { withExtraSale } from "./tillExtras";
 import { MARKET_DAY_SHOWN_KEY, marketDayCard } from "./marketDay";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
@@ -140,6 +141,9 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
   const add = (id: string, by = 1) => setCart((c) => { const n = Math.max(0, (c[id] || 0) + by); const next = { ...c }; if (n) next[id] = n; else delete next[id]; return next; });
 
+  // The last sale, kept until the next one so a receipt can still be emailed after its Undo has passed.
+  const [receipt, setReceipt] = useState<(TillReceiptSale & { at: number }) | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   function charge(method: string, extra: PayExtra = {}) {
     if (!lines.length) return;
     const sale: TillSale = { ...newTillSale(lines, method, fair, now()), ...(extra.tipCents ? { tipCents: extra.tipCents } : {}), ...(extra.tenders ? { tenders: extra.tenders } : {}) };
@@ -149,6 +153,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     setPayOpen(false);
     const label = extra.tenders ? "Split" : ALL_METHODS.find((m) => m.value === method)?.label || method;
     const tip = sale.tipCents ? ` + ${money(sale.tipCents / 100, lines[0].cur)} tip` : "";
+    setReceipt({ at: sale.at, currency: lines[0].cur, total: lines.reduce((sum, l) => sum + l.amount, 0), tip: (sale.tipCents || 0) / 100, method: label, lines: lines.map((l) => ({ title: l.title, qty: l.qty, amount: l.amount })) });
     setLast({ num: sale.num, at: sale.at, text: `Sold · ${totalText(totals)}${tip} · ${label}` });
     window.setTimeout(() => { setLast((l) => (l && l.at === sale.at ? null : l)); void flush(); }, FAIR_UNDO_MS + 100);
   }
@@ -160,6 +165,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       setQueue(queueRef.current.filter((s) => s !== sale));
       setCart(Object.fromEntries(sale.lines.map((l) => [l.bookId, l.qty])));
       setDayKept(keepTillDay(removeSaleFromDay(readTillDay(sale.day), sale)));
+      setReceipt(null);
     }
     setLast(null);
   }
@@ -260,6 +266,12 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
             <SecondaryButton size="sm" onClick={undo}>Undo</SecondaryButton>
           </p>
         )}
+        {receipt && (
+          <div className="rp-till-receipt">
+            <SecondaryButton size="sm" disabled={!isOnline} onClick={() => setReceiptOpen(true)}>Email a receipt</SecondaryButton>
+            {!isOnline && <span>Receipts need a signal.</span>}
+          </div>
+        )}
         <p className="rp-till-upload" data-tone={upload.tone} role="status"><i aria-hidden="true" />{upload.text}</p>
         {!dayKept && <p className="rp-till-warn" role="alert">This device couldn't save today's cash and tips. Keep this page open, and note the End of day figures before closing it.</p>}
         {stuck.length > 0 && (
@@ -271,6 +283,8 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       </aside>
 
       <PaySheet open={payOpen && lines.length > 0} totals={totals} onClose={() => setPayOpen(false)} onCharge={charge} />
+
+      {receipt && receiptOpen && <TillReceiptDialog sale={receipt} onClose={() => setReceiptOpen(false)} />}
 
       <TillExtrasDialog open={extrasOpen} onClose={() => setExtrasOpen(false)} extras={extras} onSaved={setExtras}
         currency={String(records.books[0]?.currency || SHOP_CURRENCY)} />

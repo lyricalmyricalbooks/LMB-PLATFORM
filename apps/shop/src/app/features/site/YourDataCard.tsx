@@ -54,7 +54,7 @@ export function YourDataCard({ design, user }: { design: any; user: User }) {
 
   return (
     <section {...regionProps("accountYourData")} className="glass-card border border-white/5 rounded-[2.5rem] p-10 space-y-4">
-      <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">{getCopy(design, "yourDataHeading")}</h2>
+      <h2 className="text-xs font-black tracking-[0.5em] text-white/60 uppercase">{getCopy(design, "yourDataHeading")}</h2>
       <p className="text-sm leading-6 fm-muted">{getCopy(design, "yourDataText")}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="fm-track-btn" onClick={download} disabled={state === "busy"}>{getCopy(design, "yourDataDownload")}</button>

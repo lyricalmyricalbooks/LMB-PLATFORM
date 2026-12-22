@@ -9,6 +9,7 @@
 import { shopHealth, shopProblems } from "./controlRoom.js";
 import { switchWaiting } from "./providerSwitch.js";
 import { mainAddress, ownAddress } from "../services/domains/names.js";
+import { reminderDue } from "./reminders.js";
 import { CONNECT_STEPS } from "../google/connect.js";
 
 // The Google setup steps in plain words, for a failed one on Today (google/connect.js CONNECT_STEPS).
@@ -115,6 +116,10 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   }
   for (const row of shops.filter((r) => PAYMENT_PROBLEM.has(r.billing?.status))) {
     needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing), since: row.billing.troubleSince ?? null, access: row.billing.access ?? null });
+  }
+  // A day the owner picked to come back to a shop (reminders.js).
+  for (const row of shops.filter((r) => r.reminder && reminderDue(r, now.getTime()))) {
+    needs.push({ kind: "reminder", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: you asked to be reminded${row.reminder.words ? ` (${row.reminder.words})` : ""}`, go: "#shops", on: row.reminder.on, note: row.reminder.words ?? "" });
   }
   // Paying presses drifting away (driftWatch.js keeps `drift` on the row once a day).
   // A press the owner snoozed stays off until the snooze ends.
