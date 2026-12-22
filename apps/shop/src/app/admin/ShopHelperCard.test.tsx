@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: { getIdToken: async () => "pass" } } }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-const { ShopHelperCard, shopHelperApi, helperLimitCents } = await import("./ShopHelperCard");
+const { ShopHelperCard, helperLimitCents } = await import("./ShopHelperCard");
+const { shopHelperApi } = await import("./shopHelper");
 
 const STATUS = { available: true, on: false, limitCents: 500, usedCents: 0, currency: "CAD" as const, trial: false, trialLimitCents: 100, stopped: "" as const };
 let root: Root | null = null;

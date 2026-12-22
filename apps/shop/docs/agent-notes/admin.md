@@ -1853,3 +1853,18 @@ The Till (`stockroom/TillPage.tsx`) takes tips and split payments for one-curren
 queued sale but never on an item's history row, so they are not sales or royalty income. The float and the day's tips are
 per device (`lm-admin-till-day`). A split sale's note starts "Split (…)", which `fair-mode.js` `saleMethod` reads as Split
 without adding Split to `FAIR_METHODS` (that list is also the fair helper's payment buttons).
+
+## Writing help on Colophon shops (22 December 2026)
+
+The Write / Describe / Rewrite / Draft with AI buttons now show on a Colophon shop, only while its shop helper is available, on and
+not stopped. `admin/shopHelper.ts` keeps one shared answer: `useAiWriter()` (replaces `aiWriterAvailable()`) reads the status
+once and again after five minutes, `noteShopHelper` (called by `ShopHelperCard`) changes every button at once, and a failed read
+shows none. A shop on its own keys always has the buttons and never asks. `aiWriterPlace()` names the right settings page.
+Studio gives `StudioAiContext` null while it is off, so Rewrite, Draft and the Find anything entry all go. A month's limit that
+is used up keeps the buttons and shows the platform's own words (429); 412 (off, paused, unpaid) and 429 both stop Describe all.
+**Every kind of shop:** `functions/aiWriter.js` takes `readSells` (index.js `shopSellsAnswer`) for who the shop is, and a product
+that isn't a book comes from `bookAiInput` as `kind: "product"` with its type, choices and Details tab rows (`shownDetailRows`):
+its own prompts and `PRODUCT_HONESTY`, no book words. Books are asked for exactly as before. New tasks: `newsletterDraft`
+(`NewsletterAiDraft.tsx`, sends only the owner's notes; the shop's name is written as `{{shop_name}}`) and `postDraft` (Studio ›
+Journal, which used to lose its instruction in `rewrite`; hidden for a post with pictures, which a draft would drop).
+Reading a receipt photo hides while the helper is off too. Tests: `shopHelper.test.tsx`, `aiWriter.test.js`.

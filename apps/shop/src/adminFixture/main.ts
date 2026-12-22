@@ -2218,9 +2218,25 @@ let helperShown = false;
 {
   const sample = new URLSearchParams(location.search).get("helper");
   if (sample) {
-    const { shopHelperApi } = await import("../app/admin/ShopHelperCard");
+    // Only a shop run by Colophon has the helper, so the sample is one: its AI buttons follow the switch.
+    const { shopProfile } = await import("../lib/shopProfile");
+    shopProfile.payments = { ...shopProfile.payments, provider: "stripe", mode: "platform" };
+    const { shopHelperApi } = await import("../app/admin/shopHelper");
     let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "" };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
+    // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
+    const { setAiTransport } = await import("../app/admin/aiWriter");
+    const words: Record<string, object> = {
+      newsletterDraft: { subject: "Winter hours, and new mugs from Ana", body: "Our winter hours start on Monday: we're open 10 to 4.\n\nAna's new mugs are in, and they're on the shelf now.\n\nWe're also open late on the 18th, until 8, if you'd like to come by after work." },
+      bookDescription: { description: "A sample description written for you to check." },
+      bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it." },
+      photoAlt: { alt: "A sample photo description" },
+    };
+    setAiTransport(async (body) => {
+      await new Promise((done) => setTimeout(done, 600));
+      return sample === "full" ? { status: 429, data: { error: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings." } }
+        : { status: 200, data: { result: words[String(body.task)] || {} } };
+    });
   }
 }
 

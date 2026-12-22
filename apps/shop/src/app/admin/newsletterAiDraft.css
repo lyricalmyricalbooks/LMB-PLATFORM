@@ -1,0 +1,5 @@
+/* Customers › Newsletter › Draft with AI: one quiet row, opening into a soft tile for the owner's notes. */
+.nl-ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.nl-ai-panel { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--rp-surface-2); }
+.nl-ai-undo { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rp .nl-ai-panel .rp-textarea, .rp .nl-ai-panel textarea { background: var(--rp-surface); }

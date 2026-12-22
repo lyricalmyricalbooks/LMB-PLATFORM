@@ -63,7 +63,6 @@ const MARKERS = ["Own-account shops only", "Stripe shops only"];
 // How the code says "this is a Colophon shop". A positive name is true on Colophon; a negative one is true elsewhere.
 const POSITIVE_NAMES = new Set(["colophon", "onColophon", "platformCards", "sharedBackup", "platform"]);
 const POSITIVE_CALLS = new Set(["runsOnColophon", "platformCardsProvider", "platformTakesCards"]);
-const NEGATIVE_CALLS = new Set(["aiWriterAvailable"]);
 // Wrappers whose children a Colophon shop never renders.
 const OWN_ONLY_TAGS = new Set(["OwnAccountOnly", "OwnKeysOnly"]);
 
@@ -73,7 +72,6 @@ function side(expr: ts.Expression): "colophon" | "other" | null {
   if (ts.isIdentifier(expr)) return POSITIVE_NAMES.has(expr.text) ? "colophon" : null;
   if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)) {
     if (POSITIVE_CALLS.has(expr.expression.text)) return "colophon";
-    if (NEGATIVE_CALLS.has(expr.expression.text)) return "other";
   }
   if (ts.isPrefixUnaryExpression(expr) && expr.operator === ts.SyntaxKind.ExclamationToken) {
     const inner = side(expr.operand);

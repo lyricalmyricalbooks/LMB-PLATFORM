@@ -1,33 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { auth } from "../../lib/firebase";
-import { functionFetch } from "../lib/functionsBase";
+import { noteShopHelper, shopHelperApi, type ShopHelperStatus } from "./shopHelper";
 import { PrimaryButton, SecondaryButton, SectionCard, TextField, Toggle } from "./riso/components";
 import "./runningCosts.css";
 
 // Settings › Billing › Shop helper: the owner's switch and monthly limit for the AI help inside their shop. The limit,
 // the counting and the price are the platform's (services/helper); this card only shows them and sends the owner's
 // choice through the shop's server (functions/shopHelper.js). Shops the helper isn't offered to see nothing.
-
-export type ShopHelperStatus = {
-  available: boolean; on: boolean; limitCents: number; usedCents: number; currency: "CAD" | "USD";
-  trial: boolean; trialLimitCents?: number; stopped: "" | "paused" | "unpaid";
-};
-
-/** How the card reaches the shop's server. The admin fixture answers with a sample instead. */
-export const shopHelperApi = {
-  async call(body: { op?: "set"; on?: boolean; limitCents?: number } = {}): Promise<ShopHelperStatus> {
-    const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken) throw new Error("Sign in again to change this.");
-    const res = await functionFetch("createStripeCheckoutSession", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({ action: "shopHelper", ...body }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data) throw new Error(data?.error || "That didn't save. Try again in a minute.");
-    return data as ShopHelperStatus;
-  },
-};
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** The typed monthly limit in cents, or null when it isn't a whole-cent amount from $1 to $100. */
@@ -47,6 +25,7 @@ export function ShopHelperCard() {
 
   const show = useCallback((next: ShopHelperStatus) => {
     setStatus(next);
+    noteShopHelper(next);
     if (next.available) setTyped((next.limitCents / 100).toFixed(2));
   }, []);
   useEffect(() => {
@@ -82,7 +61,7 @@ export function ShopHelperCard() {
           <Toggle label={status.on ? "On" : "Off"} checked={status.on} disabled={busy !== null}
             onChange={(on) => void change("switch", { on })} />
           <span className="rp-hint">{status.on
-            ? "It reads the receipts you email in. It never charges, refunds, deletes or emails anyone."
+            ? "It drafts words and reads receipts for you to check. It sees only what you're working on, and never charges, deletes or emails anyone."
             : "While it's off, nothing is sent to an AI and nothing is billed."}</span>
         </div>
         {status.on && (

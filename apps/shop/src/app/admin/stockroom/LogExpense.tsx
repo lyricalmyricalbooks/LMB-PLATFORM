@@ -12,6 +12,7 @@ import { addBusinessExpense, baseCurrencyOf, blankExpense, checkExpense, EXPENSE
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import { taxRatesApi } from "./taxRates";
 import { readReceipt, receiptPatch } from "./receiptRead";
+import { useAiWriter } from "../shopHelper";
 import { attachReceipt } from "./taxLedger";
 import { uploadReceipt } from "./receiptUpload";
 import { formFromReceipt, receiptInboxApi, senderName, type ReceiptInboxApi, type WaitingReceipt } from "./receiptInboxApi";
@@ -76,6 +77,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   }, [prefill]);
   const photo = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const aiOn = useAiWriter();
   async function readPhoto(file: File | undefined) {
     if (!file) return;
     setReading(true);
@@ -207,7 +209,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
               <p className="rp-money-note">{emailReceipt.hasFile ? `${emailReceipt.fileName || "The attached file"} is kept as the receipt when you add this.` : "The email itself is kept as a PDF receipt when you add this."}</p>
               {emailReceipt.snippet && <p className="rp-money-note">“{emailReceipt.snippet}…”</p>}
             </FormSection>
-          ) : <FormSection title="Receipt" description="A photo of it fills in the details for you.">
+          ) : aiOn && <FormSection title="Receipt" description="A photo of it fills in the details for you.">
             <button type="button" className="rp-fk-drop" onClick={() => photo.current?.click()} disabled={reading}>
               {reading ? "Reading the receipt…" : "Add a photo of the receipt"}
             </button>
@@ -225,10 +227,10 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
     <SectionCard title="Log a business expense" description="Anything the press paid for. It joins the ledger and the totals.">
       <div ref={cardRef} />
       <form className="rp-money-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <div className="rp-money-actions">
+        {aiOn && <div className="rp-money-actions">
           <SecondaryButton type="button" busy={reading} onClick={() => photo.current?.click()}>{reading ? "Reading…" : "Read a receipt photo"}</SecondaryButton>
           <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void readPhoto(e.target.files?.[0])} />
-        </div>
+        </div>}
         <TextField label="What was it for?" placeholder="e.g. Squarespace or Shopify" value={form.desc} error={errors.desc} onChange={(e) => set({ desc: e.target.value })} />
         <div className="rp-money-form-row">
           <SelectField label="Tax category" hint={ruled ? "Filed here by one of your sorting rules." : undefined} value={form.cat} error={errors.cat} onChange={(e) => set({ cat: e.target.value })}>

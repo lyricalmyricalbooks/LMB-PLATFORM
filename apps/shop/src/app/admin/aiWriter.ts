@@ -1,20 +1,18 @@
 import { auth } from "../../lib/firebase";
-import { runsOnColophon } from "../../lib/shopProfile";
 import { functionFetch } from "../lib/functionsBase";
 import { bookCreators, searchText } from "../lib/bookSeo";
+import { shownDetailRows, BUILTIN_DETAILS } from "../features/site/detailRows";
+import { isBookKind, productKind, productOptions } from "../../shared/productOptions";
+import { typeOfProduct } from "../../shared/productTypes";
 import type { Book } from "../features/site/types";
 
 // AI writing assistant: Google Gemini (free AI Studio key) or OpenRouter. The keys live in admin-only
 // adminSecrets/ai and are used only by the createStripeCheckoutSession `aiWrite` action (functions/aiWriter.js).
 // Every answer is a suggestion placed in the editor; nothing is saved until the owner saves the book or page.
 
-/**
- * Whether the Write with AI buttons show. They need a writing assistant's own key, which a shop run by Colophon never
- * asks its press for (code plan 6.16), so they are hidden there until Colophon runs the assistant itself.
- */
-export const aiWriterAvailable = () => !runsOnColophon();
+// Whether the buttons show is useAiWriter (shopHelper.ts).
 
-export type AiTask ="bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead";
+export type AiTask = "bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead" | "newsletterDraft" | "postDraft";
 /** Studio's section drafts carry lists (`items`) as well as words. Every answer also says which AI wrote it
  * (`provider`, `model`) and `fellBack: true` when the chosen one had run out and the other saved key answered. */
 export type AiResult = Record<string, any>;
@@ -88,9 +86,24 @@ export async function runPool<T>(items: T[], limit: number, work: (item: T) => P
   return { done, failed, firstError };
 }
 
-/** Pure: the public catalog facts sent for a book — never cost, stock, shelf or file fields. */
+const builtinName = (key: string) => BUILTIN_DETAILS.find((row) => row.key === key)?.name || "";
+
+/** Pure: the public catalog facts sent for a product — never price, cost, stock, shelf or file fields. A book sends its
+ *  book fields; anything else sends what it is, its choices and the rows its page's Details tab shows. */
 export function bookAiInput(book: Partial<Book> & Record<string, any>) {
   const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean) : []);
+  if (!isBookKind(productKind(book))) return {
+    kind: "product" as const,
+    title: searchText(book.title || ""),
+    type: typeOfProduct(book)?.name || "",
+    choices: productOptions(book).map((option) => ({ label: option.name, values: option.values })),
+    details: shownDetailRows(book, builtinName).map(({ label, value }) => ({ label, value })),
+    categories: list(book.categories),
+    tags: list(book.tags),
+    description: String(book.description || ""),
+    preorder: book.preorder === true,
+    comingSoon: book.comingSoon === true,
+  };
   return {
     title: searchText(book.title || ""),
     author: searchText(book.authorName || "") || bookCreators(book).join(", "),
@@ -167,5 +180,3 @@ export async function checkAiKey(provider: AiProvider = "gemini"): Promise<{ ok:
   }
 }
 
-/** Where the key goes, for error messages that need it. */
-export const AI_SETTINGS_PATH = "Settings › Apps › AI writing assistant";
