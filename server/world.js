@@ -101,6 +101,8 @@ import { createShopEraser } from "../services/billing/eraser.js";
 import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
 import { shopFiles } from "../clients/shopFiles.js";
 import { googleClients } from "../clients/google.js";
+import { hostedDrawing } from "../services/release-runner/drawing.js";
+import { REGION } from "./schedules.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -133,6 +135,13 @@ import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
 import { createGettingStarted, gettingStartedRoutes } from "../control-room/gettingStarted.js";
+import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { askRoutes, createAsk } from "../control-room/ask.js";
+import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
+import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
+import { createReminders, reminderRoutes } from "../control-room/reminders.js";
+import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js";
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
@@ -582,9 +591,13 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The terms promise 30 days' email before new words apply (terms/notice.js).
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
 
+  // Changed shops' pages drawn again within minutes, on Google (services/release-runner/drawing.js).
+  const drawing = hostedDrawing({ env, fetch, token, project: projectId, region: REGION, registry, storesOf, siteFiles: googleClients({ fetch, token }).siteFiles, now: nowMs });
+
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
+    "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
@@ -603,6 +616,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // The Monday email, sent to the owner now (its own key, so it goes even after this week's one).
   runNow["weekly-summary"] = () => runnerFor({ parts }, "weekly-summary")({ byHand: true });
   const jobsPage = createJobsPage({ admins, runner: jobs, activity, now, jobs: runNow });
+  const stories = createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now });
 
   // The platform's one web door, with the same routes as the practice one (walkthrough/world.js).
   const routes = {
@@ -645,7 +659,14 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
-    ...shopStoryRoutes(createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now })),
+    ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
+    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
+    ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now })),
+    ...shopStoryRoutes(stories),
+    ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
+    ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, now })),
+    ...findOrderRoutes(createFindOrders({ admins, registry, shopData, now })),
+    ...reminderRoutes(createReminders({ admins, registry, auditLog, activity, now })),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),

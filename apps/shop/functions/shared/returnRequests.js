@@ -8,6 +8,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RETURN_WINDOW_MAX = exports.RETURN_WINDOW_DEFAULT = void 0;
 exports.returnSettings = returnSettings;
+exports.returnsPromise = returnsPromise;
 exports.returnSettingsProblem = returnSettingsProblem;
 exports.returnDeadline = returnDeadline;
 exports.returnRequestProblem = returnRequestProblem;
@@ -23,7 +24,22 @@ function returnSettings(raw) {
     return {
         enabled: raw?.enabled === true,
         windowDays: Number.isInteger(days) && days >= 1 && days <= exports.RETURN_WINDOW_MAX ? days : exports.RETURN_WINDOW_DEFAULT,
+        postage: raw?.postage === "shopper" || raw?.postage === "shop" ? raw.postage : "",
     };
+}
+/**
+ * What the shop has promised about returns, for search engines, AI assistants and the product page (best possible search
+ * plan, 22 December 2026). Settings › Shipping › Returns decides while it is on; a shop that never turned it on falls back
+ * to the older Text & labels box (`seoReturnDays`, 0 = no returns). `days: null` = the owner has said nothing, so nobody
+ * may be told anything.
+ */
+function returnsPromise(settings) {
+    const own = returnSettings(settings?.returns);
+    if (own.enabled)
+        return { days: own.windowDays, postage: own.postage };
+    const text = String(settings?.design?.copy?.seoReturnDays ?? settings?.design?.seoReturnDays ?? "").trim();
+    const days = /^\d{1,3}$/.test(text) ? Number(text) : NaN;
+    return { days: days >= 0 && days <= exports.RETURN_WINDOW_MAX ? days : null, postage: "" };
 }
 /** Why the setting can't be saved, in the press's words, or "" when it can. */
 function returnSettingsProblem(raw) {

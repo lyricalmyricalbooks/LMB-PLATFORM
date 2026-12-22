@@ -21,7 +21,7 @@ export function AccountLibrary({ design, orders, entriesByOrder, onDownload, onP
   const download = getCopy(design, "accountDownload");
   return (
     <section {...regionProps("accountLibrary")} aria-labelledby="fm-account-library" className="glass-card border border-white/5 rounded-[2.5rem] p-6 sm:p-10">
-      <h2 id="fm-account-library" className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">{getCopy(design, "accountLibraryTitle")}</h2>
+      <h2 id="fm-account-library" className="text-xs font-black tracking-[0.5em] text-white/60 uppercase">{getCopy(design, "accountLibraryTitle")}</h2>
       <p className="text-[11px] fm-muted mt-2 mb-6 sm:mb-8 leading-relaxed">{getCopy(design, "accountLibraryText")}</p>
       <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
         {library.map((item) => (

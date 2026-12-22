@@ -58,7 +58,7 @@ const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
 const { clearTestOrders } = require("./testOrders");
-const { phoneAlertActions } = require("./phoneAlerts");
+const { phoneAlertActions, requestAlertWords, paymentFailedWords, messageAlertWords, bookingAlertWords, stockAlertWords } = require("./phoneAlerts");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -112,6 +112,7 @@ const { checkoutAdminActions } = require("./checkoutAdmin");
 const { customDomainActions } = require("./customDomains");
 const { googleConnectActions } = require("./googleConnect");
 const { appsLinkActions } = require("./appsLink");
+const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
@@ -160,6 +161,7 @@ const db = admin.firestore();
 const { createSettlement, sandboxStockTaken, sandboxTakesStock } = require("./settlePayment");
 const { recordOrderMoney, recordPayout } = require("./orderMoney");
 const { giftCardHold } = require("./orderReview");
+const { orderNoteHtml } = require("./orderNoteLine");
 // One per shop: whether sandbox payments take stock is the shop's own setting.
 const settlement = perShop(() => createSettlement({ db, increment: n => admin.firestore.FieldValue.increment(n), testShop: require("./shopConfig").shopConfig.testShop }));
 const settlePayment = (...args) => settlement.settlePayment(...args);
@@ -2024,7 +2026,7 @@ const { handleApps } = appsLinkActions({ url: shopConfig.platformAppsUrl, shopId
 // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account, through the
 // same app store door (shippoLink.js). The token lands in this shop's own Shippo record, read by getShippoToken.
 const { handleShippoLink } = shippoLinkActions({ url: shopConfig.platformAppsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireOwner,
-  configDoc: () => SHIPPO_CONFIG_DOC(), callShippo: (...args) => callShippo(...args) });
+  configDoc: () => SHIPPO_CONFIG_DOC(), onLiveRatesOff: () => tellWebsiteLiveRates(db, {}), callShippo: (...args) => callShippo(...args) });
 
 // Bookkeeping › Transactions › Bank feed (beta, a paid add-on, bankFeed.js): the shop's bank transactions through the
 // platform's bank door (Plaid, read-only). The bookkeeper may look; connecting and deciding are the admin's.
@@ -2151,6 +2153,15 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 // Handler tests replace sendEmail after loading index.js; this keeps the moved handlers on the current one.
 const lateSendEmail = (...args) => sendEmail(...args);
 const phoneAlerts = phoneAlertActions({ db, requireAdmin, ownerEmail: () => ADMIN_TO(), siteLink, money: chargedTotalFmt });
+const tillReceipt = require("./tillReceipt").tillReceiptActions({
+  db, requireAdmin, hitLimit, limit: LIMITS.tillReceipt, escapeHtml, risoLayout,
+  sendEmail: message => sendEmail(message), secret: () => resendSecretValue(), zone: () => shopTimeZone(),
+  brand: async () => {
+    const settings = await loadNotificationSettings();
+    const brand = settings.brand || {};
+    return { logoUrl: brand.logoUrl || "", accent: brand.brandColor || "", theme: brand.emailTheme || "light", shopName: String(settings.shopName || shopConfig.senderName || "") };
+  },
+});
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
   orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
@@ -2505,6 +2516,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   social: handleSocial,
   practiceCheckout: handlePracticeCheckout,
   phoneAlerts: phoneAlerts.handlePhoneAlerts,
+  tillReceipt: tillReceipt.handleTillReceipt,
   webhookHealth: handleWebhookHealth,
   giftCardAdmin: handleGiftCardAdmin,
   inventoryLink: handleInventoryLinkAdmin,
@@ -4161,6 +4173,8 @@ async function handleOrderUpdated(event) {
     }
     // A new paid order buzzes the phones that asked (phoneAlerts.js). A manual order already did when it was placed.
     if (after.paymentStatus === "paid" && !["paid", "pending", "refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) await phoneAlerts.orderAlert(orderId, after);
+    await phoneAlerts.alert("returns", requestAlertWords(orderId, before, after));
+    await phoneAlerts.alert("payments", paymentFailedWords(orderId, before, after));
     if (!after.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();
@@ -4329,6 +4343,7 @@ async function handleOrderUpdated(event) {
           ${order.fulfillment?.method === "pickup" && order.fulfillment.pickupAt ? `<p><strong>${escapeHtml(pickupTimeLine(order.fulfillment.pickupAt))}</strong></p>` : ""}
           <p><strong>Payment:</strong> ${escapeHtml(paymentMethodLabel(order.paymentMethod))}</p>
           ${preorderLines.length ? `<p><strong>Pre-order:</strong> ${preorderLines.map(escapeHtml).join(" ")} It waits in Orders › Awaiting release until then.</p>` : ""}
+          ${orderNoteHtml(order)}
           ${itemsTable}
           <p style="margin-top:24px;"><a href="${adminOrderUrl}">Open the order in the admin</a> to pack it, buy a label and mark it shipped.</p>
         </div>
@@ -5035,6 +5050,7 @@ exports.onOrderCreated = onDocumentCreated(
         <p><strong>Customer:</strong> ${escapeHtml(order.customer.name)} &lt;${escapeHtml(order.customer.email)}&gt;</p>
         <p><strong>Payment Method:</strong> ${escapeHtml(paymentMethodLabel(order.paymentMethod))}</p>
         <p><strong>Shipping Method:</strong> ${escapeHtml(order.shippingMethod || "Standard")}</p>
+        ${orderNoteHtml(order)}
         ${itemsTable}
       `;
 
@@ -5105,6 +5121,7 @@ const shopMail = shopEmails({
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail: lateSendEmail, sendQueuedEmail,
   sendWeeklySummary, sendFairDaySummary, siteLink, zone: () => shopTimeZone(),
+  onNewMessage: (id, message) => phoneAlerts.alert("messages", messageAlertWords(id, message)),
 });
 
 exports.onContactMessage = shopMail.onContactMessage;
@@ -5282,6 +5299,8 @@ exports.bookingHooksOut = onDocumentWritten({ document: "bookings/{bookingId}", 
   const before = event.data?.before?.exists ? event.data.before.data() : null;
   const after = event.data?.after?.exists ? event.data.after.data() : null;
   const out = await bookingDesk.bookingChanged(event.params.bookingId, before, after).catch(err => { console.warn("bookingHooksOut:", err?.message || err); return {}; });
+  const when = start => (Date.parse(start) ? new Date(start).toLocaleString("en-CA", { timeZone: shopTimeZone(), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+  await phoneAlerts.alert("bookings", bookingAlertWords(event.params.bookingId, before, after, when));
   if (out.queued) console.warn(`bookingHooksOut: booking ${event.params.bookingId} not delivered to ${out.queued} app(s) yet; the sweep tries again.`);
 });
 
@@ -5337,6 +5356,8 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
     const minimum = await bookingDesk.sweepMinimum();
     if (minimum.cancelled || minimum.ran) console.log(`bookingSweep: ${minimum.ran} class times run, ${minimum.cancelled} cancelled for too few people`);
     if (every15) {
+      const pages = await bookingDesk.sweepServicePages().catch(err => { console.warn("bookingSweep: service pages failed:", err?.message || err); return {}; });
+      if (pages.made) console.log("bookingSweep: service pages listed");
       const summary = await bookingDesk.sweepSummary();
       if (summary.sent) console.log(`bookingSweep: day summary for ${summary.day} sent`);
       const staffDays = await bookingDesk.sweepStaffDays();
@@ -5396,6 +5417,11 @@ const catalogChanged = (source, { publishedOnly = false } = {}) => async event =
   catch (err) { console.error("catalogVersion: could not record a change:", err.message); throw err; }
 };
 exports.catalogVersionPages = onDocumentWritten("pages/{pageId}", catalogChanged("pages", { publishedOnly: true }));
+// A journal post isn't in the file, but its page is drawn ahead: published, changed or taken down, the pages are drawn again.
+exports.journalPostPages = onDocumentWritten("posts/{postId}", async event => {
+  const { markPagesChanged, touchesCatalogFile } = require("./catalogVersion");
+  if (touchesCatalogFile(event.data?.before?.data(), event.data?.after?.data())) await markPagesChanged(db);
+});
 exports.catalogVersionSettings = onDocumentWritten("settings/website", catalogChanged("settings"));
 // The file also carries the public shipping profiles (book pages' shipping figure, the bag's estimate and bar).
 exports.catalogVersionShipping = onDocumentWritten("shipping-profiles/{profileId}", catalogChanged("shipping-profiles"));
@@ -5489,6 +5515,7 @@ exports.onBookWritten = onDocumentWritten(
     }
 
     if (shouldAlert && alertLines.length > 0) {
+      await phoneAlerts.alert("stock", stockAlertWords(event.params?.bookId, after.title, alertLines.some(line => line.endsWith("sold out!"))));
       const alertHtml = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #f3f4f6;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
           <h2 style="margin-top:0;color:#dc2626;font-size:18px;">&#9888; Inventory Alert</h2>

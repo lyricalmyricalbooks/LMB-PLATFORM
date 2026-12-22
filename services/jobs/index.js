@@ -33,6 +33,7 @@ const DAY = 24 * 60;
 export const JOBS = Object.freeze([
   { name: "health-checks", words: "Health checks of every shop, and the status page", every: 15, code: "services/health/run.js checks" },
   { name: "shop-maker", words: "Make the shops waiting in the sign-up line", every: 5, code: "signup/shopMaker.js sweep" },
+  { name: "shop-pages", words: "Draw a shop's pages again minutes after its products, pages or services change, so search engines read what is there now", every: 5, code: "services/release-runner/drawing.js startDrawing" },
   { name: "web-addresses", words: "Check web addresses: new ones until they work, and each one once a day (still working, and when it runs out)", every: 10, code: "services/domains/domains.js checkAll" },
   { name: "nightly-backups", words: "Nightly backups of every shop and the stockroom", every: DAY, code: "services/health/run.js nightly" },
   { name: "bot-check", words: "Watch for sudden bot traffic on live shops", every: DAY, code: "services/health/run.js botcheck" },

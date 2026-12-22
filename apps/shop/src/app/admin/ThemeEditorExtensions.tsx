@@ -2213,8 +2213,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 5 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photos with the name over them" }, { value: "bar", label: "Photos edge to edge over a ruled name bar (buttons on phones)" }] },
-    { key: "countLabel", label: "Count beside each name, ruled name bar only ({count} = products in that category; “{count} style|{count} styles” for one and for more; empty = none)", kind: "text" },
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photos with the name over them" }, { value: "bar", label: "Photos edge to edge over a ruled name bar (buttons on phones)" }, { value: "cards", label: "Rounded photos with the name underneath" }] },
+    { key: "countLabel", label: "Count beside each name, not for names over the photo ({count} = products in that category; “{count} style|{count} styles” for one and for more; empty = none)", kind: "text" },
   ],
   FeaturedProductSection: [
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },

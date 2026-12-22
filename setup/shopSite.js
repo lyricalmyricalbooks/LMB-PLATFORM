@@ -15,14 +15,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileScript } from "../profile/profile.js";
+import { CATALOGUE_FILE, siteFolder } from "./siteFolder.js";
 import { publicRoutes, routeOutputPath } from "../apps/shop/scripts/prerenderHtml.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SHOP_APP = resolve(here, "../apps/shop");
 const { SITE_FILES, TYPES, snapshotFile, KEY_FILE } = createRequire(import.meta.url)("../apps/shop/functions/frontDoor.js");
 
-/** The shop's folder of published files in the shared bucket. */
-export const siteFolder = (shopId) => `shops/${shopId}/site/`;
+export { CATALOGUE_FILE, siteFolder };
 
 /** The build scripts, in the order `npm run build` runs them after `vite build`. */
 export const BUILD_SCRIPTS = Object.freeze(["generate-sitemap.mjs", "build-storefront-data.mjs", "prerender-storefront.mjs"]);
@@ -80,9 +80,6 @@ async function readJson(file) {
     return null;
   }
 }
-
-/** The catalogue file shoppers' pages read (apps/shop/src/app/features/site/storefrontDataFile.ts). */
-export const CATALOGUE_FILE = "storefront-data.json";
 
 /** The Firestore snapshot time a built catalogue file was read at, or null when the file has none. */
 export async function catalogueReadTime(file) {

@@ -1,11 +1,15 @@
+import { createRequire } from 'node:module';
 import { safeSlug, decodeSlug } from './routeSafety.mjs';
+const { isSectionPage } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
 const decodeXml = value => value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 
 /** Only public content routes; never snapshot customer, admin or checkout state. */
 export function routeOutputPath(route) {
   if (route === '/') return 'index.html';
   const parts = route.split('/');
-  if (parts.length !== 3 || !['books', 'products', 'page', 'collections'].includes(parts[1])) throw new Error(`Unsupported snapshot route: ${route}`);
+  // /book, /events … and /journal: one address each (src/shared/sectionPages.ts).
+  if (parts.length === 2 && isSectionPage(parts[1])) return `${parts[1]}.html`;
+  if (parts.length !== 3 || !['books', 'products', 'page', 'collections', 'journal', 'book'].includes(parts[1])) throw new Error(`Unsupported snapshot route: ${route}`);
   const slug = decodeSlug(parts[2]);
   if (!safeSlug(slug)) throw new Error(`Unsafe snapshot route: ${route}`);
   // `<route>.html`, not `<route>/index.html`: GitHub Pages serves /books/x from books/x.html with 200,
@@ -24,7 +28,7 @@ export function publicRoutes(xml, siteUrl, onSkip = route => console.warn(`::war
     const url = new URL(decodeXml(match[1]));
     if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || url.search || url.hash) return [];
     const route = '/' + url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-    if (route !== '/' && !/^\/(books|products|page|collections)\/[^/]+$/.test(route)) return [];
+    if (route !== '/' && !isSectionPage(route.slice(1)) && !/^\/(books|products|page|collections|journal|book)\/[^/]+$/.test(route)) return [];
     try { routeOutputPath(route); } catch { onSkip(route); return []; }
     return [route];
   }))];
@@ -82,6 +86,8 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
   // Book photos fade in once loaded (MainSite SkeletonImage). The saved page must show them straight away
   // rather than as the grey placeholder it had while the snapshot was taken.
   clone.querySelectorAll('[data-fm-skeleton]').forEach(element => element.remove());
+  // Words that are only true right now (a service's next free times) never go into a saved page.
+  clone.querySelectorAll('[data-fm-live]').forEach(element => element.remove());
   clone.querySelectorAll('img[data-fm-fade]').forEach(img => {
     img.classList.remove('opacity-0');
     img.classList.add('opacity-100');

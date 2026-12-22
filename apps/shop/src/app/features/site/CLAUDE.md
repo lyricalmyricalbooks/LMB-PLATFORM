@@ -1,6 +1,6 @@
 # Storefront (shop pages, checkout, SEO, photos)
 
-Shopper-facing pages, checkout (`src/app/Checkout.tsx` too), SEO and prerendering, photos and the storefront bundle. Every storefront part must be editable in Studio: read the rules under Theme editor in `src/app/admin/studio/CLAUDE.md` before adding one. The repo-wide rules are in the root `CLAUDE.md`.
+Shopper-facing pages, checkout (`src/app/Checkout.tsx` too), SEO and prerendering, photos and the storefront bundle. Every storefront part must be editable in Studio: read the rules under Theme editor in `src/app/admin/studio/CLAUDE.md` before adding one. The shop-wide rules are in `apps/shop/AGENTS.md`.
 
 **New storefront extras live in one folder (25 October 2026).** A line, button or box a Studio switch turns on goes in
 `features/site/extras/<name>/`: its component, its tests and a `feature.ts` (`StorefrontFeature`, `extras/featureKit.ts`) listing its
@@ -54,7 +54,7 @@ regions `after`) names a key or id another folder adds applies after that folder
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/agent-notes/site.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/agent-notes/site.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/site/`: list that folder too, and add new notes there, with no line here. Older sections:
 - Public storefront readiness repairs (2 October 2026)
 - Checkout order slip (22 October 2026)
 - Checkout carrier delivery estimates
@@ -134,4 +134,3 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Rentals page (Rentals beta, R1b, 18 November 2026)
 - Size, colour and scent filters (18 November 2026)
 - Checkout fields, custom pages and footer (moved from the root guide)
-- The product page is made of parts (22 December 2026)

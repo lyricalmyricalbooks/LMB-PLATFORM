@@ -48,6 +48,7 @@ export function BringShopStage({
     }
   };
 
+  const later = { label: LATER_LABEL, disabled: busy, onClick: () => void finish(true, mode === "quick" ? "" : answer) };
   const opening = keptFile.opening;
   const closeImport = () => { setImporting(false); keptFile.close(); };
 
@@ -83,7 +84,7 @@ export function BringShopStage({
             className={`rp-bring-mode${mode === "import" ? " is-active" : ""}`}
             onClick={() => setMode("import")}
           >
-            Bring from a file or shop
+            From a file or shop
           </button>
         </div>
 
@@ -101,6 +102,7 @@ export function BringShopStage({
           ) : (
             <QuickFirstProduct
               sells={sells}
+              later={later}
               onCreated={(book) => {
                 setCreatedBook(book);
                 onBookCreated?.(book);
@@ -140,21 +142,23 @@ export function BringShopStage({
               </p>
             )}
 
-            {imported === null && (
+            {imported === null && kept && (
               <div style={{ marginTop: 16 }}>
-                {kept
-                  ? <SecondaryButton disabled={busy || opening} onClick={() => setImporting(true)}>Choose a different file</SecondaryButton>
-                  : <PrimaryButton disabled={busy} onClick={() => setImporting(true)}>Choose my product file</PrimaryButton>}
+                <SecondaryButton disabled={busy || opening} onClick={() => setImporting(true)}>Choose a different file</SecondaryButton>
               </div>
             )}
           </>
         )}
 
-        {/* One action bar (calmer opener): Continue once something came in, Do this later always. */}
-        <WizardActions
-          primary={(mode === "quick" ? createdBook : imported !== null) ? { label: "Continue", busy, onClick: () => void finish(false, mode === "quick" ? "" : answer) } : null}
-          later={{ label: LATER_LABEL, disabled: busy, onClick: () => void finish(true, mode === "quick" ? "" : answer) }}
-        />
+        {/* One action bar (calmer opener): the next thing to do, then Continue once something came in; Do this later always.
+            While the quick form is up, it draws the bar itself with its own save button. */}
+        {(mode === "import" || createdBook) && (
+          <WizardActions
+            primary={(mode === "quick" ? createdBook : imported !== null) ? { label: "Continue", busy, onClick: () => void finish(false, mode === "quick" ? "" : answer) }
+              : kept ? null : { label: "Choose my product file", disabled: busy, onClick: () => setImporting(true) }}
+            later={later}
+          />
+        )}
         {(error || keptFile.error) && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error || keptFile.error}</p>}
       </SectionCard>
 

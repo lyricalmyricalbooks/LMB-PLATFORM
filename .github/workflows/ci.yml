@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# Faster merging (1 December 2026, docs/ci-speed.md): a new push to a pull request stops the run for its older push (only
-# the newest one can be merged). A push to main is never stopped.
+# Faster merging (docs/ci-speed.md): a new push to a pull request stops the run for its older push (only the newest one can
+# be merged). On main one run goes at a time and only the newest merge waits behind it, so ten merges in a row ask for
+# two or three runs, not ten; a run that started is never stopped.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -21,6 +22,8 @@ jobs:
   # action that can change under us). Every action is pinned to an exact commit (Dependabot still offers updates). A
   # finding of medium risk or more fails the check; nothing is run.
   workflow-security:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' workflows ')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -29,52 +32,30 @@ jobs:
           persist-credentials: false
       - run: pipx run zizmor==1.32.0 --format=github --min-severity=medium .github/workflows .github/dependabot.yml
 
-  # What the pull request changed, so checks that can't be affected are skipped (a skipped check counts as passed).
-  # Careful by default: anything not on the lists below runs everything, and so does a push to main or a failed diff.
-  # stockroom: the stockroom's own checks. They read apps/stockroom, profile/ and two shop files (bookkeepingCsv,
-  # src/shared/taxBooks), so a change only in the rest of apps/shop, control-room/, release-check/ or docs skips them.
-  # waitlist: the waitlist rules check, only when waitlist/ or the workflows change.
-  # windows: the Windows machines to start (the shop's tests split in two; the stockroom part only when stockroom is true).
+  # Which checks the pull request can change (.github/scripts/affected.mjs, docs/ci-speed.md); the others are skipped, and a
+  # skipped check counts as passed. Careful by default: a push to main, a changed workflow or a failed diff runs everything.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      stockroom: ${{ steps.diff.outputs.stockroom }}
-      waitlist: ${{ steps.diff.outputs.waitlist }}
-      windows: ${{ steps.diff.outputs.windows }}
+      run: ${{ steps.affected.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # A pull request is checked out as its merge with main: the first parent is main, so the diff is the PR.
           fetch-depth: 2
-      - id: diff
+      - id: affected
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          stockroom=true
-          waitlist=true
-          if [ "$EVENT" = pull_request ] && files=$(git diff --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
-            stockroom=false
-            waitlist=false
-            while IFS= read -r f; do
-              case "$f" in
-                apps/shop/src/shared/*|apps/shop/src/app/admin/bookkeepingCsv*) stockroom=true ;;
-                apps/shop/*|control-room/*|release-check/*|docs/*) ;;
-                apps/stockroom/*) stockroom=true ;;
-                *.md) ;;
-                *) stockroom=true ;;
-              esac
-              case "$f" in
-                waitlist/*|.github/*) waitlist=true ;;
-              esac
-            done <<< "$files"
+          if [ "$EVENT" = pull_request ] && git diff --name-status --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"; then
+            node .github/scripts/affected.mjs < "$RUNNER_TEMP/changed" | tee "$RUNNER_TEMP/checks"
+          else
+            node .github/scripts/affected.mjs --all | tee "$RUNNER_TEMP/checks"
           fi
-          windows='[{"part":"platform"},{"part":"shop","shard":"1/2"},{"part":"shop","shard":"2/2"}'
-          if [ "$stockroom" = true ]; then windows="$windows"',{"part":"stockroom"}'; fi
-          windows="$windows]"
-          echo "stockroom=$stockroom waitlist=$waitlist windows=$windows"
-          { echo "stockroom=$stockroom"; echo "waitlist=$waitlist"; echo "windows=$windows"; } >> "$GITHUB_OUTPUT"
+          # " studio shop …": the checks to run, each with a space before and after.
+          echo "run= $(sed -n 's/=true$//p' "$RUNNER_TEMP/checks" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
   test:
     runs-on: ubuntu-latest
@@ -90,7 +71,8 @@ jobs:
   # The release check's browser driver against stand-in pages on the runner (release-check/local-proof.js): the
   # purchase, the stockroom opened as the test owner, the admin and the refund. Never reaches a real shop.
   release-check-browser:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' release_check ')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -113,7 +95,8 @@ jobs:
   # The walkthrough (plan 9.11) in a real browser: the start page, then every walkthrough page on it as the person it
   # signs in as, with no page error and no failed call (walkthrough/browser-check.js). Pretend data only.
   walkthrough-browser:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' walkthrough ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -145,6 +128,8 @@ jobs:
 
   # The platform's copy of the shop (apps/shop), with the same checks its original repo runs before merging.
   shop:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' shop ')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -175,15 +160,12 @@ jobs:
   # Accessibility as a release rule (plan 8.8): axe-core over every theme in the shop's library and the starting look,
   # on the home page, a book page and checkout (apps/shop/scripts/a11y-check.mjs). A new problem fails; known ones are
   # in apps/shop/scripts/a11y-baseline.json, which only goes down. Sample books only: no shop data, payments or email.
-  # Split across three machines (every third theme each, A11Y_SHARD), so it takes about a third of the time.
+  # Four themes at once on one machine (A11Y_WORKERS).
   shop-accessibility:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' storefront ')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: apps/shop
@@ -208,21 +190,23 @@ jobs:
             timeout 600 pnpm exec playwright install-deps chromium
           fi
       - run: pnpm run test:a11y
-        env:
-          A11Y_SHARD: ${{ matrix.shard }}/3
+      # Every template's own buttons do something, three templates at once (TEMPLATE_WORKERS).
+      - if: always()
+        run: pnpm run test:template-buttons
 
   # Studio (the shop designer) clicked through in a real browser (apps/shop/scripts/studio-e2e.mjs): the real editor over
   # in-memory data (studio-fixture.html), so nothing is read from or saved to a shop. These checks came with the shop's
-  # code but ran nowhere here until 13 November 2026, and five had gone stale. Split across three machines
-  # (STUDIO_SHARD: every fourth check each, on four machines since 1 December 2026; each check opens its own page).
+  # code but ran nowhere here until 13 November 2026, and five had gone stale. Split across
+  # two machines (STUDIO_SHARD), each running four checks at once (STUDIO_WORKERS; each check opens its own page).
   shop-studio:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' studio ')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     defaults:
       run:
         working-directory: apps/shop
@@ -248,16 +232,17 @@ jobs:
           fi
       - run: pnpm run test:studio
         env:
-          STUDIO_SHARD: ${{ matrix.shard }}/4
+          STUDIO_SHARD: ${{ matrix.shard }}/2
 
   # Plan 13.11: the shop admin's busiest pages at phone width in a real browser (apps/shop/scripts/admin-phone-check.mjs):
   # each opens with content, does not scroll sideways and does not crash. Sample orders and books only; nothing real is read.
   shop-admin-phone:
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' admin ')
     strategy:
       fail-fast: false
       matrix:
-        suite: [phone, budget]
-    if: github.event_name == 'pull_request'
+        suite: [phone, budget 1/2, budget 2/2]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -287,20 +272,19 @@ jobs:
         run: pnpm run test:admin-phone
       # Calmer admin plan (4 December 2026): every admin page at laptop and phone width stays inside the page budget
       # (scripts/page-budget-check.mjs); pages listed in scripts/page-budget-baseline.json may only get calmer.
-      - if: matrix.suite == 'budget'
-        run: pnpm run test:page-budget
+      - if: matrix.suite != 'phone'
+        run: BUDGET_SHARD="${SUITE#budget }" pnpm run test:page-budget
+        env:
+          SUITE: ${{ matrix.suite }}
       # Plan 23.29: a whole move from an old shop, clicked through in the real admin (scripts/move-check.mjs).
       - if: matrix.suite == 'phone'
         run: pnpm run test:move
-      # Template buttons with their own border or shadow (bag, Add to bag, newsletter) follow the press's settings.
-      # (Moved here from the first accessibility machine on 1 December 2026, which it made the slowest of the three.)
-      - if: matrix.suite == 'phone'
-        run: pnpm run test:template-buttons
 
   # Plan 14.5: every theme's home and book page at phone width stays inside its stored budget (apps/shop/scripts/speed-check.mjs).
   # Both scripts open three pages at once (SPEED_WORKERS, STARTER_WORKERS), which took this job from ~11 to ~5 minutes.
   shop-speed:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && (contains(needs.changes.outputs.run, ' storefront ') || contains(needs.changes.outputs.run, ' starters '))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -326,21 +310,24 @@ jobs:
           if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
             timeout 600 pnpm exec playwright install-deps chromium
           fi
-      - run: pnpm run test:speed
+      - if: contains(needs.changes.outputs.run, ' storefront ')
+        run: pnpm run test:speed
       # Plan "Starters on par", step 9: every starter website page by page at desktop and phone width (no sideways
       # scroll, no words left to replace, its own fonts, every picture loads; scripts/starter-check.mjs).
-      - run: pnpm run test:starters
+      - if: contains(needs.changes.outputs.run, ' starters ')
+        run: pnpm run test:starters
         env:
           SCREENS: "off"
 
   # Starter playbook part 1 (1 December 2026): every screen a shopper can reach on the fully checked starters
   # (starterScreens.ts FULLY_CHECKED_STARTERS), at desktop and phone width, as each kind of shop that can pick it.
   starter-screens:
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' starters ')
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5]
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -373,7 +360,7 @@ jobs:
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.
   stockroom-phone:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.stockroom == 'true'
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' stockroom ')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -401,7 +388,7 @@ jobs:
   # The platform's copy of the stockroom (apps/stockroom).
   stockroom:
     needs: changes
-    if: needs.changes.outputs.stockroom == 'true'
+    if: contains(needs.changes.outputs.run, ' stockroom ')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -428,14 +415,21 @@ jobs:
   # (Windows' git would otherwise turn them into CRLF and every text comparison with them).
   windows:
     needs: changes
+    if: contains(needs.changes.outputs.run, ' windows ')
     runs-on: windows-latest
     timeout-minutes: 40
     # Machines at once instead of one after the other: the platform, the shop's tests in two halves (vitest --shard) and
-    # the stockroom (only when it could be affected; the list comes from the changes job).
+    # the stockroom. After every merge; on a pull request only when packages, settings or scripts change (affected.mjs).
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.changes.outputs.windows) }}
+        include:
+          - part: platform
+          - part: shop
+            shard: 1/2
+          - part: shop
+            shard: 2/2
+          - part: stockroom
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -478,6 +472,8 @@ jobs:
   # The shop copy's Firestore rules against the real rules engine (apps/shop/scripts/firestore-rules-emulator.mjs),
   # including who may open the admin (owner, staff) and manage the Team. Packages go in a throwaway folder.
   shop-rules:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' shop_rules ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -518,7 +514,7 @@ jobs:
   # who counts as the publisher (owner address or owner role, verified; not staff), and authors keep their own book.
   stockroom-rules:
     needs: changes
-    if: needs.changes.outputs.stockroom == 'true'
+    if: contains(needs.changes.outputs.run, ' stockroom ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -550,7 +546,7 @@ jobs:
   # The waitlist page's storage (waitlist/firestoreStore.js) against waitlist/firestore.rules in the Firestore emulator.
   waitlist-rules:
     needs: changes
-    if: needs.changes.outputs.waitlist == 'true'
+    if: contains(needs.changes.outputs.run, ' waitlist ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -573,7 +569,8 @@ jobs:
   # Plan 5.0e: the local demo (`npm run demo`) keeps the stockroom's own database between runs. Starts the real demo,
   # writes to the stockroom's database, stops it with Ctrl+C, starts it again and finds the change (demo/keep-check.js).
   demo-keeps-stockroom:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' demo ')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -589,3 +586,20 @@ jobs:
           java-version: 21
       - name: A stockroom change survives Ctrl+C and a fresh start
         run: node demo/keep-check.js
+
+
+  # The one check that says a pull request can merge (GitHub requires it on main, so "merge when ready" waits for every
+  # check above, not only the unit tests). A check that was skipped because nothing it covers changed is fine; one that
+  # failed or was stopped is not, and neither is a failed `changes` job, which would skip everything after it.
+  ready:
+    name: ready to merge
+    if: always() && github.event_name == 'pull_request'
+    needs: [workflow-security, changes, test, release-check-browser, walkthrough-browser, shop, shop-accessibility, shop-studio, shop-admin-phone, shop-speed, starter-screens, stockroom-phone, stockroom, windows, shop-rules, stockroom-rules, waitlist-rules, demo-keeps-stockroom]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' | sort
+          echo "$RESULTS" | jq -e '.changes.result == "success" and .test.result == "success" and all(.[]; .result == "success" or .result == "skipped")' > /dev/null

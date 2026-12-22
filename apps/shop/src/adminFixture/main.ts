@@ -2057,12 +2057,27 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
     { id: "pg3", title: "Studio notes: printing in two colours", slug: "two-colours", kind: "post", status: "published", order: 3, publishedOn: "2026-11-20", metaDescription: "How we print our covers in two colours on the risograph, and why the second colour always goes down first." },
   ];
   api.getAllBooks = async () => books.map((b) => ({ ...b }));
+  api.getBook = async (id: string) => books.find((b) => b.id === id) || null;
   api.getPages = async () => pages.map((p) => ({ ...p }));
   api.updateBook = record("updateBook", (id: string, patch: any) => { Object.assign(books.find((b) => b.id === id) || {}, patch); });
   api.updatePage = record("updatePage", (id: string, patch: any) => { Object.assign(pages.find((p) => p.id === id) || {}, patch); return { id, ...patch }; });
   api.setAiCrawlers = record("setAiCrawlers", () => undefined);
   api.recordAuditLog = async () => undefined;
-  api.getSettings = async () => ({ info: { name: "Moth Press" }, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
+  // What people searched: `&searched=off` before Google is connected, `&searched=new` before the first searches.
+  const { googleAnalyticsApi } = await import("../app/admin/googleAnalytics");
+  const row = (key: string, impressions: number, clicks: number, position = 8) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+  const none = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
+  googleAnalyticsApi.searchConsoleReport = async () => q.get("searched") === "off" ? { connected: false, code: "use_connect_google" }
+    : q.get("searched") === "new" ? { connected: true, report: { totals: { current: none, previous: none }, queries: [], pages: [] } }
+    : { connected: true, report: {
+      totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
+      queries: [row("risograph poetry zine", 540, 38), row("small press toronto", 410, 31), row("night bus poems", 290, 22), row("linen tote bag canada", 210, 14), row("hand bound chapbook", 180, 6), row("poetry printed in canada", 150, 11),
+        row("riso print book", 140, 5), row("zine shop near me", 120, 4), row("salt hours poems", 96, 9), row("recycled paper book", 80, 2), row("gift for a poet", 71, 1), row("two colour printing", 66, 0)],
+      pages: [row("https://shop.example/", 900, 60, 4), row("https://shop.example/books/night-songs", 620, 4), row("https://shop.example/books/linen-tote", 410, 3), row("https://shop.example/page/stockists", 180, 1), row("https://shop.example/books/salt-hours", 400, 30)],
+    } };
+  // The home page's own words for Google: the starting ones, or written by the owner.
+  const homePage = ready ? { info: { name: "Moth Press", description: "Poetry and zines printed by hand on a risograph in our Toronto studio, in small numbered editions since 2019." }, design: { copy: { siteName: "Moth Press", siteDefaultTitle: "{name}: poetry and zines from Toronto" } } } : { info: { name: "Moth Press" } };
+  api.getSettings = async () => ({ ...homePage, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
 }
 
 if (new URLSearchParams(location.search).get("page") === "design") {
@@ -2090,6 +2105,22 @@ if (new URLSearchParams(location.search).get("page") === "design") {
     write: async (rev: number) => rev + 1, saveThemes: async () => {}, fieldUpdate: async () => {}, readField: async () => undefined,
     watch: () => () => {},
   } as any);
+}
+
+// ── Online store › Mix your own (`?page=design&mix=1`): a homeware shop with twelve photographed products and categories
+// of its own, so the three websites show real photos. Also what the two pictures on its card are taken from
+// (scripts/mix-thumbs.mjs). ──
+if (new URLSearchParams(location.search).get("mix")) {
+  const { libraryLook } = await import("../app/admin/lookGallery");
+  const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
+  const products = starterSampleBooks(libraryLook("starter-gallery"));
+  const api = adminApi as any;
+  (shopProfile as any).name = "Fern & Kiln";
+  api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
+  api.getBooks = async () => products;
+  api.getAllBooks = async () => products;
+  const settings = await api.getSettings();
+  api.getSettings = async () => ({ ...settings, info: { ...(settings.info || {}), name: "Fern & Kiln" } });
 }
 
 let helperShown = false;

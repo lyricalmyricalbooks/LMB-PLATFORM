@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 import { SAMPLE_FILES } from "../../../demo/sampleFiles.js";
 
 const files = join(tmpdir(), `move-check-${process.pid}`);
@@ -228,6 +229,7 @@ try {
   console.log(`\n  What the screen showed:\n${shown.slice(0, 1500)}`);
 } finally {
   await browser.close();
+  if (!listCovers("admin", server)) failed = true;
   await server.close();
 }
 process.exit(failed ? 1 : 0);

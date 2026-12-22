@@ -46,10 +46,9 @@ test("GET /api/control/apps-closing is for platform admins only, and the page ha
   assert.deepEqual(answer.body.shops.map((s) => s.shopId), ["soon", "later"]);
   const page = await readFile(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /id="apps-closing"/);
-  // Every shop gets everything (10 November 2026): the section lists the shops still being moved, first.
-  assert.match(page, /Legacy plan moves/);
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
-  assert.match(app, /Shops getting the rest/);
+  // Every shop gets everything (10 November 2026): the shops still being moved come first.
+  assert.match(app, /"Getting the other half"/);
 });
 
 test("closed apps still holding records, stuck deletions first; why presses dropped apps; a bounced closing email", () => {
@@ -91,6 +90,6 @@ test("whole-shop review separates late warnings and shared shops from app remova
   assert.deepEqual(retained.map(r => r.shopId), ["unknown", "missing", "shared", "late"]);
   assert.match(retained[0].action, /dates/);
   assert.match(retained[1].action, /30-day/);
-  assert.match(retained[2].action, /shared project/);
+  assert.match(retained[2].action, /Only this shop’s records go/);
   assert.equal(retained[3].attention, false);
 });

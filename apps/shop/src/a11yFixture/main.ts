@@ -11,6 +11,7 @@
 // preview snapshot (useSiteData reads it), then the address becomes `path?preview=true` and the shop's own entry runs.
 // The check answers every request for shop data with nothing, so only these books show.
 import { THEME_LIBRARY } from "../app/admin/studio/themeLibrary";
+import { starterBookingSamples } from "../app/admin/studio/starterPages";
 import { themedDesign } from "../app/admin/studio/themeLook";
 import { defaultSettings } from "../app/admin/defaultSettings";
 import { A11Y_BOOKS, A11Y_GOODS } from "./books";
@@ -31,7 +32,9 @@ const shopSettings = JSON.parse(params.get("settings") || "{}");
 // `patch` changes sample products by id for one check, e.g. {"b3":{"comingSoon":true}}.
 const patch = JSON.parse(params.get("patch") || "{}");
 const sampleBooks = params.get("books") === "none" ? [] : params.get("books") === "goods" ? A11Y_GOODS : A11Y_BOOKS;
-win.__studioPreviewState = { settings: { ...shopSettings, design }, books: sampleBooks.map((b: any) => (patch[b.id] ? { ...b, ...patch[b.id] } : b)), pages: [] };
+win.__studioPreviewState = { settings: { ...shopSettings, design }, books: sampleBooks.map((b: any) => (patch[b.id] ? { ...b, ...patch[b.id] } : b)), pages: [],
+  // `services=starter`: the starter's own services and team, with their photos, in place of the general samples.
+  ...(theme && params.get("services") === "starter" ? starterBookingSamples(theme) : {}) };
 win.__studioPreviewStatus = "live";
 win.__a11yThemes = [STARTING_LOOK, ...(THEME_LIBRARY as any[]).map(t => t.id)];
 

@@ -5,6 +5,7 @@
 // the control room shows is what those parts would really write. Made-up people and money only.
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
+import { dayKey } from "../control-room/incomeHistory.js";
 import { starterSummary } from "../control-room/starterScores.js";
 
 /** Presses owned by other people than owner@example.com (whose account page keeps its three). */
@@ -231,6 +232,8 @@ export async function seedRoom(world) {
   await world.shopData.set("lantern-zines", "settings/website", { ...(world.doc("lantern-zines", "settings/website") ?? {}), design: { themeStyle: "aurel", themeBase: { id: "aurel-editorial", name: "Aurel Sand", style: "sand", version: 1, look: {}, sig: "seed" }, sections: [{ type: "hero", sample: true }, { type: "featured" }] }, designPublishedAt: daysAgo(10) });
   await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true } });
   await world.shopData.set("kestrel", "systemStatus/lowStockAlerts", { items: { birdsong: "low", "wren-songs": "low", "old-zine": "out" } });
+  // One with a real-looking number, for the find bar.
+  await world.shopData.set("kestrel", "orders/7F3A19C2D4E8B60A5C91D27E", { orderId: "7F3A19C2D4E8B60A5C91D27E", paymentStatus: "paid", status: "shipped", createdAt: daysAgo(4), total: 46.5, currency: "CAD" });
   await world.shopData.set("kestrel", "orders/seed-parts", { paymentStatus: "paid", createdAt: daysAgo(8), total: 52, partShipments: [{ at: daysAgo(7) }, { at: daysAgo(3) }] });
   await world.shopData.set("kestrel", "orders/seed-added", { paymentStatus: "paid", status: "paid", source: "payment_link", createdAt: daysAgo(6), total: 18, shipsWith: "seed-parts", addedByCustomer: true });
   // Its blog: two posts showing (one taking comments, with one comment waiting and one published) and one dated ahead.
@@ -288,6 +291,33 @@ export async function seedRoom(world) {
     { num: "FH-7", chan: "Book Fair", qty: 1, price: 22, date: fairDay },
   ]), ts: 1 });
   await world.stockroomData.set("kestrel", "fairSales/FH-7", { by: "sam@example.com", at: daysAgo(12), lines: [{ bookId: "birdsong", qty: 1 }] });
+
+  // Costs: what each shop used so far this month (services/usage/meters.js writes these on the server).
+  const thisMonth = world.clock.date().toISOString().slice(0, 7);
+  for (const [shopId, reads, work, egressGb, storageGb, emails] of [["fieldnote", 1_410_000, 9_800, 6.4, 4.2, 612], ["kestrel", 902_000, 6_100, 3.1, 2.8, 344], ["lantern-zines", 604_000, 3_900, 2.2, 1.9, 96], ["moth-press", 188_000, 1_200, 0.7, 0.6, 21], ["paper-wasp", 96_000, 700, 0.3, 0.4, 8]]) {
+    if (!(await world.registry.getShop(shopId))) continue;
+    await world.registry.updateShop(shopId, { shared: true });
+    await world.usageMeters.set(shopId, thisMonth, { invocations: Math.round(reads / 9), computeGbSeconds: work, egressGb, storageGb, emails, reads, writes: Math.round(reads / 14), deletes: 900, firestoreGb: storageGb / 20, updatedAt: daysAgo(0.3) });
+  }
+
+  // The week's emails, so Behind the scenes > Emails has something to say: Kestrel's stopped newsletter had some come back.
+  for (const [shopId, sent, back, spam] of [["kestrel", 292, 12, 1], ["fieldnote", 148, 1, 0], ["lantern-zines", 23, 0, 0], ["moth-press", 6, 0, 0]]) world.shopMail.set(shopId, { sent, back, spam });
+
+  // Behind the scenes: the last 30 days as the health checks would have written them (control-room/thirtyDays.js), and
+  // the updates that went out (services/release-runner/shared.js): the newest is on the test shops, one step ahead.
+  const dayOf = (days) => dayKey(new Date(world.clock.ms() - days * 86_400_000));
+  const troubled = { 0: { websites: ["lantern-zines"] }, 1: { emails: ["kestrel"] }, 6: { checkout: ["kestrel"] }, 13: { websites: ["fieldnote"] }, 19: { backups: ["driftwood"], jobs: ["nightly-backups"] }, 24: { jobs: ["search-watch"] } };
+  await world.platformState.set("thirtyDays", { days: Object.fromEntries(Array.from({ length: 28 }, (_, i) => [dayOf(27 - i), { websites: [], checkout: [], emails: [], backups: [], jobs: [], ...troubled[27 - i] }])) });
+  const runs = [
+    [16, "1.2.118-g41b7d02e9a51", true, [["fair-mode", "Fair mode works with no signal"]]],
+    [9, "1.2.131-g7c0e55b1d3f8", true, [["gift-notes", "Shoppers can add a gift note"], ["fair-mode", "Fair mode works with no signal"]]],
+    [0.4, "1.2.146-g9ad3f1c02b67", false, [["home-list", "Home opens on one list of what to do"], ["ask-helper", "Ask for something in your own words"], ["faster-photos", "Product photos load faster"], ["tax-spacing", "Sales tax cards are evenly spaced"], ["gift-notes", "Shoppers can add a gift note"], ["fair-mode", "Fair mode works with no signal"]]],
+  ];
+  for (const [i, [days, version, toShops, notes]] of runs.entries()) await world.registry.recordRelease({
+    kind: "shared-release", version, runId: `walk-run-${i}`, startedAt: daysAgo(days), finishedAt: new Date(Date.parse(daysAgo(days)) + 26 * 60_000).toISOString(), ok: true,
+    notes: notes.map(([id, title], n) => ({ id, title, date: dayOf(days + n) })),
+    projects: [{ projectId: "lmb-test-shop", status: "shipped", pages: { done: ["test-shop", "test-goods"], failed: [] } }, ...(toShops ? [{ projectId: "demo-shops", status: "shipped", pages: { done: ["kestrel", "fieldnote", "moth-press"], failed: [] } }] : [])],
+  });
 
   // Two presses still in setup mode, through the front door's own calls, for the Setting up page.
   for (const [owner, answers] of SETUP_PRESSES) {

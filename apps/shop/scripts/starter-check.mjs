@@ -29,6 +29,7 @@
 //   STARTER_FONTS=1 …                                  let Google Fonts load too, for pictures with the real typefaces
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -174,6 +175,7 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 }));
 
 await browser.close();
+if (!listCovers("starters", server)) problems.push("CI would skip this check for a file it loads (listed above)");
 await server.close();
 if (pending.size && problems.length) console.log(`Screens not reachable in the preview shop yet:\n${[...pending].map((p) => `- ${p}`).join("\n")}`);
 if (process.env.A11Y_UPDATE) {

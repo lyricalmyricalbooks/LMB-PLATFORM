@@ -131,7 +131,7 @@ function MembershipCard({ design, user, pathname, search }: { design: any; user:
   return (
     <section ref={ref} id="membership" {...regionProps("accountMembership")} className="glass-card border border-white/5 rounded-[2.5rem] p-10 space-y-5 scroll-mt-24">
       <style>{MEMBERSHIP_CSS}</style>
-      <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">{c("accountMemberHeading")}</h2>
+      <h2 className="text-xs font-black tracking-[0.5em] text-white/60 uppercase">{c("accountMemberHeading")}</h2>
       {failed ? (
         <div role="alert" className="space-y-3">
           <p className="text-sm fm-danger-text">{c("accountMemberLoadProblem")}</p>

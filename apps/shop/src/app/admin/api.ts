@@ -85,7 +85,7 @@ import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
 import { cleanPost, type JournalPost } from "../../shared/journalPosts";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
-import { returnSettingsProblem, type ReturnSettings } from "../../shared/returnRequests";
+import { returnSettings, returnSettingsProblem, type ReturnSettings } from "../../shared/returnRequests";
 import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
 import { exampleProducts } from "./exampleProducts";
@@ -819,7 +819,7 @@ export const adminApi = {
     if (!await currentAdminRole(auth.currentUser, refreshMyRole)) throw new Error("Unauthorized returns update.");
     const problem = returnSettingsProblem(returns);
     if (problem) throw new Error(problem);
-    await setDoc(doc(db, "settings", "website"), { returns: { enabled: returns.enabled, windowDays: returns.windowDays } }, { mergeFields: ["returns"] });
+    await setDoc(doc(db, "settings", "website"), { returns: { enabled: returns.enabled, windowDays: returns.windowDays, postage: returnSettings(returns).postage } }, { mergeFields: ["returns"] });
   },
 
   updateSettings: async (settings: any, options: { publish?: boolean } = {}) => {
@@ -830,9 +830,9 @@ export const adminApi = {
     // Settings › General › Google Analytics / Microsoft Clarity (googleAnalyticsApi.save, clarityApi.save); a settings
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
-    // the Bookings switch (functions/bookings.js tellWebsite), and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, bookingsLive: _ownedByBookingsSwitch, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
+    // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -1967,6 +1967,18 @@ export const adminApi = {
     return result;
   },
 
+  /** The bought labels of several orders as one PDF. */
+  getCombinedLabels: async (orderIds: string[]): Promise<Blob> => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("You must be signed in as admin to print labels.");
+    const response = await functionFetch("createShippingLabel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({ mode: "combined", orderIds }),
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "The labels couldn't be joined.");
+    return response.blob();
+  },
   buyCanadaPostLabel: async (orderId: string, shipmentId: string, rateId: string) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin to buy labels.");

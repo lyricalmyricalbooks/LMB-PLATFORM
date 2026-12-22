@@ -6,7 +6,9 @@
 
 import { returnLines } from "./returnReview";
 
-export interface ReturnSettings { enabled: boolean; windowDays: number }
+/** Who pays to send a return back. "" = it depends, so nobody is told either way. */
+export type ReturnPostage = "" | "shopper" | "shop";
+export interface ReturnSettings { enabled: boolean; windowDays: number; postage: ReturnPostage }
 
 export const RETURN_WINDOW_DEFAULT = 30;
 export const RETURN_WINDOW_MAX = 365;
@@ -19,7 +21,22 @@ export function returnSettings(raw: any): ReturnSettings {
   return {
     enabled: raw?.enabled === true,
     windowDays: Number.isInteger(days) && days >= 1 && days <= RETURN_WINDOW_MAX ? days : RETURN_WINDOW_DEFAULT,
+    postage: raw?.postage === "shopper" || raw?.postage === "shop" ? raw.postage : "",
   };
+}
+
+/**
+ * What the shop has promised about returns, for search engines, AI assistants and the product page (best possible search
+ * plan, 22 December 2026). Settings › Shipping › Returns decides while it is on; a shop that never turned it on falls back
+ * to the older Text & labels box (`seoReturnDays`, 0 = no returns). `days: null` = the owner has said nothing, so nobody
+ * may be told anything.
+ */
+export function returnsPromise(settings: any): { days: number | null; postage: ReturnPostage } {
+  const own = returnSettings(settings?.returns);
+  if (own.enabled) return { days: own.windowDays, postage: own.postage };
+  const text = String(settings?.design?.copy?.seoReturnDays ?? settings?.design?.seoReturnDays ?? "").trim();
+  const days = /^\d{1,3}$/.test(text) ? Number(text) : NaN;
+  return { days: days >= 0 && days <= RETURN_WINDOW_MAX ? days : null, postage: "" };
 }
 
 /** Why the setting can't be saved, in the press's words, or "" when it can. */

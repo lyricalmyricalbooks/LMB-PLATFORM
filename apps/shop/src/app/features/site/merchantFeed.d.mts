@@ -16,6 +16,7 @@ export function stockOf(book: any, variantId?: string | null): number;
 export function bundleStock(book: any, getBook: (id: string) => any): number;
 export function isbn13(value: unknown): string;
 export function gtinOf(value: unknown): string;
+export function detailAttributes(book: any): { color: string; material: string; pattern: string; gender: string; ageGroup: string };
 export function kindOf(book: any): string;
 export function variantAttributes(variant: any): { size: string; color: string; material: string };
 export function apparelAudience(book: any): { gender: string; ageGroup: string };
@@ -28,3 +29,6 @@ export function merchantFeedXml(siteUrl: string, items: MerchantFeedItem[], opti
 export function wasPrice(book: any, now?: Date): number;
 export const SOCIAL_FEED_FILE: string;
 export function socialFeedCsv(items: MerchantFeedItem[]): string;
+export function feedTimeZone(): string;
+export function shopOffset(day: string): string;
+export function googleCategory(format: unknown, kind?: string, own?: string): string;

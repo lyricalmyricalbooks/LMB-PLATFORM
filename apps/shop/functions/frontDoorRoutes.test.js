@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { findProduct } from "../src/app/features/site/productRoutes";
 import { findRedirect, normalizePath as siteNormalizePath, normalizeTarget as siteNormalizeTarget, redirectsFromStore } from "../src/app/features/site/redirects";
-const { routeChecker, readCatalog, productSlugs, redirectMap, normalizePath, normalizeTarget, TTL_MS } = require("./frontDoorRoutes");
+const { routeChecker, pageWords, readCatalog, productSlugs, redirectMap, normalizePath, normalizeTarget, TTL_MS } = require("./frontDoorRoutes");
 
 const BOOKS = [
   { id: "b1", slug: "night-buses", title: "Night Buses", status: "published" },
@@ -85,6 +85,55 @@ describe("routeChecker", () => {
     t = TTL_MS;
     await check(SHOP, "/books/a");
     expect(reads).toEqual(["press-a", "press-b", "press-a"]);
+  });
+});
+
+describe("the words of a page not drawn yet", () => {
+  const NOW = Date.parse("2026-12-22T12:00:00Z");
+  it("are the owner's search words, else its name and the start of its text", () => {
+    expect(pageWords("books", { title: "Tea", seoTitle: "Tea, a cookbook", seoDescription: "Own words", description: "x" }, "Moth", NOW)).toEqual({ title: "Tea, a cookbook", description: "Own words" });
+    // The product page saves its search words as metaTitle and metaDescription.
+    expect(pageWords("books", { title: "Tea", metaTitle: "Tea, a cookbook", metaDescription: "Own words", description: "x" }, "Moth", NOW)).toEqual({ title: "Tea, a cookbook", description: "Own words" });
+    const out = pageWords("books", { title: "Tea & Toast", description: `<p>${"Warm words ".repeat(40)}</p>`, photos: [{ url: "https://i.example/v.jpg", videoUrl: "v" }, { url: "https://i.example/a.jpg" }] }, "Moth", NOW);
+    expect(out.title).toBe("Tea & Toast — Moth");
+    expect(out.description.length).toBeLessThanOrEqual(160);
+    expect(out.description).toMatch(/^Warm words .*…$/);
+    expect(out.image).toBe("https://i.example/a.jpg");
+    expect(pageWords("page", { title: "About", seoNoindex: true, body: "## Hi [us](/x)" }, "Moth", NOW)).toEqual({ title: "About — Moth", description: "Hi us", noindex: true });
+  });
+  it("say nothing before the day it goes up", () => {
+    expect(pageWords("books", { title: "Soon", scheduleDate: "2999-01-01" }, "Moth", NOW)).toBeNull();
+    expect(pageWords("page", { title: "Soon", publishedOn: "2999-01-01T00:00:00Z" }, "Moth", NOW)).toBeNull();
+    expect(pageWords("books", { title: "" }, "Moth", NOW)).toBeNull();
+  });
+  it("come from one read in the shop's own folder", async () => {
+    const seen = [];
+    const db = () => ({ collection: a => ({ doc: b => ({ collection: c => ({ doc: d => ({ get: async () => { seen.push([a, b, c, d].join("/")); return { exists: true, data: () => ({ title: "Night Buses" }) }; } }) }) }) }) });
+    const check = routeChecker({ db, read: async () => ({ ...CATALOG, productIds: new Map([["night-buses", "b1"]]), pageIds: new Map() }), now: () => NOW, log: { error() {} } });
+    const shop = { id: "press-a", record: { profile: { name: "Moth" } } };
+    expect(await check.words(shop, "/books/night-buses/")).toEqual({ title: "Night Buses — Moth" });
+    expect(await check.words(shop, "/page/none")).toBeNull();
+    expect(await check.words(shop, "/books/%E0")).toBeNull();
+    expect(seen).toEqual(["shops/press-a/books/b1"]);
+  });
+});
+
+describe("a service's own page", () => {
+  const services = [{ id: "s1", slug: "cut-and-style", was: ["cut"] }];
+  const ask = (data) => routeChecker({ db: () => { throw new Error("no read"); }, read: async () => ({ ...CATALOG, ...data }), log: { error() {} } });
+  it("is live, moved to its new address, or gone; and never judged before the server has listed them", async () => {
+    const check = ask({ services });
+    expect(await check({ id: "press-a" }, "/book/cut-and-style")).toEqual({ state: "live" });
+    expect(await check({ id: "press-a" }, "/book/cut")).toEqual({ state: "missing", to: "/book/cut-and-style" });
+    expect(await check({ id: "press-a" }, "/book/perm")).toEqual({ state: "missing" });
+    expect(await ask({ services: null })({ id: "press-a" }, "/book/perm")).toEqual({ state: "unknown" });
+  });
+  it("takes its words from the shop's own service", async () => {
+    const seen = [];
+    const db = () => ({ collection: a => ({ doc: b => ({ collection: c => ({ doc: d => ({ get: async () => { seen.push([a, b, c, d].join("/")); return { exists: true, data: () => ({ name: "Cut & style", description: "A wash and a cut.", photo: "https://i.example/cut.jpg" }) }; } }) }) }) }) });
+    const check = routeChecker({ db, read: async () => ({ ...CATALOG, services }), log: { error() {} } });
+    expect(await check.words({ id: "press-a", record: { profile: { name: "Moth" } } }, "/book/cut-and-style")).toMatchObject({ title: "Cut & style — Moth", image: "https://i.example/cut.jpg" });
+    expect(seen).toEqual(["shops/press-a/bookingServices/s1"]);
   });
 });
 

@@ -1216,10 +1216,50 @@ locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon pag
 IndexNow's `<key>.txt` at publish. The page refresh (`services/release-runner/run-page-refresh.js`) tells IndexNow which
 sitemap pages changed; a shop's first run only records `indexNowAt` on its registry row.
 
-## The product page is made of parts (22 December 2026)
+## 2026-12-22: Every page reaches Google as itself
+- **Section pages** (`src/shared/sectionPages.ts`): `/book`, `/events`, `/classes`, `/support`, `/membership`, `/rentals` and
+  `/journal` are drawn, listed in the sitemap and answered by the front door as `<name>.html`. Which are on comes from the
+  public `settings/website` flags (`liveSectionPages`). A new page with one address goes in that list and nowhere else.
+- **Drawing them** (`scripts/prerenderSections.mjs`): their words come from the shop's server, so the drawing browser's
+  questions are passed on to it, only those in `SECTION_READS` (reads). A page that can't be filled is skipped with a warning.
+- **Search data**: `lib/sectionSeo.ts` (booking, events), `shopSeo(settings)`; posts use `blogPostingData`. One event is
+  its own page, `/events?event=<id>`: `canonicalUrl` keeps that one query and drops every other.
+- `seoReturnDays` is empty until the owner sets it: "0" told Google the shop takes no returns.
+- `PageHeadingFallback` gives a home or list page with no main heading an unseen one.
 
-`BookDetail.tsx` no longer places its own rows. It hands the photos and buy card, "You may also like", the reviews and the
-recently viewed row to `TemplateSections` through `ProductPartsContext` (`components/productParts.tsx`), and
-`productPageSections` (`pageParts.ts`) says in which order they and the owner's sections come. `useSEO`, the one `h1` and the
-prerender markers stay at page level. Pieces inside the card carry `data-fm-block` in the Studio preview only. A page test that
-leaves the real sections out mocks `sectionRender` with `components/productParts.mock.tsx`, or the page draws nothing. How Studio edits it: `docs/agent-notes/studio.md`, same heading.
+## 2026-12-22: One copy of the search rules
+`src/shared/searchCheck.ts` (what's missing, `fillWrites`) and `src/shared/searchWords.ts` (titles, descriptions, photo words
+written from the shop's own words) serve Marketing › Search, the editors and the shop's helper on the server
+(`functions/shared/searchCheck.js`). `bookSeo.ts`, `pageInsights.ts`, `photoAlt.ts` and `photoStartAlt.ts` re-export from
+there: change a rule in the shared file only. A new problem goes in `ProblemId`, `PROBLEM_ORDER`, `PROBLEM_WORDS` and
+SearchPage's `SUMMARY_ORDER`.
+
+## 2026-12-22: Returns, sales, category and delivery abroad for Google
+- **Returns**: `returnsPromise(settings)` (`src/shared/returnRequests.ts`) is the one answer to "how many days, who pays". Settings ›
+  Shipping › Returns decides while it is on, then the older `seoReturnDays`, then nothing. Never read either setting directly.
+- **Delivery**: `shippingDetailsList` (`lib/bookSeo.ts`) lists the home country and the big markets the shop's rules reach. A country
+  priced live by a carrier has no fixed cost, so it is left out: `functions/liveRateHint.js` keeps the public
+  `settings/website.liveRateCountries`. Only that file writes it.
+- **Handling days** have no starting answer: an unset `seoHandlingDays` promises nothing.
+- **Sales**: `saleData` gives the price before the sale and the day it ends, in the shop's own time zone (`feedTimeZone`, also used by
+  the feed, the sitemap and the published-change check). Tests: `searchPromises.test.ts`, `feedTimeZone.test.ts`.
+
+## 2026-12-22: Product facts on the page and in the search data
+The ready-made details an owner sets (`kindFacets`) show as Details rows through `productFacts` (`features/site/detailRows.ts`, keys
+`kind:<detail>`), so every website design shows them in its own style and the owner can move, reword or hide each one. Left out:
+books, a detail shoppers pick on the page, and one the Material or Care box already answers. `factsData` (`lib/bookSeo.ts`) says the
+same rows to Google: named properties where schema.org has one, all of them as `additionalProperty`. Studio switch: `showPdpFacts`.
+
+## A page for each service (22 December 2026)
+
+Each service on **Book a time** has its own page, `/book/<slug>` (`ServicePage.tsx`; its words are built in `serviceWords.ts`, drawn
+by `fm-svcp-*` in `bookTimeStyle.ts`). `BookTime.tsx` still owns the page: it reads `:serviceSlug`, sets the title, description and
+`servicePageData` (Service + breadcrumbs) and carries the picked service on into the times step. With a photo the page is two columns,
+without one the free times sit in a panel. Lists link to it with real links.
+- **Addresses** live in the public website settings as `servicePages: [{ id, slug, was, off }]` (`src/shared/servicePages.ts`), written only
+  by the server (`functions/bookings.js` `tellWebsite`, plus an hourly `sweepServicePages`). A rename keeps the old address in `was`, which
+  sends people on. The front door, sitemap and page drawing all read this list; the website editor never saves it (`admin/api.ts`).
+- **Next free times** are true only right now, so they carry `data-fm-live` and are cut from the drawn page Google reads.
+- `/book?about=<id>` from before this still works and moves on to the new address. A service that is off shows the list with a line saying so
+  (`data-service-gone`), and is never drawn.
+- Words: Studio › Text & labels › Bookings page › **A service's own page**.

@@ -83,7 +83,9 @@ export type SiteSettings = {
   /** The owner's collections (Products › Collections, products round two step 9); read through shopCollections(). */
   collections?: unknown;
   /** Settings › Shipping › Returns (shared/returnRequests): off unless the press turns it on. */
-  returns?: { enabled: boolean; windowDays: number };
+  /** Countries where checkout shows live carrier prices (functions/liveRateHint.js); search engines get no price there. */
+  liveRateCountries?: string[];
+  returns?: { enabled: boolean; windowDays: number; postage?: "" | "shopper" | "shop" };
   announcements?: Array<{ message: string }>;
   maintenance?: { enabled: boolean; message: string };
   /** Most copies one shopper can have set aside at checkout (functions/stockHolds.js). */

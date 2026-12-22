@@ -207,7 +207,7 @@ export default function App() {
                   <Route path="/admin/*" element={<AdminOpening />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/track" element={<OrderTracking />} />
-                  <Route path="/book" element={<BookTime />} />
+                  <Route path="/book/:serviceSlug?" element={<BookTime />} />
                   <Route path="/links" element={<LinksHub />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/classes" element={<ClassesPage />} />

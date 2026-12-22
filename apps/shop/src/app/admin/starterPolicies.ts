@@ -1,7 +1,7 @@
 // "Start from our wording" for an empty store policy (Settings › General › Store policies, plan 7.5).
 // Pure: the owner's saved shop details go in, plain policy text comes out. It is a starting point for the owner (and
 // their lawyer) to edit, never legal advice, and it only ever fills a policy that is still empty.
-import { getCopy } from "../features/site/storeCopy";
+import { returnsPromise } from "../../shared/returnRequests";
 import type { PolicyKey } from "../features/site/policyPages";
 import { sellsBooks, goodsWords } from "../../shared/shopSells";
 
@@ -22,9 +22,9 @@ export function starterFacts(settings: any, sells?: string | null, cards?: "Stri
   const loc = settings?.location || {};
   const region = [clean(loc.state), clean(loc.zip)].filter(Boolean).join(" ");
   const address = [clean(loc.street), clean(loc.city), region, clean(loc.country)].filter(Boolean).join(", ");
-  // The returns window is the one book pages already tell search engines (Text & labels › seoReturnDays): 0 = none.
-  const days = Math.floor(Number(getCopy(settings?.design, "seoReturnDays")));
-  return { name: clean(settings?.info?.legalName) || clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 0, sells, ...(cards ? { cards } : {}), ...(clean(loc.state) ? { law: clean(loc.state) } : {}) };
+  // The returns window is the one product pages tell search engines (returnsPromise): 0 = none, or never said.
+  const days = returnsPromise(settings).days ?? 0;
+  return { name: clean(settings?.info?.legalName) || clean(settings?.info?.name), address, email: clean(settings?.info?.email), returnDays: days, sells, ...(cards ? { cards } : {}), ...(clean(loc.state) ? { law: clean(loc.state) } : {}) };
 }
 
 const contact = (f: StarterFacts) => (f.email ? `write to us at ${f.email}` : "contact us");

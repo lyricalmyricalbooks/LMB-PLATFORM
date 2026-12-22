@@ -3,11 +3,13 @@
 //   node scripts/studio-e2e.mjs            (starts its own Vite dev server)
 //   STUDIO_URL=http://localhost:5173 node scripts/studio-e2e.mjs
 //   CHROMIUM_PATH=/path/to/chrome …        (use an already installed Chromium)
+//   STUDIO_WORKERS=1 …                     (checks run at once, each in its own window; default 4)
 //   STUDIO_SHOTS=dir …                     (save a screenshot per check)
 //   STUDIO_SHARD=2/4 …                     (CI: run every fourth check, starting with the second; the checks are
 //                                           independent, each opens its own page, so shards can run on separate machines)
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { listCovers } from "./ciCoverage.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -39,6 +41,11 @@ const results = [];
 const [shardNo, shardCount] = (process.env.STUDIO_SHARD || "1/1").split("/").map(Number);
 if (!(shardCount >= 1 && shardNo >= 1 && shardNo <= shardCount)) throw new Error(`STUDIO_SHARD must look like 2/3, not ${process.env.STUDIO_SHARD}`);
 let checkNo = 0;
+// check() only lists a check; they run at the end, STUDIO_WORKERS at once (default 4), each in its own browser window.
+// The long ones start first so no machine ends on a single slow check. A check that fails beside others gets one more
+// go on its own at the end: only a check that also fails alone is a failure.
+const queue = [];
+const LONG = /^(every part's|Check every page|every Show on page)/;
 // Studio opens in Essentials (plan 1.27). Checks start in Page, as they were written for, unless they name a
 // workspace; FIRST_VISIT opens Studio exactly as a new press sees it.
 const FIRST_VISIT = "first-visit";
@@ -52,6 +59,9 @@ async function check(name, viewport, run, query = "", prepare = null) {
   // STUDIO_ONLY="words" runs only the checks whose name contains those words, "a|b" either (local iteration).
   if (process.env.STUDIO_ONLY && !process.env.STUDIO_ONLY.split("|").some(words => name.includes(words))) return;
   if (checkNo++ % shardCount !== shardNo - 1) return;
+  queue.push({ name, viewport, run, query, prepare });
+}
+async function runCheck({ name, viewport, run, query, prepare }) {
   const started = Date.now();
   // { touch: true } makes a phone with a finger (taps, no hover), for the phone editing checks.
   const page = await browser.newPage(viewport.touch ? { viewport: { width: viewport.width, height: viewport.height }, hasTouch: true, isMobile: true } : { viewport });
@@ -71,12 +81,12 @@ async function check(name, viewport, run, query = "", prepare = null) {
     await page.waitForTimeout(100);
     const dead = await page.evaluate(() => window.__studioDeadLinks || []).catch(() => []);
     if (dead.length) throw new Error(`buttons opened nothing: ${dead.join(", ")}`);
-    results.push({ name, ok: true, ms: Date.now() - started });
+    return { name, ok: true, ms: Date.now() - started };
   } catch (error) {
     // Keep Playwright's "waiting for <locator>" line so a CI failure names the element it waited for.
     const lines = String(error?.message || error).split("\n");
     const waited = lines.find(l => /waiting for/.test(l));
-    results.push({ name, ok: false, ms: Date.now() - started, error: [lines[0], waited?.trim()].filter(Boolean).join(" · ") });
+    return { name, ok: false, ms: Date.now() - started, error: [lines[0], waited?.trim()].filter(Boolean).join(" · ") };
   } finally {
     if (shots) await page.screenshot({ path: join(shots, name.replace(/\W+/g, "-") + ".png") }).catch(() => {});
     await page.close();
@@ -2937,7 +2947,7 @@ await check("the Book a time page opens in the designer with sample services, cl
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().waitFor({ timeout: 10000 });
 }, "?bookings=1#designer?t=bookingsPage&tab=sections");
 
@@ -3029,7 +3039,7 @@ await check("the Book a time form offers Text me reminders, which needs a phone 
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().click({ timeout: 10000 });
   await frame.locator("[data-store-region=bookingsTimes] button.fm-track-btn:not([disabled])").first().click();
   // The region holds the reminders box and, when promo texts are on, a separate "Text me offers" box.
@@ -3053,7 +3063,7 @@ await check("ticking an add-on on the Book a time page lengthens the visit and s
   // The sample one-to-one session has two add-ons.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   const extras = frame.locator("[data-store-region=bookingsExtras]");
   await extras.waitFor({ timeout: 10000 });
   await extras.locator("input[type=checkbox]").first().check();
@@ -3073,7 +3083,7 @@ await check("each person's own price and length show on the Book a time page and
   // The sample one-to-one session: Ana has her own (75 minutes, more money), anyone free keeps the hour.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   const people = frame.locator(".fm-book-people");
   await people.waitFor({ timeout: 10000 });
   const ana = people.locator("button", { hasText: "Ana" });
@@ -3091,7 +3101,7 @@ await check("a booked client can sign the form before the first visit, ask to he
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
-  await frame.locator(".fm-book-about-actions button").click();
+  await frame.locator(".fm-svcp-book > .fm-track-btn").click();
   await frame.locator("[data-store-region=bookingsTimes] .fm-book-time").first().click({ timeout: 10000 });
   await frame.locator("[data-store-region=bookingsTimes] button.fm-track-btn:not([disabled])").first().click();
   await frame.locator("#bt-name").fill("Sample Client");
@@ -3232,7 +3242,23 @@ await check("Make it yours lists what is still sample; Show me opens it and Keep
   await sample.waitFor({ state: "detached", timeout: 3000 });
 }, "?starter=starter-larder#designer?tab=essentials&yours=1");
 
+const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
+queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
+const again = [];
+await Promise.all(Array.from({ length: workers }, async () => {
+  for (let next; (next = queue.shift());) {
+    const result = await runCheck(next);
+    if (result.ok || workers === 1) results.push(result);
+    else again.push([next, result]);
+  }
+}));
+for (const [next, first] of again) {
+  console.log(`↻ ${next.name} failed beside other checks (${first.error}); trying it alone`);
+  results.push(await runCheck(next));
+}
+
 await browser.close();
+const covered = listCovers("studio", server);
 await server?.close();
 for (const r of results) console.log(`${r.ok ? "✓" : "✗"} ${r.name} (${Math.round(r.ms / 1000)}s)${r.ok ? "" : ` — ${r.error}`}`);
 const failed = results.filter(r => !r.ok).length;
@@ -3240,4 +3266,4 @@ const shardNote = shardCount > 1 ? ` (shard ${shardNo} of ${shardCount}: ${resul
 console.log(`\n${results.length - failed} passed, ${failed} failed${shardNote}`);
 // A shard that ran nothing means the split went wrong, not that everything passed.
 if (!results.length) { console.error("No Studio checks ran."); process.exit(1); }
-process.exit(failed ? 1 : 0);
+process.exit(failed || !covered ? 1 : 0);

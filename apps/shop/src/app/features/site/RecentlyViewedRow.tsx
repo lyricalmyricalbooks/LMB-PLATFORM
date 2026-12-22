@@ -27,7 +27,7 @@ export default function RecentlyViewedRow({ excludeId, onProductPage }: { exclud
     <section {...regionProps("recentRow")} data-ga-list="Recently viewed" className="border-t border-white/[0.06]">
       <div className="mx-auto px-6 py-14" style={{ maxWidth: contentMaxWidth({ ...(settings?.design || {}), ...((settings?.design as any)?.storefront || {}) }) }}>
         <div {...regionProps("recentHeading")} className="flex items-center gap-6 mb-8">
-          <h2 className="text-[10px] font-black tracking-[0.5em] text-white/30 uppercase">
+          <h2 className="text-[10px] font-black tracking-[0.5em] text-white/60 uppercase">
             {getCopy(settings?.design, "recentlyViewedHeading")}
           </h2>
           <div className="flex-1 h-px bg-white/[0.06]" />

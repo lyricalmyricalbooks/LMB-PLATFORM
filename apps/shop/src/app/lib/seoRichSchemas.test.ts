@@ -11,6 +11,16 @@ import {
 } from './bookSeo';
 
 describe('seoRichSchemas (Pillar 1)', () => {
+  it('keeps a photo address whole, reads a site-relative one, and never fails over a bad one', () => {
+    const post = (image: string) => (blogPostingData({ headline: 'Notes', url: 'https://x.com/page/notes', publisherName: 'Press', datePublished: '2026-12-01', image }) as any).image;
+    expect(post('https://files.example/o/cover.jpg?alt=media&token=t')).toBe('https://files.example/o/cover.jpg?alt=media&token=t');
+    expect(post('/photos/cover.jpg')).toBe('https://x.com/photos/cover.jpg');
+    expect(post('https://')).toBeUndefined();
+    expect(post('data:image/png;base64,AAAA')).toBeUndefined();
+    const event = eventStructuredData({ name: 'Launch', startDate: '2026-12-01', url: 'https://x.com/events?event=abcdef', image: '/photos/launch.jpg?v=2' }) as any;
+    expect(event.image).toBe('https://x.com/photos/launch.jpg?v=2');
+  });
+
   it('maps shop verticals cleanly to Schema.org LocalBusiness/Store subtypes', () => {
     expect(schemaTypeForShop(undefined)).toBe('BookStore');
     expect(schemaTypeForShop('books')).toBe('BookStore');

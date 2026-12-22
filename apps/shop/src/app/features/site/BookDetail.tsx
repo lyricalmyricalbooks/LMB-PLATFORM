@@ -40,12 +40,12 @@ import type { Book } from "./types";
 import { trackBookView } from "../../lib/recentlyViewed";
 import { useWishlist } from "../../lib/wishlist";
 import { shopOrigin } from "../../lib/canonicalUrl";
-import { bookMetadata, bookStructuredData, breadcrumbData, canonicalUrl, creatorLinks, defaultBookTitle, returnPolicyData, shippingDetailsData } from "../../lib/bookSeo";
+import { bookMetadata, bookStructuredData, breadcrumbData, canonicalUrl, creatorLinks, defaultBookTitle, returnPolicyData, shippingDetailsList } from "../../lib/bookSeo";
 import { findCountry } from "./shippingZones";
 import { ExpressCheckoutBar } from "../../components/ExpressCheckoutBar";
 import { buildBuyBoxTrust } from "./buyBoxTransparency";
 import { editionSummary } from "../../../shared/specialEditions";
-import { parseWeightGrams, quoteShipping } from "./shippingEngine";
+import { parseWeightGrams } from "./shippingEngine";
 import { catalogFulfillmentItems } from "./checkoutFulfillment";
 import { loadShippingProfiles } from "./shippingProfilesLoad";
 import { loadAutomaticOffers } from "./automaticOffersLoad";
@@ -70,6 +70,7 @@ import PdpBulkQuote from "./extras/pdp-bulk-quote/PdpBulkQuote";
 import PdpInBag from "./extras/pdp-in-bag/PdpInBag";
 import PayWhatYouWant from "./extras/pdp-pay-what-you-want/PayWhatYouWant";
 import MemberFree from "./extras/pdp-member-free/MemberFree";
+import { returnsPromise } from "../../../shared/returnRequests";
 import { memberFreeProduct } from "../../../shared/membershipRules";
 import { useMembershipsLive } from "./membershipLive";
 import PdpSample from "./extras/pdp-sample/PdpSample";
@@ -483,10 +484,10 @@ export default function BookDetail() {
     const line = catalogFulfillmentItems([{ id: book.id, variantId: variant?.id, price: unit, quantity: 1 }], new Map([[book.id, book]]))?.[0];
     if (!line?.physical) return null;
     const weightGrams = parseWeightGrams(variant?.weight) ?? parseWeightGrams((book as any).weight) ?? bundleWeightGrams(book, new Map(books.map((b: any) => [b.id, b])));
-    const quote = quoteShipping([{ price: unit, quantity: 1, shippingProfileId: (book as any).shippingProfileId || null, weightGrams }], { country: String(settings?.location?.country || homeCountryName()), state: settings?.location?.state, zip: settings?.location?.zip }, shippingProfiles)
-      .find((q) => q.type !== "pickup");
-    return shippingDetailsData(quote, shopCountry, shopCurrency(), getCopy(settings?.design, "seoHandlingDays"));
-  }, [book, selectedVariant, shippingProfiles, settings, books, shopCountry]);
+    return shippingDetailsList({ price: unit, quantity: 1, shippingProfileId: (book as any).shippingProfileId || null, weightGrams },
+      { country: String(settings?.location?.country || homeCountryName()), state: settings?.location?.state, zip: settings?.location?.zip }, shippingProfiles,
+      { currency: shopCurrency(), handlingDays: getCopy(settings?.design, "seoHandlingDays"), liveCountries: settings?.liveRateCountries });
+  }, [book, selectedVariant, shippingProfiles, settings, books]);
   // Free-shipping line (off by default): the bag's printed books count toward the shop-wide threshold.
   const [autoOffers, setAutoOffers] = useState<any[] | null>(null);
   useEffect(() => {
@@ -515,6 +516,9 @@ export default function BookDetail() {
     format: (selectedVariant as any).format || book.format,
   } : book;
   const seoPrice = book ? (selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)) : 0;
+  // The struck-through price beside it, as on the page: only while this choice is really on sale.
+  const seoRegular = !book ? undefined : selectedVariant ? convertPrice(selectedVariant.price) : showsSale(book) ? getBookPrice(book, true) : undefined;
+  const returns = returnsPromise(settings);
   // A ProductGroup (sizes and colours) has no offer of its own: it is in stock while any combination is.
   const seoData: any = seoBook ? bookStructuredData(seoBook, { currency, price: seoPrice, url: bookUrl, convert: convertPrice }) : null;
   const seoOffer: string = !seoData ? "" : seoData.offers?.availability
@@ -533,12 +537,13 @@ export default function BookDetail() {
         currency,
         convert: convertPrice,
         price: seoPrice,
+        regularPrice: seoRegular,
         url: bookUrl,
         reviews: reviewsReady ? seoReviews!.list : [],
         ratingSummary: reviewsReady ? seoReviews!.summary : null,
         seller: getCopy(settings?.design, "siteName"),
         shopUrl: siteBase,
-        returnPolicy: returnPolicyData(getCopy(settings?.design, "seoReturnDays"), shopCountry),
+        returnPolicy: returnPolicyData(returns.days, shopCountry, returns.postage),
         shipping: seoShipping,
       }),
       breadcrumbData([
@@ -866,6 +871,7 @@ export default function BookDetail() {
   const SPEC_ICONS: Record<string, React.ReactNode> = { specLanguage: <Globe size={11} />, specDimensions: <Ruler size={11} />, specIsbn: <Package size={11} />, specWeight: <Weight size={11} /> };
   const specRows = shownDetailRows(bk, (key) => getCopy(settings?.design, key), {
     showEditionFacts: storefrontDesign.showPdpEditionDetails !== false,
+    showFacts: storefrontDesign.showPdpFacts !== false,
     edition: selectedVariant?.name,
   }).map((r) => ({ ...r, icon: SPEC_ICONS[r.key] || (isBookKind(productKind(bk)) ? <BookOpen size={11} /> : <Package size={11} />) }));
   // Books › edit › Search (SEO) › Artist links: the artist's own website, a normal followed link (Studio › Style ›
@@ -1521,7 +1527,7 @@ export default function BookDetail() {
                       stock: stockLevel,
                       lowStockThreshold: 5,
                       freeShipThreshold: null,
-                      returnDays: Number(getCopy(settings?.design, "seoReturnDays") || 0),
+                      returnDays: returns.days ?? 0,
                       isDigital: !isGiftCard && !isPickupItem(book, selectedVariant),
                       isPreorder,
                       releaseDate: releaseDateOf(book) || null,

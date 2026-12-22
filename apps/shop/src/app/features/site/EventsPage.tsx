@@ -8,6 +8,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, CalendarPlus, Clock, Loader2, MapPin, Minus, Plus, Video } from "lucide-react";
 import { useSEO } from "../../lib/seo";
+import { leadSentences } from "../../lib/bookSeo";
+import { eventsPageData } from "../../lib/sectionSeo";
+import { shopSeo } from "./shopSeo";
 import { StoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
@@ -53,7 +56,18 @@ function EventsContent() {
   const { search } = useLocation();
   const order = useMemo(() => orderFromSearch(search), [search]);
   const eventId = useMemo(() => eventFromSearch(search), [search]);
-  useSEO({ title: c("eventsTitle"), description: c("eventsSubtitle"), noindex: !!order });
+  // What is coming up, for search engines: each event has its own title and address (lib/sectionSeo.ts).
+  const [coming, setComing] = useState<EventsInfo | null>(null);
+  const events = coming?.on ? coming.events || [] : [];
+  const picked = eventId && !order ? events.find((e) => e.id === eventId) : undefined;
+  useSEO({
+    title: picked?.title || c("eventsTitle"),
+    description: picked?.description ? leadSentences(picked.description) || c("eventsSubtitle") : c("eventsSubtitle"),
+    image: picked?.photo,
+    // An event that is over or was never there isn't a page to list.
+    noindex: !!order || (!!eventId && !!coming && !picked),
+    jsonLd: order || isBookingPreview() ? undefined : eventsPageData(events, picked, coming?.currency || "CAD", shopSeo(settings), c("eventsTitle")),
+  });
 
   return (
     <div data-fm-store data-studio-target="copy:Events page|style:colors" data-studio-label="Events page" className="fm-track min-h-screen fm-page text-white font-sans relative pb-24">
@@ -70,7 +84,7 @@ function EventsContent() {
         </div>
       </nav>
       <main className={`${eventId && !order ? "max-w-5xl" : "max-w-3xl"} mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10`}>
-        {order ? <YourTickets key={order.id} id={order.id} orderKey={order.key} c={c} /> : <Browse eventId={eventId} c={c} />}
+        {order ? <YourTickets key={order.id} id={order.id} orderKey={order.key} c={c} /> : <Browse eventId={eventId} c={c} onInfo={setComing} />}
       </main>
       <TemplateSections design={design} templateId="eventsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -80,14 +94,14 @@ function EventsContent() {
 
 // ── What's on, and one event ───────────────────────────────────────────────────────────────────────────────────────
 
-function Browse({ eventId, c }: { eventId: string; c: Copy }) {
+function Browse({ eventId, c, onInfo }: { eventId: string; c: Copy; onInfo: (info: EventsInfo) => void }) {
   const [info, setInfo] = useState<EventsInfo | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const load = () => {
     setLoadFailed(false);
-    return askEvents("eventsInfo").then((answer) => setInfo(answer as EventsInfo)).catch(() => setLoadFailed(true));
+    return askEvents("eventsInfo").then((answer) => { setInfo(answer as EventsInfo); onInfo(answer as EventsInfo); }).catch(() => setLoadFailed(true));
   };
   useEffect(() => { void load(); }, []);
   // Moving between the list and an event starts at the top, with the heading read out.
