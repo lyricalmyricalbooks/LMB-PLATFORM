@@ -192,9 +192,11 @@ function applyExchanges(order, resolve, touch, unlinked) {
     let moved = 0, arriving = quantity - back;
     if (fromInv !== toInv) {
       arriving = quantity;
+      // A version the stockroom doesn't count still passes its money to one it does.
+      if (back) moved = cents(item.price) * back;
       if (fromInv && back) {
         const from = touch(fromInv);
-        moved = Math.min(from.merchCents, cents(item.price) * back);
+        moved = Math.min(from.merchCents, moved);
         from.merchCents -= moved;
         from.sold -= back;
         movedOut.set(fromInv, (movedOut.get(fromInv) || 0) + back);

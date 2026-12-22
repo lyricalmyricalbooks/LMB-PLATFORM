@@ -42,10 +42,11 @@ function planExchange(order, returnCase, swaps, books, holds = new Map(), now = 
     if (!to) fail("Choose another version of the same product.");
     if (to.id === item.variantId) fail("Choose a different version from the one that came back.");
     if (priceOf(book, to) !== priceOf(book, from)) fail("The new version costs a different price. Refund the return and let the customer buy it instead.");
-    const target = JSON.stringify([item.id, to.id]);
+    const pile = poolMembers(books[POOLS], item.id, to.id);
+    // Versions that share one pile are asked for together.
+    const target = JSON.stringify([item.id, [...pile].sort()[0]]);
     const needed = (reserved.get(target) || 0) + quantity;
     reserved.set(target, needed);
-    const pile = poolMembers(books[POOLS], item.id, to.id);
     const others = activeHolds(holds.get(item.id), now, "");
     const free = Math.max(0, stockOf(to) - pile.reduce((sum, key) => sum + heldUnits(others, key), 0));
     if (book.trackInventory && free < needed) fail(`${to.name || "That version"} has only ${free} left.${free < stockOf(to) ? " Shoppers are paying for the rest right now; try again in a few minutes." : ""}`);

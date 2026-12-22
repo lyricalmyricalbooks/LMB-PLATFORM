@@ -46,6 +46,12 @@ describe("exchanges in the inventory app link", () => {
     });
   });
 
+  test("the old size is not in the stockroom: the new one still gets the money", () => {
+    expect(count(orderFootprint(order(1, [swap()]), { tee: { l: "inv-l" } }))).toEqual({
+      "inv-l": { net: 1, sold: 1, restocked: 0, merchCents: 2000 },
+    });
+  });
+
   test("sizes counted as one pile in the stockroom: nothing moves unless a copy was damaged", () => {
     const pooled = { tee: { m: "inv-tee", l: "inv-tee" } };
     expect(orderFootprint(order(1, [swap()]), pooled).net).toEqual({ "inv-tee": 1 });
