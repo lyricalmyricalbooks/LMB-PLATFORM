@@ -81,7 +81,7 @@ function Skipped({ change }: { change: HelperChange }) {
 const STATUS_WORDS: Record<HelperChange["status"], string> = { proposed: "Waiting for your yes", done: "Done", partly: "Partly done", undone: "Undone", dismissed: "Not done" };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "That didn't work. Try again in a minute.");
 
-function PastChanges({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PastChanges({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [changes, setChanges] = useState<HelperChange[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");

@@ -2250,6 +2250,24 @@ let helperShown = false;
       if (body.op === "undo") return { change: { ...(past.find((c) => c.id === body.id) || current), status: "undone" } };
       return { change: { ...current, status: "dismissed" } };
     };
+    // The Helper tab and pop-up: a sample conversation (design stage).
+    const { helperChatApi } = await import("../app/admin/helper/chat");
+    helperChatApi.open = async () => [
+      { from: "helper", text: "Good morning, Sam. 3 things need you today." },
+      { from: "helper", card: { kind: "jobs", jobs: [
+        { title: "2 orders to ship", detail: "The oldest is from yesterday", action: "Show me", ask: "Show me the orders to ship" },
+        { title: "Round bud vase: 1 left", detail: "You sold 4 this month", action: "Reorder", ask: "Help me reorder the bud vase" },
+        { title: "Priya asked about delivery", detail: "Waiting since 8:10 this morning", action: "Draft a reply", ask: "Draft a reply to Priya" },
+      ] } },
+    ];
+    helperChatApi.send = async (asked) => {
+      await new Promise((done) => setTimeout(done, 700));
+      if (/repl|priya/i.test(asked)) return [{ from: "helper", text: "Here's a reply for Priya. Change anything you like.", card: { kind: "reply", to: "Priya", theirs: "Hi! If I order a mug today, will it reach Ottawa before the 30th?", draft: "Hi Priya,\n\nYes. Orders placed by 2 pm ship the same day, and Ottawa usually takes 2 to 3 working days.\n\nThanks,\nSam" } }];
+      if (/sale/i.test(asked)) return [{ from: "helper", text: "Here's what would change.", card: { kind: "plan", title: "Put 2 mugs on sale, 20% off until Sunday", lines: [{ label: "Studio mug, moss", from: "CA$32.00", to: "CA$25.60" }, { label: "Studio mug, sand", from: "CA$32.00", to: "CA$25.60" }] } }];
+      if (/photo/i.test(asked)) return [{ from: "helper", text: "I made a draft from your photos. It isn't on your shop yet.", card: { kind: "product", photos: ["/starters/catalogue/clay-vase.jpg"], name: "Round terracotta bud vase", price: "Price: you tell me", text: "A small round vase with a narrow neck, made for a stem or two of dried grass.", check: "Check the material. I read it as terracotta from the photo." } }];
+      if (/slip|invoice|reorder/i.test(asked)) return [{ from: "helper", text: "I read the slip. Check the numbers against the box.", card: { kind: "stock", supplier: "Harbour Clay Co.", lines: [{ item: "Round bud vase", got: 12, now: 1 }, { item: "Studio mug, moss", got: 24, now: 6 }], bill: "CA$312.00" } }];
+      return [{ from: "helper", text: "In the finished helper I'd work on that now and show you the change before making it." }];
+    };
     // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
     const { setAiTransport } = await import("../app/admin/aiWriter");
     const words: Record<string, object> = {

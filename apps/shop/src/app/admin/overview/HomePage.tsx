@@ -20,7 +20,6 @@ import { ConnectGoogleCard } from "../ConnectGoogleCard";
 import { SetupStart } from "./SetupStart";
 import { firstStepNow, useSetupShowing } from "./firstStep";
 import { ClosingTile } from "./ClosingTile";
-import { AskHelper } from "./AskHelper";
 import { HomeToday } from "./HomeToday";
 import { HomeServices, useHomeBookings } from "./HomeServices";
 import { HomeFundraiser } from "./HomeFundraiser";
@@ -233,8 +232,8 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
       {/* Plan 6.17: Connect Google, on a shop run by Colophon, until it is connected; change 3: only once setup and the tour are done. */}
       {firstStepNow(setupShowing, tourWaiting) === "google" && <ConnectGoogleCard />}
-      {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={<><AskHelper />{fundraiser}</>} actions={newMenu} onOpen={go} /> :
-      <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={<><AskHelper />{fundraiser}</>} actions={newMenu}
+      {bookingsFirst ? <HomeServices ownerName={ownerName} bookings={homeBookings} todo={services ? servicesTodoRow : todoRow} extra={fundraiser} actions={newMenu} onOpen={go} /> :
+      <HomeToday ownerName={ownerName} orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} todo={todoRow} extra={fundraiser} actions={newMenu}
         onOpen={go} onOpenTill={() => stockroomBridge.openPage("pos")} onRetry={refresh} />}
       {tidy && <StoreHealthDialog open={tidyOpen} items={tidy} onClose={() => setTidyOpen(false)} onOpen={go} />}
     </>
