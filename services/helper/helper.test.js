@@ -27,8 +27,8 @@ function memoryStore() {
   };
 }
 
-function setup({ billing = {}, offered = null, paused = null, ask, ceiling } = {}) {
-  const row = { shopId: "moth", serviceKeyHash: createHash("sha256").update(KEY).digest("hex"), billing: { currency: "USD", ...billing } };
+function setup({ billing = {}, offered = null, paused = null, ask, ceiling, testShop = false } = {}) {
+  const row = { shopId: "moth", testShop, serviceKeyHash: createHash("sha256").update(KEY).digest("hex"), billing: { currency: "USD", ...billing } };
   const store = memoryStore();
   const warned = [], asked = [];
   const helper = createHelper({
@@ -57,6 +57,16 @@ test("the helper is off until the owner turns it on, then asks and counts what i
   assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 1000, free: 0, calls: 1 } });
   assert.equal(helper.cents("USD", 1_000_000), 100);
   assert.equal(helper.cents("CAD", 1_000_000), 144);
+});
+
+test("a test shop starts with the helper on, at the usual limit, and can still be switched off", async () => {
+  const { call } = setup({ testShop: true });
+  const status = await call("helper.status");
+  assert.deepEqual([status.on, status.limitCents], [true, 500]);
+  assert.equal((await call("helper.ask", { request })).ok, true);
+  assert.equal((await call("helper.set", { limitCents: 900 })).on, true);
+  assert.equal((await call("helper.set", { on: false })).on, false);
+  assert.equal((await call("helper.ask", { request })).code, "off");
 });
 
 test("only the shop with its own key gets in", async () => {

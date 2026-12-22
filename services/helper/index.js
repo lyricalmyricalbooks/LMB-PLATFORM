@@ -136,8 +136,9 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   const liveHolds = (record, id) => (record.holds ?? []).filter((h) => h.id !== id && now().getTime() - h.at < HOLD_MS);
   const held = (record) => liveHolds(record).reduce((total, h) => total + h.micros, 0);
   const isOpen = async (row) => config.on && !(paused && (await paused())) && (!offered || (await offered(row)) === true);
-  const settingsOf = (saved) => ({
-    on: saved?.on === true,
+  /** Off until the owner turns it on, except in a test shop (Julian, 22 December 2026), which starts on. */
+  const settingsOf = (saved, row) => ({
+    on: saved ? saved.on === true : row?.testShop === true,
     limitCents: Number.isInteger(saved?.limitCents) ? saved.limitCents : DEFAULT_LIMIT_CENTS,
   });
   const trialing = (row) => row?.billing?.status === "trialing";
@@ -155,7 +156,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function status(shopId, row) {
     if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
-    const settings = settingsOf(await store.getShop(shopId));
+    const settings = settingsOf(await store.getShop(shopId), row);
     const month = await store.getMonth(shopId, monthOf(now()));
     const currency = currencyOf(row);
     return {
@@ -167,7 +168,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function set(shopId, row, args) {
     if (!(await isOpen(row))) throw new SignupError(403, WORDS.unavailable);
-    const before = settingsOf(await store.getShop(shopId));
+    const before = settingsOf(await store.getShop(shopId), row);
     const next = { ...before };
     if (args.on !== undefined) next.on = args.on === true;
     if (args.limitCents !== undefined) {
@@ -180,7 +181,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function ask(shopId, row, args) {
     if (!(await isOpen(row))) return no("unavailable");
-    const settings = settingsOf(await store.getShop(shopId));
+    const settings = settingsOf(await store.getShop(shopId), row);
     if (!settings.on) return no("off");
     const stopped = stopReason(row);
     if (stopped) return no(stopped);
