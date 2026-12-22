@@ -21,6 +21,7 @@ const { shopDate } = require("./shared/preorder");
 const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
 const { readRules } = require("./shopRules");
+const { kindsOf } = require("./shopApprovals");
 
 const COLLECTION = "helperChanges";
 const DAYS_TO_ANSWER = 7;
@@ -257,7 +258,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
     changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [],
+    make: record.make || null, skipped: record.skipped || [], kinds: kindsOf(record),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -280,11 +281,12 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: plan.make || null };
   }
 
-  async function propose(request = {}, by = "", { routine = "" } = {}) {
+  /** `origin`: what the owner typed and which model read it ({ asked, model, secondOpinion }), kept for the activity list. */
+  async function propose(request = {}, by = "", { routine = "", origin = {} } = {}) {
     const at = now();
     const { plan, summary } = await planFor(request, at);
     const record = {
-      action: request.action, summary, status: "proposed", by, ...(routine ? { routine } : {}),
+      action: request.action, summary, status: "proposed", by, ...origin, ...(routine ? { routine } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -341,11 +343,13 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { writes, done, skipped };
   }
 
-  async function apply(id, by = "") {
+  /** `check(kinds)` refuses a yes this person may not give (shopApprovals.js). */
+  async function apply(id, by = "", check = () => {}) {
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "done" || record.status === "partly") return view(id, record);
       if (record.status !== "proposed") refuse("That change was already answered.");
+      check(kindsOf(record));
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "";

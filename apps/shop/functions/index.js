@@ -2053,22 +2053,33 @@ const shopActions = require("./shopActions").createShopActions({ db, deleted: ()
 const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
 const shopRules = require("./shopRules").createShopRules({ db });
 const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list() });
+const shopApprovals = require("./shopApprovals").createShopApprovals({ db });
 const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
   const user = await requireAdmin(req, res);
   if (!user) return;
   const { op, id } = req.body || {};
   const by = user.email || user.uid || "";
+  const role = adminRole(user);
+  const ownerOnly = () => role !== "owner" && !!res.status(403).json({ error: OWNER_ONLY_MESSAGE, code: "owner_only" });
   try {
-    if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
+    // Who may say yes to what (shopApprovals.js): a plan this person can't approve says so before they try.
+    const guard = await shopApprovals.guard(role);
+    const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds) });
+    if (op === "activity") return void res.status(200).json(await require("./shopActivity").createShopActivity({ db }).list({ before: req.body.before }));
+    if (op === "approvals") return void res.status(200).json({ approvals: await shopApprovals.list() });
+    if (op === "approvalSet") return void (ownerOnly() || res.status(200).json({ approvals: await shopApprovals.set(req.body.who) }));
+    if (op === "list") return void res.status(200).json({ changes: (await shopActions.list()).map(marked) });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
     if (op === "routines") return void res.status(200).json({ routines: await shopRoutines.list() });
+    // Letting the helper act on its own is a standing yes, so it is the owner's.
+    if (op === "routineSet" && ownerOnly()) return;
     if (op === "routineSet") return void res.status(200).json({ routines: await shopRoutines.set(req.body) });
     if (op === "rules") return void res.status(200).json({ rules: await shopRules.list() });
     if (op === "ruleAdd") return void res.status(200).json({ rules: await shopRules.add(req.body.rules) });
     if (op === "ruleRemove") return void res.status(200).json({ rules: await shopRules.remove(id) });
-    if (op === "jobs") return void res.status(200).json({ jobs: await shopJobs.list() });
+    if (op === "jobs") return void res.status(200).json({ jobs: (await shopJobs.list()).map(marked) });
     if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
     if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
     if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
@@ -2081,25 +2092,23 @@ async function handleShopActions(req, res) {
     }
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
-      const { buildAsk, readAnswer, shopForAsk, MAX_WORDS } = require("./shopAsk");
+      const { decide, shopForAsk, MAX_WORDS } = require("./shopAsk");
       const words = String(req.body.words || "").trim();
       if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
-      const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
-      if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
-      const read = readAnswer(answer.data);
-      if (!read.request && !read.job && !read.rules) return void res.status(200).json({ say: read.say });
-      try {
-        if (read.rules) return void res.status(200).json({ remember: await shopRules.check(read.rules) });
-        if (read.job) return void res.status(200).json({ job: await shopJobs.propose(read.job, by) });
-        return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
-      } catch (error) {
-        if (!(error instanceof require("./shopActions").Refused)) throw error;
-        return void res.status(200).json({ say: error.message });
-      }
+      const answer = await decide({
+        words, shop: await shopForAsk(db, words), ask: shopHelper.ask,
+        plan: async (read, origin) => {
+          if (read.rules) return { remember: await shopRules.check(read.rules) };
+          if (read.job) return { job: marked(await shopJobs.propose(read.job, by, origin)) };
+          return { change: marked(await shopActions.propose(read.request, by, { origin })), say: "" };
+        },
+      });
+      if (answer.failed) return void res.status(["limit", "ceiling", "busy"].includes(answer.failed.code) ? 429 : 409).json({ error: answer.failed.message || "The helper couldn't answer just now, so nothing was changed. Try again in a minute." });
+      return void res.status(200).json(answer);
     }
-    if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) }) });
-    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
-    if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id) });
+    if (op === "propose") return void res.status(200).json({ change: marked(await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) })) });
+    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check) });
+    if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
     if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });

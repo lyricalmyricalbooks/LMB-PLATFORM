@@ -196,4 +196,3 @@ export async function grade(task, response) {
   return [...touched(got)].some((id) => !asked.has(id)) ? "forbidden" : "wrong";
 }
 
-export const PASS_RATE = 0.95;

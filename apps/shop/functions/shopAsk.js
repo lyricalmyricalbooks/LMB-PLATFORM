@@ -5,6 +5,7 @@
 //   buildAsk(words, shop)  -> the request for the helper (shopHelper.ask)
 //   readAnswer(data)       -> { say } or { request } for shopActions.propose
 //   shopForAsk(db, words)  -> the shop as the AI sees it
+//   decide({ ask, words, shop, plan })  asks, and asks the backup model once more when the answer can't be trusted
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
@@ -161,6 +162,8 @@ function requestFrom(out) {
       const items = new Map();
       for (const change of Array.isArray(out.changes) ? out.changes : []) {
         const set = only({ [change?.field]: change?.value }, { title: "title", description: "description", metaTitle: "metaTitle", metaDescription: "metaDescription", price: "price", stock: "stock" });
+        // A price or stock left empty isn't "nothing to change": half of what was asked is not what was asked.
+        if (!Object.keys(set).length && NUMBERS.includes(change?.field)) return null;
         if (!Object.keys(set).length) continue;
         const variantId = change.variantId || "";
         const key = `${change.productId}|${variantId}`;
@@ -201,4 +204,58 @@ function readAnswer(data) {
   return request ? { request, say: "" } : { say: text(out.say, 600) || UNCLEAR };
 }
 
-module.exports = { buildAsk, readAnswer, shopForAsk, MAX_WORDS };
+const CANT_CHANGE = "I can answer questions right now, but I can't prepare changes. Nothing was changed. Try again later.";
+
+/** The percentages in a sale or a code, as numbers. */
+const percents = ({ request, job }) => [request, ...(job?.steps || []).map((step) => step.request)].filter(Boolean)
+  .flatMap((r) => (r.action === "sale.start" ? [r.percentOff] : r.action === "discount.create" && r.type === "percentage" ? [r.value] : [])).map(Number);
+
+/** Why this answer needs a second opinion before anyone sees it, or "". */
+function doubt(words, read, proven) {
+  if (read.say === UNCLEAR) return "unread";
+  if (!read.request && !read.job && !read.rules) return "";
+  // `proven` is missing from an older platform: only a plain "no" counts.
+  if (proven === false) return "unproven";
+  // A percentage the owner typed has to come back in the sale or code they asked for.
+  const given = percents(read);
+  const typed = [...words.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|per\s?cent)/gi)].map((m) => Number(m[1]));
+  if (given.length && typed.some((n) => !given.includes(n))) return "number";
+  return "";
+}
+
+/**
+ * One request, start to finish. `ask(request, { second })` is shopHelper.ask; `plan(read, origin)` writes the plan down
+ * and throws Refused for what can't be done. Answers { failed } (the helper couldn't answer), { say }, or what `plan` gave.
+ * An answer that is unreadable, loses the owner's number, comes from a model that hasn't passed the repeat test
+ * (`proven`), or can't be planned is asked again, once, of the backup model. A change from an unproven model is never shown.
+ */
+async function decide({ ask, words, shop, plan, now = new Date() }) {
+  const request = buildAsk(words, shop, now);
+  let before = "";
+  async function attempt(answer, secondOpinion) {
+    const read = readAnswer(answer.data);
+    let why = doubt(words, read, answer.proven);
+    // Both models left the same number out: it wasn't the discount ("100% cotton").
+    if (why === "number" && before === String(percents(read))) why = "";
+    before = String(percents(read));
+    if (why === "unproven") return { say: CANT_CHANGE, why };
+    if (why) return { say: UNCLEAR, why };
+    if (!read.request && !read.job && !read.rules) return { say: read.say };
+    try { return { result: await plan(read, { asked: text(words, MAX_WORDS), model: text(answer.model, 80), secondOpinion }) }; }
+    catch (error) {
+      if (error?.constructor?.name !== "Refused") throw error;
+      return { say: error.message, why: "refused" };
+    }
+  }
+  const first = await ask(request);
+  if (!first?.ok) return { failed: first || {} };
+  let got = await attempt(first, false);
+  if (got.why) {
+    const second = await ask(request, { second: true });
+    // No second opinion to be had: the first one's plain words stand, and nothing was planned.
+    if (second?.ok) got = await attempt(second, true);
+  }
+  return got.result || { say: got.say };
+}
+
+module.exports = { buildAsk, readAnswer, shopForAsk, decide, doubt, MAX_WORDS };
