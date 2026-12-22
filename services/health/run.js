@@ -14,7 +14,7 @@ import { firestoreClient } from "../../clients/firestore.js";
 import { googleClients } from "../../clients/google.js";
 import { firestoreRegistry } from "../../clients/registry.js";
 import { siteCheckClient } from "../../clients/shop.js";
-import { firestorePlatformState, firestoreSentLog } from "../../clients/stores.js";
+import { firestoreJobRuns, firestorePlatformState, firestoreSentLog } from "../../clients/stores.js";
 import { gcloudToken } from "../../release-check/run.js";
 import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { republishStatus } from "../../status/publish.js";
@@ -27,6 +27,8 @@ import { runBotCheckWatch } from "./botCheck.js";
 import { runNightlyBackups } from "./nightly.js";
 import { runRestoreDrill } from "./restoreDrill.js";
 import { runHealth } from "./runner.js";
+import { createJobs } from "../jobs/index.js";
+import { recordDay } from "../../control-room/thirtyDays.js";
 
 /** `projectId`: the platform project; the hosted jobs server passes its own (server/jobs.js). */
 export async function realHealth({ job, env = process.env, fetch = globalThis.fetch, token = gcloudToken, projectId = PLATFORM_PROJECT, print = console.log }) {
@@ -63,6 +65,9 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   // The public status page's summary, from the rows this run just updated (status/), keeping any active team note.
   const state = firestorePlatformState(platform);
   await republishStatus({ registry, platform, state });
+  // Today's square on Behind the scenes' 30-day strips (control-room/thirtyDays.js). Never fails the checks.
+  const jobs = await createJobs({ store: firestoreJobRuns(platform) }).jobsStatus({ newestOnly: true }).catch(() => null);
+  await recordDay({ rows: await registry.listShops(), jobs, state }).catch((error) => print(`The day's record wasn't kept: ${error.message}`));
   // An update that shops started failing right after stops by itself (releaseGuard.js).
   const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));
   if (guard?.stopped) print(`Updates paused: ${guard.failing.length} of ${guard.onRelease} shops on ${guard.version} started failing after it.`);

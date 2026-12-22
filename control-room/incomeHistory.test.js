@@ -140,7 +140,7 @@ test("the nightly run writes tonight's record and checks the cards; one part fai
   assert.deepEqual([noBilling.ok, noBilling.cardWarnings], [true, null]);
 });
 
-test("GET /api/control/income is for platform admins only, and the Today page draws the line from it", async () => {
+test("GET /api/control/income is for platform admins only, and every income route is used by the page", async () => {
   const now = new Date("2026-11-02T20:00:00Z");
   const store = fakeIncomeHistory();
   const registry = await registryWith([]);
@@ -158,13 +158,7 @@ test("GET /api/control/income is for platform admins only, and the Today page dr
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   for (const path of Object.keys(businessRoutes({}))) assert.ok(app.includes(`"${path.split(" ")[1].replace("/api", "")}"`), path);
-  assert.match(app, /The line starts the first night the platform runs\./);
-  assert.match(app, /createElementNS/, "the chart is inline SVG, no library");
-  for (const id of ["income-figures", "income-chart", "payment-trouble", "leaving", "save-list"]) assert.match(page, new RegExp(`id="${id}"`), id);
-  // The chart wears the theme's own colours: no colour is written into the page for it.
-  const chartCss = page.split("\n").filter((line) => line.includes(".cr-chart")).join("\n");
-  assert.doesNotMatch(chartCss, /#[0-9a-f]{3,6}\b|rgb\(/i);
-  assert.match(chartCss, /var\(--rp-primary\)/);
+  for (const id of ["income-figures", "revenue-intel", "payment-trouble", "leaving", "save-list"]) assert.match(page, new RegExp(`id="${id}"`), id);
 });
 
 test("the nightly record keeps the money at risk, and the line shows it per month", async () => {

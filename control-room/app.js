@@ -22,13 +22,17 @@ import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/tes
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
-import { renderFleetPanel } from "./ui/fleetUi.js";
 import { renderFlagsPage } from "./ui/flagsUi.js";
-import { renderIncidentConsole, renderTeamMatrix } from "./ui/enterpriseOpsUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
-import { PROTECTION_ROWS, renderProtectionList, renderProtectionTile } from "./ui/protectionUi.js";
-import { renderBackupRadar, renderDeliverabilityDesk, renderDomainsFleet, renderPricingAudit } from "./ui/opsRadarUi.js";
+import { PROTECTION_ROWS, renderProtectionList } from "./ui/protectionUi.js";
+import { board, facts, nothing, picks, rows } from "./ui/rows.js";
+import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
+import { foundingTile, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse } from "./ui/moneyUi.js";
+import {
+  addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
+  addressSaid, renderProblems, renderRepairs, renderStrips, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
+} from "./ui/runUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -224,6 +228,8 @@ async function load() {
     showShell("admin");
     status.textContent = "Loading…";
     loadIncome();
+    loadMoney();
+    loadIncidents();
     startingRead = false;
     if (pageFor(location.hash)?.dataset.page === "starting") loadStarting(true);
     await loadTaxWatch();
@@ -246,7 +252,6 @@ async function load() {
 
     await loadTags();
     await loadJobs();
-    await loadSharedReleases();
     await loadMessages();
     await loadCosts();
     await loadUsage();
@@ -257,11 +262,9 @@ async function load() {
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
-    loadFleet();
     loadRevenueIntel();
     loadFlags();
     loadTeam();
-    loadIncidents();
     loadDomainsFleet();
     loadBackups();
     loadDeliverability();
@@ -283,6 +286,9 @@ async function load() {
 
 // ── Shops: search and filters (plan 9.3), over the list already loaded. ──
 let allShops = [];
+/** A shop's name and its website's look (for its picture), from its id. */
+const nameOf = (shopId) => allShops.find((s) => s.shopId === shopId)?.pressName ?? shopId;
+const siteOf = (shopId) => allShops.find((s) => s.shopId === shopId)?.website ?? null;
 let shopsLoaded = false;
 let attentionShopIds = new Set();
 const selectedShopIds = new Set();
@@ -401,7 +407,7 @@ function refreshBulkBar(shown) {
         const res = await api("POST", "/control/bulk", { action: "ring", shopIds: ids, ring });
         status.textContent = `Set release ring "${ring}" on ${res.succeeded} shop(s)${res.failed ? ` (${res.failed} skipped)` : ""}.`;
         selectedShopIds.clear();
-        await Promise.all([loadShops(), loadFleet()]);
+        await loadShops();
       } catch (failure) { status.textContent = failure.message; }
     },
     onTag: async () => {
@@ -450,6 +456,8 @@ async function loadShops() {
   showClosed();
   renderToday();
   syncShopRoute(true);
+  paintActivityShops();
+  paintEmergency();
   loadStoppedConnections();
   loadSellGaps();
   loadNotSelling();
@@ -926,21 +934,24 @@ function emailSampleView(sample) {
 }
 
 // The shop's platform bills (what Colophon charged it), read when the record opens, each with Stripe's PDF.
-const BILL_WORDS = { paid: ["success", "paid"], open: ["warning", "waiting for payment"], void: ["neutral", "cancelled"], uncollectible: ["danger", "not paid"] };
+const BILL_WORDS = { paid: ["good", "Paid"], open: ["warn", "Not paid yet"], void: ["none", "Cancelled"], uncollectible: ["bad", "Never paid"] };
 function billsView(shopId) {
   const slot = el("div", { dataset: { shopBills: shopId } }, el("p", { className: "rp-hint", textContent: "Reading bills…" }));
-  const rows = el("ul", { className: "cr-steps" });
+  let list = null;
   const load = async (after) => {
     try {
       const page = await api("POST", "/control/shop-bills", { shopId, ...(after ? { after } : {}) });
       if (!after && !page.invoices.length) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: "No bills yet." }));
-      if (!after) slot.replaceChildren(rows);
-      rows.append(...page.invoices.map((bill) => {
-        const [tone, word] = BILL_WORDS[bill.status] ?? ["neutral", bill.status];
+      const drawn = rows({ el }, page.invoices.map((bill) => {
+        const [level, words] = BILL_WORDS[bill.status] ?? ["none", bill.status];
         const link = bill.pdfUrl || bill.pageUrl;
-        return el("li", {}, `${dateOnly(bill.date)} · ${bill.number || "no number"} · ${bill.amount}${bill.tax ? ` (incl. ${bill.tax} tax)` : ""} `, pill(tone, word),
-          link ? el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: bill.pdfUrl ? " PDF" : " View", style: "margin-left: 8px" }) : null);
-      }));
+        return {
+          title: dateOnly(bill.date), sub: [bill.number, bill.tax ? `${bill.tax} of it is tax` : ""].filter(Boolean).join(", "), level, words, end: bill.amount,
+          action: link ? el("a", { className: "rp-btn cr-outline cr-row-btn", href: link, target: "_blank", rel: "noopener noreferrer", textContent: bill.pdfUrl ? "PDF" : "Open", ariaLabel: `The bill of ${dateOnly(bill.date)}` }) : null,
+        };
+      }), { label: "Bills" });
+      if (list) list.append(...drawn.children);
+      else slot.replaceChildren(list = drawn);
       slot.querySelector("[data-older]")?.remove();
       if (page.more && page.after) {
         const older = el("button", { type: "button", className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "Show older bills", dataset: { older: "" } });
@@ -1057,30 +1068,13 @@ async function loadTestShop() {
     return;
   }
   const lastUpdate = testShops[0].lastUpdate;
-  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#jobs" } : null;
+  todayExtras.update = lastUpdate && !lastUpdate.ok ? { kind: "update", words: `Last update to shops failed: ${lastUpdate.version ?? "the newest update"} didn't pass on the test shops`, go: "#updates" } : null;
   testLabShops = testShops;
   renderToday();
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
   fill(box,
     ...renderTestLabBanners({ shops: testShops, el }),
     el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))));
-  paintUpdates(lastUpdate);
-}
-
-/** Health & jobs: a stopped update as a banner at the top (mockup 1i), and the Updates to shops card under the jobs. */
-async function paintUpdates(lastUpdate) {
-  const banner = $("#release-banner");
-  if (banner) {
-    banner.replaceChildren(lastUpdate && !lastUpdate.ok ? el("div", { className: "cr-banner cr-release-stop", role: "status" },
-      el("div", { className: "cr-grow" },
-        el("p", { className: "cr-banner-title", textContent: `Update ${lastUpdate.version ?? ""} stopped at the test shops`.replace("  ", " ") }),
-        el("p", { className: "cr-banner-words", textContent: [lastUpdate.error, lastUpdate.at ? when(lastUpdate.at) : null, "real shops weren't touched"].filter(Boolean).join(" · ") })),
-      outLink(UPDATE_RUNS, "See what happened", "primary")) : "");
-  }
-  const card = $("#updates-to-shops");
-  if (!card) return;
-  const updates = await updatesRow(lastUpdate);
-  card.replaceChildren(...(updates ? [el("div", { className: "rp-card cr-test-updates" }, updates)] : []));
 }
 
 // "Reset all sample data": every live test shop's sample products back as they started, after one yes.
@@ -1171,59 +1165,8 @@ function testShopTile(shop, scenarios = []) {
   });
 }
 
-// Updates to shops (docs/updating.md), on Today: running or paused, the pause button, and the one button on GitHub that
-// sends what the test shop runs on to real shops. The run book page keeps the same switch.
-const SEND_TO_SHOPS = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM/actions/workflows/send-to-shops.yml";
-const UPDATE_RUNS = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM/actions/workflows/update-test-shop.yml";
-function pauseEvidence(pause) {
-  if (!pause?.automatic) return null;
-  const review = pause.review;
-  return el("div", { className: "rp-stack" },
-    el("strong", { textContent: "Original checks for " + pause.version }),
-    ...(review?.shops || []).map(shop => el("div", { className: "rp-hint" },
-      el("strong", { textContent: shop.shopId + " · " + (shop.version || "Version unavailable") }),
-      el("p", { textContent: shop.checks.map(c => c.name + " — " + c.status).join(", ") }),
-      el("small", { textContent: shop.checkedAt ? "Last check " + new Date(shop.checkedAt).toLocaleString() : "No recent check" }))),
-    review && review.total > review.shops.length ? el("p", { textContent: "Showing the first 20 of " + review.total + " affected shops." }) : null,
-    el("p", { className: "rp-hint", textContent: "Review shop health before resuming. Missing checks and checks older than 30 minutes need verification. After resuming, run Update the test shop again." }),
-    outLink(UPDATE_RUNS, "Open test shop updates", "secondary"));
-}
-
-async function updatesRow(lastUpdate = null) {
-  let state;
-  try {
-    state = await api("GET", "/control/emergency");
-  } catch {
-    return null;
-  }
-  const paused = state.releasesPaused;
-  // The newest update didn't go through: real shops can't get it until the next merge passes (docs/updating.md).
-  const failed = lastUpdate && !lastUpdate.ok;
-  const checked = testLabShops.length > 0 && testLabShops.every(shop => shop.checkout?.ready === true && shop.checkout.version === lastUpdate?.version);
-  const failedWords = failed
-    ? `${lastUpdate.version ?? "The newest update"}${lastUpdate.at ? `, ${new Date(lastUpdate.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""}: ${lastUpdate.error}`
-    : "";
-  const flip = button(paused ? "Resume updates" : "Pause updates", paused ? "primary" : "danger");
-  flip.addEventListener("click", async () => {
-    if (!paused && !(await askYes("Stop every update to shops? One already running stops before its next step.", { yes: "Pause updates", danger: true }))) return;
-    flip.disabled = true;
-    try {
-      await api("POST", paused ? "/control/emergency/resume-releases" : "/control/emergency/pause-releases", {});
-      status.textContent = paused ? "Updates can go out again." : "Updates are paused.";
-      await loadTestShop();
-    } catch (failure) {
-      status.textContent = failure.message;
-      flip.disabled = false;
-    }
-  });
-  return el("div", { className: "rp-card-body", style: "padding-top: 20px" },
-    el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: "Updates to shops" }), paused ? pill("warning", "Paused") : pill("success", "Running")),
-    el("p", { className: "rp-hint", textContent: paused ? `Paused by ${paused.by}${paused.reason ? `: ${paused.reason}` : "."}` : "Each update goes to the test shops first. Send it to real shops after all checks pass." }),
-    pauseEvidence(paused),
-    failed ? el("div", { className: "cr-row" }, pill("danger", "Last update failed"), el("p", { className: "rp-hint cr-grow", textContent: failedWords })) : null,
-    checked ? null : el("p", { className: "rp-hint", textContent: "Verify a test purchase and refund on every test shop before sending this update." }),
-    el("div", { className: "cr-actions" }, paused || failed || !checked ? null : outLink(SEND_TO_SHOPS, "Send the update to shops", "secondary"), failed ? outLink(UPDATE_RUNS, "See what happened", "ghost") : null, flip));
-}
+// Where the update runs live, for a look when one stopped (docs/updating.md).
+const UPDATE_RUNS = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM/actions/workflows/send-to-shops.yml";
 
 // ── Launch: the keys and switches presses need, then the whole sign-up tried as a press. ──
 const outLink = (href, words, variant = "secondary") => el("a", { href, target: "_blank", rel: "noopener", className: `rp-btn rp-btn-${variant} rp-btn-sm`, textContent: words });
@@ -1275,101 +1218,29 @@ async function loadLaunch() {
   launchState = { launch, testShops };
   renderToday();
   setBadge("launch", missing);
-  fill($("#launch-summary"), pill(missing ? "warning" : "success", missing ? `${ready} of ${total} done` : "Ready to open"));
-  toolChip("launch", missing ? `${ready} of ${total} done` : "Ready to open", missing ? "apricot" : "mint");
+  $("#launch-lead").textContent = missing ? `${ready} of ${total} things are done before real shops can join.` : "Everything is done. Real shops can join.";
 
-  const { required, extras, next } = launchSteps(launch, testShops);
-  const number = new Map(required.map((step, i) => [step.id, i + 1]));
-  const todo = required.filter((step) => !step.done && step !== next);
-  const done = required.filter((step) => step.done);
+  const steps = launchSteps(launch, testShops);
   const coverage = journeyReport(launch);
-  const exportCases = button("Download journey evidence CSV", "secondary");
-  exportCases.addEventListener("click", () => downloadCsv("colophon-journeys.csv",
-    ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
-    coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
-      evidence?.verifiedAt ?? "", evidence?.testers ?? "", evidence?.independent ?? "", evidence?.withinHour ?? ""])));
   const report = launchChecks(launch, testShops);
-  launch.canOpen = report.every(check => check.id === "signup" || check.ready);
-  const groups = [...new Set(report.map(check => check.group))];
-  fill(checks,
-    el("p", { className: "rp-hint", textContent: [launch.project, launch.revision, launch.mode, launch.checkedAt].filter(Boolean).join(" · ") }),
-    el("details", { className: "cr-step" },
-      el("summary", { className: "cr-step-words", textContent: "Customer and owner journeys · " + coverage.passed + " of 12 verified" }),
-      el("p", { className: "cr-step-body", textContent: coverage.testers + " testers · " + coverage.independent + " reached the dashboard independently · " + coverage.withinHour + " completed a test sale or booking within an hour" }),
-      ...coverage.rows.map(({ id, evidence }) => el("p", { className: "cr-step-body", textContent: id + " · " + (evidence
-        ? [evidence.reference, evidence.verifiedAt, evidence.testers + " tested", evidence.independent + " independent", evidence.withinHour + " within an hour"].join(" · ")
-        : "Awaiting a verified session") })),
-      exportCases),
-    ...groups.map(group => {
-      const rows = report.filter(check => check.group === group);
-      const count = rows.filter(row => row.ready).length;
-      return el("details", { className: "cr-step", open: count < rows.length },
-        el("summary", { className: "cr-step-words", textContent: group + " · " + count + " of " + rows.length }),
-        ...rows.map(row => {
-          const review = launch.reviews?.[row.id];
-          const proof = review ? review.reference + " · " + review.verifiedAt : "Configuration checked " + (launch.checkedAt ?? "just now");
-          return el("p", { className: "cr-step-body", textContent: row.label + " — " + (row.ready ? row.proof || proof : row.action) });
-        }));
-    }),
-    el("div", { className: "cr-progress", role: "progressbar", ariaValueMin: "0", ariaValueMax: String(total), ariaValueNow: String(ready), ariaLabel: `${ready} of ${total} steps done` },
-      el("span", { style: `width: ${Math.round((ready / total) * 100)}%` })),
-    next ? nextStepTile(next, number.get(next.id), total, launch) : el("div", { className: "cr-next", dataset: { done: "" } },
-      el("p", { className: "cr-cap", textContent: "Setup complete" }), el("h2", { className: "cr-next-title", textContent: missing ? "Review outstanding launch checks" : "Launch checks passed" }),
-      el("p", { className: "cr-next-why", textContent: "Try the sign-up as a shop below before you tell anyone." })),
-    todo.length ? el("div", { className: "cr-todo-group" }, el("p", { className: "cr-cap", textContent: "After that" }),
-      ...todo.map((step) => stepRow(step, number.get(step.id), launch))) : null,
-    done.length ? el("details", { className: "cr-todo-done" },
-      el("summary", {}, el("span", { textContent: `Done` }), el("span", { className: "cr-cap", textContent: String(done.length) })),
-      ...done.map((step) => stepRow(step, number.get(step.id), launch))) : null);
-
-  // Test shops: open each one; not a to-do once they're made.
-  fill($("#launch-tests"), ...(testShops.length ? testShops.map((shop) => {
-    const live = shop.status === "live";
-    return sheet({
-      title: shop.kindWords, tone: live ? "success" : "warning", pillWords: live ? "Live" : "Not live yet",
-      body: [el("p", { className: "rp-hint", textContent: `${shop.pressName}, ${shop.services ? "a shop that takes bookings" : shop.kind === "books" ? "a shop that sells books" : "a shop that sells other things"}.` })],
-      actions: el("div", { className: "cr-actions" }, shop.storefrontUrl ? outLink(shop.storefrontUrl, "Open shop", "primary") : null, testShopAdminButton(shop)),
-    });
-  }) : [emptyState("No test shops yet", "They show here once they're made.")]));
-
-  // Extras never hold the launch back: optional add-ons, then Connect Google.
-  const googleList = googleSteps(google);
-  const googleDone = googleList.filter((step) => step.done).length;
-  fill($("#launch-extras"),
-    ...extras.map((step) => stepRow(step, null, launch)),
-    googleList.length ? el("details", { className: "cr-step", dataset: { done: String(googleDone === googleList.length) } },
-      stepSummary({ title: "Get Connect Google ready", done: googleDone === googleList.length }, null, `${googleDone} of ${googleList.length}`),
-      el("div", { className: "cr-step-body" },
-        el("p", { className: "cr-step-why", textContent: "One Google sign-in gives each shop Analytics, Shopping and email. These come first." }),
-        el("div", { className: "cr-todo" }, ...googleList.map((step) => stepRow(step, null, launch))))) : google === null
-      ? el("p", { className: "rp-hint", textContent: "Connect Google's list didn't load. Press Refresh to try again." }) : null);
+  launch.canOpen = report.every((check) => check.id === "signup" || check.ready);
+  const body = (step, main) => stepBody(step, launch, main);
+  fill(checks, renderLaunchList({
+    el, launch, checks: report, steps, coverage, testShops, stepBody: body,
+    onDownload: () => downloadCsv("colophon-journeys.csv",
+      ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
+      coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
+        evidence?.verifiedAt ?? "", evidence?.testers ?? "", evidence?.independent ?? "", evidence?.withinHour ?? ""])),
+  }));
+  fill($("#launch-sides"), renderLaunchSides({
+    el, testShops, extras: steps.extras, google: googleSteps(google), googleMissing: google === null, siteOf, stepBody: body,
+    openButtons: (shop) => el("span", { className: "cr-walk-tools" },
+      shop.storefrontUrl ? el("a", { href: shop.storefrontUrl, target: "_blank", rel: "noopener", className: "rp-btn cr-outline cr-row-btn", ariaLabel: `Open ${shop.pressName}’s shop`, textContent: "Shop" }) : null,
+      rowAdminButton(shop)),
+  }));
   showWalk(launch);
 }
-
-/** The one step to do now: big, with its how-to open and one main button. */
-function nextStepTile(step, n, total, launch) {
-  return el("section", { className: "cr-next", ariaLabel: "Your next step" },
-    el("p", { className: "cr-cap", textContent: `Your next step · ${n} of ${total}` }),
-    el("h2", { className: "cr-next-title", id: "launch-next-title", textContent: step.title }),
-    el("p", { className: "cr-next-why", textContent: step.why }),
-    stepBody(step, launch, true));
-}
-
-/** The summary line of a folded step: a number or tick, the title, and a small state on the right. */
-function stepSummary(step, n, state = null) {
-  return el("summary", {},
-    el("span", { className: "cr-step-n", ariaHidden: "true", textContent: step.done ? "✓" : n ?? "+" }),
-    el("span", { className: "cr-step-title", textContent: step.title }),
-    state ? el("span", { className: "cr-cap", textContent: state }) : step.optional && !step.done ? el("span", { className: "cr-cap", textContent: "Optional" }) : null,
-    el("span", { className: "cr-step-sr rp-sr-only", textContent: step.done ? "Done" : "To do" }));
-}
-
-/** A step folded into one line; opening it shows the same how-to as the next step. */
-function stepRow(step, n, launch) {
-  return el("details", { className: "cr-step", dataset: { done: String(step.done) } },
-    stepSummary(step, n),
-    el("div", { className: "cr-step-body" }, el("p", { className: "cr-step-why", textContent: step.why }), stepBody(step, launch, false)));
-}
+const rowAdminButton = (shop) => { const b = testShopAdminButton(shop, "secondary", "Admin"); b.className = "rp-btn cr-outline cr-row-btn"; return b; };
 
 /** The numbered how-to, the main button, and the technical names folded away. */
 function stepBody(step, launch, main) {
@@ -1433,50 +1304,26 @@ const walkStore = () => { try { return globalThis.localStorage; } catch { return
 
 function showWalk(launch) {
   const ticks = readTicks(walkStore());
-  const list = $("#launch-walk");
-  list.replaceChildren(...walkSteps(launch).map((step) => {
-    const done = ticks.has(step.id);
-    const box = el("input", { type: "checkbox", checked: done });
-    box.addEventListener("change", () => {
-      if (box.checked) ticks.add(step.id);
-      else ticks.delete(step.id);
-      saveTicks(walkStore(), ticks);
-      item.dataset.done = String(box.checked);
-    });
-    const external = step.href && !step.href.startsWith("#");
-    const item = el("li", { className: "rp-card", dataset: { done: String(done) } }, el("div", {},
-      el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: step.title }),
-        step.needs.length ? pill("warning", "Waiting") : null),
-      el("p", { className: "rp-hint", textContent: step.try }),
-      step.needs.length ? meta(`First: ${step.needs.join(" · ")}`) : null,
-      el("div", { className: "cr-actions" },
-        step.href ? el("a", { href: step.href, ...(external ? { target: "_blank", rel: "noopener" } : {}), className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: external ? "Open" : "Go there" }) : null,
-        el("label", { className: "rp-check" }, box, "Done"))));
-    return item;
-  }));
+  const onTick = (id, on) => { if (on) ticks.add(id); else ticks.delete(id); saveTicks(walkStore(), ticks); };
+  const again = el("button", { type: "button", className: "cr-link-btn", textContent: "Start over" });
+  again.addEventListener("click", () => { saveTicks(walkStore(), new Set()); showWalk(launch); });
+  fill($("#launch-walk"), board({ el }, { title: "Try it as a shop", aside: again, lead: "Go through sign-up the way a new shop does. The ticks stay on this computer." }, renderWalk({ el, steps: walkSteps(launch), ticks, onTick })));
 }
 
-$("#launch-walk-reset").addEventListener("click", () => {
-  saveTicks(walkStore(), new Set());
-  for (const item of document.querySelectorAll("#launch-walk > li")) {
-    item.dataset.done = "false";
-    item.querySelector("input").checked = false;
-  }
-});
+/** A board that couldn't be read says so in its own place, with a way to try again. */
+function unread(host, title, failure, again) {
+  const retry = button("Try again", "secondary");
+  retry.addEventListener("click", async () => { retry.disabled = true; await again(); });
+  fill(host, board({ el }, {}, nothing({ el }, title, failure.message), el("div", { className: "cr-run-actions" }, retry)));
+}
 
-// ── Tax lines (plan 15.20): amber at 70% of each registration line, "over" at 100%. ──
+// ── Money › Tax (plan 15.20): how close each registration line is. ──
 async function loadTaxWatch() {
   const target = $("#tax-watch");
   try {
-    const { lines, states = [] } = await api("GET", "/control/tax-watch");
-    const tone = (level) => (level === "ok" ? "success" : level === "amber" ? "warning" : "danger");
-    const pill = (level) => (level === "ok" ? "Fine" : level === "amber" ? "Close" : "Past the line");
-    target.replaceChildren(
-      ...lines.map((l) => sheet({ title: l.label, tone: tone(l.state), pillWords: pill(l.state), body: [el("p", { className: "rp-hint", textContent: l.words })] })),
-      // US presses, by state, in US dollars (services/billing/taxWatch.js).
-      ...states.map((s) => sheet({ title: s.state === "unknown" ? "US sales, state not known yet" : `US sales tax, ${s.state}`, tone: s.state === "unknown" ? "neutral" : tone(s.level), pillWords: s.state === "unknown" ? "Missing" : pill(s.level), body: [el("p", { className: "rp-hint", textContent: s.words })] })));
+    fill(target, ...renderTax({ el, money, data: { states: [], ...(await api("GET", "/control/tax-watch")) } }));
   } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
+    unread(target, "The tax lines couldn’t be read", failure, loadTaxWatch);
   }
 }
 
@@ -1495,18 +1342,22 @@ async function loadToday() {
   loadProtection();
 }
 
-// Protection (legal protection plan part 7): four counts on Behind the scenes, each opening its list in the side panel.
+// Worth keeping an eye on (Behind the scenes): the counts from the legal protection plan and the quiet daily finds, one
+// line each, only the ones with something in them.
 let lastProtection = null;
+let repairsWaiting = 0;
+let lastAddresses = null;
 async function loadProtection() {
-  const host = $("#protection");
-  if (!host) return;
   try {
     lastProtection = await api("GET", "/control/protection");
-  } catch (error) {
-    fill(host, el("p", { className: "rp-hint", textContent: `Couldn't read it: ${error.message}` }));
+  } catch (failure) {
+    unread($("#protection"), "This couldn’t be read", failure, loadProtection);
     return;
   }
-  fill(host, ...renderProtectionTile({ el, data: lastProtection, onOpen: openProtection }));
+  paintWatch();
+}
+function paintWatch() {
+  if (lastProtection) fill($("#protection"), renderWatch({ el, protection: lastProtection, repairs: repairsWaiting, addresses: lastAddresses, onOpen: openProtection }));
 }
 function openProtection(key) {
   const row = PROTECTION_ROWS.find((r) => r.key === key);
@@ -1820,15 +1671,6 @@ function needSnoozeButton(need, days) {
     }
   });
   return b;
-}
-
-/** The short state on a Platform tool's card (Launch: "5 of 6 ready", Jobs: "All on time"). */
-function toolChip(tool, words, tone) {
-  const chip = document.querySelector(`[data-tool="${tool}"]`);
-  if (!chip) return;
-  chip.textContent = words;
-  if (tone) chip.dataset.tone = tone;
-  else delete chip.dataset.tone;
 }
 
 // Each page's count shows on its tab; only Today and Inbox carry a number in the menu (the page has no badge for the rest).
@@ -2196,57 +2038,31 @@ function inboxPane(target, key, items, { type, tone, who, at, line, tag = true }
   target.replaceChildren(el("div", { className: "cr-inbox" }, list, el("div", { className: "cr-inbox-detail" }, detail(chosen))));
 }
 
-// ── The repair queue (control-room/repairs.js): mark an item fixed once a person has dealt with it. ──
+// ── To repair (control-room/repairs.js): what the daily checks couldn't fix alone, marked fixed once someone has. ──
 let repairStatus = "open";
-filterChips(".repair-filters", (picked) => { repairStatus = picked; loadRepairs(); });
-
+$("#repair-picks").append(picks({ el }, [{ id: "open", words: "To repair" }, { id: "fixed", words: "Repaired" }], "open", (picked) => { repairStatus = picked; loadRepairs(); }, "Which repairs"));
 async function loadRepairs() {
+  const host = $("#repairs");
+  const open = repairStatus === "open";
   try {
     const { repairs } = await api("POST", "/control/repairs", { status: repairStatus });
-    if (repairStatus === "open") healthTile("repairs", "Repairs", repairs.length ? "look" : "ok", repairs.length ? `${plural(repairs.length, "repair")} waiting` : "Nothing to fix");
-    const empty = repairStatus === "open" ? emptyState("Nothing to fix.", "When a self-check finds something it can't fix itself, it shows here.") : emptyState("Nothing fixed yet.");
-    if (!repairs.length) $("#repairs").replaceChildren(empty);
-    else inboxPane($("#repairs"), "repairs", repairs, { type: "Repair", tone: "apricot", who: (r) => r.shopId ?? "Platform", at: (r) => r.lastSeenAt, line: (r) => r.problem }, repairCard);
+    if (open) { repairsWaiting = repairs.length; paintWatch(); }
+    const settle = async (item, note, done) => {
+      try {
+        if (note) await api("POST", "/control/newsletter/resume", { shopId: item.shopId });
+        await api("POST", "/control/repairs/fixed", { id: item.id, ...(note ? { note } : {}) });
+        await Promise.all([loadRepairs(), loadToday()]);
+        status.textContent = done;
+      } catch (failure) { status.textContent = failure.message; }
+    };
+    fill(host, renderRepairs({
+      el, repairs, open, nameOf, siteOf,
+      onFixed: (item) => settle(item, "", "Marked as fixed."),
+      onResume: async (item) => { if (await askYes(`Turn the newsletter back on for ${nameOf(item.shopId)}? Make sure they cleaned their list first.`, { yes: "Turn it on" })) await settle(item, "Newsletter back on.", "The newsletter is back on."); },
+    }));
   } catch (failure) {
-    status.textContent = failure.message;
+    unread(host, "The repairs couldn’t be read", failure, loadRepairs);
   }
-}
-
-function repairCard(item) {
-  const done = button("Mark fixed", "primary", { hidden: item.status !== "open" });
-  done.addEventListener("click", async () => {
-    done.disabled = true;
-    try {
-      await api("POST", "/control/repairs/fixed", { id: item.id });
-      await load();
-      status.textContent = "Marked fixed.";
-    } catch (failure) {
-      status.textContent = failure.message;
-      done.disabled = false;
-    }
-  });
-  // A newsletter that paused itself (services/email/reputation.js): turn it back on once the press has cleaned its list.
-  const resume = button("Turn the newsletter back on", "secondary", { hidden: item.status !== "open" || item.check !== "newsletter-reputation" });
-  resume.addEventListener("click", async () => {
-    resume.disabled = true;
-    try {
-      await api("POST", "/control/newsletter/resume", { shopId: item.shopId });
-      await api("POST", "/control/repairs/fixed", { id: item.id, note: "Newsletter back on." });
-      await load();
-      status.textContent = "The newsletter is back on.";
-    } catch (failure) {
-      status.textContent = failure.message;
-      resume.disabled = false;
-    }
-  });
-  return sheet({
-    title: item.problem,
-    tone: item.status === "open" ? "danger" : "success",
-    pillWords: item.status === "open" ? "To fix" : "Fixed",
-    metaParts: [item.shopId, item.check, `seen ${item.count} time${item.count === 1 ? "" : "s"}, last ${when(item.lastSeenAt)}`, item.fixedAt ? `fixed ${when(item.fixedAt)} by ${item.fixedBy}` : null],
-    body: [item.detail ? el("p", { className: "cr-body", textContent: item.detail }) : null, item.note ? el("p", { className: "cr-quote", textContent: `Note: ${item.note}` }) : null].filter(Boolean),
-    actions: el("div", { className: "cr-actions" }, ...[resume, done].filter((b) => !b.hidden)),
-  });
 }
 
 // ── Support requests (services/support): answer, and the press gets it by email; close when done. ──
@@ -2768,8 +2584,18 @@ async function loadBreaches() {
     const { breaches, privacyContact } = await api("POST", "/control/breaches");
     $("#privacy-contact").textContent = privacyContact ? `Privacy contact: ${privacyContact}.` : "";
     setBadge("breaches", breaches.filter((b) => b.overdue).length);
-    toolChip("breaches", breaches.length ? plural(breaches.length, "entry", "entries") : "None written", null);
-    $("#breaches").replaceChildren(...(breaches.length ? breaches.map(breachCard) : [emptyState("Nothing in the register.", "Write one down below as soon as a breach is found.")]));
+    fill($("#breaches"), renderBreaches({
+      el, breaches, day: dayOnly, when, nameOf,
+      mark: async (entry, field) => {
+        try {
+          await api("POST", "/control/breaches/update", { id: entry.id, [field]: true });
+          status.textContent = "Written down.";
+          await loadBreaches();
+        } catch (failure) {
+          status.textContent = failure.message;
+        }
+      },
+    }));
   } catch (failure) {
     status.textContent = failure.message;
   }
@@ -2779,10 +2605,16 @@ $("#breach-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const value = (name) => form.elements.namedItem(name);
+  const { ids, unknown } = shopIdsFrom(value("shops").value, allShops);
+  if (unknown.length) {
+    status.textContent = `No shop is called ${unknown.join(" or ")}. Check the name, or leave it empty.`;
+    value("shops").focus();
+    return;
+  }
   try {
     await api("POST", "/control/breaches/record", {
       foundOn: value("foundOn").value, what: value("what").value, people: value("people").value,
-      shops: value("shops").value.split(",").map((id) => id.trim()).filter(Boolean),
+      shops: ids,
       reportedToCommissioner: value("reportedToCommissioner").checked, peopleTold: value("peopleTold").checked,
     });
     form.reset();
@@ -2796,118 +2628,36 @@ $("#breach-form").addEventListener("submit", async (event) => {
   }
 });
 
-function breachCard(entry) {
-  const mark = (label, field) => {
-    const marker = button(label, "secondary");
-    marker.addEventListener("click", async () => {
-      marker.disabled = true;
-      try {
-        await api("POST", "/control/breaches/update", { id: entry.id, [field]: true });
-        await loadBreaches();
-      } catch (failure) {
-        status.textContent = failure.message;
-        marker.disabled = false;
-      }
-    });
-    return marker;
-  };
-  const settled = entry.reportedToCommissioner && entry.peopleTold;
-  const deadlineNote = !entry.reportedToCommissioner && entry.deadlineAt
-    ? (entry.overdue ? `72h deadline overdue (${dayOnly(entry.deadlineAt)})` : `Report by ${dayOnly(entry.deadlineAt)}`)
-    : null;
-  return sheet({
-    title: `Found ${dayOnly(entry.foundOn)}`,
-    tone: entry.overdue ? "danger" : settled ? "success" : "warning",
-    pillWords: entry.overdue ? "72h overdue" : settled ? "Reported and told" : entry.peopleTold ? "People told" : "Open",
-    metaParts: [`people: ${entry.people}`, `shops: ${entry.shops.join(", ") || "none"}`,
-      deadlineNote,
-      entry.reportedToCommissioner ? `reported ${when(entry.reportedAt)}` : "not reported to the Commissioner",
-      entry.peopleTold ? `people told ${when(entry.toldAt)}` : "people not told", `kept until at least ${dayOnly(entry.keepUntil)}`].filter(Boolean),
-    body: [el("p", { className: "cr-body", textContent: entry.what }), history(entry.history.map((h) => `${when(h.at)} · ${h.what} · ${h.by}${h.note ? ` · ${h.note}` : ""}`))].filter(Boolean),
-    actions: el("div", { className: "cr-actions" },
-      entry.reportedToCommissioner ? null : mark("Mark reported to the Commissioner", "reportedToCommissioner"),
-      entry.peopleTold ? null : mark("Mark people told", "peopleTold")),
-  });
+// ── Emergency (control-room/backupPerson.js, plan 8.7): the switches for a bad day, yours and your backup person's. ──
+const SWITCHES = {
+  open: ["/control/emergency/open", () => "Open the emergency access for 12 hours? The owner gets an email at once.", "Open it", "It’s open. The owner has been emailed.", true],
+  pause: ["/control/emergency/pause-releases", () => "Stop every update to shops? One already on its way stops before its next step.", "Pause updates", "Updates are paused.", true],
+  resume: ["/control/emergency/resume-releases", () => "Let updates go out to shops again?", "Resume updates", "Updates can go out again.", false],
+  "roll-back": ["/control/emergency/roll-back", ({ name, version }) => `Take ${name} back to version ${version}? No other shop changes.`, "Take it back", "It’s back on the older version. It’s written in the shop’s history.", true],
+  note: ["/control/emergency/status-note", ({ text }) => (text ? "Put this on the status page, for every shop and shopper to read?" : "Take the line off the status page?"), "Yes", "The status page is changed.", false],
+};
+let lastEmergency = null;
+/** One of the switches: asks yes or no, does it, then draws every place that shows it again. */
+async function flipSwitch(name, { shopId, name: shopName, version, text } = {}) {
+  const [path, ask, yes, done, danger] = SWITCHES[name];
+  if (!(await askYes(ask({ name: shopName, version, text }), { yes, danger }))) return;
+  try {
+    await api("POST", path, name === "roll-back" ? { shopId, version } : name === "note" ? { text } : {});
+    status.textContent = done;
+    await loadEmergency();
+    if (shellRole === "admin") reopen();
+  } catch (failure) {
+    status.textContent = failure.message;
+  }
 }
-
-// ── The run book (control-room/backupPerson.js, plan 8.7): pause releases, roll back a shop, a status note. ──
 async function loadEmergency() {
-  const state = await api("GET", "/control/emergency");
-  const run = (label, path, body, done, variant = "secondary") => {
-    const runButton = button(label, variant);
-    runButton.addEventListener("click", async () => {
-      const extra = await body();
-      if (!extra) return;
-      runButton.disabled = true;
-      try {
-        await api("POST", path, extra);
-        status.textContent = done;
-        await loadEmergency();
-      } catch (failure) {
-        status.textContent = failure.message;
-        runButton.disabled = false;
-      }
-    });
-    return runButton;
-  };
-  const sure = async (what, yes, danger = false) => ((await askYes(what, { yes, danger })) ? {} : null);
-  const sealed = state.role === "backup" && !state.seal;
-  // Mockup 1j: each switch is a card with a plain line on what it does, its state as a dot, and one deliberate button.
-  const card = (title, words, stateWords, level, ...actions) => el("article", { className: "cr-switch-card" },
-    el("h3", { className: "cr-switch-title", textContent: title }),
-    el("p", { className: "cr-switch-words", textContent: words }),
-    el("div", { className: "cr-switch-foot" },
-      el("span", { className: "cr-switch-state", dataset: { level } }, el("span", { className: "cr-dot", dataset: { level }, ariaHidden: "true" }), stateWords),
-      ...actions));
-  const opener = (label, ...body) => {
-    const fold = el("details", { className: "cr-switch-more" }, el("summary", { className: "rp-btn rp-btn-danger rp-btn-sm", textContent: label }), el("div", { className: "cr-switch-form" }, ...body));
-    document.addEventListener("click", (event) => { if (fold.open && !fold.contains(event.target)) fold.open = false; });
-    return fold;
-  };
-  const parts = [];
-  if (state.role === "backup") {
-    parts.push(card("Emergency access", state.seal ? "Every use is emailed to the platform owner." : "Open it only in an emergency. The platform owner is emailed at once.",
-      state.seal ? `Open until ${when(state.seal.until)}` : "Shut", state.seal ? "look" : "ok",
-      sealed ? run("Open the emergency access", "/control/emergency/open", () => sure("Open the emergency access for 12 hours? The platform owner is emailed.", "Open it", true), "Open. The platform owner has been emailed.", "danger") : null));
-  }
-  if (!sealed) {
-    const win = state.releaseWindow;
-    parts.push(card("Pause updates",
-      `Stops updates going out to shops. One already running stops before its next shop.${win ? (win.closedNow ? ` The window is closed now: ${win.reason}.` : ` The window next closes ${win.next ? when(win.next) : "later"}.`) : ""}`,
-      state.releasesPaused ? `Paused by ${state.releasesPaused.by}` : "Running", state.releasesPaused ? "look" : "ok",
-      pauseEvidence(state.releasesPaused),
-      state.releasesPaused
-        ? run("Resume", "/control/emergency/resume-releases", () => sure("Let updates go out to shops again?", "Resume updates"), "Updates can go out again.", "primary")
-        : run("Pause", "/control/emergency/pause-releases", () => sure("Stop every update to shops? One already running stops before its next shop.", "Pause updates", true), "Updates are paused.", "danger")));
-    const shopPick = el("select", { className: "rp-select" }, el("option", { value: "", textContent: "Pick a shop" }),
-      ...allShops.map((shop) => el("option", { value: shop.shopId, textContent: shop.pressName ?? shop.shopId })));
-    shopPick.setAttribute("aria-label", "Shop to roll back");
-    const version = el("input", { className: "rp-input", placeholder: "Release, like 1.4.0" });
-    version.setAttribute("aria-label", "Release to go back to");
-    if (state.rollbackAvailable) parts.push(card("Roll one shop back", "Puts one shop back on an earlier release. It's written in the shop's history.",
-      "No shop rolled back", "ok",
-      opener("Choose shop…", shopPick, version,
-        run("Roll this shop back", "/control/emergency/roll-back", async () => {
-          if (!shopPick.value || !version.value.trim()) { (shopPick.value ? version : shopPick).focus(); return null; }
-          const name = shopPick.selectedOptions[0]?.textContent ?? shopPick.value;
-          const yes = await sure(`Put ${name} back on release ${version.value.trim()}?`, "Roll it back", true);
-          return yes ? { shopId: shopPick.value, version: version.value.trim() } : null;
-        }, "Rolled back. It's in the shop's history.", "danger"))));
-    const note = el("textarea", { className: "rp-textarea", maxLength: 500, value: state.statusNote?.text ?? "", placeholder: "What shops and shoppers see on the status page" });
-    note.setAttribute("aria-label", "Note on the status page");
-    const posted = Boolean(state.statusNote?.text);
-    parts.push(card("Note on the status page", posted ? state.statusNote.text : "Tell shops and shoppers something is wrong, and when it's fixed.",
-      posted ? "Showing now" : "Nothing posted", posted ? "look" : "ok",
-      opener(posted ? "Change the note…" : "Write a note…", note,
-        el("div", { className: "cr-actions" },
-          posted ? run("Take it down", "/control/emergency/status-note", () => ({ text: "" }), "The note is down.", "ghost") : null,
-          run("Post on the status page", "/control/emergency/status-note", () => (note.value.trim() ? { text: note.value } : (note.focus(), null)), "The status page shows the note.", "primary")))));
-  }
-  $("#emergency").replaceChildren(...parts);
-  toolChip("runbook", state.releasesPaused ? "Updates paused" : "Updates running", state.releasesPaused ? "apricot" : null);
-  return state;
+  lastEmergency = await api("GET", "/control/emergency");
+  paintEmergency();
+  return lastEmergency;
 }
-
+function paintEmergency() {
+  if (lastEmergency) fill($("#emergency"), renderSwitches({ el, state: lastEmergency, shops: allShops, act: flipSwitch }));
+}
 
 // ── Sign-ups and the waitlist (plan 9.5): invite someone and they skip the daily line; Try again for a stuck shop. ──
 const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -3067,41 +2817,45 @@ const toShown = (field, value) => (field.kind === "cents" ? (value / 100).toFixe
 const fromShown = (field, text) => (field.kind === "cents" || field.kind === "basisPoints" ? Math.round(Number(text) * 100) : Number(text));
 let settingsFields = [];
 
+/** One setting as a field: a switch with a line under it, or a number box. The words are moneyUi.js's, else the server's. */
+function settingField(field, { values, defaults }, [label, hint] = [field.label, field.reach]) {
+  const normally = values[field.path] === defaults[field.path] ? "" : `Normally ${field.kind === "yesNo" ? (defaults[field.path] ? "on" : "off") : toShown(field, defaults[field.path])}.`;
+  const words = [hint, normally].filter(Boolean).join(" ");
+  const id = `setting-${field.path.replace(/[^\w]+/g, "-")}`;
+  const note = words ? el("span", { className: "rp-hint", id: `${id}-hint`, textContent: words }) : null;
+  const input = field.kind === "yesNo" ? el("input", { id, type: "checkbox", name: field.path, checked: values[field.path] })
+    : el("input", { id, className: "rp-input", type: "number", name: field.path, value: toShown(field, values[field.path]), step: field.kind === "whole" ? "1" : "0.01", min: toShown(field, field.min), max: toShown(field, field.max), required: true, inputMode: "decimal" });
+  if (note) input.setAttribute("aria-describedby", note.id);
+  return el("div", { className: "rp-field" }, field.kind === "yesNo" ? el("label", { className: "rp-check" }, input, label) : el("label", { className: "rp-label", htmlFor: id, textContent: label }), field.kind === "yesNo" ? null : input, note);
+}
+
+let lastSettings = null;
 async function loadSettings() {
   try {
-    const { fields, values, defaults, updatedAt, updatedBy } = await api("GET", "/control/settings");
-    settingsFields = fields;
-    // The switches stack first, then the number boxes in a grid, so a short tick box never sits in a column beside a tall field.
-    const rendered = fields.map((field) => {
-      const changed = values[field.path] !== defaults[field.path];
-      const normally = changed ? `Normally ${field.kind === "yesNo" ? (defaults[field.path] ? "on" : "off") : toShown(field, defaults[field.path])}.` : "";
-      // Who a change reaches (services/settings.js `reach`), so a fee or trial length that leaves today's shops alone doesn't look failed.
-      const words = [field.reach, normally].filter(Boolean).join(" ");
-      const note = words ? el("span", { className: "rp-hint", textContent: words }) : null;
-      if (field.kind === "yesNo") {
-        // A switch is named by a short phrase; what each side means goes in the line under it.
-        const paren = /^(.*?)\s*\((.*)\)$/.exec(field.label);
-        const colon = !paren && field.label.indexOf(": ") > 0 ? [field.label, field.label.slice(0, field.label.indexOf(": ")), field.label.slice(field.label.indexOf(": ") + 2)] : null;
-        const [, short, detail] = paren ?? colon ?? [field.label, field.label, ""];
-        const detailWords = detail ? `${detail[0].toUpperCase()}${detail.slice(1)}` : "";
-        return el("div", { className: "rp-field" }, el("label", { className: "rp-check" }, el("input", { type: "checkbox", name: field.path, checked: values[field.path] }), short),
-          detailWords ? el("span", { className: "rp-hint", textContent: detailWords }) : null, note);
-      }
-      // A fee's label already names its currency (CAD, USD); a share's says "percent". Only a bare amount gets a unit.
-      const unit = field.kind === "cents" && !/\b(CAD|USD)\b/.test(field.label) ? " ($)" : field.kind === "basisPoints" && !/percent/i.test(field.label) ? " (%)" : "";
-      const step = field.kind === "whole" ? "1" : "0.01";
-      const id = `setting-${field.path.replace(/[^\w]+/g, "-")}`;
-      return el("div", { className: "rp-field" }, el("label", { className: "rp-label", htmlFor: id, textContent: `${field.label}${unit}` }),
-        el("input", { id, className: "rp-input", type: "number", name: field.path, value: toShown(field, values[field.path]), step, min: toShown(field, field.min), max: toShown(field, field.max), required: true, inputMode: "decimal" }),
-        note);
-    });
-    const switches = rendered.filter((_, i) => fields[i].kind === "yesNo");
-    const numbers = rendered.filter((_, i) => fields[i].kind !== "yesNo");
-    $("#settings-fields").replaceChildren(el("div", { className: "cr-switch-list" }, ...switches), el("div", { className: "cr-form-grid" }, ...numbers));
-    $("#settings-updated").textContent = updatedAt ? `Last changed ${when(updatedAt)} by ${updatedBy}` : "Nothing changed yet: these are the platform's defaults.";
+    lastSettings = await api("GET", "/control/settings");
+    settingsFields = lastSettings.fields;
+    paintSettings();
   } catch (failure) {
-    status.textContent = failure.message;
+    unread($("#settings-fields"), "The prices couldn’t be read", failure, loadSettings);
   }
+}
+function paintSettings() {
+  if (!lastSettings) return;
+  const left = [...lastSettings.fields];
+  const grid = (fields, words = {}) => [
+    el("div", { className: "cr-form-grid" }, ...fields.filter((f) => f.kind !== "yesNo").map((f) => settingField(f, lastSettings, words[f.path]))),
+    ...fields.filter((f) => f.kind === "yesNo").map((f) => settingField(f, lastSettings, words[f.path])),
+  ].filter((node) => node.childElementCount);
+  const tiles = PRICE_TILES.map((t) => {
+    const mine = left.filter((f) => t.fields[f.path]);
+    for (const f of mine) left.splice(left.indexOf(f), 1);
+    if (!mine.length) return null;
+    return t.founding && lastMonth ? foundingTile({ el, founding: lastMonth.founding, extra: grid(mine, t.fields) }) : board({ el }, { title: t.title, lead: t.lead }, ...grid(mine, t.fields));
+  });
+  const [fees, ...others] = tiles.filter(Boolean);
+  fill($("#settings-fields"), fees, el("div", { className: "cr-boards", dataset: { shape: "even" } }, ...others), left.length ? board({ el }, { title: "Everything else" }, ...grid(left)) : null);
+  const { updatedAt, updatedBy } = lastSettings;
+  $("#settings-updated").textContent = updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
 }
 
 $("#settings-form").addEventListener("submit", async (event) => {
@@ -3112,100 +2866,88 @@ $("#settings-form").addEventListener("submit", async (event) => {
   save.disabled = true;
   try {
     const { changed } = await api("POST", "/control/settings", { values });
-    await loadSettings();
-    await loadActivity();
-    status.textContent = changed.length ? `Saved: ${changed.map((c) => settingsFields.find((f) => f.path === c.path)?.label ?? c.path).join("; ")}.` : "Nothing had changed, so nothing was saved.";
+    await Promise.all([loadSettings(), loadMoney(), loadActivity()]);
+    status.textContent = changed.length ? `Saved: ${changed.map((c) => settingWords(c.path)).join("; ")}.` : "Nothing had changed, so nothing was saved.";
   } catch (failure) {
     status.textContent = failure.message;
   }
   save.disabled = false;
 });
 
-// ── Activity log (plan 9.9): read only. ──
+/** What a setting is called on the page, for a "Saved" line and the history. */
+const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(Boolean) ?? settingsFields.find((f) => f.path === path)?.label ?? path;
+
+// ── History (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
   "settings-changed": "changed the platform settings", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
   "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "test-shop-scenario": "switched the test shop's mode", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
-  "access-asked": "asked the press for a yes to make changes",
+  "access-asked": "asked the shop for a yes to make changes",
 
   "note-added": "added a private note", "note-deleted": "deleted a private note", "tags-set": "changed the shop's tags", "job-run": "ran a job by hand",
-  "drift-snoozed": "snoozed a drifting press", "drift-woken": "ended a drifting press's snooze",
+  "drift-snoozed": "put a quiet shop aside", "drift-woken": "put a quiet shop back on the list",
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
   "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today",
-  "opening-force-resume": "force-resumed a stuck shop opening", "opening-resend-welcome": "resent a shop's welcome email",
+  "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
+  "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
 
 let lastActivityEntries = [];
-/** Security's "Admin sign-ins and actions" (mockup 1j): the newest six lines of the activity log. */
-function paintRecentActions(entries) {
-  const host = $("#recent-actions");
-  if (!host) return;
-  if (!entries.length) return host.replaceChildren(el("p", { className: "rp-hint", textContent: "Nothing yet. Every sign-in and change shows here." }));
-  host.replaceChildren(el("ul", { className: "cr-recent" }, ...entries.slice(0, 6).map((entry) => el("li", {},
-    el("span", { className: "cr-recent-when", textContent: dayOrTime(entry.at) }),
-    el("span", { textContent: `${entry.by ?? "The platform"} ${ACTIVITY_WORDS[entry.what] ?? entry.what}${entry.shopId ? ` · ${entry.shopId}` : ""}` })))));
+/** One line of the history in words: who, what they did, and what changed. */
+function sayEntry(entry) {
+  const who = !entry.by ? "Colophon" : entry.by === auth.currentUser?.email ? "You" : entry.by;
+  const d = entry.detail ?? {};
+  const shown = (path, value) => { const field = settingsFields.find((f) => f.path === path); return typeof value === "boolean" ? (value ? "on" : "off") : field && typeof value === "number" ? toShown(field, value) : String(value ?? "nothing"); };
+  const detail = [d.reason, ...(d.changes ?? []).map((c) => `${settingWords(c.path)}: from ${shown(c.path, c.from)} to ${shown(c.path, c.to)}`), d.email, entry.what === "job-run" ? JOB_NAMES[d.name] ?? d.name : null, /^update-/.test(entry.what) && d.version ? `Version ${shortVersion(d.version)}` : null];
+  return { words: `${who} ${ACTIVITY_WORDS[entry.what] ?? String(entry.what).replace(/-/g, " ")}`, detail: detail.filter(Boolean).join(". ") };
 }
-const dayOrTime = (at) => {
-  const date = new Date(at);
-  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (days <= 0) return `Today ${date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
-  if (days === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, days < 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
-};
 
 async function loadActivity() {
+  const form = $("#activity-form");
+  const shopId = form.shopId.value;
+  const days = Number(form.window.value);
   try {
-    const form = $("#activity-form");
-    const shopId = form.shopId.value.trim();
-    const by = form.by?.value.trim() ?? "";
-    const what = form.what?.value.trim() ?? "";
-    const win = form.window?.value ?? "";
-    const winHours = { "24h": 24, "7d": 24 * 7, "30d": 24 * 30 }[win] ?? 0;
-    const since = winHours ? new Date(Date.now() - winHours * 3_600_000).toISOString() : "";
-    const { entries } = await api("POST", "/control/activity", {
-      ...(shopId ? { shopId } : {}),
-      ...(by ? { by } : {}),
-      ...(what ? { what } : {}),
-      ...(since ? { since } : {}),
-    });
+    const { entries } = await api("POST", "/control/activity", { ...(shopId ? { shopId } : {}), ...(days ? { since: new Date(Date.now() - days * 86_400_000).toISOString() } : {}) });
     lastActivityEntries = entries;
-    if (!shopId && !by && !what && !since) paintRecentActions(entries);
-    $("#activity").replaceChildren(entries.length ? table({
-      caption: "Activity log",
-      rows: entries,
-      columns: [
-        { header: "When", render: (entry) => el("span", { className: "rp-mono", textContent: when(entry.at) }) },
-        { header: "What", lead: true, render: (entry) => el("div", {}, el("p", { className: "cr-title", textContent: `${entry.by ?? "the platform"} ${ACTIVITY_WORDS[entry.what] ?? entry.what}` }),
-          meta(entry.detail?.reason ? `why: ${entry.detail.reason}` : null, ...(entry.detail?.changes ?? []).map((c) => `${c.path}: ${c.from} → ${c.to}`), entry.detail?.email ?? null)) },
-        { header: "Shop", render: (entry) => (entry.shopId ? el("span", { className: "rp-mono", textContent: entry.shopId }) : el("span", { className: "rp-hint", textContent: "every shop" })) },
-      ],
-    }) : emptyState("Nothing yet.", shopId || by || what || since ? "No activity matches these filters." : "What anyone does in the control room is written here."));
+    paintActivity();
   } catch (failure) {
-    status.textContent = failure.message;
+    unread($("#activity"), "The history couldn’t be read", failure, loadActivity);
   }
 }
-
-$("#activity-export-csv")?.addEventListener("click", () => {
-  downloadCsv("control-room-activity.csv", ["At", "By", "What", "Shop ID", "Detail"],
-    lastActivityEntries.map((e) => [e.at, e.by ?? "", e.what, e.shopId ?? "", JSON.stringify(e.detail ?? {})]));
-});
-$("#activity-export-json")?.addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(lastActivityEntries, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: "control-room-activity.json" });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-$("#activity-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  loadActivity();
-});
+/** The lines that hold every word typed, a tile a day. */
+function paintActivity() {
+  const words = $("#activity-form").words.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const found = lastActivityEntries.filter((entry) => {
+    const { words: line, detail } = sayEntry(entry);
+    const all = `${line} ${detail} ${entry.shopId ? nameOf(entry.shopId) : ""}`.toLowerCase();
+    return words.every((word) => all.includes(word));
+  });
+  fill($("#activity"), ...renderHistory({ el, entries: found, say: sayEntry, nameOf, onOpen: inspectShop }));
+}
+$("#activity-form").addEventListener("submit", (event) => event.preventDefault());
+$("#activity-form").words.addEventListener("input", paintActivity);
+for (const name of ["shopId", "window"]) $("#activity-form")[name].addEventListener("change", loadActivity);
+$("#activity-more").append(moreMenu("history", [{ words: "Download as a spreadsheet", run: () => downloadCsv("control-room-history.csv", ["At", "By", "What", "Shop ID", "Detail"], lastActivityEntries.map((e) => [e.at, e.by ?? "", e.what, e.shopId ?? "", JSON.stringify(e.detail ?? {})])) }, {
+  words: "Download everything as it is stored",
+  run: () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(lastActivityEntries, null, 2)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "control-room-history.json" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+}], { dots: true }));
+/** The shop list in the history's filter, kept on the one picked. */
+function paintActivityShops() {
+  const pick = $("#activity-form").shopId;
+  const was = pick.value;
+  pick.replaceChildren(el("option", { value: "", textContent: "Every shop" }), ...[...allShops].sort((a, b) => nameOf(a.shopId).localeCompare(nameOf(b.shopId))).map((shop) => el("option", { value: shop.shopId, textContent: nameOf(shop.shopId) })));
+  pick.value = was;
+}
 
 // ── The shell: six places, one page at a time, by the address's #. ──
 // Every old address still works: a group's id (#onboarding), a page's own name (#support), or an element id (#test-shop).
@@ -3323,6 +3065,8 @@ function route() {
   closePalette();
   closeDrawer();
   if (page.dataset.page === "starting") loadStarting();
+  // How things run changes by the minute, so those pages are read each time they open.
+  ON_OPEN[page.dataset.page]?.();
   // From shops reads every live shop's log, so only once its tab is opened.
   if (page.dataset.page === "shop-emails" && !shopEmailsRead) loadShopEmails();
   // A shared link to one shop (#shop/<id>) opens its page; #ticket/<id> opens one question.
@@ -3352,6 +3096,9 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
+const ON_OPEN = { bills: () => loadBills(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+/** Reads the open page again after something on it changed. */
+const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
 function showShell(role) {
   shellRole = role;
@@ -3600,101 +3347,46 @@ async function loadBusiness() {
   await Promise.all([loadAtRisk(), loadFairMonths(), loadPaymentTrouble(), loadLeaving(), loadAppsClosing()]);
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-function svg(tag, attrs = {}, ...children) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
-  node.append(...children.filter(Boolean));
-  return node;
-}
 const monthWords = (month, style = "short") => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: style, ...(style === "long" ? { year: "numeric" } : {}), timeZone: "UTC" });
 const wholeMoney = (cents, currency) => new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(cents / 100);
 
-/** A tidy top for the income axis: 1, 2 or 5 times a power of ten, in whole currency units. */
-function axisTop(cents) {
-  const units = Math.max(10, cents / 100);
-  const power = 10 ** Math.floor(Math.log10(units));
-  const step = [1, 2, 5, 10].find((m) => m * power >= units);
-  return step * power * 100;
-}
-
-/** The 12 months as bars in inline SVG (mockup 1h): mint bars, this month's in ink, a month's initial under each. */
-function incomeChart(months, currency, wide = 720) {
-  // Drawn at the width it is shown, so its words keep their size on a phone.
-  const width = Math.max(300, Math.round(wide)), height = 240, top = 28, bottom = 28, side = 4;
-  const points = months.map((m, i) => ({ ...m, i }));
-  const known = points.filter((m) => m.incomeCents !== null);
-  const topCents = axisTop(Math.max(...known.map((p) => p.incomeCents), 0));
-  const slot = (width - side * 2) / Math.max(1, months.length);
-  const barWidth = Math.min(48, slot * 0.72);
-  const x = (i) => side + slot * i + (slot - barWidth) / 2;
-  const y = (cents) => top + (height - top - bottom) * (1 - cents / topCents);
-  const last = known.at(-1);
-  const titleId = "income-chart-title";
-  const descId = "income-chart-desc";
-  const chart = svg("svg", { class: "cr-chart", viewBox: `0 0 ${width} ${height}`, role: "img", "aria-labelledby": `${titleId} ${descId}` },
-    svg("title", { id: titleId }, "Monthly income, last 12 months"),
-    svg("desc", { id: descId }, last ? `Now ${wholeMoney(last.incomeCents, currency)} a month, from ${last.paying} paying shop${last.paying === 1 ? "" : "s"}.` : "No income recorded yet."),
-    ...points.map((p) => {
-      const label = svg("text", { class: "cr-chart-axis", x: x(p.i) + barWidth / 2, y: height - 6, "text-anchor": "middle" });
-      label.textContent = monthWords(p.month, "narrow");
-      if (p.incomeCents === null) return label;
-      const isLast = p === last;
-      const hover = svg("title");
-      hover.textContent = `${monthWords(p.month, "long")}${isLast && p.i === months.length - 1 ? " so far" : ""}: ${wholeMoney(p.incomeCents, currency)} a month, ${p.paying} paying`;
-      const h = Math.max(2, y(0) - y(p.incomeCents));
-      const value = isLast ? svg("text", { class: "cr-chart-label", x: x(p.i) + barWidth / 2, y: y(0) - h - 8, "text-anchor": "middle" }) : null;
-      if (value) value.textContent = wholeMoney(p.incomeCents, currency);
-      return svg("g", {},
-        svg("rect", { class: isLast ? "cr-chart-bar cr-chart-now" : "cr-chart-bar", x: x(p.i), y: y(0) - h, width: barWidth, height: h, rx: Math.min(8, barWidth / 4) }),
-        value, label, hover);
-    }));
-  // The same numbers as a table, for screen readers.
-  const rows = known.map((p) => el("tr", {}, el("th", { scope: "row", textContent: monthWords(p.month, "long") }), el("td", { textContent: wholeMoney(p.incomeCents, currency) }), el("td", { textContent: String(p.paying) })));
-  const tableView = el("table", { className: "rp-sr-only" }, el("caption", { textContent: "Monthly income by month" }),
-    el("thead", {}, el("tr", {}, el("th", { scope: "col", textContent: "Month" }), el("th", { scope: "col", textContent: "Income a month" }), el("th", { scope: "col", textContent: "Paying shops" }))),
-    el("tbody", {}, ...rows));
-  return [chart, tableView];
-}
-
-/** One of Money's four tiles (mockup 1h): a mono label, the figure, a line under it; tone tints it. */
-function fillTile(id, label, value, foot, tone = null) {
-  const tile = document.getElementById(id);
-  if (!tile) return;
-  if (tone) tile.dataset.tone = tone; else delete tile.dataset.tone;
-  tile.replaceChildren(
-    el("div", { className: "rp-metric-label", textContent: label }),
-    el("div", { className: "rp-metric-value", textContent: value }),
-    foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
-}
-
 let lastIncome = null;
-const chartWidth = () => $("#income-chart").clientWidth || 720;
-let resizing = null;
-window.addEventListener("resize", () => {
-  clearTimeout(resizing);
-  resizing = setTimeout(() => {
-    const body = $("#income-chart .rp-card-body");
-    if (lastIncome?.started && body) body.replaceChildren(...incomeChart(lastIncome.months, lastIncome.currency ?? "CAD", chartWidth()));
-  }, 150);
-});
-
 async function loadIncome() {
-  const box = $("#income-chart");
   try {
-    const income = await api("GET", "/control/income");
-    const currency = income.currency ?? "CAD";
-    fillTile("tile-kept", "Kept this month", wholeMoney(income.kept.cents, currency), `Added by ${income.kept.newPaying} new paying, ${income.kept.upgrades} bigger plan${income.kept.upgrades === 1 ? "" : "s"}`);
-    fillTile("tile-lost", "Lost this month", wholeMoney(income.lost.cents, currency), `${income.lost.lost} stopped paying, ${income.lost.downgrades} smaller plan${income.lost.downgrades === 1 ? "" : "s"}`, income.lost.cents ? "alert" : null);
-    lastIncome = income;
+    lastIncome = await api("GET", "/control/income");
     renderToday();
-    box.replaceChildren(income.started
-      ? el("div", { className: "rp-card-body", style: "padding-top: 16px" }, ...incomeChart(income.months, currency, chartWidth()))
-      : emptyState("The line starts the first night the platform runs.", "Each night the platform writes down its monthly income; the line grows from there."));
-    if (lastRevenueIntel) paintMoneyNumbers();
+    paintMoney();
   } catch (failure) {
-    fillTile("tile-kept", "Kept this month", "—", "Couldn't read the income.");
-    box.replaceChildren(emptyState(failure.message));
+    status.textContent = failure.message;
+  }
+}
+
+// ── Money › This month (moneyMonth.js): what is left after running costs, each shop beside its costs. ──
+let lastMonth = null;
+async function loadMoney() {
+  try {
+    lastMonth = await api("GET", "/control/money-month");
+  } catch (failure) {
+    unread($("#income-figures"), "This month’s money couldn’t be read", failure, loadMoney);
+    return;
+  }
+  paintMoney();
+  paintSettings();
+}
+function paintMoney() {
+  if (!lastMonth) return;
+  $("#money-line").textContent = keepLine(lastMonth, money);
+  fill($("#income-figures"), ...renderMonth({ el, money, month: lastMonth, months: monthBars(lastIncome, lastMonth), onOpen: inspectShop }));
+  paintMoneyNumbers();
+}
+
+/** Every bill, newest first: read when its tab opens, because the list comes from Stripe. */
+async function loadBills() {
+  const host = $("#bills");
+  try {
+    fill(host, ...renderBills({ el, money, data: await api("GET", "/control/bills"), day: dateOnly, onOpen: inspectShop }));
+  } catch (failure) {
+    unread(host, "The bills couldn’t be read", failure, loadBills);
   }
 }
 
@@ -3727,29 +3419,17 @@ function snoozeButton(shopId, name, days) {
   return snooze;
 }
 
-// Fair till sales by month across every press with the stockroom: is the fair till worth showing new presses?
+// Fair till sales by month across every shop with the stockroom, in "More numbers".
 async function loadFairMonths() {
   const target = $("#fair-months");
-  if (!target) return;
   try {
-    const { months, presses, unread } = await api("GET", "/control/fair-months");
-    const cad = (n) => money(Math.round(n * 100), "CAD");
-    const sold = months.filter((m) => m.sales);
-    fill(target,
-      unread.length ? el("p", { className: "rp-hint", textContent: `Couldn't read ${unread.map((u) => u.pressName).join(", ")}; their sales are left out.` }) : null,
-      sold.length ? table({
-        caption: `Fair till sales by month, ${plural(presses, "press", "presses")} with the stockroom`,
-        columns: [
-          { header: "Month", lead: true, render: (m) => monthWords(m.month, "long") },
-          { header: "Sales", render: (m) => String(m.sales) },
-          { header: "Copies", render: (m) => String(m.copies) },
-          { header: "Money", render: (m) => cad(m.amount) },
-          { header: "Presses selling", render: (m) => String(m.presses) },
-        ],
-        rows: [...months].reverse(),
-      }) : emptyState("No fair till sales in the last 12 months.", "A press's sales show here once they ring one up at a fair."));
+    const { months, presses, unread: missed } = await api("GET", "/control/fair-months");
+    const sold = [...months].reverse().filter((m) => m.sales);
+    fill(target, board({ el }, { title: "Sales at fairs", lead: sold.length ? `By month, from ${plural(presses, "shop")} with the stockroom.` : null },
+      sold.length ? facts({ el }, sold.map((m) => [monthWords(m.month, "long"), `${money(Math.round(m.amount * 100), "CAD")}, ${plural(m.sales, "sale")} in ${plural(m.presses, "shop")}`])) : nothing({ el }, "No fair sales in the last 12 months", "They show once a shop rings one up on its fair till."),
+      missed.length ? el("p", { className: "cr-foot-note", textContent: `Couldn’t read ${missed.map((u) => u.pressName).join(", ")}, so their sales are left out.` }) : null));
   } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
+    unread(target, "Sales at fairs couldn’t be read", failure, loadFairMonths);
   }
 }
 
@@ -3814,71 +3494,25 @@ async function loadPaymentTrouble() {
   }
 }
 
+// Prices and offers, below the form: shops still being moved off an older plan, and what a dropped part still holds.
+// Nothing shows here once every shop has everything.
 async function loadAppsClosing() {
   const target = $("#apps-closing");
   try {
     const { moving = [], shops, closed, retained = [] } = await api("GET", "/control/apps-closing");
-    const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
-    const shopCell = (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.shopId, s.ownerEmail));
-    const bounced = (s) => (s.bounced ? pill("danger", "Email bounced") : null);
-    const openRow = (s) => inspectShop(s.shopId);
-    // Every shop gets everything (10 November 2026): the shops still being moved, then anything an older plan change
-    // left closing (the move keeps it open, so this empties on the first nightly run).
-    const movingList = moving.length
-      ? table({
-        caption: "Shops getting the rest, alphabetical",
-        columns: [
-          { header: "Shop", lead: true, render: shopCell },
-          { header: "Gets", render: (s) => el("div", { className: "cr-tags" }, pill("info", s.gets)) },
-          { header: "Where it's at", render: (s) => s.step },
-        ],
-        rows: moving,
-        open: openRow,
-      })
-      : emptyState("Every shop has everything.", "All shops have the website and the stockroom.");
-    const closing = shops.length
-      ? table({
-        caption: "Apps closing, soonest first",
-        columns: [
-          { header: "Shop", lead: true, render: shopCell },
-          { header: "Closing", render: (s) => el("div", { className: "cr-tags" }, pill("warning", s.apps), bounced(s)) },
-          { header: "Closes", render: (s) => `${dateOnly(s.closesAt)} (${days(s.daysLeft)})` },
-          { header: "Reminder", render: (s) => (s.reminded ? `Emailed ${dateOnly(s.reminded)}` : "Goes out a week before") },
-        ],
-        rows: shops,
-        open: openRow,
-      })
-      : null;
-    const records = closed.length
-      ? table({
-        caption: "Closed apps still holding records, stuck ones first",
-        columns: [
-          { header: "Shop", lead: true, render: shopCell },
-          { header: "App", render: (s) => el("div", { className: "cr-tags" }, pill(s.overdue ? "danger" : "neutral", s.app), bounced(s)) },
-          { header: "Download until", render: (s) => (s.overdue ? `${dateOnly(s.downloadUntil)} (over)` : `${dateOnly(s.downloadUntil)} (${days(s.daysLeft)})`) },
-          { header: "What's next", render: (s) => (s.overdue ? `Waiting to be deleted${s.problem ? `: ${s.problem}` : ""}` : s.warnedAt ? `Last email sent ${dateOnly(s.warnedAt)}` : "Last email 3 days before") },
-        ],
-        rows: closed,
-        open: openRow,
-      })
-      : null;
-    const review = retained.length ? table({
-      caption: "Closed shops holding records · " + retained.filter(s => s.attention).length + " need review",
-      columns: [
-        { header: "Shop", lead: true, render: shopCell },
-        { header: "Download until", render: s => s.downloadUntil ? dateOnly(s.downloadUntil) : "Unknown" },
-        { header: "Earliest removal", render: s => s.deleteAfter ? dateOnly(s.deleteAfter) : "Unknown" },
-        { header: "Warnings", render: s => s.notices.map(n => n.days + " days · " +
-          (n.sent ? dateOnly(n.sent) : n.missing ? "Missing" : "No record yet")).join(" / ") },
-        { header: "Next step", render: s => el("div", {}, s.shared ? pill("info", "Shared project") : null,
-          el("p", { textContent: s.action })) },
-      ],
-      rows: retained,
-      open: openRow,
-    }) : null;
-    target.replaceChildren(...(review ? [review] : []), movingList, ...(closing ? [closing] : []), ...(records ? [records] : []));
+    const row = (s, more) => ({ shop: { name: s.pressName, website: siteOf(s.shopId) }, title: s.pressName, open: () => inspectShop(s.shopId), ...more });
+    const mail = (s, words) => (s.bounced ? "The email to the owner came back" : words);
+    const tile = (title, lead, list) => (list.length ? board({ el }, { title, lead }, rows({ el }, list, { label: title, shown: 10 })) : null);
+    fill(target, el("div", { className: "cr-boards-stack cr-after" },
+      tile("Getting the other half", "Every shop has the website and the stockroom now. These are still being moved.", moving.map((s) => row(s, { sub: s.step, end: s.gets }))),
+      tile("Closing soon", "Left over from an older plan change.", shops.map((s) => row(s, { sub: mail(s, s.reminded ? `Reminded ${dateOnly(s.reminded)}` : "The reminder goes out a week before"), level: s.bounced ? "bad" : "warn", words: `${s.apps} closes ${dateOnly(s.closesAt)}` }))),
+      tile("Closed, records still kept", "The owner can download them until the date shown.", closed.map((s) => row(s, { sub: mail(s, s.overdue ? `Waiting to be deleted${s.problem ? `: ${s.problem}` : ""}` : s.warnedAt ? `Last email sent ${dateOnly(s.warnedAt)}` : "The last email goes out 3 days before"), level: s.overdue ? "bad" : "none", words: s.overdue ? "Past its date" : `Until ${dateOnly(s.downloadUntil)}`, end: s.app }))),
+      tile("Closed shops holding records", ((n) => (n === 0 ? "None of them needs a look." : n === 1 ? "One of them needs a look." : `${n} of them need a look.`))(retained.filter((s) => s.attention).length), retained.map((s) => row(s, { sub: s.action, level: s.attention ? "warn" : "none", words: s.attention ? "Look at it" : "On its way",
+        more: [facts({ el }, [["Download until", s.downloadUntil ? dateOnly(s.downloadUntil) : "Not known"], ["Removed from", s.deleteAfter ? dateOnly(s.deleteAfter) : "Not known"], ...s.notices.map((n) => [`Warning ${n.days} days before`, n.sent ? `Sent ${dateOnly(n.sent)}` : n.missing ? "Missing" : "Not sent yet"])])] })))));
+    target.hidden = !target.firstElementChild.childElementCount;
   } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
+    target.hidden = false;
+    unread(target, "Older plan changes couldn’t be read", failure, loadAppsClosing);
   }
 }
 
@@ -4063,31 +3697,12 @@ function ringSection(shop, box) {
     sel.disabled = true;
     try {
       await api("POST", "/control/fleet/ring", { shopId: shop.shopId, ring: sel.value });
-      await Promise.all([loadShops(), loadFleet()]);
+      await loadShops();
       status.textContent = `Saved. ${shop.pressName} gets updates: ${sel.selectedOptions[0].textContent.toLowerCase()}.`;
     } catch (failure) { status.textContent = failure.message; }
     sel.disabled = false;
   });
   return box("When it gets updates", el("div", { className: "rp-field" }, sel));
-}
-
-// ── Enterprise Ops Loaders (E2 Fleet, E3 Revenue Intel, E4 Flags, E6 Team & Incidents) ──
-async function loadFleet() {
-  const host = $("#fleet-release");
-  if (!host) return;
-  try {
-    const fleet = await api("GET", "/control/fleet");
-    paintFleetTiles(fleet);
-    fill(host, renderFleetPanel({
-      el, pill, fleet,
-      onFilterVersion: (ver) => {
-        const q = $("#shop-q");
-        if (q) q.value = ver === "none" ? "" : ver;
-        location.hash = "shops";
-        showShops();
-      },
-    }));
-  } catch { host.replaceChildren(); }
 }
 
 let lastRevenueIntel = null;
@@ -4096,55 +3711,43 @@ async function loadRevenueIntel() {
     lastRevenueIntel = await api("GET", "/control/revenue-intel");
     paintMoneyNumbers();
   } catch (failure) {
-    fillTile("tile-billed", "Plans billed", "—", failure.message);
+    unread($("#revenue-intel"), "These numbers couldn’t be read", failure, loadRevenueIntel);
   }
 }
 
-/** Money's two middle tiles, the folded "More numbers", and the More menu (send the weekly summary now). */
+/** Money's folded "More numbers", and the "…" menu. */
 function paintMoneyNumbers() {
   const data = lastRevenueIntel;
+  if (!data) return;
   const cur = data.currency || "CAD";
-  fillTile("tile-billed", "Plans billed", money(data.mrrCents, cur), `${data.payingCount} paying · ${data.trialCount} on trial`);
-  const margin = data.grossMarginPct;
-  fillTile("tile-costs", "Running costs", money(data.totalCostCents, cur),
-    margin == null ? "Margin unavailable" : `${margin}% kept after costs`,
-    margin != null && margin < 60 ? "apricot" : null);
-  const income = lastIncome;
-  const trials = income?.trials;
-  const rows = [
-    ["Average per paying shop (" + cur + " plans)", money(data.arpuCents, cur)],
-    ["Trials that became paying", trials ? (trials.ended ? `${trials.converted} of ${trials.ended}, last ${trials.days} days` : `none ended in the last ${trials.days} days`) : `${data.trialConversionPct}%`],
-    ["Started, last 30 days", String(data.newPaid30d)],
+  const trials = lastIncome?.trials;
+  const names = (list) => (list?.length ? list.join(", ") : "None");
+  fill($("#revenue-intel"), board({ el }, { title: "Shops coming and going" }, facts({ el }, [
+    lastIncome ? ["Added this month", `${money(lastIncome.kept.cents, lastIncome.currency ?? "CAD")} a month, from ${plural(lastIncome.kept.newPaying, "new shop")}`] : null,
+    lastIncome ? ["Lost this month", `${money(lastIncome.lost.cents, lastIncome.currency ?? "CAD")} a month, from ${plural(lastIncome.lost.lost, "shop")}`] : null,
+    ["Open shops", String(data.liveCount)],
+    ["The usual shop pays", `${money(data.arpuCents, cur)} a month before running costs`],
+    ["Free trials that turned into paying shops", trials ? (trials.ended ? `${trials.converted} of ${trials.ended} in the last ${trials.days} days` : `None ended in the last ${trials.days} days`) : `${data.trialConversionPct}%`],
+    ["Started paying, last 30 days", String(data.newPaid30d)],
     ["Left, last 30 days", String(data.churned30d)],
-    ["Live shops", String(data.liveCount)],
-    ["Started this week", data.weeklyDigest?.started?.length ? data.weeklyDigest.started.join(", ") : "none"],
-    ["Leaving this week", data.weeklyDigest?.leaving?.length ? data.weeklyDigest.leaving.join(", ") : "none"],
-  ];
-  const low = data.lowMarginShops ?? [];
-  fill($("#revenue-intel"), el("div", { className: "rp-card" },
-    el("h2", { className: "cr-card-title", textContent: "This month in numbers" }),
-    el("dl", { className: "cr-facts cr-facts-card" }, ...rows.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
-    low.length ? el("h3", { className: "cr-card-sub", textContent: "Shops costing 40% or more of their plan" }) : null,
-    ...low.map((shop) => el("div", { className: "cr-cost-row" },
-      el("span", { textContent: shop.pressName }),
-      el("span", { className: "rp-mono", dataset: { tone: shop.marginPct < 20 ? "alert" : "warn" }, textContent: `${money(shop.costCents, cur)} of ${money(shop.revenueCents, cur)}` })))));
+    ["Started this week", names(data.weeklyDigest?.started)],
+    ["Leaving this week", names(data.weeklyDigest?.leaving)],
+  ])));
   const waiting = data.weeklyDigest?.waiting ?? 0;
-  $("#money-more").replaceChildren(moreMenu("money", [{ words: "Download these numbers (CSV)", run: () => $("#revenue-export").click() }, {
-    words: waiting ? `Send weekly summary now (${waiting} waiting)` : "Send weekly summary now",
+  $("#money-more").replaceChildren(moreMenu("money", [{
+    words: "Download these numbers",
+    run: () => downloadCsv("colophon-money.csv", ["Currency", "Fees a month", "Paying shops", "Trials", "Average fee", "Trials that paid %", "Kept %", "Running costs"],
+      [[cur, (data.mrrCents / 100).toFixed(2), data.payingCount, data.trialCount, (data.arpuCents / 100).toFixed(2), data.trialConversionPct, data.grossMarginPct ?? "", (data.totalCostCents / 100).toFixed(2)]]),
+  }, {
+    words: waiting ? `Email me the week in short (${waiting} waiting)` : "Email me the week in short",
     run: async () => {
       try {
         await api("POST", "/control/jobs/run", { name: "weekly-summary" });
-        status.textContent = "Weekly owner summary emailed.";
+        status.textContent = "The week in short is on its way to your email.";
       } catch (failure) { status.textContent = failure.message; }
     },
-  }]));
+  }], { dots: true }));
 }
-$("#revenue-export")?.addEventListener("click", () => {
-  if (!lastRevenueIntel) return;
-  downloadCsv("colophon-revenue-intel.csv",
-    ["Currency", "MRR", "Paying Shops", "Trials", "ARPU", "Trial Conversion %", "Gross Margin %", "Total Cost"],
-    [[lastRevenueIntel.currency, (lastRevenueIntel.mrrCents / 100).toFixed(2), lastRevenueIntel.payingCount, lastRevenueIntel.trialCount, (lastRevenueIntel.arpuCents / 100).toFixed(2), lastRevenueIntel.trialConversionPct, lastRevenueIntel.grossMarginPct ?? "", (lastRevenueIntel.totalCostCents / 100).toFixed(2)]]);
-});
 
 async function loadFlags() {
   const host = $("#flags-board");
@@ -4180,134 +3783,125 @@ async function loadFlags() {
 }
 
 async function loadTeam() {
-  const host = $("#team-matrix");
-  if (!host) return;
   try {
-    const { members } = await api("GET", "/control/team");
-    fill(host, renderTeamMatrix({ el, pill, members }));
-  } catch { host.replaceChildren(); }
+    fill($("#team-matrix"), renderPeople({ el, members: (await api("GET", "/control/team")).members }));
+  } catch (failure) { unread($("#team-matrix"), "The people couldn’t be read", failure, loadTeam); }
 }
 
+// Emergency › problems (incidents.js): what shops are told on the status page and by email. A yes comes first when an
+// email goes out, because it can't be taken back.
 async function loadIncidents() {
-  const host = $("#incidents-box");
   const banner = $("#incident-banner");
   try {
     const data = await api("GET", "/control/incidents");
-    if (banner) {
-      const top = data.active?.[0];
-      banner.hidden = !top;
-      if (top) banner.textContent = `Incident (${top.severity}): ${top.title}`;
-    }
-    if (host) {
-      fill(host, renderIncidentConsole({
-        el, pill, button, data,
-        onOpen: async (payload) => {
-          try {
-            const opened = await api("POST", "/control/incidents/open", payload);
-            status.textContent = opened.told ? `Incident opened. ${opened.told} ${opened.told === 1 ? "shop" : "shops"} emailed; it's on the status page.` : "Incident opened. It's on the status page.";
-            await loadIncidents();
-          } catch (failure) { status.textContent = failure.message; }
-        },
-        onUpdate: async (id, state, note) => {
-          try {
-            const updated = await api("POST", "/control/incidents/update", { id, state, note });
-            status.textContent = state === "resolved" ? `Incident resolved.${updated.told ? ` ${updated.told} ${updated.told === 1 ? "shop" : "shops"} told it's fixed.` : ""}` : `Incident marked ${state}.`;
-            await loadIncidents();
-          } catch (failure) { status.textContent = failure.message; }
-        },
-      }));
-    }
-  } catch {
-    if (banner) banner.hidden = true;
+    const top = data.active?.[0];
+    banner.hidden = !top;
+    if (top) banner.textContent = `Shops are being told: ${top.title}`;
+    const told = (n, words) => (n ? ` ${plural(n, "shop")} ${words}.` : "");
+    fill($("#incidents-box"), ...renderProblems({
+      el, data,
+      onStart: async (payload) => {
+        const who = { all: "every open shop", trouble: "the shops having trouble now" }[payload.tell];
+        if (!(await askYes(who ? `Email ${who} about “${payload.title}” and put it on the status page?` : `Put “${payload.title}” on the status page, for every shop and shopper to read?`, { yes: who ? "Tell them" : "Put it up" }))) return false;
+        try {
+          const opened = await api("POST", "/control/incidents/open", payload);
+          status.textContent = `It’s on the status page.${told(opened.told, "emailed")}`;
+          await loadIncidents();
+          return true;
+        } catch (failure) { status.textContent = failure.message; return false; }
+      },
+      onStep: async (problem, state, note) => {
+        if (state === "resolved" && problem.told?.length && !(await askYes(`Say it’s fixed, and email the ${plural(problem.told.length, "shop")} you told?`, { yes: "It’s fixed" }))) return;
+        try {
+          const updated = await api("POST", "/control/incidents/update", { id: problem.id, state, note });
+          status.textContent = state === "resolved" ? `Marked as fixed.${told(updated.told, "told")}` : "The status page is changed.";
+          await loadIncidents();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch (failure) {
+    banner.hidden = true;
+    unread($("#incidents-box"), "The problems couldn’t be read", failure, loadIncidents);
   }
 }
 
 async function loadDomainsFleet() {
   const host = $("#domains-fleet-board");
-  if (!host) return;
   try {
     const data = await api("GET", "/control/domains-fleet");
+    lastAddresses = data;
+    paintWatch();
     setBadge("domains-watch", (data.counts?.down ?? 0) + (data.counts?.expiringSoon ?? 0));
-    fill(host, renderDomainsFleet({
-      el, pill, button, data,
-      onInspect: inspectShop,
-      onDiagnose: async (d) => {
+    $("#addresses-line").textContent = addressLine(data);
+    fill(host, ...renderAddresses({
+      el, data, siteOf, onOpen: (shopId) => inspectShop(shopId),
+      onCheck: async (d) => {
+        // The same look the address check takes every ten minutes, now; then how this one is.
+        const { run } = await api("POST", "/control/jobs/run", { name: "web-addresses" }).catch(() => ({ run: null }));
         try {
-          const res = await api("POST", "/control/domain-diagnostics", { shopId: d.shopId, domain: d.domain });
-          status.textContent = res.summary || `Checked ${d.domain}.`;
-        } catch (failure) { status.textContent = failure.message; }
+          const now = (await api("GET", "/control/domains-fleet")).domains.find((one) => one.shopId === d.shopId && one.domain === d.domain);
+          return `${addressSaid(now)}${run?.ok ? "" : " Colophon looks again by itself within ten minutes."}`;
+        } catch (failure) { return failure.message; }
       },
     }));
-  } catch { host.replaceChildren(); }
+  } catch (failure) { unread(host, "The web addresses couldn’t be read", failure, loadDomainsFleet); }
 }
 
 async function loadBackups() {
   const host = $("#backups-board");
-  if (!host) return;
   try {
     const data = await api("GET", "/control/backups");
     setBadge("backups", data.counts?.needsReview ?? data.counts?.failingOrStale ?? 0);
-    fill(host, renderBackupRadar({
-      el, pill, button, data,
-      onInspect: inspectShop,
-      onRunDrill: async () => {
+    $("#backups-line").textContent = backupLine(data);
+    fill(host, ...renderBackups({
+      el, data, siteOf, onOpen: inspectShop,
+      onTry: async () => {
+        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It can run once a month for each shop.", { yes: "Try one" }))) return;
         try {
-          if (!(await askYes("Test one eligible shop backup in an isolated database? The monthly limit still applies.", { yes: "Run restore drill" }))) return;
           const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
-          status.textContent = "Restore drill · " + (run.ok ? run.summary || "Check the latest evidence below." : run.error || run.summary || "Failed");
+          status.textContent = run.ok ? "Done. The page shows what it found." : run.error || run.summary || "It didn’t work.";
           await loadBackups();
         } catch (failure) { status.textContent = failure.message; }
       },
-      onExportCsv: rows => {
-        downloadCsv("colophon-backups-dr.csv", ["Shop ID", "Press", "Test", "Backup OK", "Checked", "Website copy", "Stockroom copy", "Oldest age (h)", "Last drill", "Drill OK"],
-          rows.map(s => [s.shopId, s.pressName, s.testShop ? "yes" : "no", s.backupOk ? "yes" : "no", s.checkedAt ?? "",
-            ...["shop", "stockroom"].map(app => s.copies?.find(copy => copy.app === app)?.at ?? ""),
-            s.backupAgeHours ?? "", s.drillAt ?? "", s.drillOk == null ? "" : s.drillOk ? "yes" : "no"]));
-      },
     }));
-  } catch {
-    const retry = button("Retry backup status", "secondary");
-    retry.addEventListener("click", () => { retry.disabled = true; loadBackups(); });
-    host.replaceChildren(el("p", { role: "alert", textContent: "Backup status is unavailable." }), retry);
-  }
+    $("#backups-more").replaceChildren(moreMenu("backups", [{
+      words: "Download as a spreadsheet",
+      run: () => downloadCsv("colophon-backups.csv", ["Shop ID", "Shop", "Test", "Backup OK", "Checked", "Website copy", "Stockroom copy", "Oldest age (h)", "Last opened", "Opened OK"],
+        data.shops.map((s) => [s.shopId, s.pressName, s.testShop ? "yes" : "no", s.backupOk ? "yes" : "no", s.checkedAt ?? "", ...["shop", "stockroom"].map((app) => s.copies?.find((copy) => copy.app === app)?.at ?? ""),
+          s.backupAgeHours ?? "", s.drillAt ?? "", s.drillOk === null || s.drillOk === undefined ? "" : s.drillOk ? "yes" : "no"])),
+    }], { dots: true }));
+  } catch (failure) { unread(host, "The backups couldn’t be read", failure, loadBackups); }
 }
 
 async function loadDeliverability() {
   const host = $("#deliverability-board");
-  if (!host) return;
   try {
     const data = await api("GET", "/control/deliverability");
     setBadge("deliverability", data.pausedCount ?? 0);
-    fill(host, renderDeliverabilityDesk({
-      el, pill, button, data,
-      onInspect: inspectShop,
-      onResumeNewsletter: async (s) => {
-        if (!(await askYes(`Turn ${s.pressName}'s newsletter back on? Make sure they cleaned their subscriber list first.`, { yes: "Resume newsletter" }))) return;
+    fill(host, ...renderEmailHealth({
+      el, data, siteOf, onOpen: inspectShop,
+      onResume: async (s) => {
+        if (!(await askYes(`Turn the newsletter back on for ${s.pressName}? Make sure they cleaned their list first.`, { yes: "Turn it on" }))) return;
         try {
           await api("POST", "/control/newsletter/resume", { shopId: s.shopId });
-          status.textContent = `${s.pressName}'s newsletter resumed.`;
+          status.textContent = `${s.pressName}’s newsletter is back on.`;
           await loadDeliverability();
         } catch (failure) { status.textContent = failure.message; }
       },
     }));
-  } catch { host.replaceChildren(); }
+  } catch (failure) { unread(host, "The emails couldn’t be read", failure, loadDeliverability); }
 }
 
 async function loadPricingAudit() {
   const host = $("#pricing-audit");
-  if (!host) return;
   try {
-    const data = await api("GET", "/control/pricing-audit");
-    fill(host, renderPricingAudit({
-      el, pill, button, data,
-      onInspect: inspectShop,
-    }));
-  } catch { host.replaceChildren(); }
+    fill(host, renderOwnFees({ el, data: await api("GET", "/control/pricing-audit"), siteOf, day: dateOnly, onOpen: inspectShop }));
+  } catch (failure) { unread(host, "Shops’ own shares couldn’t be read", failure, loadPricingAudit); }
 }
 
 // Global keyboard shortcuts (`g` chord navigation + `?` shortcuts cheatsheet).
 let gPrefixAt = 0;
-const CHORD_ROUTES = { t: "today", s: "shops", i: "inbox", l: "test-lab", h: "health", f: "flags" };
+const CHORD_ROUTES = { t: "today", s: "shops", i: "inbox", l: "test-lab", m: "money", h: "health", f: "flags" };
 document.addEventListener("keydown", (event) => {
   if (shellRole !== "admin" || palette || drawer) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -4327,156 +3921,89 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// ── Jobs (plan 19.11): every scheduled job, its last run, and Run now. ──
-const everyWords = (minutes) => (minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${minutes / 60} h` : minutes % 1440 === 0 && minutes > 1440 ? `${minutes / 1440} days` : "day");
-const tookWords = (ms) => (ms == null ? "" : ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 6000) / 10} min`);
-
-/** The service tiles on Health & jobs (mockup 1i): a dot, a name and one mono line each, problems first. */
-const HEALTH_ORDER = ["pages", "speed", "errors", "jobs", "repairs", "release", "window", "versions"];
-const healthTiles = {};
-function healthTile(key, name, level, words) {
-  healthTiles[key] = { name, level, words };
-  const host = $("#service-status");
-  if (!host) return;
-  const rank = { problem: 0, look: 1, ok: 2 };
-  const keys = HEALTH_ORDER.filter((k) => healthTiles[k]).sort((a, b) => rank[healthTiles[a].level] - rank[healthTiles[b].level] || HEALTH_ORDER.indexOf(a) - HEALTH_ORDER.indexOf(b));
-  host.replaceChildren(...keys.map((k) => {
-    const t = healthTiles[k];
-    return el("div", { className: "cr-status-tile", dataset: { level: t.level } },
-      el("span", { className: "cr-dot", dataset: { level: t.level }, ariaHidden: "true" }),
-      el("div", {}, el("p", { className: "cr-status-name", textContent: t.name }), el("p", { className: "cr-status-words", textContent: t.words }), t.level === "ok" ? null : el("span", { className: "rp-sr-only", textContent: t.level === "problem" ? "Problem." : "Worth a look." })));
-  }));
-}
-function paintFleetTiles(fleet) {
-  const win = fleet?.window ?? {};
-  healthTile("window", "Release window", win.open ? "ok" : "look", win.open ? "Open" : `Closed for ${win.reason ?? "quiet hours"}`);
-  healthTile("versions", "Shops up to date", fleet?.laggingCount ? "look" : "ok", fleet?.laggingCount ? `${plural(fleet.laggingCount, "shop")} behind` : "All current");
+// ── Behind the scenes › Right now and Updates (thirtyDays.js, sendUpdate.js). ──
+let updateView = null;
+async function loadRunning() {
+  const [strips] = await Promise.allSettled([api("GET", "/control/running"), loadNextUpdate()]);
+  if (strips.status === "rejected") return unread($("#running"), "The last 30 days couldn’t be read", strips.reason, loadRunning);
+  $("#running-line").textContent = strips.value.line;
+  fill($("#running"), renderStrips({ el, view: strips.value }));
 }
 
-async function loadSlo() {
-  const host = $("#slo-desk");
-  const platformSummary = $("#platform-slo-summary");
-  if (!host && !platformSummary) return;
+/** The next update, drawn on both pages that show it. */
+async function loadNextUpdate() {
+  const hosts = [$("#next-update"), $("[data-next-update]")];
   try {
-    const slo = await api("GET", "/control/slo");
-    const routes = Array.isArray(slo.routes) ? slo.routes : [];
-    const summaryText = `Last ${slo.windowMinutes} min: ${slo.availabilityPct}% available · ${slo.total} requests · p95 ${slo.p95Ms} ms · ${slo.errors5xx} server errors`;
-    healthTile("pages", "Shop pages", slo.availabilityPct >= 99.5 ? "ok" : slo.availabilityPct >= 98 ? "look" : "problem", `${slo.availabilityPct}% up, last ${slo.windowMinutes} min`);
-    healthTile("speed", "Speed", slo.p95Ms > 2000 ? "look" : "ok", slo.total ? `Most pages under ${slo.p95Ms} ms` : "No visits yet");
-    healthTile("errors", "Server errors", slo.errors5xx ? "problem" : "ok", slo.errors5xx ? `${slo.errors5xx} in the last ${slo.windowMinutes} min` : "None");
-    if (platformSummary && false) {
-      platformSummary.replaceChildren(
-        el("div", { className: "rp-card" },
-          el("div", { className: "rp-card-body", style: "padding-top: 14px" },
-            el("div", { className: "cr-row" },
-              el("strong", { className: "cr-grow", textContent: "Platform health & speed" }),
-              pill(slo.errors5xx > 0 ? "warning" : "success", `${slo.availabilityPct}% available`)),
-            el("p", { className: "rp-hint", textContent: summaryText, style: "margin: 6px 0 0" }))),
-      );
-    }
-    if (!host) return;
-    host.replaceChildren(
-      el("h2", { className: "cr-card-title", textContent: "Speed and availability" }),
-      el("p", { className: "rp-hint", textContent: summaryText }),
-      routes.length
-        ? table({
-            caption: "Speed and availability by address",
-            columns: [
-              { header: "Address", lead: true, render: (r) => el("span", { className: "rp-mono", textContent: r.route }) },
-              { header: "Requests", end: true, render: (r) => String(r.count) },
-              { header: "p95 (ms)", end: true, render: (r) => String(r.p95Ms) },
-              { header: "Server errors", end: true, render: (r) => String(r.errors5xx) },
-            ],
-            rows: routes.slice(0, 10),
-          })
-        : el("p", { className: "rp-hint", textContent: "No requests recorded yet in this window." }),
-    );
-  } catch (err) {
-    if (host) host.replaceChildren(el("p", { className: "rp-hint", textContent: err.message }));
+    updateView = await api("GET", "/control/next-update");
+  } catch (failure) {
+    for (const host of hosts) unread(host, "The next update couldn’t be read", failure, loadNextUpdate);
+    fill($("#if-wrong"), renderIfWrong({ el, view: null, onNote: openProblems }));
+    return;
   }
+  for (const host of hosts) fill(host, renderNextUpdate({ el, view: updateView, runs: UPDATE_RUNS, onSend: () => sendUpdate(false), onCancel: cancelUpdate }));
+  fill($("#if-wrong"), renderIfWrong({ el, view: updateView, onBack: () => sendUpdate(true), onNote: openProblems }));
+}
+const openProblems = () => { location.hash = "#incidents-box"; $("#incidents-box input[name=title]")?.focus(); };
+
+/** Sends the update on the test shops to every shop, or takes every shop back to the one before. One yes first. */
+async function sendUpdate(back) {
+  const view = updateView;
+  const shops = plural(view.shops, "shop");
+  const version = back ? view.before.version : view.test.version;
+  const quiet = view.quiet?.reason ? ` It’s ${view.quiet.reason}.` : "";
+  const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It starts within 15 minutes and stops by itself if a check fails.`;
+  if (!(await askYes(words, { yes: back ? "Take them back" : "Send it", danger: back }))) return;
+  try {
+    await api("POST", "/control/send-update", { version, back });
+    status.textContent = back ? "Asked for. Every shop goes back within the hour." : "Asked for. It starts within 15 minutes.";
+  } catch (failure) { status.textContent = failure.message; }
+  await loadNextUpdate();
+}
+async function cancelUpdate(sending) {
+  try {
+    await api("POST", "/control/send-update-cancel", { id: sending.id });
+    status.textContent = "Taken back. Nothing was sent.";
+  } catch (failure) { status.textContent = failure.message; }
+  await loadNextUpdate();
 }
 
+async function loadUpdates() {
+  loadNextUpdate();
+  const parts = await Promise.allSettled([api("GET", "/control/fleet"), loadEmergency(), api("GET", "/control/shared-releases")]);
+  const [fleet, emergency, past] = parts;
+  const wrong = (part, host) => part.status === "rejected" && (unread($(host), "This couldn’t be read", part.reason, loadUpdates), true);
+  if (!wrong(emergency, "#updates-to-shops")) fill($("#updates-to-shops"), renderUpdateRules({ el, emergency: emergency.value, fleet: fleet.value, nameOf, onPause: () => flipSwitch("pause"), onResume: () => flipSwitch("resume") }));
+  if (!wrong(fleet, "#fleet-release")) fill($("#fleet-release"), renderVersions({ el, fleet: fleet.value, onPick: (version) => {
+    $("#shop-q").value = version === "none" ? "" : version;
+    location.hash = "shops";
+    showShops();
+  } }));
+  if (!wrong(past, "#shared-releases")) fill($("#shared-releases"), renderPastUpdates({ el, runs: past.value.runs, nameOf }));
+}
+
+// ── Behind the scenes › Runs by itself (plan 19.11): every job, its last run, and Run it now. ──
 async function loadJobs() {
-  loadSlo();
+  const host = $("#automatic");
   try {
-    const { jobs } = await api("GET", "/control/jobs");
-    const lateJobs = jobs.filter((j) => j.late).length;
-    setBadge("jobs", lateJobs);
-    toolChip("jobs", lateJobs ? `${lateJobs} late` : "All on time", lateJobs ? "alert" : "mint");
-    const failedJobs = jobs.filter((j) => j.lastRun && !j.lastRun.ok).length;
-    healthTile("jobs", "Scheduled jobs", lateJobs || failedJobs ? "problem" : "ok", lateJobs ? `${lateJobs} late` : failedJobs ? `${failedJobs} failed last time` : "All on time");
+    const [{ jobs }, slo] = await Promise.all([api("GET", "/control/jobs"), api("GET", "/control/slo").catch(() => null)]);
+    setBadge("automatic", jobs.filter((j) => j.late).length);
     renderToday();
-    $("#jobs").replaceChildren(jobs.length ? table({
-      caption: "Scheduled jobs",
-      rows: jobs,
-      columns: [
-        { header: "Job", lead: true, render: (job) => el("div", {}, el("p", { className: "cr-title", textContent: job.words, title: job.name })) },
-        { header: "When", render: (job) => el("span", { className: "rp-mono cr-job-when", textContent: `Every ${everyWords(job.every)}${job.lastRun ? ` · last ${when(job.lastRun.startedAt)}` : ""}${job.lastRun?.ms != null ? ` · took ${tookWords(job.lastRun.ms)}` : ""}` }) },
-        { header: "Result", render: (job) => el("div", {},
-          job.late ? pill("danger", "Late") : job.never ? el("span", { className: "rp-hint", textContent: "Not run yet" }) : job.lastRun.ok ? pill("success", "Passed") : pill("danger", "Failed"),
-          meta(job.lastRun?.ok ? null : job.lastRun?.error ?? null, job.lastSuccessAt && !job.lastRun?.ok ? `last worked ${when(job.lastSuccessAt)}` : null)) },
-        { header: "", end: true, render: (job) => {
-          if (!job.canRun) return el("span", { className: "cr-job-server", textContent: "Automatic", title: "Runs by itself on the server" });
-          const run = button("Run now", "secondary");
-          run.classList.add("cr-link-btn");
-          run.addEventListener("click", async () => {
-            if (!(await askYes(`Run "${job.words}" now?`, { yes: "Run now" }))) return;
-            run.disabled = true;
-            try {
-              const done = await api("POST", "/control/jobs/run", { name: job.name });
-              status.textContent = done.run.ok ? `${job.words}: done${done.run.summary ? ` (${done.run.summary})` : ""}.` : `${job.words} failed: ${done.run.error}`;
-              await loadJobs();
-            } catch (failure) {
-              status.textContent = failure.message;
-              run.disabled = false;
-            }
-          });
-          return run;
-        } },
-      ],
-    }) : emptyState("No jobs yet."));
+    fill(host, ...renderAutomatic({ el, jobs, slo, onRun: async (job, name) => {
+      if (!(await askYes(`“${name}”: run it now?`, { yes: "Run it now" }))) return;
+      try {
+        const { run } = await api("POST", "/control/jobs/run", { name: job.name });
+        status.textContent = run.ok ? `Done${run.summary ? `: ${run.summary}` : ""}.` : `It didn’t work: ${run.error}`;
+        await loadJobs();
+      } catch (failure) { status.textContent = failure.message; }
+    } }));
   } catch (failure) {
-    $("#jobs").replaceChildren(emptyState(failure.message));
-  }
-}
-
-// ── Shared releases (services/release-runner/shared.js): each run, project by project, and the shops' own pages. ──
-const PROJECT_RESULT = {
-  shipped: ["success", "Shipped"], "already-on": ["success", "Already on it"], "rolled-back": ["warning", "Went back"],
-  "rollback-failed": ["danger", "Couldn't go back"], failed: ["danger", "Failed"], "not-run": ["neutral", "Not run"],
-};
-async function loadSharedReleases() {
-  const target = $("#shared-releases");
-  try {
-    const { runs } = await api("GET", "/control/shared-releases");
-    const newest = runs[0];
-    healthTile("release", "Last release", !newest ? "ok" : newest.ok ? "ok" : "problem", !newest ? "None yet" : `${newest.version ?? "?"} ${newest.ok ? "reached every project" : "stopped"}`);
-    if (!runs.length) return target.replaceChildren();
-    target.replaceChildren(el("h2", { className: "cr-card-title", textContent: "Past updates, project by project" }),
-      ...runs.map((run) => sheet({
-        title: `Release ${run.version ?? "?"}${run.kind === "shared-first-release" ? " (first)" : ""}`,
-        tone: run.ok ? "success" : "danger",
-        pillWords: run.ok ? "reached every project" : "stopped",
-        metaParts: [when(run.startedAt), plural(run.projects.length, "project")],
-        body: [
-          run.error ? el("p", { className: "cr-body", textContent: run.error }) : null,
-          el("ul", { className: "cr-history" }, ...run.projects.map((p) => {
-            const [tone, words] = PROJECT_RESULT[p.status] ?? ["neutral", p.status];
-            return el("li", {}, pill(tone, words), el("span", { className: "rp-mono", textContent: ` ${p.projectId}` }),
-              meta(p.pagesDone ? `pages out for ${plural(p.pagesDone, "shop")}` : null,
-                p.pagesFailed.length ? `pages failed for ${p.pagesFailed.map((f) => `${f.shopId} (${f.error})`).join(", ")}` : null,
-                p.error && p.error !== run.error ? p.error : null));
-          })),
-        ].filter(Boolean),
-      })));
-  } catch (failure) {
-    target.replaceChildren(el("p", { className: "rp-hint", textContent: `Couldn't read the shared releases: ${failure.message}` }));
+    unread(host, "The daily jobs couldn’t be read", failure, loadJobs);
   }
 }
 
 // ── Messages to presses (plan 19.14): a note at the top of shop admins, until its end date. ──
 Object.assign(ACTIVITY_WORDS, {
-  "press-message-added": "sent a message to presses", "press-message-ended": "ended a message to presses", "data-export": "made a copy of the press's data",
+  "press-message-added": "put up a note to shops", "press-message-ended": "took down a note to shops", "data-export": "made a copy of the shop's data",
 });
 const MESSAGE_STATE = { showing: ["success", "Showing"], upcoming: ["info", "Starts later"], ended: ["neutral", "Ended"] };
 const audienceWords = (audience) => (audience.all ? "every shop" : audience.plan ? `the ${PLAN_WORDS[audience.plan] ?? audience.plan} plan` : `only ${audience.shopId}`);
@@ -4485,7 +4012,6 @@ async function loadMessages() {
   try {
     const { messages, notices = [] } = await api("GET", "/control/messages");
     const live = messages.filter((m) => m.state === "showing").length;
-    toolChip("messages", live ? `${live} showing` : "None showing", live ? "sky" : null);
     $("#messages").replaceChildren(messages.length ? table({
       caption: "Messages to presses",
       rows: messages,
@@ -4573,127 +4099,33 @@ $("#message-form").addEventListener("submit", async (event) => {
   submit.disabled = false;
 });
 
-// ── Costs (plan 19.15): this month's Google bill per shop against what it pays, most losing first. ──
-/** Money's "Most expensive shops to run" (mockup 1h): the five dearest this month, red when a shop costs more than it pays. */
-function paintCostliest(report) {
-  const host = $("#costliest");
-  if (!host) return;
-  const shops = (report.shops ?? []).filter((row) => row.googleCents > 0).sort((a, b) => b.googleCents - a.googleCents).slice(0, 5);
-  // Nothing to rank yet: the card steps aside and the income chart takes the full width.
-  host.closest(".cr-costliest").hidden = Boolean(report.empty || !shops.length);
-  if (report.empty || !shops.length) return host.replaceChildren();
-  host.replaceChildren(...shops.map((row) => {
-    const line = el("button", { type: "button", className: "cr-cost-row" },
-      el("span", { textContent: row.pressName }),
-      el("span", { className: "rp-mono", dataset: row.losing ? { tone: "alert" } : {}, textContent: `${money(row.googleCents, report.currency)}${row.losing ? " (more than it pays)" : ""}` }));
-    line.addEventListener("click", () => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); });
-    return line;
-  }));
-}
-
+// ── Money › Costs (plan 19.15): what each shop used, Google's bill, and the helper's ceiling. ──
 async function loadCosts() {
-  const target = $("#costs");
   try {
-    const report = await api("GET", "/control/costs");
-    paintCostliest(report);
-    if (report.empty) {
-      target.replaceChildren(emptyState(report.empty, "Switch it on in Google's billing settings, then it fills in by itself."));
-      return;
-    }
-    const inPlans = (cents) => money(cents, report.currency);
-    const shops = report.shops.length ? table({
-      caption: `Costs per shop, ${report.month}`,
-      rows: report.shops,
-      open: (row) => inspectShop(row.shopId),
-      columns: [
-        { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.testShop ? "test shop" : null, row.otherCurrencies ? `also ${Object.entries(row.otherCurrencies).map(([c, n]) => money(n, c)).join(", ")}` : null)) },
-        { header: "Google this month", end: true, render: (row) => el("span", { className: "rp-mono", textContent: inPlans(row.googleCents) }) },
-        { header: "Running cost billed", end: true, render: (row) => el("span", { className: "rp-mono", textContent: row.runningMonth ? `${inPlans(row.runningCents)} (${row.runningMonth})` : "none yet" }) },
-        { header: "Pays this month", end: true, render: (row) => el("span", { className: "rp-mono", textContent: `${inPlans(row.paidCents)}${row.feeCents ? ` (${inPlans(row.feeCents)} in sales fees)` : ""}` }) },
-        { header: "Margin", end: true, render: (row) => el("span", { className: "rp-mono", textContent: row.marginCents === null ? "another currency" : inPlans(row.marginCents) }) },
-        { header: "State", render: (row) => (row.losing ? pill("danger", "Losing") : row.losing === false ? pill("success", "Covered") : pill("neutral", "Can't compare")) },
-      ],
-    }) : emptyState("No shops yet.");
-    const others = report.notShops.length ? table({
-      caption: "Not a shop",
-      rows: report.notShops,
-      columns: [
-        { header: "Project", lead: true, render: (row) => el("span", { className: "rp-mono", textContent: row.projectId ?? "no project (account charges)" }) },
-        { header: "Google this month", end: true, render: (row) => el("span", { className: "rp-mono", textContent: money(row.googleCents, row.currency) }) },
-      ],
-    }) : null;
-    target.replaceChildren(
-      el("p", { className: "rp-hint", textContent: `${report.month}: ${report.losing} shop${report.losing === 1 ? "" : "s"} costing more than ${report.losing === 1 ? "it pays" : "they pay"}. Google's whole bill: ${Object.entries(report.totals).map(([c, n]) => money(n, c)).join(", ") || "nothing yet"}.` }),
-      shops,
-      ...(others ? [el("div", { className: "cr-head" }, el("h2", { textContent: "Not a shop" })), others] : []));
+    fill($("#costs"), renderGoogle({ el, money, report: await api("GET", "/control/costs"), onOpen: inspectShop }));
   } catch (failure) {
-    target.replaceChildren(emptyState("Couldn't load the costs.", failure.message));
+    unread($("#costs"), "Google’s bill couldn’t be read", failure, loadCosts);
   }
 }
-
-// ── Each shop's use in the shared system (services/usage/meters.js): what each shop used of the one Google bill. ──
-const gbWords = (n) => (n == null ? "" : n < 0.01 && n > 0 ? "under 0.01 GB" : `${Number(n.toFixed(2))} GB`);
 async function loadUsage(month) {
   const target = $("#usage");
   try {
     const report = await api("POST", "/control/usage", month ? { month } : {});
     if (!report.connected) return target.replaceChildren();
-    const picker = el("input", { className: "rp-input", type: "month", value: report.month });
-    picker.setAttribute("aria-label", "Month");
+    const picker = el("input", { className: "rp-input", type: "month", value: report.month, ariaLabel: "Month" });
     picker.addEventListener("change", () => picker.value && loadUsage(picker.value));
-    const num = (n, words) => el("span", { className: "rp-mono", textContent: n == null ? "" : words ? words(n) : String(n) });
-    target.replaceChildren(
-      el("div", { className: "cr-head" }, el("h2", { textContent: "Each shop's use" }), el("div", { className: "rp-field" }, picker)),
-      el("p", { className: "rp-hint", textContent: report.reconciled ? `${report.month}'s bill is split: ${money(report.totals.costCents, "CAD")} across ${plural(report.shops.length, "shop")}.` : `${report.month} so far: owners' trackers add up to ${money(report.totals.soFarCents, "CAD")}${report.totals.monthEndCents ? `, heading for about ${money(report.totals.monthEndCents, "CAD")}` : ""}. Each shop's share of the bill is worked out once Google's bill for the month is in (from the 3rd of the next month).` }),
-      report.helperCeilingCents == null ? el("span") : helperCeilingLine(report, month),
-      report.shops.length ? table({
-        caption: `Each shop's use, ${report.month}`,
-        rows: report.shops,
-        open: (row) => inspectShop(row.shopId),
-        columns: [
-          { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.measured ? null : "nothing measured yet")) },
-          { header: "Server work", end: true, render: (row) => el("div", {}, num(row.computeGbSeconds, (n) => `${Number(n.toFixed(1))} GB-s`), meta(row.invocations == null ? null : plural(row.invocations, "request"))) },
-          { header: "Pages served", end: true, render: (row) => el("div", {}, num(row.egressGb, gbWords), meta(row.fileGb ? `${gbWords(row.fileGb)} of it downloads` : null)) },
-          { header: "Files kept", end: true, render: (row) => num(row.storageGb, gbWords) },
-          { header: "Emails", end: true, render: (row) => num(row.emails) },
-          // Booking reminders by text: their own line on the shop's next bill, at cost (services/texts).
-          { header: "Texts", end: true, render: (row) => el("div", {}, num(row.texts || null), meta(row.texts ? `${money(row.textCents, "CAD")} at cost` : null)) },
-          // The shop helper (services/helper): its own line on the shop's next bill, at cost.
-          { header: "Helper", end: true, render: (row) => el("div", {}, num(row.helperCalls || null), meta(row.helperCalls ? `${money(row.helperCents, "CAD")} at cost` : null)) },
-          // What the owner's own tracker shows them (Settings › Billing › Running costs), in CAD.
-          { header: "Owner sees so far", end: true, render: (row) => el("div", {}, num(row.soFarCents, (n) => money(n, "CAD")), meta(row.monthEndCents == null ? null : `about ${money(row.monthEndCents, "CAD")} by month end`)) },
-          { header: "Share of the bill", end: true, render: (row) => (row.costCents == null ? el("span", { className: "rp-hint", textContent: "not split yet" }) : num(row.costCents, (n) => money(n, "CAD"))) },
-        ],
-      }) : emptyState("No shops in the shared system yet."));
+    fill(target, renderUse({ el, money, report, siteOf, picker, onOpen: inspectShop }));
+    // The ceiling is about this month, whichever month is being looked at.
+    if (!month && report.helperCeilingCents !== null && report.helperCeilingCents !== undefined) fill($("#ceiling"), renderCeiling({ el, money, report, onSave: async (ceilingCents) => {
+      try {
+        await api("POST", "/control/helper-ceiling", { ceilingCents });
+        status.textContent = `The shop helper may cost up to ${money(ceilingCents, "CAD")} a month, all shops together.`;
+        await loadUsage();
+      } catch (failure) { status.textContent = failure.message; }
+    } }));
   } catch (failure) {
-    target.replaceChildren(el("p", { className: "rp-hint", textContent: `Couldn't read each shop's use: ${failure.message}` }));
+    unread(target, "What shops used couldn’t be read", failure, () => loadUsage(month));
   }
-}
-
-// The most every shop's helper may cost together in a month: past it, the helper waits everywhere.
-function helperCeilingLine(report, month) {
-  const input = el("input", { className: "rp-input", type: "number", min: "0", step: "1", value: String(report.helperCeilingCents / 100) });
-  input.id = "helper-ceiling";
-  const save = button("Save ceiling", "secondary");
-  save.addEventListener("click", async () => {
-    const cents = Math.round(Number(input.value) * 100);
-    save.disabled = true;
-    try {
-      await api("POST", "/control/helper-ceiling", { ceilingCents: cents });
-      status.textContent = `The shop helper may now cost all shops up to ${money(cents, "CAD")} a month.`;
-      await loadUsage(month);
-    } catch (failure) {
-      status.textContent = failure.message;
-      save.disabled = false;
-    }
-  });
-  return el("div", { className: "rp-card cr-helper-ceiling" },
-    el("div", {},
-      el("h3", { className: "cr-card-title", textContent: "Shop helper" }),
-      el("p", { className: "rp-hint", textContent: `${money(report.totals.helperCents, "CAD")} of ${money(report.helperCeilingCents, "CAD")} used this month, all shops together.` })),
-    el("div", { className: "cr-helper-ceiling-field" },
-      el("div", { className: "rp-field" }, el("label", { className: "rp-label", htmlFor: "helper-ceiling", textContent: "Monthly ceiling, CA$" }), input),
-      save));
 }
 
 // ── A press's data, on request (plan 19.16): every file of the shop and stockroom, a link emailed to the owner. ──

@@ -62,11 +62,12 @@ export function renderSavedViewsBar({ el, button, customViews = [], activeId = "
 const SHORTCUTS = [
   ["Ctrl K / ⌘K", "Open Find bar (shops, pages, actions)"],
   ["g then t", "Go to Today"],
-  ["g then s", "Go to All shops"],
+  ["g then s", "Go to Shops"],
   ["g then i", "Go to Inbox"],
-  ["g then l", "Go to Test Lab"],
-  ["g then h", "Go to Health & Jobs"],
-  ["g then f", "Go to Flags & Rollouts"],
+  ["g then m", "Go to Money"],
+  ["g then h", "Go to Behind the scenes"],
+  ["g then l", "Go to Test shops"],
+  ["g then f", "Go to Try new features"],
   ["?", "Show keyboard shortcuts"],
 ];
 

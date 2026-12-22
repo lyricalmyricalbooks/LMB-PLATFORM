@@ -123,6 +123,6 @@ test("the page: the Jobs page is in the side menu, and the new routes are all us
   assert.match(page, /<section data-page="jobs"/);
   assert.match(app, /import \{ shopMatches\b[^}]*\} from "\.\/shopSearch\.js"/);
   assert.match(app, /"Show older"/);
-  assert.match(app, /"Run now"/);
+  assert.match(readFileSync(new URL("./ui/runUi.js", import.meta.url), "utf8"), /"Run it now"/);
   assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML|document\.write/);
 });
