@@ -190,8 +190,14 @@ Each shop's backups are in its own Storage bucket, one folder a day: `backups/<d
 - `backups/<day>/stockroom-export`: the stockroom's database. Restore it with the same command plus
   `--database=stockroom`.
 - `backups/<day>/json/`: the shop's own document copy, made even when the export is refused. Download the folder and
-  run `apps/shop/scripts/restore-json-backup.mjs`. It does a dry run first and writes only with `--apply`. Use
-  `--only books,orders` to put back only some collections.
+  run `apps/shop/scripts/restore-json-backup.mjs <folder> --shop <shop id> --project <project id>`. It does a dry run
+  first and writes only with `--apply`. Use `--only books,orders` to put back only some collections.
+- A shop owner who deleted or changed something can bring back products, customers or orders themselves:
+  Stockroom > Backups.
+
+**Rehearsal.** `apps/shop/scripts/restore-rehearsal.mjs` backs up a practice shop, breaks it, brings it back both ways
+and checks every document, on the database emulator only (never a real project). CI runs it on every pull request (job
+`shop-rules`); the command for your own computer is at the top of the file.
 
 A press can download their own copy from Settings › General › Backups & export. The same script reads that file too.
 

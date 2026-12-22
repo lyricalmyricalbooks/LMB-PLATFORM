@@ -503,6 +503,12 @@ jobs:
         env:
           RULES_FILE: ${{ github.workspace }}/apps/shop/firestore.rules
         run: npx firebase emulators:exec --only firestore --project demo-rules "node firestore-rules-emulator.mjs"
+      # A practice shop is backed up, broken and brought back, and every document checked (docs/run-book.md).
+      - name: Install the server packages
+        run: npm ci --prefix apps/shop/functions
+      - name: A backup really brings a shop back
+        working-directory: ${{ runner.temp }}/rules-test
+        run: npx firebase emulators:exec --only firestore --project demo-rehearsal "node '$GITHUB_WORKSPACE/apps/shop/scripts/restore-rehearsal.mjs'"
 
   # The stockroom copy's three rule files against the real rules engines (apps/stockroom/scripts/rules-emulator.mjs):
   # who counts as the publisher (owner address or owner role, verified; not staff), and authors keep their own book.
