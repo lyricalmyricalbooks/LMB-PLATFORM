@@ -1,4 +1,5 @@
 import { checkPaymentMarkers } from "../services/health/paidNoOrder.js";
+import { salesOf } from "./sales.js";
 import { CHECKS, cardPaymentsWaiting } from "../release-check/checks.js";
 import { regionalReview } from "./region.js";
 // The control room (code plan 2.8): the platform's own admin. It lists every shop with its plan, release version and
@@ -237,16 +238,31 @@ export function costOf(spending) {
 }
 
 /**
+ * What is wrong at a live shop, each with its kind (`what`), so Today can name it in plain words and offer the right
+ * button (control-room/todo.js). `words` is what the shop's record says.
+ */
+export function shopProblems({ row, profile, checks = [], repairs = [] }) {
+  const problems = [];
+  if (row.status === "live" && !profile && row.billing?.access !== "closed") problems.push({ what: "profile", words: "live but has no saved profile" });
+  const last = checks.at(-1);
+  if (last && !last.ok) problems.push({ what: "release", at: last.finishedAt ?? null, words: `the last release check failed${last.failedCheck ? ` at check ${last.failedCheck}` : ""}: ${last.error ?? "no reason given"}` });
+  for (const repair of repairs) problems.push({ what: "repair", check: repair.check ?? null, repairId: repair.id ?? null, at: repair.firstSeenAt ?? null, problem: repair.problem, detail: repair.detail ?? null, words: `in the repair queue: ${repair.problem}` });
+  // The five-minute watch (services/health) keeps its latest results on the row.
+  for (const [name, result] of Object.entries(row.health?.checks ?? {})) {
+    if (result && result.ok === false) problems.push({ what: name, at: row.health?.checkedAt ?? null, detail: result.detail ?? null, words: `the ${name} check is failing${result.detail ? `: ${result.detail}` : ""}` });
+  }
+  return problems;
+}
+
+/**
  * A shop's health in three levels, with the reasons in plain words: "ok", "watch" (nothing broken, but look) or
  * "problem" (something is broken or waiting on a person).
  */
 export function shopHealth({ row, profile, checks = [], repairs = [], delivery = null }) {
-  const problems = [];
+  const problems = shopProblems({ row, profile, checks, repairs }).map((p) => p.words);
   const watch = [];
   if (row.status !== "live") watch.push(`not live yet (${row.status ?? "being made"})`);
-  if (row.status === "live" && !profile) problems.push("live but has no saved profile");
   const last = checks.at(-1);
-  if (last && !last.ok) problems.push(`the last release check failed${last.failedCheck ? ` at check ${last.failedCheck}` : ""}: ${last.error ?? "no reason given"}`);
   if (!last && row.testShop) watch.push("the test shop has never passed a release check");
   if (row.billing?.access === "paused") watch.push("the plan is paused until a card is added");
   if (row.billing?.access === "closed") watch.push("the plan has ended");
@@ -259,11 +275,6 @@ export function shopHealth({ row, profile, checks = [], repairs = [], delivery =
   if (row.spending?.level === "held") watch.push("twice its budget: photo copies, AI writing and imports wait until next month");
   // Payments and email delivery over the last 7 days (19.12, delivery.js), when the caller read them.
   watch.push(...deliveryReasons(delivery));
-  for (const repair of repairs) problems.push(`in the repair queue: ${repair.problem}`);
-  // The five-minute watch (services/health) keeps its latest results on the row.
-  for (const [name, result] of Object.entries(row.health?.checks ?? {})) {
-    if (result && result.ok === false) problems.push(`the ${name} check is failing${result.detail ? `: ${result.detail}` : ""}`);
-  }
   return { level: problems.length ? "problem" : watch.length ? "watch" : "ok", reasons: [...problems, ...watch] };
 }
 
@@ -374,7 +385,7 @@ function accessActions(client) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   const at = () => now().toISOString();
 
@@ -525,6 +536,11 @@ export function createControlRoom({
             snoozedUntil: Date.parse(row.drift.snoozedUntil ?? "") > now().getTime() ? row.drift.snoozedUntil : null, snoozedBy: row.drift.snoozedBy ?? null,
           } : null,
           moveStuck: row.moveStuck ?? null,
+          // The look its website wears ({ starter, style }, driftWatch.js), for its picture.
+          website: row.website ?? null,
+          // Its orders and what they came to, by week (sales.js), and when its free trial ends.
+          sales: salesOf(row, now().getTime()),
+          trialEnd: row.billing?.trialEnd ?? null,
           // What it sells (the sign-up answer) against the category its Stripe account was filed under (12.18).
           sells: sellsFacts(row.publishes ?? null, row.payments),
           // Every web address the shop answers on (free and own, #381), so the list's search finds a shop by it.
@@ -908,12 +924,13 @@ export function createControlRoom({
         checks[row.shopId] = fact.checks;
         open[row.shopId] = fact.open;
       }
+      const asked = signups ? await signups.list() : [];
       const summary = todaySummary({
         rows, profiles, checks, open, now: now(),
         settings: settings ? await settings() : platformSettings({}),
         support: supportStore ? await supportStore.list({ status: "open", limit: 200 }) : [],
         recoveries: recoveryStore ? await recoveryStore.list({ status: "waiting" }) : [],
-        making: signups ? (await signups.list()).filter((s) => s.status !== "ready") : [],
+        making: asked.filter((s) => s.status !== "ready"),
         // Presses that pressed Open my shop over a day ago with no live shop yet (setupPresses.js "stuck").
         // Chit Chats orders late for tracking or with a problem (chitChats.js shops); a failed read leaves Today as it was.
         parcels: parcels ? await parcels().catch(() => []) : [],
@@ -922,7 +939,13 @@ export function createControlRoom({
       const role = admins && !Array.isArray(admins) && typeof admins === "object"
         ? (admins[by]?.role ?? "super-admin")
         : "super-admin";
-      return { ...summary, role };
+      // The first name each owner gave at sign-up, so a note to them can start with it.
+      const owners = Object.fromEntries(asked.filter((s) => s.shopId && s.ownerName).map((s) => [s.shopId, String(s.ownerName).trim().split(/\s+/)[0]]));
+      // Every live shop with the picture of its website (shopPicture.js), for Today's strip and the to-do list's rows.
+      const level = (row) => shopHealth({ row, profile: profiles[row.shopId], checks: checks[row.shopId], repairs: open[row.shopId] }).level;
+      const faces = rows.filter((row) => row.testShop !== true && !row.closure && row.billing?.access !== "closed")
+        .map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, live: row.status === "live", health: level(row), createdAt: row.createdAt ?? null }));
+      return { ...summary, owners, faces, role };
     },
 
     /**
@@ -1327,6 +1350,26 @@ export function createControlRoom({
       }
       await republish();
       return { ...out, told };
+    },
+
+    /** Looks at one shop's web address now ("Check again" in the Fix it panel): `{ shopId, domain }` -> { domain, state, live }. */
+    async checkAddress(claims, { shopId, domain } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (!domains) throw new ControlError(503, "Web addresses can't be checked from here yet.");
+      const { state } = await domains.check(row.shopId, domain);
+      await log(shopId, "address-checked", { by, domain, state });
+      return { shopId, domain, state, live: state === "live" };
+    },
+
+    /** "Use the free address for now": the shop's links move to the address it came with until its own works again. */
+    async useFreeAddress(claims, { shopId, domain } = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const row = await shopOr404(shopId);
+      if (!domains) throw new ControlError(503, "Web addresses can't be changed from here yet.");
+      const { own } = await domains.standIn(row.shopId, domain);
+      await log(shopId, "free-address-used", { by, domain, own });
+      return { shopId, domain, own };
     },
 
     /** Fleet-wide custom domain, SSL state, expiry, and external pipes summary (P1 + P6). */

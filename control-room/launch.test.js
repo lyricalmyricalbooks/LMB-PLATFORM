@@ -32,7 +32,7 @@ test("each walkthrough step names only what it still waits for", () => {
   const bare = needs(launch({ shopMaking: false }));
   assert.deepEqual(bare.join, ["Send email from your Google Workspace", "an invite for your test address (Sign-ups)", "the platform's Google access, so it can make a store"]);
   assert.deepEqual(bare.billing, ["Add your Stripe test key", "Let Stripe tell Colophon about plan payments"]);
-  assert.deepEqual(bare.cards, ["Add your Stripe test key", "Let Stripe tell Colophon about brands' sales"]);
+  assert.deepEqual(bare.cards, ["Add your Stripe test key", "Let Stripe tell Colophon about shops' sales"]);
   const ready = needs(launch({ signupOpen: true, keys: keys(["stripe", "connect-events", "billing-events", "email"]) }));
   assert.ok(Object.values(ready).every((n) => n.length === 0));
   const steps = walkSteps(launch());

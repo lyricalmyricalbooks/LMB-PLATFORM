@@ -89,7 +89,7 @@ export const BILLING_EVENTS = Object.freeze(["checkout.session.completed", "cust
 const KEY_STEPS = {
   stripe: (key, ctx) => ({
     title: "Add your Stripe test key",
-    why: "Lets brands start plans, save cards and connect their own Stripe.",
+    why: "Lets shops start plans, save cards and connect their own Stripe.",
     action: { href: key.getIt, words: "Open Stripe" },
     how: [
       { text: "In Stripe, reveal the Secret key and copy it." },
@@ -98,8 +98,8 @@ const KEY_STEPS = {
     ],
   }),
   "connect-events": (key, ctx) => ({
-    title: "Let Stripe tell Colophon about brands' sales",
-    why: "Keeps each brand's orders, refunds and payouts up to date.",
+    title: "Let Stripe tell Colophon about shops' sales",
+    why: "Keeps each shop's orders, refunds and payouts up to date.",
     action: { href: "https://dashboard.stripe.com/test/webhooks", words: "Open Stripe" },
     how: [
       { text: "In Stripe, add a destination for events from connected accounts, at this address:", copy: key.events },
@@ -111,7 +111,7 @@ const KEY_STEPS = {
   }),
   "billing-events": (key, ctx) => ({
     title: "Let Stripe tell Colophon about plan payments",
-    why: "Marks each brand's plan as paid, failed or ended.",
+    why: "Marks each shop's plan as paid, failed or ended.",
     action: { href: "https://dashboard.stripe.com/test/webhooks", words: "Open Stripe" },
     how: [
       { text: "In Stripe, add a destination for events from your own account, at this address:", copy: key.events },
@@ -123,7 +123,7 @@ const KEY_STEPS = {
   }),
   email: (key) => ({
     title: "Send email from your Google Workspace",
-    why: "Sign-in codes, receipts and every email to brands go out from your notifications mailbox.",
+    why: "Sign-in codes, receipts and every email to shops go out from your notifications mailbox.",
     action: { href: key.getIt, words: "Open Google Admin" },
     how: [
       { text: "In Google Admin, allow the platform's mail account to send as your notifications mailbox (the deploy log shows its number)." },
@@ -133,13 +133,13 @@ const KEY_STEPS = {
   }),
   "receipt-mail": (key) => ({
     title: "Turn on receipts by email",
-    why: "Brands forward receipts to their own address and check them in Bookkeeping.",
+    why: "Shops forward receipts to their own address and check them in Bookkeeping.",
     action: { href: key.getIt, words: "Open Google Admin" },
     how: [{ text: "In Google Admin, allow the platform's mail account to read the receipts mailbox." }, settingStep(key), DEPLOY_STEP],
   }),
   "bank-feed": (key) => ({
     title: "Turn on the bank feed add-on",
-    why: "Brands connect their bank through Plaid and add the feed to their plan.",
+    why: "Shops connect their bank through Plaid and add the feed to their plan.",
     action: { href: key.getIt, words: "Open Plaid" },
     how: [{ text: "In Plaid, copy your keys and add them in Google Cloud's secret store." }, settingStep(key), DEPLOY_STEP],
   }),
@@ -180,14 +180,14 @@ export function launchSteps(launch, testShops) {
   const required = [
     ...launch.keys.filter((key) => !key.optional).map(keyStep),
     ...(launch.shopMaking ? [] : [{
-      id: "shop-making", done: false, title: "Let the platform make brands' stores",
-      why: "A new brand's store waits on Setting up until this is on.",
+      id: "shop-making", done: false, title: "Let the platform make shops' stores",
+      why: "A new shop's store waits on Setting up until this is on.",
       how: [{ text: "In GitHub, add the shared shops project and its web address to the server settings.", href: SETTINGS_PAGE, linkWords: "Open the server settings" }, DEPLOY_STEP],
       action: { href: SETTINGS_PAGE, words: "Open the server settings" }, details: ["Settings: SHARED_SHOPS_PROJECT, SHARED_SHOPS_DOMAIN"],
     }]),
     {
       id: "test-shop", done: testsLive, title: "Make your test shops",
-      why: "A book shop and a general shop to try every change on before brands see it.",
+      why: "A book shop and a general shop to try every change on before shops see it.",
       how: [{ text: "In GitHub, press Run workflow on Make the test shop and wait for it to finish." }, { text: "Come back here: each test shop shows Live." }],
       action: { href: TEST_SHOP_PAGE, words: "Open Make the test shop" }, details: [],
     },

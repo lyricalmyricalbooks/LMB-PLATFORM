@@ -153,6 +153,7 @@ export const SECTIONS_FR = Object.freeze([
     title: "Vos données et celles de vos clients",
     paragraphs: [
       "Vos produits, services, commandes, réservations, clients et liste d'infolettre appartiennent à votre maison. Nous les gardons pour vous et ne les utilisons que pour faire fonctionner votre boutique. Vous pouvez tout télécharger en tout temps depuis Réglages, sous Télécharger votre boutique.",
+      "Chaque nuit, nous comptons le nombre de commandes de votre boutique et leur montant total, pour voir comment vont les boutiques et offrir notre aide quand l'une d'elles ralentit. Nous gardons deux totaux par jour, jamais qui a acheté ni quoi.",
       "Quand un client achète chez vous, votre maison décide de ce qui est gardé sur lui. Nous le gardons en votre nom et suivons vos instructions, données par vos réglages et vos demandes.",
       "Si une loi nous obligeait un jour à faire autre chose de ces données, nous vous le dirions d'abord, sauf si cette loi l'interdit.",
       "Toutes les personnes de notre équipe qui peuvent voir vos données se sont engagées à les garder confidentielles. Notre équipe n'entre dans votre boutique que si vous demandez de l'aide, et seulement le temps nécessaire. Chaque visite est consignée.",

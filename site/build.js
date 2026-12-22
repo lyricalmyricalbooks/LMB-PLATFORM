@@ -36,6 +36,8 @@ export const DESIGNER_FOLDER = "apps/shop/dist-design";
 export const DEMO_FOLDER = "apps/shop/dist-demo";
 /** The US sales tax rate files (services/tax-rates/build.mjs), published at /tax-rates/ for the shops' servers. */
 export const TAX_RATES_FOLDER = "services/tax-rates/out";
+/** Every starter website's picture, published at /control/pictures/ for the control room's shop pictures. */
+export const PICTURES_FOLDER = "apps/shop/public/starters/thumbs";
 export const REGION = "northamerica-northeast1";
 export const API_SERVICE = "platform-api";
 
@@ -287,6 +289,12 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   if (existsSync(join(taxRatesDir, "us", "index.json"))) {
     cpSync(taxRatesDir, join(publicDir, "tax-rates"), { recursive: true });
     files.push("/tax-rates/us/index.json");
+  }
+  // The control room shows each shop as its website looks (control-room/shopPicture.js).
+  const picturesDir = join(root, PICTURES_FOLDER);
+  if (existsSync(picturesDir)) {
+    cpSync(picturesDir, join(publicDir, "control", "pictures"), { recursive: true });
+    for (const name of readdirSync(picturesDir)) files.push(`/control/pictures/${name}`);
   }
   // What search engines read: the share picture, which pages to skip, and the map of the ones to list (site/seo.js).
   cpSync(join(root, "site", "share.png"), join(publicDir, SHARE_IMAGE));
