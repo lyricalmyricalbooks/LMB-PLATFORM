@@ -126,7 +126,7 @@ export function firestoreHelperStore(firestore) {
   };
 }
 
-export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, scores = SCORES, now = () => new Date() } = {}) {
+export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, ownAi = null, scores = SCORES, now = () => new Date() } = {}) {
   if (!registry?.getShop) throw new Error("The shop helper needs the shop registry");
   if (!store?.getShop || !store?.update || !store?.listMonth) throw new Error("The shop helper needs its records");
   if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
@@ -340,10 +340,15 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     "helper.set": (shopId, args, row) => set(shopId, row, args),
     "helper.miss": (shopId, args, row) => miss(shopId, row, args),
     "helper.ask": (shopId, args, row) => ask(shopId, row, args),
+    // The owner's own Claude or ChatGPT (ownAi.js): what is connected, and taking one away.
+    "helper.links": async (shopId, _args, row) => (ownAi && (await isOpen(row)) ? ownAi().links(shopId) : { address: "", links: [] }),
+    "helper.unlink": (shopId, args) => (ownAi ? ownAi().unlink(shopId, args.id, args.by) : { address: "", links: [] }),
   };
 
   return {
     cents,
+    /** The same answer as the shop's own Settings (ownAi.js asks before it lets an outside AI in). */
+    statusOf: status,
     ceilingCents,
     askForRoom,
     async setCeiling(value) {

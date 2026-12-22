@@ -12,6 +12,24 @@
 .ha-what q { color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .ha-state { flex: none; display: grid; justify-items: end; gap: 5px; }
 .ha-state time { font-size: 12px; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+.ha-list > li:has(> .ha-answer) { flex-wrap: wrap; gap: 0; padding-bottom: 14px; }
+.ha-list > li:has(> .ha-answer) > details { flex-basis: 100%; }
+.ha-answer { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 0 27px; }
+.ha-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 6px; border-radius: 999px; background: var(--rp-primary); color: var(--rp-on-primary, var(--rp-surface)); font: 600 12px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+.ha-own { display: grid; gap: 12px; margin-top: 24px; }
+.ha-own h3 { margin: 0 0 4px; font: 600 var(--rp-text-md, 15px)/1.35 var(--rp-font-body); }
+.ha-own p { margin: 0; }
+.ha-own ol { margin: 0; padding-left: 20px; list-style: decimal; font-size: var(--rp-text-sm); line-height: 1.5; }
+.ha-own li + li { margin-top: 6px; }
+.ha-own-list li + li { margin-top: 0; }
+.ha-own-how { display: grid; gap: 12px; }
+.ha-own summary { width: max-content; padding: 4px 0; font-size: var(--rp-text-sm); font-weight: 600; cursor: pointer; }
+.ha-own-address { display: flex; gap: 8px; }
+.ha-own-address input { flex: 1; min-width: 0; }
+.ha-own-list { margin: 0; padding: 0; list-style: none; }
+.ha-own-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
+.ha-own-list li > span { display: grid; gap: 2px; min-width: 0; }
+.ha-own-list small { font-size: 12px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .ha-more { display: grid; gap: 16px; margin: 2px 0 14px 27px; padding: 16px 18px; border-radius: 16px; background: var(--rp-surface-2); }
 .ha-story { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ha-story li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; }
@@ -32,6 +50,11 @@
   .ha-state { display: flex; align-items: center; gap: 10px; margin-left: 23px; }
   .ha-list > li > .rp-btn { margin: 0 0 0 23px; min-height: 44px; }
   .ha-more { margin-left: 0; }
+  .ha-answer { margin-left: 0; }
+  .ha-answer .rp-btn { flex: 1; min-height: 44px; }
+  .ha-own .rp-btn { min-height: 44px; }
+  .ha-own-address { flex-wrap: wrap; }
+  .ha-own-address input { flex-basis: 100%; }
   .ha-story li { grid-template-columns: 72px minmax(0, 1fr); }
   .ha-yes .hp-away li { grid-template-columns: 1fr 172px; }
   .ha-yes select { font-size: 16px; }

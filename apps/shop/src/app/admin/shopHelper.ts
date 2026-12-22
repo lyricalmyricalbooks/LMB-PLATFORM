@@ -29,6 +29,23 @@ export const shopHelperApi = {
   },
 };
 
+/** The owner's own Claude or ChatGPT, connected to this shop (LMB-PLATFORM services/helper/ownAi.js). */
+export type OwnAis = { address: string; links: { id: string; name: string; by: string; createdAt: string; lastUsedAt: string }[] };
+export const ownAiApi = {
+  async call(body: { op: "links" } | { op: "unlink"; id: string }): Promise<OwnAis> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to change this.");
+    const res = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "shopHelper", ...body }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new Error(data?.error || "That didn't work. Try again in a minute.");
+    return data as OwnAis;
+  },
+};
+
 /** One line of a plan: what it is now, and what it would become. */
 export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown };
 export type HelperChange = {
@@ -41,6 +58,7 @@ export type HelperChange = {
 /** One line of the activity list (functions/shopActivity.js): what was asked, who said yes, and what became of it. */
 export type HelperActivity = {
   id: string; summary: string; asked: string; by: string; approvedBy: string; undoneBy: string; model: string; secondOpinion: boolean;
+  /** Prepared by the owner's own AI, whose name is in `by`. */ outside?: boolean; needsOwner?: boolean;
   createdAt: string; approvedAt: string; undoneAt: string;
 } & (
   | { type: "change"; status: HelperChange["status"] | "expired"; changes: HelperLine[]; make: HelperChange["make"]; skipped: HelperChange["skipped"] }
@@ -57,11 +75,11 @@ export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "not
 export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
 export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
-export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
+export type HelperReply = { waiting?: number; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" | "waiting" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

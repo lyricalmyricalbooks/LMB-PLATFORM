@@ -38,7 +38,8 @@ export function activityRow(id: string, doc: AppRequestDoc): ActivityRow {
 export const appActivityApi = {
   async recent(): Promise<ActivityRow[]> {
     const snap = await getDocs(query(collection(db, "appRequests"), orderBy("createdAt", "desc"), limit(ACTIVITY_LIMIT)));
-    return snap.docs.map((d) => activityRow(d.id, d.data() as AppRequestDoc));
+    // What the owner's own AI prepared is in the Helper's Activity, where it waits for a yes.
+    return snap.docs.map((d) => ({ id: d.id, doc: d.data() as AppRequestDoc })).filter(({ doc }) => doc.op !== "helper.propose").map(({ id, doc }) => activityRow(id, doc));
   },
 };
 

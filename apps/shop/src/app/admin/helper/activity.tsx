@@ -23,7 +23,7 @@ const aiName = (model: string) => AI.find(([part]) => model.includes(part))?.[1]
 export function story(item: HelperActivity): [string, string][] {
   const by = (name: string, at: string) => [who(name), when(at)].filter(Boolean).join(", ");
   return [
-    ["Asked", by(item.by, item.createdAt)],
+    [item.outside ? "Prepared by" : "Asked", by(item.by, item.createdAt)],
     ...(item.model ? [["Read by", item.secondOpinion ? `${aiName(item.model)}, as a second opinion` : aiName(item.model)] as [string, string]] : []),
     ...(item.approvedAt ? [["Said yes", by(item.approvedBy, item.approvedAt)] as [string, string]] : []),
     ...(item.undoneAt ? [["Undone", by(item.undoneBy, item.undoneAt)] as [string, string]] : []),
@@ -32,6 +32,8 @@ export function story(item: HelperActivity): [string, string][] {
 
 const canUndo = (item: HelperActivity) => (item.type === "change" ? item.status === "done" || item.status === "partly"
   : ["running", "stopped", "done"].includes(item.status) && item.steps.some((s) => s.status === "done"));
+
+const answered = (item: HelperActivity, over: object) => ({ ...item, ...over }) as HelperActivity;
 
 export function Activity({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [items, setItems] = useState<HelperActivity[] | null>(null);
@@ -54,6 +56,17 @@ export function Activity({ open, onClose }: { open: boolean; onClose: () => void
     setBusy("older"); setError("");
     try { const r = await shopActionsApi.call({ op: "activity", before: more }); setItems((list) => [...(list || []), ...(r.activity || [])]); setMore(r.more || ""); }
     catch (e) { setError(messageOf(e)); }
+    setBusy("");
+  };
+  /** The yes or no to a change that waits here: another person's ask, or one from the owner's own AI. */
+  const answer = async (item: HelperActivity, yes: boolean) => {
+    setBusy(`${item.id}${yes ? "-yes" : "-no"}`); setError("");
+    try {
+      const { change, job } = await shopActionsApi.call({ op: item.type === "job" ? (yes ? "jobApply" : "jobDismiss") : yes ? "apply" : "dismiss", id: item.id });
+      const now = yes ? { approvedAt: new Date().toISOString(), approvedBy: auth.currentUser?.email || "" } : {};
+      const over = job ? { status: job.status, steps: job.steps } : change ? { status: change.status, skipped: change.skipped } : {};
+      setItems((list) => (list || []).map((i) => (i.id === item.id ? answered(i, over.status === "proposed" ? over : { ...now, ...over }) : i)));
+    } catch (e) { setError(messageOf(e)); }
     setBusy("");
   };
   const undo = async (item: HelperActivity) => {
@@ -79,7 +92,7 @@ export function Activity({ open, onClose }: { open: boolean; onClose: () => void
           const [word, tone] = WORDS[item.status];
           return (
             <li key={item.id}>
-              <details>
+              <details open={item.status === "proposed" || undefined}>
                 <summary>
                   <span className="ha-what">
                     <strong>{item.summary}</strong>
@@ -93,6 +106,12 @@ export function Activity({ open, onClose }: { open: boolean; onClose: () => void
                     : <ol className="ha-steps">{item.steps.map((s, i) => <li key={i}><b>{dayText(s.on)}</b><PlanLines change={s} />{s.note && <p className="rp-hint">{s.note}</p>}</li>)}</ol>}
                 </div>
               </details>
+              {item.status === "proposed" && (item.needsOwner ? <p className="ha-answer rp-hint">Only the owner can say yes.</p> : (
+                <div className="ha-answer">
+                  <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} aria-label={`Yes, do it: ${item.summary}`} onClick={() => void answer(item, true)}>{busy === `${item.id}-yes` ? "Working…" : "Yes, do it"}</button>
+                  <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} aria-label={`Not now: ${item.summary}`} onClick={() => void answer(item, false)}>Not now</button>
+                </div>
+              ))}
               {canUndo(item) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} aria-label={`Undo: ${item.summary}`} onClick={() => void undo(item)}>{busy === item.id ? "Undoing…" : "Undo"}</button>}
             </li>
           );

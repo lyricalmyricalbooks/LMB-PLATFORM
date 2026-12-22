@@ -28,6 +28,7 @@ import { supportRoutes } from "../services/support/routes.js";
 import { fakeSupportStore } from "../services/support/fakes.js";
 import { createAppMakers } from "../services/apps/makers.js";
 import { createAppInstalls } from "../services/apps/installs.js";
+import { createOwnAi, ownAiRoutes } from "../services/helper/ownAi.js";
 import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
@@ -387,7 +388,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   ];
   const pretendHelper = {
     health: async () => ({ month: clock.date().toISOString().slice(0, 7), calls: 412, failed: 6, seconds: 23, misses: 2, models: [
-      { model: "deepseek-ai/deepseek-v4.1-flash-maas", right: 300, of: 320, forbidden: 0, on: "2026-12-22", proven: false },
+      { model: "deepseek-ai/deepseek-v4.1-flash-maas", right: 345, of: 350, forbidden: 0, on: "2026-12-22", proven: true },
       { model: "gemini-3.1-flash-lite", right: 290, of: 290, forbidden: 0, on: "2026-12-22", proven: true }] }),
     misses: async () => pretendMisses,
     missDone: async (id) => { const i = pretendMisses.findIndex((m) => m.id === id); if (i >= 0) pretendMisses.splice(i, 1); return i >= 0; },
@@ -397,6 +398,18 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     monthUse: async () => ({ kestrel: { calls: 41, micros: 620_000 }, fieldnote: { calls: 12, micros: 180_000 } }),
     cents: (_currency, micros) => Math.round(micros / 10_000),
   };
+  // The owner's own Claude or ChatGPT (step 10): the page that connects it, with its records kept in memory.
+  const ownAiRecords = new Map();
+  const ownAi = createOwnAi({
+    platformUrl: settings.platformUrl, registry, shopData, now: clock.date, roleIn: (person, shopId) => accounts.roleIn(person, shopId),
+    helper: { statusOf: async () => ({ available: true, on: true, stopped: "" }) },
+    store: {
+      get: async (id) => ownAiRecords.get(id) ?? null, put: async (id, link) => { ownAiRecords.set(id, link); },
+      byKey: async (hash) => [...ownAiRecords.values()].find((link) => link.keyHash === hash) ?? null,
+      byShop: async (shopId) => [...ownAiRecords.values()].filter((link) => link.shopId === shopId && link.status === "active"),
+      putCode: async () => {}, useCode: async () => null,
+    },
+  });
   const costsDesk = createCostsDesk({ registry, reader: createCostReader({}), settings: live, admins, now: clock.date });
   const exportStorage = fakeExportStorage();
   const listDocs = async (projectId, collection) => [...services.world.docs.entries()]
@@ -426,6 +439,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...appInstallRoutes(appInstalls),
     ...chitChatsRoutes(chitchats),
     ...mailchimpRoutes(mailchimp),
+    ...ownAiRoutes(ownAi),
     ...recoveryRoutes(recovery),
     ...accessRequestRoutes({ requests: accessRequests, accounts, activity, registry, auditLog, now: clock.date }),
     ...businessRoutes(business),

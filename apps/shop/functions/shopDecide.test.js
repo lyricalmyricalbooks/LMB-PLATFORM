@@ -111,6 +111,19 @@ describe("the activity list", () => {
     expect((await createShopActivity({ db, now }).list()).activity[0].status).toBe("expired");
   });
 
+  it("counts what waits for a yes, and says which kinds each change is", async () => {
+    const activity = createShopActivity({ db, now: () => NOW });
+    expect(await activity.waiting()).toBe(0);
+    const { id } = await actions.propose({ action: "sale.start", productIds: ["candle"], percentOff: 10 }, "Claude", { origin: { outside: true } });
+    await jobs.propose({ title: "Later", steps: [{ on: "2026-12-24", request: { action: "product.update", items: [{ productId: "candle", set: { stock: "3" } }] } }] }, "owner@example.com");
+    expect(await activity.waiting()).toBe(2);
+    expect(Object.fromEntries((await activity.list()).activity.map((i) => [i.type, i.kinds]))).toEqual({ change: ["sale"], job: ["stock"] });
+    expect((await activity.list()).activity.find((i) => i.id === id)).toMatchObject({ outside: true, by: "Claude" });
+    await actions.dismiss(id);
+    expect(await activity.waiting()).toBe(1);
+    expect(await createShopActivity({ db, now: () => new Date(NOW.getTime() + 9 * 86400000) }).waiting()).toBe(0);
+  });
+
   it("goes back a page at a time without missing any", async () => {
     let t = NOW.getTime();
     actions = createShopActions({ db, deleted: () => null, now: () => new Date((t += 1000)) });

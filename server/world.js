@@ -80,6 +80,7 @@ import { createReceiptMail, receiptShopDoorRoutes } from "../services/receipts/i
 import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/index.js";
 import { createTexts, textShopDoorRoutes } from "../services/texts/index.js";
 import { createHelper, firestoreHelperStore, googleModel, helperShopDoorRoutes } from "../services/helper/index.js";
+import { createOwnAi, firestoreOwnAi, OWN_AI_PATHS, ownAiRoutes } from "../services/helper/ownAi.js";
 import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { deviceWatch } from "../accounts/devices.js";
@@ -313,7 +314,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // is asked in the platform's own project, so it never lands in the bill all shops share.
   const helper = createHelper({
     env, registry, store: firestoreHelperStore(platform), ask: googleModel({ fetch, token, projectId }), platformState,
-    offered: offeredBy("shop-helper"), paused: () => rollout.paused("shop-helper-calls"), warn: (note) => billing.helperLimitNear(note), now,
+    offered: offeredBy("shop-helper"), paused: () => rollout.paused("shop-helper-calls"), warn: (note) => billing.helperLimitNear(note), ownAi: () => ownAi, now,
+  });
+  // The owner's own Claude or ChatGPT, connected to their shop: it looks and prepares, they say yes in the shop (step 10).
+  const ownAi = createOwnAi({
+    store: firestoreOwnAi(platform), helper, registry, shopData, platformUrl: settings.platformUrl, now, roleIn: (person, shopId) => accounts.roleIn(person, shopId),
   });
   const feeLedger = firestoreFeeLedger(platform);
   const paymentWay = createPaymentWay({
@@ -656,6 +661,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...waysBetaRoutes(waysBeta),
     ...flagRoutes(flagDesk),
     ...closedShopsRoutes(createClosedShops({ admins, registry, closing, eraser, now })),
+    ...ownAiRoutes(ownAi),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
@@ -774,6 +780,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     if (path.startsWith(SHOP_BILLING_PREFIX)) return shopBilling(request);
     if (path === "/api/payments" || path.startsWith("/api/payments/")) return (await limitRoute("apiProxy", "/api/payments")) ?? handlePayments({ ...request, path: path.slice("/api/payments".length) || "/" }, { service: payments });
     if (path === "/api/apps/v1" || path.startsWith("/api/apps/v1/")) return (await limitRoute("apiProxy", "/api/apps/v1")) ?? appConnection(request);
+    if (OWN_AI_PATHS.test(path)) return (await limitRoute("ownAi", "/api/ai")) ?? (await ownAi.handle(request)) ?? door(request);
     if (path === "/api/email/shop") return (await limitRoute("apiProxy", path)) ?? handleShopEmail(request, { service: email, registry, sentLog });
     if (path === "/api/domains" || path.startsWith("/api/domains/")) {
       const limited = await limitRoute("apiProxy", "/api/domains");
