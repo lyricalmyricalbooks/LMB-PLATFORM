@@ -41,6 +41,11 @@ const TIMEOUT_MS = 25_000;
 /** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
 const HOLD_MS = 5 * 60_000;
 const SETTLE_TRIES = 3;
+/**
+ * The most the model can read in one call. A PDF is charged by the page and its pages can't be counted from its size,
+ * so a call with one holds for all of this.
+ */
+const MAX_INPUT_TOKENS = 1_048_576;
 
 const monthOf = (date) => date.toISOString().slice(0, 7);
 const header = (headers, name) => {
@@ -177,9 +182,10 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       throw error;
     }
     const currency = currencyOf(row);
-    // The most it could cost: about three characters a token, a photo or a short PDF at most 20,000, and every word of
-    // the answer the request allows.
-    const hold = costMicros(Math.ceil(clean.chars / 3) + clean.files * 20_000, clean.body.generationConfig.maxOutputTokens);
+    // The most it could cost: about three characters a token, a photo at most 20,000, a PDF everything the model can
+    // read, and every word of the answer the request allows.
+    const reads = clean.pdfs ? MAX_INPUT_TOKENS : Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000);
+    const hold = costMicros(reads, clean.body.generationConfig.maxOutputTokens);
     const limit = microsOf(currency, allowedCents(row, settings.limitCents));
     const ceiling = microsOf("CAD", await ceilingCents());
     const month = monthOf(now());

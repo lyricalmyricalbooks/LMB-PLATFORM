@@ -161,3 +161,13 @@ test("a settlement that fails is tried again, and never counted twice", async ()
   assert.deepEqual((await made.helper.monthUse("2026-12")).moth, { micros: 1000, free: 0, calls: 1 });
   assert.equal(made.store.months.get("moth_2026-12").holds.length, 0);
 });
+
+test("a PDF holds for everything the model can read, since its pages can't be counted", async () => {
+  const made = setup();
+  await made.call("helper.set", { on: true, limitCents: 100 });
+  // 1,048,576 tokens at 0.25 is about 262,000 millionths: with 250,000 left of $1, a PDF waits and words still go.
+  await made.store.update("moth", "2026-12", (shop) => ({ shop: { ...shop, micros: 750_000 } }));
+  const pdf = { contents: [{ parts: [{ inlineData: { mimeType: "application/pdf", data: "AAAA" } }] }] };
+  assert.equal((await made.call("helper.ask", { request: pdf })).code, "limit");
+  assert.equal((await made.call("helper.ask", { request })).ok, true);
+});

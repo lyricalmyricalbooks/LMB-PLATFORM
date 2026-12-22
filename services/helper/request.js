@@ -20,7 +20,7 @@ function parts(list) {
   });
 }
 
-/** The request the model gets: { body, chars, files }. Throws BadRequest. Pure. */
+/** The request the model gets: { body, chars, files, pdfs }. Throws BadRequest. Pure. */
 export function cleanRequest(request) {
   if (!request || typeof request !== "object") throw new BadRequest("The request is empty.");
   const { contents, systemInstruction, generationConfig = {} } = request;
@@ -39,12 +39,13 @@ export function cleanRequest(request) {
   let chars = JSON.stringify(config).length;
   let files = 0;
   let fileChars = 0;
+  let pdfs = 0;
   for (const turn of [...body.contents, ...(body.systemInstruction ? [body.systemInstruction] : [])]) {
     for (const part of turn.parts) {
       if (part.text !== undefined) chars += part.text.length;
-      else { files += 1; fileChars += part.inlineData.data.length; }
+      else { files += 1; fileChars += part.inlineData.data.length; if (part.inlineData.mimeType === "application/pdf") pdfs += 1; }
     }
   }
   if (chars > MAX_REQUEST_CHARS || fileChars > MAX_FILE_CHARS) throw new BadRequest("That's too much to read in one go. Send less at a time.");
-  return { body, chars, files };
+  return { body, chars, files, pdfs };
 }
