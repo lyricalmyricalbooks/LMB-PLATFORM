@@ -3,7 +3,7 @@
 .rp-mix-card > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 28px; }
 .rp-mix-card h3 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; color: inherit; }
 .rp-mix-card p { margin: 0; max-width: 46ch; font-size: var(--rp-text-md, 15px); line-height: 1.5; color: inherit; }
-.rp-mix-card .rp-btn { margin-top: auto; }
+.rp-mix-card-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .rp-mix-card-pictures { display: grid; grid-template-columns: 190px 190px; justify-content: end; gap: 16px; align-items: start; }
 .rp-mix-card-pictures img { width: 100%; aspect-ratio: 9 / 10; object-fit: cover; object-position: top; border-radius: 12px 12px 0 0; display: block; }
 .rp-mix-card-pictures img + img { margin-top: 24px; }
@@ -42,6 +42,13 @@
 .rp-mix-words strong { font-size: 18px; letter-spacing: -0.02em; font-weight: 600; }
 .rp-mix-words p { margin: 0; font-size: var(--rp-text-sm); line-height: 1.5; color: var(--rp-text-muted); }
 .rp-mix-words .rp-website-actions { margin-top: auto; padding-top: 14px; }
+.rp.rp-mix .rp-mix-words .rp-btn[aria-pressed="true"] { background: var(--rp-surface-sunken); color: var(--rp-text); }
+.rp-mix-photos { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding: 12px 12px 12px 20px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: var(--rp-text-sm); line-height: 1.5; }
+.rp.rp-mix .rp-mix-photos .rp-btn { flex: none; background: var(--rp-surface); color: var(--rp-text); }
+.rp-mix-body-kept { grid-template-columns: minmax(0, 1fr); }
+.rp-mix-none { display: grid; gap: 6px; justify-items: center; padding: 96px 24px; text-align: center; }
+.rp-mix-none strong { font-size: 20px; letter-spacing: -0.02em; font-weight: 600; }
+.rp-mix-none p { margin: 0; max-width: 44ch; color: var(--rp-text-muted); }
 .rp-mix-results > .rp-hint { margin: 18px 0 0; }
 @media (max-width: 1180px) { .rp-mix-body { grid-template-columns: 1fr; } .rp-mix-choices { position: static; } }
 @media (max-width: 767px) {
@@ -51,7 +58,8 @@
   .rp-mix-card > div:first-child { padding-bottom: 20px; }
   .rp-mix-card-pictures { grid-template-columns: 1fr 1fr; height: 150px; }
   .rp-mix-bar { padding: 12px 16px; }
-  .rp-mix-bar h2 { font-size: 20px; }
+  .rp-mix-bar h2 { font-size: 20px; white-space: nowrap; }
+  .rp-mix-bar[data-kept] .rp-mix-more-short { display: none; }
   .rp-mix-body { padding: 4px 16px 28px; }
   .rp-mix-results ul { grid-template-columns: 1fr; }
   .rp-mix-shot { height: 460px; }

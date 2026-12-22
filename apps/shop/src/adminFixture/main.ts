@@ -2097,12 +2097,14 @@ if (new URLSearchParams(location.search).get("page") === "design") {
   ];
   const { setThemeBackend } = await import("../app/admin/themeStore");
   const draft = { ...live, primaryColor: "#2a4d8f", copy: { cartTitle: "Your bag" } };
-  setThemeBackend({
-    open: async () => ({ draft, rev: 1, savedThemes: q.get("back") ? [
+  // Kept in memory, so Mix your own › Keep can be tried end to end.
+  let savedThemes: any[] = q.get("back") ? [
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
-    ] : [] }),
-    write: async (rev: number) => rev + 1, saveThemes: async () => {}, fieldUpdate: async () => {}, readField: async () => undefined,
+    ] : [];
+  setThemeBackend({
+    open: async () => ({ draft, rev: 1, savedThemes }),
+    write: async (rev: number) => rev + 1, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
     watch: () => () => {},
   } as any);
 }
@@ -2113,7 +2115,9 @@ if (new URLSearchParams(location.search).get("page") === "design") {
 if (new URLSearchParams(location.search).get("mix")) {
   const { libraryLook } = await import("../app/admin/lookGallery");
   const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
-  const products = starterSampleBooks(libraryLook("starter-gallery"));
+  // `&photos=few`: most of them have no photo yet.
+  const few = new URLSearchParams(location.search).get("photos") === "few";
+  const products = starterSampleBooks(libraryLook("starter-gallery")).map((b: any, i: number) => (few && i > 2 ? { ...b, photos: [], photoUrl: "" } : b));
   const api = adminApi as any;
   (shopProfile as any).name = "Fern & Kiln";
   api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });

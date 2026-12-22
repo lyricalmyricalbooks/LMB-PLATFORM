@@ -24,7 +24,7 @@ import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import {
   appsLine, bookingsLine, mailBoard, namesLine, offerSwitch, orderList, renderBookings, renderFailing, renderFlags, renderOwnApps, renderProductFeatures, renderReadyForGoogle,
-  renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
+  renderChoices, renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
 } from "./ui/offerUi.js";
 import { shopPicture } from "./shopPicture.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
@@ -4460,7 +4460,7 @@ async function loadStarters() {
     setBadge("starters", starters.filter((s) => s.state === "waiting").length);
     const cant = !worn ? " Which shops use them couldn’t be read." : worn.unread?.length ? ` ${namesLine(worn.unread.map((u) => u.pressName))} couldn’t be read.` : "";
     lineOf("starters", `${startersLine(starters)}${cant ? `.${cant}` : ""}`);
-    fill(slot, ...renderStarters({ el, starters, wearersOf, scores, onOpen: (s) => openStarter(s.id), onShow: showStarter }));
+    fill(slot, ...renderStarters({ el, starters, wearersOf, scores, onOpen: (s) => openStarter(s.id), onShow: showStarter }), ...(worn ? renderChoices({ el, worn, starters }) : []));
   } catch (failure) {
     unread(slot, "The starters couldn’t be read", failure, loadStarters);
   }

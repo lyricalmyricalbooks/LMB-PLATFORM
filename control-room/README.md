@@ -555,6 +555,9 @@ One menu group, two tabs (Starter websites and Search plan, https://claude.ai/ar
   live shops wearing each (`shopLooks.js` `acrossPresses().wearers`) and the release notes. The notes are a copy of the
   shop's `studio/starterVersions.ts` in `starterReleases.json` (the server image has no `apps/`): run
   `node control-room/starterReleases.js` after a starter's version note changes; a test fails until you do.
+- **What shops chose** (under the pictures, `ui/offerUi.js` `renderChoices`): live shops on a starter, on a website from
+  Mix your own, or on something else, and the feel, colours and opening most mixes share (`shopLooks.js` `mixTally`, from
+  `design.themeBase.mix`). `MIX_WORDS` copies the shop's names; a test keeps them in step.
 - **Starter scores** (`starterScores.js`, weekly job `starter-scores`): Google PageSpeed Insights tests each starter's
   sample shop on the platform site (`/demo/`), home and shop page, phone and computer. Under 60 speed or 90 accessibility
   on average (Shopify's theme store bar) is a warning, never hidden from shops. `PAGESPEED_API_KEY` is optional.
