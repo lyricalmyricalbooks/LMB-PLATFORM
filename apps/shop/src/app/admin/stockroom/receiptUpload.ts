@@ -1,9 +1,12 @@
 // A receipt file for the Tax centre, saved where the stockroom saves its own (apps/stockroom/src/firebase.js
 // `_fbUploadReceipt`): the stockroom's bucket, `shops/<shop>/receipts/<folder>/<time>_<name>`. Its storage rules allow
 // the owner, images and PDFs under 15 MB; the same limits are checked here first so the owner hears why in plain words.
+import { emulators } from "../../../lib/emulators";
 import { app } from "../../../lib/firebase";
 import { shopFilePath } from "../../../lib/shopFolder";
 import { stockroomPlace } from "./stockroomData";
+
+const connected = new WeakSet<object>();
 
 export const RECEIPT_MAX_BYTES = 15 * 1024 * 1024;
 
@@ -26,9 +29,11 @@ export async function uploadReceipt(file: File, now = Date.now(), folder = "Gene
   const problem = receiptProblem(file);
   if (problem) throw new Error(problem);
   // Loaded on first use, like the admin's other uploads, so file storage stays out of the admin's first load.
-  const { getDownloadURL, getStorage, ref, uploadBytes } = await import("firebase/storage");
+  const { connectStorageEmulator, getDownloadURL, getStorage, ref, uploadBytes } = await import("firebase/storage");
   const bucket = stockroomPlace().storageBucket;
   const storage = bucket ? getStorage(app, `gs://${bucket}`) : getStorage(app);
+  // The demo shop: a named bucket is its own store, which lib/firebase.ts does not connect.
+  if (bucket && emulators && !connected.has(storage)) { connected.add(storage); connectStorageEmulator(storage, emulators.host, emulators.ports.storage); }
   const target = ref(storage, receiptPath(file.name, now, folder));
   await uploadBytes(target, file, { contentType: file.type });
   return getDownloadURL(target);

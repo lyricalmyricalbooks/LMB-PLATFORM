@@ -16,13 +16,13 @@
 import { ALL_PARTS, MERGED_SETTING_KEYS, assembleParts, mergeSettingDoc, splitState, stitchState } from "@stockroom/merge-state.js";
 import { BOOKKEEPER_COPY_KEY, bookkeeperCopyKey, bookkeeperTaxCopy } from "@stockroom/bookkeeper-copy.js";
 import { bookSizeMessage, bookSizeReport } from "@stockroom/book-size.js";
-import { collection, doc, getDocFromServer, getDocsFromServer, getFirestore, runTransaction } from "firebase/firestore";
-import { get, getDatabase, ref, runTransaction as runRealtimeTransaction } from "firebase/database";
+import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction } from "firebase/firestore";
+import { get, ref, runTransaction as runRealtimeTransaction } from "firebase/database";
 
-import { app } from "../../../lib/firebase";
 import { SHOP_FOLDER } from "../../../lib/shopFolder";
 import { deriveRecords, partTextsOf, planSave, UnreadablePartError, type BookLike, type BookState, type Derive, type PartTexts, type SaveConflict } from "./planSave";
 import { isRefusal, stockroomPlace, type StockroomReads } from "./stockroomData";
+import { stockroomDatabase, stockroomFirestore } from "./stockroomStores";
 
 // ── What the writer needs from the database (the tests pass an in-memory one) ─────────────────────────────────────
 
@@ -348,9 +348,9 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
 /** The stockroom's real records, reached the way stockroomData.ts reaches them, but always from the server. */
 export function liveStockroomIO(): StockroomIO {
   const place = stockroomPlace();
-  const fs = place.firestoreDatabase ? getFirestore(app, place.firestoreDatabase) : getFirestore(app);
+  const fs = stockroomFirestore(place.firestoreDatabase);
   const home = doc(fs, SHOP_FOLDER);
-  const rt = getDatabase(app, place.databaseURL);
+  const rt = stockroomDatabase(place.databaseURL);
   const root = `${SHOP_FOLDER}/lyrical`;
   const old = async (path: string) => { const snap = await get(ref(rt, `${root}/${path}`)); return snap.exists() ? snap.val()?.data : null; };
   const settingDoc = (key: string) => doc(home, "settings", key);
