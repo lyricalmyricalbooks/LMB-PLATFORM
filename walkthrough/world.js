@@ -94,6 +94,8 @@ import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
+import { createGettingStarted, gettingStartedRoutes } from "../control-room/gettingStarted.js";
+import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
 import { createEmailsDesk, emailsDeskRoutes } from "../control-room/emailsDesk.js";
 import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
@@ -266,6 +268,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     activity, supportStore, recoveryStore, platformState, accessRequests, admins, now: clock.date, presses: frontDoorStores.presses,
     // Nothing of Google is set up in the practice world, so the control room shows every item still to do.
     googleReady: (at) => googleReadinessFromEnv({}, at),
+    bills: (shopId, page) => billing.invoicePage(shopId, page),
     taxWatch: async () => watchTaxLines({ invoices: [], now: clock.date().getTime() }),
     delivery: deliveryReader({ deliveryStats, now: clock.date }),
   });
@@ -411,6 +414,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
       closing: createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms }) })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
+    ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
+    ...shopStoryRoutes(createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now: clock.date })),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),

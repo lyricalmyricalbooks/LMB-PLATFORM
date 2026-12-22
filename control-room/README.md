@@ -53,6 +53,16 @@ Today or in its counts, except before the first real shop.
 - **Shop pictures** (`shopPicture.js`): the starter website a shop wears with its own name across the top. The nightly look
   (`driftWatch.js` `checkLook`) keeps `website: { starter, style }` on its registry row; the pictures are the shop app's
   own starter thumbnails, copied to `/control/pictures/` by `site/build.js`. A new starter needs its colours in `PICTURES`.
+- **Shops** (`ui/shopsUi.js`): every shop as a picture with its plan and one tag, or as the older table (the list button;
+  remembered on this computer). Filters sit behind one button. **Getting started** is a board (waitlist, setting up, open,
+  first sale) from `GET /api/control/getting-started` (`gettingStarted.js`), read when opened. **Closed** holds shops that
+  closed or are closing, with Delete for good.
+- **One shop's page** (`#shop/<shop id>`, `ui/shopPage.js`): its picture and name, then tabs. Story has what needs you
+  there (the same steps and note as Fix it), what's been happening, orders each week, what works, and your notes, from
+  `POST /api/control/shop-story` (`shopStory.js`). Money, Setup, Apps and features, and People and access hold everything
+  the older side panel had. A new section goes into one of those tabs (`shopTabs` in `app.js`), never above them.
+- **Sales totals** (`sales.js`): once a night, two numbers a day for each shop, how many orders and what they came to,
+  kept on its registry row. Never who bought or what. The terms and the trust page say so.
 - **Use the free address for now**: a broken web address can't send shoppers on, so the shop's links and emails move to
   its free address (`services/domains` `standIn`) and move back by themselves once its own address works.
 
@@ -60,8 +70,7 @@ It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by 
 2026): nothing was removed, and every older address still opens its page.
 
 - **Shops** (tabs Shops, Sign-ups, Setting up): a search pill, quick filters (All, Needs a look, Free trial, Paying,
-  Payment failing, At risk) and every older filter under **More filters**. A shop's record opens beside the list at
-  `#shop/<shop id>`, with what's wrong first, the facts, "Do for this shop" and the careful actions last.
+  Payment failing, At risk) and every older filter under **Filters**. A shop opens on its own page (redesign four, above).
   Setting up has **From sign-up to first order** (`signupFunnel.js`, `GET /api/control/signup-funnel`): of the shops
   made in the last 90 days, how many reached Home, added a first product or service, set up getting paid, opened and got
   a first order, read from each shop's `firstWeek/start` and `settings/website` (test shops and stockroom-only plans left out).

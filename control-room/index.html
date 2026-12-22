@@ -287,15 +287,16 @@
 
             <section data-page="shops" aria-labelledby="h-shops" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-shops">Shops</h1><p class="rp-page-desc">Every shop on Colophon. <span class="rp-sr-only" id="shop-count"></span></p></div>
-                <div class="rp-page-actions"><button type="button" id="shops-export" class="rp-btn rp-btn-secondary">Export CSV</button><a class="rp-btn rp-btn-primary" href="#invite-form">Invite a shop</a></div>
+                <div><h1 class="rp-page-title" id="h-shops">Shops</h1><p class="rp-page-desc" id="shop-count"></p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-invite>Invite a shop</button><span id="shops-more"></span></div>
               </div>
-              <div id="closed-shops" hidden></div>
-              <form id="shop-filters" class="cr-toolbar cr-shop-toolbar" role="search">
-                <div class="cr-chips" id="shop-chips" role="group" aria-label="Views"></div>
-                <div class="rp-field cr-grow cr-search"><label class="rp-sr-only" for="shop-q">Search shops</label><input id="shop-q" class="rp-input" type="search" name="q" autocomplete="off" placeholder="Search shop, owner email, web address or tag…"></div>
-                <button type="button" class="cr-filters-btn" id="more-filters-btn" aria-expanded="false" aria-controls="more-filters">Filters ▾</button>
+              <form id="shop-filters" class="cr-shop-bar" role="search">
+                <div class="cr-shop-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><label class="rp-sr-only" for="shop-q">Search shops</label><input id="shop-q" type="search" name="q" autocomplete="off" placeholder="Search by shop, owner or web address"></div>
+                <button type="button" class="cr-bar-btn" id="more-filters-btn" aria-expanded="false" aria-controls="more-filters">Filters</button>
+                <label class="cr-bar-btn cr-bar-sort"><span class="rp-sr-only">Sort by</span><select id="shop-sort"></select></label>
+                <div class="cr-view" id="shop-view" role="group" aria-label="Show shops as"></div>
                 <div class="cr-more-filters" id="more-filters" hidden>
+                <div class="cr-chips" id="shop-chips" role="group" aria-label="Views"></div>
                 <div id="saved-views" class="cr-saved-in-filters"></div>
                 <div class="rp-field"><label class="rp-label" for="shop-health">Health</label><select id="shop-health" class="rp-select" name="health"><option value="">All</option><option value="attention">Problem or look</option><option value="problem">Problem</option><option value="watch">Look</option><option value="ok">OK</option></select></div>
                 
@@ -319,6 +320,24 @@
               <div id="bulk-bar"></div>
               <div id="shops"></div>
               <p class="cr-foot-note" id="summary"></p>
+            </section>
+
+            <section data-page="shop" aria-label="One shop" hidden><div id="shop-page"></div></section>
+
+            <section data-page="starting" aria-labelledby="h-starting" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-starting">Shops</h1><p class="rp-page-desc" id="starting-line"></p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-invite>Invite a shop</button><span id="starting-more"></span></div>
+              </div>
+              <div id="starting-board"></div>
+            </section>
+
+            <section data-page="closed" aria-labelledby="h-closed" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-closed">Shops</h1><p class="rp-page-desc">Shops that closed, or are about to.</p></div>
+              </div>
+              <div id="closed-shops" hidden></div>
+              <div id="closed-list"></div>
             </section>
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>

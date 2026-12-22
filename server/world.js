@@ -132,6 +132,8 @@ import { createRollout } from "../services/featureRollout.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
+import { createGettingStarted, gettingStartedRoutes } from "../control-room/gettingStarted.js";
+import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js";
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
 import { createShopSocial, shopSocialRoutes } from "../control-room/shopSocial.js";
@@ -642,6 +644,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...closedShopsRoutes(createClosedShops({ admins, registry, closing, eraser, now })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
+    ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
+    ...shopStoryRoutes(createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now })),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),

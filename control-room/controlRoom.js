@@ -1,4 +1,5 @@
 import { checkPaymentMarkers } from "../services/health/paidNoOrder.js";
+import { salesOf } from "./sales.js";
 import { CHECKS, cardPaymentsWaiting } from "../release-check/checks.js";
 import { regionalReview } from "./region.js";
 // The control room (code plan 2.8): the platform's own admin. It lists every shop with its plan, release version and
@@ -537,6 +538,9 @@ export function createControlRoom({
           moveStuck: row.moveStuck ?? null,
           // The look its website wears ({ starter, style }, driftWatch.js), for its picture.
           website: row.website ?? null,
+          // Its orders and what they came to, by week (sales.js), and when its free trial ends.
+          sales: salesOf(row, now().getTime()),
+          trialEnd: row.billing?.trialEnd ?? null,
           // What it sells (the sign-up answer) against the category its Stripe account was filed under (12.18).
           sells: sellsFacts(row.publishes ?? null, row.payments),
           // Every web address the shop answers on (free and own, #381), so the list's search finds a shop by it.

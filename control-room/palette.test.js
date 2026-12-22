@@ -7,7 +7,8 @@ const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 
 test("the find bar reaches every page of the control room", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  for (const id of pages) assert.ok(PLACES.some((p) => p.go === id), `the find bar goes to #${id}`);
+  // One shop's page has no place of its own: the find bar lists every shop instead.
+  for (const id of pages.filter((id) => id !== "shop")) assert.ok(PLACES.some((p) => p.go === id), `the find bar goes to #${id}`);
   for (const place of PLACES) assert.ok(page.includes(`data-page="${place.go}"`) || page.includes(`id="${place.go}"`), `#${place.go} is on the page`);
 });
 
@@ -26,7 +27,7 @@ test("shops come first when something is typed, matched on name, email or tag", 
 
 test("pages, actions, and intent keywords match every word typed", () => {
   assert.ok(findResults("failed pay").some((r) => r.go === "failed-payments"));
-  assert.ok(findResults("invite").some((r) => r.kind === "action" && r.go === "invite-form"));
+  assert.ok(findResults("invite").some((r) => r.kind === "action" && r.run === "invite"));
   assert.ok(findResults("inbox").some((r) => r.go === "support"), "a group's name finds its pages");
   assert.ok(findResults("open test lab").some((r) => r.go === "test-lab"), "an old name still finds the page");
   assert.ok(findResults("opening doctor").some((r) => r.go === "opening-doctor"));
@@ -87,7 +88,7 @@ test("the find bar opens either test shop by what it is: book test shop or gener
 test("every page is titled with its menu name, so every page top reads the same (redesign two)", () => {
   const unescape = (words) => words.replace(/&amp;/g, "&");
   for (const group of GROUPS.filter((g) => g.id !== "today")) { // Today greets you by name
-    for (const id of group.pages) {
+    for (const id of group.pages.filter((page) => page !== "shop")) { // a shop's page carries the shop's own name
       const section = page.match(new RegExp(`<section data-page="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
       assert.equal(unescape(section.match(/class="rp-page-title"[^>]*>([^<]*)</)?.[1] ?? ""), group.name, `#${id} is titled ${group.name}`);
     }

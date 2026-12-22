@@ -5,22 +5,12 @@ import { shopPicture } from "../shopPicture.js";
 import { icon } from "./todayUi.js";
 
 /**
- * The panel's body for one to-do item.
- *   run(step, item)          -> { done, words }     does the step; a thrown error's message is shown under it
- *   go(step, item)                                   for steps that only open another page
- *   ask(words)               -> true on yes
- *   send(item, { subject, body, ticket }) -> { to }  emails the note
- *   changed()                                        something was fixed or sent: Today reads again
+ * A note to a shop's owner, ready to change and send. `written(owner, me, done)` drafts it and drafts it again as steps
+ * are done, until a word is changed; without it the note starts empty. Returns { box, write, focus }.
  */
-export function buildFixPanel({ el, button, item, me, run, go, ask, send, changed }) {
-  const done = new Set();
+export function buildNote({ el, button, item, me, written = null, ticket = null, done = new Set(), send, changed = () => {} }) {
   const who = item.owner || "the owner";
-  const [first] = item.parts;
-  const ticket = item.tickets[0] ?? null;
-
-  // ── The note: rewritten as steps are done, until you change a word of it. ──
-  const written = item.parts.find((part) => part.note)?.note ?? null;
-  const subject = el("input", { className: "cr-note-subject", type: "text", maxLength: 200, ariaLabel: "Subject" });
+  const subject = el("input", { className: "cr-note-subject", type: "text", maxLength: 200, ariaLabel: "Subject", placeholder: written ? "" : "Subject" });
   const body = el("textarea", { className: "cr-note-body", maxLength: 5000, rows: 7, ariaLabel: `Your note to ${who}`, placeholder: `Write to ${who}. It is emailed to them.` });
   let touched = false;
   const grow = () => { body.style.height = "auto"; if (body.scrollHeight) body.style.height = `${body.scrollHeight + 2}px`; };
@@ -30,6 +20,7 @@ export function buildFixPanel({ el, button, item, me, run, go, ask, send, change
     subject.value = ticket ? ticket.subject : note?.subject ?? "";
     body.value = note?.body ?? `Hi${item.owner ? ` ${item.owner}` : ""},\n\n\n\n${me}`;
     grow();
+    requestAnimationFrame(grow); // its height can only be measured once it is on the page
   };
   for (const field of [subject, body]) field.addEventListener("input", () => { touched = true; grow(); });
   const post = button(`Send to ${who}`, "primary");
@@ -54,15 +45,35 @@ export function buildFixPanel({ el, button, item, me, run, go, ask, send, change
       said.textContent = failure.message;
     }
   });
+  return { box, write, focus: () => (ticket || subject.value ? body : subject).focus() };
+}
+
+/**
+ * The parts of the panel for one to-do item, for the panel itself and for the block on the shop's own page:
+ * { what, steps, also, note }.
+ *   run(step, item)          -> { done, words }     does the step; a thrown error's message is shown under it
+ *   go(step, item)                                   for steps that only open another page
+ *   ask(words)               -> true on yes
+ *   send(item, { subject, body, ticket }) -> { to }  emails the note
+ *   changed()                                        something was fixed or sent: Today reads again
+ */
+export function buildFixParts({ el, button, item, me, run, go, ask, send, changed }) {
+  const done = new Set();
+  const who = item.owner || "the owner";
+  const [first] = item.parts;
+  const ticket = item.tickets[0] ?? null;
+
+  // ── The note: rewritten as steps are done, until you change a word of it. ──
+  const written = item.parts.find((part) => part.note)?.note ?? null;
+  const { box, write, focus } = buildNote({ el, button, item, me, written, ticket, done, send, changed });
   let note = box;
   if (written) {
     write();
-    requestAnimationFrame(grow); // its height can only be measured once the panel is on the page
   } else {
     // Nothing needs saying to the owner here, so the note waits behind a quiet button.
     const open = button(`Write to ${who}`, "ghost");
     note = el("div", { className: "cr-note-later" }, open);
-    open.addEventListener("click", () => { note.replaceWith(box); write(); (ticket ? body : subject).focus(); });
+    open.addEventListener("click", () => { note.replaceWith(box); write(); focus(); });
   }
 
   // ── What can be done here, each with its button. ──
@@ -103,11 +114,17 @@ export function buildFixPanel({ el, button, item, me, run, go, ask, send, change
   };
   const steps = (part) => (part.steps.length ? el("ul", { className: "cr-fix-steps" }, ...part.steps.map(stepRow)) : null);
 
-  return [
-    shopPicture({ name: item.name, website: item.website, off: item.off, size: "wide" }),
-    el("section", { className: "cr-fix-what" }, el("h3", { textContent: "What happened" }), el("p", { textContent: first.happened || first.why })),
-    steps(first),
-    ...item.parts.slice(1).map((part) => el("section", { className: "cr-fix-also" }, el("h3", { textContent: part.title }), el("p", { textContent: part.happened || part.why }), steps(part))),
+  return {
+    what: el("section", { className: "cr-fix-what" }, el("h3", { textContent: "What happened" }), el("p", { textContent: first.happened || first.why })),
+    steps: steps(first),
+    also: item.parts.slice(1).map((part) => el("section", { className: "cr-fix-also" }, el("h3", { textContent: part.title }), el("p", { textContent: part.happened || part.why }), steps(part))),
     note,
-  ];
+  };
+}
+
+/** The Fix it panel's body: the shop's picture, then its parts. */
+export function buildFixPanel(context) {
+  const { item } = context;
+  const { what, steps, also, note } = buildFixParts(context);
+  return [shopPicture({ name: item.name, website: item.website, off: item.off, size: "wide" }), what, steps, ...also, note];
 }

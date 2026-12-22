@@ -5,14 +5,16 @@ import { shopMatches } from "./shopSearch.js";
 
 /**
  * The menu's six places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
- * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words].
+ * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
+ * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
 export const GROUPS = [
   { id: "today", name: "Today", tabs: [{ words: "Today", pages: [["today"]] }] },
   { id: "shops", name: "Shops", tabs: [
-    { words: "All shops", pages: [["shops"]] },
-    { words: "Getting started", pages: [["signups", "Joining"], ["setting-up", "Setting up"]] },
+    { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
+    { words: "Getting started", hub: true, pages: [["starting", "Getting started"], ["signups", "Joining"], ["setting-up", "Setting up"]] },
     { words: "Might leave", pages: [["brands-leaving", "Gone quiet"], ["failed-payments", "Payment failed"]] },
+    { words: "Closed", pages: [["closed"]] },
     { words: "Test shops", pages: [["test-lab"]] },
   ] },
   { id: "inbox", name: "Inbox", tabs: [
@@ -52,6 +54,7 @@ export function placeOf(pageId) {
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
+  { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
   { words: "New shops joining", go: "signups", group: "Shops", keywords: "onboarding sign-ups waitlist invite signup new shop" },
   { words: "Can new shops be made?", go: "opening-doctor", group: "Shops", keywords: "stuck signup opening doctor rescue resume welcome email setup check" },
   { words: "Shops setting up", go: "setting-up", group: "Shops", keywords: "funnel looks dns domain setup getting started" },
@@ -59,6 +62,7 @@ export const PLACES = Object.freeze([
   { words: "Gone quiet: orders or sign-ins dropped", go: "at-risk", group: "Shops", keywords: "drifting snooze retention at risk" },
   { words: "Ending soon, still time to talk", go: "save-list", group: "Shops", keywords: "save cancel paused" },
   { words: "Failed plan payments", go: "failed-payments", group: "Shops", keywords: "past due card declined billing retry paused" },
+  { words: "Closed shops", go: "closed", group: "Shops", keywords: "closing ended deleted delete for good left cancelled" },
   { words: "Test shops", go: "test-lab", group: "Shops", keywords: "test lab shop day-1 onboarding billing preview emails sandbox scenario" },
   { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
   { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
@@ -93,7 +97,7 @@ export const PLACES = Object.freeze([
 
 /** The things you do often, each a place to go or a named job the page runs. */
 export const ACTIONS = Object.freeze([
-  { words: "Invite a shop", go: "invite-form", keywords: "new shop invite someone to sign up" },
+  { words: "Invite a shop", run: "invite", keywords: "new shop invite someone to sign up" },
   { words: "Write to every shop", go: "message-form", keywords: "send a message to brands announcement notice email" },
   { words: "Open a shop’s admin…", run: "act-as", keywords: "act as a shop impersonate view shop admin" },
   { words: "Open the test shops", go: "test-lab", keywords: "open test lab day-1 billing preview" },

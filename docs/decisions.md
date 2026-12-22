@@ -54,3 +54,9 @@ Julian chose "Build it, to-do list first": six places in the menu instead of fou
 Fix it panel, shops shown as pictures. A shop's picture is the starter it wears, not a screenshot, so it costs nothing and
 nothing has to visit the shop. A lapsed web address can't forward shoppers, so "Use the free address for now" moves the
 shop's links and emails and moves them back once its own address works.
+
+## 2026-12-22: Shops as pictures, and sales totals (redesign four, step 2)
+Each night the control room counts every shop's orders and what they came to, two numbers a day, so a shop that goes quiet
+is noticed. Julian approved saying so in the terms ("Yes, add the sentence"), and the trust page says it too. Shoppers are
+never part of it. After the first count only the last few days are read again, a handful of reads, so it adds nothing to a shop's bill
+that anyone would see. A shop's page puts what needs you inside its Story tab, so the tabs stay in one place on every tab.
