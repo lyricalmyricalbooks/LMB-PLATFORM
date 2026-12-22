@@ -5,7 +5,8 @@
 // (stamped by the shared server after every change to a published book, page, the website settings or a shipping
 // profile) is not newer than the file's snapshot (`readTime`). After any change every shopper's page reads each book from
 // the database instead, one record at a time, until the file is drawn again. A release draws every shop again; this
-// draws again only the shops that changed since, every 15 minutes (.github/workflows/shop-pages.yml), so the file is
+// draws again only the shops that changed since: the platform's server starts it within minutes (drawing.js), and
+// .github/workflows/shop-pages.yml looks again on GitHub's schedule, so the file is
 // stale for minutes, not until the next release. The pages search engines see, the sitemap and the feeds come along.
 //
 // `stalePages(row, { readMarker, readLabels })`: why one shop needs drawing again, or null. The file's snapshot time is
@@ -25,6 +26,14 @@ export function timeKey(value) {
   return m ? `${m[1]}.${(m[2] ?? "").padEnd(9, "0")}` : null;
 }
 
+/**
+ * When something a shop's pages show last changed, from its settings/catalogVersion: `changedAt` (the catalogue) or
+ * `pagesChangedAt` (a service, an event, a journal post; apps/shop/functions/catalogVersion.js), whichever is later.
+ */
+export function lastChange(marker) {
+  return [marker?.changedAt, marker?.pagesChangedAt].filter((at) => timeKey(at)).sort((a, b) => (timeKey(a) < timeKey(b) ? 1 : -1))[0] ?? null;
+}
+
 /** The shops whose pages the platform draws: live shared shops in the given projects, never one being deleted. */
 export function drawnShops(rows, projectIds) {
   const projects = new Set(projectIds);
@@ -35,7 +44,7 @@ export function drawnShops(rows, projectIds) {
 
 /**
  * Why the shop's pages need drawing again, or null when they are up to date.
- * - `readMarker(row)`: the shop's settings/catalogVersion `changedAt`, or null when the shop never changed its catalogue.
+ * - `readMarker(row)`: when the shop's pages last changed (`lastChange`), or null when they never did.
  * - `readLabels(row)`: the labels on the shop's published catalogue file, or null when it has no file yet.
  */
 export async function stalePages(row, { readMarker, readLabels }) {
@@ -53,11 +62,12 @@ export async function stalePages(row, { readMarker, readLabels }) {
  * The run. `registry.listShops()`; `projectIds` the shared projects whose shops it looks at; `publishShop(row, version)`
  * draws one shop with the build of `version` (setup/shopSite.js buildAndPublish). A shop is drawn with the version its
  * pages last had (`row.release.version`); one that never had a release is left to its first one.
+ * `only(row)` narrows the run to some shops (the server's own drawing runs name theirs).
  * `listOnly` changes nothing and answers which shops would be drawn. Returns { checked, stale: [{ shopId, why }],
  * drawn: [shopId], failed: [{ shopId, error }], later: [shopId] }.
  */
-export async function refreshShopPages({ registry, projectIds, readMarker, readLabels, publishShop, listOnly = false, max = MAX_PER_RUN, print = () => {} }) {
-  const rows = drawnShops(await registry.listShops(), projectIds);
+export async function refreshShopPages({ registry, projectIds, readMarker, readLabels, publishShop, only = () => true, listOnly = false, max = MAX_PER_RUN, print = () => {} }) {
+  const rows = drawnShops(await registry.listShops(), projectIds).filter(only);
   const stale = [];
   const failed = [];
   for (const row of rows) {

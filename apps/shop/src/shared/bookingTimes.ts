@@ -2276,7 +2276,7 @@ export function bookingReserveJsonLd({
 }: {
   shopName: string;
   url: string;
-  services: readonly { name: string; description?: string; priceMinor: number; payment?: string }[];
+  services: readonly { name: string; description?: string; priceMinor: number; payment?: string; url?: string }[];
   currency: string;
 }): Record<string, unknown> {
   return {
@@ -2309,6 +2309,7 @@ export function bookingReserveJsonLd({
             "@type": "Service",
             name: s.name,
             ...(s.description ? { description: s.description } : {}),
+            ...(s.url ? { url: s.url } : {}),
           },
           ...(s.payment !== "free" && s.priceMinor > 0 ? { price: (s.priceMinor / 100).toFixed(2), priceCurrency: currency || "CAD" } : {}),
         })),

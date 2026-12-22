@@ -20,6 +20,7 @@
 const crypto = require("crypto");
 const { cleanRentalItem, rentalPrice, rentalWhen, liveSpans, freeUnit, hourChoices, dayChoices, lateFeeFor, lateLength, feeRoom, RENTAL_MESSAGES, MAX_ITEMS, MAX_SPANS, MINUTE } = require("./shared/rentalRules");
 const { waysOn } = require("./shared/waysToSell");
+const { markPagesChanged } = require("./catalogVersion");
 
 const HOLD_MINUTES = 10;
 const PAGE_MINUTES = 31;
@@ -133,6 +134,7 @@ function rentalActions({
       const snap = await ref.get();
       const had = snap.exists ? snap.data() : null;
       if (had && (had.rentalsLive === true) !== live) await ref.set({ rentalsLive: live }, { merge: true });
+      if (live) await markPagesChanged(db);
       return live;
     } catch (err) {
       console.warn("rentals: the website link wasn't updated:", err?.message || err);

@@ -51,3 +51,28 @@ describe("details for products that aren't books (plan 10.3)", () => {
     expect(rows.map((r) => r.key)).toEqual(["custom:1", "specLanguage", "specDimensions", "specWeight", "specBrand", "specMaterial", "specCare"]);
   });
 });
+
+describe("facts from a product's ready-made details (search plan, round 2)", () => {
+  const label = (key: string) => key;
+  const tee = {
+    kind: "clothing", material: "Cotton", options: [{ name: "Colour", values: ["Black"] }, { name: "Size", values: ["M"] }],
+    kindFacets: {
+      fabric: { name: "Fabric", values: [["cotton", "Cotton"], ["~", "Hemp"]] }, neckline: { name: "Neckline", values: [["crew", "Crew"]] },
+      color: { name: "Colour", values: [["black", "Black"]] }, material: { name: "Material", values: [["cotton", "Cotton"]] },
+    },
+  };
+  it("shows each fact once: not a choice on the page, not the Material box again", () => {
+    expect(shownDetailRows(tee, label).map((r) => [r.key, r.label, r.value])).toEqual([
+      ["specMaterial", "specMaterial", "Cotton"], ["kind:fabric", "Fabric", "Cotton, Hemp"], ["kind:neckline", "Neckline", "Crew"],
+    ]);
+  });
+  it("lets the owner move, reword and hide a fact, and Studio hide them all", () => {
+    const own = { ...tee, detailRows: [{ key: "kind:neckline", label: "Collar" }, { key: "kind:fabric", hidden: true }] };
+    expect(shownDetailRows(own, label).map((r) => [r.key, r.label])).toEqual([["kind:neckline", "Collar"], ["specMaterial", "specMaterial"]]);
+    expect(shownDetailRows(tee, label, { showFacts: false }).map((r) => r.key)).toEqual(["specMaterial"]);
+  });
+  it("forgets a saved row once its detail is gone, and gives books none", () => {
+    expect(editorDetailRows({ kind: "clothing", detailRows: [{ key: "kind:fabric", label: "Cloth" }] }).map((r) => r.key)).not.toContain("kind:fabric");
+    expect(shownDetailRows({ ...tee, kind: "book" }, label).some((r) => r.key.startsWith("kind:"))).toBe(false);
+  });
+});

@@ -20,8 +20,11 @@ const tee = (n: number, title: string, fill: string, sizes: string[], colours: s
   categories: ["Clothing"], photos: [...photo(10 + n, fill), ...colours.map((c, i) => ({ id: `p${10 + n}-${i}`, url: cover(SWATCH[c] || fill), alt: `${title} in ${c}`, choice: c }))], description: "<p>Printed in the studio.</p>",
   options: [{ name: "Size", values: sizes }, { name: "Colour", values: colours }],
   standardKind: { id: "aa-1-13-8", path: "Apparel & Accessories > Clothing > Clothing Tops > T-Shirts" },
-  kindDetails: { fabric: [FABRIC[n][0]] },
-  kindFacets: { fabric: { name: "Fabric", values: [FABRIC[n]] } },
+  kindDetails: { fabric: [FABRIC[n][0]], neckline: ["crew"], "care-instructions": ["machine-washable"], "target-gender": ["unisex"] },
+  kindFacets: {
+    fabric: { name: "Fabric", values: [FABRIC[n]] }, neckline: { name: "Neckline", values: [["crew", "Crew"]] },
+    "care-instructions": { name: "Care instructions", values: [["machine-washable", "Machine washable"]] }, "target-gender": { name: "Target gender", values: [["unisex", "Unisex"]] },
+  },
   // Colour dots (sizes and colours plan step 4): "Bone" is no colour the shop can guess, so the owner picked its dot.
   ...(colours.includes("Bone") ? { swatches: { Colour: { Bone: { color: SWATCH.Bone } } } } : {}),
   variants: sizes.flatMap((s) => colours.map((c) => ({ id: `${n}-${s}-${c}`, name: `${s} / ${c}`, options: { Size: s, Colour: c }, price: 30 + n, stockLevel: 2 }))),

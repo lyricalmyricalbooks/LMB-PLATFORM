@@ -11,6 +11,7 @@ describe('public HTML snapshots', () => {
   it('rejects path traversal and encoded separators before writing files', () => {
     expect(routeOutputPath('/books/photo-book')).toBe('books/photo-book.html');
     expect(routeOutputPath('/books/a.b')).toBe('books/a.b.html');
+    expect(routeOutputPath('/book/cut-and-style')).toBe('book/cut-and-style.html');
     for (const route of ['/books/../a', '/books/%2e%2e', '/books/a%2fb', '/books/a%5cb', '/books/%252e%252e', '/admin']) {
       expect(() => routeOutputPath(route)).toThrow();
     }

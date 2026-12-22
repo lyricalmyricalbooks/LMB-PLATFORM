@@ -26,6 +26,7 @@
 "use strict";
 
 const { shopTimeZone } = require("./shared/shopTimeZone");
+const { markPagesChanged } = require("./catalogVersion");
 const crypto = require("crypto");
 const {
   cleanPlan, memberState, mayJoin, planPriceWords, hasPerks, cleanBoxAddress, MAX_PLANS, MAX_MEMBER_PERCENT, BOX_COUNTRIES,
@@ -217,6 +218,7 @@ function membershipActions({
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       if (snap.exists && (snap.data().membershipsLive === true) !== live) await ref.set({ membershipsLive: live }, { merge: true });
+      if (live) await markPagesChanged(db);
       return live;
     } catch (err) {
       console.warn("memberships: the website link wasn't updated:", err?.message || err);

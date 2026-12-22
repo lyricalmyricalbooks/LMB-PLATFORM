@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { shopDocumentsBase } from './shopProfile.mjs';
-import { saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
+import { feedTimeZone, saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
 
 export function decodeValue(value = {}) {
   if ('mapValue' in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([key, child]) => [key, decodeValue(child)]));
@@ -68,6 +68,22 @@ export async function readPublishedPages(endpoint, fetchImpl = fetch) {
   const rows = await response.json();
   return (Array.isArray(rows) ? rows : []).filter(row => row && row.document).map(row => decodeDocument(row.document));
 }
+/** The journal's published posts (Studio › Journal). [] when they can't be read: the rest of the shop is still drawn. */
+export async function readPublishedPosts(endpoint, fetchImpl = fetch) {
+  try {
+    const query = publishedPagesQuery();
+    query.structuredQuery.from = [{ collectionId: 'posts' }];
+    const response = await fetchImpl(endpoint.replace(/\/$/, '') + ':runQuery', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query), signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`Public data read failed: ${response.status}`);
+    const rows = await response.json();
+    return (Array.isArray(rows) ? rows : []).filter(row => row && row.document).map(row => decodeDocument(row.document));
+  } catch (error) {
+    console.warn(`::warning::The journal's posts couldn't be read, so they are left out this time: ${error?.message || error}`);
+    return [];
+  }
+}
 // Approved reviews are the only public ones (firestore.rules) and feed each book page's aggregateRating JSON-LD,
 // so an approval must rebuild the snapshots even though no book, page or settings document changed.
 export const approvedReviewsQuery = (afterName = '', size = 300) => ({
@@ -109,7 +125,7 @@ export function releaseArrived(scheduleDate, nowISO = new Date().toISOString()) 
   if (!scheduleDate) return true;
   const value = String(scheduleDate);
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowISO));
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: feedTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowISO));
     return value <= today;
   }
   const at = Date.parse(value);
@@ -123,7 +139,7 @@ export function dateDrivenState(book, nowISO) {
 }
 /** Today in the shop's time zone (Toronto, where schedules live) for an ISO instant, as YYYY-MM-DD. */
 export const shopDay = (now = new Date().toISOString()) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+  new Intl.DateTimeFormat('en-CA', { timeZone: feedTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 /** A published page shoppers can read now: a blog post dated after today (src/app/features/site/blogPosts.ts
  *  postScheduled) waits for its day, so the site map, feed and drawings add it then (the fingerprint changes that day). */
 export const pageLive = (page, now = new Date().toISOString()) => page?.status === 'published'

@@ -50,6 +50,8 @@ const WRITTEN: Record<string, string> = {
   seoTopics: "",
   seoWishlistDescription: "Things you've saved for later from {name}.",
   seoBookLoadingTitle: "Product",
+  seoAllTitle: "All products",
+  seoAllDescription: "Everything {name} sells, in one place.",
   seoCollectionDescription: "Browse the {category} collection from {name}.",
   cartBoxSetIncludes: "Includes {count} items",
   relatedHeading: "You may also like",

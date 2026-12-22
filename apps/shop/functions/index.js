@@ -112,6 +112,7 @@ const { checkoutAdminActions } = require("./checkoutAdmin");
 const { customDomainActions } = require("./customDomains");
 const { googleConnectActions } = require("./googleConnect");
 const { appsLinkActions } = require("./appsLink");
+const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
@@ -2025,7 +2026,7 @@ const { handleApps } = appsLinkActions({ url: shopConfig.platformAppsUrl, shopId
 // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account, through the
 // same app store door (shippoLink.js). The token lands in this shop's own Shippo record, read by getShippoToken.
 const { handleShippoLink } = shippoLinkActions({ url: shopConfig.platformAppsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireOwner,
-  configDoc: () => SHIPPO_CONFIG_DOC(), callShippo: (...args) => callShippo(...args) });
+  configDoc: () => SHIPPO_CONFIG_DOC(), onLiveRatesOff: () => tellWebsiteLiveRates(db, {}), callShippo: (...args) => callShippo(...args) });
 
 // Bookkeeping › Transactions › Bank feed (beta, a paid add-on, bankFeed.js): the shop's bank transactions through the
 // platform's bank door (Plaid, read-only). The bookkeeper may look; connecting and deciding are the admin's.
@@ -5355,6 +5356,8 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
     const minimum = await bookingDesk.sweepMinimum();
     if (minimum.cancelled || minimum.ran) console.log(`bookingSweep: ${minimum.ran} class times run, ${minimum.cancelled} cancelled for too few people`);
     if (every15) {
+      const pages = await bookingDesk.sweepServicePages().catch(err => { console.warn("bookingSweep: service pages failed:", err?.message || err); return {}; });
+      if (pages.made) console.log("bookingSweep: service pages listed");
       const summary = await bookingDesk.sweepSummary();
       if (summary.sent) console.log(`bookingSweep: day summary for ${summary.day} sent`);
       const staffDays = await bookingDesk.sweepStaffDays();
@@ -5414,6 +5417,11 @@ const catalogChanged = (source, { publishedOnly = false } = {}) => async event =
   catch (err) { console.error("catalogVersion: could not record a change:", err.message); throw err; }
 };
 exports.catalogVersionPages = onDocumentWritten("pages/{pageId}", catalogChanged("pages", { publishedOnly: true }));
+// A journal post isn't in the file, but its page is drawn ahead: published, changed or taken down, the pages are drawn again.
+exports.journalPostPages = onDocumentWritten("posts/{postId}", async event => {
+  const { markPagesChanged, touchesCatalogFile } = require("./catalogVersion");
+  if (touchesCatalogFile(event.data?.before?.data(), event.data?.after?.data())) await markPagesChanged(db);
+});
 exports.catalogVersionSettings = onDocumentWritten("settings/website", catalogChanged("settings"));
 // The file also carries the public shipping profiles (book pages' shipping figure, the bag's estimate and bar).
 exports.catalogVersionShipping = onDocumentWritten("shipping-profiles/{profileId}", catalogChanged("shipping-profiles"));

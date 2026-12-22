@@ -2,11 +2,14 @@
 // Books › edit › Publishing details › "Details tab rows" saves `book.detailRows`:
 //   built-in rows  { key: "specFormat", label?, value?, hidden? } — label/value override the
 //                  Text & labels word and the book's own field; blank = the default
+//   facts          { key: "kind:<detail>" } — the ready-made details the owner set (fabric, fit, neckline…), read from
+//                  the product's saved `kindFacets`; label/value override as above
 //   own rows       { key: "custom:<id>", label, value, hidden? }
 // No `detailRows` = the original order, then the older `extraDetails` rows.
 
 import { metricWeight } from "./metricWeight";
-import { isBookKind, productKind } from "../../../shared/productOptions";
+import { isBookKind, productKind, productOptions } from "../../../shared/productOptions";
+import { cleanKindFacets, followedOption } from "../../../shared/productDetails";
 
 export type DetailRow = { key: string; label?: string; value?: string; hidden?: boolean };
 export type ShownRow = { key: string; label: string; value: string; builtin: boolean };
@@ -62,6 +65,25 @@ export function builtinDetailValue(book: any, key: string, edition?: string): st
   }
 }
 
+const FACT = /^kind:/;
+/** Details the shop says in its own words (Text & labels › Product page): "For", not the list's "Target gender". */
+const FACT_WORDS: Record<string, string> = { material: "specMaterial", "care-instructions": "specCare", "target-gender": "specFor", "age-group": "specAge" };
+/** A detail the product's own boxes already answer, so the page never says the same thing twice. */
+const SAME_BOX: Record<string, string> = { material: "specMaterial", "care-instructions": "specCare" };
+
+/**
+ * The ready-made details set on a product (its card in the product editor), as Details rows: fabric, fit, neckline… Not for
+ * books, which have their own rows. A detail shoppers already pick on the page (colour, size) or that the product's own
+ * Material or Care box answers is left out.
+ */
+export function productFacts(book: any): { key: string; name: string; value: string; words?: string }[] {
+  if (isBookKind(productKind(book))) return [];
+  const options = productOptions(book);
+  return Object.entries(cleanKindFacets(book?.kindFacets))
+    .filter(([handle]) => !followedOption(options, handle) && !(SAME_BOX[handle] && builtinDetailValue(book, SAME_BOX[handle])))
+    .map(([handle, f]) => ({ key: `kind:${handle}`, name: f.name, value: f.values.map(([, label]) => label).join(", "), words: FACT_WORDS[handle] }));
+}
+
 function cleanRows(raw: unknown): DetailRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === "object" && typeof r.key === "string" && r.key)
@@ -72,24 +94,34 @@ function cleanRows(raw: unknown): DetailRow[] {
 export function editorDetailRows(book: any): DetailRow[] {
   const saved = cleanRows(book?.detailRows);
   const builtins = builtinDetailsFor(book);
+  const facts = productFacts(book);
+  const isFact = new Set(facts.map((f) => f.key));
+  const plain = (key: string): DetailRow => ({ key, label: "", value: "", hidden: false });
   if (saved.length) {
     const seen = new Set(saved.map((r) => r.key));
-    return [...saved.filter((r) => !isBuiltinDetail(r.key) || fits(book, r.key)), ...builtins.filter((b) => !seen.has(b.key)).map((b) => ({ key: b.key, label: "", value: "", hidden: false }))];
+    return [...saved.filter((r) => (FACT.test(r.key) ? isFact.has(r.key) : !isBuiltinDetail(r.key) || fits(book, r.key))),
+      ...[...builtins, ...facts].filter((b) => !seen.has(b.key)).map((b) => plain(b.key))];
   }
   const extras = Array.isArray(book?.extraDetails) ? book.extraDetails : [];
   return [
-    ...builtins.map((b) => ({ key: b.key, label: "", value: "", hidden: false })),
+    ...[...builtins, ...facts].map((b) => plain(b.key)),
     ...extras.filter((r: any) => r && (r.label || r.value)).map((r: any, i: number) => ({ key: `custom:${i + 1}`, label: String(r.label || ""), value: String(r.value || ""), hidden: false })),
   ];
 }
 
 /** What the Details tab shows, in order. Empty rows (no value) and hidden rows are left out. */
-export function shownDetailRows(book: any, labelFor: (key: string) => string, opts: { showEditionFacts?: boolean; edition?: string } = {}): ShownRow[] {
+export function shownDetailRows(book: any, labelFor: (key: string) => string, opts: { showEditionFacts?: boolean; showFacts?: boolean; edition?: string } = {}): ShownRow[] {
   const showEdition = opts.showEditionFacts !== false;
   const rows = editorDetailRows(book);
+  const facts = new Map(productFacts(book).map((f) => [f.key, f]));
   const out: ShownRow[] = [];
   for (const r of rows) {
     if (r.hidden) continue;
+    const fact = facts.get(r.key);
+    if (fact) {
+      if (opts.showFacts !== false) out.push({ key: r.key, label: text(r.label) || (fact.words ? labelFor(fact.words) : fact.name), value: text(r.value) || fact.value, builtin: true });
+      continue;
+    }
     if (isBuiltinDetail(r.key)) {
       if (!showEdition && BUILTIN_DETAILS.find((b) => b.key === r.key)?.edition) continue;
       const value = text(r.value) || builtinDetailValue(book, r.key, opts.edition);

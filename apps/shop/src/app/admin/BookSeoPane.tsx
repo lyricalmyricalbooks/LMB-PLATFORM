@@ -122,7 +122,7 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
       <label className="rp-hint"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Keep this product off Google</label>
       <p className="rp-hint">{w("For test and duplicate products. It stays in your shop, but Google is asked to leave it out.")}</p>
       <div className="be-grid">
-        <div className="be-span-2"><TextField label="Search title" value={book.metaTitle || ''} onChange={e => onChange('metaTitle', e.target.value)} placeholder={getCopy(design, 'siteTitleFormat', { title: book.title || '' })}
+        <div className="be-span-2"><TextField label="Search title" name="metaTitle" value={book.metaTitle || ''} onChange={e => onChange('metaTitle', e.target.value)} placeholder={getCopy(design, 'siteTitleFormat', { title: book.title || '' })}
           hint={w("Written for you from the name as you type. Change it and it stays as you wrote it.")} />
           <Counter count={title.length} max={TITLE_MAX} label="search title" /></div>
         <div className="be-span-2"><TextArea label="Search summary" value={book.metaDescription || ''} onChange={e => onChange('metaDescription', e.target.value)} rows={3} placeholder={meta.description}

@@ -3,10 +3,15 @@
 //   SHARED_SHOPS_TEST_PROJECT=lmb-test-shop SHARED_SHOPS_PROJECT=<live shared project> RELEASE_BUILD_ROOT=/tmp/builds \
 //   node services/release-runner/run-page-refresh.js [--list]
 //
+//   node services/release-runner/run-page-refresh.js --package --shops=<id,id>
+//
+// `--package` is the server's own drawing run (drawing.js), started from inside a version's package (packages.js): it
+// draws the named shops that run that version with the app built there, signed in as the drawing account (server/deploy.js).
+//
 // `--list` changes nothing: it says which shops would be drawn again, and with GITHUB_OUTPUT set writes `count=<n>`,
 // so the workflow only sets up the build tools when a shop changed. The token comes from `gcloud auth
 // print-access-token`. Only shops' own published files are written (their site folders); nothing else changes.
-import { appendFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,10 +22,11 @@ import { firestoreClient } from "../../clients/firestore.js";
 import { googleClients } from "../../clients/google.js";
 import { firestoreRegistry } from "../../clients/registry.js";
 import { liveDatabaseUrl, sharedStores } from "../../clients/shared.js";
-import { releaseBuilder } from "./builder.js";
+import { metadataToken } from "../../server/metadata.js";
+import { BUILT_MARK, releaseBuilder } from "./builder.js";
 import { commandRunner } from "./run.js";
 import { sharedProjects } from "./run-shared.js";
-import { refreshShopPages } from "./pageRefresh.js";
+import { lastChange, refreshShopPages } from "./pageRefresh.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { submitIndexNow } = createRequire(import.meta.url)("../../apps/shop/functions/indexNow.js");
@@ -56,8 +62,8 @@ export function refreshSummary(result, { listOnly = false } = {}) {
   return lines.join("\n\n") + "\n";
 }
 
-export async function realPageRefresh({ listOnly = false, env = process.env, fetch = globalThis.fetch, token = gcloudToken, run = commandRunner(), print = console.log }) {
-  if (!listOnly && !env.RELEASE_BUILD_ROOT) throw new Error("RELEASE_BUILD_ROOT is not set");
+export async function realPageRefresh({ listOnly = false, packaged = null, env = process.env, fetch = globalThis.fetch, token = gcloudToken, run = commandRunner(), print = console.log }) {
+  if (!listOnly && !packaged && !env.RELEASE_BUILD_ROOT) throw new Error("RELEASE_BUILD_ROOT is not set");
   const registry = firestoreRegistry(firestoreClient({ fetch, token, projectId: PLATFORM_PROJECT }));
   const google = googleClients({ fetch, token });
   const stores = new Map();
@@ -65,11 +71,12 @@ export async function realPageRefresh({ listOnly = false, env = process.env, fet
     if (!stores.has(projectId)) stores.set(projectId, sharedStores({ fetch, token, projectId, databaseUrl: liveDatabaseUrl(projectId, env) }));
     return stores.get(projectId);
   };
-  const builder = listOnly ? null : releaseBuilder({ run, root: env.RELEASE_BUILD_ROOT, source: REPO });
+  const builder = packaged ? { build: async () => REPO, dir: () => REPO } : listOnly ? null : releaseBuilder({ run, root: env.RELEASE_BUILD_ROOT, source: REPO });
   return refreshShopPages({
     registry, listOnly, print,
+    ...(packaged ? { only: (row) => row.release?.version === packaged.version && packaged.shops.includes(row.shopId) } : {}),
     projectIds: sharedProjects(env).map((p) => p.projectId),
-    readMarker: async (row) => (await storesOf(row.projectId).shopDb(row.shopId).get("settings/catalogVersion"))?.changedAt ?? null,
+    readMarker: async (row) => lastChange(await storesOf(row.projectId).shopDb(row.shopId).get("settings/catalogVersion")),
     readLabels: (row) => google.siteFiles.labels(row.projectId, siteFolder(row.shopId), CATALOGUE_FILE),
     async publishShop(row, version) {
       const record = await storesOf(row.projectId).records.get(row.shopId);
@@ -88,13 +95,23 @@ export async function realPageRefresh({ listOnly = false, env = process.env, fet
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const listOnly = process.argv.slice(2).includes("--list");
-  const result = await realPageRefresh({ listOnly }).catch((error) => ({ error: error instanceof Error ? error.message : String(error) }));
+  let options = { listOnly };
+  if (process.argv.includes("--package")) {
+    const shops = (process.argv.find((arg) => arg.startsWith("--shops=")) ?? "").slice("--shops=".length).split(",").filter(Boolean);
+    options = { listOnly, packaged: { version: (await readFile(join(REPO, BUILT_MARK), "utf8")).trim(), shops }, token: metadataToken({ fetch: globalThis.fetch }) };
+  }
+  const result = await realPageRefresh(options).catch((error) => ({ error: error instanceof Error ? error.message : String(error) }));
   if (result.error) {
     console.error(result.error);
     process.exitCode = 1;
   } else {
     if (listOnly && process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `count=${result.stale.length}\n`);
     // A shop whose pages fail keeps its last good ones and is tried again next run, as in a release: listed, not red.
+    // A drawing run on Google has no summary page: its log says what failed, and it ends red so the list of runs shows it.
+    if (options.packaged && result.failed.length) {
+      console.error(refreshSummary(result));
+      process.exitCode = 1;
+    }
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, refreshSummary(result, { listOnly }));
   }
 }

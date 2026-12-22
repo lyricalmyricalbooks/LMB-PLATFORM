@@ -5,6 +5,8 @@ import { resolveProductRoutes } from '../src/app/features/site/productRouteData.
 import { createRequire } from 'node:module';
 // The server's copy of src/shared/shopSells.ts: the storefront hides a books shop's untouched menu in other shops.
 const { unusedBookMenu } = createRequire(import.meta.url)('../functions/shared/shopSells.js');
+const { liveServicePages, servicePath } = createRequire(import.meta.url)('../functions/shared/servicePages.js');
+const { liveSectionPages } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
 const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]);
 const absoluteUrl = (value, base) => {
   if (typeof value !== 'string' || !value.trim() || value.startsWith('data:')) return '';
@@ -21,7 +23,7 @@ export function sitemapArtifacts(
   pages,
   collections,
   settings = {},
-  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], events = [], classes = [], bilingual = false, includeVideos = false } = {},
+  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], bilingual = false, includeVideos = false } = {},
 ) {
   const base = siteUrl.replace(/\/$/, '');
   const urls = [{ loc: base + '/' }];
@@ -43,15 +45,14 @@ export function sitemapArtifacts(
       ...(videoUrl && videoThumb ? { video: { title: book.title || 'Product video', thumbnail: videoThumb, content: videoUrl } } : {}),
     });
   }
-  for (const post of Array.isArray(journalPosts) ? journalPosts : []) {
-    if (!post || (post.status && post.status !== 'published') || !post.slug || !safeSlug(post.slug)) continue;
+  // The pages the server says are on: Book a time, Events, Classes, Support, Membership, Rentals.
+  for (const name of liveSectionPages(settings, Date.parse(nowISO))) urls.push({ loc: `${base}/${name}` });
+  // Each service's own page (Book a time › a service), while bookings are on.
+  for (const page of liveServicePages(settings)) urls.push({ loc: `${base}${servicePath(page.slug)}` });
+  const posts = (Array.isArray(journalPosts) ? journalPosts : []).filter(post => post && (!post.status || post.status === 'published') && post.slug && safeSlug(post.slug));
+  if (posts.length) urls.push({ loc: `${base}/journal`, lastmod: posts.map(post => String(post.updatedAt || post.publishedAt || '')).sort().pop() });
+  for (const post of posts) {
     urls.push({ loc: `${base}/journal/${encodeURIComponent(post.slug)}`, lastmod: post.updatedAt || post.publishedAt });
-  }
-  if (Array.isArray(events) && events.some(e => e && (!e.status || e.status === 'published'))) {
-    urls.push({ loc: `${base}/events` });
-  }
-  if (Array.isArray(classes) && classes.some(c => c && (!c.status || c.status === 'published'))) {
-    urls.push({ loc: `${base}/classes` });
   }
   for (const page of pages) {
     if (page.status !== 'published' || !page.slug) continue;

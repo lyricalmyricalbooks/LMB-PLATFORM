@@ -14,7 +14,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/wishlist" ? "wishlistPage"
     : pathname === "/account" || pathname.startsWith("/account/") ? "accountPage"
     : pathname === "/track" ? "trackingPage"
-    : pathname === "/book" ? "bookingsPage"
+    : pathname === "/book" || pathname.startsWith("/book/") ? "bookingsPage"
     : pathname === "/events" ? "eventsPage"
     : pathname === "/classes" ? "classesPage"
     : pathname === "/support" ? "supportPage"
