@@ -17,7 +17,7 @@ const BEA = { uid: "uid-bea", email: "bea@example.com", email_verified: true };
 const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
 const settings = platformSettings({});
 
-function world() {
+function world(sentLog = null) {
   let clock = Date.parse("2026-10-28T12:00:00Z");
   const registry = fakeRegistry();
   registry.shops.set("moth-press", { shopId: "moth-press", pressName: "Moth Press", status: "live" });
@@ -26,7 +26,7 @@ function world() {
   const email = fakePlatformEmail();
   let n = 0;
   const inbox = createSupportInbox({
-    store, email, registry, settings, admins: ["team@platform.example"],
+    store, email, sentLog, registry, settings, admins: ["team@platform.example"],
     roleIn: async (person, shopId) => roles[`${person.email} ${shopId}`] ?? null,
     now: () => new Date(clock), newId: () => `ticket${(n += 1)}`,
   });
@@ -176,4 +176,26 @@ test("concurrent writers cannot overwrite a thread and the losing edit can retry
   assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
   assert.equal((await add(results.findIndex(r => r.status === 409) + 1)).status, 200);
   assert.equal((await store.get(id)).messages.length, 3);
+});
+
+test("support mail evidence is scoped, read-only and excludes provider and staff details", async () => {
+  const log = new Map();
+  const { ask, email } = world(log);
+  const { body: { ticket: { id } } } = await ask(ADA, "POST", "/api/support/open",
+    { subject: "Shop question", body: "My order is missing.", shopId: "moth-press", requestId: "req-00000001" });
+  await ask(ADMIN, "POST", "/api/control/support/answer", { id, body: "Here is the answer." });
+  const sent = email.list().length;
+  const row = { platform: true, shopId: "moth-press", to: "ada@moth.example", status: "sent", error: "private", text: "secret" };
+  log.set("support-" + id + "-received", { ...row, kind: "support-received" });
+  log.set("support-" + id + "-reply-2", { ...row, kind: "support-reply", status: "failed" });
+  const read = (who, staff = false) => ask(who, "POST", staff ? "/api/control/support/mail" : "/api/support/mail", { id });
+  assert.equal((await read(BEA)).status, 404);
+  assert.equal((await read(ADA, true)).status, 403);
+  const owner = (await read(ADA)).body;
+  assert.deepEqual(owner.notices.map(n => n.status), ["sent", "failed"]);
+  assert.doesNotMatch(JSON.stringify(owner), /private|secret|@|team/);
+  assert.equal((await read(ADMIN, true)).body.notices.at(-1).status, "unknown");
+  log.get("support-" + id + "-received").shopId = "other";
+  assert.equal((await read(ADA)).body.notices[0].status, "unknown");
+  assert.equal(email.list().length, sent);
 });

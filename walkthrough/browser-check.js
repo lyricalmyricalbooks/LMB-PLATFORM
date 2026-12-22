@@ -424,6 +424,8 @@ async function checkAccount(browser, walk, log) {
     await page.waitForSelector("#view-help");
     check(id && await page.inputValue("#help-shop") === id, "billing lost its shop in help");
     await page.waitForSelector("#tickets .card");
+    await page.locator("#tickets [data-ticket-mail]").first().click();
+    await page.waitForSelector("#tickets [data-ticket-mail] + [role=status] p");
     await page.click('#nav-in > a[href="#account"]');
     await page.waitForSelector("#view-account");
     await page.goBack();

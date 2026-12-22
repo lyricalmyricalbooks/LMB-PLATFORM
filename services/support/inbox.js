@@ -2,7 +2,7 @@
 // control room. Each request is a ticket in the platform project (`support/<id>`); every message on it is kept, and
 // the press gets each answer by email.
 //
-//   createSupportInbox({ store, email, registry, roleIn, settings, admins, now, newId })
+//   createSupportInbox({ store, email, sentLog = null, registry, roleIn, settings, admins, now, newId })
 //
 // Who may do what:
 // - A signed-in person with a confirmed email opens a ticket, adds to their own tickets and reads them. Naming a shop is
@@ -45,8 +45,31 @@ const forPress = (t) => ({
   messages: t.messages.map(({ from, body, at }) => ({ from: from === "press" ? "you" : "support", body, at })),
 });
 
-export function createSupportInbox({ store, email, registry, roleIn, settings, admins, now = () => new Date(), newId = () => randomBytes(6).toString("hex") }) {
+export function createSupportInbox({ store, email, sentLog = null, registry, roleIn, settings, admins, now = () => new Date(), newId = () => randomBytes(6).toString("hex") }) {
   const at = () => now().toISOString();
+
+  // Resolve only the latest receipt, reply and (for staff) inbox notification.
+  // A provider accepting a message is not proof of inbox delivery.
+  async function mailStatus(ticket, staff) {
+    const prefix = "support-" + ticket.id + "-";
+    const latest = from => ticket.messages.findLastIndex(m => m.from === from) + 1;
+    const reply = latest("support");
+    const press = latest("press");
+    async function read(type, key, kind, recipient, position) {
+      const unknown = { type, position, status: "unknown" };
+      try {
+        const row = await sentLog?.get(prefix + key);
+        if (!row || row.test || !row.platform || row.kind !== kind || (row.shopId ?? null) !== (ticket.shopId ?? null)
+          || row.to?.toLowerCase() !== recipient?.toLowerCase() || !["sent", "failed"].includes(row.status)) return unknown;
+        return { type, position, status: row.status, at: Number.isFinite(Date.parse(row.at)) ? new Date(row.at).toISOString() : null };
+      } catch { return unknown; }
+    }
+    return { notices: await Promise.all([
+      read("receipt", "received", "support-received", ticket.email, 1),
+      ...(reply ? [read("reply", "reply-" + reply, "support-reply", ticket.email, reply)] : []),
+      ...(staff ? [read("team", press > 1 ? "press-" + press : "new", "support-new", settings.supportEmail, press)] : []),
+    ]) };
+  }
 
   async function save(ticket, expected = ticket.revision ?? 0) {
     ticket.revision = (expected ?? 0) + 1;
@@ -126,6 +149,15 @@ export function createSupportInbox({ store, email, registry, roleIn, settings, a
       await save(ticket, null);
       await tell(ticket);
       return { ticket: forPress(ticket) };
+    },
+
+    async myMail(claims, { id } = {}) {
+      return mailStatus(await ticketOf(personOf(claims), id), false);
+    },
+
+    async teamMail(claims, { id } = {}) {
+      adminOf(claims, admins);
+      return mailStatus(await adminTicket(id), true);
     },
 
     /** The person's own requests, newest first. */

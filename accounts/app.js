@@ -1336,6 +1336,30 @@ async function loadTickets(generation) {
   $("#tickets").replaceChildren(...(tickets.length ? tickets.map(ticketCard) : [el("p", { className: "empty" }, ticketLabel("No requests yet.", "Aucune demande pour le moment."))]));
 }
 
+function ticketMail(ticket) {
+  const check = el("button", { type: "button", className: "ghost" }, ticketLabel("Check email status", "Vérifier l’envoi des courriels"));
+  check.dataset.ticketMail = "true";
+  const output = el("div", { className: "hint", role: "status" });
+  check.addEventListener("click", async () => {
+    check.disabled = true;
+    output.replaceChildren(ticketLabel("Checking…", "Vérification…"));
+    try {
+      const { notices } = await api("POST", "/support/mail", { id: ticket.id });
+      if (!output.isConnected) return;
+      output.replaceChildren(...notices.map(n => {
+        const label = n.type === "receipt" ? ticketLabel("Request copy", "Copie de la demande") : ticketLabel("Latest reply", "Dernière réponse");
+        const state = n.status === "sent" ? ticketLabel("Sent", "Envoyé") : n.status === "failed"
+          ? ticketLabel("Sending failed", "Échec de l’envoi") : ticketLabel("Unconfirmed", "Envoi non confirmé");
+        return el("p", {}, label, " · ", state, n.at ? " · " + new Date(n.at).toLocaleString() : "");
+      }), ticketLabel("Sent means the email service accepted the message. Read replies here even if the email doesn’t arrive.",
+        "La mention « Envoyé » indique que le service de courriel a accepté le message. Vous pouvez lire les réponses ici même si le courriel n’arrive pas."));
+    } catch {
+      output.replaceChildren(ticketLabel("Couldn’t check email status. Try again.", "Impossible de vérifier l’envoi. Réessayez."));
+    } finally { check.disabled = false; }
+  });
+  return el("div", {}, check, output);
+}
+
 function ticketCard(ticket) {
   const messages = ticket.messages.map((m) => el("div", { className: `message from-${m.from}` },
     el("p", { className: "hint" }, ticketByline(m)),
@@ -1391,7 +1415,7 @@ function ticketCard(ticket) {
   return el("div", { className: "card" },
     el("div", { className: "row" }, el("strong", { textContent: ticket.subject }), el("span", { className: "pill" }, ticketState(ticket.status))),
     el("p", { className: "hint" }, ticketLabel("Request", "Demande"), " " + ticket.id, ticket.pressName ? " · " + ticket.pressName : ""),
-    ...messages, more);
+    ...messages, ticketMail(ticket), more);
 }
 
 $("#help-form").addEventListener("submit", async (event) => {

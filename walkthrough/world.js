@@ -263,7 +263,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     people, admins: [ADMIN_EMAIL], state: platformState, email, registry, auditLog, now: clock.date,
     runBook: runBook({ state: platformState, registry, platform: { set: async () => {} }, rollBack: async () => ({ ok: true }), now: clock.date }),
   });
-  const support = createSupportInbox({ store: supportStore, email, registry, settings, admins: [ADMIN_EMAIL], roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date });
+  const support = createSupportInbox({ store: supportStore, email, sentLog: email.emailLog, registry, settings, admins: [ADMIN_EMAIL], roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date });
   // Outside apps registered by app makers (code plan 26.1).
   const appStore = fakeAppStore();
   const appMakers = createAppMakers({ store: appStore, admins: [ADMIN_EMAIL], now: clock.date, onListed: (appId) => websiteBlocks.refreshApp(appId) });
