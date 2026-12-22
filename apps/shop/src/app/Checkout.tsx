@@ -1745,7 +1745,9 @@ export function Checkout() {
         return;
       }
       void funnelApi.trackCheckoutStep("failed");
-      setNotice({ tone: "error", text: c("coCheckoutFailed", { error: copyErrorText(err, checkoutDesign, "coStripeError") }) });
+      // A refusal from the shop (sold out, for one) is complete by itself: nothing was charged, so no "check your order".
+      const reason = copyErrorText(err, checkoutDesign, "coStripeError");
+      setNotice({ tone: "error", text: err instanceof CopyError && err.key === "coServerRefused" ? reason : c("coCheckoutFailed", { error: reason }) });
     }
   };
 

@@ -51,7 +51,7 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
   },
   order_refunded: {
     subject: "Commande remboursée : {{order_id}}",
-    body: "Bonjour {{customer_name}},\n\nNous avons remboursé {{total_price}} pour votre commande. Le montant devrait revenir sur votre moyen de paiement d'origine d'ici 5 à 10 jours ouvrables.",
+    body: "Bonjour {{customer_name}},\n\nNous avons remboursé {{total_price}} pour votre commande {{order_id}}. Le montant devrait revenir sur votre moyen de paiement d'origine d'ici 5 à 10 jours ouvrables.",
     buttonText: "",
     signoff: SIGN_BEST,
   },

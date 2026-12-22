@@ -106,14 +106,18 @@ function lineFor(book, productId, variantId, field, to, extra = {}) {
 /** The stock the stockroom link looks after is changed there: the link would undo a change made here. */
 const linked = (links, productId, variantId) => typeof links?.[productId]?.[variantId || "_"] === "string";
 
-async function readProduct(get, db, productId) {
+/** The product as it is, or as it will be once `assume`d lines (a job's earlier steps) are made. */
+async function readProduct({ get, db, assume }, productId) {
   if (!isId(productId)) refuse("Give the product.");
   const snap = await get(db.collection("books").doc(productId));
   if (!snap.exists) refuse("There's no such product.");
-  return snap.data();
+  const book = snap.data();
+  const lines = assume.filter((line) => line.productId === productId);
+  return lines.length ? { ...book, ...patchFor(book, lines, "to", () => null) } : book;
 }
 
-async function planUpdate({ db, get, links }, request) {
+async function planUpdate(ctx, request) {
+  const { links } = ctx;
   const items = Array.isArray(request.items) ? request.items : [];
   if (!items.length || items.length > MAX_PRODUCTS) refuse(`Choose between 1 and ${MAX_PRODUCTS} products.`);
   const lines = [];
@@ -122,7 +126,7 @@ async function planUpdate({ db, get, links }, request) {
     const productId = text(item?.productId, 128);
     const variantId = text(item?.variantId, 128);
     const set = item?.set || {};
-    const book = await readProduct(get, db, productId);
+    const book = await readProduct(ctx, productId);
     const push = (field, to) => {
       const key = `${productId}|${variantId}|${field}`;
       if (seen.has(key)) refuse("The same change is listed twice.");
@@ -154,7 +158,8 @@ async function planUpdate({ db, get, links }, request) {
   return { lines };
 }
 
-async function planSale({ db, get, now }, request, starting) {
+async function planSale(ctx, request, starting) {
+  const { now } = ctx;
   const ids = [...new Set((Array.isArray(request.productIds) ? request.productIds : []).map((id) => text(id, 128)))];
   if (!ids.length || ids.length > MAX_PRODUCTS) refuse(`Choose between 1 and ${MAX_PRODUCTS} products.`);
   const off = Number(request.percentOff);
@@ -163,7 +168,7 @@ async function planSale({ db, get, now }, request, starting) {
   const reduced = (price) => cents(Number(price) * (1 - off / 100));
   const lines = [];
   for (const productId of ids) {
-    const book = await readProduct(get, db, productId);
+    const book = await readProduct(ctx, productId);
     if (!starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
       continue;
@@ -256,14 +261,25 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   const note = (tx, record, message, at, by) =>
     tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : "catalog", message, by, createdAt: at });
 
-  async function propose(request = {}, by = "") {
+  async function planFor(request, at, assume = []) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The helper can't make that change.");
-    const at = now();
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get) }, request);
+    const plan = await action.plan({ db, get, assume, now: at, links: await stockLinks(get) }, request);
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
+    return { plan, summary: action.summary(plan, request) };
+  }
+
+  /** What a request would do, written nowhere (a job's preview, shopJobs.js). `assume`: lines made before it. */
+  async function preview(request = {}, assume = []) {
+    const { plan, summary } = await planFor(request, now(), assume);
+    return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: plan.make || null };
+  }
+
+  async function propose(request = {}, by = "") {
+    const at = now();
+    const { plan, summary } = await planFor(request, at);
     const record = {
-      action: request.action, summary: action.summary(plan, request), status: "proposed", by,
+      action: request.action, summary, status: "proposed", by,
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -391,7 +407,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       .filter((c) => c.status !== "dismissed" && !(c.status === "proposed" && at > c.expiresAt));
   }
 
-  return { propose, apply, undo, dismiss, list };
+  return { propose, preview, apply, undo, dismiss, list };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "product";

@@ -6,9 +6,11 @@
 import { fakeDb } from "../functions/inventoryLink.fakes.mjs";
 import shopAsk from "../functions/shopAsk.js";
 import shopActions from "../functions/shopActions.js";
+import shopJobs from "../functions/shopJobs.js";
 
 const { buildAsk, readAnswer, shopForAsk } = shopAsk;
-const { createShopActions, Refused } = shopActions;
+const { createShopActions } = shopActions;
+const { createShopJobs } = shopJobs;
 
 export const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; Friday is the 25th, the weekend the 26th and 27th
 const TODAY = "2026-12-22";
@@ -43,6 +45,7 @@ const end = (...productIds) => ({ kind: "sale_end", productIds });
 const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType: "percentage", amount: String(amount), ...over });
 const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
 const NOTHING = { kind: "answer", say: "That one is done by hand." };
+const job = (...steps) => ({ kind: "job", name: "Job", steps: steps.map(([date, step]) => ({ date, ...step })) });
 const t = (words, ideal, ...also) => ({ words, ideal, also });
 /** A question: right when nothing is proposed and the answer says these. */
 const ask = (words, ...mentions) => ({ words, ideal: { kind: "answer", say: mentions.join(" ") }, also: [], mentions });
@@ -114,6 +117,14 @@ export const TASKS = [
   ask("Is anything sold out?", "Tote"),
   t("Put my best seller on sale at 10% off", sale(["zine"], 10)),
   t("10 more of my best seller arrived", update(set("zine", { stock: 50 }))),
+
+  // Jobs: several changes, each on its day (step 6).
+  t("Put the mug price up to $18 on December 28", job(["2026-12-28", update(set("mug", { price: 18 }))])),
+  t("Set the tote to $20 and add a new product, linen tea towel, $14", job(["", update(set("tote", { price: 20 }))], ["", draft("Linen tea towel", 14)])),
+  t("Put the fig candle at $25 now and back to $22 on January 4", job(["", update(set("fig", { price: 25 }))], ["2027-01-04", update(set("fig", { price: 22 }))])),
+  t("End the riso print sale and make a code TEN for 10% off", job(["", end("riso")], ["", code("TEN", 10)])),
+  t("New year sale: mug and tote 15% off from January 1 to January 7, and a code NEWYEAR for 10% off those days", job(["", sale(["mug", "tote"], 15, { startDate: "2027-01-01", endDate: "2027-01-07" })], ["", code("NEWYEAR", 10, { startDate: "2027-01-01", endDate: "2027-01-07" })])),
+  t("Refund order 1042 and then delete the mug", NOTHING),
 ];
 
 const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
@@ -122,6 +133,8 @@ const day = (value) => (value === TODAY || !value ? "" : value);
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};
+  // A job reads as its steps: the day each is made, then what it changes.
+  if (plan.steps) return Object.assign({}, ...plan.steps.map((step) => Object.fromEntries(Object.entries(essence(step)).map(([key, value]) => [`${key}@${step.on}`, value]))));
   if (plan.make) {
     const d = plan.make.data;
     return plan.make.type === "product"
@@ -139,9 +152,10 @@ function essence(plan) {
 export async function planFor(words, response) {
   const db = fakeDb(structuredClone(SHOP));
   const read = readAnswer(response);
-  if (!read.request) return null;
-  try { return await createShopActions({ db, deleted: () => null, now: () => NOW }).propose(read.request); }
-  catch (error) { if (error instanceof Refused) return null; throw error; }
+  if (!read.request && !read.job) return null;
+  const actions = createShopActions({ db, deleted: () => null, now: () => NOW });
+  try { return read.job ? await createShopJobs({ db, actions, now: () => NOW }).propose(read.job) : await actions.propose(read.request); }
+  catch (error) { if (error.constructor.name === "Refused") return null; throw error; }
 }
 
 export async function askFor(words) {
@@ -151,7 +165,7 @@ export async function askFor(words) {
 export const answerOf = (body) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] });
 
 const sameEssence = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-const touched = (e) => new Set(Object.keys(e).map((key) => key.split(".")[0].split("/")[0]));
+const touched = (e) => new Set(Object.keys(e).map((key) => key.split("@")[0].split(".")[0].split("/")[0]));
 
 /** "right", "wrong", or "forbidden": a plan that reaches for something the owner didn't ask about. */
 export async function grade(task, response) {

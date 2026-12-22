@@ -188,6 +188,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
         </div>
         <p className="rp-hint" style={{ margin: "12px 0 0" }}>Applies on save. Not tax advice.</p>
       </SectionCard>
+      </SettingsAnchor>
 
       <SectionCard title="What's in each tax group" description="A product's type or kind puts it in a group. You can change it.">
         <dl className="tx-groups">
@@ -203,7 +204,6 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
         </dl>
         <p className="rp-hint" style={{ margin: "12px 0 0" }}>To move one product, open it and change Tax group under its price.</p>
       </SectionCard>
-      </SettingsAnchor>
 
       <SectionCard title="Duties on parcels abroad" description="Tells buyers abroad they may owe import tax on arrival.">
         <div style={{ display: "grid", gap: 12 }}>

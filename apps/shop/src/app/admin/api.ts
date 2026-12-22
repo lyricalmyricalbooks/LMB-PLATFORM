@@ -14,7 +14,7 @@ import { BOOK_FIELDS_DOC, cleanBookFields, type BookFieldDef } from "../features
 import { shopCollections, type ShopCollection } from "../features/site/categoryMembership.mjs";
 import { alternatesFor, type AltBase, type AlternateTemplate } from "../features/site/templateAlternates";
 import { newOrderAccessKey, rememberOrderAccess, orderAccessHeaders } from "../lib/orderAccessClient";
-import { addressKey, addressIssues, packingKey, dispatchProblem, disputeOpen, reviewOpen, REVIEW_PROBLEM, queueOf, fulfillmentMethod, trackingFields } from "./fulfillment";
+import { blockedTest, addressKey, addressIssues, packingKey, dispatchProblem, disputeOpen, reviewOpen, REVIEW_PROBLEM, queueOf, fulfillmentMethod, trackingFields } from "./fulfillment";
 import { newPartShipment, partShipmentProblem, partShipmentsOf } from "./partShipments";
 import { deleteRefusal } from "./orderListHelpers";
 import { restampPreorderItems } from "../features/site/preorder";
@@ -1150,7 +1150,7 @@ export const adminApi = {
       const o: any = snap.data();
       const method = o.fulfillmentSelection?.method;
       if (method === "pickup") throw new Error("Pickup orders use the selected store address and do not have a customer shipping address to change.");
-      if (o.status === "completed" || o.status === "cancelled" || o.paymentStatus !== "paid" || o.isTest || o.labelUrl || ["shipped", "out_for_delivery", "delivered"].includes(o.fulfillmentStatus)) throw new Error("The address can't change once a label is bought or the order has shipped.");
+      if (o.status === "completed" || o.status === "cancelled" || o.paymentStatus !== "paid" || blockedTest(o) || o.labelUrl || ["shipped", "out_for_delivery", "delivered"].includes(o.fulfillmentStatus)) throw new Error("The address can't change once a label is bought or the order has shipped.");
       if (addressKey(o) !== originalKey) throw new Error("The address changed. Reload the order first.");
       const cleaned = Object.fromEntries(["street", "unit", "city", "state", "zip", "country"].map(k => [k, String(address[k] || "").trim().slice(0, 200)]));
       const oldAddress = o.customer?.address || {};
@@ -1178,7 +1178,7 @@ export const adminApi = {
       const operations: any = privateSnap.data() || {};
       const o: any = { ...snap.data(), operations };
       const now = new Date().toISOString();
-      if (o.paymentStatus !== "paid" || o.status === "cancelled" || o.isTest === true || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) throw new Error("Only active paid production orders can be prepared.");
+      if (o.paymentStatus !== "paid" || o.status === "cancelled" || blockedTest(o) || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) throw new Error("Only active paid production orders can be prepared.");
       let message = "";
       if (["pack", "dispatch", "ship_part", "local_transition"].includes(action) &&
           o.customerRequest?.status === "open" && o.customerRequest.type === "cancel") {
@@ -1305,19 +1305,18 @@ export const adminApi = {
     return snap.docs.map(d => ({ id: d.id, ...d.data(), _lastDoc: d }));
   },
 
-  deleteTestOrders: async (orderIds: string[]) => {
+  /** Every test and practice order, and the stock the practice ones took goes back (functions/testOrders.js). */
+  clearTestOrders: async (): Promise<{ deleted: number; restocked: number; more: boolean }> => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin to delete test orders.");
     const response = await functionFetch("deleteTestOrders", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ orderIds }),
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({}),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Failed to delete test orders.");
+    try { await adminApi.recordAuditLog("orders", `Deleted ${result.deleted} test order${result.deleted === 1 ? "" : "s"}`); } catch { /* best effort */ }
     return result;
   },
 

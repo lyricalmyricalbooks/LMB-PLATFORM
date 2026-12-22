@@ -1,6 +1,6 @@
 // Ship station (Orders, design A): the numbered queue of orders to ship, the counts in its header,
 // and the Open / Completed / All orders tabs of the covers page. Pure; the queues come from fulfillment.queueOf.
-import { queueOf, terminal, disputeOpen, refundFailed, reviewOpen } from "./fulfillment";
+import { blockedTest, queueOf, terminal, disputeOpen, refundFailed, reviewOpen } from "./fulfillment";
 import { deskOrders, deskQueue, rowStatus } from "./ordersDesk";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { batchDispatchFields, isArchived, orderTime } from "./orderListHelpers";
@@ -160,7 +160,7 @@ export function attentionReason(o: any): string {
   if (refundFailed(o)) return "Refund didn't go through";
   if (reviewOpen(o)) return "Risky-looking payment";
   if (!o?.items?.length) return "No items";
-  if (o.isTest) return "Test order";
+  if (blockedTest(o)) return "Test order";
   if (o.operations?.hold) return "On hold";
   return "Check the address";
 }
@@ -189,7 +189,7 @@ const BATCH_QUEUE: Record<BatchKind, string> = { pack: "Ready to pack", ship: "R
  */
 export function batchOf(orders: any[], picked: ReadonlySet<string>, kind: BatchKind): { act: any[]; skipped: number } {
   const chosen = orders.filter((o) => picked.has(o.id));
-  const act = chosen.filter((o) => !o.isTest && (!o.shipsWith || kind === "deliver") && queueOf(o) === BATCH_QUEUE[kind] && (kind !== "ship" || !("problem" in batchDispatchFields(o))));
+  const act = chosen.filter((o) => !blockedTest(o) && (!o.shipsWith || kind === "deliver") && queueOf(o) === BATCH_QUEUE[kind] && (kind !== "ship" || !("problem" in batchDispatchFields(o))));
   return { act, skipped: chosen.length - act.length };
 }
 
