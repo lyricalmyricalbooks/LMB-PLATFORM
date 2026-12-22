@@ -311,6 +311,14 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "support-note". */
+  "support-note": ({ subject, body }, { settings }) => layout({
+    subject,
+    greeting: "Bonjour,",
+    paragraphs: [body, "Vous pouvez répondre dans Aide et soutien, sur la page de votre compte."],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "trial-ending". */
   "trial-ending": ({ planName, price, date, link, hasCard }, { settings, pressName }) => {
     const day = frenchDay(date);

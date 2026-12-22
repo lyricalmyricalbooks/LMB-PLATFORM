@@ -1,86 +1,112 @@
-// The control room's 14 destinations across 4 chapters (Daily, Customers, Business, Operations; mockup of 8 December 2026) and its find bar (Ctrl K or ⌘K): every page and place,
-// recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and palette.test.js.
+// The control room's menu (six places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
+// every page and place, recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and
+// palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
 /**
- * The menu's 14 direct destinations across 4 chapters: every page of the room belongs to one, so nothing is hidden
- * behind vague buckets. `tabs` are the pills across the top of a multi-page destination.
+ * The menu's six places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
+ * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
+ * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
 export const GROUPS = [
-  { id: "today", chapter: "Daily", name: "Today", pages: ["today"] },
-  { id: "inbox", chapter: "Daily", name: "Inbox", pages: ["support", "recovery"], tabs: [["support", "Support"], ["recovery", "Account recovery"]] },
-  { id: "shops", chapter: "Customers", name: "Shops", pages: ["shops", "failed-payments"] },
-  { id: "onboarding", chapter: "Customers", name: "Sign-ups", pages: ["signups", "setting-up"], tabs: [["signups", "Sign-ups & opening"], ["setting-up", "Setting up"]] },
-  { id: "churn", chapter: "Customers", name: "At-risk", pages: ["brands-leaving"] },
-  // Websites (control room Starter websites and Search plan, 8 December 2026): the starters shops pick from.
-  { id: "websites", chapter: "Customers", name: "Websites", pages: ["starters", "search"], tabs: [["starters", "Starter websites"], ["search", "Search"]] },
-  { id: "money", chapter: "Business", name: "Money", pages: ["money", "costs"], tabs: [["money", "Income"], ["costs", "Costs & tax"]] },
-  { id: "features", chapter: "Business", name: "Features & flags", pages: ["shop-types", "bookings-beta", "ways-beta", "apps", "flags"], tabs: [["shop-types", "Feature adoption"], ["bookings-beta", "Bookings (beta)"], ["ways-beta", "Ways to sell (beta)"], ["apps", "Apps"], ["flags", "Flags & rollouts"]] },
-  { id: "pricing", chapter: "Business", name: "Pricing & rules", pages: ["settings"] },
-  { id: "health", chapter: "Operations", name: "Health & jobs", pages: ["jobs", "repairs", "domains-watch", "backups"], tabs: [["jobs", "Overview"], ["repairs", "Repairs"], ["domains-watch", "Domains & SSL"], ["backups", "Backups"]] },
-  // Emails (control room Emails plan, 8 December 2026): every automatic email, Colophon's and the shops', and their health.
-  { id: "emails", chapter: "Operations", name: "Emails", pages: ["emails", "shop-emails", "deliverability"], tabs: [["emails", "From Colophon"], ["shop-emails", "From shops"], ["deliverability", "Email health"]] },
-  { id: "comms", chapter: "Operations", name: "Messages", pages: ["messages", "launch"], tabs: [["messages", "Messages to brands"], ["launch", "Launch checklist"]] },
-  { id: "security", chapter: "Operations", name: "Security", pages: ["runbook", "breaches", "activity", "payments"], tabs: [["runbook", "Emergency"], ["breaches", "Breach register"], ["activity", "Activity log"], ["payments", "Emergency payments"]] },
-  { id: "test-lab", chapter: "Operations", name: "Test lab", pages: ["test-lab"] },
-];
+  { id: "today", name: "Today", tabs: [{ words: "Today", pages: [["today"]] }] },
+  { id: "shops", name: "Shops", tabs: [
+    { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
+    { words: "Getting started", hub: true, pages: [["starting", "Getting started"], ["signups", "Joining"], ["setting-up", "Setting up"]] },
+    { words: "Might leave", pages: [["brands-leaving", "Gone quiet"], ["failed-payments", "Payment failed"]] },
+    { words: "Closed", pages: [["closed"]] },
+    { words: "Test shops", pages: [["test-lab"]] },
+  ] },
+  { id: "inbox", name: "Inbox", tabs: [
+    { words: "Questions", pages: [["support"]] },
+    { words: "Lost access", pages: [["recovery"]] },
+    { words: "Sent to shops", pages: [["messages"]] },
+  ] },
+  { id: "money", name: "Money", tabs: [
+    { words: "This month", pages: [["money"]] },
+    { words: "Costs and tax", pages: [["costs"]] },
+    { words: "Prices and offers", pages: [["settings"]] },
+  ] },
+  { id: "offer", name: "What shops get", tabs: [
+    { words: "Websites", pages: [["starters"]] },
+    { words: "Features", pages: [["shop-types", "In use"], ["bookings-beta", "Bookings"], ["ways-beta", "Ways to sell"], ["flags", "On and off"]] },
+    { words: "Apps", pages: [["apps"]] },
+    { words: "Emails", pages: [["emails", "From Colophon"], ["shop-emails", "From shops"]] },
+    { words: "Search", pages: [["search"]] },
+  ] },
+  { id: "run", name: "Behind the scenes", tabs: [
+    { words: "Right now", pages: [["jobs", "How it’s running"], ["repairs", "To repair"], ["deliverability", "Email health"]] },
+    { words: "Web addresses", pages: [["domains-watch"]] },
+    { words: "Backups", pages: [["backups"]] },
+    { words: "Emergency", pages: [["runbook", "Switches"], ["payments", "Move card payments"], ["breaches", "Privacy breaches"]] },
+    { words: "History", pages: [["activity"]] },
+    { words: "Launch", pages: [["launch"]] },
+  ] },
+].map((group) => ({ ...group, pages: group.tabs.flatMap((tab) => tab.pages.map(([id]) => id)) }));
 
-/** Every page of the 14 destinations, and the places on a page worth jumping to. `go` is the address's #. */
+/** The group and tab a page sits in. */
+export function placeOf(pageId) {
+  const group = GROUPS.find((g) => g.pages.includes(pageId)) ?? GROUPS[0];
+  return { group, tab: group.tabs.find((t) => t.pages.some(([id]) => id === pageId)) ?? group.tabs[0] };
+}
+
+/** Every page, and the places on a page worth jumping to. `go` is the address's #; `keywords` keep the old names findable. */
 export const PLACES = Object.freeze([
-  { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue verdict" },
-  { words: "Shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
-  { words: "Onboarding & Sign-ups", go: "signups", group: "Sign-ups", keywords: "waitlist invite signup new shop" },
-  { words: "Shop setup check and stuck sign-ups", go: "opening-doctor", group: "Sign-ups", keywords: "stuck signup opening doctor rescue resume welcome email" },
-  { words: "Setting up", go: "setting-up", group: "Sign-ups", keywords: "funnel looks dns domain setup" },
-  { words: "Starter websites", go: "starters", group: "Websites", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
-  { words: "Search", go: "search", group: "Websites", keywords: "seo google robots sitemap noindex indexed found ready for google products search console" },
-  { words: "Feature adoption", go: "shop-types", group: "Features & flags", keywords: "shop types products bookings collections launches" },
-  { words: "Bookings (beta)", go: "bookings-beta", group: "Features & flags", keywords: "appointments services calendar beta" },
-  { words: "Ways to sell (beta)", go: "ways-beta", group: "Features & flags", keywords: "digital downloads subscriptions bundles wholesale beta" },
-  { words: "App store and integrations", go: "apps", group: "Features & flags", keywords: "apps review integrations chitchats mailchimp quickbooks" },
-  { words: "Feature rollouts and emergency switches", go: "flags", group: "Features & flags", keywords: "flags kill switch emergency rollout canary bookings ways bank plaid sms texts receipts domains bulk email new shops toggle" },
-  { words: "Test Lab (your 4 test shops)", go: "test-lab", group: "Test lab", keywords: "test shop day-1 onboarding billing preview emails sandbox scenario" },
-  { words: "Test shops", go: "test-shop", group: "Test lab", keywords: "test shop sandbox sample data reset" },
-  { words: "Support", go: "support", group: "Inbox", keywords: "tickets questions replies saved inbox" },
-  { words: "Repairs", go: "repairs", group: "Health & jobs", keywords: "self-check broken errors fix queue inbox" },
-  { words: "Account recovery", go: "recovery", group: "Inbox", keywords: "lost email 2fa mfa lock security access" },
-  { words: "Income over time", go: "money", group: "Money", keywords: "revenue mrr arr fees payouts stripe" },
-  { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
+  { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
+  { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
+  { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
+  { words: "New shops joining", go: "signups", group: "Shops", keywords: "onboarding sign-ups waitlist invite signup new shop" },
+  { words: "Can new shops be made?", go: "opening-doctor", group: "Shops", keywords: "stuck signup opening doctor rescue resume welcome email setup check" },
+  { words: "Shops setting up", go: "setting-up", group: "Shops", keywords: "funnel looks dns domain setup getting started" },
+  { words: "Shops that have gone quiet", go: "brands-leaving", group: "Shops", keywords: "churn risk at-risk leaving cancel drifting might leave" },
+  { words: "Gone quiet: orders or sign-ins dropped", go: "at-risk", group: "Shops", keywords: "drifting snooze retention at risk" },
+  { words: "Ending soon, still time to talk", go: "save-list", group: "Shops", keywords: "save cancel paused" },
   { words: "Failed plan payments", go: "failed-payments", group: "Shops", keywords: "past due card declined billing retry paused" },
-  { words: "Churn & At-risk", go: "brands-leaving", group: "At-risk", keywords: "churn risk leaving cancel drifting" },
-  { words: "Brands at risk", go: "at-risk", group: "At-risk", keywords: "drifting snooze retention" },
-  { words: "Still time to talk", go: "save-list", group: "At-risk", keywords: "ending soon save cancel paused" },
-  { words: "Costs & Tax", go: "costs", group: "Money", keywords: "google bill usage budget credits" },
-  { words: "Tax lines", go: "tax-watch", group: "Money", keywords: "tax hst gst vat threshold registration" },
-  { words: "Legacy plan moves", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
-  { words: "Pricing & Rules", go: "settings", group: "Pricing & rules", keywords: "price trial fee plan signup rules security" },
-  { words: "Launch checklist", go: "launch", group: "Messages", keywords: "launch checklist preflight walkthrough domain google" },
-  { words: "Health & Jobs", go: "jobs", group: "Health & jobs", keywords: "platform slo health speed availability p95 errors cron releases" },
-  { words: "Domains & SSL watch", go: "domains-watch", group: "Health & jobs", keywords: "dns domain ssl certificate expiry registrar custom address" },
-  { words: "Backups & restore drills", go: "backups", group: "Health & jobs", keywords: "backup restore drill disaster recovery compliance export" },
-  { words: "Messages to brands", go: "messages", group: "Messages", keywords: "announcement banner email notice 30 days terms" },
-  { words: "Emails from Colophon", go: "emails", group: "Emails", keywords: "automatic emails templates welcome trial bill receipt sign-in code preview test send pause tips weekly summary french" },
-  { words: "Emails from shops", go: "shop-emails", group: "Emails", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
-  { words: "Email health", go: "deliverability", group: "Emails", keywords: "email deliverability reputation bounce spam complaint newsletter paused gmail" },
-  { words: "Emergency & Run book", go: "runbook", group: "Security", keywords: "outage rollback pause status page incident emergency" },
-  { words: "Breach register", go: "breaches", group: "Security", keywords: "breach pipeda gdpr 72h privacy commissioner" },
-  { words: "Activity log", go: "activity", group: "Security", keywords: "audit log history who changed what" },
-  { words: "Emergency payments", go: "payments", group: "Security", keywords: "stripe square move all payments outage paused" },
+  { words: "Closed shops", go: "closed", group: "Shops", keywords: "closing ended deleted delete for good left cancelled" },
+  { words: "Test shops", go: "test-lab", group: "Shops", keywords: "test lab shop day-1 onboarding billing preview emails sandbox scenario" },
+  { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
+  { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
+  { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
+  { words: "Messages sent to shops", go: "messages", group: "Inbox", keywords: "announcement banner email notice brands 30 days terms" },
+  { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
+  { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
+  { words: "Costs and tax", go: "costs", group: "Money", keywords: "google bill usage budget credits" },
+  { words: "When to register for tax", go: "tax-watch", group: "Money", keywords: "tax lines hst gst vat threshold registration" },
+  { words: "Shops moving off an old plan", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
+  { words: "Prices and offers", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security founding" },
+  { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
+  { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches" },
+  { words: "Bookings", go: "bookings-beta", group: "What shops get", keywords: "appointments services calendar beta" },
+  { words: "Ways to sell", go: "ways-beta", group: "What shops get", keywords: "digital downloads subscriptions bundles wholesale beta" },
+  { words: "Turn features on and off", go: "flags", group: "What shops get", keywords: "flags kill switch emergency rollout canary bookings ways bank plaid sms texts receipts domains bulk email new shops toggle" },
+  { words: "Apps", go: "apps", group: "What shops get", keywords: "app store review integrations chitchats mailchimp quickbooks" },
+  { words: "Emails from Colophon", go: "emails", group: "What shops get", keywords: "automatic emails templates welcome trial bill receipt sign-in code preview test send pause tips weekly summary french" },
+  { words: "Emails from shops", go: "shop-emails", group: "What shops get", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
+  { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
+  { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health jobs slo speed availability p95 errors cron releases updates" },
+  { words: "Things to repair", go: "repairs", group: "Behind the scenes", keywords: "self-check broken errors fix queue repairs" },
+  { words: "Email health", go: "deliverability", group: "Behind the scenes", keywords: "email deliverability reputation bounce spam complaint newsletter paused gmail" },
+  { words: "Web addresses", go: "domains-watch", group: "Behind the scenes", keywords: "dns domain ssl certificate expiry registrar custom address" },
+  { words: "Backups", go: "backups", group: "Behind the scenes", keywords: "backup restore drill disaster recovery compliance export" },
+  { words: "Emergency switches", go: "runbook", group: "Behind the scenes", keywords: "run book outage rollback pause status page incident emergency security" },
+  { words: "Move every shop’s card payments", go: "payments", group: "Behind the scenes", keywords: "emergency payments stripe square move all outage paused" },
+  { words: "Privacy breaches", go: "breaches", group: "Behind the scenes", keywords: "breach register pipeda gdpr 72h privacy commissioner" },
+  { words: "History", go: "activity", group: "Behind the scenes", keywords: "activity audit log who changed what since yesterday team roles" },
+  { words: "Launch steps", go: "launch", group: "Behind the scenes", keywords: "launch checklist preflight walkthrough domain google ready to open" },
 ]);
 
 /** The things you do often, each a place to go or a named job the page runs. */
 export const ACTIONS = Object.freeze([
-  { words: "Open Test Lab", go: "test-lab", keywords: "test shop day-1 billing preview" },
-  { words: "Run the shop setup check", go: "opening-doctor", keywords: "stuck signup rescue opening doctor" },
-  { words: "Check stuck sign-ups", go: "signups", keywords: "onboarding waitlist" },
-  { words: "Invite someone to sign up", go: "invite-form", keywords: "new shop invite" },
-  { words: "Send a message to brands", go: "message-form", keywords: "announcement notice email" },
-  { words: "Act as a shop…", run: "act-as", keywords: "impersonate view shop admin" },
-  { words: "Write a breach in the register", go: "breach-form", keywords: "privacy pipeda gdpr" },
-  { words: "Manage active incident", go: "incidents-box", keywords: "incident outage status emergency" },
-  { words: "Refresh the numbers", run: "refresh", keywords: "reload sync" },
+  { words: "Invite a shop", run: "invite", keywords: "new shop invite someone to sign up" },
+  { words: "Write to every shop", go: "message-form", keywords: "send a message to brands announcement notice email" },
+  { words: "Open a shop’s admin…", run: "act-as", keywords: "act as a shop impersonate view shop admin" },
+  { words: "Open the test shops", go: "test-lab", keywords: "open test lab day-1 billing preview" },
+  { words: "Check new shops can be made", go: "opening-doctor", keywords: "run the shop setup check stuck signup rescue opening doctor" },
+  { words: "Write down a privacy breach", go: "breach-form", keywords: "register privacy pipeda gdpr" },
+  { words: "Tell shops about a problem", go: "incidents-box", keywords: "manage active incident outage status emergency" },
+  { words: "Refresh", run: "refresh", keywords: "reload sync numbers" },
   { words: "Day or night", run: "appearance", keywords: "dark mode theme light" },
-  { words: "Keyboard shortcuts (?)", run: "shortcuts", keywords: "keys hotkeys help cheatsheet" },
+  { words: "Keyboard shortcuts", run: "shortcuts", keywords: "keys hotkeys help cheatsheet ?" },
   { words: "Sign out", run: "sign-out", keywords: "logout" },
 ]);
 
@@ -94,13 +120,13 @@ const has = (text, typed) => {
 /**
  * What the find bar shows for `typed`: shops first when something is typed (at most `max`), then actions and places.
  * When `typed` is empty in `mode: "all"`, shows recent pages (last 5) followed by quick actions instead of a wall of places.
- * `mode: "shops"` lists only shops (Act as a shop…). Each result is { kind: "shop" | "recent" | "action" | "place", words, … }.
+ * `mode: "shops"` lists only shops (Open a shop’s admin…). Each result is { kind: "shop" | "recent" | "action" | "place", words, … }.
  */
 export function findResults(typed, { shops = [], tags = {}, recent = [], mode = "all", max = 8 } = {}) {
   const words = String(typed ?? "").trim();
   const shopRows = shops.filter((shop) => shopMatches(shop, words, tags[shop.shopId]))
     .slice(0, words || mode === "shops" ? max : 0)
-    .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerEmail, shop.shopId].filter(Boolean).join(" · "), shopId: shop.shopId }));
+    .map((shop) => ({ kind: "shop", words: shop.pressName ?? shop.shopId, detail: [shop.ownerEmail, shop.shopId].filter(Boolean).join(", "), shopId: shop.shopId }));
   if (mode === "shops") return shopRows;
   if (!words) {
     const recentRows = [];
@@ -110,7 +136,7 @@ export function findResults(typed, { shops = [], tags = {}, recent = [], mode = 
       const place = PLACES.find((p) => p.go === id);
       if (place) {
         seen.add(id);
-        recentRows.push({ kind: "recent", ...place, detail: `Recent · ${place.group}` });
+        recentRows.push({ kind: "recent", ...place, detail: place.group });
         if (recentRows.length >= 5) break;
       }
     }

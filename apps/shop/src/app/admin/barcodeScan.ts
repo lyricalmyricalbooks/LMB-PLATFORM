@@ -30,6 +30,18 @@ export function cleanScan(raw: unknown, format = ""): string {
   return /^\d{8}$|^\d{12,13}$|^\d{9}[\dX]$/.test(digits) ? digits : "";
 }
 
+/**
+ * The tracking number inside a shipping label's barcode. US Postal labels put the ZIP in front of the number and
+ * FedEx's long barcode carries it in the last twelve digits; both are cut away. Short codes are ignored.
+ */
+export function cleanTracking(raw: unknown): string {
+  const text = String(raw ?? "").replace(/[\s\x00-\x1f]+/g, "");
+  const usps = /^420(?:\d{5}|\d{9})(9[1-5]\d{20})$/.exec(text);
+  if (usps) return usps[1];
+  if (/^\d{34}$/.test(text)) return text.slice(-12);
+  return /^[A-Za-z0-9-]{10,40}$/.test(text) ? text.toUpperCase() : "";
+}
+
 export type Reader = { read(video: unknown): Promise<string> };
 
 /** Turns what the camera read into the code wanted, or "" to keep looking. */

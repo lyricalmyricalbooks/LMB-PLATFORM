@@ -38,6 +38,7 @@ const SAMPLES = {
   "platform-fee-changing": [{ fromPercent: 0, toPercent: 2, startsOn: "1 January 2027", refunded: true, link: LINK }, { fromPercent: 2, toPercent: 0, startsOn: "1 January 2027", refunded: false, link: LINK }],
   invite: [{ pressName: "Moth Press", invitedBy: "owner@example.com", roleWords: "a manager", link: LINK, days: 7 }, ...Object.values(ROLE_WORDS).map((roleWords) => ({ pressName: "Moth Press", invitedBy: "owner@example.com", roleWords, link: LINK, days: 7 }))],
   "support-received": [{ ticketId: "T-1", subject: "A question", body: "How do I add a book?" }],
+  "support-note": [{ subject: "Your web address", body: "Your web address ran out on Monday." }],
   "support-reply": [{ ticketId: "T-1", subject: "A question", body: "Open Books and press Add book." }],
   "trial-ending": [{ ...BILLING, hasCard: false }, { ...BILLING, hasCard: true }],
   "card-needed": [{ link: LINK }],

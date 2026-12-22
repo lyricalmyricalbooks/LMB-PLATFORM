@@ -400,6 +400,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
     const countable = all.filter((r) => r.kind === "stock" && r.editable && !linked(r));
     const byId = new Map(countable.map((r) => [r.id, r]));
     const items: CountItem[] = countable.map((r) => ({ id: r.id, title: r.title, cover: rowCoverUrl(r), expected: r.stock, cost: costs[r.bookId] || undefined,
+      codes: r.variantId ? [r.sku, ...["isbn", "barcode"].map((k) => r.book.variants?.find((v: any) => v?.id === r.variantId)?.[k])] : [r.sku, r.book.isbn, r.book.isbn13, r.book.barcode, r.book.upc],
       sub: [r.edition || r.format, r.sku ? `Item ${r.sku}` : "", r.shelfLocation ? `Shelf ${r.shelfLocation}` : ""].filter(Boolean).join(" · ") }));
     const finishCount = async (changes: { id: string; to: number }[]) => {
       const plan = changes.flatMap((c) => { const row = byId.get(c.id); return row ? [{ row, ch: { kind: "set" as const, to: c.to, expected: row.stock }, from: row.stock, to: c.to }] : []; });

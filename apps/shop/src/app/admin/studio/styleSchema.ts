@@ -149,7 +149,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     // (StudioColorSchemes); each select lists the current schemes (schemeFieldOptions).
     id: "schemes",
     title: "Colour schemes",
-    hint: "Named colour sets. Give a section one in its Style tab › Colour scheme, or pick one for these parts of the shop — while a part follows a scheme, the scheme's colours replace that part's own colour settings.",
+    hint: "Named colour sets. Give a section one under More choices › Colours and type › Colour scheme, or pick one for these parts of the shop — while a part follows a scheme, the scheme's colours replace that part's own colour settings.",
     fields: (Object.entries(ELEMENT_SCHEME_TARGETS) as [string, { label: string }][]).map(([key, target]): StyleField => (
       { key: `elementSchemes.${key}`, label: `${target.label} colour scheme`, kind: "select", options: [NO_SCHEME] })),
   },

@@ -1786,3 +1786,27 @@ page first. No new settings on the fixed pages meanwhile; they would only have t
   `normalizeDesign` (everything Studio holds) and in the `themeStore.ts` writes. None = 0; a newer number than this version
   knows is left alone. To change the shape of saved designs, add a step to `STEPS` there. The shop still reads designs as
   saved, so a step that changes what the shop draws must also run where the shop reads its published design.
+
+### One panel on the left (22 December 2026)
+
+The owner picked this layout from three designs. The left panel is either the page's list or the settings of what is
+picked, never both, and each action has one home.
+
+- **Opens on Page** with nothing picked, on the page that was open last. Style › Basics is one click away; links that name a
+  workspace (`designer?tab=essentials`) still open it.
+- **One way back.** `BackPill` (`data-studio-settings-back`): "Home page" from a section, the section's name from a block.
+  The path bar (`data-studio-breadcrumb`) shows only in the other workspaces with nothing picked. On a phone the settings
+  are a sheet over the page, so they have a Close button instead.
+- **Common first, the rest under More choices** (`StudioMoreChoices.tsx`). `splitCommon` in `inspectorState.ts` holds the
+  short list of common field keys; a section with five settings or fewer shows them all. A new section field goes to More
+  choices › Words and details unless its key is added there. The Style / Layout / Visibility tabs became the groups
+  `style`, `layout`, `phones`, `visibility`, `reuse` and `order`, one open at a time; picking another section of the same
+  kind keeps the open group. `appliesNow` leaves out a setting that waits on another (the hand-picked list, the category).
+  A built-in part shows its words first; "Changes apply to" sits with its look, because words are the same on every page.
+- **Actions live on the page.** The bar on a picked part is Move up, Move down, Duplicate, Hide, Delete and Add below (Edit too
+  on a phone). Layout and colours are only in the panel. Dragging the spacing starts from More choices › Spacing and size.
+- **The list is just names.** Find, filters, the time check, auto-fit and copy / paste wait in the ⋯ beside the page's name
+  (Section tools). A row's own actions show on hover, focus and touch. `data-studio-section-count` still tells screen
+  readers how many sections there are.
+- **Top bar.** What is left to do is the `data-studio-todos` pill; "Try the links" / "Back to editing" is the mode button (in
+  the ⋯ on a phone); screen width and zoom are in the ⋯ too.

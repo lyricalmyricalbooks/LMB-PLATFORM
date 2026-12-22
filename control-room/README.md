@@ -4,26 +4,23 @@ The platform's own admin (code plan 2.8; closing a shop, emergency payments, the
 are plan 8.4 to 8.7; the owner's controls are Phase 9). Platform admins only: a confirmed email on
 `PLATFORM_ADMIN_EMAILS` (comma-separated). The list is empty unless it is set, so nobody is an admin by accident.
 
-## Two-step sign-in (plan 9.1)
+## Signing in: Google alone
 
-Every control-room call, the support inbox's and account recovery's admin calls and the backup person's run book also
-need a sign-in that used a second step and is under 12 hours old (`controlRoom.js` `twoStepProblem`: the ID token's
-`firebase.sign_in_second_factor` and `auth_time`, both signed by Firebase). The page signs in with Google, then asks
-for the 6-digit code from an authenticator app. A listed admin who has no authenticator yet is shown a set-up screen
-(a code to scan, the key to type, then one code to confirm), and signs in again after it.
+Every control-room call, the support inbox's and account recovery's admin calls and the backup person's run book need a
+listed, confirmed address, a sign-in made **with Google**, and one under 12 hours old (`controlRoom.js` `signInProblem`:
+the ID token's `firebase.sign_in_provider` and `auth_time`, both signed by Firebase). The platform's other pages also
+take an emailed link; that never opens this room, even for the owner's address.
 
-Before it works, in the platform project (Julian's step): Authentication › Settings › **Multi-factor authentication**,
-turn on **Authenticator app (TOTP)** (this upgrades sign-in to Identity Platform, free at this size), then set
-`PLATFORM_ADMIN_EMAILS` to his address on the web door. Without that, the set-up screen says it isn't turned on yet.
+There is no authenticator code (22 December 2026, Julian: "just a google sign in is fine"; it was asked for from plan 9.1
+until then). Google sign-in keeps asking for a code while an app is on the account, so the web door takes it off the
+people in `PLATFORM_ADMIN_EMAILS` and `PLATFORM_BACKUP_PERSON` each time it starts (`adminCodes.js`). One effect to know:
+if one of them turns two-step on from the account page for a paid shop of their own, it comes off again. Shop owners'
+two-step sign-in (`accounts/twoStep.js`, the shop admin's Settings › Security) is separate and unchanged.
 
-The sign-in card (25 November 2026, Julian: "authenticator app sign in thing is buggy"): a kept sign-in shows
-"Checking your sign-in…", never the Google button, and the room opens as soon as Today answers (it used to wait for
-every panel, so a new tab sat on the Google button for seconds and looked signed out). Each failure has its own words in
-the card itself, not a vanishing toast (`signInSteps.js`: a wrong code stays on the code step, a code step that timed
-out goes back to Google, a closed Google window says nothing). Six digits typed or pasted sign in at once; "Start again
-with Google" leaves the code step; Google always asks which account. A refused sign-in (12 hours old, no code, not an
-admin) is signed out so the button starts clean. Try every state with `npm run walkthrough`, then `/control/?code=ask`
-(123456 signs in, 000000 plays a timed-out step, anything else is wrong).
+The sign-in card: a kept sign-in shows "Checking your sign-in…", never the Google button, and the room opens as soon as
+Today answers. Each failure has its own words in the card itself (`signInSteps.js`); a closed Google window says nothing.
+Google always asks which account. A refused sign-in is signed out so the button starts clean. See the card with
+`npm run walkthrough`, then `/control/?signin=ask`.
 
 ## Today (`today.js`, plan 9.2)
 
@@ -38,36 +35,42 @@ counts each paying shop at its plan price (`billing.amount` when billing keeps i
 
 Plain HTML and browser JavaScript, like the sign-up page; sign in with Google.
 
-**Redesign two (Julian's handoff, 8 December 2026; mockups in the project files, `control-room-redesign/`).** The rail
-is a flush 232px ink column in four chapters with no icons: Daily (Today, Inbox), Customers (Shops, Sign-ups, At-risk),
-Business (Money, Features & flags, Pricing & rules), Operations (Health & jobs, Messages, Security, Test lab). Failed
-payments sit in Shops, Repairs in Health & jobs, the run book is Security's first tab. Every page is: title, one line,
-at most two buttons on the right; then the group's tabs, underlined (so pills under them are always filters, the
-chosen one black); then what needs attention; then the detail. Every page's title is its menu name (a test checks it), and
-the top bar's Refresh is the only Refresh. No breadcrumb. Secondary buttons are outlined pills, careful ones outlined in red; status pills are mono words with no
-glyph. The last block of `room.css` ("Redesign two") holds all of this; add to it, not to the older layers above.
-Inbox (1g): the queue beside one conversation (`convo()` in `app.js`), saved replies as one-tap chips, team notes folded;
-Account recovery uses the same sheet. Money (1h): one wide mint tile and three beside it, the income as bars (this month
-in ink) beside the five dearest shops, the rest under "More numbers". Health & jobs (1i): a stopped update as a banner,
-the services as dot tiles (problems first, `healthTile()`), the jobs, then Updates to shops (moved from Test lab).
-Security (1j): three switch cards, each with a red outlined button behind a yes/no, incidents beside the newest log lines.
-Test lab (mockup 2a, `ui/testLab.js`): one card per test shop, its customer journey as a stepper (Day 1, Setup, Trial,
-Paid, Declined, Paused, Closed; Setup is the mid-setup scenario the mockup left out), payouts and the 2-step switch apart
-from the tools, Preview as a menu, "Reset all sample data" in the header. Today (mockup 1a): the verdict says
-"1 problem, 4 things waiting on you." in soft red when something is broken, each line has a tag (Problem, Payment,
-Support, Request, Stuck…), its next step and a **More** menu (note, snooze).
+**Redesign four (Julian picked it 22 December 2026).** Six places in the menu: Today, Shops, Inbox, Money, What shops get
+and Behind the scenes (`palette.js` `GROUPS`; a place has tabs, and a tab with several pages shows them as pills under it;
+`placeOf(pageId)` says where a page lives). Only Today and Inbox carry a number in the menu; every other count sits on its
+tab. Every page is: a title that is its place's name, one line, at most two buttons, the tabs, then the page. The last
+block of `room.css` ("Redesign four") holds the look; add to it, not to the older layers above. Test shops never show on
+Today or in its counts, except before the first real shop.
+
+- **Today** (`todo.js` words, `ui/todayUi.js` drawing): the to-do list, one line per shop with its worst problem in plain
+  words; the first is an apricot block when shoppers or money wait on it. Beside it the month's income, then "Your shops"
+  as pictures. While there is no real shop the same places hold the steps left (`firstShop`), the launch checks as
+  squares and the test shops. A new kind of "need" in `today.js` gets its words and its steps in `todo.js`.
+- **Fix it** (`ui/fixPanel.js`): what happened, a button for each thing that can be done from here, and a note to the
+  owner already written. `todo.js` names the steps, `FIXES` in `app.js` does them; anything that changes a shop asks a
+  yes/no first (`ask`). The note goes out as a support conversation (`POST /api/control/support/write`), or as the answer
+  when the owner already wrote.
+- **Shop pictures** (`shopPicture.js`): the starter website a shop wears with its own name across the top. The nightly look
+  (`driftWatch.js` `checkLook`) keeps `website: { starter, style }` on its registry row; the pictures are the shop app's
+  own starter thumbnails, copied to `/control/pictures/` by `site/build.js`. A new starter needs its colours in `PICTURES`.
+- **Shops** (`ui/shopsUi.js`): every shop as a picture with its plan and one tag, or as the older table (the list button;
+  remembered on this computer). Filters sit behind one button. **Getting started** is a board (waitlist, setting up, open,
+  first sale) from `GET /api/control/getting-started` (`gettingStarted.js`), read when opened. **Closed** holds shops that
+  closed or are closing, with Delete for good.
+- **One shop's page** (`#shop/<shop id>`, `ui/shopPage.js`): its picture and name, then tabs. Story has what needs you
+  there (the same steps and note as Fix it), what's been happening, orders each week, what works, and your notes, from
+  `POST /api/control/shop-story` (`shopStory.js`). Money, Setup, Apps and features, and People and access hold everything
+  the older side panel had. A new section goes into one of those tabs (`shopTabs` in `app.js`), never above them.
+- **Sales totals** (`sales.js`): once a night, two numbers a day for each shop, how many orders and what they came to,
+  kept on its registry row. Never who bought or what. The terms and the trust page say so.
+- **Use the free address for now**: a broken web address can't send shoppers on, so the shop's links and emails move to
+  its free address (`services/domains` `standIn`) and move back by themselves once its own address works.
 
 It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by the control room redesign (11 November
-2026): the menu has five groups, and every older page lives in one of them (`palette.js` `GROUPS`; nothing was removed).
+2026): nothing was removed, and every older address still opens its page.
 
-- **Today** (`#today`): a verdict tile ("3 things need you", apricot; mint when nothing does), **Needs you** with each
-  line's next step (Open shop opens the record beside the page; Answer, Fix, Check go to the inbox), the income, shops
-  and failed-payment tiles, shop health as one bar (each line opens the shops with that health), quick actions and
-  "Since yesterday" from the activity log. The test shop, brands at risk, still time to talk, tax lines and everything
-  for every shop fold under **More on Today**; a failed update to the test shop is lifted into Needs you.
 - **Shops** (tabs Shops, Sign-ups, Setting up): a search pill, quick filters (All, Needs a look, Free trial, Paying,
-  Payment failing, At risk) and every older filter under **More filters**. A shop's record opens beside the list at
-  `#shop/<shop id>`, with what's wrong first, the facts, "Do for this shop" and the careful actions last.
+  Payment failing, At risk) and every older filter under **Filters**. A shop opens on its own page (redesign four, above).
   Setting up has **From sign-up to first order** (`signupFunnel.js`, `GET /api/control/signup-funnel`): of the shops
   made in the last 90 days, how many reached Home, added a first product or service, set up getting paid, opened and got
   a first order, read from each shop's `firstWeek/start` and `settings/website` (test shops and stockroom-only plans left out).
@@ -77,8 +80,7 @@ It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by 
 - **Platform**: a card for each tool (Launch, Jobs and releases, Messages to brands, Run book, Breach register,
   Activity log) with its state, and the **Danger zone** (emergency payments, which also asks you to type MOVE ALL).
 - The **find bar** (Ctrl K or ⌘K, `palette.js`) finds shops, pages and actions. Every older address still opens its
-  page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets a tab bar of the five groups at the bottom.
-- The counts in the menu add up each group's pages (support, repairs, recovery and apps under Inbox, and so on).
+  page (`#support`, `#tickets`, `#test-shop`, `#payments`…). A phone gets Today, Shops, Inbox, Money and More at the bottom.
 
 The colour tokens and styles in `look/` are copies of `shared/admin-look/`, written by `node shared/admin-look/sync.mjs`:
 change the source there, never the copies. Day or night is kept in the browser.
@@ -89,7 +91,7 @@ change the source there, never the copies. Day or night is kept in the browser.
   - **Problem**: the last release check failed, a live shop has no saved profile, or something is in the repair queue.
   - **Look**: not live yet, the plan is paused or ended, or the test shop was never checked.
   - **OK**: none of these.
-- **Your test shop** (plan 9.10): a card on Today with the platform's own test shop, its last release check, links to
+- **Your test shop** (plan 9.10): a card under Shops › Test shops with the platform's own test shop, its last release check, links to
   its storefront and admin, and **Reset the sample books** (the five sample books and the shipping zone go back to 5
   copies each; logged; only the test shop). Until the test shop exists, the card says to use the demo.
 - **View this shop**: a 30-minute support sign-in to the shop's admin that only looks (plan 9.8). It asks why first.

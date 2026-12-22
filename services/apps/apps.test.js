@@ -17,7 +17,7 @@ import { SCOPES, allows, cleanScopes, grantedScopes } from "./scopes.js";
 const MAKER = { uid: "uid-maker", email: "Dev@Tools.example", email_verified: true, name: "Dee" };
 const OTHER = { uid: "uid-other", email: "other@example.com", email_verified: true };
 const UNCONFIRMED = { uid: "uid-new", email: "new@example.com", email_verified: false };
-const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const settings = platformSettings({});
 
 const APP = {

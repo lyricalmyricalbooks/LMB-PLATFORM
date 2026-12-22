@@ -42,8 +42,22 @@ Newest first. One line each: date, decision, why.
 | 2026-11-26 | The platform site's sample shops (`/demo/`) may be shown in a frame by the platform's own pages, like Studio's `/design/`; every other address stays never framed (`site/build.js`). | Each starter's page shows its sample shop on a computer and a phone; with "never framed" both frames were blank. Approved by Julian with the starters comparison plan. |
 | 2026-12-08 | Features & flags (control room) takes effect: a rollout (off/test/canary/all) switches Bookings and Ways to sell on in every shop it covers and in each new shop, and decides who is offered the bank feed, receipts by email, text reminders and own web addresses; the three emergency switches pause bank updates, bulk emails and shop making. Narrowing a rollout turns off only shops the rollout turned on. "Self-serve sign-ups" was dropped (Settings › Sign-ups is that switch). Release rings hold back only shops with their own project; shared-system shops update together. `services/featureRollout.test.js` fails the build on a flag nobody reads. | Julian 8 Dec: every control room switch must work in the test shops and every shop. |
 | 2026-12-22 | The shop helper (`services/helper`) is the one way a Colophon shop reaches an AI: the platform asks Google's Gemini 3.1 Flash-Lite in its own project (so the cost never lands in the shared shops' Google bill), only after the owner's switch and monthly limit and a ceiling for all shops, and bills the shop what it cost. Shops hold no AI key. It replaces the old Colophon writing path, which asked models Google had retired. Offered to test shops only. | Julian 22 December 2026, shop helper plan steps 1 and 2; AI is opt-in and at cost. |
+| 2026-12-22 | The helper asks DeepSeek V4.1 Flash in Google's Model Garden first (the model the inventory app uses), still inside the platform's own Google project, with Gemini 3.1 Flash-Lite as the backup when it can't answer and for PDFs, which DeepSeek can't read. Google offers DeepSeek as a preview with no promised end date, so the backup stays. | Julian 22 December 2026. |
+| 2026-12-22 | The control room opens with Google sign-in alone: no authenticator code. The server still takes only a listed address, now insists the sign-in was made with Google (an emailed link never opens it), and still ends it after 12 hours. The web door takes the old codes off the listed accounts. Replaces plan 9.1's code step. | Julian 22 December 2026: "I don't want to use the authenticator app thing, just a google sign in is fine". |
 
 ## 2026-12-22: Control room search lines (Phase 29)
 A live shop's record shows AI visits in the last 30 days, the last IndexNow ping and whether its agent summary goes out.
 The missing-pages count from the shop's own Google Analytics is not shown there: it would need the control room to read
 each shop's Analytics. The shop sees it on its Analytics page.
+
+## 2026-12-22: Control room redesign four
+Julian chose "Build it, to-do list first": six places in the menu instead of fourteen, Today opening on a to-do list with a
+Fix it panel, shops shown as pictures. A shop's picture is the starter it wears, not a screenshot, so it costs nothing and
+nothing has to visit the shop. A lapsed web address can't forward shoppers, so "Use the free address for now" moves the
+shop's links and emails and moves them back once its own address works.
+
+## 2026-12-22: Shops as pictures, and sales totals (redesign four, step 2)
+Each night the control room counts every shop's orders and what they came to, two numbers a day, so a shop that goes quiet
+is noticed. Julian approved saying so in the terms ("Yes, add the sentence"), and the trust page says it too. Shoppers are
+never part of it. After the first count only the last few days are read again, a handful of reads, so it adds nothing to a shop's bill
+that anyone would see. A shop's page puts what needs you inside its Story tab, so the tabs stay in one place on every tab.

@@ -130,7 +130,7 @@ test("a snoozed press leaves Today and gets no check-in email until the snooze e
   const w = await world();
   const log = [];
   const desk = createDriftDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry: w.registry, settings, activity: { record: async (e) => void log.push(e) }, now: () => new Date(NOW) });
-  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
   await assert.rejects(desk.snooze(admin, { shopId: "moth", reason: "spoke to Lou on the phone" }), /hasn't looked/);
   await w.watch.sweep();
   assert.equal(w.sent.length, 1);
@@ -194,7 +194,7 @@ test("the Shops list carries each press's drift and snooze, for the Risk filter 
   await w.registry.updateShop("wasp", { drift: { level: "watch", score: 1, reasons: ["r"], snoozedUntil: ago(-5), snoozedBy: "admin@example.com" } });
   await w.registry.updateShop("trial", { drift: { level: "drifting", score: 3, reasons: ["r"], snoozedUntil: ago(1) } });
   const room = createControlRoom({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), registry: w.registry, now: () => new Date(NOW) });
-  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
   const { shops } = await room.shops(admin);
   const by = Object.fromEntries(shops.map((s) => [s.shopId, s.drift]));
   assert.equal(by.moth.level, "drifting");
@@ -251,4 +251,14 @@ test("a newsletter stopped part-way is kept on the shop's row for Today, and cle
   await w.shopData.set("wasp", "newsletterIssues/n1", { subject: "Spring list", status: "sent" });
   await w.watch.sweep();
   assert.equal((await w.registry.getShop("wasp")).newsletterPaused, null);
+});
+
+test("each live shop's website look is kept on its row for its picture; a shop without a website keeps none", async () => {
+  const w = await world();
+  await w.shopData.set("moth", "settings/website", { design: { themeBase: { id: "juniper-catalogue", style: "night" } } });
+  await w.shopData.set("trial", "settings/website", { design: { themeBase: { id: "aurel-editorial" } } });
+  await w.watch.sweep();
+  assert.deepEqual((await w.registry.getShop("moth")).website, { starter: "juniper-catalogue", style: "night" });
+  assert.deepEqual((await w.registry.getShop("trial")).website, { starter: "aurel-editorial", style: null });
+  assert.equal((await w.registry.getShop("wasp")).website ?? null, null);
 });

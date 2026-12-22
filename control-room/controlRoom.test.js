@@ -7,7 +7,7 @@ import { notConnectedFn, NOT_CONNECTED } from "../server/notConnected.js";
 import { PRIVACY_CONTACT } from "../terms/terms.js";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { ACT_AS_MINUTES, SHOPS_AT_ONCE, SIGN_IN_HOURS, adminOf, controlRoomAdmins, createControlRoom, eachInTurn, payoutWords, profilePublisher, sharedPublisher, shopHealth, twoStepProblem, zoneWriter } from "./controlRoom.js";
+import { ACT_AS_MINUTES, SHOPS_AT_ONCE, SIGN_IN_HOURS, adminOf, controlRoomAdmins, createControlRoom, eachInTurn, payoutWords, profilePublisher, sharedPublisher, shopHealth, signInProblem, zoneWriter } from "./controlRoom.js";
 import { controlRoutes } from "./routes.js";
 import { platformRoutes } from "./platformControls.js";
 import { fakeActivity, fakeBreachStore, fakePlatformState, fakeRepairQueue, fakeRepairStore, fakeShopAccess } from "./fakes.js";
@@ -34,7 +34,7 @@ import { TEST_CONFIG, TEST_SHOP } from "../setup/test-shop.js";
 
 const ID = TEST_SHOP.shopId;
 const envOf = (text) => Object.fromEntries(text.split("\n").filter(Boolean).map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).replace(/^"|"$/g, "")]));
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 
 /** A pretend platform email service: what would be sent, by idempotency key (the real one sends each key once). */
@@ -43,7 +43,7 @@ function fakeEmail() {
   return { sent, sendPlatform: async (message) => void (sent.has(message.idempotencyKey) || sent.set(message.idempotencyKey, structuredClone(message))) };
 }
 
-async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, signups = null, email: customEmail = null, withStockroom = false, writeZone = null } = {}) {
+async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch, bills, signups = null, email: customEmail = null, withStockroom = false, writeZone = null, domains = null } = {}) {
   const google = fakeGoogle();
   const services = fakeServices();
   const registry = fakeRegistry();
@@ -68,7 +68,7 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
     envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email: customEmail ?? email, squareAccount: async (id) => (square.has(id) ? { locationId: "L1" } : null),
     breaches: createBreachRegister({ store: breachStore, registry, auditLog, now: () => new Date(clock), newId: () => `b${breachStore.rows.size + 1}` }),
     people: controlRoomPeople({}),
-    activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone,
+    activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone, domains,
     admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: " Admin@Example.com ,not-an-email" }),
     now: () => new Date((clock += 1000)),
   });
@@ -502,21 +502,29 @@ test("every logged control-room action also lands in the activity log, once (pla
   assert.ok(entries.every((e) => e.shopId === ID && e.by === "admin@example.com" && e.keepUntil > e.at));
 });
 
-test("only Julian's listed address, with two-step sign-in in the last 12 hours, opens the control room (plan 9.1)", async () => {
+test("only a listed address, signed in with Google in the last 12 hours, opens the control room", async () => {
   const w = await world();
-  const { firebase: _, ...oneStep } = ADMIN;
-  const noStep = await w.ask(oneStep, "GET", "/api/control/shops");
-  assert.equal(noStep.status, 403);
-  assert.match(noStep.body.message, /two-step/);
+  // The platform's other pages take an emailed link too: that never opens this room, even for the owner's own address.
+  for (const firebase of [undefined, {}, { sign_in_provider: "password" }, { sign_in_provider: "custom" }, { sign_in_provider: "password", sign_in_second_factor: "totp" }]) {
+    const other = await w.ask({ ...ADMIN, firebase }, "GET", "/api/control/shops");
+    assert.equal(other.status, 403, JSON.stringify(firebase));
+    assert.match(other.body.message, /Google sign-in only/);
+  }
   const old = await w.ask({ ...ADMIN, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 - 13 * 3600 }, "GET", "/api/control/shops");
   assert.equal(old.status, 401);
   assert.match(old.body.message, /Sign in again/);
-  // A stranger with two steps is still a stranger, and isn't told about two-step sign-in.
-  const stranger = await w.ask({ ...ADMIN, uid: "x", email: "someone@example.com" }, "GET", "/api/control/shops");
-  assert.equal(stranger.status, 403);
-  assert.doesNotMatch(stranger.body.message, /two-step/);
+  // A stranger with Google is still a stranger; one without it isn't told how the room is opened.
+  for (const firebase of [ADMIN.firebase, {}]) {
+    const stranger = await w.ask({ ...ADMIN, uid: "x", email: "someone@example.com", firebase }, "GET", "/api/control/shops");
+    assert.equal(stranger.status, 403);
+    assert.doesNotMatch(stranger.body.message, /Google/);
+  }
+  assert.equal((await w.ask({ ...ADMIN, email_verified: false }, "GET", "/api/control/shops")).status, 403);
   assert.equal((await w.ask(ADMIN, "GET", "/api/control/shops")).status, 200);
-  assert.equal(twoStepProblem({ firebase: { sign_in_second_factor: "phone" }, auth_time: 1000 }, 1000 * 1000 + SIGN_IN_HOURS * 3600_000), null);
+  const google = { firebase: { sign_in_provider: "google.com" }, auth_time: 1000 };
+  assert.equal(signInProblem(google, 1000 * 1000 + SIGN_IN_HOURS * 3600_000), null);
+  assert.equal(signInProblem(google, 1000 * 1000 + SIGN_IN_HOURS * 3600_000 + 1).status, 401);
+  assert.equal(signInProblem({ firebase: google.firebase }).status, 401, "no sign-in time, no way in");
 });
 
 test("Today reads every shop through the control room, admins only (plan 9.2)", async () => {
@@ -904,7 +912,7 @@ test("tiered control-room RBAC and required audit reasons", async () => {
     PLATFORM_VIEWER_EMAILS: "reader@example.com",
   });
   const now = Date.now();
-  const claimsFor = (email) => ({ uid: email, email, email_verified: true, auth_time: Math.floor(now / 1000) - 30, firebase: { sign_in_second_factor: "totp" } });
+  const claimsFor = (email) => ({ uid: email, email, email_verified: true, auth_time: Math.floor(now / 1000) - 30, firebase: { sign_in_provider: "google.com" } });
 
   assert.equal(requireRole(claimsFor("helper@example.com"), roles, ["super-admin", "support"], now).role, "support");
   assert.throws(() => requireRole(claimsFor("reader@example.com"), roles, ["super-admin", "support"], now), /role does not allow/);
@@ -1049,4 +1057,23 @@ test("payment review is admin-only, excludes test shops, and records the check w
   assert.equal(result.body.count, 0);
   assert.equal(w.email.sent.size, sent);
   assert.equal(w.events().at(-1).what, "payment-review");
+});
+
+test("the Fix it panel's web address steps: platform admins only, and each one is written down", async () => {
+  const calls = [];
+  const w = await world({ domains: { check: async (...a) => (calls.push(["check", ...a]), { state: "live" }), standIn: async (...a) => (calls.push(["standIn", ...a]), { own: "press.example" }) } });
+  const ask = (claims, path, body) => w.ask(claims, "POST", path, body);
+  for (const path of ["/api/control/address-check", "/api/control/address-free"]) assert.equal((await ask(PRESS, path, { shopId: ID, domain: "a.example" })).status, 403);
+  assert.deepEqual(calls, []);
+  assert.equal((await ask(ADMIN, "/api/control/address-check", { shopId: ID, domain: "a.example" })).body.live, true);
+  assert.equal((await ask(ADMIN, "/api/control/address-free", { shopId: ID, domain: "a.example" })).body.own, "press.example");
+  assert.deepEqual(calls, [["check", ID, "a.example"], ["standIn", ID, "a.example"]]);
+  assert.deepEqual([...w.activity.rows.values()].map((r) => r.what).filter((a) => /address/.test(a)).sort(), ["address-checked", "free-address-used"]);
+});
+
+test("Today's shops: real ones that are open to being looked after, never a test shop or a closed one", async () => {
+  const w = await world();
+  await w.registry.createShop("gone", { shopId: "gone", pressName: "Gone Press", status: "live", billing: { access: "closed" } });
+  const { faces } = await w.room.today(ADMIN);
+  assert.deepEqual(faces.map((f) => [f.shopId, f.name, f.live]), [["press-two", "Another Press", false]]);
 });

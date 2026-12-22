@@ -16,7 +16,7 @@ import { appInstallPublicRoutes, appInstallRoutes, appMakerRoutes, appStorePubli
 
 const MAKER = { uid: "uid-maker", email: "dev@tools.example", email_verified: true };
 const OWNER = { uid: "uid-ada", email: "ada@moth.example", email_verified: true };
-const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const RETURN = "https://tools.example/installed";
 const APP = {
   name: "Kind Words", tagline: "Reviews on your pages", category: "website", supportEmail: "help@tools.example",

@@ -1,14 +1,15 @@
-// Tabbed Shop Drawer builder for Control Room (Pillar C2).
-// Replaces the 24-section scroll wall with 5 lazy-rendered tabs:
-// Overview, Billing, Setup & Domain, Features & Apps, Security.
+// A shop's tabs (control room): Story, Money, Setup, Apps and features, People and access. Each one is built the first
+// time it is opened, so a shop's page asks only for what you look at. `open` is the tab to start on (the one you were
+// reading, when the page is drawn again) and `onSelect(id)` hears about each change.
 
-export function buildTabbedShopDrawer({ el, headerNodes = [], tabs = [] }) {
+export function buildTabbedShopDrawer({ el, headerNodes = [], tabs = [], open = "", onSelect = () => {} }) {
   const root = el("div", { className: "cr-drawer-shell" });
+  root.openTab = (id) => { if (tabPanels.has(id)) selectTab(id); };
   const header = el("div", { className: "cr-drawer-pin" }, ...headerNodes.filter(Boolean));
   const tabBar = el("div", { className: "cr-drawer-tabs", role: "tablist", ariaLabel: "Shop sections" });
   const panelsWrap = el("div", { className: "cr-drawer-panels" });
 
-  let activeId = tabs[0]?.id ?? "";
+  let activeId = (tabs.find((t) => t.id === open) ?? tabs[0])?.id ?? "";
   const rendered = new Map();
 
   const tabButtons = [];
@@ -16,6 +17,7 @@ export function buildTabbedShopDrawer({ el, headerNodes = [], tabs = [] }) {
 
   function selectTab(id) {
     activeId = id;
+    onSelect(id);
     for (const btn of tabButtons) {
       const selected = btn.dataset.drawerTab === id;
       btn.setAttribute("aria-selected", selected ? "true" : "false");
@@ -55,7 +57,7 @@ export function buildTabbedShopDrawer({ el, headerNodes = [], tabs = [] }) {
     panelsWrap.append(panel);
   }
 
-  root.append(header, tabBar, panelsWrap);
+  root.append(...(headerNodes.length ? [header] : []), tabBar, panelsWrap);
   if (activeId) selectTab(activeId);
   return root;
 }

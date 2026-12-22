@@ -82,3 +82,12 @@ export function countReportRows(report: CountReport, countedAt: string): string[
     ...report.rows.map((r) => [countedAt, r.title, r.sub, String(r.from), String(r.to), String(r.diff), r.value === null ? "" : r.value.toFixed(2)]),
   ];
 }
+
+/** A product code as typed or scanned, so the two compare: no spaces or dashes, no leading zeros. */
+export const codeKey = (code: unknown): string => String(code ?? "").replace(/[\s-]/g, "").replace(/^0+/, "").toUpperCase();
+
+/** The item a scanned code belongs to, or undefined. */
+export function itemForCode<T extends { codes?: unknown[] }>(items: T[], code: string): T | undefined {
+  const key = codeKey(code);
+  return key ? items.find((i) => (i.codes || []).some((c) => codeKey(c) === key)) : undefined;
+}

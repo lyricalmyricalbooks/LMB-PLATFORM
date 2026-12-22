@@ -114,7 +114,7 @@ export async function seedRoom(world) {
 
   // Web addresses (#381): Lantern Zines has its free address and its own domain, which stopped opening the shop.
   await world.registry.updateShop("lantern-zines", {
-    freeAddress: "lantern-zines.shops.example",
+    freeAddress: "lantern-zines.shops.example", mainDomain: "lanternzines.example",
     domains: [
       { name: "lantern-zines.shops.example", state: "live", free: true, addedAt: at },
       { name: "lanternzines.example", state: "waiting_dns", addedAt: at, brokeAt: at },
@@ -183,7 +183,7 @@ export async function seedRoom(world) {
   // Drifting away: Lantern sold five zines five weeks ago and none since, and Lou last signed in 40 days ago; Kestrel
   // sells every week and Kit signed in yesterday. The daily watch scores both from that and emails Lantern.
   const daysAgo = (days) => new Date(world.clock.ms() - days * 86_400_000).toISOString();
-  await world.registry.updateShop("lantern-zines", { liveAt: daysAgo(120) });
+  await world.registry.updateShop("lantern-zines", { createdAt: daysAgo(74), liveAt: daysAgo(73) });
   await world.registry.updateShop("kestrel", { liveAt: daysAgo(120) });
   // The weekly look for things that can't be sold (legal protection plan part 5): one product to look at.
   // A problem fixed last week, so the status page shows its Past problems list (legal plan part 6).
@@ -249,7 +249,32 @@ export async function seedRoom(world) {
     { id: "on-sale", name: "On sale", rules: { match: "all", conditions: [{ field: "onSale" }] } },
   ] });
   await world.shopData.set("kestrel", "audit-log/table-1", { type: "table_edit", message: "Changed 2 products in the table.", createdAt: daysAgo(2) });
+  // Twelve weeks of sales, oldest first, for the bars on each shop's page and "orders this week" on its card: Kestrel
+  // growing, Fieldnote steady since its first sale. Moth is open with no sale yet, and Paper Wasp stopped part-way
+  // through setting up, for the Getting started board.
+  const weekly = async (shopId, weeks, price) => {
+    for (const [w, count] of weeks.entries()) for (let i = 0; i < count; i += 1) {
+      const days = (weeks.length - 1 - w) * 7 + (i % 6) + 0.5;
+      await world.shopData.set(shopId, `orders/week-${w}-${i}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: price + (i % 3) * 6 });
+    }
+  };
+  await weekly("kestrel", [1, 2, 2, 3, 3, 4, 4, 5, 6, 5, 9, 15], 24);
+  if (await world.registry.getShop("fieldnote")) {
+    await world.registry.updateShop("kestrel", { createdAt: daysAgo(83) });
+    await weekly("fieldnote", [2, 5, 4, 7, 6, 8, 11], 38);
+    await world.registry.updateShop("fieldnote", { createdAt: daysAgo(56), liveAt: daysAgo(56) });
+    await world.registry.updateShop("moth-press", { createdAt: daysAgo(9), liveAt: daysAgo(9) });
+    await world.shopData.set("moth-press", "firstWeek/start", { ...(world.doc("moth-press", "firstWeek/start") ?? {}), welcome: { at: daysAgo(9) }, bring: { at: daysAgo(8) }, payments: { at: daysAgo(6) } });
+    const site = world.doc("moth-press", "settings/website") ?? {};
+    await world.shopData.set("moth-press", "settings/website", { ...site, design: { ...(site.design ?? {}), showUnderConstruction: false } });
+    await world.registry.updateShop("paper-wasp", { createdAt: daysAgo(11), liveAt: daysAgo(11) });
+    await world.shopData.set("paper-wasp", "firstWeek/start", { ...(world.doc("paper-wasp", "firstWeek/start") ?? {}), welcome: { at: daysAgo(10) }, bring: { at: daysAgo(6) } });
+  }
   await world.driftWatch.sweep();
+  // The website each shop wears, as the daily look keeps it (control-room/driftWatch.js), for its picture. One has none.
+  for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
+    if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });
+  }
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on
   // the fair till, one by a fair helper.

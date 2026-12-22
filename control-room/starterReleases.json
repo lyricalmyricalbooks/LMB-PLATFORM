@@ -840,6 +840,13 @@
       "note": "The first version, in Sunny, Mint and Night."
     }
   ],
+  "starter-expedition": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "note": "The first version, in Ridge, Harbour, Summit and Studio."
+    }
+  ],
   "starter-commission": [
     {
       "version": 20,

@@ -59,9 +59,14 @@ export async function checkPhone({ log = console.log } = {}) {
       await page.waitForTimeout(1200);
       // The control room is one page with a panel for each job: look at each panel, not only the first.
       const panels = path === "/control/" ? await page.$$eval("[data-page]", (els) => els.map((el) => el.dataset.page)) : [""];
+      // One shop's page needs a shop: Kestrel's, on each of its tabs.
+      if (panels.includes("shop")) panels.splice(panels.indexOf("shop"), 1, "shop/kestrel", ...["money", "setup", "features", "people"].map((tab) => `shop/kestrel@${tab}`));
       const errors = [];
       for (const panel of panels) {
-        if (panel) { await page.evaluate((name) => { location.hash = name; }, panel); await page.waitForTimeout(400); }
+        const [hash, tab] = panel.split("@");
+        if (tab) await page.locator(`#shop-page [data-drawer-tab="${tab}"]`).click();
+        else if (panel) await page.evaluate((name) => { location.hash = name; }, hash);
+        if (panel) await page.waitForTimeout(400);
         const found = await page.evaluate(measure, MIN_TAP);
         const where = panel ? ` [${panel}]` : "";
         if (found.overflow > 1) errors.push(`${where} scrolls sideways by ${found.overflow}px`.trim());

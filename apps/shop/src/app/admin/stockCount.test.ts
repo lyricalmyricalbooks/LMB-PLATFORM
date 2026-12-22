@@ -1,3 +1,4 @@
+import { itemForCode } from "./stockCount";
 import { describe, expect, it } from "vitest";
 import { countReport, countReportRows, countStatus, countSummary, differenceText } from "./stockCount";
 
@@ -36,5 +37,15 @@ describe("count report", () => {
       ["Counted", "Item", "Details", "Expected", "Counted", "Difference", "Value at cost"],
       ["2026-11-13", "Tee", "Size M", "5", "3", "-2", "-24.00"],
     ]);
+  });
+});
+
+describe("itemForCode", () => {
+  it("matches a scanned barcode to a typed ISBN, dashes and leading zeros aside", () => {
+    const items = [{ id: "a", codes: ["978-0-306-40615-7"] }, { id: "b", codes: ["012345678905", ""] }];
+    expect(itemForCode(items, "9780306406157")?.id).toBe("a");
+    expect(itemForCode(items, "0012345678905")?.id).toBe("b");
+    expect(itemForCode(items, "5555555555555")).toBeUndefined();
+    expect(itemForCode(items, "")).toBeUndefined();
   });
 });

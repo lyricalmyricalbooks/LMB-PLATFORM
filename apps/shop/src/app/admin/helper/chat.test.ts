@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, type HelperMessage } from "./chat";
+import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -29,6 +29,22 @@ describe("the helper's conversation", () => {
     await settle(last().id, "apply");
     expect(ask).toHaveBeenLastCalledWith({ op: "apply", id: "c1" });
     expect(last().change!.status).toBe("done");
+  });
+
+  it("answers a how-to from the help article without calling the helper, until told that wasn't meant", async () => {
+    const entry = { id: "shipping", topic: "Selling", question: "How do I set my shipping prices?", answer: ["Open Settings."] };
+    await say("how do I set shipping prices", () => entry);
+    expect(ask).not.toHaveBeenCalled();
+    expect(last().help).toEqual({ entry, words: "how do I set shipping prices" });
+    ask.mockResolvedValueOnce({ say: "Which place?" });
+    await askHelper("how do I set shipping prices");
+    expect(last().text).toBe("Which place?");
+  });
+
+  it("hands words from the Help page to the chat once", () => {
+    askInChat("  how do I get paid? ");
+    expect(takePending()).toBe("how do I get paid?");
+    expect(takePending()).toBe("");
   });
 
   it("says what went wrong in the server's words", async () => {

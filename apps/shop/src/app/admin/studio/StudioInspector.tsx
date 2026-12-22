@@ -4,42 +4,45 @@ import type { ComponentProps } from "react";
 import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Plus, Shuffle, Trash2, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Plus, Shuffle, X } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
-import { SECTION_TABS, sectionStyleFields, type SectionTab } from "./sectionStyleSchema";
+import { sectionStyleFields, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
 import { StudioSectionStyle } from "./StudioSectionStyle";
-import { IconButton, SelectField, SecondaryButton, useFocusTrap, usePrompt } from "../riso/components";
-import { findBlock, freshBlockIds, insertBlockAfter, mapBlock, removeBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
+import { ActionMenu, IconButton, SelectField, SecondaryButton, useFocusTrap, usePrompt } from "../riso/components";
+import { findBlock, freshBlockIds, mapBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
-import { blockLabel } from "./StudioOutline";
+import { blockLabel, NestedBlocks, plural } from "./StudioOutline";
+import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
+import { listKindOf } from "./sharedLists";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
-import { positionBlock, siblingsOf, blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
+import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ showField, starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
+export function StudioInspector({ showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onMoveBlock, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
-  /** Changes each time words of this section are clicked on the page. */
-  showField?: number;
+  /** Changes each time words of this section are clicked on the page, and which setting holds those words. */
+  showField?: number; showKey?: string | null;
+  /** Shows the drag handles for spacing on the page. */
+  onSpacingHandles?: () => void;
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
   onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
-  onDuplicate: () => void; onDelete: () => void; onToggle: () => void; onClose: () => void;
-  /** Settings open in the left panel (starters rethink, step 6): a Back link to the list they replaced. */
+  onDelete: () => void; onToggle: () => void; onClose: () => void;
+  /** Settings open in the left panel (starters rethink, step 6): the way back to the list they replaced. */
   backLabel?: string;
-  /** Opens Add section just below this section (the list it replaced is not on screen). */
-  onAddBelow?: () => void;
+  /** Moves a block to another section (the dialog that asks which one). */
+  onMoveBlock?: (sectionId: string, blockId: string) => void;
   /** Try another design: the designs of this section's kind, the one it is now, and the switch (one undoable change). */
   designs?: { id: string; label: string }[]; designId?: string; onDesign?: (id: string) => void;
   onNotice?: (text: string) => void;
   /** A section still as the starter wrote it (`sample: true`): keep it as it is, or start it blank (plan "Starters on a real shop", part 4). */
-  starterName?: string; onKeepSample?: () => void; onBlankSample?: () => void;
-  /** Move the section one place up/down on its page, and whether there is room to (Move up / Move down buttons). */
+  onKeepSample?: () => void; onBlankSample?: () => void;
+  /** More choices › Where it sits: the page's sections and moving this one to a place among them. */
   positions?: { id: string; label: string }[]; onPosition?: (index: number) => void;
-  onMoveSection?: (direction: -1 | 1) => void; sectionRoom?: { up: boolean; down: boolean };
   /** Flexible composition: whether its blocks are being arranged on the preview's grid (3.0 phase 3). */
   arranging?: boolean; onArrange?: (on: boolean) => void;
   /** Plays this section's motion again in the preview (3.0 phase 4). */
@@ -49,7 +52,9 @@ export function StudioInspector({ showField, starterName, onKeepSample, onBlankS
   /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
   listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
 }) {
-  const [sectionTab, setTab] = useState<"content" | SectionTab>("content");
+  // The open group under More choices ("content" = none), and whether More choices is open at all.
+  const [sectionTab, setTab] = useState<InspectorTab>("content");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [askText, promptNode] = usePrompt();
   const [search, setSearch] = useState("");
   // Docked in its own resizable panel on tablets and desktops; a full-screen sheet on phones.
@@ -62,25 +67,33 @@ export function StudioInspector({ showField, starterName, onKeepSample, onBlankS
     return () => media.removeEventListener("change", update);
   }, []);
   useFocusTrap(ref, overlay, onClose);
-  // The chosen tab sticks when another section of the same kind is selected; a different kind (or an unknown tab) starts on Content.
+  // The open group sticks when another section of the same kind is selected; a different kind starts on the common settings.
   const lastType = useRef(section.type);
   useEffect(() => {
-    setTab(cur => tabAfterSelection(cur, lastType.current, section.type) as "content" | SectionTab);
+    if (lastType.current !== section.type) setMoreOpen(false);
+    setTab(cur => tabAfterSelection(cur, lastType.current, section.type));
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
-  // Words clicked on the page: their box is on Content, so that tab opens with nothing filtered out.
-  useEffect(() => { if (showField) { setTab("content"); setSearch(""); } }, [showField]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
+  const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
+  const designFieldId = useId();
   const placement = blockId ? findBlock(blocks, blockId) : undefined;
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
-  // A selected block always shows its Content; the section's tab is remembered for when the owner goes back.
-  const tab: InspectorTab = block ? "content" : sectionTab;
-  const allFieldCount = (block ? getBlockFields(section.type) : getSectionFields(section.type)).length;
-  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type)).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
+  const { common, rest } = useMemo(() => {
+    const all = block ? getBlockFields(section.type) as any[] : getSectionFields(section.type) as any[];
+    // A block has only a few settings, so all of them show.
+    return block ? { common: all, rest: [] as any[] } : splitCommon(all.filter(f => appliesNow(f, all, section.settings)));
+  }, [section.type, !!block, section.settings.productSource]);
+  // Words clicked on the page: their own box shows, opening More choices when it waits in there.
+  useEffect(() => {
+    if (!showField) return;
+    setSearch("");
+    if (showKey && rest.some(f => f.key === showKey)) { setMoreOpen(true); setTab("details"); }
+  }, [showField]);
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
     else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))));
@@ -115,196 +128,210 @@ export function StudioInspector({ showField, starterName, onKeepSample, onBlankS
   };
   const siblings = placement ? siblingsOf(blocks, placement.id) : null;
   const title = block ? blockLabel(block, Math.max(0, siblings?.findIndex(b => b.id === blockId) ?? 0), meta?.blockLabel) : meta?.label || "Section";
-  return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
-    {promptNode}
-    {backLabel && <button type="button" className="studio-structure-switch" data-studio-settings-back onClick={onClose}><ArrowLeft size={14} aria-hidden="true" /> {backLabel}</button>}
-    <header className="studio-inspector-head">
-      <div><small>{block ? `${meta?.label || "Section"} / Block` : "SECTION"}</small><h2>{title}</h2></div>
-      <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>
-    </header>
-    {!block && section.sample && onKeepSample && <div className="studio-sample-bar" role="note" data-sample-bar>
-      <p><span className="studio-sample-badge">Sample</span>{starterName ? `${starterName}'s` : "The starter's"} sample words and pictures.{" "}
-        {sampleBanner(section) ? "Shoppers see this banner once you keep it or change it." : "Change them to your own, or keep them as they are."}</p>
-      <div>
-        <button type="button" className="studio-link-button" onClick={onKeepSample}>Keep</button>
-        {onBlankSample && <button type="button" className="studio-link-button" onClick={onBlankSample}>Start blank</button>}
-        <button type="button" className="studio-link-button" data-tone="danger" onClick={onDelete}>Remove</button>
-      </div>
-    </div>}
-    {device !== "desktop" && <div className="studio-edit-context" role="status">
-      <strong>{device === "mobile" ? "Phone" : device === "tablet" ? "Tablet" : "Desktop"} preview</strong>
-      <span>Words and pictures are the same on every screen. Layout changes here apply to this screen size only.</span>
-    </div>}
-    <div className="studio-inspector-actions">
-      {block && <IconButton label="Back to section" onClick={() => onSelectBlock(null)}><ArrowLeft size={15} /></IconButton>}
-      <IconButton label={block ? (block.hidden ? "Show block" : "Hide block") : section.visible === false ? "Show section" : "Hide section"} onClick={block ? () => patchBlock({ hidden: !block.hidden }) : onToggle}>{(block ? block.hidden : section.visible === false) ? <EyeOff size={15} /> : <Eye size={15} />}</IconButton>
-      {(block ? true : !!onMoveSection) && (() => {
-        const room = block ? blockMoveRoom(blocks, block.id) : sectionRoom || { up: false, down: false };
-        const move = (d: -1 | 1) => block ? onPatch(updateBlocks(section, key, list => moveBlockBy(list, block.id, d)), { label: `Move ${meta?.blockLabel || "block"} ${d < 0 ? "up" : "down"}` }) : onMoveSection?.(d);
-        return <>
-          <IconButton label="Move up" disabled={!room.up} onClick={() => move(-1)}><ChevronUp size={15} /></IconButton>
-          <IconButton label="Move down" disabled={!room.down} onClick={() => move(1)}><ChevronDown size={15} /></IconButton>
-        </>;
-      })()}
-      {!block && onAddBelow && <IconButton label="Add section below" onClick={onAddBelow}><Plus size={15} /></IconButton>}
-      <IconButton label={block ? "Duplicate block" : "Duplicate section"} onClick={block && placement ? () => {
-        // Copy the stored placement (a linked block stays linked) and put it right after the original, in the same group.
-        const copy = freshBlockIds(placement);
-        onPatch(updateBlocks(section, key, list => insertBlockAfter(list, placement.id, copy)));
-        onSelectBlock(copy.id);
-      } : onDuplicate}><Copy size={15} /></IconButton>
-      <IconButton label={block ? "Remove block" : "Delete section"} tone="danger" onClick={block ? () => {
-        onPatch(updateBlocks(section, key, list => removeBlock(list, block.id))); onSelectBlock(null);
-        onNotice?.("Block removed. Press Ctrl/Cmd+Z to bring it back.");
-      } : onDelete}><Trash2 size={15} /></IconButton>
-      <small>{(block ? block.hidden : section.visible === false) ? "Hidden on your website" : "Shown on your website"}</small>
+  const hidden = block ? !!block.hidden : section.visible === false;
+  const fr = /^fr/i.test(document.documentElement.lang);
+  const field = (f: any) => <div key={f.key} className="studio-field" data-section-field={f.key}>
+    {block ? f.kind === "list" ? <BlockListFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} /> :
+      <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={`${meta?.label || section.type} › ${meta?.blockLabel || "block"}`} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })}>
+        <BlockFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
+      </ConnectableField> :
+      <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={meta?.label || section.type} value={section.settings[f.key]} onChange={v => onPatch({ [f.key]: v })}>
+        <SectionFieldEditor field={f as any} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />
+      </ConnectableField>}
+  </div>;
+
+  const styleSet = (list: SectionStyleField[], find = "") => <StudioSectionStyle fields={list} settings={section.settings} search={find} onPatch={onPatch} />;
+  const isPhone = (f: SectionStyleField) => f.group === "Phones" || f.group === "Screen sizes";
+  const fieldsOf = (tab: SectionTab) => styleFields.filter(f => f.tab === tab && !isPhone(f));
+
+  const orderGroup: MoreGroup | null = (() => {
+    const choices = placement ? siblings?.map((item, index) => ({
+      id: item.id, label: blockLabel(resolveSharedBlocks([item], sharedBlocks)[0], index, meta?.blockLabel),
+    })) : positions;
+    if (!choices || choices.length < 2 || (!placement && !onPosition)) return null;
+    const current = choices.findIndex(item => item.id === (placement?.id ?? section.id));
+    if (current < 0) return null;
+    const label = placement ? (fr ? "Position du bloc" : "Block position") : (fr ? "Position de la section" : "Section position");
+    return { id: "order", title: fr ? "Ordre" : "Where it sits", hint: fr ? `${current + 1} sur ${choices.length}` : `${current + 1} of ${choices.length}`, render: () => <SelectField label={label} value={String(current)}
+      onChange={event => {
+        const to = Number(event.target.value);
+        if (!placement) return onPosition?.(to);
+        onPatch(updateBlocks(section, key, list => positionBlock(list, placement.id, to)), { label: label + " · " + (to + 1) });
+      }}>
+      {choices.map((item, index) => <option key={item.id} value={String(index)}>
+        {index + 1} / {choices.length} · {index === current ? (fr ? "Position actuelle" : "Current position") :
+          (index < current ? (fr ? "Avant " : "Before ") : (fr ? "Après " : "After ")) + item.label}
+      </option>)}
+    </SelectField> };
+  })();
+
+  const scheduleCard = () => {
+    const { showFrom, showUntil } = section.settings;
+    const issue = scheduleIssue(section.settings);
+    return <div className="studio-control-card">
+      <strong>{fr ? "Fuseau horaire de la boutique" : "Shop time zone"} · {SHOP_TZ}</strong>
+      {issue && <p role="alert">{issue === "order"
+        ? (fr ? "La fin doit suivre le début." : "The end must be after the start.")
+        : issue === "skipped" ? (fr ? "Cette heure est omise lors du changement d’heure." : "The clocks skip this time. Choose another time.")
+        : (fr ? "Vérifiez les dates." : "Check the dates.")}</p>}
+      {issue === "order" && showFrom !== showUntil && <SecondaryButton onClick={() => onPatch({ showFrom: showUntil, showUntil: showFrom }, { label: "Swap schedule dates" })}>{fr ? "Inverser les dates" : "Swap dates"}</SecondaryButton>}
+      {(showFrom || showUntil) && <SecondaryButton onClick={() => onPatch({ showFrom: undefined, showUntil: undefined }, { label: "Clear schedule" })}>{fr ? "Effacer l’horaire" : "Clear schedule"}</SecondaryButton>}
+    </div>;
+  };
+
+  const compositionCard = () => block && <div className="studio-control-card">
+    <strong>Responsive layout · {device}</strong>
+    <p className="studio-hint">Changes here only apply at this screen size. Blank = same as the computer version. The Hide boxes work whichever size you are previewing.</p>
+    <label>Alignment<select value={block.responsive?.[device]?.align || ""} onChange={e => patchResponsive("responsive", "align", e.target.value || undefined)}><option value="">Same as the larger screen</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+    <div className="studio-hide-devices" role="group" aria-label="Hide this block on some screens">
+      {HIDE_DEVICES.map(h => {
+        // Hidden on tablets covers phones too (the storefront rule is "up to tablet width").
+        const coveredByTablet = h.device === "mobile" && Boolean(block.responsive?.tablet?.hidden);
+        return <label key={h.device} title={coveredByTablet ? "Already hidden on phones because it is hidden on tablets and phones" : undefined}><input type="checkbox" disabled={coveredByTablet} checked={coveredByTablet || Boolean(block.responsive?.[h.device]?.hidden)}
+        onChange={e => patchBlock({ responsive: withDeviceHidden(block.responsive, h.device, e.target.checked) })} /> {h.label}</label>;
+      })}
     </div>
-    {!block && <div className="studio-tabs" role="tablist" aria-label="Section settings">
-      {SECTION_TABS.map(t => <button role="tab" aria-selected={tab === t.id} key={t.id} onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
+    <div className="studio-grid-fields" data-studio-panel="block-look">
+      {[["rotate", "Rotate (°)", -45, 45], ["scale", "Size (%)", 50, 150], ["opacity", "See-through (%)", 10, 100]].map(([field, label, min, max]) => <label key={String(field)}>{label}<input type="number" min={Number(min)} max={Number(max)} value={block.responsive?.[device]?.[String(field)] ?? ""} onChange={e => patchResponsive("responsive", String(field), e.target.value === "" ? undefined : Math.max(Number(min), Math.min(Number(max), Number(e.target.value))))} /></label>)}
+    </div>
+    <div className="studio-grid-fields">
+      {[["column", "Column", 1, 24], ["span", "Width", 1, 24], ["row", "Row", 1, 30], ["rowSpan", "Height", 1, 12], ["z", "Layer", 0, 20]].map(([field, label, min, max]) => <label key={String(field)}>{label}<input type="number" min={Number(min)} max={Number(max)} value={block.grid?.[device]?.[String(field)] ?? ""} onChange={e => patchResponsive("grid", String(field), e.target.value ? Number(e.target.value) : undefined)} /></label>)}
+    </div>
+  </div>;
+
+  const reuseCard = () => <>
+    {block && <div className="studio-control-card" data-studio-panel="block-clipboard">
+      <div className="studio-inline-actions">
+        {onCopyBlock && <button className="studio-link-button" onClick={() => onCopyBlock(block.id)}>Copy block</button>}
+        {onPasteBlock && <button className="studio-link-button" disabled={!canPasteBlock} title={canPasteBlock ? undefined : "Copy a block from a section of this kind first"}
+          onClick={() => onPasteBlock(block.id)}>Paste copied block after this one</button>}
+        {section.type === "CompositionSection" && !placement?.sharedBlockId && <button className="studio-link-button" onClick={async () => { const name = await askText({ title: "Save as reusable block", label: "Name", defaultValue: title, confirmLabel: "Save block" }); if (name?.trim()) onSaveShared(block.id, name.trim()); }}>Save as reusable block</button>}
+        {placement?.sharedBlockId && <button className="studio-link-button" onClick={makeIndependent}>Stop matching this block</button>}
+      </div>
+      {block.sharedBlockId && <small>Linked to {sharedBlocks.find(s => s.id === block.sharedBlockId)?.name || "a missing reusable block"}. Content updates from its library source; layout stays local.</small>}
     </div>}
-    <div className="studio-inspector-body">
-      {(() => {
-        const choices = placement ? siblings?.map((item, index) => ({
-          id: item.id, label: blockLabel(resolveSharedBlocks([item], sharedBlocks)[0], index, meta?.blockLabel),
-        })) : positions;
-        if (!choices || choices.length < 2 || (!placement && !onPosition)) return null;
-        const fr = /^fr/i.test(document.documentElement.lang);
-        const current = choices.findIndex(item => item.id === (placement?.id ?? section.id));
-        if (current < 0) return null;
-        const label = placement ? (fr ? "Position du bloc" : "Block position") : (fr ? "Position de la section" : "Section position");
-        return <SelectField label={label} value={String(current)}
-          onChange={event => {
-            const to = Number(event.target.value);
-            if (!placement) return onPosition?.(to);
-            onPatch(updateBlocks(section, key, list => positionBlock(list, placement.id, to)),
-              { label: label + " · " + (to + 1) });
-          }}>
-          {choices.map((item, index) => <option key={item.id} value={String(index)}>
-            {index + 1} / {choices.length} · {index === current ? (fr ? "Position actuelle" : "Current position") :
-              (index < current ? (fr ? "Avant " : "Before ") : (fr ? "Après " : "After ")) + item.label}
-          </option>)}
-        </SelectField>;
-      })()}
-      {(tab === "style" || (tab === "content" && (search || allFieldCount > 6))) && <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
-      {tab === "content" && <>
-        {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
-          <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
-          <div className="studio-inline-actions">
-            {!block && onAddBlock && <button className="studio-link-button" onClick={onAddBlock}>Add block…</button>}
-            {block && onCopyBlock && <button className="studio-link-button" onClick={() => onCopyBlock(block.id)}>Copy block</button>}
-            {onPasteBlock && <button className="studio-link-button" disabled={!canPasteBlock} title={canPasteBlock ? undefined : "Copy a block from a section of this kind first"}
-              onClick={() => onPasteBlock(block ? block.id : null)}>{block ? "Paste copied block after this one" : "Paste copied block"}</button>}
-          </div>
-        </div>}
-        {listProps && !search && <StudioListCard {...listProps} section={section} askText={askText} blockSelected={!!block} />}
-        {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
-          <strong>Arrange on the page · {device}</strong>
-          <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>
-          {onArrange && <button className="studio-link-button" aria-pressed={arranging} onClick={() => onArrange(!arranging)}>{arranging ? "Stop arranging" : "Arrange on page"}</button>}
-          {blocks.length > 1 && <>
-            <strong>Layers (front first)</strong>
-            <ol className="studio-layers" aria-label="Layers, front first">
-              {layerOrder(blocks, device).map((b: any) => {
-                const forward = shiftLayer(blocks, b.id, device, "forward"), back = shiftLayer(blocks, b.id, device, "back");
-                const setZ = (z: number | null) => z != null && onPatch(updateBlocks(section, key, list => setBlockGrid(list, b.id, device, { z })));
-                return <li key={b.id}>
-                  <button className="studio-link-button" onClick={() => onSelectBlock(b.id)}>{blockLabel(b, blocks.indexOf(b), meta?.blockLabel)}</button>
-                  <button className="studio-link-button" disabled={forward == null} onClick={() => setZ(forward)}>Bring forward</button>
-                  <button className="studio-link-button" disabled={back == null} onClick={() => setZ(back)}>Send back</button>
-                </li>;
-              })}
-            </ol>
-          </>}
-        </div>}
-        {!fields.length && <p className="studio-hint">{search ? "No matching settings." : blocks.length ? "This section's words live in its blocks: select one in the outline. Colours and spacing are in the Style and Layout tabs." : "This section has no words to edit here. Use the Style and Layout tabs."}</p>}
-        {fields.map(f => <div key={f.key} className="studio-field" data-section-field={f.key}>
-          {block ? f.kind === "list" ? <BlockListFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} /> :
-            <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={`${meta?.label || section.type} › ${meta?.blockLabel || "block"}`} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })}>
-              <BlockFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
-            </ConnectableField> :
-            <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={meta?.label || section.type} value={section.settings[f.key]} onChange={v => onPatch({ [f.key]: v })}>
-              <SectionFieldEditor field={f as any} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />
-            </ConnectableField>}
-        </div>)}
-        {!block && !search && onDesign && designs && designs.length > 1 && (() => {
-          const at = Math.max(0, designs.findIndex(d => d.id === designId));
-          return <div className="studio-control-card studio-design-switch" data-studio-design-switch>
-            <strong>Design</strong>
-            <span className="studio-hint">Change how this section looks. Your words, photos and links stay.</span>
-            <div className="studio-inline-actions">
-              <select className="rp-input" aria-label="Section design" value={designs[at].id} onChange={e => onDesign(e.target.value)}>
-                {designs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-              </select>
-              <SecondaryButton size="sm" onClick={() => onDesign(designs[(at + 1) % designs.length].id)}>
-                <Shuffle size={14} aria-hidden="true" /> Try another design
-              </SecondaryButton>
-            </div>
-            <small>{at + 1} of {designs.length}</small>
-          </div>;
-        })()}
-        {block && section.type === "CompositionSection" && <div className="studio-control-card">
-          <strong>Responsive layout · {device}</strong>
-          <p className="studio-hint">Changes here only apply at this screen size. Blank = same as the computer version. The Hide boxes work whichever size you are previewing.</p>
-          <label>Alignment<select value={block.responsive?.[device]?.align || ""} onChange={e => patchResponsive("responsive", "align", e.target.value || undefined)}><option value="">Same as the larger screen</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
-          <div className="studio-hide-devices" role="group" aria-label="Hide this block on some screens">
-            {HIDE_DEVICES.map(h => {
-              // Hidden on tablets covers phones too (the storefront rule is "up to tablet width").
-              const coveredByTablet = h.device === "mobile" && Boolean(block.responsive?.tablet?.hidden);
-              return <label key={h.device} title={coveredByTablet ? "Already hidden on phones because it is hidden on tablets and phones" : undefined}><input type="checkbox" disabled={coveredByTablet} checked={coveredByTablet || Boolean(block.responsive?.[h.device]?.hidden)}
-              onChange={e => patchBlock({ responsive: withDeviceHidden(block.responsive, h.device, e.target.checked) })} /> {h.label}</label>;
-            })}
-          </div>
-          {section.type === "CompositionSection" && <div className="studio-grid-fields" data-studio-panel="block-look">
-            {[["rotate", "Rotate (°)", -45, 45], ["scale", "Size (%)", 50, 150], ["opacity", "See-through (%)", 10, 100]].map(([field, label, min, max]) => <label key={String(field)}>{label}<input type="number" min={Number(min)} max={Number(max)} value={block.responsive?.[device]?.[String(field)] ?? ""} onChange={e => patchResponsive("responsive", String(field), e.target.value === "" ? undefined : Math.max(Number(min), Math.min(Number(max), Number(e.target.value))))} /></label>)}
-          </div>}
-          {section.type === "CompositionSection" && <div className="studio-grid-fields">
-            {[["column", "Column", 1, 24], ["span", "Width", 1, 24], ["row", "Row", 1, 30], ["rowSpan", "Height", 1, 12], ["z", "Layer", 0, 20]].map(([field, label, min, max]) => <label key={String(field)}>{label}<input type="number" min={Number(min)} max={Number(max)} value={block.grid?.[device]?.[String(field)] ?? ""} onChange={e => patchResponsive("grid", String(field), e.target.value ? Number(e.target.value) : undefined)} /></label>)}
-          </div>}
-          {!placement?.sharedBlockId && <button className="studio-link-button" onClick={async () => { const name = await askText({ title: "Save as reusable block", label: "Name", defaultValue: title, confirmLabel: "Save block" }); if (name?.trim()) onSaveShared(block.id, name.trim()); }}>Save as reusable block</button>}
-          {placement?.sharedBlockId && <button className="studio-link-button" onClick={makeIndependent}>Stop matching this block</button>}
-          {block.sharedBlockId && <small>Linked to {sharedBlocks.find(s => s.id === block.sharedBlockId)?.name || "a missing reusable block"}. Content updates from its library source; layout stays local.</small>}
-        </div>}
-      </>}
-      {!block && sharedBlocks.some(shared => !shared.sectionType || shared.sectionType === section.type) && <div className="studio-control-card"><strong>Shared blocks</strong><p className="studio-hint">Insert a compatible linked instance. Editing its source updates every placement.</p>{sharedBlocks.filter(shared => !shared.sectionType || shared.sectionType === section.type).map(shared => <button key={shared.id} className="studio-link-button" onClick={() => onInsertShared(shared)}>+ {shared.name}</button>)}</div>}
-      {tab === "style" && onReplayMotion && !search && <div className="studio-control-card" data-studio-panel="motion-preview">
+    {!block && listProps && <StudioListCard {...listProps} section={section} askText={askText} blockSelected={false} />}
+  </>;
+
+  const groups: MoreGroup[] = (block ? [
+    section.type === "CompositionSection" && { id: "layout", title: "Place and size", hint: `For the ${device === "mobile" ? "phone" : device === "tablet" ? "tablet" : "computer"} version`, render: compositionCard },
+    (onCopyBlock || onPasteBlock) && { id: "reuse", title: "Copy and reuse", hint: "Use it again somewhere else", render: reuseCard },
+    orderGroup,
+  ] : [
+    rest.length > 0 && { id: "details", title: "Words and details", hint: "Small labels, switches and the rest", render: () => <>{rest.map(field)}</> },
+    { id: "style", title: "Colours and type", hint: "This section only", render: () => <>
+      {styleSet(fieldsOf("style"))}
+      {onReplayMotion && <div className="studio-control-card" data-studio-panel="motion-preview">
         <strong>Motion</strong>
-        <p className="studio-hint">Set it in the Motion group below. Shoppers whose device asks for less motion never see it.</p>
+        <p className="studio-hint">Set it in the Motion group above. Shoppers whose device asks for less motion never see it.</p>
         <button className="studio-link-button" onClick={onReplayMotion}>Play this section's motion</button>
       </div>}
-      {tab === "style" && <StudioSectionStyle fields={styleFields} tab="style" settings={section.settings} search={search} onPatch={onPatch} />}
-      {tab === "visibility" && <>
-        <div className="studio-control-card">
-          <strong>On your website</strong>
-          <p className="studio-hint">{section.visible === false ? "Hidden everywhere. Shoppers don't see this section." : "Shown. Use the switches below to hide it on some screen sizes or outside a date window."}</p>
-          <button className="studio-link-button" onClick={onToggle}>{section.visible === false ? "Show this section" : "Hide this section everywhere"}</button>
+    </> },
+    { id: "layout", title: "Spacing and size", hint: "Room around it, height, width", render: () => <>
+      {onSpacingHandles && <SecondaryButton size="sm" onClick={onSpacingHandles}>Drag the spacing on the page</SecondaryButton>}
+      <StudioSpacingControls section={section} device={device} onPatch={onPatch} />
+      {styleSet(fieldsOf("layout"))}
+    </> },
+    { id: "phones", title: "On phones", hint: "Hide it, or set it out differently", render: () => <>
+      {styleSet(styleFields.filter(isPhone))}
+      <div className="studio-control-card" data-studio-panel="phone-layout">
+        <strong>Phone &amp; tablet layout</strong>
+        <p className="studio-hint">Works out phone spacing, heading size{section.type === "CompositionSection" ? ", and stacked block placement for phones and tablets" : " and columns"} from your desktop design. Values you set yourself are kept.</p>
+        <button className="studio-link-button" onClick={() => fitPhone(false)}>Auto-fit this section for phones</button>
+        <button className="studio-link-button" onClick={() => fitPhone(true)}>Redo all phone values (replaces mine)</button>
+        <button className="studio-link-button" onClick={resetPhone}>Reset phone layout</button>
+      </div>
+    </> },
+    { id: "visibility", title: "Show it only sometimes", hint: "Between two dates, or when there is something to show", render: () => <>
+      {scheduleCard()}
+      {styleSet(fieldsOf("visibility"))}
+    </> },
+    listProps && listKindOf(section.type) && { id: "reuse", title: "Use this list on other pages", hint: "Change it once, and every page follows", render: reuseCard },
+    orderGroup,
+  ]).filter(Boolean) as MoreGroup[];
+  const q = search.trim().toLowerCase();
+  const found = q ? rest.filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
+  const foundStyle = q ? styleFields.filter(f => `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) : [];
+
+  return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
+    {promptNode}
+    <div className="studio-inspector-top">
+      {(block || backLabel) && <BackPill label={block ? meta?.label || "Section" : backLabel!} onClick={block ? () => onSelectBlock(null) : onClose} />}
+      {/* A phone shows these settings over the page, so it closes them rather than going back to a list. */}
+      {!backLabel && <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>}
+    </div>
+    <header className="studio-inspector-head">
+      <h2>{title}</h2>
+      {!block && section.sample && onKeepSample && <ActionMenu text="Sample words" size="sm" label="Sample words: keep them, start blank or remove" actions={[
+        { label: "Keep these words and pictures", onSelect: onKeepSample },
+        ...(onBlankSample ? [{ label: "Start blank", onSelect: onBlankSample }] : []),
+        { label: "Remove this section", tone: "danger" as const, onSelect: onDelete },
+      ]} />}
+    </header>
+    <div className="studio-inspector-body">
+      {hidden && <div className="studio-note-row" role="status" data-studio-hidden-note>
+        <span>Hidden on your website.</span>
+        <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
+      </div>}
+      {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
+      {device !== "desktop" && <p className="studio-edit-context" role="status">
+        <strong>{device === "mobile" ? "Phone" : "Tablet"} preview.</strong> Words and pictures are the same on every screen. Layout changes here apply to this screen size only.
+      </p>}
+      {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
+        <strong>Arrange on the page · {device}</strong>
+        <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>
+        {onArrange && <button className="studio-link-button" aria-pressed={arranging} onClick={() => onArrange(!arranging)}>{arranging ? "Stop arranging" : "Arrange on page"}</button>}
+        {blocks.length > 1 && <>
+          <strong>Layers (front first)</strong>
+          <ol className="studio-layers" aria-label="Layers, front first">
+            {layerOrder(blocks, device).map((b: any) => {
+              const forward = shiftLayer(blocks, b.id, device, "forward"), back = shiftLayer(blocks, b.id, device, "back");
+              const setZ = (z: number | null) => z != null && onPatch(updateBlocks(section, key, list => setBlockGrid(list, b.id, device, { z })));
+              return <li key={b.id}>
+                <button className="studio-link-button" onClick={() => onSelectBlock(b.id)}>{blockLabel(b, blocks.indexOf(b), meta?.blockLabel)}</button>
+                <button className="studio-link-button" disabled={forward == null} onClick={() => setZ(forward)}>Bring forward</button>
+                <button className="studio-link-button" disabled={back == null} onClick={() => setZ(back)}>Send back</button>
+              </li>;
+            })}
+          </ol>
+        </>}
+      </div>}
+      {!common.length && !supportsBlocks && <p className="studio-hint">This section has no words to edit here. Its look is under More choices.</p>}
+      {common.map(field)}
+      {!block && supportsBlocks && <div className="studio-section-blocks" data-studio-section-blocks>
+        <h3>{plural(meta?.blockLabel || "Block")}</h3>
+        {!blocks.length && <p className="studio-hint" data-empty-blocks>This section has no {plural(meta?.blockLabel || "block").toLowerCase()} yet, so it shows nothing on the shop. Add one below.</p>}
+        <NestedBlocks blocks={blocks} section={section} depth={0} selectedId={section.id} blockId={blockId} label={meta?.blockLabel || "Block"} library={sharedBlocks}
+          onSelect={(_id, child) => onSelectBlock(child || null)} onChange={next => onPatch(updateBlocks(section, key, () => next))} onMoveBlock={onMoveBlock} />
+        <div className="studio-section-blocks-add">
+          {onAddBlock && <SecondaryButton size="sm" onClick={onAddBlock}><Plus size={14} aria-hidden="true" /> Add {(meta?.blockLabel || "block").toLowerCase()}</SecondaryButton>}
+          {onPasteBlock && canPasteBlock && <SecondaryButton size="sm" onClick={() => onPasteBlock(null)}>Paste copied block</SecondaryButton>}
+          {sharedBlocks.filter(shared => !shared.sectionType || shared.sectionType === section.type).map(shared => <SecondaryButton size="sm" key={shared.id} onClick={() => onInsertShared(shared)}>+ {shared.name}</SecondaryButton>)}
         </div>
-        {(() => {
-          const fr = /^fr/i.test(document.documentElement.lang);
-          const { showFrom, showUntil } = section.settings;
-          const issue = scheduleIssue(section.settings);
-          return <div className="studio-control-card">
-            <strong>{fr ? "Fuseau horaire de la boutique" : "Shop time zone"} · {SHOP_TZ}</strong>
-            {issue && <p role="alert">{issue === "order"
-              ? (fr ? "La fin doit suivre le début." : "The end must be after the start.")
-              : issue === "skipped" ? (fr ? "Cette heure est omise lors du changement d’heure." : "The clocks skip this time. Choose another time.")
-              : (fr ? "Vérifiez les dates." : "Check the dates.")}</p>}
-            {issue === "order" && showFrom !== showUntil && <SecondaryButton onClick={() => onPatch({ showFrom: showUntil, showUntil: showFrom }, { label: "Swap schedule dates" })}>{fr ? "Inverser les dates" : "Swap dates"}</SecondaryButton>}
-            {(showFrom || showUntil) && <SecondaryButton onClick={() => onPatch({ showFrom: undefined, showUntil: undefined }, { label: "Clear schedule" })}>{fr ? "Effacer l’horaire" : "Clear schedule"}</SecondaryButton>}
-          </div>;
-        })()}
-        <StudioSectionStyle fields={styleFields} tab="visibility" settings={section.settings} search="" onPatch={onPatch} />
-      </>}
-      {tab === "layout" && <>
-        <div className="studio-control-card" data-studio-panel="phone-layout">
-          <strong>Phone &amp; tablet layout</strong>
-          <p className="studio-hint">Works out phone spacing, heading size{section.type === "CompositionSection" ? ", and stacked block placement for phones and tablets" : " and columns"} from your desktop design. Values you set yourself are kept.</p>
-          <button className="studio-link-button" onClick={() => fitPhone(false)}>Auto-fit this section for phones</button>
-          <button className="studio-link-button" onClick={() => fitPhone(true)}>Redo all phone values (replaces mine)</button>
-          <button className="studio-link-button" onClick={resetPhone}>Reset phone layout</button>
-        </div>
-        <StudioSpacingControls section={section} device={device} onPatch={onPatch} />
-        <StudioSectionStyle fields={styleFields} tab="layout" settings={section.settings} search="" onPatch={onPatch} />
-      </>}
+      </div>}
+      {!block && onDesign && designs && designs.length > 1 && (() => {
+        const at = Math.max(0, designs.findIndex(d => d.id === designId));
+        return <div className="studio-field studio-design-switch" data-studio-design-switch>
+          <label className="studio-design-title" htmlFor={designFieldId}>Design</label>
+          <div className="studio-inline-actions">
+            <select id={designFieldId} className="rp-input" aria-label="Section design" value={designs[at].id} onChange={e => onDesign(e.target.value)}>
+              {designs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+            </select>
+            <SecondaryButton size="sm" onClick={() => onDesign(designs[(at + 1) % designs.length].id)}>
+              <Shuffle size={14} aria-hidden="true" /> Try another
+            </SecondaryButton>
+          </div>
+          <small className="studio-hint">{at + 1} of {designs.length}. Your words, photos and links stay.</small>
+        </div>;
+      })()}
+      <MoreChoices label={title} groups={groups} open={moreOpen} onOpen={on => { setMoreOpen(on); if (!on) { setTab("content"); setSearch(""); } }}
+        group={sectionTab === "content" ? null : sectionTab} onGroup={id => setTab((id || "content") as InspectorTab)}
+        top={!block && <input className="studio-search" aria-label="Search this section's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+        results={!block && q ? <div className="studio-more-body">
+          {found.map(field)}
+          {foundStyle.length > 0 && styleSet(foundStyle)}
+          {!found.length && !foundStyle.length && <p className="studio-hint">No matching settings.</p>}
+        </div> : undefined} />
     </div>
   </aside>;
 }

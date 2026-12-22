@@ -4,7 +4,7 @@
 // to the shop after the last save waits hidden; the list mirrors the shop's own starters.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { parseReleases, shopReleases, starterReleases } from "./starterReleases.js";
 import { AWAITING_YES, STARTERS, STARTERS_DOC, STARTERS_RECORD, cleanRecord, createStarterSites, recordFrom, shopDocOf, starterRows, starterSitesPublicRoutes, starterSitesRoutes } from "./starterSites.js";
 import { controlRoomAdmins } from "./controlRoom.js";
@@ -15,7 +15,7 @@ import { fakeVerifyIdToken } from "../signup/fakes.js";
 import { platformSettings } from "../services/settings.js";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const ALL = STARTERS.map((s) => s.id);
 
@@ -51,7 +51,10 @@ test("the control room's list is the shop's own starters, in the shop's order, w
   const gallery = readFileSync(new URL("../apps/shop/src/app/admin/lookGallery.ts", import.meta.url), "utf8");
   const ids = JSON.parse(gallery.match(/export const STARTER_SITES = (\[[^\]]*\])/)[1]);
   assert.deepEqual(ALL, ids);
-  const library = readFileSync(new URL("../apps/shop/src/app/admin/studio/themeLibrary.ts", import.meta.url), "utf8");
+  // Starters the starter maker makes live in their own recipe files.
+  const maker = new URL("../apps/shop/src/app/admin/studio/starterMaker/", import.meta.url);
+  const recipes = readdirSync(maker).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(new URL(f, maker), "utf8")).join("\n");
+  const library = readFileSync(new URL("../apps/shop/src/app/admin/studio/themeLibrary.ts", import.meta.url), "utf8") + recipes;
   for (const { id, name } of STARTERS) assert.match(library, new RegExp(`id: "${id}", name: "${name}"`), id);
 });
 

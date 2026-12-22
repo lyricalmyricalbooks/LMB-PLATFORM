@@ -2,8 +2,39 @@
 // moves among its siblings, and the explicit per-device "hide" toggles. No React here, so they are tested.
 import type { StudioBlock } from "./studioModel";
 
-export type InspectorTab = "content" | "style" | "layout" | "visibility";
-const TABS: InspectorTab[] = ["content", "style", "layout", "visibility"];
+/** Which group of settings is open: "content" = only the common ones; the rest are the groups under More choices. */
+export type InspectorTab = "content" | "details" | "style" | "layout" | "phones" | "visibility" | "order" | "reuse";
+const TABS: InspectorTab[] = ["content", "details", "style", "layout", "phones", "visibility", "order", "reuse"];
+
+/** The settings owners change most, shown as soon as a section is picked. Everything else is under More choices. */
+const COMMON_KEYS = new Set([
+  "eyebrow", "title", "titleOverride", "accentWord", "headline", "sectionTitle", "sectionSubtitle", "subtitle", "subheadline", "tagline",
+  "text", "body", "bodyOverride", "content", "html", "description", "quote", "quoteSource",
+  "imageUrl", "sideImageUrl", "videoUrl", "logoUrl",
+  "ctaText", "ctaUrl", "ctaLink", "buttonText", "buttonUrl", "buttonLabel", "linkText", "linkUrl",
+  "source", "productSource", "manualSlugs", "productCategory", "productSlug", "productLimit", "columns", "columnsDesktop",
+  "appId", "address", "countTo", "targetDate", "formName", "layout",
+]);
+/** At or under this many settings, a section shows them all: hiding two of five would only add a click. */
+const SHOW_ALL_UP_TO = 5;
+
+/** Splits a section's own fields into the common ones and the rest, each in the order they were written. */
+export function splitCommon<T extends { key: string }>(fields: T[]): { common: T[]; rest: T[] } {
+  if (fields.length <= SHOW_ALL_UP_TO) return { common: fields, rest: [] };
+  const common = fields.filter(f => COMMON_KEYS.has(f.key));
+  if (!common.length) return { common: fields, rest: [] };
+  return { common, rest: fields.filter(f => !COMMON_KEYS.has(f.key)) };
+}
+
+/**
+ * A setting that waits on another one is left out until it applies: the hand-picked books show only for "Books I pick",
+ * the shop category only for "Books in a shop category". Sections without that choice always show them.
+ */
+export function appliesNow<T extends { key: string }>(field: T, fields: T[], settings: any): boolean {
+  const wants = field.key === "manualSlugs" ? "manual" : field.key === "productCategory" ? "category" : null;
+  if (!wants || !fields.some(f => f.key === "productSource")) return true;
+  return settings?.productSource === wants;
+}
 
 /**
  * The tab to show after the owner selects a section. It is kept when the new section is of the same

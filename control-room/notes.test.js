@@ -18,7 +18,7 @@ import { platformSettings } from "../services/settings.js";
 
 const SHOP = "moth-press";
 const NOW = Date.parse("2026-11-02T12:00:00Z");
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 
 async function world() {
@@ -39,7 +39,7 @@ test("only platform admins read or change notes and tags", async () => {
   const w = await world();
   for (const [path, body] of [["/api/control/notes", {}], ["/api/control/notes", { shopId: SHOP }], ["/api/control/notes/add", { shopId: SHOP, words: "hello" }], ["/api/control/notes/delete", { shopId: SHOP, id: "x", reason: "a good reason here" }], ["/api/control/tags", { shopId: SHOP, tags: ["poetry"], reason: "a good reason here" }]]) {
     assert.equal((await w.ask(PRESS, path, body)).status, 403, path);
-    assert.equal((await w.ask({ ...ADMIN, firebase: {} }, path, body)).status, 403, `${path}: two-step sign-in`);
+    assert.equal((await w.ask({ ...ADMIN, firebase: {} }, path, body)).status, 403, `${path}: Google sign-in`);
   }
   assert.equal(w.store.docs.size, 0);
   assert.equal(w.activity.rows.size, 0);
@@ -119,7 +119,7 @@ test("the page: the Jobs page is in the side menu, and the new routes are all us
   for (const path of [...Object.keys(timelineRoutes({})), ...Object.keys(jobsRoutes({})), ...Object.keys(notesRoutes({}))]) {
     assert.ok(app.includes(`"${path.split(" ")[1].replace("/api", "")}"`), path);
   }
-  assert.match(page, /href="#health" data-nav="health"/, "Health & Jobs is in the side menu");
+  assert.match(page, /href="#run" data-nav="run"/, "Behind the scenes is in the side menu");
   assert.match(page, /<section data-page="jobs"/);
   assert.match(app, /import \{ shopMatches\b[^}]*\} from "\.\/shopSearch\.js"/);
   assert.match(app, /"Show older"/);

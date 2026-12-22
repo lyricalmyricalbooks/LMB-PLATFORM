@@ -67,16 +67,18 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
         return { type, position, ...(canRetry ? { retryRevision: ticket.revision ?? 0 } : {}), status: row.status, at: Number.isFinite(Date.parse(row.at)) ? new Date(row.at).toISOString() : null };
       } catch { return unknown; }
     }
+    // A conversation the team started has no receipt, and its first message went as a note.
+    const started = ticket.messages[0]?.from === "support";
     return { notices: await Promise.all([
-      read("receipt", "received", "support-received", ticket.email, 1),
-      ...(reply ? [read("reply", "reply-" + reply, "support-reply", ticket.email, reply)] : []),
-      ...(staff ? [read("team", press > 1 ? "press-" + press : "new", "support-new", settings.supportEmail, press)] : []),
+      ...(started ? [] : [read("receipt", "received", "support-received", ticket.email, 1)]),
+      ...(reply ? [read("reply", "reply-" + reply, started && reply === 1 ? "support-note" : "support-reply", ticket.email, reply)] : []),
+      ...(staff && press ? [read("team", press > 1 ? "press-" + press : "new", "support-new", settings.supportEmail, press)] : []),
     ]) };
   }
 
   function sendReply(ticket, position) {
     return email.sendPlatform({
-      kind: "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
+      kind: position === 1 ? "support-note" : "support-reply", language: ticket.language, to: ticket.email, shopId: ticket.shopId,
       data: { pressName: ticket.pressName ?? "", ticketId: ticket.id, subject: ticket.subject, body: ticket.messages[position - 1].body },
       idempotencyKey: `support-${ticket.id}-reply-${position}`,
     });
@@ -237,6 +239,36 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
       const position = await append(ticket, "support", by, text, requestId);
       await sendReply(ticket, position);
       return { ticket };
+    },
+
+    /**
+     * The team writes first: a note to a shop's owner from the control room ("your web address ran out"). It is a
+     * conversation like any other, so the owner can answer it from their account page. `{ shopId, subject, body,
+     * requestId }` -> { ticket, to }. The same Send twice is one note.
+     */
+    async write(claims, input = {}) {
+      const by = adminOf(claims, admins);
+      const { subject, body } = words(input);
+      const row = typeof input.shopId === "string" && input.shopId ? await registry.getShop(input.shopId) : null;
+      if (!row) throw new SignupError(404, "There's no shop with that id.");
+      if (row.testShop === true) throw new SignupError(409, "Test shops have no owner to write to.");
+      const to = String(row.ownerEmail ?? "").trim().toLowerCase();
+      if (!to) throw new SignupError(409, "This shop has no owner's email to write to.");
+      if (typeof input.requestId !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(input.requestId)) throw new SignupError(400, "Invalid message reference.");
+      const id = createHash("sha256").update(`team ${row.shopId} ${input.requestId}`).digest("hex").slice(0, 12);
+      let ticket = await store.get(id);
+      if (!ticket) {
+        const language = row.mailLanguage ?? row.language;
+        ticket = {
+          ...(["en", "fr"].includes(language) ? { language } : {}),
+          id, email: to, shopId: row.shopId, pressName: row.pressName ?? row.shopId, subject, status: "answered", openedAt: at(), updatedAt: at(), startedBy: by,
+          messages: [{ from: "support", by, body, at: at(), requestId: input.requestId }],
+        };
+        await save(ticket, null);
+      }
+      // Sent again after a failed email: the key keeps it to one.
+      await sendReply(ticket, 1);
+      return { ticket, to };
     },
 
     async retryReply(claims, { id, revision, position } = {}) {

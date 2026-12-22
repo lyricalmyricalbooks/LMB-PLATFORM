@@ -122,6 +122,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .hp-logo-eyes, .hp-typing i, .hp-pop, .hp-hello, .hp-launch { animation: none; transition: none; } }
 @media (min-width: 901px) { .hp-pills[data-phone-only] { display: none; } }
+/* A how-to answer from the help articles. */
+.rp .hp-help p, .rp .hp-help ol { margin: 0; line-height: 1.55; }
+.rp .hp-help > p:not(.hp-title), .rp .hp-help ol { color: var(--rp-text-muted); }
+.rp .hp-help ol { padding-left: 20px; list-style: decimal; display: grid; gap: 4px; }
+.rp .hp-help .hp-help-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 8px; border-top: 1px solid var(--rp-divider); }
+.rp .hp-help-more button, .rp .hp-help-more a { min-height: 32px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--rp-text); font: 600 14px/1.4 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px; }
+.rp .hp-help-more button:focus-visible, .rp .hp-help-more a:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 
 /* A job of several changes: each step with its day and where it stands. */
 .hp-steps { list-style: none; margin: 0; padding: 0; display: grid; }

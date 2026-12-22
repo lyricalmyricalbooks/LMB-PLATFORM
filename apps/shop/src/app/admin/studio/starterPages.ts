@@ -174,6 +174,16 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
       { name: "Sam", bio: "Teaches the hand-building evenings and looks after the kilns." },
     ],
   },
+  "starter-expedition": {
+    words: {
+      about: page(h2("Made for bad weather"), p("Tarnfell makes packs, shells and layers for people who go out whatever the forecast says. We test everything on wet hills before it's sold."), h2("Fewer, better pieces"), p("We keep a range small enough to know well. A piece stays until we can make it better, and then the old one can still be repaired."), h2("Where it's made"), p("Our packs and shells are sewn by two family-run factories we've worked with since the start. Repairs are done in our own workshop.")),
+      contact: page(h2("Talk to us"), p("Ask about sizes, repairs or an order. We answer within one working day."), h2("Try it on"), p("Our shop is open every day from 10 to 6, with every size on the rail and a rucksack fitter on weekends.")),
+      shipping: page(h2("Delivery"), p("Two to four working days in Canada. Orders over $120 travel free, and smaller ones cost $9."), h2("Returns"), p("Send anything back within 60 days for free, even if you've worn it outside. Clean it first, and tell us what didn't work."), h2("Repairs"), p("Fill in the repair form, send the piece in, and we'll have it back to you in about ten days. Zips and seams are free for life.")),
+    },
+    about: { eyebrow: "The repair room", title: "We'd rather mend it", body: "Every zip, buckle and strap we use can be replaced.", photo: "/starters/tarnfell/repair.jpg", alt: "A technician mending an orange jacket at a sewing machine", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
+    shopWords: { catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
+  },
   "starter-commission": {
     words: {
       about: page(h2("A joinery workshop"), p("Two of us make chairs, tables and shelves in solid oak, ash and walnut, to the measurements of the room they're going into."), h2("How we build"), p("Traditional joints, pegged and glued, finished in hard wax oil. Nothing is screwed together that could be joined instead."), h2("Built to be handed on"), p("Every piece comes with a care card, and we'll refinish it for free in its first ten years.")),
@@ -190,12 +200,15 @@ export function starterShopWords(): Record<string, Record<string, string>> {
   return Object.fromEntries(Object.entries(STARTER_PAGES).filter(([, set]) => set.shopWords).map(([id, set]) => [id, set.shopWords!]));
 }
 
-/** The section lists a starter's About and Contact pages arrive with (Studio page templates `page:about`, `page:contact`). */
-export function starterPageSections(id: string): Record<string, { type: string; settings?: Record<string, any> }[]> {
+/**
+ * The section lists a starter's About and Contact pages arrive with (Studio page templates `page:about`, `page:contact`).
+ * `asTyped` keeps their titles as written: starters from the starter maker never use capitals.
+ */
+export function starterPageSections(id: string, asTyped = false): Record<string, { type: string; settings?: Record<string, any> }[]> {
   const set = STARTER_PAGES[id];
   if (!set) return {};
   const a = set.about, c = set.contact;
-  return {
+  const pages: Record<string, { type: string; settings: Record<string, any> }[]> = {
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
       { type: "ImageWithTextSection", settings: { eyebrow: a.eyebrow, title: a.title, body: a.body, imageUrl: a.photo, imageAlt: a.alt, layout: "image-left", ctaText: a.ctaText, ctaUrl: a.ctaUrl, colorSchemeId: "scheme-accent" } },
@@ -206,6 +219,8 @@ export function starterPageSections(id: string): Record<string, { type: string; 
       ...(c.map ? [{ type: "MapSection", settings: { title: c.map.title, address: c.map.address } }] : []),
     ],
   };
+  if (asTyped) for (const s of Object.values(pages).flat()) s.settings.textTransform = "none";
+  return pages;
 }
 
 /**
@@ -223,7 +238,7 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
         ...content,
         pageWords: set.words,
         // A starter's own page sections (Larder's bakery and contact pages) win over the shared About and Contact ones.
-        sections: { ...starterPageSections(look.id), ...(content.sections || {}) },
+        sections: { ...starterPageSections(look.id, look.global?.templateHeadingCase === "none"), ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
         ...(set.shopWords ? { shopWords: set.shopWords } : {}),

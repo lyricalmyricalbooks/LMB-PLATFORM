@@ -40,9 +40,15 @@ export const PROMISES = Object.freeze([
     proof: { file: "docs/keep-times.md", pattern: "at least six years" },
   },
   {
-    id: "two-step",
-    title: "Our own staff sign in with two steps",
-    words: "Anyone at Colophon who can see a shop has to prove who they are twice, and every time they look at a shop it is written in that shop's log.",
+    id: "sales-count",
+    title: "We count your orders, never your customers",
+    words: "Each night we keep two totals for your shop, how many orders it got and what they came to, so we can offer help when a shop goes quiet. Who bought and what they bought is never part of it.",
+    proof: { file: "control-room/sales.js", pattern: "Two numbers a day, never who" },
+  },
+  {
+    id: "staff-sign-in",
+    title: "Only our own team can look inside a shop",
+    words: "Only the people on our short list get in, with their Google account, and they sign in again every 12 hours. Every time they look at a shop, it is written in that shop's log.",
     proof: { file: "control-room/supportAccess.js", pattern: "logged the visit" },
   },
   {
