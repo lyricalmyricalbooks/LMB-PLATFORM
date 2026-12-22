@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, Mail, Megaphone } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import {
-  addedSince, firstWeekIntro, firstWeekSteps, growIntro, growSteps, nextStep, openBlockers, pageLabel, progressToSave,
+  addedSince, firstWeekSteps, growIntro, growSteps, nextStep, openBlockers, pageLabel, progressToSave,
   shopIsOpen, showFirstWeek, showGrow, skipDoneKey, type FirstWeekDoc, type FirstWeekFacts, type FirstWeekStep,
 } from "../firstWeek";
 import { ActionMenu, GhostButton, LoadingState, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
@@ -57,6 +57,8 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
 
   const [saving, setSaving] = useState("");
   const [collapsed, setCollapsed] = useState(false);
+  // The optional tasks stay folded until asked for: only what the shop needs to open is on the page.
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [blocked, setBlocked] = useState<ReturnType<typeof openBlockers> | null>(null);
   // The row the owner opened; null follows the next task.
   const [picked, setPicked] = useState<string | null>(null);
@@ -155,7 +157,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
     const panel = `setup-task-${s.id}`;
     const state = s.done ? (s.skipped ? "skipped" : "done") : "todo";
     return (
-      <li key={s.id} className="rp-sg-task" data-open={isOpen} data-state={state}>
+      <li key={s.id} className="rp-sg-task" data-open={isOpen} data-state={state} data-next={s.id === next?.id || undefined}>
         <button type="button" className="rp-sg-task-head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setPicked(isOpen ? "" : s.id)}>
           <span className="rp-sg-circle" aria-hidden>{s.done && !s.skipped && <Check size={12} strokeWidth={3} />}</span>
           <span className="rp-sg-task-title">{s.title}</span>
@@ -182,17 +184,22 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
   };
 
   const groupOf = (g: FirstWeekStep["group"]) => shown.filter(s => s.group === g);
+  const extras = groupOf("extra");
+  // A task that is new since the last visit, or the one that is next, is never hidden in the fold.
+  const showExtras = extrasOpen || extras.some(s => s.id === next?.id || fresh.has(s.id));
   const title = grow ? "Grow your shop" : "Setup guide";
-  const intro = grow ? growIntro(doc) : firstWeekIntro(doc);
   const list = !collapsed && (
     <div id="setup-guide-tasks">
       {grow ? <ol className="rp-sg-tasks">{shown.map(row)}</ol> : <>
         <ol className="rp-sg-tasks">{groupOf("ready").map(row)}</ol>
-        {groupOf("extra").length > 0 && <>
-          <h3 className="rp-sg-sub">Optional</h3>
-          <ol className="rp-sg-tasks">{groupOf("extra").map(row)}</ol>
-        </>}
-        <ol className="rp-sg-tasks rp-sg-launch">{groupOf("launch").map(row)}</ol>
+        <ol className="rp-sg-tasks">{groupOf("launch").map(row)}</ol>
+        {extras.length > 0 && <div className="rp-sg-extras">
+          <button type="button" className="rp-sg-extras-head" aria-expanded={showExtras} aria-controls="setup-guide-extras" onClick={() => setExtrasOpen(!showExtras)}>
+            <span><strong>When you have time</strong><small>{extras.filter(s => !s.done).length ? `${extras.filter(s => !s.done).length} optional ${extras.filter(s => !s.done).length === 1 ? "extra" : "extras"}` : "All done"}</small></span>
+            <ChevronDown size={18} aria-hidden style={{ transform: showExtras ? "rotate(180deg)" : undefined }} />
+          </button>
+          {showExtras && <ol id="setup-guide-extras" className="rp-sg-tasks">{extras.map(row)}</ol>}
+        </div>}
       </>}
     </div>
   );
@@ -201,7 +208,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
       <header className="rp-sg-head">
         <div className="rp-sg-heading">
           <h2 id="setup-guide-title">{title}</h2>
-          <p>{intro}</p>
+          {grow && <p>{growIntro(doc)}</p>}
         </div>
         <div className="rp-sg-tools">
           {onResume && !grow && <GhostButton size="sm" onClick={onResume}>Continue step by step</GhostButton>}

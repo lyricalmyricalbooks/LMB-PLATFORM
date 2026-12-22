@@ -64,6 +64,6 @@ test("only an admin reads the list", async () => {
   const desk = createConnectionsDesk({ admins, platform: fakePlatform(data()), registry, now });
   const route = connectionsRoutes(desk)["POST /api/control/connections-stopped"];
   await assert.rejects(() => route({ uid: "uid-press", email: "press@example.com", email_verified: true }, {}));
-  const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(now().getTime() / 1000) };
+  const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(now().getTime() / 1000) };
   assert.equal((await route(admin, {})).stopped.length, 3);
 });

@@ -12,7 +12,7 @@ import { fakeAuditLog, fakeRegistry } from "../setup/fakes.js";
 const SHOP = "moth-press";
 const NOW = Date.parse("2026-11-02T12:00:00Z");
 const day = (n) => new Date(NOW - n * 86_400_000).toISOString();
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const ROW = { shopId: SHOP, pressName: "Moth Press", status: "live", plan: "shop", payments: { provider: "stripe", accountId: "acct_moth", mode: "live", chargesEnabled: true } };
 
 test("the last 7 days' counts come from the payment counter, the sent log and the newsletter guard's events", async () => {

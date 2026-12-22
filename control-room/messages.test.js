@@ -17,7 +17,7 @@ import { TEMPLATES } from "../services/email/templates.js";
 
 const START = Date.parse("2026-11-02T12:00:00Z");
 const DAY = 86_400_000;
-const claimsAt = (email, ms) => ({ uid: `uid-${email}`, email, email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(ms / 1000) });
+const claimsAt = (email, ms) => ({ uid: `uid-${email}`, email, email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(ms / 1000) });
 
 async function world({ withEmail = true } = {}) {
   let clock = START;

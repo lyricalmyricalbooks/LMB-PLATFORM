@@ -15,6 +15,8 @@ import { jobsHandler } from "./jobs.js";
 import { createMetrics } from "./metrics.js";
 import { metadataToken } from "./metadata.js";
 import { hostedWorld } from "./world.js";
+import { identityClient } from "../clients/identity.js";
+import { takeOffAdminCodes } from "../control-room/adminCodes.js";
 
 export const ROLES = Object.freeze(["api", "jobs"]);
 
@@ -38,12 +40,26 @@ export function buildServer({ env = process.env, fetch = globalThis.fetch, token
   return { role, world, metrics, server: createHttpServer(handle, { log, metrics, projectId: world.projectId }) };
 }
 
+/** The web door's one job at its start: Google alone signs the control room's people in. Never stops the server. */
+export async function onStart({ role, env, projectId, fetch = globalThis.fetch, token = metadataToken({ fetch }), log = console.error }) {
+  if (role !== "api") return 0;
+  try {
+    const removed = await takeOffAdminCodes({ env, identity: identityClient({ fetch, token }), projectId, log });
+    if (removed) console.log(`Authenticator codes taken off control-room sign-ins: ${removed}`);
+    return removed;
+  } catch (error) {
+    log(`Control-room sign-ins weren't checked for codes: ${error?.message ?? error}`);
+    return 0;
+  }
+}
+
 /** Starts listening; stops taking calls on SIGTERM (Cloud Run's notice) and lets the ones under way finish. */
 export async function start({ env = process.env, ...options } = {}) {
-  const { role, server } = buildServer({ env, ...options });
+  const { role, server, world } = buildServer({ env, ...options });
   const port = Number(env.PORT || 8080);
   await new Promise((resolve) => server.listen(port, resolve));
   console.log(`The platform's ${role} server is listening on port ${port}.`);
+  onStart({ role, env, projectId: world.projectId, ...options });
   process.once("SIGTERM", () => server.close());
   return server;
 }

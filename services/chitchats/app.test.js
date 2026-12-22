@@ -18,7 +18,7 @@ import { chitChatsPublicRoutes, chitChatsRoutes } from "./routes.js";
 const OWNER = { uid: "uid-ada", email: "ada@moth.example", email_verified: true };
 const STAFF = { uid: "uid-sam", email: "sam@moth.example", email_verified: true };
 const TEAM = { uid: "uid-team", email: "team@platform.example", email_verified: true };
-const ADMIN = { ...TEAM, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { ...TEAM, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const BACK = "https://platform.example/account/chitchats.html";
 const ORDER = {
   id: "o1", orderNumber: "1001", currency: "CAD", fulfillmentStatus: "unfulfilled", fulfillmentMethod: "shipping",
