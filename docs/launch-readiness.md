@@ -3,12 +3,12 @@
 ## Order of work (checked 22 December 2026)
 
 Found that day on the live platform: shop making is off (`/api/plans` says `openingAvailable: false`), no test shop can
-take a card (`STRIPE_TEST_PUBLISHABLE_KEY` is missing, so the release check buys nothing), "Anyone can sign up" is on
+take a card (`STRIPE_TEST_PUBLISHABLE_KEY` is missing, so the release check buys nothing), sign-up is set to "Anyone"
 in test mode, and the repository is public.
 
 1. **Test purchase.** Set `STRIPE_TEST_PUBLISHABLE_KEY`, run "Make the test shop", then see all nine checks pass with a
    purchase on all four test shops.
-2. **Close sign-up, then make shops.** Turn "Anyone can sign up" off **first**: it is on, so switching shop making on
+2. **Close sign-up, then make shops.** Set "Who can sign up" to "Invites only" **first**: it is on "Anyone", so switching shop making on
    would let any visitor open a shop. Then choose the domains, connect Google Workspace email, and add
    `SHARED_SHOPS_PROJECT` and `SHARED_SHOPS_DOMAIN`. The shops' domain must differ from the platform's.
 3. **Invited shops.** An invite already opens a shop while sign-up is closed, so the first real shops need no public
