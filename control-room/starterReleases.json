@@ -399,6 +399,11 @@
   ],
   "starter-warehouse": [
     {
+      "version": 23,
+      "date": "2026-12-22",
+      "note": "The sample shop grows to twelve pieces in five categories, with a row of everyday sweaters and a section of questions about fit, care and returns."
+    },
+    {
       "version": 22,
       "date": "2026-12-03",
       "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample merino sweater changes photos with each colour and isn't made in Navy XL, and the knits show their real colour dots."
@@ -510,6 +515,11 @@
     }
   ],
   "starter-larder": [
+    {
+      "version": 30,
+      "date": "2026-12-22",
+      "note": "The sample shop grows to twelve things in four categories, with rounded photos of each aisle and a row for the pantry shelf."
+    },
     {
       "version": 29,
       "date": "2026-12-03",
