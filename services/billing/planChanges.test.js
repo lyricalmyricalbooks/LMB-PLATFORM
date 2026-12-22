@@ -705,3 +705,19 @@ test("the plan's name on Stripe's invoices is in English and French, and an olde
   await again.ensurePrice("both");
   assert.equal(w.stripe.world.products.get("colophon_both").name, "Colophon Shop and stockroom / Colophon Boutique et réserve");
 });
+
+test("every shop's bills in one list, without drafts and bills for nothing, page by page back to a date", async () => {
+  const w = make();
+  const row = await w.start();
+  for (let i = 0; i < 130; i += 1) w.stripe.addInvoice(row.subscriptionId, { created: START / 1000 - i * 3600, total: 700 });
+  w.stripe.addInvoice("sub_other", { created: START / 1000 + 60, total: 900, status: "open", parent: { subscription_details: { subscription: "sub_other", metadata: { lmb_shop_id: "other-press" } } } });
+  w.stripe.addInvoice(row.subscriptionId, { status: "draft" });
+  w.stripe.addInvoice(row.subscriptionId, { total: 0 });
+  w.stripe.addInvoice(row.subscriptionId, { created: START / 1000 - 400 * 86400, total: 500 });
+  const { bills, more } = await w.billing.recentBills({ since: new Date(START - 366 * DAY) });
+  assert.equal(more, false);
+  assert.equal(bills.length, 131);
+  assert.deepEqual([bills[0].shopId, bills[0].totalCents, bills[0].status, bills[0].currency], ["other-press", 900, "open", "CAD"]);
+  assert.equal(bills[1].subscriptionId, row.subscriptionId);
+  assert.equal((await w.billing.recentBills({ limit: 90 })).more, true, "it stops at the limit and says there's more");
+});
