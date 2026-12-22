@@ -45,6 +45,7 @@ Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it.
 - Drafts in admin-only `themes/workspace`, My themes in `savedThemes/{id}`, all through `admin/themeStore.ts` (revision-checked). Never put draft, theme or schedule data in public `settings/website`. Outside Studio use `draftFieldUpdate`; shopper code reads `getPublicSettings()`.
 - Resolve designs only through `features/site/designModel.ts`; "All pages" writes via `writeDesignValue`; book sections via `bookTemplateSurface`/`sectionsSurface`.
 - Never auto-overwrite unsaved edits; a conflict during Publish never publishes. Schedules apply only on the server (`functions/themeSchedule.js`), Toronto time stored as UTC.
+- Changing the shape of saved designs = a new step in `features/site/designFormat.ts` (`designFormat`, notes: stage one), never a silent rewrite.
 - Compare with `designEqual`, never `JSON.stringify`; keep normalisers identity-preserving. Tolerate `$dyn` values; show them via `displayValue()`.
 
 ### Studio code rules
