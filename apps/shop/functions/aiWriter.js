@@ -10,13 +10,9 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // Used when the owner names no model, in order; one OpenRouter no longer offers (404) moves on to the next.
 const OPENROUTER_MODELS = ["google/gemini-2.5-flash", "openai/gpt-4o-mini"];
 const VOICE_MAX = 1000;
-// A Colophon shop writes through Gemini on Google's cloud in the shop's own project, with the server's own account: no
-// key is pasted or stored (plan 16.4). The answer has the same shape as Gemini's, so buildRequest and parseResponse are shared.
-const VERTEX_ROOT = "https://aiplatform.googleapis.com/v1/projects/";
-const VERTEX_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
-const VERTEX_LITE_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
-const LITE_TASKS = new Set(["bookSeo", "pageSeo", "photoAlt", "receiptRead", "receiptEmail"]);
-
+// A Colophon shop holds no key: it asks the platform's helper door (shopHelper.js), which keeps the owner's switch and
+// monthly limit, picks the model and counts the cost. The request is Gemini's, so buildRequest and parseResponse are
+// shared.
 const clip = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
 const oneLine = v => String(v || "").replace(/\s+/g, " ").trim();
 
@@ -534,60 +530,15 @@ async function generate({ apiKey, task, input, ctx = {}, models = MODELS, fetchI
   throw err;
 }
 
-/** Plain-English reason the shop's own AI refused; the press never sees a key or a setting. */
-function vertexErrorMessage(status, gStatus) {
-  if (status === 429 || gStatus === "RESOURCE_EXHAUSTED") return "The AI is busy right now. Wait a minute and try again.";
-  if (status === 403 || status === 401 || gStatus === "PERMISSION_DENIED") return "The AI helper isn't ready for your shop yet. Colophon's team has been told. Try again later.";
-  if (status >= 500 || gStatus === "UNAVAILABLE") return "The AI is busy right now. Try again in a minute.";
-  return "The AI couldn't take that request. Change the wording and try again.";
-}
-
-async function callVertex({ projectId, accessToken, model, body, fetchImpl }) {
-  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), TIMEOUT_MS) : null;
-  try {
-    const res = await fetchImpl(`${VERTEX_ROOT}${encodeURIComponent(projectId)}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify(body),
-      ...(ctrl ? { signal: ctrl.signal } : {}),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data?.error?.message || `Google answered ${res.status}`);
-      err.status = res.status;
-      err.googleStatus = data?.error?.status || "";
-      throw err;
-    }
-    return data;
-  } catch (err) {
-    if (err?.name === "AbortError") throw Object.assign(new Error("The AI took too long to answer. Try again."), { status: 504, friendly: true });
-    throw err;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-/** One task through the shop's own Google AI: the first model it still serves. */
-async function generateVertex({ projectId, accessToken, task, input, ctx = {}, models, fetchImpl = fetch }) {
-  const chosen = models || (LITE_TASKS.has(task) ? VERTEX_LITE_MODELS : VERTEX_MODELS);
+/** One task through the platform's helper door. Its refusals are already plain words. */
+async function generateColophon({ helper, task, input, ctx = {} }) {
   const pctx = { ...ctx, aiName: "The AI" };
-  let lastErr = null;
-  for (const model of chosen) {
-    try {
-      const data = await callVertex({ projectId, accessToken, model, body: buildRequest(task, input, pctx, model), fetchImpl });
-      return { ...parseResponse(task, data, pctx), model };
-    } catch (err) {
-      lastErr = err;
-      if (err?.status === 404 || err?.googleStatus === "NOT_FOUND") continue;
-      break;
-    }
+  const answer = await helper.ask(buildRequest(task, input, pctx, ""));
+  if (!answer?.ok) {
+    const status = answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : answer?.code === "off" || answer?.code === "unavailable" ? 412 : 502;
+    throw Object.assign(new Error(answer?.message || "The AI couldn't answer just now. Try again in a minute."), { status, friendly: true });
   }
-  if (lastErr?.friendly) throw lastErr;
-  const err = new Error(vertexErrorMessage(lastErr?.status || 0, lastErr?.googleStatus));
-  err.status = lastErr?.status === 429 ? 429 : 502;
-  err.upstreamStatus = Number(lastErr?.status) || 0;
-  throw err;
+  return { ...parseResponse(task, answer.data, pctx), model: "colophon" };
 }
 
 /** Pure: Gemini's schema (OBJECT/STRING/ARRAY) as a standard JSON schema for OpenRouter. */
@@ -711,8 +662,8 @@ function pickProvider(settings) {
   return options[settings?.provider] || options.openrouter || options.gemini || null;
 }
 
-const run = (provider, args) => (provider.name === "vertex"
-  ? generateVertex({ ...args, projectId: provider.projectId, accessToken: provider.accessToken })
+const run = (provider, args) => (provider.name === "colophon"
+  ? generateColophon({ ...args, helper: provider.helper })
   : provider.name === "openrouter"
     ? generateOpenRouter({ ...args, apiKey: provider.apiKey, model: provider.model })
     : generate({ ...args, apiKey: provider.apiKey }));
@@ -820,15 +771,12 @@ function receiptFile(input) {
  * otherwise `task` is one of TASKS and `input` its facts. Deps keep it testable:
  * readSettings → { apiKey (Gemini), openrouterKey, openrouterModel, provider, voice }, allow → rate limit.
  */
-async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, siteName = "", bucket = "", now = Date.now, platformAi = null }) {
+async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, siteName = "", bucket = "", now = Date.now, helper = null }) {
   const settings = await readSettings();
   const wanted = body?.op === "check" && (body?.provider === "gemini" || body?.provider === "openrouter") ? body.provider : settings?.provider;
   let provider = pickProvider({ ...settings, provider: wanted });
-  // A Colophon shop with no key of its own writes through its own project (plan 16.4).
-  if (!provider && platformAi) {
-    const own = await platformAi().catch(() => null);
-    if (own?.projectId && own?.accessToken) provider = { name: "vertex", projectId: own.projectId, accessToken: own.accessToken };
-  }
+  // A Colophon shop with no key of its own writes through the platform's helper.
+  if (!provider && helper) provider = { name: "colophon", helper };
   if (!provider || (body?.op === "check" && wanted && provider.name !== wanted)) {
     return { status: 412, body: { error: "Add an AI key first: Settings › General › AI writing assistant (a free Google AI key, or an OpenRouter key).", needsKey: true } };
   }
@@ -882,8 +830,8 @@ async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, sit
     const result = await runWithBackup(provider, backupProvider(settings, provider), { task, input, ctx: { ...ctx, input, ...(image ? { image } : {}) }, fetchImpl }, now);
     return { status: 200, body: { ok: true, result } };
   } catch (err) {
-    return { status: err.status === 429 ? 429 : 502, body: { error: err.message } };
+    return { status: [412, 429].includes(err.status) ? err.status : 502, body: { error: err.message } };
   }
 }
 
-module.exports = { PAGE_DRAFT_MAX, DRAFT_ANGLES, receiptImage, receiptFile, generateVertex, vertexErrorMessage, VERTEX_MODELS, VERTEX_LITE_MODELS, LITE_TASKS, backupProvider, worthBackup, runWithBackup, resetProviderRest, MODELS, OPENROUTER_MODELS, TASKS, openRouterKeyProblem, openRouterModelProblem, toJsonSchema, buildOpenRouterRequest, fromOpenRouter, openRouterErrorMessage, generateOpenRouter, pickProvider, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, aiKeyProblem, bookFacts, buildRequest, parseResponse, aiErrorMessage, generate, handleAiWrite, fitWords, plainText };
+module.exports = { PAGE_DRAFT_MAX, DRAFT_ANGLES, receiptImage, receiptFile, generateColophon, backupProvider, worthBackup, runWithBackup, resetProviderRest, MODELS, OPENROUTER_MODELS, TASKS, openRouterKeyProblem, openRouterModelProblem, toJsonSchema, buildOpenRouterRequest, fromOpenRouter, openRouterErrorMessage, generateOpenRouter, pickProvider, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, aiKeyProblem, bookFacts, buildRequest, parseResponse, aiErrorMessage, generate, handleAiWrite, fitWords, plainText };

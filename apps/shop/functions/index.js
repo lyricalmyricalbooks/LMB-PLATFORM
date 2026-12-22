@@ -2033,6 +2033,22 @@ const { handleShippoLink } = shippoLinkActions({ url: shopConfig.platformAppsUrl
 // platform's bank door (Plaid, read-only). The bookkeeper may look; connecting and deciding are the admin's.
 const bankFeed = require("./bankFeed").bankFeedActions({ url: shopConfig.platformBankFeedUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireBooksReader, db });
 
+// The shop helper (shopHelper.js): a Colophon shop's one way to an AI, through the platform. Null on a shop of its own.
+const shopHelper = shopConfig.platformHelperUrl ? require("./shopHelper").createShopHelper({ url: shopConfig.platformHelperUrl, shopId: platformShopId, serviceKey: platformServiceKey }) : null;
+
+// Settings › Billing › Shop helper: the owner's switch and monthly limit (the platform keeps both).
+async function handleShopHelper(req, res) {
+  if (!await requireAdmin(req, res)) return;
+  if (!shopHelper) return void res.status(200).json({ available: false });
+  if (req.body?.op === "set") {
+    // Turning it on or raising the limit agrees to charges: the owner only, never staff or a support visit.
+    if (!await requireOwner(req, res)) return;
+    const answer = await shopHelper.set({ on: req.body.on, limitCents: req.body.limitCents });
+    return void res.status(answer.error ? 400 : 200).json(answer);
+  }
+  res.status(200).json(await shopHelper.status());
+}
+
 // Bookkeeping › Receipts › Receipts by email (beta, receiptInbox.js): the shop's own receipts address, through the
 // platform's receipts door. Each forwarded email is read by the shop's AI (task receiptEmail) and waits for the owner.
 const receiptInbox = require("./receiptInbox").receiptInboxActions({
@@ -2046,10 +2062,7 @@ const receiptInbox = require("./receiptInbox").receiptInboxActions({
         return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider, voice: "" };
       },
       allow: async () => true,
-      platformAi: shopConfig.platformGoogleUrl ? async () => ({
-        projectId: process.env.GCLOUD_PROJECT || admin.app().options.projectId || "",
-        accessToken: (await require("./googleAnalytics").metadataCredentials(fetch, "https://www.googleapis.com/auth/cloud-platform")).accessToken,
-      }) : null,
+      helper: shopHelper,
     });
     return status === 200 ? body.result : null;
   },
@@ -2419,6 +2432,7 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
 const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto });
 
 const CHECKOUT_FUNCTION_ACTIONS = {
+  shopHelper: handleShopHelper,
   create_guest_order: handleCreateGuestOrder,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
@@ -2441,7 +2455,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   inventoryLink: handleInventoryLinkAdmin,
   backupNow: handleBackupNow,
   restockRefunded: handleRestockRefunded,
-  ...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS }),
+  ...adminReportActions({ db, admin, requireAdmin, requireOwner, readAdminSecret, hitLimit, LIMITS, shopHelper }),
   // Studio › Media › Free photos and the photo editor (plan phase 6): public-domain photo search and the shop's own
   // library pictures, admin only.
   ...photoSearchActions({ db, requireAdmin, hitLimit, bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`) }),

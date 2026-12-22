@@ -24,11 +24,13 @@ export const DEFAULT_FLAGS = Object.freeze([
   { id: "bank-feed", label: "Bank feed add-on", summary: "Which shops are offered the bank feed in Settings › Plan, once its keys are in.", defaultScope: "test" },
   { id: "receipt-mail", label: "Receipts by email", summary: "Which shops can forward receipts into Bookkeeping, once it's switched on.", defaultScope: "test" },
   { id: "sms-reminders", label: "Text-message reminders", summary: "Which shops can send booking reminders by text, once its keys are in.", defaultScope: "test" },
+  { id: "shop-helper", label: "Shop helper", summary: "Which shops are offered the shop helper (their own AI, off until the owner turns it on, billed at cost).", defaultScope: "test" },
   { id: "custom-domains", label: "Own web addresses", summary: "Which shops can connect a web address they bought elsewhere.", defaultScope: "all" },
 ]);
 
 export const DEFAULT_KILL_SWITCHES = Object.freeze([
   { id: "plaid-sync", label: "Bank updates", summary: "Stops every shop's bank feed from fetching new bank lines. Connected banks stay connected.", defaultPaused: false },
+  { id: "shop-helper-calls", label: "Shop helper", summary: "Stops every shop's helper from asking the AI. Nothing else in a shop changes.", defaultPaused: false },
   { id: "bulk-email", label: "Bulk emails", summary: "Holds newsletters, campaigns, back-in-stock, review requests and bag reminders sent through Colophon. Receipts and order emails keep going.", defaultPaused: false },
   { id: "shop-provisioning", label: "Making new shops", summary: "New sign-ups wait in line instead of having their shop made. They carry on by themselves once resumed.", defaultPaused: false },
 ]);

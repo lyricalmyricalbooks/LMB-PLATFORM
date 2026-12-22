@@ -1,0 +1,292 @@
+// The shop helper (agentic layer, step 1): the one door to the AI for every Colophon shop. The shop's own server asks
+// here (apps/shop/functions/shopHelper.js), proving who it is with its service key as for email and texts, and this
+// file decides whether the call may happen at all, makes it, and counts what it cost.
+//
+// A call happens only when every one of these holds:
+//   - the control room offers the helper to the shop ("Shop helper" rollout) and hasn't paused it;
+//   - the owner switched it on;
+//   - the shop isn't paused or closed, and no bill of theirs is unpaid;
+//   - the month's cost so far, plus the most this call could cost, is inside the shop's monthly limit (and inside
+//     TRIAL_LIMIT_CENTS during the free trial);
+//   - and inside the ceiling for all shops together.
+//
+// The most a call could cost is held back before it is made and swapped for what it really cost afterwards, so calls
+// made at the same moment can't run past a limit together. Records, in the platform project (never the words asked):
+//
+//   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
+//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, holds, calls, warned, updatedAt }
+//   helperMonths/all_{month}        { shopId: "", month, micros, holds, calls }
+//
+// `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
+// never billed. Limits are in the shop's own money.
+//
+// The shop door: POST /api/helper/shop, body { op, args }.
+//   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped }
+//   helper.set { on?, limitCents? }  the same, after the change
+//   helper.ask { request }        { ok: true, data } | { ok: false, code, message }
+import { randomUUID } from "node:crypto";
+import { serviceKeyMatches } from "../email/http.js";
+import { SignupError } from "../../signup/signup.js";
+import { monthWords } from "../billing/runningCost.js";
+import { readHelperConfig } from "./config.js";
+import { BadRequest, cleanRequest } from "./request.js";
+
+export const DEFAULT_LIMIT_CENTS = 500;
+export const MAX_LIMIT_CENTS = 10_000;
+export const TRIAL_LIMIT_CENTS = 100;
+export const DEFAULT_CEILING_CENTS = 5_000;
+export const WARN_AT = 0.8;
+export const CEILING_RECORD = "helperSettings";
+const TIMEOUT_MS = 25_000;
+/** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
+const HOLD_MS = 5 * 60_000;
+const SETTLE_TRIES = 3;
+/**
+ * The most the model can read in one call. A PDF is charged by the page and its pages can't be counted from its size,
+ * so a call with one holds for all of this.
+ */
+const MAX_INPUT_TOKENS = 1_048_576;
+
+const monthOf = (date) => date.toISOString().slice(0, 7);
+const header = (headers, name) => {
+  const found = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === name);
+  return typeof found?.[1] === "string" ? found[1] : "";
+};
+
+const currencyOf = (row) => (String(row?.billing?.currency ?? "").toUpperCase() === "USD" ? "USD" : "CAD");
+/** Why this shop's helper must wait whatever the owner chose, or "". */
+function stopReason(row) {
+  if (row?.status === "abandoned" || ["paused", "closed"].includes(row?.billing?.access)) return "paused";
+  if (row?.billing?.status === "past_due" || row?.billing?.status === "unpaid") return "unpaid";
+  return "";
+}
+const WORDS = Object.freeze({
+  unavailable: "The shop helper isn't open for your shop yet.",
+  off: "The shop helper is switched off. Turn it on under Settings, then try again.",
+  paused: "This shop is paused, so the shop helper is waiting.",
+  unpaid: "The shop helper is waiting until your last bill is paid.",
+  limit: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.",
+  ceiling: "The shop helper is taking a short rest across Colophon. Try again later.",
+  busy: "The shop helper is busy right now. Try again in a minute.",
+});
+const no = (code) => ({ ok: false, code, message: WORDS[code] });
+
+/** Stored month records: helperShops and helperMonths in the platform project (clients/firestore.js). */
+export function firestoreHelperStore(firestore) {
+  const month = (shopId, m) => `helperMonths/${shopId || "all"}_${m}`;
+  const blank = (shopId, m) => ({ shopId, month: m, micros: 0, holds: [], calls: 0 });
+  return {
+    getShop: (shopId) => firestore.get(`helperShops/${shopId}`),
+    setShop: (shopId, record) => firestore.set(`helperShops/${shopId}`, record),
+    getMonth: async (shopId, m) => (await firestore.get(month(shopId, m))) ?? blank(shopId, m),
+    /** Reads the shop's month and everyone's together and writes what `change` returns ({ shop, all, result }). */
+    update: (shopId, m, change) => firestore.transaction(async (tx) => {
+      const shop = (await tx.get(month(shopId, m))) ?? blank(shopId, m);
+      const all = (await tx.get(month("", m))) ?? blank("", m);
+      const next = change(shop, all);
+      if (next.shop) tx.set(month(shopId, m), next.shop);
+      if (next.all) tx.set(month("", m), next.all);
+      return next.result;
+    }),
+    async listMonth(m) {
+      const rows = await firestore.query("helperMonths", { where: [["month", "==", m]], limit: 20000 });
+      return rows.map((row) => row.data).filter((row) => row.shopId);
+    },
+  };
+}
+
+/** The model on Google, asked as the platform's own server account. */
+export function googleModel({ fetch, token, projectId }) {
+  return async (model, body) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw Object.assign(new Error(data?.error?.message || `Google answered ${res.status}`), { status: res.status });
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, now = () => new Date() } = {}) {
+  if (!registry?.getShop) throw new Error("The shop helper needs the shop registry");
+  if (!store?.getShop || !store?.update || !store?.listMonth) throw new Error("The shop helper needs its records");
+  if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
+  const config = readHelperConfig(env);
+
+  const costMicros = (inTokens, outTokens) => Math.ceil(inTokens * config.inMicros + outTokens * config.outMicros);
+  /** A month's millionths of a US dollar in the shop's money, in cents. */
+  const cents = (currency, micros) => Math.round((micros * (currency === "USD" ? 1 : config.usdCad)) / 10_000);
+  const microsOf = (currency, amount) => Math.floor((amount * 10_000) / (currency === "USD" ? 1 : config.usdCad));
+
+  const ceilingCents = async () => {
+    const saved = platformState ? await platformState.get(CEILING_RECORD) : null;
+    return Number.isInteger(saved?.ceilingCents) && saved.ceilingCents >= 0 ? saved.ceilingCents : DEFAULT_CEILING_CENTS;
+  };
+  /** The holds still in flight, without `id` when given. */
+  const liveHolds = (record, id) => (record.holds ?? []).filter((h) => h.id !== id && now().getTime() - h.at < HOLD_MS);
+  const held = (record) => liveHolds(record).reduce((total, h) => total + h.micros, 0);
+  const isOpen = async (row) => config.on && !(paused && (await paused())) && (!offered || (await offered(row)) === true);
+  const settingsOf = (saved) => ({
+    on: saved?.on === true,
+    limitCents: Number.isInteger(saved?.limitCents) ? saved.limitCents : DEFAULT_LIMIT_CENTS,
+  });
+  const trialing = (row) => row?.billing?.status === "trialing";
+  const allowedCents = (row, limitCents) => (trialing(row) ? Math.min(limitCents, TRIAL_LIMIT_CENTS) : limitCents);
+  /** What counts against the owner's limit: after the trial, only what they pay for. */
+  const counted = (row, month) => month.micros - (trialing(row) ? 0 : month.free ?? 0);
+
+  async function status(shopId, row) {
+    if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
+    const settings = settingsOf(await store.getShop(shopId));
+    const month = await store.getMonth(shopId, monthOf(now()));
+    const currency = currencyOf(row);
+    return {
+      available: true, ...settings, usedCents: cents(currency, counted(row, month)), currency,
+      trial: trialing(row), trialLimitCents: TRIAL_LIMIT_CENTS, stopped: stopReason(row),
+    };
+  }
+
+  async function set(shopId, row, args) {
+    if (!(await isOpen(row))) throw new SignupError(403, WORDS.unavailable);
+    const before = settingsOf(await store.getShop(shopId));
+    const next = { ...before };
+    if (args.on !== undefined) next.on = args.on === true;
+    if (args.limitCents !== undefined) {
+      if (!Number.isInteger(args.limitCents) || args.limitCents < 100 || args.limitCents > MAX_LIMIT_CENTS) throw new SignupError(400, "Choose a monthly limit from $1 to $100.");
+      next.limitCents = args.limitCents;
+    }
+    await store.setShop(shopId, { shopId, ...next, changedAt: now().toISOString() });
+    return status(shopId, row);
+  }
+
+  async function ask(shopId, row, args) {
+    if (!(await isOpen(row))) return no("unavailable");
+    const settings = settingsOf(await store.getShop(shopId));
+    if (!settings.on) return no("off");
+    const stopped = stopReason(row);
+    if (stopped) return no(stopped);
+    let clean;
+    try {
+      clean = cleanRequest(args.request);
+    } catch (error) {
+      if (error instanceof BadRequest) return { ok: false, code: "bad-request", message: error.message };
+      throw error;
+    }
+    const currency = currencyOf(row);
+    // The most it could cost: about three characters a token, a photo at most 20,000, a PDF everything the model can
+    // read, and every word of the answer the request allows.
+    const reads = clean.pdfs ? MAX_INPUT_TOKENS : Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000);
+    const hold = costMicros(reads, clean.body.generationConfig.maxOutputTokens);
+    const limit = microsOf(currency, allowedCents(row, settings.limitCents));
+    const ceiling = microsOf("CAD", await ceilingCents());
+    const month = monthOf(now());
+    const id = randomUUID();
+    const entry = { id, micros: hold, at: now().getTime() };
+    const refusal = await store.update(shopId, month, (shop, all) => {
+      // The most this call could cost has to fit whole, beside what is already in flight.
+      if (counted(row, shop) + held(shop) >= limit || counted(row, shop) + held(shop) + hold > limit) return { result: "limit" };
+      if (all.micros + held(all) + hold > ceiling) return { result: "ceiling" };
+      return { shop: { ...shop, holds: [...liveHolds(shop), entry] }, all: { ...all, holds: [...liveHolds(all), entry] }, result: "" };
+    });
+    if (refusal) return no(refusal);
+
+    let data = null;
+    let failure = null;
+    try {
+      data = await model(config.model, clean.body);
+    } catch (error) {
+      failure = error;
+    }
+    const used = data?.usageMetadata ?? {};
+    const spent = data ? costMicros(Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0)) : 0;
+    // Swap the hold for the real cost. Tried again if the records can't be written; a hold that is already gone means
+    // an earlier try did land, so nothing is counted twice.
+    const settle = () => store.update(shopId, month, (shop, all) => {
+      if (!(shop.holds ?? []).some((h) => h.id === id)) return { result: false };
+      const micros = shop.micros + spent;
+      const free = (shop.free ?? 0) + (trialing(row) ? spent : 0);
+      const crossed = !shop.warned && limit > 0 && counted(row, { micros, free }) >= limit * WARN_AT;
+      return {
+        shop: { ...shop, micros, free, holds: liveHolds(shop, id), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
+        all: { ...all, micros: all.micros + spent, holds: liveHolds(all, id), calls: all.calls + (data ? 1 : 0) },
+        result: crossed,
+      };
+    });
+    let warnNow = false;
+    for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+      try {
+        warnNow = await settle();
+        break;
+      } catch (error) {
+        // The answer still goes back. The hold runs out by itself, so the shop's budget is never stuck.
+        if (attempt === SETTLE_TRIES) console.error(`helper: ${spent} millionths used by ${shopId} weren't recorded: ${error?.message ?? error}`);
+      }
+    }
+    if (warnNow && warn) {
+      await warn({ shopId, row, month, monthWords: monthWords(month), limitCents: allowedCents(row, settings.limitCents), currency })
+        .catch((error) => console.error(`helper: the limit email for ${shopId} didn't go: ${error?.message ?? error}`));
+    }
+    if (failure) {
+      console.error(`helper: the model refused ${shopId}'s request: ${failure.status ?? ""} ${failure.message}`);
+      return no("busy");
+    }
+    return { ok: true, data: { candidates: data.candidates ?? [] } };
+  }
+
+  const OPS = {
+    "helper.status": (shopId, _args, row) => status(shopId, row),
+    "helper.set": (shopId, args, row) => set(shopId, row, args),
+    "helper.ask": (shopId, args, row) => ask(shopId, row, args),
+  };
+
+  return {
+    cents,
+    ceilingCents,
+    async setCeiling(value) {
+      if (!platformState) throw new SignupError(503, "The platform's records aren't connected.");
+      if (!Number.isInteger(value) || value < 0 || value > 1_000_000) throw new SignupError(400, "Choose a ceiling from $0 to $10,000.");
+      await platformState.set(CEILING_RECORD, { ceilingCents: value, changedAt: now().toISOString() });
+      return value;
+    },
+    /** Each shop's month: { [shopId]: { micros, calls } }. */
+    async monthUse(month) {
+      return Object.fromEntries((await store.listMonth(month)).filter((r) => r.calls > 0).map((r) => [r.shopId, { micros: r.micros, free: r.free ?? 0, calls: r.calls }]));
+    },
+    async shopCall(request = {}) {
+      const shopId = header(request.headers, "x-shop-id");
+      const row = shopId ? await registry.getShop(shopId) : null;
+      // One answer for "no such shop" and "wrong key", so the door can't be used to find shop ids.
+      if (!row || !serviceKeyMatches(header(request.headers, "authorization").replace(/^Bearer\s+/i, ""), row.serviceKeyHash)) {
+        throw new SignupError(401, "This shop can't use the shop helper.");
+      }
+      const body = request.body && typeof request.body === "object" ? request.body : {};
+      const op = Object.hasOwn(OPS, body.op) ? OPS[body.op] : null;
+      if (!op) throw new SignupError(400, "Unknown call.");
+      const args = body.args && typeof body.args === "object" && !Array.isArray(body.args) ? body.args : {};
+      return op(shopId, args, row);
+    },
+  };
+}
+
+export function helperShopDoorRoutes(helper) {
+  return { "POST /api/helper/shop": async (request) => helper.shopCall(request) };
+}
+
+/** The daily job (job "helper"): put last month's use on each shop's next bill, once per shop and month. */
+export async function runHelper({ helper, billing, now = () => new Date() }) {
+  const today = now();
+  const month = monthOf(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)));
+  const use = await helper.monthUse(month);
+  const billed = await billing.billHelper({ month, use, cents: helper.cents });
+  const shops = Object.keys(use).length;
+  return { summary: `${month}: the shop helper was used by ${shops} shop${shops === 1 ? "" : "s"}; billed ${billed.billed.length}`, billed };
+}

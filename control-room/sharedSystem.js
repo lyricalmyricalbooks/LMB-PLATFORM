@@ -68,7 +68,7 @@ export function usageRow(row, record, { month = null, now = null } = {}) {
   };
 }
 
-export function createSharedSystemDesk({ admins, registry, meters = null, texts = null, now = () => new Date() }) {
+export function createSharedSystemDesk({ admins, registry, meters = null, texts = null, helper = null, now = () => new Date() }) {
   return {
     /** The newest shared release runs. */
     async releases(claims) {
@@ -81,6 +81,13 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
       };
     },
 
+    /** The most all shops' helpers may cost together in a month. */
+    async helperCeiling(claims, { ceilingCents } = {}) {
+      adminOf(claims, admins, now().getTime());
+      if (!helper) throw new ControlError(503, "The shop helper isn't connected.");
+      return { helperCeilingCents: await helper.setCeiling(ceilingCents) };
+    },
+
     /** Every shared shop's use for one month (this month by default), the busiest first. */
     async usage(claims, { month } = {}) {
       adminOf(claims, admins, now().getTime());
@@ -90,6 +97,7 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
       const rows = (await registry.listShops()).filter((row) => row.shared === true && row.status !== "abandoned");
       // Text reminders (services/texts) are billed on their own line at cost, so they sit beside the use, not in it.
       const sent = texts ? await texts.monthTexts(wanted).catch(() => ({})) : {};
+      const helped = helper ? await helper.monthUse(wanted).catch(() => ({})) : {};
       const shops = [];
       for (const row of rows) {
         const mine = sent[row.shopId];
@@ -97,14 +105,17 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
           ...usageRow(row, await meters.get(row.shopId, wanted), { month: wanted, now: now().getTime() }),
           texts: mine ? mine.texts : 0,
           textCents: mine ? texts.cents("CAD", mine.parts) : 0,
+          helperCalls: helped[row.shopId]?.calls ?? 0,
+          helperCents: helped[row.shopId] ? helper.cents("CAD", helped[row.shopId].micros) : 0,
         });
       }
       shops.sort((a, b) => (b.computeGbSeconds ?? -1) - (a.computeGbSeconds ?? -1) || a.shopId.localeCompare(b.shopId));
       const sum = (key) => shops.reduce((total, s) => total + (s[key] ?? 0), 0);
       return {
         month: wanted, connected: true, shops,
+        helperCeilingCents: helper ? await helper.ceilingCents() : null,
         reconciled: shops.length > 0 && shops.every((s) => s.reconciled),
-        totals: { invocations: sum("invocations"), computeGbSeconds: sum("computeGbSeconds"), egressGb: sum("egressGb"), fileGb: sum("fileGb"), storageGb: sum("storageGb"), emails: sum("emails"), texts: sum("texts"), textCents: sum("textCents"), costCents: sum("costCents"), soFarCents: sum("soFarCents"), monthEndCents: sum("monthEndCents") },
+        totals: { invocations: sum("invocations"), computeGbSeconds: sum("computeGbSeconds"), egressGb: sum("egressGb"), fileGb: sum("fileGb"), storageGb: sum("storageGb"), emails: sum("emails"), texts: sum("texts"), textCents: sum("textCents"), helperCalls: sum("helperCalls"), helperCents: sum("helperCents"), costCents: sum("costCents"), soFarCents: sum("soFarCents"), monthEndCents: sum("monthEndCents") },
       };
     },
   };
@@ -117,5 +128,6 @@ export function sharedSystemRoutes(desk) {
   return {
     "GET /api/control/shared-releases": (claims) => desk.releases(claims),
     "POST /api/control/usage": (claims, request) => desk.usage(claims, body(request)),
+    "POST /api/control/helper-ceiling": (claims, request) => desk.helperCeiling(claims, body(request)),
   };
 }

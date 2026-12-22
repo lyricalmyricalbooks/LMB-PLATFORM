@@ -218,45 +218,31 @@ describe("AI writing assistant: OpenRouter takes over when Google runs out", () 
   });
 });
 
-describe("AI writing assistant on a Colophon shop (plan 16.4)", () => {
-  const { generateVertex } = createRequire(import.meta.url)("./aiWriter");
-  const platformAi = async () => ({ projectId: "moth-press", accessToken: "server-token" });
+describe("AI writing assistant on a Colophon shop (the platform's helper)", () => {
+  const said = (value) => ({ ok: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] }, finishReason: "STOP" }] } });
 
-  it("writes through the shop's own project with no key saved, uses lite models for lightweight tasks, and keeps full Flash for creative tasks", async () => {
-    const fetchImpl = vi.fn(async () => answer({ metaTitle: "Salt, a book about salt and the sea", metaDescription: "A book about salt." }));
-    const out = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: async () => ({}), fetchImpl, platformAi }));
+  it("asks the platform's helper with no key saved, and never calls Google itself", async () => {
+    const helper = { ask: vi.fn(async () => said({ metaTitle: "Salt, a book about salt and the sea", metaDescription: "A book about salt." })) };
+    const fetchImpl = vi.fn();
+    const out = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: async () => ({}), fetchImpl, helper }));
     expect(out.status).toBe(200);
-    const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toMatch(/^https:\/\/aiplatform\.googleapis\.com\/v1\/projects\/moth-press\/locations\/global\/publishers\/google\/models\/gemini-2\.5-flash-lite:generateContent$/);
-    expect(init.headers.Authorization).toBe("Bearer server-token");
-    expect(init.headers["x-goog-api-key"]).toBeUndefined();
-
-    const creativeFetch = vi.fn(async () => answer({ description: "Sea poems in risograph." }));
-    const creative = await handleAiWrite({ task: "bookDescription", input: { title: "Salt" } }, deps({ readSettings: async () => ({}), fetchImpl: creativeFetch, platformAi }));
-    expect(creative.status).toBe(200);
-    expect(creativeFetch.mock.calls[0][0]).toMatch(/\/models\/gemini-2\.5-flash:generateContent$/);
+    expect(helper.ask.mock.calls[0][0].contents[0].parts[0].text).toContain("Salt");
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("a shop that saved its own key keeps using it", async () => {
+    const helper = { ask: vi.fn() };
     const fetchImpl = vi.fn(async () => answer({ metaTitle: "Salt, a book about salt and the sea", metaDescription: "A book about salt." }));
-    await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ fetchImpl, platformAi }));
+    await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ fetchImpl, helper }));
     expect(String(fetchImpl.mock.calls[0][0])).toMatch(/generativelanguage\.googleapis\.com/);
+    expect(helper.ask).not.toHaveBeenCalled();
   });
 
-  it("without a platform account and without a key it asks for a key, as before", async () => {
-    const out = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: async () => ({}) }));
-    expect(out.status).toBe(412);
-    const none = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: async () => ({}), platformAi: async () => { throw new Error("no token"); } }));
-    expect(none.status).toBe(412);
-  });
-
-  it("a refusal reads in plain words with no key or setting named", async () => {
-    const fetchImpl = vi.fn(async () => reply(403, { error: { status: "PERMISSION_DENIED", message: "Vertex AI API has not been used in project" } }));
-    await expect(generateVertex({ projectId: "moth-press", accessToken: "t", task: "bookSeo", input: { title: "Salt" }, fetchImpl }))
-      .rejects.toThrow(/isn't ready for your shop yet/);
-    const busy = vi.fn(async () => reply(429, { error: { status: "RESOURCE_EXHAUSTED" } }));
-    await expect(generateVertex({ projectId: "moth-press", accessToken: "t", task: "bookSeo", input: { title: "Salt" }, fetchImpl: busy }))
-      .rejects.toMatchObject({ status: 429, message: expect.not.stringMatching(/key|Vertex|API/i) });
+  it("passes the helper's plain refusal on: switched off, or the month's limit used up", async () => {
+    for (const [code, status, message] of [["off", 412, "The shop helper is switched off."], ["limit", 429, "This month's limit is used up."]]) {
+      const out = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: async () => ({}), helper: { ask: async () => ({ ok: false, code, message }) } }));
+      expect(out).toMatchObject({ status, body: { error: message } });
+    }
   });
 });
 

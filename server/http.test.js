@@ -103,3 +103,12 @@ test("a door that throws answers 500 in plain words and the error goes only to t
   }, { log: (line) => logged.push(line) });
   assert.match(logged.join("\n"), /secret detail/);
 });
+
+test("the shop helper's door takes a whole emailed receipt, other doors still refuse it", async () => {
+  await withServer(async (request) => ({ status: 200, body: { got: request.rawBody.length } }), async (base) => {
+    const send = (path, size) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file: "a".repeat(size) }) });
+    assert.equal((await send("/api/helper/shop", 7 * 1024 * 1024)).status, 200);
+    // Refused on a small body: a large one is cut off while still being sent, which Windows reports as a reset.
+    assert.equal((await send("/api/billing", 2000)).status, 413);
+  }, { maxBytes: 1000 });
+});

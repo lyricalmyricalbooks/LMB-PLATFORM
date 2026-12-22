@@ -2214,6 +2214,16 @@ let helperShown = false;
   }
 }
 
+// Settings › Billing › Shop helper with a sample (&helper=off, on, full, trial or unpaid). Nothing leaves the page.
+{
+  const sample = new URLSearchParams(location.search).get("helper");
+  if (sample) {
+    const { shopHelperApi } = await import("../app/admin/ShopHelperCard");
+    let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "" };
+    shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
+  }
+}
+
 // The accountant's desk (?accountant=1): what a Team member with the Accountant role sees instead of the admin. The
 // books come through the same key-free copy the live desk reads (bookkeeper-copy.js), from the sample records above.
 if (new URLSearchParams(location.search).get("accountant") === "1") {
