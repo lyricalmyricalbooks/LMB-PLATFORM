@@ -1279,6 +1279,8 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
+  // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
+  await frame.locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).waitFor({ timeout: 10000 });
   const bar = await frame.locator("[role=toolbar] button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
   if (bar.join(", ") !== "Move up, Move down, Duplicate, Hide, Delete, Add a section below") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch] select").selectOption({ label: "Split opening" });
