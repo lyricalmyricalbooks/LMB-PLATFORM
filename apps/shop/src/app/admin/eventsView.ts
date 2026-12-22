@@ -151,10 +151,10 @@ export function eventFigures(events: AdminEvent[], nowMs: number): { next: Admin
 }
 
 /** "Sat 5 Dec" and "7:00 PM" in the shop's zone, and the day number and month for the date block. */
-export function whenParts(iso: string, zone: string): { weekday: string; day: string; month: string; time: string } {
+export function whenParts(iso: string, zone: string): { date: string; day: string; month: string; time: string } {
   const d = new Date(Date.parse(iso));
-  const part = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, ...opts }).format(d);
-  return { weekday: part({ weekday: "short" }), day: part({ day: "numeric" }), month: part({ month: "short" }), time: part({ hour: "numeric", minute: "2-digit" }) };
+  const part = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: zone, ...opts }).format(d).replace(/\u202f/g, " ");
+  return { date: part({ weekday: "short", month: "short", day: "numeric" }), day: part({ day: "numeric" }), month: part({ month: "short" }), time: part({ hour: "numeric", minute: "2-digit" }) };
 }
 
 export const moneyText = (minor: number, currency: string): string =>

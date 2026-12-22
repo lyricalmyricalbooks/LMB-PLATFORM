@@ -392,3 +392,30 @@ Expenses and receipts. Kept to look-only changes (no buttons moved) after the 7 
 - Settings › Shipping: the overview still says "3 books priced" while the General profile says "no prices yet".
 - Settings › Your shop takes about seven seconds to show its form in the fixture, with a blank space meanwhile.
 - To-do: "Customer WEB-1041 (WEB-1041)" repeats the order number.
+
+## 22 December 2026 (desktop only, ways to sell, till, an order)
+
+**Screens reviewed** (shop admin fixture, desktop 1440, Rentals and Events at 1280 too, phone glanced at): Events, Classes, Donations, Members,
+Rentals, Bookings, Stockroom › Till, an order, Analytics, Customers. First pass on the five ways to sell pages. Look and
+wording only; no button moved. (Runs from 9 to 21 December left no entry here.)
+
+**Fixed** (one PR)
+- Events, Classes, Donations, Members, Rentals: row buttons (Edit, Returned, Ask for a payment, Refund, End now, Mark
+  sent, New post) were loose words; they are the pill every other page uses, white where they sit on cream or mint.
+  Analytics' two downloads too.
+- Dates: Events read "Thu 31 Dec, 6:00 p.m." and Rentals "05:00 – 09:00"; both read "Thu, Dec 31, 6:00 PM" style.
+- Tiles on the same pages and Bookings: the words under a money figure sat 10px higher than under a count; they line up.
+- Typewriter type on class times and prices, rental units, "In memory of" and Past fundraisers is the page's own type.
+- Members: the stock notice had square corners; plan cards' Edit rows sit on one line whatever the plan's length.
+- Rentals: a bar an hour or two long read "A."; it has no letter now (the name is on hover and in the list).
+- Order: the scanning box touched "2 items"; the amounts beside each book line up on the right.
+- Till: "Tap a book to add it." touched the line above Total.
+- Analytics › Customers and profit: money shows the shop's currency ("CA$40.00"); padding and title match the chart card.
+
+**Noticed, left for later**
+- Bookings week: two bookings at the same time as a cancelled one overlap (1 PM Wednesday), and narrow blocks show "6".
+- Bookings week starts at 3 AM when one early booking exists, leaving a tall empty stretch.
+- Till: "Paid 6 other" in the day's summary doesn't say what other is; prices show "$" where the admin shows "CA$".
+- An order: "9:42 a.m." where other pages write "9:42 AM"; the ⋯ and arrows are bare next to pill buttons.
+- Customers: Trade accounts keeps its whole form open under an empty list; "Booked, no order yet" repeats down the table.
+- Classes: a weekday and time can split over two lines ("Thursdays 6:30 / PM").

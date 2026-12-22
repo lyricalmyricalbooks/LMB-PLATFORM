@@ -13,6 +13,8 @@ import { MoreMenu, NotesLine } from "../riso/calm";
 import { analyticsModel, change, type Bar, type Pair, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv } from "./analyticsCohorts";
 import { useShopWords } from "../shopWords";
+import { SHOP_CURRENCY } from "../moneySign";
+import { shopMoney } from "../../../shared/shopCurrency";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
 import "./analytics.css";
@@ -163,7 +165,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
               URL.revokeObjectURL(url);
             };
             return (
-              <div className="rp-tablecard" data-testid="analytics-cohorts-panel">
+              <div className="rp-tablecard rp-an-customers" data-testid="analytics-cohorts-panel">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h3 className="rp-tablecard-title">Customers and profit</h3>
                   <div className="flex gap-2">
@@ -172,9 +174,9 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                   </div>
                 </div>
                 <div className="rp-tiles">
-                  <Tile tone="mint" label="Average spend per customer" value={`$${ltv.avgLtv.toFixed(2)}`} sub={`${ltv.uniqueCustomers} customers`} />
+                  <Tile tone="mint" label="Average spend per customer" value={shopMoney(ltv.avgLtv, SHOP_CURRENCY)} sub={`${fmt(ltv.uniqueCustomers)} ${ltv.uniqueCustomers === 1 ? "customer" : "customers"}`} />
                   <Tile tone="sky" label="Came back" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} bought again`} />
-                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit $${margins.grossProfit.toFixed(2)}`} />
+                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit ${shopMoney(margins.grossProfit, SHOP_CURRENCY)}`} />
                 </div>
               </div>
             );

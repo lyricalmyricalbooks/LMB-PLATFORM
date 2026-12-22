@@ -6,6 +6,8 @@
 .rp .cls-session:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .rp .cls-session[data-full] { background: var(--rp-tile-mint); }
 .rp .cls-session[data-past] { opacity: 0.72; }
+/* Times and counts in the page's own type (22 December 2026 polish). */
+.rp .cls-session :is(.bkg-slot-time, .bkg-class-count) { font: 500 12px/1.4 var(--rp-font-body); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .rp .cls-session-place { font: 500 12px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
 .rp .cls-classes { display: grid; gap: 12px; }
 .rp .cls-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
@@ -14,11 +16,11 @@
 .rp .cls-class-main { min-width: 0; display: grid; gap: 4px; }
 .rp .cls-class h3 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 17px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; overflow-wrap: anywhere; }
 .rp .cls-class-when { margin: 0; font-size: 14px; }
-.rp .cls-class-meta { margin: 0; font: 500 12px/1.4 var(--rp-font-mono); letter-spacing: 0.02em; color: var(--rp-text-muted); }
+.rp .cls-class-meta { margin: 0; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cls-note { margin: 0; font-size: 13px; color: var(--rp-text-muted); }
 .rp .cls-roster { display: grid; gap: 14px; }
 .rp .cls-roster-count { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; }
-.rp .cls-roster-count span { font: 500 12px/1.4 var(--rp-font-mono); letter-spacing: 0.02em; color: var(--rp-text-muted); }
+.rp .cls-roster-count span { font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cls-people { list-style: none; margin: 0; padding: 0; display: grid; }
 .rp .cls-people li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--rp-border); }
 .rp .cls-people li:first-child { border-top: 0; }

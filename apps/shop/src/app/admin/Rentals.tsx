@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { MoreMenu } from "./riso/calm";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
-import { blankItem, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
+import { blankItem, clockText, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
 import { moneyText, priceMinorOf } from "./eventsView";
 import { MAX_ITEMS, type RentalItem } from "../../shared/rentalRules";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
@@ -132,7 +132,7 @@ export function Rentals() {
               </div>
               <p className="rnt-meta">
                 {priceLine(item, money)} · {unitsLine(item)}
-                {item.cleanMinutes > 0 ? ` · ${item.cleanMinutes} min to clean` : ""} · open {item.opens} to {item.closes}
+                {item.cleanMinutes > 0 ? ` · ${item.cleanMinutes} min to clean` : ""} · open {clockText(item.opens)} to {clockText(item.closes)}
               </p>
               <Timeline item={item} rentals={data.rentals} fromMs={fromMs} toMs={toMs} nowMs={nowMs} zone={data.zone} />
             </li>
