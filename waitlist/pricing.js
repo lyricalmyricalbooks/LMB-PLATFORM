@@ -39,7 +39,7 @@ export function pricingView(answer, locale = "en") {
   if (!feeText) return null;
   const examples = (Array.isArray(usage.examples) ? usage.examples : [])
     .filter((e) => EXAMPLES.includes(e?.id) && text(e.totalText) && text(e.runningText))
-    .map((e) => ({ id: e.id, name: text(e.name), line: text(e.line), runningText: text(e.runningText), totalText: text(e.totalText) }));
+    .map((e) => ({ id: e.id, runningCents: e.runningCents, name: text(e.name), line: text(e.line), runningText: text(e.runningText), totalText: text(e.totalText) }));
   const trialDays = Number.isInteger(answer.trialDays) && answer.trialDays > 0 ? answer.trialDays : null;
   const foundingFeeText = text(usage.foundingFeeText) || null;
   const percentOff = answer.foundingOffer?.percentOff;

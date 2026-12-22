@@ -14,7 +14,13 @@
 <script src="/waitlist/look/platform-look.js"></script>
 <link rel="alternate" hreflang="en" href="/pricing">
 <link rel="alternate" hreflang="fr-CA" href="/fr/pricing/">
-<style>.cp-pricing .cp-mast nav{flex-wrap:wrap}.cp-pricing .card{min-width:0;overflow-wrap:anywhere}.cp-pricing .cp-mast .cp-wrap{height:auto}</style>
+<style>.cp-pricing .cp-mast nav{flex-wrap:wrap}.cp-pricing .card{min-width:0;overflow-wrap:anywhere}.cp-pricing .cp-mast .cp-wrap{height:auto}
+#estimate .cost-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1rem;align-items:end;margin:1rem 0}
+#estimate :is(input,select){width:100%;min-height:48px;min-width:0}
+#estimate summary{cursor:pointer;padding:1rem 0;font-weight:700}
+#estimate details{border-top:1px solid currentColor;margin-top:1.5rem}
+#estimate output{display:block;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body class="cp cp-front cp-pricing">
 <a class="rp-skip-link" href="#main">Skip to content</a>
@@ -65,7 +71,7 @@
     loadPricing({ fetch, url: PLANS_URL, locale: document.documentElement.lang }).then((view) => {
       if (!renderPricing(document, view, { signupUrl: SIGNUP_URL })) return;
       document.getElementById("pricing-closed").hidden = true;
-      mountEstimate(document.getElementById("estimate"), view.fees, document.documentElement.lang === "fr-CA" ? "fr-CA" : "en-CA");
+      mountEstimate(document.getElementById("estimate"), view.fees, document.documentElement.lang === "fr-CA" ? "fr-CA" : "en-CA", view);
     });
   }
 </script>

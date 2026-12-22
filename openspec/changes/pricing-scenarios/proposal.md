@@ -1,0 +1,1 @@
+Use server-priced usage examples only in their original currency. Offer optional merchant-supplied processing scenarios with per-payment rounding and a separate combined budget. No saved inputs or billing changes. Test both locales and currency switches. Deploy API before pricing pages. Roll back static pages first.

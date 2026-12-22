@@ -40,7 +40,7 @@ export function usageWords(settings, percentOff = 0) {
     feeText: money(fee),
     sameFee: fees.every((amount) => amount === fee),
     ...(percentOff > 0 ? { foundingFeeText: money(Math.round((fee * (100 - percentOff)) / 100)) } : {}),
-    examples: examples(fee).map(({ id, name, line, runningCents, totalCents }) => ({ id, name, line, runningText: money(runningCents), totalText: money(totalCents) })),
+    examples: examples(fee).map(({ id, name, line, runningCents, totalCents }) => ({ id, name, line, runningCents, runningText: money(runningCents), totalText: money(totalCents) })),
     alertText: money(DEFAULT_ALERT_CENTS),
   };
 }

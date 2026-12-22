@@ -138,3 +138,17 @@ test("setup-only pricing retains costs and explains the deferred trial in both l
     assert.equal(doc.ids.get("start-trial").textContent, language === "en" ? "Save your setup" : "Préparer ma boutique");
   }
 });
+
+test("both languages use server usage cents and round provider costs per payment", async () => {
+  const { processingEstimate } = await import("./estimate.js");
+  const answer = await plansAnswer({ SIGNUP_OPEN: "true" });
+  for (const locale of ["en", "fr-CA"]) {
+    const view = pricingView(answer, locale);
+    assert.deepEqual(view.examples.map(e => e.runningCents), [51, 253, 1495]);
+  }
+  assert.deepEqual(processingEstimate(["40", "10,50", "2,9", "0.30"], 753), { perSale: 60, processing: 2400, combined: 3153 });
+  assert.equal(processingEstimate(["40", "10", "0", "0"], 500).combined, 500);
+  for (const bad of [["0","1","2","3"], ["1.5","1","2","3"], ["1","1","101","0"], ["1","1","1","-1"]]) {
+    assert.equal(processingEstimate(bad, 500), null);
+  }
+});
