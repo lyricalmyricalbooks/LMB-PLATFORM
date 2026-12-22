@@ -10,6 +10,7 @@ const { shopDate } = require("./shared/preorder");
 
 const MAX_WORDS = 600;
 const MAX_PRODUCTS = 300;
+const MAX_ORDERS = 500;
 const MAX_CATALOGUE_CHARS = 120_000;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -26,13 +27,15 @@ Kinds:
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
-- "answer": anything else. Put a short plain answer or one question in say.
+- "answer": questions, and anything else. Put a short plain answer or one question in say.
 
 Rules:
 - Use only product and variant ids from the list. Never invent a product, price, date or fact. If you cannot tell which product is meant, or a number is missing, use "answer" and ask.
 - If the request matches several products (for example "the candles"), include all of them.
 - A size, colour or edition has its own price and stock: use its variantId.
 - A weekend is Saturday and Sunday.
+- Answer questions about sales, stock and orders only from the numbers given: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say, say so.
+- "Best seller" means the most sold in the last 30 days.
 - You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
 - One kind of change per request. If they ask for two different kinds, do the first and set more to true.
 - Words you write must be true to what the list says about the product.
@@ -61,8 +64,42 @@ function meant(product, words) {
   return lower(product.title).split(/[^\p{L}\p{N}]+/u).some((part) => part.length > 3 && said.includes(part));
 }
 
-async function shopForAsk(db, words) {
-  const [books, codes] = await Promise.all([db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get()]);
+const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
+/** The part of an order's total that was given back (mirrors refundedAmount in overviewInsights.ts). */
+function refunded(order) {
+  const total = Number(order.total) || 0, minor = Number(order.refundedAmountMinor) || 0, expected = Number(order.expectedAmountMinor) || 0;
+  if (minor <= 0 || total <= 0) return 0;
+  return Math.min(total, expected > 0 ? (total * minor) / expected : minor / 100);
+}
+
+/** Sales as numbers only: how many of each product, orders and money. Nothing about who bought. */
+function salesFrom(orders, now) {
+  const at = now.getTime();
+  const sold = { 30: {}, 90: {} };
+  const totals = Object.fromEntries([7, 30, 90].map((days) => [`last${days}Days`, { orders: 0, money: 0 }]));
+  let waitingToSend = 0;
+  for (const order of orders) {
+    if (order.paymentStatus !== "paid" || order.isTest === true) continue;
+    if (!DISPATCHED.includes(order.fulfillmentStatus) && order.status !== "completed" && order.status !== "cancelled") waitingToSend += 1;
+    const age = (at - Date.parse(order.createdAt || "")) / 86400000;
+    for (const days of [7, 30, 90]) {
+      if (!(age <= days)) continue;
+      const total = totals[`last${days}Days`];
+      total.orders += 1;
+      total.money = Math.round((total.money + (Number(order.total) || 0) - refunded(order)) * 100) / 100;
+      if (!sold[days]) continue;
+      for (const item of order.items || []) sold[days][item.id] = (sold[days][item.id] || 0) + (Number(item.quantity) || 1);
+    }
+  }
+  return { sold, totals: { ...totals, waitingToSend } };
+}
+
+async function shopForAsk(db, words, now = new Date()) {
+  const [books, codes, orders] = await Promise.all([
+    db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
+    db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
+  ]);
+  const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
   const products = [];
   let chars = 0;
   for (const doc of books.docs) {
@@ -72,6 +109,7 @@ async function shopForAsk(db, words) {
     const product = {
       id: doc.id, title: text(book.title, 200), price: book.retailPrice ?? null, status: book.status || "draft",
       ...(tracked ? { stock: book.stockLevel ?? 0 } : {}),
+      sold30: sold[30][doc.id] || 0, sold90: sold[90][doc.id] || 0,
       ...(book.isOnSale ? { onSale: book.salePrice ?? true } : {}),
       ...(Array.isArray(book.categories) && book.categories.length ? { categories: book.categories.slice(0, 5) } : {}),
       ...(Array.isArray(book.variants) && book.variants.length ? {
@@ -83,13 +121,16 @@ async function shopForAsk(db, words) {
     if (chars > MAX_CATALOGUE_CHARS) break;
     products.push(product);
   }
-  return { products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean) };
+  return {
+    products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
+    sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
+  };
 }
 
 function buildAsk(words, shop, now = new Date()) {
   return {
     systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }

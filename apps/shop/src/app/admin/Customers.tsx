@@ -282,10 +282,17 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     { key: "consent", header: "Marketing", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
     { key: "location", header: "Location", render: (c) => <span style={{ whiteSpace: "nowrap" }}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</span> },
     { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
-    { key: "spent", header: "Net spent", numeric: true, render: (c) => money(c.totalSpent) },
-    { key: "aov", header: "Avg order", numeric: true, render: (c) => money(c.avgOrder) },
+    { key: "spent", header: "Net spent", numeric: true, render: (c) => c.orderCount ? money(c.totalSpent) : "—" },
+    { key: "aov", header: "Avg order", numeric: true, render: (c) => c.orderCount ? money(c.avgOrder) : "—" },
     { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} (${agoWords(c.daysSinceLast)})`}</span> },
   ];
+
+  // A column with nothing in it for anyone on the list is left out, so the table has no rows of dashes.
+  const empty: Record<string, (c: CustomerRow) => boolean> = {
+    consent: () => !consent,
+    location: (c) => !c.city && !c.country,
+  };
+  const shownColumns = columns.filter((col) => !empty[col.key] || pageRows.some((c) => !empty[col.key](c)));
 
   if (loading) return <LoadingState label="Loading customers…" />;
   if (failed) return <ErrorState title="Customers could not be loaded" onRetry={() => load(true)} />;
@@ -346,7 +353,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       {bookAgain && <Suspense fallback={null}><BookAgainDialog initial={bookAgain} onClose={() => setBookAgain(null)} onBooked={() => setBookingsRead((n) => n + 1)} /></Suspense>}
       {moveOpen && <Suspense fallback={null}><CustomerMoveDialog services={servicesShop} onClose={() => setMoveOpen(false)} onDone={() => { loadNotes(); adminApi.getMarketingConsent().then(setConsent).catch(() => {}); }} /></Suspense>}
       <SectionCard flush collapsible={false} description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off${counts.moved ? ", plus the customers you brought over who haven't ordered here yet" : ""}${counts.booked ? `${counts.moved ? " and" : ", plus"} people who booked a time` : ""}.`}>
-        <DataTable caption="Customers" columns={columns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
+        <DataTable caption="Customers" columns={shownColumns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
           empty={all.length === 0
             ? <EmptyState sketch="rows" title="No customers yet" description="Customers appear here after their first paid order."
                 action={<SecondaryButton onClick={() => {

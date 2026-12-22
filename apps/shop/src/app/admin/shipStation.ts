@@ -1,6 +1,6 @@
 // Ship station (Orders, design A): the numbered queue of orders to ship, the counts in its header,
 // and the Open / Completed / All orders tabs of the covers page. Pure; the queues come from fulfillment.queueOf.
-import { queueOf, terminal } from "./fulfillment";
+import { queueOf, terminal, disputeOpen, refundFailed, reviewOpen } from "./fulfillment";
 import { deskOrders, deskQueue, rowStatus } from "./ordersDesk";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { batchDispatchFields, isArchived, orderTime } from "./orderListHelpers";
@@ -147,6 +147,22 @@ export function listFulfilment(o: any): { tone: Tone; text: string } {
   if (q === "In transit") return { tone: "info", text: "Shipped" };
   if (q === "Completed") return { tone: "neutral", text: "Done" };
   return { tone: "warning", text: "To ship" };
+}
+
+/** Why an order says "Needs a look", in a few words ("" for the rest). The same order of reasons as queueOf. */
+export function attentionReason(o: any): string {
+  if (deskQueue(o) !== "Needs attention") return "";
+  if (o?.paymentMismatch?.paidAfterCancel && !o.paymentMismatch.resolvedAt) return "Paid after cancelling";
+  if (o?.customerRequest?.status === "open") return "Customer asked to cancel or return";
+  if (o?.paymentMismatch && !o.paymentMismatch.resolvedAt && o.paymentStatus !== "paid") return "Payment didn't match";
+  if (o?.giftCardConflict && !o.giftCardConflict.resolvedAt && o.paymentStatus !== "paid") return "Gift card fell short";
+  if (disputeOpen(o)) return "Payment disputed";
+  if (refundFailed(o)) return "Refund didn't go through";
+  if (reviewOpen(o)) return "Risky-looking payment";
+  if (!o?.items?.length) return "No items";
+  if (o.isTest) return "Test order";
+  if (o.operations?.hold) return "On hold";
+  return "Check the address";
 }
 
 /** The list under a pill, newest first ("All" is the covers page's All orders). */

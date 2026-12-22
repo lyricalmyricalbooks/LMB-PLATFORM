@@ -452,6 +452,7 @@ function WeekView({ monday, setMonday, rows, error, settings, services, onOpen, 
                         data-lifted={dragging.ghost?.booking.id === first.id || undefined} {...dragging.props(first, blk.places, span)}
                         style={{ top: at(blk.top), height: at(blk.height), left: `calc(${(blk.lane / blk.lanes) * 100}% + 3px)`, width: `calc(${100 / blk.lanes}% - 6px)` }}
                         aria-label={`${timeText(blk.start, ZONE)}, ${isClass ? `${blk.serviceName}, ${classCount(taken, blk.places)}` : `${first.customer.name}, ${blk.serviceName}${first.staffName ? ` with ${first.staffName}` : ""}`}`}
+                        title={isClass ? blk.serviceName : `${first.customer.name} · ${blk.serviceName}`}
                         onClick={dragging.clicked(() => (isClass ? setClassOpen({ day: d, key: blk.key }) : onOpen(first)))}>
                         {!isClass && <ProcessingBand booking={first} heightMin={blk.height} />}
                         <span className="bkg-slot-time">{timeText(blk.start, ZONE)}</span>

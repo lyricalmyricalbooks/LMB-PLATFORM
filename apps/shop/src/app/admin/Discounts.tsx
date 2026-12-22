@@ -3,7 +3,7 @@ import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
 import { Link2, Plus, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
-import { MoreMenu } from "./riso/calm";
+import { FilterTiles, MoreMenu } from "./riso/calm";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { discountCategoryChoices } from "../features/site/discountCategories";
@@ -483,6 +483,12 @@ export function Discounts() {
     return [...discounts].sort((a, b) => rank[state(a).key] - rank[state(b).key] || String(discountName(a) || "").localeCompare(String(discountName(b) || "")));
   }, [discounts]);
 
+  // The tiles are the list's filters (one page shape, as on Orders and Customers).
+  const [show, setShow] = useState<"all" | "active" | "scheduled" | "paused" | "ended">("all");
+  const kindOf = (d: any) => { const k = state(d).key; return k === "expired" || k === "exhausted" ? "ended" : k; };
+  const countOf = (k: string) => discounts.filter((d) => kindOf(d) === k).length;
+  const shownRows = show === "all" ? rows : rows.filter((d) => kindOf(d) === show);
+
   /** The small line under a name: what it takes off and its dates (describeDiscount carries "until …"). */
   const subline = (d: any) => [isAutomatic(d) ? "Automatic offer" : "", w(describeDiscount(d, books || []))].filter(Boolean).join(" · ");
 
@@ -518,8 +524,17 @@ export function Discounts() {
             </div>} />
         </SectionCard>
       ) : (
+        <>
+        <FilterTiles label="Which discounts" value={show} onChange={setShow} tiles={[
+          { id: "all", label: "All", count: discounts.length },
+          { id: "active", label: "Live", count: countOf("active"), tone: countOf("active") ? "mint" : undefined, note: "Working now" },
+          { id: "scheduled", label: "Scheduled", count: countOf("scheduled"), note: "Starting later" },
+          { id: "paused", label: "Paused", count: countOf("paused"), note: "Switched off" },
+          { id: "ended", label: "Ended", count: countOf("ended"), note: "Past or used up" },
+        ]} />
+        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🏷️" title="None like that" description="Tap another tile to see your other discounts." /></SectionCard> :
         <ul className="rp-listcard" aria-label="Discounts">
-          {rows.map(d => {
+          {shownRows.map(d => {
             const s = state(d);
             const ended = s.key === "expired";
             return (
@@ -533,7 +548,8 @@ export function Discounts() {
               </li>
             );
           })}
-        </ul>
+        </ul>}
+        </>
       )}
 
 

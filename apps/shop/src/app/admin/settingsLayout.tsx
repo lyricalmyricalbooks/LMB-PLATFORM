@@ -1,3 +1,4 @@
+import "./settingsJumps.css";
 import { useState, type ReactNode } from "react";
 import { TabPanel, Tabs } from "./riso/components";
 import { friendlyReason, isPlainMessage } from "./studio/friendlyError";
