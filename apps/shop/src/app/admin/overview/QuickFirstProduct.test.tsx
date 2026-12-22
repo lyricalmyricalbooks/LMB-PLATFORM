@@ -46,6 +46,25 @@ describe("QuickFirstProduct", () => {
     expect(api.createBook).not.toHaveBeenCalled();
   });
 
+  it("shows how many are for sale, and won't save an empty count", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => { root!.render(h(QuickFirstProduct, { sells: "books", onCreated: vi.fn(), later: { label: "Do this later", onClick: vi.fn() } })); });
+    const set = (el: HTMLInputElement, v: string) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
+    const stock = document.querySelector<HTMLInputElement>("input[inputmode=numeric]")!;
+    expect(stock.value).toBe("10");
+    await act(async () => {
+      set(document.querySelector<HTMLInputElement>("input[type=text]")!, "Field Notes");
+      set(document.querySelector<HTMLInputElement>("input[type=number]")!, "22");
+      set(stock, "");
+    });
+    await act(async () => { document.querySelector<HTMLButtonElement>("[data-wizard-primary]")!.click(); });
+    expect(document.querySelector("[role=alert]")?.textContent).toContain("Say how many you have");
+    // One main button and one way to put it off, in the opener's own bar.
+    expect([...document.querySelectorAll("[data-wizard-actions] button")].map(b => b.textContent)).toEqual(["Do this later", "Add and publish book"]);
+  });
+
   it("uploads the photo and creates a published product", async () => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -61,6 +80,7 @@ describe("QuickFirstProduct", () => {
     const titleInput = document.querySelector<HTMLInputElement>("input[type=text]")!;
     const priceInput = document.querySelector<HTMLInputElement>("input[type=number]")!;
     const fileInput = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    const stockInput = document.querySelector<HTMLInputElement>("input[inputmode=numeric]")!;
     const descInput = document.querySelector<HTMLTextAreaElement>("textarea")!;
 
     await act(async () => {
@@ -69,6 +89,8 @@ describe("QuickFirstProduct", () => {
       titleInput.dispatchEvent(new Event("input", { bubbles: true }));
       setVal.call(priceInput, "22.50");
       priceInput.dispatchEvent(new Event("input", { bubbles: true }));
+      setVal.call(stockInput, "3");
+      stockInput.dispatchEvent(new Event("input", { bubbles: true }));
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(descInput, "A short handbook.");
       descInput.dispatchEvent(new Event("input", { bubbles: true }));
       const file = new File(["img"], "cover.png", { type: "image/png" });
@@ -87,6 +109,7 @@ describe("QuickFirstProduct", () => {
       expect.objectContaining({
         title: "Field Notes",
         retailPrice: 22.5,
+        stockLevel: 3,
         description: "A short handbook.",
         status: "published",
         coverImage: "https://cdn.example/cover.webp",
