@@ -29,16 +29,35 @@ export async function loadStatus({ projectId, url: plain = "", fetch = globalThi
   return fromValue({ mapValue: { fields: (await response.json()).fields ?? {} } });
 }
 
+const WORDS = Object.freeze({
+  en: {
+    error: "We couldn't load the status just now. It tries again every five minutes.", checked: "Last checked",
+    started: "started", working: "We're working on it and will post here when it's fixed.", active: "Problems we're working on",
+    past: "Past problems", none: "No problems in the last 90 days.", one: "Shops are up. We're fixing one problem.",
+    many: (n) => `Shops are up. We're fixing ${n} problems.`,
+  },
+  fr: {
+    error: "Impossible de charger l'état pour le moment. Nouvel essai toutes les cinq minutes.", checked: "Dernière vérification",
+    started: "commencé", working: "Nous y travaillons et l'écrirons ici dès que ce sera réglé.", active: "Problèmes en cours de réparation",
+    past: "Problèmes passés", none: "Aucun problème depuis 90 jours.", one: "Les boutiques fonctionnent. Nous réglons un problème.",
+    many: (n) => `Les boutiques fonctionnent. Nous réglons ${n} problèmes.`,
+  },
+});
+
+/** "fr" when the address asks for French (?lang=fr), else "en". */
+export const pageLanguage = (search = "") => (/(?:^|[?&])lang=fr\b/i.test(search) ? "fr" : "en");
+
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** The page's main block as HTML, from a summary (or null) or a load error. */
-export function renderStatus(summary, { now = () => new Date(), error = null, locale } = {}) {
+export function renderStatus(summary, { now = () => new Date(), error = null, lang = "en", locale = lang === "fr" ? "fr-CA" : undefined } = {}) {
+  const w = WORDS[lang === "fr" ? "fr" : "en"];
   if (error) {
-    return `<p class="headline tone-quiet">We couldn't load the status just now. It tries again every five minutes.</p>`;
+    return `<p class="headline tone-quiet">${w.error}</p>`;
   }
-  const words = statusWords(summary, { now });
+  const words = statusWords(summary, { now, lang });
   const when = words.checkedAt
-    ? `<p class="checked">Last checked ${escape(new Date(words.checkedAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }))}</p>`
+    ? `<p class="checked">${escape(w.checked)} ${escape(new Date(words.checkedAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }))}</p>`
     : "";
   const rows = words.parts.map((part) => `<li class="part state-${part.state}"><span>${escape(part.name)}</span><strong class="pill" data-tone="${part.state === "working" ? "success" : part.state === "most" ? "danger" : "warning"}">${escape(part.words)}</strong></li>`).join("");
   // The team's own note about a known problem, when there is one, above what the checks see.
@@ -47,37 +66,39 @@ export function renderStatus(summary, { now = () => new Date(), error = null, lo
     : "";
   // An open problem the checks can't see (email, sign-in) never sits under "Everything is working."
   const open = (summary?.incidents?.active ?? []).length;
-  const headline = open && words.tone === "good" ? { tone: "warn", text: `Shops are up. We're fixing ${open === 1 ? "one problem" : `${open} problems`}.` } : { tone: words.tone, text: words.headline };
-  return `${note}${activeIncidents(summary, locale)}<p class="headline tone-${headline.tone}">${escape(headline.text)}</p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}${pastIncidents(summary, locale)}`;
+  const headline = open && words.tone === "good" ? { tone: "warn", text: open === 1 ? w.one : w.many(open) } : { tone: words.tone, text: words.headline };
+  return `${note}${activeIncidents(summary, locale, w)}<p class="headline tone-${headline.tone}">${escape(headline.text)}</p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}${pastIncidents(summary, locale, lang, w)}`;
 }
 
 const day = (iso, locale) => new Date(iso).toLocaleDateString(locale, { dateStyle: "medium" });
 const moment = (iso, locale) => new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 
 /** "Fixed in 40 minutes", "Fixed in 2 hours 5 minutes", "Fixed in 3 days". */
-export function fixedIn(openedAt, resolvedAt) {
+export function fixedIn(openedAt, resolvedAt, lang = "en") {
+  const fr = lang === "fr";
   const minutes = Math.max(1, Math.round((Date.parse(resolvedAt) - Date.parse(openedAt)) / 60_000));
-  if (!Number.isFinite(minutes)) return "Fixed";
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  if (minutes < 60) return `Fixed in ${plural(minutes, "minute")}`;
+  if (!Number.isFinite(minutes)) return fr ? "Réglé" : "Fixed";
+  const done = fr ? "Réglé en" : "Fixed in";
+  const unit = (n, en, french) => `${n} ${fr ? french : en}${n === 1 ? "" : "s"}`;
+  if (minutes < 60) return `${done} ${unit(minutes, "minute", "minute")}`;
   if (minutes < 48 * 60) {
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
-    return `Fixed in ${plural(hours, "hour")}${rest ? ` ${plural(rest, "minute")}` : ""}`;
+    return `${done} ${unit(hours, "hour", "heure")}${rest ? ` ${unit(rest, "minute", "minute")}` : ""}`;
   }
-  return `Fixed in ${plural(Math.round(minutes / 1440), "day")}`;
+  return `${done} ${unit(Math.round(minutes / 1440), "day", "jour")}`;
 }
 
 /** Problems the team is working on now, above the headline, each with its latest note. */
-function activeIncidents(summary, locale) {
+function activeIncidents(summary, locale, w) {
   const active = summary?.incidents?.active ?? [];
   if (!active.length) return "";
-  return `<section class="incidents" aria-label="Problems we're working on">${active.map((i) => `<article class="incident"><p class="checked">${escape(i.area)} · started ${escape(moment(i.openedAt, locale))}</p><h2>${escape(i.title)}</h2>${i.note ? `<p>${escape(i.note)}</p>` : `<p>We're working on it and will post here when it's fixed.</p>`}</article>`).join("")}</section>`;
+  return `<section class="incidents" aria-label="${escape(w.active)}">${active.map((i) => `<article class="incident"><p class="checked">${escape(i.area)} · ${escape(w.started)} ${escape(moment(i.openedAt, locale))}</p><h2>${escape(i.title)}</h2>${i.note ? `<p>${escape(i.note)}</p>` : `<p>${w.working}</p>`}</article>`).join("")}</section>`;
 }
 
 /** The last 90 days of fixed problems, newest first, with the team's short write-up. */
-function pastIncidents(summary, locale) {
+function pastIncidents(summary, locale, lang, w) {
   if (!summary?.incidents) return "";
   const past = summary.incidents.past ?? [];
-  const items = past.map((i) => `<li><p class="checked">${escape(day(i.openedAt, locale))} · ${escape(i.area)} · ${escape(fixedIn(i.openedAt, i.resolvedAt))}</p><h3>${escape(i.title)}</h3>${i.writeUp ? `<p>${escape(i.writeUp)}</p>` : ""}</li>`).join("");
-  return `<section class="past"><h2>Past problems</h2>${items ? `<ol>${items}</ol>` : `<p class="hint">No problems in the last 90 days.</p>`}</section>`;
+  const items = past.map((i) => `<li><p class="checked">${escape(day(i.openedAt, locale))} · ${escape(i.area)} · ${escape(fixedIn(i.openedAt, i.resolvedAt, lang))}</p><h3>${escape(i.title)}</h3>${i.writeUp ? `<p>${escape(i.writeUp)}</p>` : ""}</li>`).join("");
+  return `<section class="past"><h2>${escape(w.past)}</h2>${items ? `<ol>${items}</ol>` : `<p class="hint">${escape(w.none)}</p>`}</section>`;
 }
