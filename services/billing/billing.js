@@ -1343,7 +1343,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         try {
           const currency = cur(row);
           const paid = !row.trialEnd || Date.parse(row.trialEnd) < end;
-          const amount = paid ? cents(currency, used.micros) : 0;
+          // What was used during the free trial stays free, also when the trial ended partway through the month.
+          const amount = paid ? cents(currency, used.micros - (used.free ?? 0)) : 0;
           let invoiceItemId = null;
           const made = amount > 0 ? await runningCostLine(row, month, "helper") : null;
           if (made) invoiceItemId = made.id;

@@ -42,7 +42,7 @@ function setup({ billing = {}, offered = null, paused = null, ask, ceiling } = {
     now: () => new Date("2026-12-10T12:00:00Z"),
   });
   const call = (op, args = {}, key = KEY) => helper.shopCall({ headers: { "x-shop-id": "moth", authorization: `Bearer ${key}` }, body: { op, args } });
-  return { helper, call, store, warned, asked };
+  return { helper, call, row, store, warned, asked };
 }
 
 test("the helper is off until the owner turns it on, then asks and counts what it cost", async () => {
@@ -54,7 +54,7 @@ test("the helper is off until the owner turns it on, then asks and counts what i
   assert.equal(answer.ok, true);
   assert.equal(asked[0].model, "gemini-3.1-flash-lite");
   // 1,000 tokens in at 0.25 and 500 out at 1.5 millionths of a US dollar.
-  assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 1000, calls: 1 } });
+  assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 1000, free: 0, calls: 1 } });
   assert.equal(helper.cents("USD", 1_000_000), 100);
   assert.equal(helper.cents("CAD", 1_000_000), 144);
 });
@@ -128,4 +128,19 @@ test("the daily job bills last month", async () => {
   });
   assert.deepEqual(billed, ["2026-11"]);
   assert.match(out.summary, /1 shop;/);
+});
+
+test("what a trial used stays free, and a request must fit the limit whole", async () => {
+  const billing = { status: "trialing" };
+  const made = setup({ billing });
+  await made.call("helper.set", { on: true });
+  await made.call("helper.ask", { request });
+  const used = (await made.helper.monthUse("2026-12")).moth;
+  assert.equal(used.free, used.micros);
+  made.row.billing.status = "active";
+  assert.equal((await made.call("helper.status")).usedCents, 0);
+  await made.call("helper.set", { limitCents: 100 });
+  // $1 is 1,000,000 millionths: with 999,000 paid for, a call that could cost more than the 1,000 left is refused.
+  await made.store.update("moth", "2026-12", (shop) => ({ shop: { ...shop, micros: 999_000 + shop.free } }));
+  assert.equal((await made.call("helper.ask", { request })).code, "limit");
 });

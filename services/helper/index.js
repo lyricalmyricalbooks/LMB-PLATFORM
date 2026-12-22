@@ -14,10 +14,11 @@
 // made at the same moment can't run past a limit together. Records, in the platform project (never the words asked):
 //
 //   helperShops/{shopId}            { shopId, on, limitCents, changedAt }
-//   helperMonths/{shopId}_{month}   { shopId, month, micros, held, calls, warned, updatedAt }
+//   helperMonths/{shopId}_{month}   { shopId, month, micros, free, held, calls, warned, updatedAt }
 //   helperMonths/all_{month}        { shopId: "", month, micros, held, calls }
 //
-// `micros` are millionths of a US dollar (what Google charges in). Limits are in the shop's own money.
+// `micros` are millionths of a US dollar (what Google charges in); `free` is the part used during a free trial, which is
+// never billed. Limits are in the shop's own money.
 //
 // The shop door: POST /api/helper/shop, body { op, args }.
 //   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped }
@@ -128,6 +129,8 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   });
   const trialing = (row) => row?.billing?.status === "trialing";
   const allowedCents = (row, limitCents) => (trialing(row) ? Math.min(limitCents, TRIAL_LIMIT_CENTS) : limitCents);
+  /** What counts against the owner's limit: after the trial, only what they pay for. */
+  const counted = (row, month) => month.micros - (trialing(row) ? 0 : month.free ?? 0);
 
   async function status(shopId, row) {
     if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
@@ -135,7 +138,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const month = await store.getMonth(shopId, monthOf(now()));
     const currency = currencyOf(row);
     return {
-      available: true, ...settings, usedCents: cents(currency, month.micros), currency,
+      available: true, ...settings, usedCents: cents(currency, counted(row, month)), currency,
       trial: trialing(row), trialLimitCents: TRIAL_LIMIT_CENTS, stopped: stopReason(row),
     };
   }
@@ -174,8 +177,8 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const ceiling = microsOf("CAD", await ceilingCents());
     const month = monthOf(now());
     const refusal = await store.update(shopId, month, (shop, all) => {
-      // A month already used up stops; the last call inside it may finish a little over what was held.
-      if (shop.micros + shop.held >= limit || shop.micros + shop.held + Math.min(hold, limit / 2) > limit) return { result: "limit" };
+      // The most this call could cost has to fit whole; one already in flight may finish a little over what it held.
+      if (counted(row, shop) + shop.held >= limit || counted(row, shop) + shop.held + hold > limit) return { result: "limit" };
       if (all.micros + all.held + hold > ceiling) return { result: "ceiling" };
       return { shop: { ...shop, held: shop.held + hold }, all: { ...all, held: all.held + hold }, result: "" };
     });
@@ -192,9 +195,10 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     const spent = data ? costMicros(Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0)) : 0;
     const warnNow = await store.update(shopId, month, (shop, all) => {
       const micros = shop.micros + spent;
-      const crossed = !shop.warned && limit > 0 && micros >= limit * WARN_AT;
+      const free = (shop.free ?? 0) + (trialing(row) ? spent : 0);
+      const crossed = !shop.warned && limit > 0 && counted(row, { micros, free }) >= limit * WARN_AT;
       return {
-        shop: { ...shop, micros, held: Math.max(0, shop.held - hold), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
+        shop: { ...shop, micros, free, held: Math.max(0, shop.held - hold), calls: shop.calls + (data ? 1 : 0), ...(crossed ? { warned: true } : {}), updatedAt: now().toISOString() },
         all: { ...all, micros: all.micros + spent, held: Math.max(0, all.held - hold), calls: all.calls + (data ? 1 : 0) },
         result: crossed,
       };
@@ -227,7 +231,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     },
     /** Each shop's month: { [shopId]: { micros, calls } }. */
     async monthUse(month) {
-      return Object.fromEntries((await store.listMonth(month)).filter((r) => r.calls > 0).map((r) => [r.shopId, { micros: r.micros, calls: r.calls }]));
+      return Object.fromEntries((await store.listMonth(month)).filter((r) => r.calls > 0).map((r) => [r.shopId, { micros: r.micros, free: r.free ?? 0, calls: r.calls }]));
     },
     async shopCall(request = {}) {
       const shopId = header(request.headers, "x-shop-id");

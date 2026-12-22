@@ -2041,6 +2041,8 @@ async function handleShopHelper(req, res) {
   if (!await requireAdmin(req, res)) return;
   if (!shopHelper) return void res.status(200).json({ available: false });
   if (req.body?.op === "set") {
+    // Turning it on or raising the limit agrees to charges: the owner only, never staff or a support visit.
+    if (!await requireOwner(req, res)) return;
     const answer = await shopHelper.set({ on: req.body.on, limitCents: req.body.limitCents });
     return void res.status(answer.error ? 400 : 200).json(answer);
   }
