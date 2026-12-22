@@ -10,6 +10,7 @@ import { functionFetch } from "../lib/functionsBase";
 export type ShopHelperStatus = {
   available: boolean; on: boolean; limitCents: number; usedCents: number; currency: "CAD" | "USD";
   trial: boolean; trialLimitCents?: number; stopped: "" | "paused" | "unpaid";
+  /** Earlier months with any use, newest first. */ history?: { month: string; billedCents: number; freeCents: number }[];
 };
 
 /** How the admin reaches the shop's server. The admin fixture answers with a sample instead. */
@@ -64,6 +65,7 @@ export const shopActionsApi = {
 /** Another tab may have switched it since, so an answer this old is asked for again when a screen opens. */
 const FRESH_MS = 5 * 60 * 1000;
 let writes = false;
+let offered = false;
 let readAt = 0;
 let reading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -73,15 +75,15 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 export function noteShopHelper(status: ShopHelperStatus) {
   readAt = Date.now();
   const next = status.available && status.on && !status.stopped;
-  if (next === writes) return;
-  writes = next;
+  if (next === writes && status.available === offered) return;
+  writes = next; offered = status.available;
   listeners.forEach((listener) => listener());
 }
 
 /** Forgets the answer (tests, and signing in to another shop). */
 export function resetShopHelper() {
   readAt = 0; reading = null;
-  if (writes) { writes = false; listeners.forEach((listener) => listener()); }
+  if (writes || offered) { writes = offered = false; listeners.forEach((listener) => listener()); }
 }
 
 function readOnce() {
@@ -102,5 +104,18 @@ export function useAiWriter(): boolean {
   return !colophon || on;
 }
 
+/** Whether this shop can have the helper at all, on or off: its tab is where the owner turns it on. */
+export function useHelperOffered(): boolean {
+  const colophon = runsOnColophon();
+  const is = useSyncExternalStore(subscribe, () => offered, () => false);
+  useEffect(() => { if (colophon) readOnce(); }, [colophon]);
+  return colophon && is;
+}
+
+/** The writing buttons open the chat where there is one (a Colophon shop with the helper on); elsewhere they write in place. */
+export function useHelperChat(): boolean {
+  const writer = useAiWriter();
+  return writer && runsOnColophon();
+}
 /** Where the writing help is switched on or set up, for the words beside a button. */
 export const aiWriterPlace = () => (runsOnColophon() ? "Settings › Plan & billing › Shop helper" : "Settings › Apps › AI writing assistant");

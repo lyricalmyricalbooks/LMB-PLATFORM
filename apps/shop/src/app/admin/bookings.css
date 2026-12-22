@@ -621,6 +621,8 @@
 .rp .bkg-tday-block .bkg-slot-time { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .bkg-tday-block .bkg-slot-who { font-size: 13px; overflow-wrap: normal; }
 .rp .bkg-tday-block .bkg-slot-who, .rp .bkg-tday-block .bkg-slot-what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A tall block has room for a whole name: it wraps onto a second line instead of being cut. */
+.rp .bkg-tday-block:not([data-short]) .bkg-slot-who { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .rp .bkg-tday-block[data-short] { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr); padding-block: 3px; }
 /* Side by side there is room for one short line: who it is comes first, the time under it when it fits. */
 .rp .bkg-tday-block[data-narrow] { grid-template-columns: minmax(0, 1fr); }

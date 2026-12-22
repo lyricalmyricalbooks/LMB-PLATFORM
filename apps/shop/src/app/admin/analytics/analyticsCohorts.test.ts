@@ -76,3 +76,15 @@ describe("analyticsCohorts", () => {
     expect(cCsv).toContain('"2026-09","2","100","50"');
   });
 });
+
+describe("test purchases", () => {
+  it("never count as customers or profit", () => {
+    const rehearsal = [{ isTest: true }, { sandboxPayment: true }, { practiceOrder: true }].map((flag, n) => ({
+      id: `t${n}`, createdAt: "2026-09-10T10:00:00Z", paymentStatus: "paid", customer: { email: `t${n}@example.com` },
+      total: 40, items: [{ id: "b1", title: "Book 1", price: 40, quantity: 1 }], ...flag,
+    }));
+    expect(computeLtvMetrics(rehearsal).uniqueCustomers).toBe(0);
+    expect(computeMarginAnalytics(rehearsal).grossRevenue).toBe(0);
+    expect(buildRetentionCohorts(rehearsal)).toHaveLength(0);
+  });
+});

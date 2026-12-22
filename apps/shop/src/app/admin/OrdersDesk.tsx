@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import { loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./ordersStore";
 import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
-import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
+import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, attentionReason, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
@@ -200,6 +200,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const toPack = useMemo(() => stationQueue(orders || [], "", showTest).filter((o) => !o.shipsWith && deskQueue(o) === "Ready to pack"), [orders, showTest]);
   const printPickList = () => { if (toPack.length) void printPackingBatch(toPack, true, { goods }, adminApi.getPackingAdditions, toast.error); };
 
+  // A new owner's first sales are test ones, which the list leaves out: say so instead of "No orders yet".
+  const hiddenTests = showTest ? 0 : (orders || []).filter((o) => o?.isTest === true).length;
+  const onlyTests = hiddenTests > 0 && hiddenTests === orders?.length;
+  const hiddenTestsWords = `${hiddenTests} test ${hiddenTests === 1 ? "order is" : "orders are"} hidden. Real ones show here as soon as customers check out.`;
   const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
   const loadProblem = failed && orders ? (
     <p className="rp-hint" role="status" style={{ margin: 0, padding: "10px 14px", borderBottom: "1px solid var(--rp-border)" }}>
@@ -256,8 +260,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (rows.length === 0 ? (
           <EmptyState sketch={search || shipping ? undefined : "rows"}
-            title={search ? "No orders match" : shipping ? "All caught up" : "No orders yet"}
-            description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : "Orders show up here once customers check out."}
+            title={search ? "No orders match" : shipping ? "All caught up" : onlyTests ? "No real orders yet" : "No orders yet"}
+            description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : onlyTests ? hiddenTestsWords : "Orders show up here once customers check out."}
           />
         ) : (
           <ul className="od-sheet" aria-label="Orders">
@@ -409,9 +413,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
           <EmptyState
-            title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? "No orders yet" : "Nothing here"}
-            description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? "Orders show up here as soon as customers check out." : "No orders under this filter right now."}
+            title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? (onlyTests ? "No real orders yet" : "No orders yet") : "Nothing here"}
+            description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? (onlyTests ? hiddenTestsWords : "Orders show up here as soon as customers check out.") : "No orders under this filter right now."}
             action={gridQuery.trim() ? <SecondaryButton size="sm" onClick={() => setGridQuery("")}>Clear search</SecondaryButton>
+              : filter === "all" && !only && onlyTests ? <SecondaryButton size="sm" onClick={() => setShowTest(true)}>Show test orders</SecondaryButton>
               : filter === "all" && !only ? <SecondaryButton size="sm" onClick={() => setBringingPast(true)}>Bring past orders over</SecondaryButton> : undefined}
           />
         ) : (
@@ -438,6 +443,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                   const s = listFulfilment(o);
                   const pay = listPayment(o);
                   const where = shipsTo(o);
+                  const why = attentionReason(o);
                   return (
                     <tr key={o.id} onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
@@ -447,7 +453,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                       <td className="od-table-muted">{itemCount(o)}</td>
                       <td className="od-num-col"><strong>{orderMoney(o).text}</strong></td>
                       <td><StatusBadge tone={pay.tone} glyph={false}>{pay.text}</StatusBadge></td>
-                      <td><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge></td>
+                      <td><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge>{why ? <span className="od-table-sub">{why}</span> : null}</td>
                     </tr>
                   );
                 })}

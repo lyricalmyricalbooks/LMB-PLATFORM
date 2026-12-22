@@ -145,6 +145,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
   const rules = cleanRules(draft.rules);
@@ -179,7 +180,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
     } catch { toast.error("Couldn't delete the collection. Check your connection and try again."); }
   };
   const move = (from: number, to: number) => set({ productIds: moveItem(draft.productIds, from, to) });
-  const back = () => { if (dirty && !window.confirm("Leave without saving your changes?")) return; onBack(); };
+  const back = () => { if (dirty) setLeaving(true); else onBack(); };
 
   const snippetTitle = draft.seoTitle.trim() || draft.name;
   const snippetText = draft.seoDescription.trim() || draft.description.trim() || `${draft.name}: ${productCount(items.length, w("book")).toLowerCase()}.`;
@@ -295,6 +296,8 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
       <SaveBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setDraft(start)} message={problem || undefined} />
       {picking && <ProductPicker books={books} chosen={draft.productIds} onClose={() => setPicking(false)}
         onAdd={(ids) => { set({ productIds: [...draft.productIds, ...ids.filter((id) => !draft.productIds.includes(id))] }); setPicking(false); }} />}
+      <ConfirmDialog open={leaving} title="Leave without saving?" message="The changes to this collection haven't been saved. Leaving discards them."
+        confirmLabel="Leave without saving" onCancel={() => setLeaving(false)} onConfirm={() => { setLeaving(false); onBack(); }} />
       <ConfirmDialog open={deleting} title={`Delete ${collection.name}?`} message={w("Its page on your website closes. The books in it stay in your shop.")}
         confirmLabel="Delete collection" tone="danger" onCancel={() => setDeleting(false)} onConfirm={() => { setDeleting(false); void remove(); }} />
     </div>

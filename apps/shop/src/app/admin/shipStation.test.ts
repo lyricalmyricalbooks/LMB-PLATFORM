@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { badgeText, gridCounts, gridOrders, gridTabOf, itemCount, listFulfilment, packableOf, batchOf, printableOf, listOrders, listPayment, outsideQueue, paymentChip, shipsTo, stationQueue, stationStats, stationStep } from "./shipStation";
+import { attentionReason, badgeText, gridCounts, gridOrders, gridTabOf, itemCount, listFulfilment, packableOf, batchOf, printableOf, listOrders, listPayment, outsideQueue, paymentChip, shipsTo, stationQueue, stationStats, stationStep } from "./shipStation";
 import { packingKey } from "./fulfillment";
 
 const address = { street: "1 Main", city: "Toronto", state: "ON", zip: "M1M1M1", country: "Canada" };
@@ -131,5 +131,15 @@ describe("bulk Mark shipped, Mark delivered and printing on the order list", () 
     const unpaid = { ...paid("U", "2026-10-06T10:00:00Z"), paymentStatus: "unpaid" };
     const test = { ...a, id: "T", isTest: true };
     expect(printableOf([a, unpaid, test], new Set(["A", "U", "T"])).map((o) => o.id)).toEqual(["A"]);
+  });
+});
+
+describe("attentionReason", () => {
+  const order = { paymentStatus: "paid", items: [{ quantity: 1 }], fulfillmentSelection: { method: "pickup" } };
+  it("says why an order needs a look, and nothing for the rest", () => {
+    expect(attentionReason({ ...order, operations: { hold: true } })).toBe("On hold");
+    expect(attentionReason({ ...order, customerRequest: { status: "open" } })).toBe("Customer asked to cancel or return");
+    expect(attentionReason({ ...order, items: [] })).toBe("No items");
+    expect(attentionReason({ ...order, paymentStatus: "pending" })).toBe("");
   });
 });

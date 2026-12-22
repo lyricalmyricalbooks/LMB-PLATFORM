@@ -66,6 +66,12 @@ import { WhatYouSellCard } from "./WhatYouSellCard";
 import { WaysToSellCard } from "./WaysToSellCard";
 import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL, SHOP_CURRENCY, HOME_CARRIER } from "./moneySign";
 
+/** "Your shop" is one long page: these jump to its parts. */
+const JUMPS = [
+  ["gs-identity", "Details"], ["gs-social", "Social media"], ["gs-location", "Address"], ["gs-domain", "Web address"],
+  ["gs-offer", "What you offer"], ["gs-policies", "Policies"], ["gs-status", "Open or paused"], ["gs-downloads", "Downloads"],
+] as const;
+
 export function ShopSettings({ 
   activeTab, 
   setActiveTab, 
@@ -210,6 +216,11 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
 
   return (
     <div className="rp-stack">
+      <nav className="rp-jump" aria-label="On this page">
+        {JUMPS.map(([id, label]) => (
+          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{label}</button>
+        ))}
+      </nav>
       <SettingsGroup id="gs-details" active>
         {/* v4 form kit (mockup 1e): sections named on the left, their fields in one card on the right. */}
         <FormPage>
