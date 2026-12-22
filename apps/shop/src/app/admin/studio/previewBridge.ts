@@ -101,7 +101,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(textTarget&&textTarget.editable&&(section||!closest(e.target,NODE))){e.preventDefault();e.stopPropagation();
       // Touch screens have no reliable double-tap: a tap on words in the part already picked starts typing.
       if(section&&coarse()&&selected===sid(section)&&(block||null)===(bid(closest(e.target,BLK))||null)){startTextEdit(textTarget);return;}
-      if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'CANVAS_SELECT',sectionId:selected,blockId:block});draw();}return;}
+      if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'SECTION_SELECT',instanceId:selected,blockId:block,field:textTarget.kind==='section'?textTarget.key:null});draw();}return;}
     if(!section){var t=closest(e.target,NODE);if(!t)return;e.preventDefault();e.stopPropagation();
       selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(elementInfo(t,'STUDIO_ELEMENT'));
       return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block});

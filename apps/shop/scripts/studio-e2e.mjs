@@ -251,6 +251,28 @@ await check("clicking a section in the preview opens its settings", desktop, asy
   await page.getByRole("button", { name: "Close settings" }).waitFor({ timeout: 8000 });
 });
 
+await check("clicking words on the page opens that part's own box for them, and a double click still types", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first();
+  const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
+  const owner = await title.evaluate(el => el.closest("[data-fm-section]").getAttribute("data-fm-section"));
+  // Another part is open first, on its Style tab: its panel used to stay up when words elsewhere were clicked.
+  const other = frame.locator(`[data-fm-section]:not([data-fm-section="${owner}"])`).filter({ has: page.locator("[data-theme-field=title]") }).first();
+  await other.click({ position: { x: 6, y: 6 }, timeout: 15000 });
+  await page.getByRole("tab", { name: "Style", exact: true }).click();
+  await title.scrollIntoViewIfNeeded();
+  await title.click();
+  const box = page.locator('[data-section-field="title"]').first();
+  await box.waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => { const r = document.querySelector('[data-section-field="title"]')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 });
+  await title.dblclick();
+  await frame.locator("[data-theme-field=title][contenteditable=true],[data-theme-field=title][contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Typed on the page");
+  await frame.getByRole("button", { name: "Done", exact: true }).first().click();
+  await page.waitForFunction(() => /Typed on the page/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea,[contenteditable]")?.value ?? document.querySelector('[data-section-field="title"]')?.textContent ?? ""), null, { timeout: 8000 });
+}, "?starter=aurel-editorial");
+
 await check("a slow preview never clears what the owner selected", desktop, async page => {
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();
