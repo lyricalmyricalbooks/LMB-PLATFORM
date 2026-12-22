@@ -1,3 +1,4 @@
+import { fromChat, toChat } from "./models.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -52,9 +53,9 @@ test("the helper is off until the owner turns it on, then asks and counts what i
   assert.equal((await call("helper.set", { on: true })).on, true);
   const answer = await call("helper.ask", { request });
   assert.equal(answer.ok, true);
-  assert.equal(asked[0].model, "gemini-3.1-flash-lite");
-  // 1,000 tokens in at 0.25 and 500 out at 1.5 millionths of a US dollar.
-  assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 1000, free: 0, calls: 1 } });
+  assert.deepEqual(asked.map((call) => call.model), ["deepseek-ai/deepseek-v4.1-flash-maas"]);
+  // 1,000 tokens in at 0.3 and 500 out at 1.2 millionths of a US dollar.
+  assert.deepEqual(await helper.monthUse("2026-12"), { moth: { micros: 900, free: 0, calls: 1 } });
   assert.equal(helper.cents("USD", 1_000_000), 100);
   assert.equal(helper.cents("CAD", 1_000_000), 144);
 });
@@ -158,7 +159,7 @@ test("a settlement that fails is tried again, and never counted twice", async ()
     return result;
   };
   assert.equal((await made.call("helper.ask", { request })).ok, true);
-  assert.deepEqual((await made.helper.monthUse("2026-12")).moth, { micros: 1000, free: 0, calls: 1 });
+  assert.deepEqual((await made.helper.monthUse("2026-12")).moth, { micros: 900, free: 0, calls: 1 });
   assert.equal(made.store.months.get("moth_2026-12").holds.length, 0);
 });
 
@@ -179,4 +180,40 @@ test("the status lists earlier months the shop used it, with what the trial cove
   assert.equal(history.length, 1);
   assert.equal(history[0].month, "2026-11");
   assert.ok(history[0].billedCents > history[0].freeCents && history[0].freeCents > 0);
+});
+
+test("the backup answers when the first model can't, and is charged at its own price", async () => {
+  for (const bad of [() => { throw Object.assign(new Error("gone"), { status: 404 }); }, () => ({ candidates: [], usageMetadata: {} })]) {
+    const tried = [];
+    const made = setup({ ask: async (model) => { tried.push(model); return model.startsWith("deepseek") ? bad() : reply(); } });
+    await made.call("helper.set", { on: true });
+    assert.equal((await made.call("helper.ask", { request })).ok, true);
+    assert.deepEqual(tried, ["deepseek-ai/deepseek-v4.1-flash-maas", "gemini-3.1-flash-lite"]);
+    assert.equal((await made.helper.monthUse("2026-12")).moth.micros, 1000);
+  }
+});
+
+test("a PDF goes straight to the backup, which can read it", async () => {
+  const { call, asked } = setup();
+  await call("helper.set", { on: true });
+  await call("helper.ask", { request: { contents: [{ parts: [{ inlineData: { mimeType: "application/pdf", data: "AAAA" } }] }] } });
+  assert.deepEqual(asked.map((c) => c.model), ["gemini-3.1-flash-lite"]);
+});
+
+test("a request and its answer are turned into the open model's shape and back", () => {
+  const body = {
+    systemInstruction: { parts: [{ text: "Be brief." }] },
+    contents: [{ role: "user", parts: [{ text: "Look" }, { inlineData: { mimeType: "image/png", data: "AAAA" } }] }, { role: "model", parts: [{ text: "Seen" }] }],
+    generationConfig: { maxOutputTokens: 100, temperature: 0, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { type: { type: "STRING" } } } },
+  };
+  const chat = toChat(body, "deepseek-ai/x");
+  assert.deepEqual(chat.messages.map((m) => m.role), ["system", "user", "assistant"]);
+  assert.equal(chat.messages[1].content[1].image_url.url, "data:image/png;base64,AAAA");
+  assert.deepEqual(chat.response_format.json_schema.schema, { type: "object", properties: { type: { type: "string" } } });
+  assert.equal(chat.max_tokens, 100);
+  assert.deepEqual(toChat(body, "deepseek-ai/x", { loose: true }).response_format, { type: "json_object" });
+  assert.deepEqual(fromChat({ choices: [{ message: { content: "```json\n{}\n```" }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 30 } }), {
+    candidates: [{ content: { role: "model", parts: [{ text: "{}" }] }, finishReason: "STOP" }],
+    usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 },
+  });
 });
