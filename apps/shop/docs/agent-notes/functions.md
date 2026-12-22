@@ -1934,3 +1934,9 @@ codes, never orders, reviews or messages. The box is Home › Ask for something 
 only on a Colophon shop with the helper on; fixture: `admin-fixture.html?page=overview&helper=on`. The 50-task test is
 `scripts/askTasks.mjs`: run `node scripts/ask-test.mjs` (or the "Shop helper test" workflow) before changing the
 rules, the schema or the model.
+
+**What it notices (step 4).** `shopActions` ops `notices` (gives `{ items }`) and `skip` (id = item id, hidden 30 days,
+`helperNotices/skipped`, server only). Rules in `shopNotices.js`: orders paid over 3 days and not sent, unread messages,
+low stock, products with 10 or more and no sale in 60 days (carries a 20% sale to `propose`), missing descriptions. Items
+are `{ id, title, why, tab? , prepare?, prepareLabel? }`. No AI, and only counts from orders and messages. Screens go in
+the Helper tab.

@@ -2063,6 +2063,12 @@ async function handleShopActions(req, res) {
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
     const status = shopHelper && await shopHelper.status();
     if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    // What the helper notices (shopNotices.js): rules only, so no AI is asked.
+    if (op === "notices" || op === "skip") {
+      const shopNotices = require("./shopNotices").createShopNotices({ db });
+      if (op === "skip") return void res.status((await shopNotices.skip(id)) ? 200 : 400).json({});
+      return void res.status(200).json({ items: await shopNotices.list() });
+    }
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
       const { buildAsk, readAnswer, shopForAsk, MAX_WORDS } = require("./shopAsk");
