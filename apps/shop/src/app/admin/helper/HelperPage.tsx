@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useShopWords } from "../shopWords";
-import { shopHelperApi, type ShopHelperStatus } from "../shopHelper";
+import { noteShopHelper, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
 import { HelperChat, SKILLS, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
 import { PastChanges } from "./changes";
+import { Dialog } from "../riso/components";
+import { ShopHelperCard } from "../ShopHelperCard";
 
 const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 
@@ -11,32 +13,43 @@ const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefi
 export function HelperPage({ onOpenDraft, onOpenTab }: { onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const w = useShopWords();
   const [past, setPast] = useState(false);
+  const [settings, setSettings] = useState(false);
   const [start, setStart] = useState<{ skill: Skill; at: number }>();
   const [status, setStatus] = useState<ShopHelperStatus | null>(null);
+  // Read when the tab opens, and again after the settings are closed. The cost box is left out if this can't be read.
   useEffect(() => {
+    if (settings) return;
     let current = true;
-    // The cost box is left out if this can't be read; the chat says what is wrong when something is asked.
-    shopHelperApi.call().then((s) => { if (current) setStatus(s); }, () => {});
+    shopHelperApi.call().then((s) => { if (current) { setStatus(s); noteShopHelper(s); } }, () => {});
     return () => { current = false; };
-  }, []);
+  }, [settings]);
+  // Switched off, or waiting on a bill: the tab is where to see why and turn it on.
+  const off = !!status?.available && (!status.on || !!status.stopped);
+  if (off) return <div className="hp-off"><ShopHelperCard onChange={setStatus} /></div>;
   return (
     <div className="hp-page">
+      <div className="hp-phone-links">
+        <button type="button" className="rp-link" onClick={() => setPast(true)}>Past changes</button>
+        <button type="button" className="rp-link" onClick={() => setSettings(true)}>On, off and spending</button>
+      </div>
       <section className="hp-panel" aria-label="Chat with the helper"><HelperChat start={start} onOpenDraft={onOpenDraft} onOpenTab={onOpenTab} /></section>
       <aside className="hp-side" aria-label="Things the helper can do">
         <h2>Things I can do</h2>
         <ul className="hp-skills">
           {SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
-        <button type="button" className="rp-home-link hp-past" onClick={() => setPast(true)}>Past changes</button>
+        <button type="button" className="rp-link hp-past" onClick={() => setPast(true)}>Past changes</button>
         {status && status.limitCents > 0 && (
-          <div className="hp-limit">
+          <button type="button" className="hp-limit" onClick={() => setSettings(true)}>
             <strong>{amount(status.usedCents, status.currency)} of {amount(status.limitCents, status.currency)}</strong>
             <span>used this month</span>
             <progress value={status.usedCents} max={status.limitCents} aria-label="Helper use this month" />
-          </div>
+            <em>Turn off, change the limit, see spending</em>
+          </button>
         )}
       </aside>
       <PastChanges open={past} onClose={() => setPast(false)} />
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /></Dialog>
     </div>
   );
 }

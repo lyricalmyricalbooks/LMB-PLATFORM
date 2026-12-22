@@ -3,16 +3,22 @@ import { shopActionsApi, type HelperChange, type HelperNotice } from "../shopHel
 import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
-import { matchLines, type StockLine } from "./slip";
+import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 
-// One conversation, shared by the Helper tab and the pop-up. It is kept while the admin is open. Words go to
+// One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
 
 export type ProductCard = { prefill: Record<string, any>; review: PhotoReview };
-export type StockCard = { supplier: string; number: string; date: string; total: string; currency: string; lines: StockLine[]; status: "proposed" | "done" | "undone" | "dismissed"; problems: string[]; added?: StockLine[] };
+export type StockCard = { supplier: string; number: string; date: string; total: string; currency: string; lines: StockLine[]; status: "proposed" | "done" | "undone" | "dismissed" | "interrupted"; problems: string[]; added?: StockLine[]; choices?: StockChoice[] };
 export type ReplyCard = { messageId: string; name: string; theirs: string; draft: string; sent?: boolean };
+export type Waiting = { id: string; name: string; subject?: string; message: string };
+/** A writing button's job: what the chat says was asked, and how to write it. `use` puts it on the page and gives back
+ *  an undo, or null when that page has been left. */
+export type WriteJob = { ask: string; draft: () => Promise<{ lines: { label: string; text: string }[]; use: () => (() => void) | null }> };
+export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[]; use: () => (() => void) | null; undo?: () => void; status: "proposed" | "used" | "undone" | "dismissed" | "gone" };
 export type HelperMessage = {
   id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  waiting?: Waiting[]; write?: WriteCard;
   busy?: "apply" | "undo" | "dismiss" | "send"; error?: string;
 };
 
@@ -21,18 +27,57 @@ let thinking = false;
 let next = 1;
 let notices: HelperNotice[] = [];
 let askedNotices = false;
-let snapshot = { messages, thinking, notices };
+let wantsOpen = false;
+let owner: string | null = null;
+let snapshot = { messages, thinking, notices, wantsOpen };
 const listeners = new Set<() => void>();
-const emit = () => { snapshot = { messages, thinking, notices }; listeners.forEach((l) => l()); };
-const add = (message: Omit<HelperMessage, "id">) => { messages = [...messages, { ...message, id: next++ }]; emit(); };
+const KEPT = "colophon-helper-chat";
+const KEPT_MESSAGES = 30;
+const emit = () => { snapshot = { messages, thinking, notices, wantsOpen }; listeners.forEach((l) => l()); keep(); };
+
+/** Photos (they die with the page) and writing jobs (their page is gone) aren't kept. */
+function keep() {
+  if (owner === null) return;
+  const kept = messages.slice(-KEPT_MESSAGES).map(({ photos: _photos, write, ...m }) => (write ? { ...m, text: `${m.text || ""} ${write.status === "used" ? "You used it." : "That page was reloaded, so ask again from it."}`.trim() } : m));
+  try { sessionStorage.setItem(KEPT, JSON.stringify({ owner, messages: kept })); } catch { /* Full or blocked: the chat just isn't kept. */ }
+}
+
+/** Something cut off halfway says so, rather than offering to do it twice. */
+function settled({ busy, ...m }: HelperMessage): HelperMessage {
+  if (busy && m.stock && busy !== "dismiss") return { ...m, stock: { ...m.stock, status: "interrupted" } };
+  if (busy === "send") return { ...m, error: "This was interrupted. Check Messages before sending it again." };
+  return m;
+}
+
+function restore() {
+  if (typeof sessionStorage === "undefined") return;
+  const who = helperData.who();
+  if (who === owner) return;
+  owner = who;
+  let kept: HelperMessage[] = [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEPT) || "null");
+    if (saved?.owner === who && Array.isArray(saved.messages)) kept = saved.messages.map(settled);
+  } catch { /* Unreadable: start again. */ }
+  messages = kept;
+  next = Math.max(0, ...kept.map((m) => m.id)) + 1;
+  notices = []; askedNotices = false; thinking = false;
+  emit();
+}
+const add = (message: Omit<HelperMessage, "id">) => { restore(); messages = [...messages, { ...message, id: next++ }]; emit(); };
 const patch = (id: number, part: Partial<HelperMessage>) => { messages = messages.map((m) => (m.id === id ? { ...m, ...part } : m)); emit(); };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "That didn't work. Try again in a minute.");
 
-/** Forgets the conversation (tests, and signing out). */
-export function resetChat() { messages = []; thinking = false; notices = []; askedNotices = false; emit(); }
+/** Forgets what is in memory (tests; `kept` too forgets the saved copy). */
+export function resetChat(kept = true) {
+  messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; owner = null;
+  if (kept && typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
+  emit();
+}
 
 /** What needs the owner, read once. The greeting stands alone when it can't be read. */
 export function readNotices() {
+  restore();
   if (askedNotices) return;
   askedNotices = true;
   void shopActionsApi.call({ op: "notices" }).then((r) => { notices = r.items || []; emit(); }, () => {});
@@ -75,6 +120,7 @@ export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
 
 /** One job: the owner's line, the dots while it is worked out, then the answer or what went wrong. */
 async function job(you: Omit<HelperMessage, "id" | "from">, work: () => Promise<Omit<HelperMessage, "id" | "from">>) {
+  restore();
   if (thinking) return;
   add({ from: "you", ...you });
   thinking = true; emit();
@@ -101,9 +147,20 @@ export function readSlip(file: File) {
   return job({ text: "Read this packing slip", photos: photo }, async () => {
     const read = (await askAi("slipRead", await fileData(file))) as Record<string, any>;
     if (!read.lines?.length) return { text: "I couldn't find any items on that. Try a straight, well lit photo of the whole page." };
-    const lines = matchLines(read.lines, await helperData.products());
-    return { text: "I read the slip. Check the numbers against the box.", stock: { supplier: read.supplier || "", number: read.number || "", date: read.date || "", total: read.total || "", currency: read.currency || "", lines, status: "proposed" as const, problems: [] } };
+    const products = await helperData.products();
+    const lines = matchLines(read.lines, products);
+    return { text: "I read the slip. Check the numbers against the box.", stock: { supplier: read.supplier || "", number: read.number || "", date: read.date || "", total: read.total || "", currency: read.currency || "", lines, status: "proposed" as const, problems: [], choices: stockChoices(products) } };
   });
+}
+
+/** The owner says which product a line is ("" leaves it out). */
+export function pickLine(id: number, index: number, key: string) {
+  const message = messages.find((m) => m.id === id);
+  const card = message?.stock;
+  if (!card || message.busy || card.status !== "proposed") return;
+  const choice = card.choices?.find((c) => `${c.bookId}:${c.variantId ?? ""}` === key);
+  const lines = card.lines.map((l, i) => (i === index ? { name: l.name, qty: l.qty, ...choice, picked: true } : l));
+  patch(id, { stock: { ...card, lines } });
 }
 
 /** Add the delivery to stock and keep the bill, or take the stock back out. */
@@ -131,14 +188,50 @@ export async function settleStock(id: number, op: "apply" | "undo" | "dismiss") 
   patch(id, { busy: undefined, stock: { ...card, status: op === "apply" ? "done" : "undone", added, problems } });
 }
 
-/** A reply to the newest message waiting. The customer's words go only to the part that writes, which can change nothing. */
+async function answerTo(waiting: Waiting): Promise<Omit<HelperMessage, "id" | "from">> {
+  const answer = await askAi("messageReply", { from: waiting.name, subject: waiting.subject || "", message: waiting.message });
+  return { text: `Here's a reply for ${waiting.name}. Change anything you like.`, reply: { messageId: waiting.id, name: waiting.name, theirs: waiting.message, draft: String(answer.reply || "") } };
+}
+
+/** A reply to a message waiting; with several, the owner says which. The customer's words go only to the part that
+ *  writes, which can change nothing. */
 export function draftReply() {
-  return job({ text: "Reply to the newest message" }, async () => {
-    const waiting = (await helperData.messages()).find((m) => m.status === "new" || m.status === "emailed" || m.status === "read");
-    if (!waiting) return { text: "No messages are waiting for a reply." };
-    const answer = await askAi("messageReply", { from: waiting.name, subject: waiting.subject || "", message: waiting.message });
-    return { text: `Here's a reply for ${waiting.name}. Change anything you like.`, reply: { messageId: waiting.id, name: waiting.name, theirs: waiting.message, draft: String(answer.reply || "") } };
+  return job({ text: "Reply to a customer" }, async () => {
+    const waiting = (await helperData.messages()).filter((m) => m.status === "new" || m.status === "emailed" || m.status === "read")
+      .map((m) => ({ id: m.id, name: m.name, subject: m.subject || "", message: m.message }));
+    if (!waiting.length) return { text: "No messages are waiting for a reply." };
+    if (waiting.length === 1) return answerTo(waiting[0]);
+    return { text: "Which message should I answer?", waiting: waiting.slice(0, 6) };
   });
+}
+
+export function replyTo(waiting: Waiting) {
+  return job({ text: `Reply to ${waiting.name}` }, () => answerTo(waiting));
+}
+
+/** Keeps what the owner has typed over the draft, so it survives closing the pop-up or a reload. */
+export function editReply(id: number, draft: string) {
+  const card = messages.find((m) => m.id === id)?.reply;
+  if (card && !card.sent) patch(id, { reply: { ...card, draft } });
+}
+
+/** A writing button: open the chat and show what it would write. */
+export function writeInChat(writeJob: WriteJob) {
+  restore();
+  wantsOpen = true; emit();
+  return job({ text: writeJob.ask }, async () => ({ text: "Here's what I'd write. Nothing changes until you use it.", write: { job: writeJob, ...(await writeJob.draft()), status: "proposed" as const } }));
+}
+export function chatOpened() { if (wantsOpen) { wantsOpen = false; emit(); } }
+
+export function settleWrite(id: number, op: "use" | "undo" | "dismiss") {
+  const card = messages.find((m) => m.id === id)?.write;
+  if (!card) return;
+  if (op === "dismiss") patch(id, { write: { ...card, status: "dismissed" } });
+  else if (op === "undo") { card.undo?.(); patch(id, { write: { ...card, undo: undefined, status: "undone" } }); }
+  else {
+    const undo = card.use();
+    patch(id, { write: { ...card, undo: undo || undefined, status: undo ? "used" : "gone" } });
+  }
 }
 
 export async function sendReply(id: number, body: string) {
