@@ -5,7 +5,7 @@
 // Julian's decision 3 (code plan Phase 17).
 
 /** "Where do you sell now?" (plan 17.3). */
-export type BringAnswer = "online" | "marketplace" | "fairs" | "bookshops" | "spreadsheet" | "nowhere";
+export type BringAnswer = "online" | "marketplace" | "fairs" | "bookshops" | "spreadsheet" | "nowhere" | "other";
 
 export const BRING_ANSWERS: readonly { id: BringAnswer; label: string }[] = [
   { id: "online", label: "An online shop" },
@@ -14,6 +14,7 @@ export const BRING_ANSWERS: readonly { id: BringAnswer; label: string }[] = [
   { id: "bookshops", label: "Bookshops or stockists" },
   { id: "spreadsheet", label: "A spreadsheet or list" },
   { id: "nowhere", label: "Nowhere yet" },
+  { id: "other", label: "Something else" },
 ];
 
 /** What the step records once it is finished or skipped. `from` is left out when the press didn't answer. */
@@ -51,6 +52,10 @@ const HELP: Record<BringAnswer, string[]> = {
   nowhere: [
     "Nothing to bring over, so you can start fresh.",
     "You can add your first book when you're ready, or choose a spreadsheet you've started.",
+  ],
+  other: [
+    "Look for a way to save your products as a list: Excel, CSV and LibreOffice files all work.",
+    "If there isn't one, add your first book by hand here. It takes a couple of minutes.",
   ],
 };
 

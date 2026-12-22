@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BringMarker } from "../bringShop";
 import { bookable, type BookingsFacts } from "../servicesSetup";
 import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { LoadingState, SecondaryButton, SectionCard } from "../riso/components";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 import { useShopWords } from "../shopWords";
 
@@ -36,13 +36,15 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
   }
   const ready = bookable(bookings);
   if (created && !ready.some(s => s.id === created.id)) ready.push(created);
+  const later = { label: LATER_LABEL, busy, onClick: () => void finish() };
+  const quick = !!bookings && ready.length === 0;
   return (
     <SectionCard title="Your services" description={w("Add what clients can book: a name, how long it takes and a price. You can add more any time.")} collapsible={false}>
-      {bookings && ready.length === 0 && <QuickFirstService onSaved={setCreated} onCalendar={() => onOpen?.("bookings")} />}
+      {quick && <QuickFirstService onSaved={setCreated} onCalendar={() => onOpen?.("bookings")} later={later} />}
       {ready.length > 0 && (
         <ul data-services-ready aria-label="Your services so far" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {ready.slice(0, 5).map(s => (
-            <li key={s.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 14px", background: "var(--rp-primary-tint)", borderRadius: "var(--rp-radius, 0)" }}>
+            <li key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 14px", background: "var(--rp-primary-tint)", borderRadius: "var(--rp-radius, 0)" }}>
               <strong>{s.name}</strong>
               <span className="rp-mono">{s.minutes} min</span>
             </li>
@@ -51,15 +53,16 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
         </ul>
       )}
       {error && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      <div style={{ marginTop: ready.length ? 16 : 4 }}>
-        {ready.length > 0
-          ? <SecondaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</SecondaryButton>
-          : <PrimaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add your first service</PrimaryButton>}
-      </div>
-      <WizardActions
-        primary={ready.length > 0 ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish() } : null}
-        later={ready.length > 0 ? null : { label: LATER_LABEL, busy, onClick: () => void finish() }}
-      />
+      {ready.length > 0 && (
+        <div style={{ marginTop: 16 }}><SecondaryButton disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</SecondaryButton></div>
+      )}
+      {/* One main button: the form's own Save while it is up, Calendar when bookings couldn't be read, then Continue. */}
+      {!quick && (
+        <WizardActions
+          primary={ready.length > 0 ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish() } : { label: "Add your first service", disabled: busy, onClick: () => onOpen?.("bookings") }}
+          later={ready.length > 0 ? null : later}
+        />
+      )}
     </SectionCard>
   );
 }

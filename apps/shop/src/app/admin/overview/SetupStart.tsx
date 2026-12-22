@@ -281,7 +281,6 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
           mixed={shopKindOf(doc) === "both"}
           platform={platform}
           onJumpStep={(target) => setSelectedStep(target)}
-          stepNumber={(target) => (steps.includes(target) ? steps.indexOf(target) + 1 : null)}
           // Agreeing to the terms is a dialog over the opener (it sits above it), so the opener stays where it is.
           onOpen={(tab) => { if (tab !== "agree-terms") pauseWizard(); onOpen?.(tab); }}
           onOpenShop={openNow}
