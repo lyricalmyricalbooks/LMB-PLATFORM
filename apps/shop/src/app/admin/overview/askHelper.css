@@ -45,3 +45,4 @@
   .rp-ask-past li { flex-wrap: wrap; }
   .rp-ask-past li > div { flex-basis: 100%; }
 }
+.rp-ask .rp-home-card-head > button { white-space: nowrap; flex: none; }
