@@ -58,7 +58,7 @@ const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
 const { clearTestOrders } = require("./testOrders");
-const { phoneAlertActions } = require("./phoneAlerts");
+const { phoneAlertActions, requestAlertWords, paymentFailedWords, messageAlertWords, bookingAlertWords, stockAlertWords } = require("./phoneAlerts");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -4171,6 +4171,8 @@ async function handleOrderUpdated(event) {
     }
     // A new paid order buzzes the phones that asked (phoneAlerts.js). A manual order already did when it was placed.
     if (after.paymentStatus === "paid" && !["paid", "pending", "refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) await phoneAlerts.orderAlert(orderId, after);
+    await phoneAlerts.alert("returns", requestAlertWords(orderId, before, after));
+    await phoneAlerts.alert("payments", paymentFailedWords(orderId, before, after));
     if (!after.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();
@@ -5115,6 +5117,7 @@ const shopMail = shopEmails({
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail: lateSendEmail, sendQueuedEmail,
   sendWeeklySummary, sendFairDaySummary, siteLink, zone: () => shopTimeZone(),
+  onNewMessage: (id, message) => phoneAlerts.alert("messages", messageAlertWords(id, message)),
 });
 
 exports.onContactMessage = shopMail.onContactMessage;
@@ -5292,6 +5295,8 @@ exports.bookingHooksOut = onDocumentWritten({ document: "bookings/{bookingId}", 
   const before = event.data?.before?.exists ? event.data.before.data() : null;
   const after = event.data?.after?.exists ? event.data.after.data() : null;
   const out = await bookingDesk.bookingChanged(event.params.bookingId, before, after).catch(err => { console.warn("bookingHooksOut:", err?.message || err); return {}; });
+  const when = start => (Date.parse(start) ? new Date(start).toLocaleString("en-CA", { timeZone: shopTimeZone(), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+  await phoneAlerts.alert("bookings", bookingAlertWords(event.params.bookingId, before, after, when));
   if (out.queued) console.warn(`bookingHooksOut: booking ${event.params.bookingId} not delivered to ${out.queued} app(s) yet; the sweep tries again.`);
 });
 
@@ -5499,6 +5504,7 @@ exports.onBookWritten = onDocumentWritten(
     }
 
     if (shouldAlert && alertLines.length > 0) {
+      await phoneAlerts.alert("stock", stockAlertWords(event.params?.bookId, after.title, alertLines.some(line => line.endsWith("sold out!"))));
       const alertHtml = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #f3f4f6;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
           <h2 style="margin-top:0;color:#dc2626;font-size:18px;">&#9888; Inventory Alert</h2>
