@@ -83,8 +83,9 @@ export function makeStarter(r: Recipe, others: { id: string; global: any }[]) {
   return themeFrom(r, frame);
 }
 
-/** The ordinary theme entry a recipe and its chosen parts make. Mix your own (mixYourOwn.ts) uses it with the shop's own things. */
-export function themeFrom(r: Recipe, frame: Parts) {
+/** The ordinary theme entry a recipe and its chosen parts make. Mix your own (mixYourOwn.ts) uses it with the shop's own
+ *  things. `roles` are colours for the parts a recipe doesn't name; the recipe's own always win. */
+export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string> = {}) {
   const c = r.colours;
   const body = r.fonts.body;
   return {
@@ -93,7 +94,7 @@ export function themeFrom(r: Recipe, frame: Parts) {
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
     content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
-      ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
+      ...roles, ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,

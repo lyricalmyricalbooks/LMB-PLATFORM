@@ -2836,65 +2836,6 @@ div.rp-listcard-main { cursor: default; }
 .rp-website-strengths li { position: relative; padding-left: 14px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
 .rp-website-strengths li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--rp-text-muted); }
 .rp-website-saved { margin: 0 0 16px; }
-/* Mix your own (22 December 2026): the card on Online store, and the page with the choices beside three websites. */
-.rp-mix-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 28px; height: 236px; margin: 0 0 18px; padding: 28px 24px 0 28px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-lilac); color: var(--rp-on-tile); overflow: hidden; }
-.rp-mix-card > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 28px; }
-.rp-mix-card h3 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; color: inherit; }
-.rp-mix-card p { margin: 0; max-width: 46ch; font-size: var(--rp-text-md, 15px); line-height: 1.5; color: inherit; }
-.rp-mix-card .rp-btn { margin-top: auto; }
-.rp-mix-card-pictures { display: grid; grid-template-columns: 190px 190px; justify-content: end; gap: 16px; align-items: start; }
-.rp-mix-card-pictures img { width: 100%; aspect-ratio: 9 / 10; object-fit: cover; object-position: top; border-radius: 12px 12px 0 0; display: block; }
-.rp-mix-card-pictures img + img { margin-top: 24px; }
-.rp-mix { position: fixed; inset: 0; z-index: 999; overflow: auto; overscroll-behavior: contain; background: var(--rp-canvas); color: var(--rp-text); }
-.rp-mix-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 32px; background: var(--rp-canvas); }
-.rp-mix-bar h2 { margin: 0; font-size: 26px; letter-spacing: -0.03em; font-weight: 650; outline: none; }
-.rp-mix-bar-acts { display: flex; align-items: center; gap: 8px; }
-.rp .rp-mix-bar .rp-btn-secondary, .rp.rp-mix .rp-mix-bar .rp-btn-secondary { background: var(--rp-surface); }
-.rp-mix-more-short { display: none; }
-.rp-mix-body { display: grid; grid-template-columns: 328px minmax(0, 1fr); gap: 24px; padding: 4px 32px 32px; align-items: start; }
-.rp-mix-choices { position: sticky; top: 80px; display: grid; gap: 28px; }
-.rp-mix fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.rp-mix legend { padding: 0; margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-.rp-mix-feels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.rp-mix-colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.rp-mix-pick { position: relative; display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--rp-radius); background: var(--rp-surface); box-shadow: inset 0 0 0 1px var(--rp-border); cursor: pointer; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-mix-colours .rp-mix-pick { gap: 8px; padding: 8px 8px 10px; }
-.rp-mix-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.rp-mix-pick:hover { box-shadow: inset 0 0 0 1px var(--rp-border-strong); }
-.rp-mix-pick:has(input:checked) { box-shadow: inset 0 0 0 2px var(--rp-text); color: var(--rp-text); }
-.rp-mix-pick:has(input:focus-visible) { outline: 3px solid var(--rp-focus); outline-offset: 2px; }
-.rp-mix-pick strong { font-size: 24px; line-height: 1.15; font-weight: 600; color: var(--rp-text); }
-.rp-mix-pick strong[data-feel="calm"] { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 28px; }
-.rp-mix-pick strong[data-feel="soft"] { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; }
-.rp-mix-pick strong[data-feel="bold"] { font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 20px; }
-.rp-mix-pick strong[data-feel="crisp"] { font-family: "Familjen Grotesk", sans-serif; }
-.rp-mix-pick i { display: grid; grid-template-columns: 2fr 1fr 1fr; height: 34px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--rp-border); }
-.rp-mix-other { display: grid; gap: 6px; margin-top: 12px; font-size: var(--rp-text-sm); }
-.rp-mix-results ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.rp-mix-results li { display: flex; flex-direction: column; padding: 12px 12px 18px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
-.rp-mix-shot { position: relative; height: clamp(420px, calc(100vh - 330px), 760px); overflow: hidden; border-radius: var(--rp-radius); background: var(--rp-surface-sunken); }
-.rp-mix-shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--rp-border); pointer-events: none; }
-.rp-mix-shot iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
-.rp-mix-shot[data-ready] iframe { opacity: 1; }
-.rp-mix-words { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 16px 8px 0; }
-.rp-mix-words strong { font-size: 18px; letter-spacing: -0.02em; font-weight: 600; }
-.rp-mix-words p { margin: 0; font-size: var(--rp-text-sm); line-height: 1.5; color: var(--rp-text-muted); }
-.rp-mix-words .rp-website-actions { margin-top: auto; padding-top: 14px; }
-.rp-mix-results > .rp-hint { margin: 18px 0 0; }
-@media (max-width: 1180px) { .rp-mix-body { grid-template-columns: 1fr; } .rp-mix-choices { position: static; } }
-@media (max-width: 767px) {
-  .rp-mix-more { display: none; }
-  .rp-mix-more-short { display: inline; }
-  .rp-mix-card { height: auto; grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 0; padding: 22px 18px 0; }
-  .rp-mix-card > div:first-child { padding-bottom: 20px; }
-  .rp-mix-card-pictures { grid-template-columns: 1fr 1fr; height: 150px; }
-  .rp-mix-bar { padding: 12px 16px; }
-  .rp-mix-bar h2 { font-size: 20px; }
-  .rp-mix-body { padding: 4px 16px 28px; }
-  .rp-mix-results ul { grid-template-columns: 1fr; }
-  .rp-mix-shot { height: 460px; }
-}
-@media (prefers-reduced-motion: reduce) { .rp-mix-shot iframe { transition: none; } }
 .rp-link { all: unset; cursor: pointer; color: var(--rp-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .rp-link:focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; }
 .rp-colour-chips { display: flex; flex-wrap: wrap; gap: 8px; }

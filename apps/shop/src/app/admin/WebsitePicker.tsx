@@ -1,6 +1,7 @@
 // Online store's website picker (plan "One website picker", 26 November 2026): the shop's website with its colour
 // versions, the other starters shown as this kind of shop, a full-screen Preview, Use this, and Switch back for 30 days.
 // The rules (which starters, in what order, what switching back keeps) live in websiteChoice.ts.
+import "./mixYourOwn.css";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { adminApi } from "./api";
 import { openWorkspace } from "./themeStore";

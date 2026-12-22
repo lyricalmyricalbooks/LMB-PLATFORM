@@ -251,7 +251,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Live now", text: "The website shoppers see, and how many changes wait to be published.", at: ["Live now"] },
       { title: "Your website", text: "The one you're working on, with its colours. Edit in Studio or Preview it.", at: ["Your website"] },
-      { title: "Change your website", text: "Other websites, each with its own layout. Mix your own makes three for you to choose from. You can switch back for 30 days.", at: ["Change your website"] },
+      { title: "Change your website", text: "Other websites, or Mix your own to choose from three. You can switch back for 30 days.", at: ["Change your website"] },
       { title: "Pages", text: "Your website's pages. Click one to edit it in Studio.", at: ["Pages"] },
       { title: "URL redirects", text: "Send old addresses to new pages, so old links never break.", at: ["URL redirects"] },
     ],

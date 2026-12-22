@@ -4,6 +4,10 @@ import { getSectionMeta } from "../../ThemeEditorExtensions";
 import { applyStarter, starterForShop } from "../starterDesign";
 import { starterPhotos } from "../starterPhotos";
 import { themeProblems } from "../themeCheck";
+import { themedDesign } from "../themeLook";
+import { pairProblems, themeColourPairs } from "../themeReadability";
+import { withStyle } from "../starterStyles";
+import { libraryLook } from "../../lookGallery";
 import { wordsFor } from "../../../../shared/shopSells";
 import { colourProblems } from "./starterMaker";
 import { FEELS, FIRST_ANSWERS, MATTERS, MIX_COLOURS, MIX_ID, MIX_SETS, mixThree, type Mix, type MixAnswers } from "./mixYourOwn";
@@ -19,6 +23,16 @@ const all: MixAnswers["matters"] = MATTERS.map((m) => m.id);
 describe("Mix your own", () => {
   it.each(MIX_COLOURS.map((c) => [c.name, c.colours] as const))("%s: every word reads on its colour", (name, colours) => {
     expect(colourProblems(name, colours)).toEqual([]);
+  });
+
+  it("every word stays readable whatever website the shop had before: its name, menu, prices and bag too", () => {
+    const before = [{}, themedDesign(withStyle(libraryLook("aurel-editorial"), "night")), themedDesign(libraryLook("juniper-slow-season")),
+      { navLinkColor: "#111111", productTitleColor: "#f5f5f5", productPriceColor: "#111111", logoColor: "#111111" }];
+    for (const design of before) for (const c of MIX_COLOURS) for (const feel of FEELS) for (const m of mixThree(answers({ colour: c.id, feel: feel.id }), { name: "Fern", books: shelf(8) })) {
+      const after = applyStarter(design, m.theme, getSectionMeta as any);
+      expect(pairProblems(themeColourPairs(after), `${c.name} ${m.name}`)).toEqual([]);
+      expect(after.logoColor).toBe(c.colours.ink);
+    }
   });
 
   it("every website it can make uses only settings and sections Studio has", () => {

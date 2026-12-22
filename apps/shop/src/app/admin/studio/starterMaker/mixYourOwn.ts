@@ -4,6 +4,7 @@
 // of parts we have checked. Pure: the same answers always give the same websites. The screen is MixYourOwn.tsx.
 import type { Parts, Recipe } from "./starterMaker";
 import { themeFrom } from "./starterMaker";
+import { paletteKeys, readableExtras } from "../brandKit";
 import { getSections } from "../studioModel";
 import { categoriesFromProducts } from "../shopMenu";
 import { slugify } from "../../../features/site/storeMenu";
@@ -115,6 +116,13 @@ const QUESTIONS = [
 /** `ours`: one of our sample photos stands in the opening until the owner adds their own. */
 export type Mix = { id: string; name: string; line: string; ours: boolean; theme: any };
 
+/** Every colour a shop can have, from one set: the shop's name, menu links, prices, stock words and raised cards too, so
+ *  nothing keeps the colour of the website before (a dark name on the Night page). */
+function rolesFrom(c: Colours): Record<string, string> {
+  const page = { id: MIX_ID, label: MIX_NAME, bg: c.paper, text: c.ink, accent: c.accent };
+  return { ...paletteKeys(page), ...readableExtras({}, page), cartDrawerMuted: c.muted, navLinkColor: c.ink, productTitleColor: c.ink, productPriceColor: c.ink };
+}
+
 /** How many different sets of three there are before they come round again. */
 export const MIX_SETS = 6;
 
@@ -170,7 +178,7 @@ export function mixThree(answers: MixAnswers, shop: MixShop, set = 0): Mix[] {
       starterPages: ["about", "shipping", "contact"],
       extra: { buttonRadius: feel.button, showCollectionMeta: false, showCardSwatches: true, showQuickView: false, cardPriceWeight: "500", navLinkWeight: "500" },
     };
-    return { id: `${set}-${n}-${opening.id}`, name: opening.name, line: opening.line, ours: top.settings.imageUrl === "", theme: themeFrom(recipe, { ...frame, bag: "right" }) };
+    return { id: `${set}-${n}-${opening.id}`, name: opening.name, line: opening.line, ours: top.settings.imageUrl === "", theme: themeFrom(recipe, { ...frame, bag: "right" }, rolesFrom(colours)) };
   });
 }
 
