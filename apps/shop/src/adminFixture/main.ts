@@ -2226,7 +2226,7 @@ let helperShown = false;
     const { shopProfile } = await import("../lib/shopProfile");
     shopProfile.payments = { ...shopProfile.payments, provider: "stripe", mode: "platform" };
     const { shopHelperApi } = await import("../app/admin/shopHelper");
-    let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "" };
+    let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
     // The helper's chat answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
     const { shopActionsApi } = await import("../app/admin/shopHelper");
