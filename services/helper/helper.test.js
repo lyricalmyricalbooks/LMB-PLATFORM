@@ -217,11 +217,11 @@ test("a request and its answer are turned into the open model's shape and back",
     generationConfig: { maxOutputTokens: 100, temperature: 0, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { type: { type: "STRING" } } } },
   };
   const chat = toChat(body, "deepseek-ai/x");
-  assert.deepEqual(chat.messages.map((m) => m.role), ["system", "user", "assistant"]);
+  assert.deepEqual(chat.messages.map((m) => m.role), ["system", "user", "assistant", "system"]);
   assert.equal(chat.messages[1].content[1].image_url.url, "data:image/png;base64,AAAA");
-  assert.deepEqual(chat.response_format.json_schema.schema, { type: "object", properties: { type: { type: "string" } } });
+  assert.deepEqual(chat.response_format, { type: "json_object" });
+  assert.ok(chat.messages[3].content.endsWith(JSON.stringify({ type: "object", properties: { type: { type: "string" } } })));
   assert.equal(chat.max_tokens, 100);
-  assert.deepEqual(toChat(body, "deepseek-ai/x", { loose: true }).response_format, { type: "json_object" });
   assert.deepEqual(fromChat({ choices: [{ message: { content: "```json\n{}\n```" }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 30 } }), {
     candidates: [{ content: { role: "model", parts: [{ text: "{}" }] }, finishReason: "STOP" }],
     usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 },
