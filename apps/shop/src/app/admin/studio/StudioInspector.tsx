@@ -19,8 +19,10 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { positionBlock, siblingsOf, blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
+export function StudioInspector({ showField, starterName, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onAddBelow, designs, designId, onDesign, listProps }: {
   section: Section; blockId: string | null; colorSchemes: any[];
+  /** Changes each time words of this section are clicked on the page. */
+  showField?: number;
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
@@ -67,6 +69,8 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
+  // Words clicked on the page: their box is on Content, so that tab opens with nothing filtered out.
+  useEffect(() => { if (showField) { setTab("content"); setSearch(""); } }, [showField]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
@@ -213,7 +217,7 @@ export function StudioInspector({ starterName, onKeepSample, onBlankSample, sect
           </>}
         </div>}
         {!fields.length && <p className="studio-hint">{search ? "No matching settings." : blocks.length ? "This section's words live in its blocks: select one in the outline. Colours and spacing are in the Style and Layout tabs." : "This section has no words to edit here. Use the Style and Layout tabs."}</p>}
-        {fields.map(f => <div key={f.key} className="studio-field">
+        {fields.map(f => <div key={f.key} className="studio-field" data-section-field={f.key}>
           {block ? f.kind === "list" ? <BlockListFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} /> :
             <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={`${meta?.label || section.type} › ${meta?.blockLabel || "block"}`} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })}>
               <BlockFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />

@@ -2049,6 +2049,9 @@ async function handleShopHelper(req, res) {
 // The shop helper's safe actions (shopActions.js): show the change, make it, undo it. Offered only while the helper is
 // switched on; looking at the record and undoing stay open after it is switched off.
 const shopActions = require("./shopActions").createShopActions({ db, deleted: () => admin.firestore.FieldValue.delete() });
+// Jobs of several of those changes, each on its day (shopJobs.js). unpaidPaymentSweep makes the due steps.
+const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
+const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
   const user = await requireAdmin(req, res);
   if (!user) return;
@@ -2058,8 +2061,11 @@ async function handleShopActions(req, res) {
     if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
-    const status = shopHelper && await shopHelper.status();
-    if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    if (op === "jobs") return void res.status(200).json({ jobs: await shopJobs.list() });
+    if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
+    if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
+    if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
+    if (!await helperOn()) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
     // What the helper notices (shopNotices.js): rules only, so no AI is asked.
     if (op === "notices" || op === "skip") {
       const shopNotices = require("./shopNotices").createShopNotices({ db });
@@ -2074,8 +2080,9 @@ async function handleShopActions(req, res) {
       const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
       if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
       const read = readAnswer(answer.data);
-      if (!read.request) return void res.status(200).json({ say: read.say });
+      if (!read.request && !read.job) return void res.status(200).json({ say: read.say });
       try {
+        if (read.job) return void res.status(200).json({ job: await shopJobs.propose(read.job, by) });
         return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
       } catch (error) {
         if (!(error instanceof require("./shopActions").Refused)) throw error;
@@ -2084,6 +2091,7 @@ async function handleShopActions(req, res) {
     }
     if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
     if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
+    if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
     if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });
@@ -5646,6 +5654,8 @@ exports.unpaidPaymentSweep = onSchedule(
     catch (err) { console.error("unpaidPaymentSweep: theme schedule failed:", err.message); }
     try { await require("./journalSchedule").runJournalSchedule(db); }
     catch (err) { console.error("unpaidPaymentSweep: journal schedule failed:", err.message); }
+    try { await shopJobs.run(helperOn); }
+    catch (err) { console.error("unpaidPaymentSweep: helper jobs failed:", err.message); }
     const { suspectOrders, alertHtml } = require("./paymentSweep");
     // Newest unpaid orders first, within the 7-day window the sweep checks. Without an order
     // the 300 returned were an arbitrary slice, so new orders could be skipped for good.

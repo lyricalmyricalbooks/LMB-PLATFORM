@@ -12,3 +12,16 @@ export function shopMatches(shop, typed, tags = []) {
   const fields = [shop?.pressName, shop?.shopId, shop?.ownerEmail, testWords, ...(shop?.addresses ?? []), ...(tags ?? [])].map((v) => String(v ?? "").toLowerCase());
   return fields.some((field) => field.includes(words)) || words.split(/\s+/).every((word) => fields.some((field) => field.includes(word)));
 }
+
+// A malformed bookmark must not stop the rest of the room from opening.
+export function routeId(hash) {
+  try { return decodeURIComponent(hash.slice(1)); } catch { return ""; }
+}
+
+export function shopRoute(hash, role, shops, loaded) {
+  const id = routeId(hash);
+  if (role !== "admin" || !id.startsWith("shop/")) return null;
+  if (!loaded) return { waiting: true };
+  const shopId = id.slice(5);
+  return { shopId, shop: shops.find(s => s.shopId === shopId) ?? null };
+}

@@ -2245,6 +2245,16 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
+      const jobOf = (status: string, steps: string[]): any => ({ id: "j1", title: "Holiday sale", status, createdAt: "2026-12-22T15:00:00Z", steps: [
+        step("2026-12-22", steps[0], { summary: "Put 1 product on sale, 20% off", changes: [line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6)] }),
+        step("2026-12-27", steps[1], { summary: "End the sale on 1 product", changes: [line("Fig leaf candle", "isOnSale", "On sale", true, false)] }),
+      ] });
+      if (body.op === "jobs") return { jobs: sample === "job" ? [jobOf("running", ["done", "waiting"])] : [] };
+      if (body.op === "jobApply") return { job: jobOf("running", ["done", "waiting"]) };
+      if (body.op === "jobStop") return { job: jobOf("stopped", ["done", "stopped"]) };
+      if (body.op === "jobUndo") return { job: jobOf("undone", ["undone", "stopped"]) };
+      if (body.op === "jobDismiss") return { job: jobOf("dismissed", ["waiting", "waiting"]) };
       if (body.op === "notices") return { items: [
         { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
         { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
@@ -2253,6 +2263,7 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
+        if (/holiday/i.test(body.words)) return { job: jobOf("proposed", ["waiting", "waiting"]) };
         current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
         return { change: current };
       }
