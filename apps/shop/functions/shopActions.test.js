@@ -23,6 +23,15 @@ const update = (...items) => ({ action: "product.update", items });
 beforeEach(() => { resetClock(); clock = NOW; setUp(); });
 
 describe("product words, prices and stock", () => {
+  it("counts a delivery or a breakage from what is there now", async () => {
+    const stock = async (value, item = { productId: "candle" }) => (await actions.propose(update({ ...item, set: { stock: value } }))).changes.map((c) => [c.from, c.to]);
+    expect(await stock("+10")).toEqual([[8, 18]]);
+    expect(await stock("-3")).toEqual([[8, 5]]);
+    expect(await stock("10")).toEqual([[8, 10]]);
+    expect(await stock("+2", { productId: "shirt", variantId: "s" })).toEqual([[3, 5]]);
+    await expect(actions.propose(update({ productId: "candle", set: { stock: "-9" } }))).rejects.toThrow("0 or more");
+  });
+
   it("shows old beside new and changes nothing until the yes", async () => {
     const plan = await actions.propose(update({ productId: "candle", set: { description: "New words", price: 22, stock: 10 } }), "owner@example.com");
     expect(plan.status).toBe("proposed");

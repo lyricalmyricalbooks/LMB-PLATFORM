@@ -9,7 +9,7 @@
 //   dismiss(id), list()
 //
 // Actions:
-//   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }
+//   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }   stock "+3" or "-2" changes the count by that much
 //   product.draft   { title, description?, price, stock? }
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }
 //   sale.end        { productIds }
@@ -154,7 +154,9 @@ async function planUpdate(ctx, request) {
       if (!variantId && variantsOf(book).length) refuse("This product has sizes, colours or editions: say which one.");
       if (book.trackInventory !== true) refuse(`The shop doesn't count stock for ${text(book.title, 200)}.`);
       if (linked(links, productId, variantId)) refuse(`${text(book.title, 200)}'s stock comes from the stockroom. Change it there.`);
-      push("stockLevel", count(set.stock));
+      // "+10" and "-2" are counted from what is there now, so the AI never does the sum.
+      const more = /^[+-]\d{1,7}$/.test(String(set.stock).trim());
+      push("stockLevel", more ? count((Number(lineFor(book, productId, variantId, "stockLevel", 0).from) || 0) + Number(set.stock)) : count(set.stock));
     }
   }
   return { lines };

@@ -56,7 +56,7 @@ export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "not
 /** What the helper may do while the owner is away (functions/shopRoutines.js). */
 export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
-export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string };
+export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
 export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */

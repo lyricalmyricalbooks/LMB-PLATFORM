@@ -844,6 +844,11 @@ export function Dashboard() {
     setSidebarOpen(false);
     return true;
   };
+  /** A page the helper names, or one order (`orders/<id>`). */
+  const openFromHelper = (place: string) => {
+    const order = /^orders\/(.+)$/.exec(place)?.[1];
+    void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
+  };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */
   const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page) };
@@ -1035,7 +1040,7 @@ export function Dashboard() {
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
-      case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} />;
+      case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1343,7 +1348,7 @@ export function Dashboard() {
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
-        {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
+        {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} /></Suspense>}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

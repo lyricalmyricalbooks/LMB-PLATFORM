@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, Tag, Ticket } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowUp, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, readProductFile, importClosed, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, PlanLines, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -11,15 +11,24 @@ import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
 import type { HelpEntry } from "../helpAnswers";
+import { ReportCard } from "./ReportCard";
+import { helperData } from "./data";
+import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
-export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" };
+export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | ReportKind };
+
+const BookImportDialog = lazy(() => import("../BookImportDialog").then((m) => ({ default: m.BookImportDialog })));
 export const SKILLS: Skill[] = [
+  { icon: CalendarDays, label: "How was my week?", does: "week" },
+  { icon: PackageCheck, label: "Orders that need me", does: "orders" },
+  { icon: ShoppingBasket, label: "Restock list", does: "restock" },
+  { icon: Tag, label: "Plan a sale", does: "sale" },
   { icon: ImagePlus, label: "Add a product from photos", does: "photos" },
+  { icon: FileSpreadsheet, label: "Add products from a price list", does: "file" },
   { icon: FileText, label: "Read a packing slip", does: "slip" },
   { icon: MessageSquareReply, label: "Reply to a customer", does: "reply" },
-  { icon: Tag, label: "Start a sale", start: "Start a sale on " },
   { icon: PencilLine, label: "Change a price", start: "Change the price of " },
   { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday" },
 ];
@@ -206,7 +215,7 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
       {notices.map((n) => (
         <li key={n.id}>
           <div><strong>{n.title}</strong><span>{n.why}</span></div>
-          {n.prepare || n.remember ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
+          {n.prepare || n.remember || n.report ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
             : n.tab ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => onOpenTab(n.tab!)}>Open</button> : null}
           <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>Not now</button>
         </li>
@@ -215,15 +224,24 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   );
 }
 
+/** The Bring in products window over the chat, once the shop's own products are read (it matches against them). */
+function ProductFile({ file }: { file: File }) {
+  const [books, setBooks] = useState<any[] | null>(null);
+  const saved = useRef(0);
+  useEffect(() => { let current = true; helperData.books().then((b) => { if (current) setBooks(b); }, () => importClosed()); return () => { current = false; }; }, [file]);
+  return books && <BookImportDialog books={books} initialFile={file} onClose={() => importClosed(saved.current)} onDone={(ids) => { saved.current = ids.length; }} />;
+}
+
 /** The conversation and the box to type in. `compact` is the pop-up, which shows the starting points as short pills. */
 export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
-  const { messages, thinking, notices, wantsOpen } = useChat();
+  const { messages, thinking, notices, wantsOpen, importing } = useChat();
   const w = useShopWords();
   const [words, setWords] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const slipInput = useRef<HTMLInputElement>(null);
+  const listInput = useRef<HTMLInputElement>(null);
   useEffect(() => { readNotices(); }, []);
   const list = useMemo<HelpEntry[]>(() => (help ? articlesFor(help.combined ? "both" : "shop", help.sells, help.kind) : []), [help?.combined, help?.sells, help?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const find: FindHelp = (text, loose) => howTo(list, text, loose);
@@ -232,12 +250,22 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
   const begin = (skill: Skill) => {
     if (skill.does === "photos") photoInput.current?.click();
     else if (skill.does === "slip") slipInput.current?.click();
+    else if (skill.does === "file") listInput.current?.click();
     else if (skill.does === "reply") void draftReply();
+    else if (skill.does === "sale") void planSale();
+    else if (skill.does) void showReport(skill.does);
     else { setWords(w(skill.start || "")); input.current?.focus(); }
   };
   // A starting point picked beside the chat (the tab's list).
   useEffect(() => { if (start) begin(start.skill); }, [start?.at]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [messages, thinking, notices.length]);
+  // The newest message, or the top of the last question when its answer is taller than the chat.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const asked = [...el.querySelectorAll<HTMLElement>('.hp-msg[data-from="you"]')].at(-1);
+    const top = asked ? asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity;
+    el.scrollTop = Math.min(el.scrollHeight, top);
+  }, [messages, thinking, notices.length]);
   const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words, find); };
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
@@ -259,6 +287,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
+              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : showReport(does))} />}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs" aria-label="Messages waiting">
@@ -280,6 +309,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
         <ul className="hp-pills" data-phone-only={!compact || undefined}>{SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
         <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
+        <input ref={listInput} type="file" accept={`${SPREADSHEET_ACCEPT},image/*,application/pdf`} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readProductFile(f); e.target.value = ""; }} />
         <form className="hp-composer" onSubmit={send}>
           <button type="button" className="hp-round" aria-label="Add a product from photos" disabled={thinking} onClick={() => photoInput.current?.click()}><Camera size={19} aria-hidden /></button>
           <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder="Ask or add a photo" aria-label="Message the helper" />
@@ -287,6 +317,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
         </form>
         <p className="hp-promise">You see every change before it happens.</p>
       </div>
+      {importing && <Suspense fallback={null}><ProductFile file={importing} /></Suspense>}
     </div>
   );
 }

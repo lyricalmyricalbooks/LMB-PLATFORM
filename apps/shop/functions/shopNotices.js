@@ -6,6 +6,7 @@
 "use strict";
 const { lowStockLine, lowStockRows } = require("./lowStockAlert");
 const { readRules } = require("./shopRules");
+const { shopDate } = require("./shared/preorder");
 
 const COLLECTION = "helperNotices";
 const DAY = 86400000;
@@ -18,6 +19,12 @@ const SALE = { percentOff: 20, days: 14 };
 const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
 const UNREAD = ["new", "emailed", undefined, ""];
 
+/** This week's Monday, in the shop's days. */
+function mondayOf(at) {
+  const today = shopDate(new Date(at));
+  const noon = Date.parse(`${today}T12:00:00Z`);
+  return new Date(noon - ((new Date(noon).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+}
 const names = (list) => (list.length > 3 ? `${list.slice(0, 3).join(", ")} and ${list.length - 3} more` : list.join(", "));
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const paid = (order) => order.paymentStatus === "paid" && !order.isTest && !order.sandbox && order.status !== "cancelled";
@@ -26,7 +33,10 @@ const age = (order, at) => (at - Date.parse(order.paidAt || order.createdAt || "
 /** The items, most pressing first. Pure. */
 function notices({ books, orders, messages, settings, rules = [], changes = [] }, at) {
   const found = [];
+  // The weekly note, from Monday until it is read (the chat works it out: helper/reports.ts). Quiet until there has been an order.
   const real = orders.filter(paid);
+  const monday = mondayOf(at);
+  if (real.some((o) => shopDate(new Date(o.paidAt || o.createdAt || 0)) < monday)) found.push({ id: `week-${monday}`, title: "Your week", why: "What sold, what stalled and what to do next.", report: "week", prepareLabel: "Read it" });
 
   const late = real.filter((o) => !DISPATCHED.includes(o.fulfillmentStatus) && o.status !== "completed" && age(o, at) > LATE_AFTER_DAYS);
   if (late.length) found.push({ id: "late-orders", title: `${many(late.length, "order")} waiting to be sent`, why: `Paid more than ${LATE_AFTER_DAYS} days ago.`, tab: "orders" });

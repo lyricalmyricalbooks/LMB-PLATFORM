@@ -153,3 +153,26 @@
 .hp-away-email { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 8px 0; font-size: var(--rp-text-sm); }
 .hp-away-email input { width: 18px; height: 18px; }
 @media (max-width: 600px) { .hp-away li { grid-template-columns: 1fr; } }
+
+/* A ready-made report: the week, orders that need you, the restock list. */
+.rp .hp-report { gap: 12px; }
+.rp .hp-report p { margin: 0; }
+.hp-report-intro { color: var(--rp-text-muted); }
+.rp .hp-report h4 { margin: 0 0 2px; font: 600 12px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.hp-report ul { list-style: none; margin: 0; padding: 0; }
+.hp-report li { border-top: 1px solid var(--rp-divider); }
+.hp-report li > * { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; }
+.hp-report li > button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.hp-report li > button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.hp-report li > button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.hp-report li svg { flex: none; color: var(--rp-text-muted); }
+.hp-report-what { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.hp-report-what > span { color: var(--rp-text-muted); }
+.hp-report li b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* With no black button, the next steps carry an outline so they line up with the card's edge. */
+.rp .hp-report .hp-acts:not(:has(.rp-btn-primary)) .rp-btn-secondary { border: 1px solid var(--rp-border-strong); background: var(--rp-surface); }
+/* Ten starting points in one quiet list, so the column still fits beside the chat. */
+.hp-skills { gap: 0; padding: 4px 6px; border: 1px solid var(--rp-border); border-radius: 18px; background: var(--rp-surface); }
+.hp-skills button { min-height: 44px; padding: 5px 8px; gap: 10px; border: 0; border-radius: 12px; }
+.hp-skills span { width: 28px; height: 28px; }
+.hp-skills span svg { width: 15px; height: 15px; }

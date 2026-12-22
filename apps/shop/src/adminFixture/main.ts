@@ -2292,7 +2292,9 @@ let helperShown = false;
       if (body.op === "notices") return { items: [
         { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
         { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
+        { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
+      if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "skip") return {};
       if (body.op === "ask") {
@@ -2313,6 +2315,20 @@ let helperShown = false;
       { id: "m", title: "Studio mug", trackInventory: true, variants: [{ id: "moss", name: "Moss", stockLevel: 6 }, { id: "sand", name: "Sand", stockLevel: 9 }] },
     ];
     helperData.upload = async (file) => URL.createObjectURL(file);
+    // The ready-made reports, from a small shop: a good week, one order to sort out, two products that never sold.
+    const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+    const toronto = { street: "12 Queen St", city: "Toronto", state: "ON", zip: "M5V 2A1", country: "CA" };
+    const bought = (orderId: string, days: number, items: [string, string, number, number][], over: object = {}) => ({ id: orderId, orderId, createdAt: ago(days), paidAt: ago(days), paymentStatus: "paid", fulfillmentStatus: "unfulfilled", total: items.reduce((n, i) => n + i[2] * i[3], 0), items: items.map(([id, title, quantity, price]) => ({ id, title, quantity, price })), customer: { address: toronto }, ...over });
+    helperData.orders = async () => (sample === "quiet" ? [] : [
+      bought("1042", 1, [["v", "Round bud vase", 2, 38]]), bought("1041", 4, [["m", "Studio mug", 1, 32]]),
+      bought("1040", 5, [["c", "Cedar and smoke candle", 3, 24]], { customer: { address: { ...toronto, zip: "M5V" } } }),
+      bought("1038", 6, [["m", "Studio mug", 4, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1037", 8, [["v", "Round bud vase", 3, 38], ["c", "Cedar and smoke candle", 2, 24]], { fulfillmentStatus: "delivered", status: "completed" }),
+      bought("1031", 13, [["m", "Studio mug", 2, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1030", 15, [["v", "Round bud vase", 2, 38]], { fulfillmentStatus: "delivered", status: "completed" }),
+    ]);
+    const kept = (id: string, title: string, stockLevel: number, retailPrice: number) => ({ id, title, stockLevel, retailPrice, trackInventory: true, status: "published", createdAt: ago(300) });
+    helperData.books = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
+    helperData.reorderTab = () => "reorder";
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
     helperData.addBill = async () => {};
     helperData.keepsBills = () => true;
@@ -2328,6 +2344,7 @@ let helperShown = false;
       photoAlt: { alt: "A sample photo description" },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
+      priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
       productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
         description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",
         metaTitle: "Round terracotta bud vase", metaDescription: "A small round terracotta vase with a narrow neck, for a stem or two of dried or fresh flowers.",

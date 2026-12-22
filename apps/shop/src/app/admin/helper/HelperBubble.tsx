@@ -12,14 +12,15 @@ export function HelperBubble({ launcher = true, help, onFull, onOpenDraft, onOpe
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState(() => !sessionStorage.getItem("colophon-helper-hello"));
   const dismissHello = () => { sessionStorage.setItem("colophon-helper-hello", "1"); setHello(false); };
-  const { wantsOpen } = useChat();
+  const { wantsOpen, importing } = useChat();
   useEffect(() => { if (wantsOpen) { setOpen(true); chatOpened(); } }, [wantsOpen]);
   useEffect(() => {
-    if (!open) return;
+    // Escape closes the product file window first.
+    if (!open || importing) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, importing]);
   return (
     <div className="hp-float" data-open={open || undefined} data-raised={!launcher || undefined}>
       {open && (

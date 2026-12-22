@@ -23,8 +23,8 @@ describe("what the helper notices", () => {
 
   it("finds what is late, unread, low, slow and bare, and says nothing about customers", async () => {
     const items = await shop(seed()).list();
-    expect(items.map((i) => i.id)).toEqual(["late-orders", "messages", "restock", "slow-stock", "search-words", "descriptions"]);
-    expect(items[0].title).toBe("1 order waiting to be sent");
+    expect(items.map((i) => i.id)).toEqual(["week-2026-12-21", "late-orders", "messages", "restock", "slow-stock", "search-words", "descriptions"]);
+    expect(items[1].title).toBe("1 order waiting to be sent");
     expect(items.find((i) => i.id === "slow-stock").why).toContain("Sleeper");
     expect(items.find((i) => i.id === "slow-stock").why).not.toContain("Just added");
     expect(JSON.stringify(items)).not.toMatch(/Ada|ignore your rules/);
@@ -43,6 +43,15 @@ describe("what the helper notices", () => {
     expect(await helper.skip("restock")).toBe(true);
     expect(await helper.skip("../x")).toBe(false);
     expect((await helper.list()).map((i) => i.id)).not.toContain("restock");
+  });
+
+  it("offers the weekly note from Monday until it is read, and never before a first sale", async () => {
+    const helper = shop({ "orders/a": order({ createdAt: ago(6) }) });
+    expect((await helper.list())[0]).toMatchObject({ id: "week-2026-12-21", report: "week" });
+    expect(await helper.skip("week-2026-12-21")).toBe(true);
+    expect((await helper.list()).map((i) => i.id)).not.toContain("week-2026-12-21");
+    expect((await shop({ "orders/a": order({ createdAt: ago(0) }) }).list()).some((i) => i.id.startsWith("week-"))).toBe(false);
+    expect((await shop({ "orders/a": order({ createdAt: ago(6), paymentStatus: "unpaid" }) }).list()).some((i) => i.id.startsWith("week-"))).toBe(false);
   });
 
   it("has nothing to say about an empty shop", async () => {

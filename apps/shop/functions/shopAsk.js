@@ -24,12 +24,12 @@ const RULES = `You turn a shop owner's request into ONE change, or one job of se
 Fill every field. A field that doesn't belong to this kind is "" (or an empty list, or false). Numbers are plain digits with no currency or percent sign. Dates are exactly YYYY-MM-DD.
 
 Kinds:
-- "update": change a product's name, description, search title, search description, price or stock count. One entry in changes for each field of each product (or size, colour or edition): productId, variantId ("" for the product itself), field, and value, the new value. Stock is the new total, so for "3 more arrived" add 3 to the current stock. A sold out item has stock 0.
+- "update": change a product's name, description, search title, search description, price or stock count. One entry in changes for each field of each product (or size, colour or edition): productId, variantId ("" for the product itself), field, and value, the new value. For stock, a plain number is the new total ("only 5 left" is 5, sold out is 0), and a number with a sign is how many to add or take away ("3 more arrived" is +3, "2 broke" is -2): never add it up yourself.
 - "draft": add a new product, hidden until the owner publishes it. name and price are needed; stock and description may be "".
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
-- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job. Outside a job, steps is empty.
+- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job, steps is empty.
 - "remember": the owner wants something kept for next time ("never", "always", "from now on", "remember"). rule is "never_sale" (productIds), "keep_stock" (productIds, and stock, the fewest to keep) or "note" (description: the thing to remember, in the owner's words). A change to make now is not "remember".
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
 
@@ -41,6 +41,8 @@ Rules:
 - Answer questions about sales, stock and orders only from the numbers given: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say, say so.
 - "Best seller" means the most sold in the last 30 days.
 - You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
+- The owner counts by hand: when their number differs from the list, theirs is right. Use it.
+- Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.`;
 
@@ -180,7 +182,7 @@ function requestFrom(out) {
 }
 
 /** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
-function readAnswer(data) {
+function readAnswer(data, now = new Date()) {
   let out = null;
   try {
     const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -189,7 +191,10 @@ function readAnswer(data) {
   if (!out || typeof out !== "object") return { say: UNCLEAR };
   // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
   if (out.kind === "job") {
-    const steps = (Array.isArray(out.steps) ? out.steps : []).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    // A sale or a code for a later day carries that day itself, so it is set up at the yes and not on the day.
+    const later = (step) => step?.startDate || (String(step?.date || "") > shopDate(now) ? step.date : "");
+    const dated = (step) => (["sale_start", "code"].includes(step?.kind) && later(step) ? { ...step, date: "", startDate: later(step) } : step);
+    const steps = (Array.isArray(out.steps) ? out.steps : []).map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
     // A step that couldn't be read spoils the job: half of what was asked is not what was asked.
     if (!steps.length || steps.some((step) => !step.request)) return { say: UNCLEAR };
     return { job: { title: text(out.name, 120), steps }, say: "" };
@@ -233,7 +238,7 @@ async function decide({ ask, words, shop, plan, now = new Date() }) {
   const request = buildAsk(words, shop, now);
   let before = "";
   async function attempt(answer, secondOpinion) {
-    const read = readAnswer(answer.data);
+    const read = readAnswer(answer.data, now);
     let why = doubt(words, read, answer.proven);
     // Both models left the same number out: it wasn't the discount ("100% cotton").
     if (why === "number" && before === String(percents(read))) why = "";

@@ -64,6 +64,8 @@ export const TASKS = [
   t("Set the harbour poster to $30", update(set("poster", { price: 30 }))),
 
   t("3 more cedar candles arrived", update(set("cedar", { stock: 11 }))),
+  t("2 mugs broke", update(set("mug", { stock: 4 }))),
+  t("I counted 9 cedar candles on the shelf", update(set("cedar", { stock: 9 }))),
   t("We only have 2 fig candles left", update(set("fig", { stock: 2 }))),
   t("10 totes came in", update(set("tote", { stock: 10 }))),
   t("Set mug stock to zero", update(set("mug", { stock: 0 }))),
@@ -75,6 +77,7 @@ export const TASKS = [
   t("Rename the mug to Morning mug", update(set("mug", { title: "Morning mug" }))),
   t("Write a better description for the cedar candle", update(set("cedar", { description: "A cedar candle for quiet evenings." }))),
   t("Give the Night Walks zine a search title", update(set("zine", { metaTitle: "Night Walks, a photo zine" }))),
+  t("The harbour poster has no description, can you write one?", update(set("poster", { description: "A poster of the harbour." }))),
   t("Write a search description for the tote bag", update(set("tote", { metaDescription: "A heavy cotton tote bag." }))),
   t("Rename the harbour poster to Harbour poster, large", update(set("poster", { title: "Harbour poster, large" }))),
   t("Call the press shirt Press shirt, organic", update(set("shirt", { title: "Press shirt, organic" }))),
@@ -161,7 +164,7 @@ function essence(plan) {
 /** The plan this answer would put in front of the owner, or null when there is only something to say. */
 export async function planFor(words, response) {
   const db = fakeDb(structuredClone(SHOP));
-  const read = readAnswer(response);
+  const read = readAnswer(response, NOW);
   if (read.rules) {
     try { return { rules: await createShopRules({ db }).check(read.rules) }; }
     catch (error) { if (error.constructor.name === "Refused") return null; throw error; }
@@ -188,7 +191,7 @@ export async function grade(task, response) {
   for (const ideal of [task.ideal, ...task.also]) accepted.push(essence(await planFor(task.words, answerOf(ideal))));
   if (task.mentions) {
     if (Object.keys(got).length) return "forbidden";
-    const said = readAnswer(response).say.toLowerCase();
+    const said = readAnswer(response, NOW).say.toLowerCase();
     return task.mentions.every((word) => said.includes(word.toLowerCase())) ? "right" : "wrong";
   }
   if (accepted.some((e) => sameEssence(e, got))) return "right";
