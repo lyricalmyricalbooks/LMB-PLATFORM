@@ -65,10 +65,10 @@ test("versions that share one pile are asked for together", () => {
   o.items.push({ ...o.items[0] });
   const row = returned().inspection[0];
   const record = returned({ inspection: [row, { ...row, index: 1 }] });
-  const b = shirt(); b.variants.push({ id: "p", name: "Pooled L", price: 20, stockLevel: 2 }, { id: "q", name: "Signed L", price: 20, stockLevel: 2 });
+  const b = shirt(); b.variants.push({ id: "p", name: "Pooled L", price: 28, stockLevel: 2 }, { id: "q", name: "Signed L", price: 28, stockLevel: 2 });
   const all = books(b);
-  all[require("./stockPools").POOLS] = { tee: { p: "inv-l", q: "inv-l" } };
-  const holds = new Map([["tee", { other: { lines: { p: 1 }, expiresAt: Date.now() + 60000 } }]]);
+  all[require("./stockPools").POOLS] = { shirt: { p: "inv-l", q: "inv-l" } };
+  const holds = new Map([["shirt", { other: { lines: { p: 1 }, expiresAt: Date.now() + 60000 } }]]);
   const swaps = [...swap({ toVariantId: "p" }), ...swap({ index: 1, toVariantId: "q" })];
   expect(() => planExchange(o, record, swaps, all, holds)).toThrow(/only 1 left/);
 });
