@@ -7,7 +7,7 @@ import { fakePlatformState } from "./fakes.js";
 import { FLAG_RECORD, RING_RECORD } from "../services/featureRollout.js";
 
 const NOW = new Date("2026-12-08T05:00:00Z");
-const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(NOW.getTime() / 1000), firebase: { sign_in_second_factor: "totp" } };
+const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(NOW.getTime() / 1000), firebase: { sign_in_provider: "google.com" } };
 const WAYS = [{ id: "events", built: true }, { id: "classes", built: true }, { id: "rentals", built: false }];
 
 function world() {

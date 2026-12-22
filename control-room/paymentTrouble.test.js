@@ -53,7 +53,7 @@ test("GET /api/control/payment-trouble is for platform admins only", async () =>
   const ask = (claims) => api({ method: "GET", path: "/api/control/payment-trouble", headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {} });
   assert.equal((await ask(null)).status, 401);
   assert.equal((await ask({ uid: "p", email: "owner@example.com", email_verified: true })).status, 403);
-  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW.getTime() / 1000) };
+  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) };
   const answer = await ask(admin);
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body.shops.map((s) => s.shopId), ["paused-long", "unpaid-new", "retrying-old", "retrying-new"]);
@@ -66,7 +66,7 @@ test("POST /api/control/payment-reminder sends through billing, logs it, and say
   const billing = { remindPayment: async ({ shopId }) => { asked.push(shopId); return shopId === "owing" ? { sent: true, to: "press@example.com", kind: "payment-failed" } : { sent: false, why: "Nothing is owed on this shop's plan." }; } };
   const room = createBusinessRoom({ registry, admins: ["admin@example.com"], billing, activity: { record: async (e) => logged.push(e) }, now: () => NOW });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: businessRoutes(room) });
-  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW.getTime() / 1000) };
+  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) };
   const ask = (claims, body) => api({ method: "POST", path: "/api/control/payment-reminder", headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {}, body });
   assert.equal((await ask({ uid: "p", email: "owner@example.com", email_verified: true }, { shopId: "owing" })).status, 403);
   assert.equal(asked.length, 0);

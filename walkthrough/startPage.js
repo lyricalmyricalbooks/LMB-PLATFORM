@@ -84,7 +84,7 @@ export const START_SECTIONS = Object.freeze([
   {
     id: "owner",
     title: "5. As you, the platform owner",
-    intro: "You, running the platform. The control room signs you in as admin@example.com with the two-step sign-in already done; the real one asks for a code from your authenticator app.",
+    intro: "You, running the platform. The control room signs you in as admin@example.com; the real one asks for your Google sign-in.",
     links: [
       { name: "Control room", href: "/control/", who: "admin@example.com", try: "Today: the money coming in, shops by state and what needs you. Every page is in the ink menu on the left (a drawer on a phone)." },
       { name: "Shops and a shop's record", href: "/control/#shops", who: "admin@example.com", try: "Made-up presses. Open Moth Press for its record: plan, billing, the Google steps, the per-order fee and the closing dates. View this shop opens at once; Make changes asks a plain yes or no first. Both go in the shop's log with who and when." },

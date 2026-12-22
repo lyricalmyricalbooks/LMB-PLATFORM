@@ -4,7 +4,7 @@ import { createNotSelling, notSellingRoutes } from "./notSelling.js";
 import { TEMPLATES } from "../services/email/templates.js";
 
 const NOW = new Date("2026-11-11T12:00:00Z");
-const claims = { uid: "u", email: "owner@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW.getTime() / 1000) };
+const claims = { uid: "u", email: "owner@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) };
 const rows = [
   { shopId: "quiet", pressName: "Quiet Press", ownerEmail: "q@example.com", status: "live", createdAt: "2026-10-01T00:00:00Z" },
   { shopId: "sold", pressName: "Sold", ownerEmail: "s@example.com", status: "live", createdAt: "2026-10-01T00:00:00Z" },

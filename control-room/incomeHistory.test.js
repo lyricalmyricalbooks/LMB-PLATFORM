@@ -18,7 +18,7 @@ import { platformSettings } from "../services/settings.js";
 const settings = platformSettings(TIERED_PRICES_ENV);
 const DAY = 86_400_000;
 const ADMIN = "admin@example.com";
-const adminAt = (now) => ({ uid: "uid-admin", email: ADMIN, email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(now.getTime() / 1000) });
+const adminAt = (now) => ({ uid: "uid-admin", email: ADMIN, email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(now.getTime() / 1000) });
 
 async function registryWith(rows) {
   const registry = fakeRegistry();
@@ -150,7 +150,7 @@ test("GET /api/control/income is for platform admins only, and the Today page dr
   const ask = (claims) => api({ method: "GET", path: "/api/control/income", headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {} });
   assert.equal((await ask(null)).status, 401);
   assert.equal((await ask({ uid: "x", email: "someone@example.com", email_verified: true })).status, 403);
-  assert.equal((await ask({ ...adminAt(now), firebase: {} })).status, 403, "two-step sign-in is needed");
+  assert.equal((await ask({ ...adminAt(now), firebase: {} })).status, 403, "Google sign-in is needed");
   const answer = await ask(adminAt(now));
   assert.equal(answer.status, 200);
   assert.equal(answer.body.months.at(-1).incomeCents, 3900);

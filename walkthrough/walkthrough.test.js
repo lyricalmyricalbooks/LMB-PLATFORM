@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { PAGES, SEED_PRESSES, WALKTHROUGH_TEST_SHOP, startWalkthrough } from "./server.js";
 import { START_SECTIONS } from "./startPage.js";
 import { ADMIN_EMAIL, adminClaims } from "./world.js";
-import { twoStepProblem } from "../control-room/controlRoom.js";
+import { signInProblem } from "../control-room/controlRoom.js";
 
 let walk;
 before(async () => {
@@ -55,7 +55,7 @@ test("the start page links every page as the owner and as a press, and every wal
   for (const word of ["admin@example.com", "owner@example.com", "newcomer@example.com", "npm run demo"]) assert.match(page, new RegExp(word));
 });
 
-test("the control room opens for the platform owner with two-step sign-in, on the walkthrough's shops and test shop", async () => {
+test("the control room opens for the platform owner signed in with Google, on the walkthrough's shops and test shop", async () => {
   for (const path of ["/control/", "/control/app.js"]) assert.equal((await get(path)).status, 200, path);
   assert.equal((await get("/control")).status, 301);
   const ADMIN = { ...adminClaims({ ms: () => Date.now() }), email: ADMIN_EMAIL };
@@ -67,21 +67,21 @@ test("the control room opens for the platform owner with two-step sign-in, on th
   assert.equal(testShop.storefrontUrl, "http://127.0.0.1:5173");
   assert.equal(testShop.lastCheck.ok, true);
   assert.equal((await call(ADMIN, "GET", "/api/control/today")).status, 200);
-  // Without the second step, or as a press, the control room stays shut.
-  const { firebase: _, ...oneStep } = ADMIN;
-  assert.equal((await call(oneStep, "GET", "/api/control/shops")).status, 403);
+  // Without Google, or as a press, the control room stays shut.
+  const { firebase: _, ...notGoogle } = ADMIN;
+  assert.equal((await call(notGoogle, "GET", "/api/control/shops")).status, 403);
   assert.equal((await call(OWNER, "GET", "/api/control/shops")).status, 403);
   // The test shop is the platform's, not on the press's account page.
   assert.ok(!(await call(OWNER, "GET", "/api/accounts/shops")).body.shops.some((shop) => shop.shopId === WALKTHROUGH_TEST_SHOP.shopId));
 });
 
-test("the stand-in sign-in gives the platform owner the two-step claims the control room checks, and no one else", async () => {
+test("the stand-in sign-in gives the platform owner the Google claims the control room checks, and no one else", async () => {
   const stub = readFileSync("walkthrough/stub/firebase-auth.js", "utf8");
-  assert.match(stub, /"admin@example\.com": \{[^}]*twoStep: true/);
-  assert.match(stub, /sign_in_second_factor: "totp"/);
+  assert.match(stub, /"admin@example\.com": \{[^}]*google: true/);
+  assert.match(stub, /sign_in_provider: "google.com"/);
   assert.match(stub, /startsWith\("\/control"\) \? "admin@example\.com"/);
-  assert.doesNotMatch(stub.match(/"owner@example\.com": \{[^}]*\}/)[0], /twoStep/);
-  assert.equal(twoStepProblem({ firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) }), null);
+  assert.doesNotMatch(stub.match(/"owner@example\.com": \{[^}]*\}/)[0], /google/);
+  assert.equal(signInProblem({ firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) }), null);
 });
 
 test("the pages load their own files, with the sign-in and the pricing pointed at the walkthrough", async () => {

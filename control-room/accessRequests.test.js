@@ -46,7 +46,7 @@ async function world() {
     signup: {}, verifyIdToken: fakeVerifyIdToken, settings, log: () => {},
     routes: { ...controlRoutes(room), ...accessRequestRoutes({ requests, accounts, activity, registry, auditLog, now }) },
   });
-  const admin = () => ({ uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(clock / 1000) });
+  const admin = () => ({ uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock / 1000) });
   const ask = (claims, method, path, body) => door({ method, path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
   const askPress = (shopId = SHOP, reason = "you asked us to fix a book's price") => ask(admin(), "POST", "/api/control/act-as", { shopId, reason, mode: "edit" });
   const openWith = (requestId, shopId = SHOP) => ask(admin(), "POST", "/api/control/act-as", { shopId, mode: "edit", requestId });

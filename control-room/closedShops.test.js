@@ -7,7 +7,7 @@ import { fakeRegistry } from "../setup/fakes.js";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const ago = (days) => new Date(NOW.getTime() - days * 86400_000).toISOString();
-const ADMIN = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: NOW.getTime() / 1000 };
+const ADMIN = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: NOW.getTime() / 1000 };
 const closing = { stage: "closed", closedAt: ago(100), deleteAfter: ago(10), warned30At: ago(40), warned7At: ago(17) };
 
 async function make() {
