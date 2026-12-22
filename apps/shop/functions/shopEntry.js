@@ -10,9 +10,11 @@
 
 const { currentShop, foldersOn, isShopId, runInShop } = require("./shopScope");
 const { configForShop } = require("./shopConfig");
+const { liveShopName } = require("./shopSettings");
 const { timed, usageLine } = require("./usageLog");
 
 const RECORD_TTL_MS = 30 * 1000;
+const NAME_TTL_MS = 60 * 1000;
 
 /**
  * @param {object} deps
@@ -22,6 +24,29 @@ const RECORD_TTL_MS = 30 * 1000;
  */
 function shopEntries({ rootDb, env = process.env, now = () => Date.now(), log = console, usage = usageLine } = {}) {
   const cache = new Map();
+  const names = new Map();
+
+  /**
+   * The shop with the name it goes by today as `config.senderName`, so no email or receipt keeps the one typed at
+   * sign-up after a rename. Read from the shop's own settings, at most once a minute; a failed read keeps the record's.
+   */
+  async function named(shop) {
+    let hit = names.get(shop.id);
+    if (!hit || now() - hit.at >= NAME_TTL_MS) {
+      let name = hit?.name || "";
+      try {
+        const snap = await rootDb().collection("shops").doc(shop.id).collection("settings").doc("website").get();
+        name = liveShopName(snap.data() || {}, shop.config.senderName);
+      } catch (err) {
+        log.warn?.(`shop ${shop.id}: its name could not be read:`, err?.message || err);
+      }
+      hit = { at: now(), name };
+      if (names.size >= 5000) names.clear();
+      names.set(shop.id, hit);
+    }
+    return hit.name ? { ...shop, config: Object.freeze({ ...shop.config, senderName: hit.name }) } : shop;
+  }
+
   /** Runs work in its shop and writes the shop's usage line (usageLog.js): the server time each shop's meter counts. */
   const inShop = (shop, kind, fn) => timed(shop.id, kind, () => runInShop(shop, fn), { usage, now });
 
@@ -35,7 +60,7 @@ function shopEntries({ rootDb, env = process.env, now = () => Date.now(), log = 
     // Without this, its empty list would accept any sign-in of the whole project. (`tenant: ""` is the demo's choice.)
     const data = snap.exists ? snap.data() || {} : null;
     const record = data && typeof data.tenant === "string" ? data : null;
-    const shop = record ? { id, tenant: typeof record.tenant === "string" ? record.tenant : "", status: record.status || "open", record, config: configForShop(id, record, env) } : null;
+    const shop = record ? await named({ id, tenant: typeof record.tenant === "string" ? record.tenant : "", status: record.status || "open", record, config: configForShop(id, record, env) }) : null;
     if (cache.size >= 5000) cache.clear(); // made-up ids can't grow it without end
     cache.set(id, { at: now(), shop });
     return shop;
@@ -104,8 +129,9 @@ function shopEntries({ rootDb, env = process.env, now = () => Date.now(), log = 
     const isIdle = v => v == null || (Array.isArray(v) && v.length === 0) || v === false;
     const worker = async () => {
       while (next < shops.length) {
-        const shop = shops[next++];
+        let shop = shops[next++];
         try {
+          shop = await named(shop);
           let value;
           const started = now();
           if (logIdle) {
@@ -133,7 +159,7 @@ function shopEntries({ rootDb, env = process.env, now = () => Date.now(), log = 
     trigger: make => (opts, handler) => make(inShops(opts), forEvent(handler)),
     /** firebase-functions' onRequest with the handler run in the shop the address names. */
     request: make => (...args) => { const handler = args.pop(); return make(...args, forRequest(handler)); },
-    forget: id => (id ? cache.delete(id) : cache.clear()),
+    forget: id => { if (id) { cache.delete(id); names.delete(id); } else { cache.clear(); names.clear(); } },
   };
 }
 

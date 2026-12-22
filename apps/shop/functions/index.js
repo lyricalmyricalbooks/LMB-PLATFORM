@@ -57,6 +57,7 @@ const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
+const { clearTestOrders } = require("./testOrders");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -346,25 +347,15 @@ exports.deleteTestOrders = onBrowserRequest(async (req, res) => {
     return;
   }
   if (!await requireAdmin(req, res)) return;
-
-  const orderIds = Array.isArray(req.body?.orderIds) ? req.body.orderIds : [];
-  if (!orderIds.length || orderIds.length > 100 || orderIds.some(id => typeof id !== "string" || !id)) {
-    res.status(400).json({ error: "Provide between 1 and 100 valid order IDs." });
-    return;
+  try {
+    res.json(await clearTestOrders(db, {
+      testShop: shopConfig.testShop,
+      release: (orderId, items) => releaseStock(db, orderId, items),
+    }));
+  } catch (err) {
+    console.error("Deleting test orders failed:", err);
+    res.status(500).json({ error: "Not every test order could be deleted. Try again in a moment." });
   }
-
-  const refs = orderIds.map(id => db.collection("orders").doc(id));
-  const snapshots = await db.getAll(...refs);
-  if (snapshots.some(snapshot => snapshot.exists && snapshot.data()?.isTest !== true)) {
-    res.status(400).json({ error: "Only records carrying isTest: true may be bulk deleted." });
-    return;
-  }
-
-  const existing = snapshots.filter(snapshot => snapshot.exists);
-  const batch = db.batch();
-  existing.forEach(snapshot => batch.delete(snapshot.ref));
-  await batch.commit();
-  res.json({ deleted: existing.length });
 });
 
 const RESEND_API_KEY = ownSecret("RESEND_API_KEY", defineSecret);
@@ -1367,6 +1358,9 @@ async function checkoutTipFor(order, { link }) {
   return asked;
 }
 
+/** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
+const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
+
 async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
@@ -1438,10 +1432,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
         components.push({ id: part.id, variantId: part.variantId, quantity: part.quantity, title: partBook.title || "", ...(partVariant?.name ? { variantName: partVariant.name } : {}) });
       }
       const sets = bundleAvailable(book, id => booksById[id] || undefined);
-      if (sets < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}. Only ${Math.max(0, sets)} left.`);
+      if (sets < quantity) throw new PricingError(sets < 1 ? soldOut(book.title || label) : `Insufficient stock for ${book.title || label}. Only ${sets} left.`);
     } else if (book.trackInventory && !book.allowBackorder) {
       const available = variant ? Number(variant.stock || 0) : Number(book.stockLevel || 0);
-      if (available < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
+      if (available < quantity) throw new PricingError(available < 1 ? soldOut(`${book.title || label}${variant?.name ? ` (${variant.name})` : ""}`) : `Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
     }
     const listPrice = catalogUnitPrice(book, variant);
     if (!Number.isFinite(listPrice) || listPrice < 0) throw new PricingError(`"${book.title || label}" is temporarily unavailable for purchase (pricing error).`);
@@ -2149,6 +2143,7 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 const lateSendEmail = (...args) => sendEmail(...args);
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
+  orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
   db, admin, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
   checkStripeReversal, claimEmailSend, escapeHtml, hitLimit, intentAsSession,
   normMarketingEmail, orderActionBody, orderRequestIdentity, orderRequestKey, orderRequestProblem,
@@ -3597,7 +3592,7 @@ const DEFAULT_NOTIFICATIONS = {
   },
   order_refunded: {
     subject: "Order refunded: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for your order. The funds should return to your original payment method in 5-10 business days.",
+    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for order {{order_id}}. The funds should return to your original payment method in 5-10 business days.",
     buttonText: "",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true

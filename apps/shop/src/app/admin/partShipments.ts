@@ -3,7 +3,7 @@
 // part shipment is refused. A part shipment is recorded on the order as `partShipments` (public, so the customer's
 // tracking page lists each parcel) and never changes the order's status: the order is "shipped" only when the rest
 // goes with the normal dispatch.
-import { addressIssues, addressKey, copiesTakenOff, disputeOpen, fulfillmentMethod, isDigitalItem, queueOf, refundFailed, reviewOpen, REVIEW_PROBLEM, terminal } from "./fulfillment";
+import { blockedTest, addressIssues, addressKey, copiesTakenOff, disputeOpen, fulfillmentMethod, isDigitalItem, queueOf, refundFailed, reviewOpen, REVIEW_PROBLEM, terminal } from "./fulfillment";
 
 export interface PartShipmentLine { line: number; title: string; quantity: number }
 export interface PartShipment {
@@ -47,7 +47,7 @@ export const hasPartShipments = (o: any) => partShipmentsOf(o).length > 0;
  * sending everything is the normal dispatch.
  */
 export function partShipmentProblem(o: any, picks: Record<string | number, unknown>): string {
-  if (o?.isTest) return "Practice orders can't be packed or shipped.";
+  if (blockedTest(o)) return "Test orders can't be packed or shipped.";
   if (terminal(o) || o?.paymentStatus !== "paid") return "Only paid, open orders can be shipped.";
   if (fulfillmentMethod(o) !== "shipping") return "Pickup and local delivery orders are handed over in one go.";
   const q = queueOf(o);
