@@ -65,12 +65,12 @@ test("a real sign-in reaches the routes: the person's shops in the making, and a
   assert.deepEqual(outside.other, []);
 });
 
-test("the control room opens only for a listed admin signed in with two steps", async () => {
+test("the control room opens only for a listed admin signed in with Google", async () => {
   const { world, outside } = build();
   const ask = (token) => world.handle({ method: "GET", path: "/api/control/jobs", headers: { authorization: `Bearer ${token}` } });
-  assert.equal((await ask(outside.signIn({ uid: "uid-x", email: "owner@example.com", secondFactor: "totp" }))).status, 403);
+  assert.equal((await ask(outside.signIn({ uid: "uid-x", email: "owner@example.com", provider: "google.com" }))).status, 403);
   assert.equal((await ask(outside.signIn({ uid: "uid-a", email: "admin@example.com" }))).status, 403);
-  const jobs = await ask(outside.signIn({ uid: "uid-a", email: "admin@example.com", secondFactor: "totp" }));
+  const jobs = await ask(outside.signIn({ uid: "uid-a", email: "admin@example.com", provider: "google.com" }));
   assert.equal(jobs.status, 200, JSON.stringify(jobs.body));
   assert.ok(jobs.body.jobs.some((job) => job.name === "shop-checkup"));
   assert.equal(jobs.body.jobs.find((job) => job.name === "press-messages").canRun, true);
@@ -215,7 +215,7 @@ test("a shop's Stripe events and sent emails reach its control-room record (the 
   } finally {
     Object.assign(console, { error, warn });
   }
-  const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+  const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
   const record = await world.room.shop(admin, { shopId: "moth-press" });
   assert.equal(record.delivery.payments.received, 1);
   assert.equal(record.delivery.email.sent, 1);

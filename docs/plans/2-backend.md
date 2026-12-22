@@ -60,7 +60,7 @@ health-alert address are done with 15.6, nothing for you.
 | 20 Nov | Lawyer's answer in writing: does Colophon need to register to handle press payments? (15.22) | Taking a per-order fee |
 | 27 Nov | Company and business bank account (check with the accountant) | Stripe and Google bill the business |
 | 1 Dec | Submit Google's sign-in review. It needs the live privacy page from Plan 1 | One-sign-in Google connection (6.17) |
-| When ready | Switch on two-step sign-in for the control room (9.1), the budgets (8.9), the release schedule (4.3, 4.1) | The safety checks run for real |
+| When ready | Switch on the budgets (8.9), the release schedule (4.3, 4.1) | The safety checks run for real |
 | Jan | Register the domain-connect template with GoDaddy, IONOS, Cloudflare (15.19) | One-click domain setup |
 
 ## Being built

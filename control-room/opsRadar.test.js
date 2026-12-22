@@ -8,7 +8,7 @@ import { createControlRoom, controlRoomAdmins, profilePublisher } from "./contro
 import { controlRoutes } from "./routes.js";
 import { createApi } from "../signup/api.js";
 
-const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_second_factor: "totp" } };
+const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: "google.com" } };
 const PRESS = { uid: "press-1", email: "press@fable.example", email_verified: true, auth_time: Math.floor(Date.now() / 1000) };
 
 test("P1+P6: summarizeDomainsFleet counts live, pending, down, expiring domains and external pipes", () => {
