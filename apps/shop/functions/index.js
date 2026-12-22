@@ -2151,6 +2151,15 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 // Handler tests replace sendEmail after loading index.js; this keeps the moved handlers on the current one.
 const lateSendEmail = (...args) => sendEmail(...args);
 const phoneAlerts = phoneAlertActions({ db, requireAdmin, ownerEmail: () => ADMIN_TO(), siteLink, money: chargedTotalFmt });
+const tillReceipt = require("./tillReceipt").tillReceiptActions({
+  db, requireAdmin, hitLimit, limit: LIMITS.tillReceipt, escapeHtml, risoLayout,
+  sendEmail: message => sendEmail(message), secret: () => resendSecretValue(), zone: () => shopTimeZone(),
+  brand: async () => {
+    const settings = await loadNotificationSettings();
+    const brand = settings.brand || {};
+    return { logoUrl: brand.logoUrl || "", accent: brand.brandColor || "", theme: brand.emailTheme || "light", shopName: String(settings.shopName || shopConfig.senderName || "") };
+  },
+});
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
   orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
@@ -2505,6 +2514,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   social: handleSocial,
   practiceCheckout: handlePracticeCheckout,
   phoneAlerts: phoneAlerts.handlePhoneAlerts,
+  tillReceipt: tillReceipt.handleTillReceipt,
   webhookHealth: handleWebhookHealth,
   giftCardAdmin: handleGiftCardAdmin,
   inventoryLink: handleInventoryLinkAdmin,
