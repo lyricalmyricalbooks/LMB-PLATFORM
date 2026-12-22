@@ -1536,6 +1536,84 @@ await check("sections go below, between and above the product page's own parts, 
   if (list.find(s => s.type === "ProductRelatedSection").visible === false || list[0].id !== id) throw new Error(`saved wrong: ${JSON.stringify(list.map(s => [s.type, s.visible]))}`);
 }, "#designer?t=productPage");
 
+// Shop page as parts (22 December 2026): "Products" and its pieces, with sections above and below it.
+const openProducts = async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.locator(".studio-tree-label", { hasText: "Products" }).first().click();
+  await page.locator("[data-shop-layout-choice]").first().waitFor({ timeout: 8000 });
+};
+const canvasBar = page => page.frameLocator("iframe").first().locator("[role=toolbar]");
+
+await check("Products on the shop page: pieces move, hide and get added, cards change, and it all saves", desktop, async page => {
+  await openProducts(page);
+  await page.locator("[data-studio-pills=row] [data-pill='2']").click();
+  await page.locator(".studio-piece-add").click();
+  await page.locator("[data-add-piece=text]").click();
+  await page.locator(".studio-inspector h2", { hasText: "Short note" }).waitFor({ timeout: 5000 });
+  const frame = previewFrame(page);
+  await frame.locator("p.fm-shop-note").waitFor({ timeout: 10000 });
+  await canvasBar(page).getByRole("button", { name: "Move down" }).click({ timeout: 8000 });
+  await frame.waitForFunction(() => {
+    const note = document.querySelector("p.fm-shop-note"), card = document.querySelector(".fm-card");
+    return !!note && !!card && !!(card.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }, undefined, { timeout: 10000 }).catch(() => { throw new Error("the note did not go below the products"); });
+  await settingsBack(page).first().click();
+  await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  await page.locator("[data-studio-pills=price] [data-pill=below]").click();
+  await page.locator("[data-studio-pills=shape] [data-pill=square]").click();
+  await settingsBack(page).first().click();
+  const eye = page.locator("[data-piece-row=filter]").getByRole("button", { name: /^(Hide|Show) Filter and sort$/ });
+  await page.locator("[data-piece-row=filter]").hover();
+  const showing = /^Hide/.test(await eye.getAttribute("aria-label"));
+  await eye.click();
+  const design = await productDesign(page), pieces = design.shopPieces || design.storefront?.shopPieces || [];
+  if (pieces.at(-1)?.type !== "text") throw new Error(`note not saved last: ${JSON.stringify(pieces)}`);
+  const look = { ...design, ...(design.storefront || {}) };
+  if (look.cardPriceLayout !== "below" || look.imageAspectRatio !== "1:1" || Number(look.productColumnsDesktop) !== 2 || look.showCatalogControls !== !showing)
+    throw new Error(`cards not saved: ${JSON.stringify([look.cardPriceLayout, look.imageAspectRatio, look.productColumnsDesktop, look.showCatalogControls])}`);
+}, "#designer?t=storefront");
+
+await check("Products on the shop page: each of the four layouts draws the cards its own way", desktop, async page => {
+  await openProducts(page);
+  const frame = previewFrame(page);
+  for (const layout of ["list", "staggered", "ruled", "grid"]) {
+    await page.locator(`[data-shop-layout-choice=${layout}]`).click();
+    await page.locator(`[data-shop-layout-choice=${layout}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    await frame.waitForFunction(kind => {
+      const [a, b] = [...document.querySelectorAll(".fm-card")].slice(0, 2).map(n => n.getBoundingClientRect());
+      if (!a || !b) return false;
+      if (kind === "list") return b.top >= a.bottom - 2;
+      if (kind === "staggered") return b.left > a.left && b.top > a.top + 8;
+      return b.left > a.left && Math.abs(b.top - a.top) < 4;
+    }, layout, { timeout: 8000 }).catch(() => { throw new Error(`${layout}: the cards are in the wrong place`); });
+    if (shots) await page.screenshot({ path: `${shots}/shop-layout-${layout}.png` });
+  }
+}, "#designer?t=storefront");
+
+await check("a section goes above the products and shows on the shop page, on category pages, or on both", desktop, async page => {
+  await openProducts(page);
+  await canvasBar(page).getByRole("button", { name: "Add a section above" }).click({ timeout: 10000 });
+  await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
+  await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  let list = (await productDesign(page)).storefront.sections;
+  if (list.map(s => s.type).join() !== "PromoStripSection,ShopMainSection" || list[0].settings.showOn) throw new Error(`saved wrong: ${JSON.stringify(list)}`);
+  await page.locator("[data-studio-pills=showOn] [data-pill=all]").click();
+  list = (await productDesign(page)).storefront.sections;
+  if (list[0].settings.showOn !== "all") throw new Error("not on category pages too");
+}, "#designer?t=storefront");
+
+await check("a category page shares the shop page's design; what is added there shows there", desktop, async page => {
+  await openProducts(page);
+  await canvasBar(page).getByRole("button", { name: "Add a section below" }).click({ timeout: 10000 });
+  await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
+  await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  const design = await productDesign(page), list = design.storefront.sections;
+  if (list.map(s => `${s.type}:${s.settings?.showOn || ""}`).join() !== "ShopMainSection:,PromoStripSection:all" || design.collectionPage?.sections) throw new Error(`saved wrong: ${JSON.stringify([list, design.collectionPage])}`);
+  // Moved to the shop page only, it leaves this page and Studio says so.
+  await page.locator("[data-studio-pills=showOn] [data-pill=shop]").click();
+  await expectText(page, "It now shows only on the shop page");
+}, "#designer?t=collectionPage");
+
 await check("Version history compares a version with the draft and takes one section back", desktop, async page => {
   await openAdd(page);
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();

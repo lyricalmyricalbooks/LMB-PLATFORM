@@ -7,7 +7,7 @@ import { FONT_SELECT_OPTIONS } from "../../features/site/fonts";
 import { HEADER_LAYOUT_OPTIONS } from "../../features/site/headerLayout";
 import { FOOTER_DESIGN_OPTIONS } from "../../features/site/footerStyle";
 import { PDP_LAYOUT_OPTIONS } from "../../features/site/productPageStyle";
-import { CARD_DESIGN_OPTIONS, SHOP_PAGE_LAYOUT_OPTIONS } from "../../features/site/cardTypography";
+import { CARD_DESIGN_OPTIONS, CARD_PRICE_LAYOUT_OPTIONS, SHOP_PAGE_LAYOUT_OPTIONS } from "../../features/site/cardTypography";
 import { PHOTO_OUTLINE_OPTIONS, PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 import { REGION_GROUPS, REGION_DEVICES, REGION_DEVICE_LABELS, REGION_SUFFIXES, regionKey, regionFieldDevice, type RegionDevice } from "../../features/site/storefrontRegions";
 import { ELEMENT_SCHEME_TARGETS } from "../../features/site/colorSchemes";
@@ -280,6 +280,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "shopPageLayout", label: "Shop page layout", kind: "select", defaultValue: "", options: SHOP_PAGE_LAYOUT_OPTIONS },
       { key: "cardDesign", label: "Card design", kind: "select", defaultValue: "", options: CARD_DESIGN_OPTIONS },
+      { key: "cardPriceLayout", label: "Name and price on shop cards", kind: "select", defaultValue: "", options: CARD_PRICE_LAYOUT_OPTIONS },
       { key: "productCardStyle", label: "Card style", kind: "select", options: opts("card", "minimal", "editorial") },
       { key: "placeholderImageUrl", label: "Image shown for products with no photo (empty: a tile in your colours)", kind: "image" },
       { key: "lowStockCardThreshold", label: "Show “low stock” when this many or fewer are left (cards)", kind: "number", min: 1, max: 100, step: 1 },

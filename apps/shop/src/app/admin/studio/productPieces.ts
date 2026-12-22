@@ -153,14 +153,15 @@ export function layoutSettings(look: any, layout: PhotoLayout): Record<string, s
   };
 }
 
+// The shop page's pieces (shopPagePieces.ts) start with "shop" and name where their words live (`target`).
 // ── settings ──────────────────────────────────────────────────────────────────────────────
 /** What each piece's settings start with, and what waits under More choices. Keys of styleSchema.ts. */
-export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; region?: string; words?: RegExp }> = {
+export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; region?: string; words?: RegExp; target?: string }> = {
   main: { first: [], more: /^(pdpLayout|productAlignment|elementSchemes\.buyCard|pdpCard|pdpRuledRows|pdpShowBackLink|pdpShowBackArrow|pdpShowBreadcrumb|pdpMeta|pdpStickyBar|pdpStickyPhoneOnly)/ },
   photos: { first: ["productImageAspect", "productImageFit", "showPhotoLightbox"], more: /^(productImage(?!Layout)|productPhotoOutline|pdpThumb|pdpPhoto|pdpShowCaption|productBorderRadius|showZoom|showPdpMagnifier|pdpMagnifier|showProductVideos|pdpViewer|showAmbientGlow|glowIntensity)/ },
   tag: { first: ["pdpShowTag", "pdpTagStyle"], more: /^showDetailBadges$/ },
   heading: { first: ["productTitleSize", "productAlignment"], more: /^(pdpTitle|productSubtitleWeight|showPdpArtistLinks)/ },
-  price: { first: ["pdpShowStock"], more: /^(pdpPrice|pdpStock|lowStockProductThreshold|showPdpTaxNote|showPdpSaleCountdown|pdpSaleCountdownWithin|showPdpReleaseCountdown|pdpReleaseCountdownWithin|showPdpLaunchCountdown)/ },
+  price: { first: ["pdpShowStock"], more: /^(pdpPrice|pdpShowPayLater|pdpStock|lowStockProductThreshold|showPdpTaxNote|showPdpSaleCountdown|pdpSaleCountdownWithin|showPdpReleaseCountdown|pdpReleaseCountdownWithin|showPdpLaunchCountdown)/ },
   formats: { first: ["pdpSwatchStyle", "pdpEditionPicker"], more: /^(pdpSwatch|pdpChip)/ },
   addOns: { first: [], more: /^pdpField/, region: "productAddOns", words: /^pdpAddOn/ },
   giftCard: { first: [], more: /^pdpField/, region: "productGiftCardForm", words: /^pdpGift/ },
@@ -173,4 +174,14 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   ProductRelatedSection: { first: ["relatedHeadingStyle", "relatedByArtist"], more: /^$/, region: "relatedBooks" },
   ProductReviewsSection: { first: [], more: /^$/, region: "productReviews" },
   ProductRecentSection: { first: ["recentlyViewedCount"], more: /^$/, region: "recentRow" },
+  shopMain: { first: [], more: /^(productColumnsMobile|catalogGridGap)$/, words: /^$/ },
+  shopTitle: { first: ["catalogHeading", "catalogIntro", "showCatalogCount"], more: /^(catalogHeading(?!$)|showCollectionBreadcrumbs$)/, words: /^(catalogCount|breadcrumb(Home|Separator))/, target: "copy:Catalog & empty states|copy:Collection & wishlist pages" },
+  shopCategories: { first: ["showCategoryChips", "showShopFilterBar"], more: /^(shopFilterBar|categoryChip)/, words: /^(catalogAllCategories|filterInStock)$/, target: "copy:Catalog & empty states|copy:Search & filters" },
+  shopFilter: { first: ["catalogFilterLayout", "soldOutLast"], more: /^(shopControlsStyle|catalogStateInUrl)$/, words: /^filter(?!Bar)/, target: "copy:Search & filters" },
+  shopCards: {
+    first: ["showCardHoverPhoto", "showQuickAdd", "showCardWishlist", "showCardRating"],
+    more: /^(card(?!PriceLayout)|showCard|productCardStyle|placeholderImageUrl|lowStockCardThreshold|productHoverEffect|imageAspectRatio|photoOutline|productCTA|showPriceOnHover|quickAddStyle|showQuickView|showSoldOutBadge|soldOut(Badge|Photo)|showCollectionMeta|catalog(CardRuleWidth|PriceStyle|TitleTransform|ImageF)|product(Title|Price)Color)/,
+    words: /^(catalogEmpty|quickView(Button|Aria)|quickAdd|cardRating|saleBadgePercent|onlyLeft)/, target: "copy:Catalog & empty states|copy:Product page",
+  },
+  shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, region: "catalogShowMore", words: /^catalogShow(More|ingCount)$/, target: "copy:Catalog & empty states" },
 };

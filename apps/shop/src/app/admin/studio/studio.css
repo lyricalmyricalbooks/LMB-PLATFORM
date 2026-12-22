@@ -1108,6 +1108,20 @@ ul.studio-update-notes { padding-left: 18px; }
   [data-layout=column] > .studio-layout-art > i:nth-child(3) { background: var(--rp-text-subtle); }
   .studio-layout-tile[aria-pressed=true] i { background: var(--rp-primary) !important; }
   .studio-layout-tile[aria-pressed=true] i:nth-child(2) { background: var(--rp-tile-mint, var(--rp-success-tint)) !important; }
+  .studio-shop-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 44px; }
+  .studio-shop-art > i { border-radius: 5px; background: var(--rp-text-subtle); }
+  .studio-shop-art[data-art=list] { grid-template-columns: 1fr; }
+  .studio-shop-art[data-art=staggered] > i { margin-bottom: 8px; }
+  .studio-shop-art[data-art=staggered] > i:nth-child(2) { margin: 8px 0 0; }
+  .studio-shop-art[data-art=ruled] { gap: 0; border: 2px solid var(--rp-text-subtle); border-radius: 5px; }
+  .studio-shop-art[data-art=ruled] > i { border-radius: 0; background: none !important; }
+  .studio-shop-art[data-art=ruled] > i + i { border-left: 2px solid var(--rp-text-subtle); }
+  .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled], .studio-layout-tile[aria-pressed=true] .studio-shop-art[data-art=ruled] > i { border-color: var(--rp-primary); }
+  .studio-pill-field { display: grid; gap: 8px; margin: 16px 0; font-size: 13px; font-weight: 700; color: var(--rp-text); }
+  .studio-pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .studio-pill-row > button { flex: 1 0 auto; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px !important; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .studio-pill-row > button:hover { background: var(--rp-border); }
+  .studio-pill-row > button[aria-pressed=true] { background: var(--rp-primary) !important; color: var(--rp-on-primary) !important; }
   .studio-pieces, .studio-piece-row, .studio-piece-sometimes { margin: 0 -8px; }
   .studio-pieces .studio-piece-row { margin: 0; }
   .studio-inspector-body > .studio-piece-row { margin-top: 10px; }
