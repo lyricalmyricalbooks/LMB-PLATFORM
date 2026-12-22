@@ -8,7 +8,7 @@ import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone, Download, Globe, ListChecks, Pencil, Tablet, Trash2, Undo2, Link2 } from "lucide-react";
+import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Trash2, Undo2, Link2 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
 import {
@@ -70,7 +70,7 @@ import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
 import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
-import { CategoryHeader, PreviewClickHint, SettingsHome, SettingsSubsection, type HomeHeading } from "./StudioSettingsHome";
+import { CategoryHeader, SettingsHome, SettingsSubsection, type HomeHeading } from "./StudioSettingsHome";
 import { StudioTour } from "./StudioTour";
 
 import { type Workspace } from "../themeStore";
@@ -463,7 +463,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Where you were last time (this browser): page, workspace, device, zoom.
   const uiKey = uiStateKey(import.meta.env.BASE_URL, auth.currentUser?.uid || "local-preview");
   const [remembered] = useState(() => ({ ...loadUiState(uiKey), ...(initialLocation || {}), ...(initialLocation?.templateId && !initialLocation.showGlobal ? { showGlobal: false } : {}) }));
-  const [leftTab, setLeftTab] = useState<LeftTab>((remembered.leftTab as LeftTab) || "essentials");
+  const [leftTab, setLeftTab] = useState<LeftTab>((initialLocation?.leftTab as LeftTab) || "sections");
   const [templateId, setTemplateId] = useState(remembered.templateId || "heroPage");
   // Read by the preview message handler, which is not re-created on every page switch.
   const templateIdRef = useRef(templateId); templateIdRef.current = templateId;
@@ -502,6 +502,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [mobilePanel, setMobilePanel] = useState(initialLocation?.yours ? "outline" : "preview");
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
+  // The section list's search and filters, and the preview's screen width and zoom: both wait in a ⋯ menu until asked for.
+  const [outlineTools, setOutlineTools] = useState(false);
+  const [viewTools, setViewTools] = useState(false);
   const linkHintShown = useRef(false);
   useEffect(() => { if (mode !== "edit") setLinkHint(false); }, [mode]);
   useEffect(() => { if (!linkHint) return; const t = setTimeout(() => setLinkHint(false), 12000); return () => clearTimeout(t); }, [linkHint]);
@@ -1120,16 +1123,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     });
     // Every section list the preview can render, including the header (under the header) and pop-up groups,
     // so their canvas toolbar and double-click text work like any other section's.
-    const schemeChoices = ((designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES) as any[])
-      .map(c => ({ id: c.id, name: c.name, bg: c.background, fg: c.text }));
     const targets: SectionTarget[] = [{ kind: "global" }, { kind: "global", group: "headerSections" }, { kind: "global", group: "overlaySections" }, ...templates.map(t => ({ kind: "template", id: t.id }) as SectionTarget)];
     for (const target of targets) for (const section of getSections(designRef.current, target)) {
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
-      // Canvas toolbar › Layout and Colours (Studio plan phase 1): the section's other designs and the shop's colour schemes.
-      const designs = designsToTry(section, SECTION_REGISTRY as any[]).map(d => ({ id: d.id, label: d.label }));
-      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)])),
-        designs, designId: designs.length > 1 ? currentDesignId(section) : undefined,
-        schemes: schemeChoices, schemeId: section.settings?.colorSchemeId || ""});
+      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
       photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null));
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
@@ -1508,7 +1505,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         change(current => applyCanvasAction(current, d, getBlocksKey));
       }
       if (d.type === "INSERT_AT" && typeof d.sectionId === "string") {
-        // Canvas toolbar › + Section above / below: open Add section at that spot.
+        // Canvas toolbar › Add below, or the + line between sections: open Add section at that spot.
         const owner = findSectionOwner(designRef.current, d.sectionId);
         if (!owner) return;
         if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
@@ -1520,30 +1517,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setMobilePanel("outline");
         return;
       }
-      if (d.type === "SECTION_DESIGN" && typeof d.sectionId === "string" && typeof d.designId === "string") {
-        // Canvas toolbar › Layout: the section takes another design of its kind; words and photos come along.
-        const owner = findSectionOwner(designRef.current, d.sectionId);
-        if (!owner) return;
-        const choice = designsToTry(owner.section, SECTION_REGISTRY as any[]).find(x => x.id === d.designId);
-        if (!choice) return;
-        change(current => updateSectionsById(current, [d.sectionId], sec => withDesign(sec, choice.id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys) as Section), { label: `Change design to ${choice.label}` });
-        say("ok", `Now showing “${choice.label}”. Your words and photos came along.`, undoAction());
-        return;
-      }
-      if (d.type === "SECTION_SCHEME" && typeof d.sectionId === "string" && typeof d.schemeId === "string") {
-        // Canvas toolbar › Colours: one of the shop's colour schemes, or "Same as the page" (no scheme of its own).
-        const schemes: any[] = designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES;
-        if (d.schemeId && !schemes.some(c => c.id === d.schemeId)) return;
-        const name = d.schemeId ? schemes.find(c => c.id === d.schemeId)?.name : "the page's colours";
-        change(current => updateSectionsById(current, [d.sectionId], sec => {
-          const settings = { ...(sec.settings || {}) };
-          if (d.schemeId) settings.colorSchemeId = d.schemeId; else delete settings.colorSchemeId;
-          return { ...sec, settings };
-        }), { label: `Section colours: ${name}` });
-        return;
-      }
       if (d.type === "ADD_BLOCK" && d.sectionId) {
-        // Canvas toolbar › + Block opens the block picker for that section (Block library 3.0).
+        // The page's own "add" button in an empty section opens the block picker for that section (Block library 3.0).
         const owner = findSectionOwner(designRef.current, d.sectionId);
         const meta = owner && getSectionMeta(owner.section.type); if (!owner || !meta?.blockType) return;
         openBlockPickerRef.current(d.sectionId);
@@ -2343,13 +2318,29 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // It belongs to Essentials: another workspace shows its own panel, and coming back starts from the list.
   const siteStyles = siteStylesOn && leftTab === "essentials";
   useEffect(() => { if (leftTab !== "essentials") setSiteStyles(false); }, [leftTab]);
+  // The open page in the owner's words: "Home page", "Every page · Footer".
+  const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.label;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
-          <div className="studio-panel-context">
-            <strong>{workspaceLabel(railHome(leftTab))}</strong>
-            <WorkspaceSwitch active={leftTab} onSelect={selectRail} />
-            {leftTab === "sections" && <span>{(showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`}</span>}
-            <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "sections" ? "Select content here or click it in the preview." : leftTab === "style" ? "Choose a category or search every setting." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : "Create pages and edit their content or layout."}</small>
+          <div className="studio-panel-context" data-workspace={leftTab}>
+            {leftTab === "sections" ? <>
+              <div className="studio-panel-title">
+                <strong>{pageName}</strong>
+                <ActionMenu label="Section tools" actions={[
+                  { label: outlineTools ? "Hide the search and filters" : "Find or filter sections", icon: <Search size={14} />, onSelect: () => { setAdding(null); setOutlineTools(on => !on); } },
+                  { label: "Auto-fit page for phones", icon: <Smartphone size={14} />, onSelect: () => autoFitPage(false) },
+                  { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
+                    onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
+                  { label: copiedSection ? "Paste copied section" : "Paste (nothing copied yet)", icon: <Clipboard size={14} />,
+                    onSelect: () => { if (!copiedSection) { say("warn", "Copy a section first: open its ⋯ menu in the list, then Copy section."); return; } pasteSection(); } },
+                ]} />
+              </div>
+              <small>Click anything on your page to change it.</small>
+            </> : <>
+              <strong>{workspaceLabel(railHome(leftTab))}</strong>
+              <WorkspaceSwitch active={leftTab} onSelect={selectRail} />
+              <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "style" ? "Choose a category or search every setting." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : "Create pages and edit their content or layout."}</small>
+            </>}
           </div>
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[leftTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
@@ -2370,7 +2361,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </span>
             </div>}
             <div hidden={brandKit || makeIt || siteStyles}>
-            {leftTab === "sections" && <PreviewClickHint />}
             {leftTab === "essentials" && <div className="studio-essentials" data-studio-panel="essentials">
               {starterOf(design) && <section className="studio-essential studio-make-open" data-essential="make-it-yours">
                 <h3>Make it yours</h3>
@@ -2431,20 +2421,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioProductBlocks design={design} templateId={template.id} change={change}
                 onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && template.id === "heroPage" && (
-              <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2">
-                <label className="flex items-center justify-between gap-3 font-bold text-sm">
-                  Show a Home page
-                  <input type="checkbox" role="switch" checked={design.showHero !== false}
-                    onChange={(e) => setStyle("showHero", e.target.checked ? undefined : false)} aria-describedby="studio-home-toggle-help" />
-                </label>
-                <p id="studio-home-toggle-help" className="text-neutral-500">
-                  {design.showHero === false
-                    ? "Off: your shop opens straight on the catalog. The sections below are kept but not shown."
-                    : "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."}
-                </p>
-              </div>
-            )}
             {leftTab === "sections" && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
               <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
@@ -2455,18 +2431,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }}>Make page text movable</button>
               </div>
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && <div className="studio-section-tools">
-              <button className={btn} onClick={() => setAdding(sections.length)}><Plus size={13} /> Add section</button>
-              <button className={btn} onClick={() => autoFitPage(false)} title="Works out phone spacing, text sizes, columns and stacked blocks for this page's sections and built-in regions. Anything you set yourself is kept."><Smartphone size={13} /> Auto-fit page for phones</button>
-              <div className="studio-tools-menu"><span>Section tools</span><ActionMenu label="Section tools" actions={[
-                { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
-                  onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
-                { label: copiedSection ? "Paste copied section" : "Paste (nothing copied yet)", icon: <Clipboard size={14} />,
-                  onSelect: () => { if (!copiedSection) { say("warn", "Copy a section first with Section tools › Copy selected section."); return; } pasteSection(); } },
-                { label: selected ? "Save selected section for reuse" : "Save a section for reuse (select one first)", icon: <Download size={14} />,
-                  onSelect: () => { if (!selected) { say("ok", "Select a section first, then save it. Saved sections appear in Add section."); return; } saveSection(selected); } },
-              ]} /></div>
-            </div>}
             {leftTab === "sections" && adding === null && !blockPicker && <StudioStructure structure={structure} hoverKey={hoverKey} selectedKey={selectedElement?.key || null} deviceLabel={REGION_DEVICE_LABELS[device]}
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
@@ -2477,8 +2441,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               hiddenOverlays={design.phoneMenuFullScreen === true ? [] : ["menu"]}
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
+              onAddSection={() => setAdding(sections.length)}
               onPage={() => { setShowGlobal(false); setSelectedId(null); setBlockId(null); }}>
-              <StudioOutline previewAt={previewAt} onPreviewAt={setPreviewAt} key={showGlobal ? `__group:${globalGroup}` : template.id}
+              <StudioOutline previewAt={previewAt} onPreviewAt={setPreviewAt} tools={outlineTools} key={showGlobal ? `__group:${globalGroup}` : template.id}
               sections={sections} selectedId={selectedId} blockId={blockId} device={device}
               hoveredId={hoverKey?.startsWith("s:") ? hoverKey.slice(2) : null}
               onHover={id => postPreview({ type: "HOVER_NODE", key: id ? `s:${id}` : null })}
@@ -2488,6 +2453,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onAdd={setAdding} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
               onToggle={id => setList(list => toggleSection(list, id))} />
             </StudioStructure>}
+            {leftTab === "sections" && adding === null && !blockPicker && !showGlobal && template.id === "heroPage" && <details className="studio-structure-group studio-page-options" open={design.showHero === false}>
+              <summary><SlidersHorizontal size={16} aria-hidden="true" /><span>Page options</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>
+              <label className="studio-page-option">
+                <span>Show a Home page</span>
+                <input type="checkbox" role="switch" checked={design.showHero !== false}
+                  onChange={(e) => setStyle("showHero", e.target.checked ? undefined : false)} aria-describedby="studio-home-toggle-help" />
+              </label>
+              <p id="studio-home-toggle-help" className="studio-hint">
+                {design.showHero === false
+                  ? "Off: your shop opens straight on the catalog. The sections above are kept but not shown."
+                  : "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."}
+              </p>
+            </details>}
             {leftTab === "style" && <div className="studio-settings-search">
               <input className="studio-search" aria-label="Search style settings" placeholder="Search colors, fonts, spacing…" value={styleSearch} onChange={e => { setStyleSearch(e.target.value); if (e.target.value) setStyleFocus(null); }} />
               <label>Editing scope<select aria-label="Style scope" value={styleScope} onChange={e => setStyleScope(e.target.value as any)}><option value="all">All pages</option><option value="page" disabled={parseAltSurface(template.id)?.base === "collectionPage"}>This page only: {template.label}</option></select></label>
@@ -2760,6 +2738,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     design, defaults, policies: settings?.policies, phoneChecked: phoneSeen, healthIssues, siteIssues: site.history.length && site.history[site.history.length - 1].failed === 0 ? site.history[site.history.length - 1].issues : null,
     published: settings?.design || publishedNow ? published : null,
   }), [design, defaults, settings, phoneSeen, healthIssues, site.history, publishedNow, published]);
+  const toDos = setupItems.filter(i => !i.done).length;
   const goSetup = (item: SetupItem) => {
     const go = item.go;
     if (!go) return;
@@ -2775,7 +2754,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       else setConfirmAction("publish");
     }
   };
-  const workbenchPanel = !narrow && (
+  // Opened from the to-dos pill, Studio actions or W; closed, it takes no room under the page.
+  const workbenchPanel = !narrow && workbench.open && (
     <StudioWorkbench open={workbench.open} tab={workbench.tab}
       onOpen={openWorkbench} onCollapse={() => setWorkbench(w => ({ ...w, open: false }))}
       healthIssues={healthIssues}
@@ -2787,18 +2767,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   const canvasPanel = (
         <main className="studio-canvas">
-          <div className="studio-canvas-status"><button type="button" className="studio-mode-switch" data-studio-mode-switch aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
-              aria-label={mode === "edit" ? "Switch to Trying links" : "Switch to Editing"}
-              title={mode === "edit" ? "You are editing: clicking the page picks a part to change. Switch to Trying links to use links and buttons like a shopper." : "You are trying links: links and buttons work like on your shop. Switch back to Editing to change things."}>
-              <span data-on={mode === "edit" || undefined}><Pencil size={13} aria-hidden="true" /> Editing</span><span data-on={mode === "browse" || undefined}><Globe size={13} aria-hidden="true" /> Trying links</span></button>
+          {/* Shown only when there is something to say: a scheduled time, a link that didn't open, a preview loading or failing. */}
+          <div className="studio-canvas-status" data-quiet={previewAt === undefined && !(linkHint && mode === "edit") && previewStatus === "ready" && !viewTools || undefined}>
             {previewAt !== undefined && <button type="button" className={btn} onClick={() => setPreviewAt(undefined)}>
               {/^fr/i.test(document.documentElement.lang) ? "Revenir à maintenant" : "Back to now"}
             </button>}
-            <span className="studio-canvas-where" title={mode === "edit" ? "Click a part to change it. Double-click words to type." : undefined}>{template.label} · {mode === "edit" ? "Click a part to change it" : "Links work like on your shop"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Switch to Trying links, just above your shop, to follow them.</span>}<span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : previewStatus === "loading" ? "studio-preview-status" : "studio-preview-status is-ready"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
-            {device === "desktop" && <label className="studio-zoom"><span className="studio-zoom-word">Screen width</span><select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
-              {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
-            <label className="studio-zoom"><span className="studio-zoom-word">Zoom</span><select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>
-              <option value="fit">Fit to screen</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option></select></label></div>
+            {linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Try the links, at the top, to follow them.</span>}
+            <span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : previewStatus === "loading" ? "studio-preview-status" : "studio-preview-status is-ready"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+            {viewTools && <>
+              {device === "desktop" && <label className="studio-zoom"><span className="studio-zoom-word">Screen width</span><select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
+                {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
+              <label className="studio-zoom"><span className="studio-zoom-word">Zoom</span><select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>
+                <option value="fit">Fit to screen</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option></select></label>
+              <button type="button" className="studio-text-button" onClick={() => setViewTools(false)}>Done</button>
+            </>}
+          </div>
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
@@ -2807,20 +2790,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </main>
   );
   const inspectorPanel = selected && (
-          <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
+          <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
+            onSpacingHandles={() => { setMode("edit"); setMobilePanel("preview"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "SPACING_HANDLES", on: true }), 60); }} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
-            onPatch={patchSelected} onDuplicate={() => dupSection(selected.id)} onDelete={() => delSection(selected.id)}
+            onPatch={patchSelected} onDelete={() => delSection(selected.id)}
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: sectionTitle(item).label }))}
-            onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
+            onMoveBlock={outlineActions.moveBlock}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
-            backLabel={narrow ? undefined : leftTab === "sections" ? `${showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Back to ${railLabel(leftTab)}`}
-            onAddBelow={narrow ? undefined : () => { const i = sections.findIndex(x => x.id === selected.id); setLeftTab("sections"); setAdding(i < 0 ? sections.length : i + 1); }}
+            backLabel={narrow ? undefined : leftTab === "sections" ? pageName : railLabel(leftTab)}
             designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} listProps={listProps}
-            starterName={starter || undefined}
             onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => rest)(x as any) : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
   );
@@ -2828,7 +2810,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const inspectorEmpty = (
           <div className="studio-inspector-empty" role="note">
             <strong>Nothing selected</strong>
-            <span>Click any part of the preview, or pick it in Page, to edit its words, style and layout here.</span>
+            <span>Click anything on your page to change it.</span>
           </div>
   );
 
@@ -2842,11 +2824,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); setLeftTab("text"); setMobilePanel("outline"); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
-            onClose={closeElement} />
+            backLabel={pageName} onClose={closeElement} />
   );
 
   // The path (Back and where you are) sits at the top of the left panel on a computer, and under the top bar on a phone.
-  const crumbsBar = (
+  // The page's own list and a picked part's settings have their own way back, so the path is for the other workspaces.
+  const crumbsBar = leftTab !== "sections" && !selected && !selectedElement && (
       <StudioBreadcrumb
         crumbs={placeCrumbs(place, placeLabels).map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
         onBack={goBackPlace} canBack={placeHist.back.length > 0}
@@ -2861,8 +2844,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {/* top bar */}
       <header className="studio-topbar">
         <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} aria-hidden="true" /> <span className="studio-topbar-label">{beforeShop ? "Done" : "Exit"}</span></button>
-        <button className={iconBtn} data-studio-find onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action (Ctrl+K)"><Search size={15} aria-hidden="true" /></button>
         <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
+        <button className={iconBtn} data-studio-find onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action (Ctrl+K)"><Search size={15} aria-hidden="true" /></button>
         <div className="studio-device-group flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
             <button key={d} className={`${iconBtn} ${device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
@@ -2880,8 +2863,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             ? <strong>{dirtyDraft || busy === "draft" ? "Saving…" : "Saved"}</strong>
             : <><strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span></>}
         </span>
+        {!narrow && toDos > 0 && <button type="button" className="studio-todos" data-studio-todos aria-pressed={workbench.open && workbench.tab === "setup"}
+          onClick={() => workbench.open && workbench.tab === "setup" ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench("setup")} title="What is left before your shop is ready">{toDos} to-do{toDos === 1 ? "" : "s"}</button>}
+        {!beforeShop && <>
+        <button className={btn} data-studio-save disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
+          title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
+        </>}
+        {(!narrow || mode === "browse") && <button type="button" className={btn} data-studio-mode-switch aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
+          title={mode === "edit" ? "Use the links and buttons like a shopper. While you edit, clicking the page picks a part to change." : "Go back to changing things. Right now links and buttons work like on your shop."}>{mode === "edit" ? "Try the links" : "Back to editing"}</button>}
         <div className="studio-tools-menu"><span>Studio actions</span><ActionMenu label="Studio actions" actions={[
           ...(!beforeShop ? [{ label: "View website", icon: <Eye size={14} />, onSelect: openPreviewTab }] : []),
+          ...(narrow ? [{ label: mode === "edit" ? "Try the links" : "Back to editing", icon: <MousePointer2 size={14} />, onSelect: () => setMode(m => m === "edit" ? "browse" : "edit") }] : []),
           { label: "Find anything", icon: <Search size={14} />, onSelect: () => setFindOpen(true) },
           { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } },
           ...(!beforeShop ? [{ label: "Share a preview link…", icon: <Link2 size={14} />, onSelect: () => setShareDraft({ name: "Your draft", design: designRef.current }) }] : []),
@@ -2889,18 +2881,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ...(beforeShop ? [] : [{ label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) }]),
           { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
+          ...(!narrow ? [{ label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }] : []),
           { label: "Take the tour", onSelect: () => setTipsNonce(n => n + 1) },
           ...(!beforeShop && unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         {!beforeShop && <>
-        <button className={btn} disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
-          title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
         <button className={btnPrimary} data-studio-publish disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
           title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
         </>}
       </header>
 
       {narrow && crumbsBar}
+      {/* Read aloud when a section is added or removed; the list itself shows no count. */}
+      <span className="studio-sr" role="status" data-studio-section-count>{(showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`}</span>
       <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>
       {inlineEditing && <div className="studio-inline-status" role="status">Editing {inlineEditing} in the preview. Finish the text edit or release the spacing handle to keep it; Escape cancels.</div>}
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}

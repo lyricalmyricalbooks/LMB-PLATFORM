@@ -1,14 +1,15 @@
 // Inventory › Count stock (v4 mockup 1k): expected / counted (− and + or type it) / difference, three facts on top and
 // one status bar. Finish count is blocked until every row is counted; Save for later keeps the counts in this browser.
 // After finishing, the difference report: what changed, by how many, and its value at cost, with a spreadsheet download.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { PageHead, SecondaryButton, PrimaryButton } from "./riso/components";
 import { toCsv } from "./spreadsheetFile";
 import { StatusBar } from "./riso/FormKit";
-import { countReport, countReportRows, countStatus, countSummary, differenceText, readCountSession, writeCountSession, type CountReport, type Counts } from "./stockCount";
+import { ScanBarcodeButton } from "./ScanBarcodeButton";
+import { itemForCode, countReport, countReportRows, countStatus, countSummary, differenceText, readCountSession, writeCountSession, type CountReport, type Counts } from "./stockCount";
 
-export type CountItem = { id: string; title: string; sub?: string; cover?: string | null; expected: number; cost?: number };
+export type CountItem = { id: string; title: string; sub?: string; cover?: string | null; expected: number; cost?: number; codes?: unknown[] };
 
 const startedText = (t: number) => new Date(t).toLocaleString("en-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -27,6 +28,19 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [report, setReport] = useState<{ at: number; data: CountReport } | null>(null);
+  const [said, setSaid] = useState("");
+  const countsNow = useRef(counts);
+  countsNow.current = counts;
+  // One scan is one copy: the first starts that item at 1, the next adds to it.
+  const scanned = (code: string) => {
+    const item = itemForCode(items, code);
+    if (!item) { setSaid(`Nothing here has the code ${code}. Add it to the product's ISBN or barcode to scan it.`); return; }
+    const n = (countsNow.current[item.id] ?? 0) + 1;
+    countsNow.current = { ...countsNow.current, [item.id]: n };
+    setCount(item.id, n);
+    setSaid(`${item.title}${item.sub ? ` (${item.sub})` : ""}: ${n} counted`);
+    navigator.vibrate?.(60);
+  };
   const summary = countSummary(items, counts);
   const status = countStatus(summary);
   const setCount = (id: string, n: number | undefined) => { setNote(""); setCounts((c) => { const next = { ...c }; if (n === undefined) delete next[id]; else next[id] = Math.max(0, n); return next; }); };
@@ -59,10 +73,14 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
         <div><span>Net change</span><b>{summary.net > 0 ? "+" : summary.net < 0 ? "−" : ""}{Math.abs(summary.net)}</b></div>
       </div>
       <div className="rp-fk-card rp-count">
-        <label className="rp-count-search">
-          <span className="rp-sr-only">Find an item</span>
-          <input type="search" placeholder="Find an item" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
+        <div className="rp-count-tools">
+          <label className="rp-count-search">
+            <span className="rp-sr-only">Find an item</span>
+            <input type="search" placeholder="Find an item" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <ScanBarcodeButton label="Scan to count" title="Scan to count" keepOpen said={said} onCode={scanned}
+            description="Hold each copy's barcode inside the picture. Each one counts as one copy." />
+        </div>
         <div className="rp-count-head" aria-hidden><span>Item</span><span>Expected</span><span>Counted</span><span>Difference</span></div>
         <ul className="rp-count-rows" aria-label="Items to count">
           {shown.map((it) => {

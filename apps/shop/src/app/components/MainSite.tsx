@@ -681,7 +681,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const showCatalogControls = (storefrontDesign?.showCatalogControls ?? !isReferenceCatalog) || !!urlQuery;
   // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default (filterBarOn below).
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
-  const catalogIntro = !onCollectionRoute || collectionSlug === "all" ? String(storefrontDesign?.catalogIntro || "").trim() : "";
+  // So does the page's heading: a category page is named by its category (Category Header below), never "All gear" above it.
+  const namedCategory = onCollectionRoute && !!activeCategory && activeCategory !== "ALL";
+  const catalogTitle = namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
+  const catalogIntro = !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
   const filterBarCounts = shopFilterBarCounts(storefrontDesign);
   const filterBarInStock = shopFilterBarInStock(storefrontDesign);
   // Parts with nothing to show stay out (plan "Starters on a real shop", idea 3): with no category to pick, an "All" chip
@@ -790,17 +793,14 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             <TemplateSections design={activeDesign} templateId={onCollectionRoute ? categoryTemplateSurface(activeDesign, categories.find((c: any) => c?.id && c.id === activeCategory?.id) || activeCategory, previewTemplate()) : "storefront"} books={books} />
           </SectionPageContext.Provider>
 
+          {/* "Leave empty to hide" hides the heading from sight only: the page still has one for screen readers and search. */}
+          {collectionSlug === "all" && !catalogTitle && !namedCategory && <h1 className="sr-only">{getCopy(activeDesign, "navShopLabel")}</h1>}
           {/* Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters) */}
-          {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || filterBarOn || catalogIntro) && (
+          {(catalogTitle || storefrontDesign?.showCatalogCount || filterBarOn || catalogIntro) && (
             <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${filterBarOn ? "items-end" : "items-baseline"}`}>
-              {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount) && (
+              {(catalogTitle || storefrontDesign?.showCatalogCount) && (
                 <div className="flex items-baseline flex-wrap gap-4">
-                  {storefrontDesign?.catalogHeading && (
-                    // A collection page's one <h1> is its category name (below), so the catalog heading steps down there.
-                    onCollectionRoute
-                      ? <h2 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h2>
-                      : <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h1>
-                  )}
+                  {catalogTitle && <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{catalogTitle}</h1>}
                   {storefrontDesign?.showCatalogCount && (
                     <span className="text-xs fm-muted">
                       {getCopy(activeDesign, filteredItems.length === 1 ? "catalogCountOne" : "catalogCountMany", { count: filteredItems.length })}
@@ -904,11 +904,11 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   })()}
                   {/* On /collections/<slug> the category name is the page's single <h1> (in the prerendered HTML too). */}
                   {onCollectionRoute ? (
-                    <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+                    <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
                       {activeCategory.name}
                     </h1>
                   ) : (
-                    <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+                    <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="fm-catalog-heading text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
                       {activeCategory.name}
                     </h2>
                   )}

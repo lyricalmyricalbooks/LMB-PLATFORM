@@ -10,9 +10,10 @@ import { ArrowRight, Search } from "lucide-react";
 import { articlesFor } from "@help/articles.js";
 import { PrimaryButton } from "./riso/components";
 import { answersForPage, askWith, helpList, relatedTo, wherePage, type HelpEntry } from "./helpAnswers";
+import { HelperLogo } from "./helper/HelperLogo";
 import "./help.css";
 
-export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromLabel, onTour, onOpen, onSetupGuide }: {
+export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromLabel, onTour, onOpen, onSetupGuide, onAskHelper }: {
   combined: boolean; sells: string | null;
   /** The shop's type: a product shop sees no booking answers, a services shop no stock or shipping ones. */
   kind?: "products" | "services" | "both" | null;
@@ -21,6 +22,8 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   onTour: (start: number) => void; onOpen: (page: string) => void;
   /** Brings back the setup guide (or Grow your shop) on Home after the owner put it away. */
   onSetupGuide?: () => void;
+  /** Opens the helper chat with what was typed. Missing when the helper is off, so Help works the same without it. */
+  onAskHelper?: (words: string) => void;
 }) {
   const list = useMemo<HelpEntry[]>(() => articlesFor(combined ? "both" : "shop", sells, kind), [combined, sells, kind]);
   const [text, setText] = useState("");
@@ -67,6 +70,9 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
             onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); setPicked(""); } }} />
           {text && <button type="button" className="rp-help-clear" onClick={() => { setText(""); setPicked(""); box.current?.focus(); }}>Clear</button>}
         </label>
+        {onAskHelper && (
+          <div><button type="button" className="rp-help-helper" onClick={() => onAskHelper(typed)}><HelperLogo size={24} />{typed ? "Ask the helper this" : "Ask the helper"}</button></div>
+        )}
         {askHref && <p className="rp-help-ask-person">Rather talk to someone? <a href={askHref}>Ask a person</a> and we'll write back by email.</p>}
       </section>
 

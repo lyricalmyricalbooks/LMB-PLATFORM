@@ -135,7 +135,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
  * Starters whose every screen the full check walks on each pull request (the playbook's stage 6). A starter joins once
  * its screens are drawn and built; the rest are walked only when asked (`SCREENS=all`), as a report.
  */
-export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial"];
+export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-expedition"];
 
 /**
  * Screens every starter walks on each pull request, fully checked or not (sizes and colours plan step 10: choosing a

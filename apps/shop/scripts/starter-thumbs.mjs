@@ -13,7 +13,9 @@ const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url)
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5, reducedMotion: "reduce" });
-const jobs = STARTERS.flatMap((s) => s.styles.map((style) => [s.id, style.id]));
+// STARTERS=id,id … only these.
+const only = (process.env.STARTERS || "").split(",").filter(Boolean);
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.map((style) => [s.id, style.id]));
 for (let i = 0; i < jobs.length; i += 3) {
   await Promise.all(jobs.slice(i, i + 3).map(async ([starter, style]) => {
     const page = await context.newPage();

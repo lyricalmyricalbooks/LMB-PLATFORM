@@ -49,6 +49,7 @@ Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it.
 - Compare with `designEqual`, never `JSON.stringify`; keep normalisers identity-preserving. Tolerate `$dyn` values; show them via `displayValue()`.
 
 ### Studio code rules
+- One panel on the left: the page's list, or the settings of what is picked. Each action has one home (the part's own bar on the page); a new section field shows under More choices unless its key is added to `COMMON_KEYS` (`studio/inspectorState.ts`).
 - No `window.confirm/prompt/alert` (`say(…Undo)`, `useConfirm`, `usePrompt`); name every edit `change(fn, { label })`; failures via `studio/friendlyError.ts`; shortcuts in `studio/shortcuts.ts`.
 - Moves and bulk edits through `studioWorkflow.ts` helpers, never splicing arrays.
 - Uploads through `uploadStudioImage`/`uploadMediaImage` into allowed folders (`admin/storagePaths.test.ts`); never `data:` pictures; `ResponsiveImage` for new section images.

@@ -5,11 +5,11 @@ import { sectionStyleValue, type SectionStyleField, type SectionTab } from "./se
 
 /** One tab of a section's look and layout settings, grouped under small headings. */
 export function StudioSectionStyle({ fields, tab, settings, search, onPatch }: {
-  fields: SectionStyleField[]; tab: SectionTab; settings: Record<string, any>; search: string;
+  fields: SectionStyleField[]; /** Leave out to show every field given. */ tab?: SectionTab; settings: Record<string, any>; search: string;
   onPatch: (patch: Record<string, any>) => void;
 }) {
   const q = search.trim().toLowerCase();
-  const shown = fields.filter(f => f.tab === tab && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)));
+  const shown = fields.filter(f => (!tab || f.tab === tab) && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)));
   const groups = [...new Set(shown.map(f => f.group))];
   if (!shown.length) return q ? <p className="studio-hint">No matching settings.</p> : null;
   return <>{groups.map(group => <Fragment key={group}>

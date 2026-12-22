@@ -2,13 +2,14 @@ import { SHOP_TZ, shopInstant, isoToTorontoLocal, isNonexistentTorontoTime } fro
 import { sectionTransitions, scheduleIssue, useSectionSchedule } from "../../features/site/sectionSchedule";
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronRight, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
 import { getBlocksKey, getBlockFields, getSectionMeta } from "../ThemeEditorExtensions";
-import { IconButton, SelectField, SecondaryButton } from "../riso/components";
-import { addChildBlock, mapBlock, newId, type Section, type StudioBlock } from "./studioModel";
+import { ActionMenu, IconButton, SelectField, SecondaryButton } from "../riso/components";
+import { addChildBlock, freshBlockIds, insertBlockAfter, mapBlock, newId, removeBlock, type Section, type StudioBlock } from "./studioModel";
 import { outlineMatches } from "./studioNavigation";
 import { updateBlocks } from "./studioWorkflow";
+import { moveBlockBy } from "./inspectorState";
 import { sectionPreviewNote } from "./sectionStatus";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 
@@ -42,7 +43,18 @@ export function outlineBlockLabel(block: any, index: number, fallback: string, l
   return String(blockWords({ ...source.block, ...block }) || source.name || `${fallback} ${index + 1}`);
 }
 
-function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSelect, onChange, onMoveBlock, library = [] }: {
+/** "Question" → "Questions", "Gallery" → "Galleries", "Quotes" stays. */
+export const plural = (word: string) => /s$/i.test(word) ? word : /[^aeiou]y$/i.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`;
+
+/** A section's blocks (and the ones inside a group): drag to reorder, click to edit, ⋯ for the rest. */
+/** The small line under a block's name: only when it says something the name and the section don't. */
+function blockNote(block: StudioBlock): string {
+  const kind = block.sharedBlockId ? "Reusable block" : BLOCK_KIND_NAMES[block.type ?? ""] || "";
+  const inside = block.children?.length ? `${block.children.length} inside` : "";
+  return [kind, inside].filter(Boolean).join(" · ");
+}
+
+export function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSelect, onChange, onMoveBlock, library = [] }: {
   blocks: StudioBlock[]; section: Section; depth: number; selectedId: string | null; blockId: string | null;
   label: string; onSelect: (sectionId: string, blockId?: string) => void; onChange: (next: StudioBlock[]) => void;
   onMoveBlock?: (sectionId: string, blockId: string) => void;
@@ -58,10 +70,17 @@ function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSe
           <div className="studio-tree-row" data-selected={selectedId === section.id && blockId === block.id} data-hidden={block.hidden}>
             <button {...handleProps} className="studio-grip" title="Drag to reorder this block" aria-label={`Reorder ${nameOf(block, i, "Block")}`}><GripVertical size={13} /></button>
             <button className="studio-tree-label" aria-current={selectedId === section.id && blockId === block.id} onClick={() => onSelect(section.id, block.id)}>
-              {nameOf(block, i)}<small>{block.sharedBlockId ? "Reusable block" : BLOCK_KIND_NAMES[block.type ?? ""] || label}{block.children?.length ? ` · ${block.children.length} children` : ""}</small>
+              {nameOf(block, i)}{blockNote(block) && <small>{blockNote(block)}</small>}
             </button>
             <IconButton label={block.hidden ? "Show block" : "Hide block"} onClick={() => onChange(mapBlock(blocks, block.id, b => ({ ...b, hidden: !b.hidden })))}>{block.hidden ? <EyeOff size={13} /> : <Eye size={13} />}</IconButton>
-            {onMoveBlock && <IconButton label={`Move ${nameOf(block, i)} to another section`} onClick={() => onMoveBlock(section.id, block.id)}><ArrowRightLeft size={13} /></IconButton>}
+            <ActionMenu label={`Actions for ${nameOf(block, i, "Block")}`} actions={[
+              ...(i > 0 ? [{ label: "Move up", onSelect: () => onChange(moveBlockBy(blocks, block.id, -1)) }] : []),
+              ...(i < blocks.length - 1 ? [{ label: "Move down", onSelect: () => onChange(moveBlockBy(blocks, block.id, 1)) }] : []),
+              // The stored placement is copied, so a reusable block stays linked.
+              { label: "Duplicate", onSelect: () => { const copy = freshBlockIds(block); onChange(insertBlockAfter(blocks, block.id, copy)); onSelect(section.id, copy.id); } },
+              ...(onMoveBlock ? [{ label: "Move to another section…", onSelect: () => onMoveBlock(section.id, block.id) }] : []),
+              { label: "Remove", tone: "danger", onSelect: () => onChange(removeBlock(blocks, block.id)) },
+            ]} />
           </div>
           {block.children?.length ? <NestedBlocks blocks={block.children} section={section} depth={depth + 1} selectedId={selectedId} blockId={blockId} label={label} onSelect={onSelect} onMoveBlock={onMoveBlock} library={library}
             onChange={children => onChange(mapBlock(blocks, block.id, b => ({ ...b, children })))} /> : null}
@@ -75,7 +94,7 @@ function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSe
   </div>;
 }
 
-export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "" }: {
+export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
   device?: string; previewAt?: number; onPreviewAt?: (at?: number) => void;
@@ -91,6 +110,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   hoveredId?: string | null; onHover?: (sectionId: string | null) => void;
   onRename?: (id: string) => void;
   actions?: OutlineActions;
+  /** Shows the search, filter and schedule preview above the list (the panel's ⋯ menu › Find or filter sections). */
+  tools?: boolean;
 }) {
   // Sections picked for bulk actions (Ctrl/⌘-click, Shift-click for a range, or "Select" in a row's menu).
   const [picked, setPicked] = useState<string[]>([]);
@@ -141,6 +162,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   const shown = new Set(matches.map(s => s.id));
   const active = picked.filter(id => shown.has(id));
   function resetFilter() { setQuery(""); setScope("all"); }
+  // Closing the tools clears them, so the list is never filtered by something out of sight.
+  useEffect(() => { if (!tools) { resetFilter(); setShowChanges(false); } }, [tools]);
   function changeFilter(next: string, text: string) {
     setPicked([]);
     lastPick.current = null;
@@ -155,11 +178,9 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
     const selected = sections.find(s => s.id === selectedId);
     if (selected && !shown.has(selected.id)) resetFilter();
   }, [selectedId, sections, query, scope]);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  useEffect(() => { if (selectedId && blockId) setExpanded(prev => new Set([...prev, selectedId])); }, [selectedId, blockId]);
-  const insert = (index: number) => <button className="studio-insert" onClick={() => onAdd(index)} aria-label={`Add section at position ${index + 1}`}><Plus size={12} /> Add section here</button>;
+  const insert = (index: number) => <button className="studio-insert" onClick={() => onAdd(index)} aria-label={`Add section at position ${index + 1}`}><Plus size={13} aria-hidden="true" /><span>Add a section here</span></button>;
   return <div className="studio-outline">
-    <div className="studio-outline-tools">
+    {tools && <div className="studio-outline-tools">
       <input className="studio-search" aria-label={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} value={query} onChange={e => changeFilter(scope, e.target.value)} />
       <SelectField label={fr ? "Filtrer les sections" : "Filter sections"} hideLabel value={scope} onChange={e => changeFilter(e.target.value, query)}>
         <option value="all">{fr ? "Toutes les sections" : "All sections"}</option>
@@ -208,11 +229,9 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         </div>}
       </details>}
       <div className="studio-outline-controls"><span role="status">{matches.length} {fr ? "sur" : "of"} {sections.length} sections</span>
-        <button onClick={() => setExpanded(new Set(sections.map(s => s.id)))}>{fr ? "Tout développer" : "Expand all"}</button>
-        <button onClick={() => { changeFilter("all", ""); setExpanded(new Set()); }}>{fr ? "Tout réduire" : "Collapse all"}</button>
       </div>
       {searching && <><p className="studio-hint">{fr ? "Effacez les filtres pour réorganiser la page." : "Matching sections include their blocks. Clear search to reorder the full page."}</p><button className="studio-reset" onClick={() => changeFilter("all", "")}>{fr ? "Effacer les filtres" : "Clear search"}</button></>}
-    </div>
+    </div>}
     {actions && active.length > 0 && <div className="studio-bulk-bar" role="toolbar" aria-label="Selected sections">
       <strong>{active.length} selected</strong>
       <button onClick={() => actions.setVisible(active, false)}>Hide</button>
@@ -223,7 +242,6 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
       <button onClick={() => setPicked(visibleRows().map(s => s.id))}>Select all</button>
       <button onClick={() => setPicked([])}>Clear</button>
     </div>}
-    <p className="studio-hint">Drag a handle to reorder. Right-click a section for more actions; Ctrl/⌘-click to pick several.</p>
     {sections.length >= 25 && <p role="status" className="studio-hint">{sections.length} sections — consider fewer sections for a faster page.</p>}
     {!searching && insert(0)}
     <SortableList items={sections} getId={s => s.id} onReorder={next => { if (!searching) onReorder(next); }}>
@@ -233,7 +251,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const key = getBlocksKey(section.type);
         const blocks = section.settings[key] || section.settings.blocks || [];
         const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
-        const open = searching || expanded.has(section.id);
+        const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || "";
         const patchBlocks = (fn: (blocks: any[]) => any[]) => onPatch(section.id, updateBlocks(section, key, fn));
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">
@@ -243,14 +261,10 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                 data-hovered={hoveredId === section.id} onMouseEnter={() => onHover?.(section.id)} onMouseLeave={() => onHover?.(null)}
                 onContextMenu={e => openMenu(section.id, e)}>
                 <button {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${meta?.label || "section"}`}><GripVertical size={15} /></button>
-                {supportsBlocks && <button className="studio-expand" aria-label={`Expand ${meta?.label}`} aria-expanded={open} disabled={searching}
-                  title={searching ? "Matching sections stay open while you search" : open ? "Hide this section's blocks" : "Show this section's blocks"} onClick={() => setExpanded(prev => {
-                  const next = new Set(prev); next.has(section.id) ? next.delete(section.id) : next.add(section.id); return next;
-                })}><ChevronDown size={14} style={{ transform: open ? undefined : "rotate(-90deg)" }} /></button>}
                 <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
-                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{index + 1}. {(section as any).label || meta?.label || "Section"}</strong>
-                  <small>{section.sample && <span className="studio-sample-badge" title="The starter website's sample words and pictures. Click to replace them with your own.">Sample</span>}{section.visible === false ? "Hidden · " : sectionPreviewNote(section, device, previewAt, templateId) ? `${sectionPreviewNote(section, device, previewAt, templateId)} · ` : ""}{(section as any).label ? `${meta?.label || "Section"} · ` : ""}{section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : displayValue(section.settings.title || section.settings.heading) || (supportsBlocks ? `${blocks.length} blocks` : "Section")}</small>
+                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{(section as any).label || meta?.label || "Section"}</strong>
+                  {note && <small>{note}</small>}
                 </button>
                 <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}
@@ -269,6 +283,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                       const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; onReorder(next);
                     }}>Move down</button>
                   </>}
+                  {!searching && <button onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a section below</button>}
                   {onRename && <button onClick={() => onRename(section.id)}>Rename</button>}
                   <button onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>
                   {actions && <>
@@ -282,8 +297,10 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                   </>}
                   <button onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>
                 </div></details>
+                <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
               </div>
-              {supportsBlocks && open && <div>
+              {/* A section's blocks are listed in its own settings; here they show only as search results. */}
+              {supportsBlocks && searching && <div>
                 {!blocks.length && <p className="studio-hint" data-empty-blocks>This section has no {(meta?.blockLabel || "block").toLowerCase()}s yet, so it shows nothing on the shop. Add one below.</p>}
                 <NestedBlocks blocks={blocks} section={section} depth={0} selectedId={selectedId} blockId={blockId} label={meta?.blockLabel || "Block"} onSelect={onSelect} onChange={next => patchBlocks(() => next)} onMoveBlock={actions?.moveBlock} library={sharedBlocks} />
                 <SecondaryButton onClick={() => {
@@ -299,6 +316,6 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
       })}
     </SortableList>
     {searching && !matches.length && <p className="studio-empty">No sections or blocks match “{query}”.</p>}
-    {!sections.length && <p className="studio-empty">Start with a section. Your page’s built-in content remains available.</p>}
+    {!sections.length && <p className="studio-empty">Nothing here yet. Add your first section below.</p>}
   </div>;
 }

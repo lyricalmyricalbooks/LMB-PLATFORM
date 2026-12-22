@@ -136,6 +136,7 @@ const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; titl
   "starter-larder": { lead: "products", services: { eyebrow: "At the table", title: "Book a tasting" }, time: true },
   "starter-salon": { lead: "services", products: { eyebrow: "At home", title: "Shop the aftercare" } },
   "starter-workshop": { lead: "services", products: { eyebrow: "Kits and materials", title: "Take it home" } },
+  "starter-expedition": { lead: "products", services: { eyebrow: "In store", title: "Book a fitting" } },
   "starter-commission": { lead: "products", services: { eyebrow: "How it works", title: "Book a consult" } },
 };
 

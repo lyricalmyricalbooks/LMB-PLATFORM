@@ -1,6 +1,6 @@
 import { useShopWords } from "../shopWords";
-import type { ReactNode } from "react";
-import { Eye, EyeOff, Lock, PanelTop, PanelBottom, Layers, MessageSquare } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronRight, Eye, EyeOff, Lock, MessageSquare, PanelBottom, PanelTop, Plus } from "lucide-react";
 import { IconButton } from "../riso/components";
 import { STUDIO_OVERLAYS, type PageStructure, type StructureItem } from "./pageStructure";
 import type { StudioOverlay } from "../../features/site/studioOverlay";
@@ -31,6 +31,8 @@ type Props = {
   onToggleRegion: (region: string, visible: boolean) => void;
   onGlobal: (group: SectionGroupKey) => void;
   onPage: () => void;
+  /** Opens Add section at the end of the list. */
+  onAddSection: () => void;
   /** The page's sections (the sortable outline). */
   children: ReactNode;
 };
@@ -43,14 +45,16 @@ type Props = {
 export function StudioStructure(p: Props) {
   const w = useShopWords();
   const s = p.structure;
+  // Parts that hold smaller parts (a newsletter box: heading, form, button) start folded, so the list stays short.
+  const [opened, setOpened] = useState<string[]>([]);
   // "Style" / "Words": jump straight to the Style category or Text & labels group behind a part.
-  const actions = (name: string, target: string, inline = false): ReactNode => {
+  const actions = (name: string, target: string): ReactNode => {
     const label = w(name);
     const parts = target.split("|");
     const style = parts.find(t => t.startsWith("style:"));
     const words = parts.find(t => t.startsWith("copy:"));
     if (!style && !words) return null;
-    return <span className="studio-structure-actions" data-inline={inline || undefined}>
+    return <span className="studio-structure-actions">
       {style && <button type="button" aria-label={`Style settings for ${label}`} onClick={() => p.onOpenTarget(style, name)}>Style</button>}
       {words && <button type="button" aria-label={`Words for ${label}`} onClick={() => p.onOpenTarget(words, name)}>Words</button>}
     </span>;
@@ -58,25 +62,29 @@ export function StudioStructure(p: Props) {
   const row = (item: StructureItem, depth = 0): ReactNode => {
     const toggle = item.region ? p.regionState(item.region) : null;
     const off = toggle?.visible === false;
+    const open = opened.includes(item.key);
+    const note = [
+      item.count > 1 ? `${item.count} on this page` : "",
+      off ? `Hidden on ${p.deviceLabel.toLowerCase()}` : item.hidden ? `Not showing on ${p.deviceLabel.toLowerCase()} right now` : "",
+    ].filter(Boolean).join(" · ");
     return <div key={item.key}>
       <div className="studio-tree-row studio-structure-row" data-hovered={p.hoverKey === item.key} data-selected={p.selectedKey === item.key} data-hidden={off}
-        data-has-actions={/(^|\|)(style|copy):/.test(item.target) || undefined}
-        style={depth ? { paddingLeft: depth * 14 } : undefined}
+        style={depth ? { paddingLeft: depth * 16 } : undefined}
         onMouseEnter={() => p.onHover(item.key)} onMouseLeave={() => p.onHover(null)}>
-        <button className="studio-tree-label" aria-current={p.selectedKey === item.key || undefined} onClick={() => p.onOpen(item)} onFocus={() => p.onHover(item.key)} onBlur={() => p.onHover(null)}>
+        {item.children.length > 0
+          ? <button type="button" className="studio-expand" aria-expanded={open} aria-label={`Parts inside ${w(item.label)}`} title={open ? "Hide the parts inside" : `Show the ${item.children.length === 1 ? "part" : `${item.children.length} parts`} inside`} onClick={() => setOpened(list => open ? list.filter(k => k !== item.key) : [...list, item.key])}><ChevronRight size={14} aria-hidden="true" /></button>
+          : <span className="studio-expand" aria-hidden="true" />}
+        <button className="studio-tree-label" title={w(item.label)} aria-current={p.selectedKey === item.key || undefined} onClick={() => p.onOpen(item)} onFocus={() => p.onHover(item.key)} onBlur={() => p.onHover(null)}>
           {w(item.label)}
-          <small>{[
-            item.count > 1 ? `${item.count} on this page` : "",
-            off ? `Hidden on ${p.deviceLabel.toLowerCase()}` : item.hidden ? `Not showing on ${p.deviceLabel.toLowerCase()} right now` : "",
-          ].filter(Boolean).join(" · ") || "Built in"}</small>
+          {note && <small>{note}</small>}
         </button>
-        {actions(item.label, item.target)}
         {toggle && (toggle.required
           ? <span className="studio-structure-lock" title="Shoppers need this to buy or stay informed, so it can be restyled but not hidden."><Lock size={13} aria-label="Always shown" /></span>
           : <IconButton label={off ? `Show ${w(item.label)} on ${p.deviceLabel.toLowerCase()}` : `Hide ${w(item.label)} on ${p.deviceLabel.toLowerCase()}`}
               onClick={() => p.onToggleRegion(item.region, !off)}>{off ? <EyeOff size={13} /> : <Eye size={13} />}</IconButton>)}
+        <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
       </div>
-      {item.children.map(child => row(child, depth + 1))}
+      {open && item.children.map(child => row(child, depth + 1))}
     </div>;
   };
   const list = (items: StructureItem[] | undefined, empty: string) => !s
@@ -87,41 +95,44 @@ export function StudioStructure(p: Props) {
   const groupButton = (key: SectionGroupKey, text: string) => !(p.showGlobal && p.group === key) &&
     <button className="studio-structure-switch" onClick={() => p.onGlobal(key)}>{text} ({p.groupCounts[key] || 0}) — shown on every page</button>;
 
+  const name = (icon: ReactNode, text: string, items?: StructureItem[]) => <summary>{icon}<span>{text}</span>{items ? <small>{count(items)}</small> : null}<ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>;
+
   return <div className="studio-structure">
+    <p className="studio-structure-sub">On every page</p>
     <details className="studio-structure-group">
-      <summary><PanelTop size={14} /> Header{s ? <small>{count(s.header)}</small> : null}</summary>
+      {name(<PanelTop size={16} aria-hidden="true" />, "Header and menu", s?.header)}
       {list(s?.header, "This page has no header.")}
       {groupButton("headerSections", "Shared sections under the header")}
     </details>
 
-    <details className="studio-structure-group" open>
-      <summary><Layers size={14} /> {p.showGlobal ? `Every page · ${groupLabel(p.group)}` : `Page · ${p.pageLabel}`}</summary>
+    <section className="studio-structure-page" aria-label={p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}>
+      <p className="studio-structure-sub">{p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}</p>
       {p.showGlobal
         ? <button className="studio-structure-switch" onClick={p.onPage}>← Back to {p.pageLabel}</button>
         : <>
           {s?.page.map(i => row(i))}
           {s && s.main.length > 0 && <div className="studio-structure-builtin">
-            <p className="studio-structure-sub">Built into this page</p>
             {s.main.map(i => row(i))}
           </div>}
-          <p className="studio-structure-sub">Sections</p>
         </>}
       {p.children}
-    </details>
+      <button type="button" className="studio-add-section" onClick={p.onAddSection}><Plus size={16} aria-hidden="true" /> Add a section</button>
+    </section>
 
+    <p className="studio-structure-sub">On every page</p>
     <details className="studio-structure-group">
-      <summary><PanelBottom size={14} /> Footer{s ? <small>{count(s.footer)}</small> : null}</summary>
+      {name(<PanelBottom size={16} aria-hidden="true" />, "Footer", s?.footer)}
       {groupButton("globalSections", "Shared sections above the footer")}
       {list(s?.footer, "This page has no footer.")}
     </details>
 
     <details className="studio-structure-group">
-      <summary><MessageSquare size={14} /> Pop-ups</summary>
+      {name(<MessageSquare size={16} aria-hidden="true" />, "Pop-ups")}
       <p className="studio-hint">Open one in the preview to see and style it.</p>
       {groupButton("overlaySections", "Pop-up sections")}
       {STUDIO_OVERLAYS.filter(o => !p.hiddenOverlays?.includes(o.id)).map(o => <div key={o.id} className="studio-tree-row studio-structure-row">
-        <button className="studio-tree-label" onClick={() => p.onOpenTarget(o.target.split("|")[0], o.label)}>{o.label}<small>Settings</small></button>
-        {actions(o.label, o.target, true)}
+        <button className="studio-tree-label" onClick={() => p.onOpenTarget(o.target.split("|")[0], o.label)}>{o.label}</button>
+        {actions(o.label, o.target)}
         <button className="studio-structure-open" onClick={() => p.onOverlay(o.id)}>Open in preview</button>
       </div>)}
       {s && s.overlay.length > 0 && <><p className="studio-structure-sub">Open in the preview now</p>{s.overlay.map(i => row(i))}</>}

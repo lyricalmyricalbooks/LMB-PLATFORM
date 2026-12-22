@@ -12,8 +12,8 @@ const STARTERS = THEME_LIBRARY.filter((t: any) => t.homeLayoutTemplate && t.cont
 const FORM_WORDS = /Your (headline|big|story|first|second|third|delivery|returns|help|opening|featured|season|shop\b|studio|space|kitchen|products)|Example |Write a short|Tell (shoppers|people|your)|Say (what|how|which|whether|in one)|Share (who|how)|Introduce (your|this)|Join our letter|A short (line|caption|label|detail)|\$00/;
 const BRANDS = /\b(aurel|juniper)\b/i;
 
-it("all nine starters are covered", () => expect(STARTERS.map((t: any) => t.id).sort()).toEqual([
-  "aurel-editorial", "juniper-catalogue", "juniper-slow-season", "starter-commission", "starter-gallery", "starter-larder", "starter-salon", "starter-warehouse", "starter-workshop",
+it("every starter is covered", () => expect(STARTERS.map((t: any) => t.id).sort()).toEqual([
+  "aurel-editorial", "juniper-catalogue", "juniper-slow-season", "starter-commission", "starter-expedition", "starter-gallery", "starter-larder", "starter-salon", "starter-warehouse", "starter-workshop",
 ]));
 
 describe.each(STARTERS.map((t: any) => [t.id, t]))("starter %s is a finished sample shop", (id, look: any) => {

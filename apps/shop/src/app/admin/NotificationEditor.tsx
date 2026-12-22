@@ -1,11 +1,14 @@
 import { US_SHOP } from "./moneySign";
-import { useState, useEffect, useMemo, useRef, type SyntheticEvent } from "react";
+import { useState, useEffect, useMemo, type SyntheticEvent } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { placeItemsTable, risoButton, risoLayout } from "./emailTheme";
 import { orderPreviewVars, previewItemsTable } from "./emailPreviewData";
 import { GmailSendingCard } from "./GmailSendingCard";
+import { PhoneAlertsCard } from "./PhoneAlertsCard";
+import { BellRing } from "lucide-react";
+import { AlertGroup, AlertRow } from "./alertRows";
 import { useSenderStatus } from "./senderStatus";
 import { currentRows } from "./emailLogDisplay";
 import { emailSenderData } from "./emailSenderApi";
@@ -28,7 +31,7 @@ import { combinedAdmin } from "./combined";
 import { useShopSells } from "./shopWords";
 import { emailDefaultsFor, sellsBooks, withShopEmailWords } from "../../shared/shopSells";
 import {
-  ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SecondaryButton, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
+  ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SecondaryButton, TabPanel, Tabs, TextArea, TextField, useConfirm,
 } from "./riso/components";
 
 type EmailView = "email-templates" | "email-setup" | "email-deliveries";
@@ -266,7 +269,6 @@ const TABS = TEMPLATE_IDS.map((id) => ({ id, label: TAB_META[id]?.label || id.re
 const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
 
 // The list's two main categories; the rest sit under "More".
-const MAIN_GROUPS = ["orders", "cart"];
 // The order an order's emails happen in, as the redesign lists them (anything not named goes last).
 const LIST_ORDER = ["order_confirmation", "order_pending_payment", "shipping_confirmation", "part_shipped", "order_cancelled", "order_refunded",
   "payment_link", "payment_link_reminder", "delivery_update", "carrier_delivery_update", "request_received", "payment_failed", "order_picked_up", "review_request"];
@@ -371,17 +373,6 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   // Emails sub page: the long placeholder list, the preview width and the "More" categories menu.
   const [allTokens, setAllTokens] = useState(false);
   const [previewMode, setPreviewMode] = useState<"desktop" | "phone">("desktop");
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!moreOpen) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
-  }, [moreOpen]);
   
   // Test Email states
   const [testEmail, setTestEmail] = useState("");
@@ -735,7 +726,6 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const stats = deliveryStats(deliveries || []);
   const problemCount = Object.keys(allProblems).length;
   const method = sendMethod({ shared: sharedBackup, gmailAddress: senderStatus.gmailAddress, lastKeySource: currentRows(deliveries || []).find((r) => r.status === "sent")?.keySource });
-  const moreGroups = GROUP_IDS.filter((g) => !MAIN_GROUPS.includes(g));
   const groupLabel = (g: string) => GROUP_LABELS[g] || (g === "shopAlerts" ? "Shop alerts" : g);
   const listed = [...groupTabs].sort((a, b) => listOrder(a.id) - listOrder(b.id));
   const templateLabel = TABS.find((t) => t.id === activeTab)?.label || "Email";
@@ -765,33 +755,17 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       </div>
 
       <TabPanel tabId="email-templates" active={view === "email-templates"}>
+        <div className="es-kinds" role="group" aria-label="Kind of email">
+          {GROUP_IDS.map((g) => (
+            <button key={g} type="button" className="es-kind" aria-pressed={group === g} onClick={() => pickGroup(g)}>
+              {g === "shopAlerts" && <BellRing size={15} aria-hidden />}{groupLabel(g)}
+              {groupProblemCount(g) ? <span className="es-count" aria-label={`${groupProblemCount(g)} to check`}> ⚠</span> : null}
+            </button>
+          ))}
+        </div>
         <div className="es-emails" data-alerts={group === "shopAlerts" || undefined}>
-          <nav className="es-card es-list" aria-label="Emails your shop sends">
-            <div className="es-pills" role="group" aria-label="Kind of email">
-              {MAIN_GROUPS.filter((g) => GROUP_IDS.includes(g)).map((g) => (
-                <button key={g} type="button" className="es-pill" aria-pressed={group === g} onClick={() => pickGroup(g)}>
-                  {groupLabel(g)}{groupProblemCount(g) ? <span className="es-count" aria-label={`${groupProblemCount(g)} to check`}> ⚠</span> : null}
-                </button>
-              ))}
-              {moreGroups.length > 0 && (
-                <div className="es-more" ref={moreRef}>
-                  <button type="button" className="es-pill" aria-haspopup="true" aria-expanded={moreOpen || moreGroups.includes(group)}
-                    onClick={() => setMoreOpen((o) => !o)}>{moreGroups.includes(group) ? groupLabel(group) : "More"} <span aria-hidden="true">▾</span></button>
-                  {moreOpen && (
-                    <div className="es-menu" role="menu">
-                      {moreGroups.map((g) => (
-                        <button key={g} type="button" role="menuitem" aria-current={group === g || undefined} onClick={() => { pickGroup(g); setMoreOpen(false); }}>
-                          {groupLabel(g)}{groupProblemCount(g) ? <span className="es-tag" data-tone="problem">Check</span> : null}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            {group === "shopAlerts" ? (
-              <p className="es-hint" style={{ padding: "8px 12px" }}>Emails to you, not your customers.</p>
-            ) : (
+          {group !== "shopAlerts" && (
+            <nav className="es-card es-list" aria-label="Emails your shop sends">
               <ul className="es-rows">
                 {listed.map((t) => (
                   <li key={t.id}>
@@ -803,50 +777,52 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                   </li>
                 ))}
               </ul>
-            )}
-          </nav>
+            </nav>
+          )}
 
           {group === "shopAlerts" ? (
-            <section className="es-card es-editor" aria-labelledby="es-alerts-title">
-              <div className="es-editor-head"><h2 className="es-title" id="es-alerts-title">Shop alerts</h2></div>
-              <div className="rp-stack" style={{ gap: 16 }}>
-                <Toggle label="New order alerts — a paid order, or an order waiting for a manual payment" checked={shopAlerts.newOrder !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, newOrder: on } })} />
-                <p className="es-hint">Subject “[NEW ORDER] …”, fixed so filters keep working.</p>
-                <Toggle label="Shipped copy — a copy of each order you mark as shipped" checked={shopAlerts.shipped !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, shipped: on } })} />
-                <Toggle label="Daily “orders needing you” email (8am)" checked={shopAlerts.dailyOrderDigest !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, dailyOrderDigest: on } })} />
-                <p className="es-hint">Late orders, stuck parcels, odd labels. Silent on quiet days.</p>
-                <Toggle label="Running low — products that reach your low-stock line (in the 8am email)" checked={shopAlerts.lowStock !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, lowStock: on } })} />
-                <p className="es-hint">Once per item, again if it sells out. Set the line in Inventory.</p>
-                {US_SHOP && <>
-                  <Toggle label="Sales tax permit — a state where your sales pass its line (Mondays, in the 8am email)" checked={shopAlerts.salesTaxPermit !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, salesTaxPermit: on } })} />
-                  <p className="es-hint">Once a year for each state without a permit.</p>
-                </>}
-                <Toggle label="Social post didn't go out — a scheduled post that Facebook, Instagram, Pinterest or TikTok refused" checked={shopAlerts.socialPostFailed !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, socialPostFailed: on } })} />
-                <Toggle label="Monday summary — last week's sales and visits, with a PDF of the highlights (Mondays, 8am)" checked={shopAlerts.weeklySummary !== false}
-                  onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, weeklySummary: on } })} />
-                <p className="es-hint">Sales, visits and best sellers vs last week.</p>
-                <WeeklySummaryNow />
-                {combinedAdmin() && (
-                  <>
-                    <Toggle label="Fair day summary — the day's takings at the Till and what sold (evenings, 9pm)" checked={shopAlerts.fairDaySummary !== false}
-                      onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, fairDaySummary: on } })} />
-                    <p className="es-hint">Only on a day the Till sold something.</p>
-                    <FairDaySummaryNow />
-                  </>
-                )}
-              </div>
-              <div className="es-foot">
-                <div className="es-row">
-                  <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>
+            <div className="es-alerts">
+              <section className="es-card es-alert-list" aria-labelledby="es-alerts-title">
+                <div>
+                  <h2 className="es-title" id="es-alerts-title">Shop alerts</h2>
+                  <p className="es-hint">Emails to you. Customers never see them.</p>
                 </div>
-              </div>
-            </section>
+                <AlertGroup title="Orders">
+                  <AlertRow name="New order email" about="Each paid order, or one waiting for a manual payment." checked={shopAlerts.newOrder !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, newOrder: on } })} />
+                  <AlertRow name="Shipped copy" about="A copy of each order you mark as shipped." checked={shopAlerts.shipped !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, shipped: on } })} />
+                  <AlertRow name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, dailyOrderDigest: on } })} />
+                </AlertGroup>
+                <AlertGroup title={US_SHOP ? "Stock and tax" : "Stock"}>
+                  <AlertRow name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, lowStock: on } })} />
+                  {US_SHOP && <AlertRow name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, salesTaxPermit: on } })} />}
+                </AlertGroup>
+                <AlertGroup title="Summaries">
+                  <AlertRow name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, weeklySummary: on } })}>
+                    <WeeklySummaryNow />
+                  </AlertRow>
+                  {combinedAdmin() && <AlertRow name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, fairDaySummary: on } })}>
+                    <FairDaySummaryNow />
+                  </AlertRow>}
+                </AlertGroup>
+                <AlertGroup title="Social">
+                  <AlertRow name="Post didn't go out" about="Facebook, Instagram, Pinterest or TikTok refused a scheduled post." checked={shopAlerts.socialPostFailed !== false}
+                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, socialPostFailed: on } })} />
+                </AlertGroup>
+                <div className="es-foot">
+                  <div className="es-row">
+                    <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>
+                  </div>
+                </div>
+              </section>
+              <PhoneAlertsCard />
+            </div>
           ) : (
             <>
               <section className="es-card es-editor" aria-labelledby="es-editor-title">
@@ -1030,7 +1006,7 @@ function FairDaySummaryNow() {
   };
   return (
     <div>
-      <SecondaryButton size="sm" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me today's fair summary now"}</SecondaryButton>
+      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me today's fair summary now"}</button>
     </div>
   );
 }
@@ -1051,7 +1027,7 @@ function WeeklySummaryNow() {
   };
   return (
     <div>
-      <SecondaryButton size="sm" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's summary now"}</SecondaryButton>
+      <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's summary now"}</button>
     </div>
   );
 }

@@ -7,6 +7,7 @@
 // For platform admins (control room):
 //   POST /api/control/support         { status } -> { tickets }
 //   POST /api/control/support/answer  { id, body, requestId? } -> { ticket }
+//   POST /api/control/support/write   { shopId, subject, body, requestId } -> { ticket, to }: a note to a shop's owner
 //   POST /api/control/support/close   { id } -> { ticket }
 
 export function supportRoutes(inbox) {
@@ -20,6 +21,7 @@ export function supportRoutes(inbox) {
     "POST /api/support/add": (claims, request) => inbox.addTo(claims, body(request)),
     "POST /api/control/support": (claims, request) => inbox.list(claims, body(request)),
     "POST /api/control/support/answer": (claims, request) => inbox.answer(claims, body(request)),
+    "POST /api/control/support/write": (claims, request) => inbox.write(claims, body(request)),
     "POST /api/control/support/close": (claims, request) => inbox.close(claims, body(request)),
     "POST /api/control/support/note": (claims, request) => inbox.addInternalNote(claims, body(request)),
     "POST /api/control/support/assign": (claims, request) => inbox.assign(claims, body(request)),

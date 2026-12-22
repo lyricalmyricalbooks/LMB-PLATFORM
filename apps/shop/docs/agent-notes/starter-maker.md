@@ -1,0 +1,31 @@
+# The starter maker (22 December 2026, approved by the owner)
+
+Plan: https://claude.ai/artifact/7TQr1vJ7MWECyjCyy86S7i. New starters are recipes in
+`src/app/admin/studio/starterMaker/`, turned into ordinary `THEME_LIBRARY` entries by `starterMaker.ts`. The nine older
+starters stay hand-made. A made starter writes only settings Studio has a control for and has no CSS of its own (nothing
+in `templateStyles.ts`).
+
+## Add one
+1. Write `starterMaker/<brand>.ts` (copy `tarnfell.ts`): 12 or more products in 4 or more categories, each with two photos,
+   a sold-out one, and a detail (`details`) for the shop page's filter. The id never contains the brand's name.
+2. Give `frame` wishes, best first. The maker takes the best mix no other starter has. Add it at the **end** of
+   `recipes.ts`: order matters, each is kept different from those before it.
+3. Photos in `public/starters/<brand>/`: made-up pictures for products only, real photos (free licence) for people. List
+   both in `public/starters/README.md`. Paint out makers' marks. About 150 KB each, 260 KB for the opening.
+4. Its pages and words (`starterPages.ts`), four styles (`starterStyles.ts`), strengths, blurb (`websiteChoice.ts`),
+   `STARTER_INFO`, release 1 (`starterVersions.ts`, then `node control-room/starterReleases.js`), French
+   (`src/demoShop/french/`), and the id in `STARTER_SITES`, `BOTH`, both `AWAITING_YES` lists and the control room's
+   `STARTERS`. `AWAITING_YES` hides it from shops until the owner turns it on in the control room.
+5. Card pictures: `STARTERS=<id> node scripts/starter-thumbs.mjs`.
+6. Check: `STARTERS=<id> node scripts/starter-check.mjs`, then the tests in `add-a-starter.md` step 5.
+
+## What is checked
+- `recipeProblems`: colours that read, the size of the range, a description on every picture.
+- `starter-check.mjs`: one main heading on every page, and words over photos measured against the photo in every colour
+  version (`WORDS_ON_PHOTOS=only` runs just that part, about a minute for three starters).
+- Words over a photo use `--photo-ink` on `--photo-shade-rgb` (`photoColours` in `colorSchemes.ts`): the lighter of the
+  theme's two colours on the darker. Never `--bg-color` on `--fg-rgb`: a dark theme turns that upside down.
+
+## Not yet
+- Product page, header and footer sections wait for Studio's move to blocks; then the made starters are re-made.
+- Titles and descriptions for search belong to the SEO code, never to a starter.

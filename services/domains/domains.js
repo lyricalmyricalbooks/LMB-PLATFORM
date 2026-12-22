@@ -416,6 +416,15 @@ export function createDomainService({
     const promote = state === "live" && entry.mainWhenLive === true;
     if (promote) fields.mainWhenLive = false;
     if (Object.keys(fields).length) await saveEntry(shopId, name, fields);
+    // The free address was standing in for this one while it was broken (standIn below): it is back, so it is main again.
+    if (state === "live" && row.standInFor?.domain === name) {
+      try {
+        if (!row.mainDomain) await makeMain(shopId, name, { restoring: true });
+        await registry.updateShop(shopId, { standInFor: null });
+      } catch (err) {
+        console.error(`Making ${name} main again for ${shopId} failed:`, err?.message || err);
+      }
+    }
     // Main only over the shop's web.app address, or over a free address: the press's own domain over any of them, and a
     // renamed free address over the one it was before.
     const mainNow = normalDomain(row.mainDomain ?? "");
@@ -517,7 +526,22 @@ export function createDomainService({
     return check(shopId, name);
   }
 
-  async function makeMain(shopId, domain) {
+  /**
+   * "Use the free address for now" (the control room's Fix it panel): the shop's links and emails move to the address
+   * it came with, which always works, and move back by themselves when `domain` opens the shop again (check above).
+   */
+  async function standIn(shopId, domain) {
+    const row = await rowOf(shopId);
+    const name = normalDomain(domain ?? "");
+    if (!name || normalDomain(row.mainDomain ?? "") !== name) throw new DomainError(409, "not_main", "The shop already uses its free address.");
+    if (domainsOf(row).find((d) => d.name === name)?.state === "live") throw new DomainError(409, "works", "That address works, so nothing needs to change.");
+    await registry.updateShop(shopId, { standInFor: { domain: name, at: iso() } });
+    await logChange(shopId, `domain-stand-in-${name}-${iso()}`, { kind: "domains.stand-in", domain: name });
+    const listed = await makeMain(shopId, "");
+    return { ...listed, own: ownAddress(row) };
+  }
+
+  async function makeMain(shopId, domain, { restoring = false } = {}) {
     const row = await rowOf(shopId);
     let name = normalDomain(domain ?? "");
     if (isSampleDomain(row, name) || (row.testShop === true && row.sampleMainDomain)) {
@@ -532,7 +556,8 @@ export function createDomainService({
       if (!entry) throw new DomainError(404, "unknown_domain", "That address isn't connected to this shop.");
       if (entry.redirectTo) throw new DomainError(409, "sends_on", `This address sends visitors on to ${entry.redirectTo}, so ${entry.redirectTo} is the one to make main.`);
       // Only an address that works now: a fresh look at Google's state, which also registers it for Apple Pay and Google Pay.
-      const found = await check(shopId, name);
+      // (`restoring` comes from that very look.)
+      const found = restoring ? { state: "live", paymentDomain: entry.paymentDomainAt ? "registered" : "not_yet" } : await check(shopId, name);
       if (found.state !== "live") throw new DomainError(409, "not_live", "This address isn't working yet. Make it your main address once it shows as Live.");
       paymentDomain = found.paymentDomain;
     } else {
@@ -919,6 +944,7 @@ export function createDomainService({
     add,
     check,
     makeMain,
+    standIn,
     remove,
     connect,
     applyRecords,
