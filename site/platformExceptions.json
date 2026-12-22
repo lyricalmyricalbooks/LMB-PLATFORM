@@ -39,6 +39,10 @@
     "reason": "Deferred third-party marketplace isolation",
     "disposition": "deferred"
   },
+  "services/billing/erase-rehearsal.mjs": {
+    "reason": "Delete for good rehearsal, run by the checks",
+    "disposition": "tooling"
+  },
   "services/billing/retention.js": {
     "reason": "Cancellation retention rules awaiting integration",
     "disposition": "requires-integration"

@@ -97,6 +97,10 @@ import { createBillingFromEnv, readBillingConfig } from "../services/billing/ind
 import { createPaymentWay } from "../services/billing/paymentWay.js";
 import { shopPlanCopies } from "../services/billing/shopPlan.js";
 import { createClosingSweep } from "../services/billing/closing.js";
+import { createShopEraser } from "../services/billing/eraser.js";
+import { closedShopsRoutes, createClosedShops } from "../control-room/closedShops.js";
+import { shopFiles } from "../clients/shopFiles.js";
+import { googleClients } from "../clients/google.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -557,8 +561,21 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Connect Google (google/hosted.js): on once the Google sign-in keys are in Secret Manager. Without them every shop's
   // Google page says "coming soon" (a status of `enabled: false`), and nothing else is answered.
   const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, now: nowMs, log });
+  // Delete for good (services/billing/eraser.js): a closed shop's own pieces in the shared project, and the platform's
+  // records that hold its access to other companies. Off until there is a shared project for real shops.
+  const eraseIn = String(env.SHARED_SHOPS_PROJECT ?? "").trim();
+  const eraser = eraseIn ? createShopEraser({
+    storesOf, sharedProject: eraseIn, tenants: googleClients({ fetch, token }).tenants,
+    files: shopFiles({ fetch, token, buckets: sharedBuckets(env) }), domains,
+    connections: {
+      chitchats: (shopId) => firestoreChitChats(platform).connections.remove(shopId),
+      mailchimp: async (shopId) => { const m = firestoreMailchimp(platform); await m.members.removeShop(shopId); await m.connections.remove(shopId); },
+      alerts: (shopId) => platform.remove(`appAlertState/${shopId}`),
+      notes: (shopId) => platform.remove(`shopNotes/${shopId}`),
+    },
+  }) : null;
   // A closing shop's Google link is undone with it, and at deletion its own address comes off (google/hosted.js closingHooks).
-  const closing = createClosingSweep({ registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: googleLink?.closingHooks ?? {}, settings, now: nowMs });
+  const closing = createClosingSweep({ eraser, registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: googleLink?.closingHooks ?? {}, settings, now: nowMs });
 
   // The terms promise 30 days' email before new words apply (terms/notice.js).
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
@@ -622,6 +639,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...productApprovalRoutes(productApproval),
     ...waysBetaRoutes(waysBeta),
     ...flagRoutes(flagDesk),
+    ...closedShopsRoutes(createClosedShops({ admins, registry, closing, eraser, now })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now })),

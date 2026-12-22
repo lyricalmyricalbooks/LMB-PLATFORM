@@ -245,3 +245,12 @@ down (`POST /api/control/emergency/status-note`). Say what is affected and when 
 The page refresh tells search engines which pages changed. The key is made from the shop's address and published as
 `/<key>.txt`; the last ping is on the shop's record in the Control Room (`indexNowAt` in the registry). A ping that fails
 is only noted in the run's log, and nothing needs doing.
+
+## A closed shop is due to be deleted
+
+Control room › Shops shows it at the top, with what it still holds. **Delete for good** removes that one shop's web
+address, sign-ins, records and files, emails its owner, and can't be undone. Its backups are removed by the daily
+closing job 30 days later; its registry row, invoices and use records stay. If it stops half way, the tile says why:
+press the button again. Every check run rehearses this on a practice shop (`services/billing/erase-rehearsal.mjs`).
+The control room's and the jobs' server accounts need permission to delete files in the shared project
+(Storage Object Admin) and, for the control room, the live database (Firebase Realtime Database Admin).

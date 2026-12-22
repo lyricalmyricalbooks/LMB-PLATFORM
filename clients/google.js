@@ -30,7 +30,7 @@
 //                         functions' build repository `gcf-artifacts` keeps only a day of old images (plan 15.16).
 //   Identity Toolkit v2   projects.getConfig, projects.updateConfig (updateMask mfa), projects.identityPlatform.initializeAuth:
 //                         the shop's own sign-in allows authenticator codes (plan 22.6, setup/twoStep.js)
-//                         projects.tenants.list (pageSize, pageToken), projects.tenants.create, projects.tenants.patch
+//                         projects.tenants.list (pageSize, pageToken), projects.tenants.create, projects.tenants.patch, projects.tenants.delete
 //                         (updateMask), projects.defaultSupportedIdpConfigs.get, projects.tenants.defaultSupportedIdpConfigs
 //                         .get/.create (idpId)/.patch (updateMask): each shop's own sign-in list in the shared project
 //                         (docs/shared-system.md, setup/shopTenant.js)
@@ -38,7 +38,7 @@
 //                         GET https://firebasestorage.googleapis.com/v0/b/{bucket}/o/{name}?alt=media, with no sign-in.
 //                         Not in a discovery document; it is the address Firebase's web SDK reads files from.
 //
-// Every create waits for Google's operation to finish, as steps.js expects. Nothing here deletes anything.
+// Every create waits for Google's operation to finish, as steps.js expects. The one thing deleted here is a closed shop's own sign-in list (services/billing/eraser.js).
 import { GoogleError, googleHttp, isAlreadyExists, isNotFound, waitForOperation } from "./http.js";
 
 const RM = "https://cloudresourcemanager.googleapis.com/v3";
@@ -520,6 +520,8 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
       },
       /** A new sign-in list (projects.tenants.create). Google picks its id; the answer's `name` ends with it. */
       create: (projectId, tenant) => call("POST", `${IDENTITY}/projects/${projectId}/tenants`, { body: tenant }),
+      /** Removes a list and everyone who signs in on it (projects.tenants.delete). One already gone is done. */
+      remove: (projectId, tenantId) => orNull(call("DELETE", `${IDENTITY}/projects/${projectId}/tenants/${tenantId}`)),
       /** Changes the named fields of a list (projects.tenants.patch). */
       patch: (projectId, tenantId, fields) => call("PATCH", `${IDENTITY}/projects/${projectId}/tenants/${tenantId}`, { query: { updateMask: Object.keys(fields).join(",") }, body: fields }),
       /** A list's Google sign-in settings, or null when it has none yet. */

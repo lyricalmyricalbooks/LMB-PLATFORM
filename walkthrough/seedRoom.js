@@ -37,6 +37,14 @@ export async function seedRoom(world) {
     if (press.pays && sub) await world.stripeEvent("customer.subscription.updated", world.stripe.payMonth(sub));
   }
 
+  // One shop past its date, for the Shops page's Delete for good: closed 100 days ago, both warnings sent.
+  const pastDays = (days) => new Date(world.clock.date().getTime() - days * 86_400_000).toISOString();
+  await world.registry.createShop("paper-lantern", {
+    shopId: "paper-lantern", projectId: "lmb-test-shop", shared: true, pressName: "Paper Lantern Books", ownerEmail: "lantern@example.com",
+    plan: "both", status: "live", createdAt: pastDays(420), freeAddress: "paper-lantern.shops.example", billing: { access: "closed" },
+    closing: { stage: "closed", closedAt: pastDays(100), downloadUntil: pastDays(10), deleteAfter: pastDays(10), warned30At: pastDays(40), warned7At: pastDays(17), hooks: {}, pending: [], problem: null },
+  });
+
   // The repair queue: two to fix, one fixed.
   await world.repairs.report({ shopId: "lantern-zines", check: "web-address", problem: "lanternzines.example stopped pointing at the shop", detail: "The address's records changed at the press's domain company on Monday. The shop still answers on its own .web.app address." });
   await world.repairs.report({ shopId: "driftwood", check: "stockroom-sync", problem: "The stockroom hasn't synced for two days", detail: "The last sync was from a phone that has been offline since the weekend fair." });
