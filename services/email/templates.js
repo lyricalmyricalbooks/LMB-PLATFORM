@@ -529,6 +529,30 @@ export const TEMPLATES = {
     footer: signOff(settings),
   }),
 
+  /** A season's break began. `data`: { date: when it opens again, fee, link }. */
+  "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
+    subject: `${pressName} is taking a break`,
+    greeting: "Hello,",
+    paragraphs: [
+      `${pressName} now shows its short-break page and takes no orders. Your address and listings stay as they are, and nothing is deleted.`,
+      `While it rests you pay ${fee} a month, plus your shop's running cost. It opens again by itself on ${date}, or sooner if you like.`,
+    ],
+    buttons: [["See your plan", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** A season's break ended. `data`: { price, link }. */
+  "season-pause-ended": ({ price, link }, { settings, pressName }) => layout({
+    subject: `${pressName} is open again`,
+    greeting: "Hello,",
+    paragraphs: [
+      `The break is over: ${pressName} is open and shoppers can order.`,
+      `Your plan is back to ${price} a month from your next payment.`,
+    ],
+    buttons: [["See your plan", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** The press asked to cancel: the shop stays open until the end of the period already paid for. */
   "subscription-cancelled": ({ date, link }, { settings, pressName }) => layout({
     subject: `${pressName} will close on ${date}`,

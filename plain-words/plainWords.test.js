@@ -231,6 +231,8 @@ const PRESS_EMAILS = {
   "card-changed": [{ card: "Visa ending 4242", link: LINK }, { card: "", link: LINK }],
   "shop-reopened": [{ ...BILLING, card: "Visa ending 4242" }, { ...BILLING, card: "" }],
   "cancel-undone": [{ ...BILLING }],
+  "season-pause-started": [{ ...BILLING, date: "1 March 2027", fee: "$1.48" }],
+  "season-pause-ended": [{ ...BILLING }],
   "shop-closed": [{ date: "30 January 2027", link: LINK }],
   "shop-deletion-warning": [{ date: "30 January 2027", days: 30, link: LINK }, { date: "30 January 2027", days: 7, link: LINK }],
   "shop-deleted": [{}],

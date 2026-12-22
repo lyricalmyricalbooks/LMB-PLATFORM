@@ -48,6 +48,8 @@ const ROWS = [
   ["bill-heads-up", "Bill heads-up", "bills", "This month's bill looks set to pass the owner's amount", "owner", { month: "December", projected: "$31.20", limit: "$25", link: L }],
   ["shop-reopened", "Shop open again", "bills", "A card reopens a paused shop", "owner", { card: "Visa ending 4242", price: "$7.40", planName: "Colophon", link: L }],
   ["cancel-undone", "Plan kept", "bills", "The owner keeps a plan they had cancelled", "owner", { price: "$7.40", planName: "Colophon", link: L }],
+  ["season-pause-started", "Season break started", "bills", "The owner pauses the shop for a season", "owner", { date: day(60), fee: "$1.48", link: L }],
+  ["season-pause-ended", "Season break over", "bills", "A season's break ends, or the owner opens early", "owner", { price: "$7.40", link: L }],
   ["subscription-cancelled", "Shop will close", "bills", "The owner cancels; the shop stays open to the end of the paid month", "owner", { date: day(23), link: L }],
   ["subscription-ended", "Shop is closed", "bills", "The plan ended: cancelled, or payments failed for good", "owner", { link: L }],
   ["payments-past-due", "Card company paused payments", "bills", "Stripe or Square still needs details after its deadline", "owner", { provider: "Stripe", needs: ["a photo ID"], link: L }],

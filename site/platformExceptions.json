@@ -43,10 +43,6 @@
     "reason": "Delete for good rehearsal, run by the checks",
     "disposition": "tooling"
   },
-  "services/billing/retention.js": {
-    "reason": "Cancellation retention rules awaiting integration",
-    "disposition": "requires-integration"
-  },
   "services/domains/loadBalancer.js": {
     "reason": "Optional domain routing adapter",
     "disposition": "requires-integration"

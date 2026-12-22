@@ -114,6 +114,12 @@ export function billingCalls({ billing, paymentWay = null, settings, exports = n
       run: async (shopId, { reason, words }) => ({ cancelAtPeriodEnd: planEnding(await billing.cancel({ shopId, reason, words })).cancelling }),
       secondStep: true,
     },
+    // A season's break (services/billing retention.js): two-step like a cancel, since it closes the shop to orders.
+    pause: {
+      run: async (shopId, { months }) => ({ resumeAt: (await billing.pause({ shopId, months: Number(months) })).seasonPause.resumeAt }),
+      secondStep: true,
+    },
+    resume: { run: async (shopId) => { await billing.resume({ shopId }); return { resumed: true }; } },
     keep: { run: async (shopId) => ({ cancelAtPeriodEnd: planEnding(await billing.keep({ shopId })).cancelling }) },
     // Close your shop's one button (18 November 2026). Paid time runs out first, as a cancel always did; with none
     // left (a free trial, a payment that failed, a plan already paused) the shop closes today. Either way the closing

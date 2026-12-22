@@ -2,7 +2,7 @@ import { LogOut } from "lucide-react";
 import { adminApi } from "./api";
 import { BackupsExportCard } from "./BackupsExportCard";
 import { CloseShopCard } from "./CloseShopCard";
-import { hubReady, planFacts, type PlatformPlan } from "./platformPlan";
+import { hubReady, planFacts, type PlatformPlan , planDate } from "./platformPlan";
 import { BillingLink, PlanBannerBar } from "./PlanBanner";
 import { BillingPage, HubNotReady, PlanPage } from "./BillingHub";
 import { TestShopBar } from "./TestShopBar";
@@ -99,7 +99,9 @@ export function PlanDesk({ plan, email, appearance }: { plan: PlatformPlan; emai
           title="Plan & billing"
           description={closed
             ? "Your shop is closed. Shoppers see a closed page, and the rest of the admin opens again when you start a plan."
-            : "Your shop is taking a short break: shoppers see a short-break page and can't order. Add a card and everything opens again within a minute."}
+            : plan.seasonPause
+              ? `Your shop is taking the break you asked for: shoppers can't order until ${planDate(plan.seasonPause.resumeAt)}, or until you open it.`
+              : "Your shop is taking a short break: shoppers see a short-break page and can't order. Add a card and everything opens again within a minute."}
           actions={<SecondaryButton icon={<LogOut size={16} aria-hidden />} onClick={() => { void adminApi.logout(); }}>Log out</SecondaryButton>}
         />
         <div className="rp-stack" style={{ gap: 16 }}>

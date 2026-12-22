@@ -2146,6 +2146,8 @@ let helperShown = false;
       currentPeriodEnd: "2026-12-12T12:00:00Z", nextPaymentAt: sample === "cancelled" ? null : "2026-12-12T12:00:00Z", hasCard: true, paymentWay: "monthly",
       card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, words: "Visa ending 4242" },
       // The bank feed add-on (beta): `&bankaddon=on` shows it turned on with two banks, `&bankaddon=none` hides it.
+      // A season's pause is offered to a paid monthly shop (services/billing: a fifth of the fee).
+      ...(sample === "open" ? { pauseOffer: { months: [1, 2, 3], price: "$1.00" } } : {}),
       addOns: new URLSearchParams(location.search).get("bankaddon") === "none" ? undefined
         : { bankFeed: { on: new URLSearchParams(location.search).get("bankaddon") === "on", price: "CA$4", extraPrice: "CA$1.50", included: 2, banks: new URLSearchParams(location.search).get("bankaddon") === "on" ? 2 : 0, plusTax: true } } };
     // The running-cost tracker (Settings › Billing › Running costs): `&costs=over` is a month heading past the owner's
@@ -2195,6 +2197,8 @@ let helperShown = false;
         if (billing.status === "active") { billing = { ...billing, cancelAtPeriodEnd: true, cancelEndsAt: billing.currentPeriodEnd, nextPaymentAt: null }; return { closed: false, closesAt: billing.currentPeriodEnd }; }
         billing = { ...billing, status: "canceled", access: "closed" }; return { closed: true, closesAt: null };
       },
+      pause: (body: any) => { const resumeAt = new Date(Date.now() + Number(body?.months || 1) * 30 * 86_400_000).toISOString(); billing = { ...billing, access: "paused", pauseOffer: undefined, seasonPause: { resumeAt, price: "$1.00" } }; return { resumeAt }; },
+      resume: () => { billing = { ...billing, access: "open", seasonPause: null, pauseOffer: { months: [1, 2, 3], price: "$1.00" } }; return {}; },
       reopen: () => ({ url: "https://checkout.example/card" }),
       upcoming: () => ({ bill: billing.cancelAtPeriodEnd ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon fee", amount: $(500).text }, { words: "Running cost, October 2026", amount: $(268).text }], subtotal: $(768).text, discount: founding ? $(125).text : "", tax: usd ? "" : $(founding ? 84 : 100).text, total: $((founding ? 643 : 768) + (usd ? 0 : founding ? 84 : 100)).text, cents: { beforeTax: founding ? 643 : 768, tax: usd ? 0 : founding ? 84 : 100 } } }),
       "payment-methods": () => ({ cards: [{ id: "pm_1", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, primary: true, expired: false }] }),

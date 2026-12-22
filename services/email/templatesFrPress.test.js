@@ -80,6 +80,8 @@ const SAMPLES = {
   "card-changed": [{ card: "Visa ending 4242", link: LINK }, { card: "", link: LINK }],
   "shop-reopened": [{ ...BILLING, card: "Visa ending 4242" }, { ...BILLING, card: "" }],
   "cancel-undone": [{ ...BILLING }],
+  "season-pause-started": [{ ...BILLING, date: "1 March 2027", fee: "$1.48" }],
+  "season-pause-ended": [{ ...BILLING }],
   "support-access-request": [{ by: "admin@example.com", reason: "You asked us to fix the price of a book.", until: "4 November 2026", link: LINK }],
   "problem-started": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company is answering slowly.", link: LINK }],
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
