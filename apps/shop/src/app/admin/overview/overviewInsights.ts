@@ -247,6 +247,12 @@ export function stockValue(books: Book[]) {
   };
 }
 
+/** The titles of books or editions shoppers can't buy now, one entry each (the same count as `stockValue().soldOut`). */
+export function soldOutTitles(books: Book[]): string[] {
+  const names = new Map(books.map((b: any) => [String(b.id), String(b.title || "Untitled")]));
+  return trackedStockRows(books).filter(isSoldOut).map(r => names.get(String(r.bookId)) || "Untitled");
+}
+
 /** Paid orders still waiting to ship, oldest first, with age in days. */
 export function toFulfil(orders: Order[], now = Date.now()) {
   // Same rule as the Orders work queues: anything not in transit, completed or unpaid
