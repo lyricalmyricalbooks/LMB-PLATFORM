@@ -21,6 +21,30 @@ Shopify does it".
   paused Get started shows the guide with "Continue step by step".
 - Home's Tidy up skips readiness rows the guide covers or that aren't the owner's job (first-sale, deployment, hosting).
 
+## Setup pages redesign (22 December 2026)
+
+Design https://claude.ai/artifact/Wtz9Ey8m5oStgWDoeGd7Rm, approved by Julian ("Yes, build all of them"). It replaces the
+look of the calmer opener below; that section's rules on the action bar, plain blockers and tick tiles still hold.
+
+- **One question a page, the owner's own shop beside it.** Every step returns `<StageFrame title sub preview>`
+  (`overview/StageFrame.tsx`) plus one `<WizardActions>`. `preview` goes in the coloured side on a computer; on a phone it
+  is the `strip` (a picture, two short lines, View). Never put a second heading, a card grid or an intro paragraph in.
+- **The preview is the real shop.** `ShopWindow` frames `LiveShop.tsx`: the storefront itself in preview mode, fed by
+  `liveShopState` (Studio's own message). It can't be pressed and saves nothing. With no products of the owner's it shows
+  the starter's sample shop; with them, theirs only. `BookTime.tsx` reads the services again when the preview's change.
+- **Shared facts** come from `useOpenerShop()` (`openerShop.ts`): name, kind, look, products. `useOpenerFrench()` is one
+  answer for the whole opener. Small parts: `StageParts.tsx` (photo, switch, file button).
+- **Choose your website** is `LookStage.tsx`; `ChooseLookWelcome.tsx` is only for setup mode now.
+- **Products:** `BringShopStage.tsx` has the views first, have, start, list, photos and other. A list with a photo and a
+  price goes on sale straight away (the shop is still closed), the rest are drafts; a retry brings only what failed.
+  Anything needing a decision (columns, products already there) opens the importer's own window (`needsImporter`).
+- **Delivery:** the starter's prices are editable in place (`StarterEdits`), free over 75 at home is on until turned off,
+  pick-up is one press. **Contact:** the returns switch writes the policy and `seoReturnDays` together
+  (`adminApi.setReturnDays`), so the page and what Google is told never differ.
+- **Amounts** in the opener use `HOME_SIGN` ("$"), never "CA$".
+- **Fixture:** `/admin-fixture.html?page=overview&first=1&start=<offer|details|bring|look|shipping|final|done>` with
+  `&shelf=none`, `&pay=new|needs|ready`, `&provider=square`, `&allset=1`, `&site=<starter>`, `&offer=products|services|both`.
+
 ## Calmer opener (8 December 2026)
 
 Mockups https://claude.ai/artifact/FMQGsityiiR1TdTCQumw4i, Julian picked "build all eight".

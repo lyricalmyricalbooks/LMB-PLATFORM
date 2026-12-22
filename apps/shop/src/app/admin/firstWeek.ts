@@ -34,6 +34,8 @@ export interface WelcomeDone {
   at: string;
   /** The admin look chosen beside the shop theme (riso/adminLook.ts ids); absent on older records. */
   adminLook?: string;
+  /** The colour version picked with it, when it isn't the starter's first. */
+  style?: string;
   /** True when the owner pressed Skip, which takes the first suggestion. */
   skipped?: boolean;
 }

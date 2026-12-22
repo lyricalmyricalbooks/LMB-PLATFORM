@@ -1744,7 +1744,7 @@ if (startAt) {
   // `done`: the run is over and the shop open (move 5's first-order card); `&first=1` keeps one real order only.
   const upTo = startAt === "done" ? order.length : Math.max(0, order.indexOf(startAt));
   if (new URLSearchParams(location.search).get("first")) ORDERS.splice(1);
-  const marks: Record<string, any> = { details: { at }, bring: { at, skipped: true }, look: { at, theme: "aurel", firstRun: true }, shipping: { at, skipped: true }, final: { at } };
+  const marks: Record<string, any> = { details: { at }, bring: { at, skipped: true }, look: { at, theme: "aurel-editorial", firstRun: true }, shipping: { at, skipped: true }, final: { at } };
   const week: any = { plan: "both", sellingToday: "starting", publishes: new URLSearchParams(location.search).get("sold") || "books" };
   order.slice(0, upTo).forEach((step) => { week[step === "look" ? "welcome" : step === "final" ? "finalCheck" : step] = marks[step]; });
   const api = adminApi as any;
@@ -2372,6 +2372,34 @@ if (new URLSearchParams(location.search).has("desk")) {
     setFeatured: async (id: string, featured: boolean) => change(id, { featured }),
     contactsFor: async () => ({}),
   });
+}
+
+// The opener's other states, beside `?start=` / `?sells=&start=1` / `?offer=`: `&shelf=none` (no products of its own yet),
+// `&pay=new|needs|ready` (cards through Colophon: not connected, details missing, working), `&allset=1` (nothing left to
+// do before opening), `&site=starter-gallery` (the website chosen).
+{
+  const q = new URLSearchParams(location.search);
+  const api = adminApi as any;
+  const pay = q.get("pay") || (q.get("allset") ? "ready" : "");
+  if (q.get("shelf") === "none") { api.getBooks = async () => []; api.getAllBooks = async () => []; }
+  if (pay) {
+    (shopProfile as any).payments = { provider: q.get("provider") === "square" ? "square" : "stripe", mode: "platform" };
+    const on = pay !== "new";
+    api.platformPayments = async () => ({ provider: (shopProfile as any).payments.provider, connected: on, detailsSubmitted: on, chargesEnabled: pay === "ready", payoutsEnabled: pay === "ready",
+      platformFee: { percent: 0, refundedWithRefunds: false }, needs: pay === "needs" ? [{ words: "your bank details", pastDue: false }] : [], deadline: pay === "needs" ? "2027-01-12T12:00:00.000Z" : null });
+  }
+  if (q.get("allset")) {
+    const read = api.getSettings;
+    api.getSettings = async () => ({ ...(await read()), policies: { shipping: "Sent in 2 days.", returns: "Within 30 days.", privacy: "Kept private.", terms: "Plain terms." } });
+    api.getShippingProfiles = async () => [{ id: "p1", name: "Standard shipping", zones: [{ id: "z1", name: "Canada", countries: ["CA"], restOfWorld: false, rates: [{ id: "r1", name: "Standard shipping", type: "flat", enabled: true, base: 8, additional: 3, deliveryDays: "3–7" }] }] }];
+  }
+  if (q.get("site") || q.get("allset")) {
+    const week = api.getFirstWeek;
+    api.getFirstWeek = async () => {
+      const w = await week();
+      return { ...w, ...(w?.welcome && q.get("site") ? { welcome: { ...w.welcome, theme: q.get("site") } } : {}), ...(q.get("allset") ? { payments: { at: "2026-11-01T10:00:00.000Z", ready: true } } : {}) };
+    };
+  }
 }
 
 if (!helperShown) {

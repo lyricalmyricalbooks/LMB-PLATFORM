@@ -1,7 +1,12 @@
 import { PracticeBooking } from "./PracticeBooking";
 import { jumpWhenShown } from "../settingsLayout";
 import { useState } from "react";
-import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
+import { Check } from "lucide-react";
+import { LoadingState, PrimaryButton, SecondaryButton } from "../riso/components";
+import { providerName } from "../platformPayments";
+import { starterTheme } from "../websiteChoice";
+import { useOpenerFrench, useOpenerShop } from "./openerShop";
+import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
 import { openBlockers } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import { openerTodoWords, type FinalCheckMarker } from "../finalCheckStage";
@@ -10,8 +15,8 @@ import { LATER_LABEL, WizardActions } from "./WizardActions";
 import type { RunStep } from "../startRun";
 
 /**
- * Get started, the last step (plan 17.13): what is still missing, in plain words, the practice order (recommended, not required),
- * then Open my shop. `onOpenShop` takes the shop out of its private mode and resolves true when it has. "Finish later"
+ * Get started, the last step (plan 17.13; setup pages redesign, 22 December 2026): what is still missing in plain words,
+ * everything that is done with a way to change it, the practice order (recommended, not required), then Open my shop. `onOpenShop` takes the shop out of its private mode and resolves true when it has. "Finish later"
  * goes to the setup guide without recording anything, so the step comes back next time.
  */
 /** Checks the final check suggests doing first, though they never stop the shop opening. */
@@ -24,9 +29,9 @@ export function wizardStepForBlocker(
 ): RunStep | null {
   if (itemId === "books") return "bring";
   if (itemId === "services") return "services";
-  if (itemId === "payments") return opts.platform ? "payments" : null;
+  if (itemId === "payments" || itemId === "card-account") return opts.platform ? "payments" : null;
   if (itemId === "shipping") return opts.services ? null : "shipping";
-  if (itemId === "contact" || itemId === "policies" || itemId === "details") return "details";
+  if (itemId === "contact" || itemId === "policies" || itemId === "details" || itemId === "mailing-address") return "details";
   return null;
 }
 
@@ -75,10 +80,10 @@ export function FinalCheckStage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [fr, setFr] = useState(() => typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang || navigator.language));
-  const t = (en: string, french: string) => fr ? french : en;
-  const title = t("Open your shop", "Ouvrir votre boutique");
-  if (readiness === null) return <SectionCard title={title} collapsible={false}><LoadingState label={t("Checking your shop…", "Vérification de votre boutique…")} /></SectionCard>;
+  const [fr, toggle, t] = useOpenerFrench();
+  const shop = useOpenerShop();
+  const image = useLookImage();
+  if (readiness === null) return <StageFrame title={t("Open your shop", "Ouvrir votre boutique")}><LoadingState label={t("Checking your shop…", "Vérification de votre boutique…")} /></StageFrame>;
 
   const blockers = openBlockers(readiness);
   // Not required to open, but worth doing first: today, protecting the owner's own sign-in.
@@ -118,53 +123,66 @@ export function FinalCheckStage({
     const words: { title: string; why: string; go?: string } = translated ? { title: translated[0], why: translated[1] } : openerTodoWords(item, services, w);
     const Go = first ? PrimaryButton : SecondaryButton;
     return (
-      <li key={item.id} data-final-todo={item.id}>
-        <span><strong>{words.title}</strong>{words.why && <span className="rp-hint">{words.why}</span>}</span>
-        <Go size="sm" onClick={() => fixItem(item)}>{t(words.go || item.action, "Vérifier")}</Go>
+      <li key={item.id} className="rp-stage-row" data-final-todo={item.id}>
+        <span className="rp-stage-row-words"><strong>{words.title}</strong>{words.why && <small>{words.why}</small>}</span>
+        <Go onClick={() => fixItem(item)}>{t(words.go || item.action, "Vérifier")}</Go>
       </li>
     );
   };
-  const intro = fr ? (blockers.length ? "Avant d’ouvrir, terminez les étapes ci-dessous." : "Tout est prêt. Votre site deviendra public à l’ouverture.")
-    : services ? (blockers.length ? "Complete these steps before clients can book." : "You’re ready to open for bookings.")
-    : blockers.length === 0
-    ? "Everything you need is in place. Shoppers can buy as soon as you open."
-    : `${blockers.length === 1 ? "One thing" : `${blockers.length} things`} before shoppers can buy. Everything else can wait.`;
+
+  // What is done, each with a way back to its page. A row shows only once its own check passes.
+  const passed = (...ids: string[]) => ids.some((id) => readiness.some((r) => r.id === id && r.status !== "block")) && !ids.some((id) => readiness.some((r) => r.id === id && r.status === "block"));
+  const count = (shop?.books || []).filter((b) => !b.isExample && b.status === "published").length;
+  const noun = w(count === 1 ? "book" : "books");
+  const look = shop?.look ? starterTheme(shop.look.theme, null)?.name ?? t("Chosen", "Choisi") : "";
+  const rows: { step: RunStep; name: string; value: string }[] = [
+    ...(look ? [{ step: "look" as const, name: t("Website", "Site web"), value: look }] : []),
+    ...(!services && passed("books") && count ? [{ step: "bring" as const, name: t(noun === "book" || noun === "books" ? "Books" : "Products", "Articles"), value: fr ? String(count) : `${count} ${noun}` }] : []),
+    ...(passed("services") ? [{ step: (services ? "services" : "bring") as RunStep, name: t("Services", "Services"), value: t("Ready to book", "Prêts à réserver") }] : []),
+    ...(passed("policies") ? [{ step: "details" as const, name: services ? t("Contact and policies", "Coordonnées et politiques") : t("Contact and returns", "Coordonnées et retours"), value: String(shop?.settings?.info?.email || "") }] : []),
+    ...(!services && passed("shipping") ? [{ step: "shipping" as const, name: t("Delivery", "Livraison"), value: t("Prices set", "Frais fixés") }] : []),
+    ...(platform && passed("card-account") ? [{ step: "payments" as const, name: t("Payments", "Paiements"), value: providerName(platform) }] : []),
+  ];
+  const name = shop?.name || t("Your shop", "Votre boutique");
+  const left = blockers.length;
+  const title = left ? (left === 1 ? t("One thing left", "Il reste une étape") : t(`${left} things left`, `Il reste ${left} étapes`)) : t(`${name} is ready`, `${name} est prête`);
+  const sub = left ? t(`${left === 1 ? "Finish this" : "Finish these"} and ${name} can open. Everything else can wait.`, `Terminez ${left === 1 ? "cette étape" : "ces étapes"} pour ouvrir ${name}.`)
+    : t("Take one last look, then open the doors.", "Un dernier coup d’œil, puis ouvrez les portes.");
+  const own = (shop?.books || []).filter((b) => !b.isExample && b.status === "published");
 
   return (
-    <SectionCard title={blockers.length ? t("Almost there", "Encore quelques étapes") : title} description={intro} collapsible={false}>
-      <div style={{ display: "grid", gap: 18 }}>
-        {blockers.length > 0
-          ? <ul className="rp-run-todo" aria-label={t("Still to do before you open", "À faire avant l’ouverture")}>{blockers.map((item, i) => todoRow(item, i === 0))}</ul>
-          : <StatusBadge tone="success">{t("Ready to open", "Tout est prêt")}</StatusBadge>}
-
-        {recommended.length > 0 && (
-          <section aria-label={t("Worth doing first", "Avant de commencer")}>
-            <h3 className="rp-card-title" style={{ fontSize: "var(--rp-text-base)", margin: "0 0 8px" }}>{t("Worth doing first", "Avant de commencer")}</h3>
-            <ul className="rp-run-todo">{recommended.map(item => todoRow(item))}</ul>
-          </section>
+    <StageFrame title={title} sub={sub} preview={{
+      tone: "apricot", caption: t("Exactly what visitors will see", "Exactement ce que verront vos visiteurs"),
+      body: <ShopWindow {...(own.length ? { books: own } : {})} />,
+      strip: { title: t("See your shop", "Voir votre boutique"), note: t("Exactly what visitors will see", "Ce que verront vos visiteurs"), image },
+    }}>
+      <div className="rp-stage-fields" lang={fr ? "fr-CA" : undefined}>
+        {left > 0 && <ul className="rp-stage-card" data-tone="todo" aria-label={t("Still to do before you open", "À faire avant l’ouverture")}>{blockers.map((item, i) => todoRow(item, i === 0))}</ul>}
+        {rows.length > 0 && (
+          <ul className="rp-stage-card" data-summary="" aria-label={t("Done", "Terminé")}>
+            {rows.map((r) => (
+              <li key={r.step + r.name} className="rp-stage-row">
+                <span className="rp-stage-tick"><Check size={16} strokeWidth={3} aria-hidden /></span>
+                <span className="rp-stage-row-words"><strong>{r.name}</strong>{r.value && <small>{r.value}</small>}</span>
+                {onJumpStep && <button type="button" className="rp-link-btn" aria-label={`${t("Change", "Modifier")} ${r.name.toLowerCase()}`} onClick={() => onJumpStep(r.step)}>{t("Change", "Modifier")}</button>}
+              </li>
+            ))}
+          </ul>
         )}
-
-        {address && (
-          <div className="rp-run-fact">
-            <span style={{ minWidth: 0 }}><span className="rp-run-fact-label">{t("Opens at", "Adresse de la boutique")}</span><span className="rp-mono" style={{ overflowWrap: "anywhere" }}>{address.replace(/^https?:\/\//, "")}</span></span>
-            <SecondaryButton size="sm" onClick={() => { onOpen?.("general"); window.location.hash = "#settings/general/details"; jumpWhenShown("gs-domain"); }}>{t("Change", "Modifier")}</SecondaryButton>
-          </div>
-        )}
-
+        {recommended.length > 0 && <ul className="rp-stage-card" aria-label={t("Worth doing first", "Avant de commencer")}>{recommended.map((item) => todoRow(item))}</ul>}
         {(services || mixed) && <PracticeBooking locale={fr ? "fr-CA" : "en-CA"} t={t} onEdit={() => onOpen?.("bookings")} />}
-        {!services && <p className="rp-hint" style={{ margin: 0 }} data-practice-tip="">
-          {t("Tip: try a practice order first. No money moves.", "Essayez une commande d’essai sans frais avant d’ouvrir.")}{" "}
-          <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try one", "Essayer une commande")}</button>
-        </p>}
-        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your website public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}{" "}
-          <button type="button" className="rp-link-btn" onClick={() => setFr(!fr)} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button></p>
-
-        {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
+        <p className="rp-stage-links">
+          {address && <span>{t("Opens at", "Adresse :")} {address.replace(/^https?:\/\//, "").replace(/\/$/, "")}. <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("general"); window.location.hash = "#settings/general/details"; jumpWhenShown("gs-domain"); }}>{t("Change", "Modifier")}</button></span>}
+          {!services && <span data-practice-tip="">{t("Want to see it work first?", "Envie de l’essayer d’abord ?")}{" "}
+            <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try a practice order", "Essayer une commande")}</button></span>}
+          <button type="button" className="rp-link-btn" onClick={toggle} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button>
+        </p>
+        {error && <p role="alert" className="rp-stage-error">{error}</p>}
       </div>
       <WizardActions
-        primary={{ label: busy ? t("Opening…", "Ouverture…") : isOpen ? t("Save progress", "Enregistrer la progression") : t("Open my shop", "Ouvrir ma boutique"), disabled: busy || blockers.length > 0, onClick: () => void open() }}
+        primary={{ label: busy ? t("Opening…", "Ouverture…") : isOpen ? t("Save progress", "Enregistrer la progression") : t("Open my shop", "Ouvrir ma boutique"), disabled: busy || left > 0, onClick: () => void open() }}
         later={{ label: t(LATER_LABEL, "Plus tard"), disabled: busy, onClick: onFinishLater }}
       />
-    </SectionCard>
+    </StageFrame>
   );
 }

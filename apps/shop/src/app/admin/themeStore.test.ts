@@ -162,6 +162,14 @@ describe("Studio theme store", () => {
     expect(store.get("settings/website").draftDesign).toBeUndefined();
   });
 
+  it("the opener's returns answer reaches the shop and the draft, and nothing else in either changes", async () => {
+    await openWorkspace(clone(store.get("settings/website")));
+    const before = clone(store.get("settings/website").design), draftBefore = clone(store.get("themes/workspace").draft);
+    await adminApi.setReturnDays(30);
+    expect(store.get("settings/website").design).toEqual({ ...before, copy: { ...(before.copy || {}), seoReturnDays: "30" } });
+    expect(store.get("themes/workspace").draft).toEqual({ ...draftBefore, copy: { ...(draftBefore.copy || {}), seoReturnDays: "30" } });
+  });
+
   it("a Studio opened before a field update can't save or publish its older copy over it", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);

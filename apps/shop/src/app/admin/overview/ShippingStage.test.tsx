@@ -26,20 +26,20 @@ async function mount(settings: any, onDone = vi.fn(async () => {})) {
   return onDone;
 }
 
+const price = (zone: string, flag = "") => document.querySelector(`input[aria-label="Delivery to ${zone}"${flag && ` ${flag}`}]`) as HTMLInputElement;
+
 describe("Get started: shipping (plan 17.11)", () => {
   it("a Canadian press sees its ship-from address, Canada's starter and the starter's prices", async () => {
     await mount({ location: complete });
-    expect(text()).toContain("Shipping");
-    expect(text()).toContain("Ships from");
+    expect(text()).toContain("What should delivery cost?");
     expect(text()).toContain("12 Queen Street, Toronto, ON, M5H 2N2, Canada");
-    expect((document.querySelector("select") as HTMLSelectElement).value).toBe("world");
-    const canada = [...document.querySelectorAll(".rp-run-prices tbody tr")].map((r) => r.textContent).find((t) => t?.startsWith("Canada"));
-    expect(canada).toBe("Canada$8.00$3.00");
+    expect(price("Canada").value).toBe("8.00");
+    expect(price("everywhere else", "i").value).toBe("20.00");
   });
 
   it("confirming makes one shipping profile with the starter's zones, then records the starter", async () => {
     const onDone = await mount({ location: complete });
-    await act(async () => { button("Set up this shipping")!.click(); });
+    await act(async () => { button("Use these prices")!.click(); });
     await flush();
     expect(api.createShippingProfile).toHaveBeenCalledTimes(1);
     expect(api.createShippingProfile.mock.calls[0][0]).toMatchObject({ name: "Standard shipping" });
@@ -47,12 +47,35 @@ describe("Get started: shipping (plan 17.11)", () => {
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), starter: "world" });
   });
 
+  it("saves the owner's own prices and pick-up, with free delivery off when they turn it off", async () => {
+    await mount({ location: complete });
+    const input = price("Canada");
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "5,50"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    act(() => button("Add pick-up")!.click());
+    act(() => (document.querySelector("[role=switch]") as HTMLElement).click());
+    await act(async () => { button("Use these prices")!.click(); });
+    await flush();
+    const rates = api.createShippingProfile.mock.calls[0][0].zones[0].rates;
+    expect(rates[0].base).toBe(5.5);
+    expect(rates[0].freeOver ?? null).toBeNull();
+    expect(rates[1]).toMatchObject({ type: "pickup" });
+  });
+
+  it("a price that can't be read is named, and nothing is made", async () => {
+    await mount({ location: complete });
+    const input = price("Canada");
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "lots"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    await act(async () => { button("Use these prices")!.click(); });
+    expect(document.querySelector("[role=alert]")?.textContent).toContain("Enter a price for Canada");
+    expect(api.createShippingProfile).not.toHaveBeenCalled();
+  });
+
   it("if the step can't be saved after the profile is made, a retry doesn't make a second profile", async () => {
     const onDone = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(undefined);
     await mount({ location: complete }, onDone);
-    await act(async () => { button("Set up this shipping")!.click(); });
+    await act(async () => { button("Use these prices")!.click(); });
     await flush();
-    await act(async () => { button("Set up this shipping")!.click(); });
+    await act(async () => { button("Use these prices")!.click(); });
     await flush();
     expect(api.createShippingProfile).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenLastCalledWith({ at: expect.any(String), starter: "world" });
@@ -60,6 +83,7 @@ describe("Get started: shipping (plan 17.11)", () => {
 
   it("the starting-shipping list never offers Start empty, which hid the list with no way back", async () => {
     await mount({ location: complete });
+    act(() => button("Something else")!.click());
     const values = [...document.querySelectorAll("select option")].map(o => (o as HTMLOptionElement).value);
     expect(values).not.toContain("blank");
   });
@@ -103,14 +127,14 @@ describe("Get started: shipping (plan 17.11)", () => {
     const onDone = await mount({ location: { ...complete, street: "", zip: "" } });
     expect(text()).toContain("Add the street address your orders ship from.");
     expect(text()).toContain("Add your postal code.");
-    expect(button("Set up this shipping")!.disabled).toBe(true);
+    expect(button("Use these prices")!.disabled).toBe(true);
     expect(onDone).not.toHaveBeenCalled();
   });
 
   it("a failed save keeps the step open with a plain message and records nothing", async () => {
     api.createShippingProfile.mockRejectedValueOnce(new Error("offline"));
     const onDone = await mount({ location: complete });
-    await act(async () => { button("Set up this shipping")!.click(); });
+    await act(async () => { button("Use these prices")!.click(); });
     await flush();
     expect(document.querySelector("[role=alert]")).not.toBeNull();
     expect(onDone).not.toHaveBeenCalled();

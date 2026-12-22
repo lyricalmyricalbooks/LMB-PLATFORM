@@ -1,72 +1,117 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { shopCurrency } from "../../../lib/shopProfile";
-import { cleanService, type BookingService } from "../../../shared/bookingTimes";
+import { HOME_SIGN } from "../moneySign";
+import { cleanService, type BookingService, type BookingSettings } from "../../../shared/bookingTimes";
+import { uploadBookPhoto } from "../bookPhotoUpload";
+import { SelectField, TextField } from "../riso/components";
+import { dayName, firstWindow, hoursSentence, WEEK, weekOf, type DayWindows } from "./openerHours";
+import { useOpenerFrench } from "./openerShop";
+import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
+import { StagePhoto, StageSwitch } from "./StageParts";
 import { WizardActions, type WizardAction } from "./WizardActions";
 
 function amount(value: string) {
-  const match = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  const match = /^\$?\s*(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(value.trim());
   return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : NaN;
 }
 
-/** The services step's form: a name, a length and a price, saved straight into the calendar. */
+const LENGTHS = [15, 30, 45, 60, 75, 90, 120];
+type Payment = BookingService["payment"];
+
+/**
+ * The opener's first service (setup pages redesign, 22 December 2026): a photo, a name, a length and a price, on the
+ * shop's own booking page as they type. Saved straight into the calendar, with online booking turned on unless the owner
+ * turns it off here.
+ */
 export function QuickFirstService({ onSaved, onCalendar, later }: {
-  onSaved?: (service: BookingService) => void;
+  onSaved?: (service: BookingService) => void | Promise<void>;
   onCalendar: () => void;
   /** The opener's "Do this later", drawn beside the save button in its footer. */
   later?: WizardAction | null;
 }) {
-  const [fr, setFr] = useState(() => typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang || navigator.language));
-  const t = (en: string, french: string) => fr ? french : en;
+  const [fr, toggle, t] = useOpenerFrench();
+  const image = useLookImage();
+  const priceId = useId(), depositId = useId();
   const [name, setName] = useState("");
-  const [minutes, setMinutes] = useState("60");
+  const [length, setLength] = useState("60");
+  const [ownLength, setOwnLength] = useState("");
   const [price, setPrice] = useState("");
   const [deposit, setDeposit] = useState("");
-  const [payment, setPayment] = useState<BookingService["payment"]>("atShop");
+  const [payment, setPayment] = useState<Payment>("atShop");
   const [location, setLocation] = useState("");
-  const [saved, setSaved] = useState<BookingService>();
+  const [more, setMore] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [settings, setSettings] = useState<BookingSettings | null>(null);
+  const [online, setOnline] = useState(true);
+  // The hours typed here; null keeps what Calendar has.
+  const [hours, setHours] = useState<DayWindows[] | null>(null);
+  const [hoursOpen, setHoursOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
   const attempt = useRef("");
+  const uploaded = useRef<{ file: File; url: string } | null>(null);
   const currency = shopCurrency();
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+  useEffect(() => {
+    let live = true;
+    // Only the hours line reads this: a calendar that can't be read still takes the service, and says so when it can't.
+    import("../bookingsApi").then((m) => m.readBookingSetup()).then((f) => { if (live && f.settings) setSettings(f.settings); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const minutes = length === "other" ? ownLength : length;
+  const priceMinor = payment === "free" ? 0 : amount(price);
+  const week = hours ?? settings?.hours ?? null;
+
+  /** The switch and the hours, once the service is in. A miss here is a row on the last page, never a lost service. */
+  const finishCalendar = async (facts: { settings?: BookingSettings }) => {
+    const { bookingsAdmin } = await import("../bookingsApi");
+    if (hours && facts.settings) await bookingsAdmin("saveSettings", { settings: { ...facts.settings, hours } });
+    if (facts.settings && facts.settings.live !== online) await bookingsAdmin("setLive", { live: online });
+  };
+
   const add = async () => {
     if (pending.current) return;
     setError("");
     if (!name.trim()) return setError(t("Enter a service name.", "Indiquez le nom du service."));
     if (!/^\d+$/.test(minutes) || +minutes < 5 || +minutes > 480)
       return setError(t("Enter 5 to 480 minutes.", "Indiquez une durée de 5 à 480 minutes."));
-    const priceMinor = payment === "free" ? 0 : amount(price);
     if (payment !== "free" && !(priceMinor >= 50 && priceMinor <= 1000000))
       return setError(t("Enter a price from 0.50 to 10,000.", "Indiquez un prix entre 0,50 et 10 000."));
     const depositMinor = payment === "deposit" ? amount(deposit) : 0;
     if (payment === "deposit" && !(depositMinor >= 50 && depositMinor < priceMinor))
       return setError(t("The deposit must be at least 0.50 and less than the total price.", "L’acompte doit être d’au moins 0,50 et inférieur au prix total."));
+    if (hours && hours.some((d) => d.some((x) => x.start >= x.end)))
+      return setError(t("Closing time must be after opening time.", "L’heure de fermeture doit suivre l’heure d’ouverture."));
+    if (hours && !hours.some((d) => d.length)) return setError(t("Pick at least one day.", "Choisissez au moins un jour."));
     pending.current = true;
     setBusy(true);
     try {
       const { bookingsAdmin, readBookingSetup } = await import("../bookingsApi");
       const facts = await readBookingSetup();
-      const previous = facts.services.find(s => s.id === attempt.current);
-      if (previous) {
-        setSaved(previous);
-        onSaved?.(previous);
-        return;
+      let made = facts.services.find((s) => s.id === attempt.current);
+      if (!made) {
+        if (facts.services.some((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase())) {
+          setError(t("That name already exists. Review it in Calendar.", "Ce nom existe déjà. Vérifiez le calendrier."));
+          return;
+        }
+        attempt.current ||= crypto.randomUUID();
+        if (photo && uploaded.current?.file !== photo) uploaded.current = { file: photo, url: (await uploadBookPhoto(photo)).url };
+        const service = cleanService({ name: name.trim(), minutes: Number(minutes), location, payment, priceMinor, depositMinor,
+          ...(photo && uploaded.current ? { photo: uploaded.current.url } : {}),
+          active: true, order: Math.min(999, facts.services.reduce((max, s) => Math.max(max, s.order || 0), 0) + 1) }, attempt.current);
+        if ("problem" in service) {
+          setError(t(service.problem, "Vérifiez la durée, le prix et l’acompte."));
+          return;
+        }
+        const result = await bookingsAdmin<{ ok: boolean; service: BookingService }>("saveService", { service });
+        if (!result.ok || result.service?.id !== attempt.current) throw new Error("unconfirmed");
+        made = result.service;
       }
-      if (facts.services.some(s => s.name.trim().toLowerCase() === name.trim().toLowerCase())) {
-        setError(t("That name already exists. Review it in Calendar.", "Ce nom existe déjà. Vérifiez le calendrier."));
-        return;
-      }
-      attempt.current ||= crypto.randomUUID();
-      const service = cleanService({ name: name.trim(), minutes: Number(minutes), location, payment, priceMinor, depositMinor,
-        active: true, order: Math.min(999, facts.services.reduce((max, s) => Math.max(max, s.order || 0), 0) + 1) }, attempt.current);
-      if ("problem" in service) {
-        setError(t(service.problem, "Vérifiez la durée, le prix et l’acompte."));
-        return;
-      }
-      const result = await bookingsAdmin<{ ok: boolean; service: BookingService }>("saveService", { service });
-      if (!result.ok || result.service?.id !== attempt.current) throw new Error("unconfirmed");
-      setSaved(result.service);
-      onSaved?.(result.service);
+      await finishCalendar(facts).catch(() => {});
+      await onSaved?.(made);
     } catch {
       setError(t("Couldn’t confirm the save. Retry to check your calendar first.", "Enregistrement non confirmé. Réessayez pour vérifier le calendrier."));
     } finally {
@@ -74,34 +119,88 @@ export function QuickFirstService({ onSaved, onCalendar, later }: {
       setBusy(false);
     }
   };
-  const field = { display: "grid", gap: 4, minWidth: 0 };
-  if (saved) return <p role="status">{t("Saved in Calendar", "Enregistré dans le calendrier")} · {saved.name} · {saved.minutes} min</p>;
-  return <form className="rp-quick-service" noValidate onSubmit={e => { e.preventDefault(); void add(); }}>
-      <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: "grid", gap: 14 }}>
-        <label style={field}>{t("Service name", "Nom du service")}<input className="rp-input" maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 12rem),1fr))", gap: 12 }}>
-          <label style={field}>{t("Minutes", "Durée en minutes")}<input className="rp-input" type="number" min={5} max={480} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
-          <label style={field}>{t("Payment", "Paiement")}
-            <select className="rp-input" value={payment} onChange={e => setPayment(e.target.value as BookingService["payment"])}>
-              <option value="atShop">{t("In person", "Sur place")}</option>
-              <option value="free">{t("Free", "Gratuit")}</option>
-              <option value="deposit">{t("Deposit", "Acompte")}</option>
-              <option value="full">{t("In full at booking", "En entier à la réservation")}</option>
-            </select>
-          </label>
-          {payment !== "free" && <label style={field}>{t("Total price", "Prix total")} ({currency})<input className="rp-input" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></label>}
-          {payment === "deposit" && <label style={field}>{t("Deposit", "Acompte")} ({currency})<input className="rp-input" inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)} /></label>}
+
+  const shownPrice = payment === "free" ? t("Free", "Gratuit") : priceMinor > 0 ? `${HOME_SIGN}${(priceMinor / 100).toFixed(2)}` : "";
+  const draft = { id: "preview", name: name.trim() || t("Your first service", "Votre premier service"), minutes: Number(minutes) || 60, active: true, order: 1, location,
+    payment, priceMinor: priceMinor > 0 ? priceMinor : 0, depositMinor: 0, ...(photoUrl ? { photo: photoUrl } : {}) };
+  const started = !!(name.trim() || photoUrl || priceMinor > 0);
+
+  return (
+    <StageFrame title={t("Add your first service", "Ajoutez votre premier service")} sub={t("What people can book, how long it takes and what it costs.", "Ce que l’on peut réserver, la durée et le prix.")} preview={{
+      tone: "mint", caption: t("What clients will see", "Ce que verra votre clientèle"),
+      body: started ? <ShopWindow path="/book" services={[draft]} /> : <ShopWindow path="/book" />,
+      strip: { title: t("What clients see", "Ce que voit la clientèle"), note: name.trim() ? [name.trim(), `${minutes || 60} min`, shownPrice].filter(Boolean).join(", ") : t("Fills in as you type", "Se remplit à mesure"), image: photoUrl || image },
+    }}>
+      <form className="rp-stage-fields" noValidate lang={fr ? "fr-CA" : undefined} onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <StagePhoto file={photo} url={photoUrl} disabled={busy} empty={t("Add a photo", "Ajouter une photo")} note={t("Your work, or you at work", "Votre travail, ou vous à l’œuvre")} change={t("Change photo", "Changer la photo")}
+          onPick={(f) => { setPhoto(f); setPhotoUrl(URL.createObjectURL(f)); }} />
+        <TextField label={t("Name", "Nom")} value={name} maxLength={80} disabled={busy} placeholder={t("Cut and finish", "Coupe et mise en plis")} onChange={(e) => setName(e.target.value)} />
+        <div className="rp-stage-cols">
+          <SelectField label={t("Length", "Durée")} value={length} disabled={busy} onChange={(e) => setLength(e.target.value)}>
+            {LENGTHS.map((m) => <option key={m} value={m}>{m < 60 || m % 60 ? `${m} minutes` : `${m / 60} ${m === 60 ? t("hour", "heure") : t("hours", "heures")}`}</option>)}
+            <option value="other">{t("Something else", "Autre durée")}</option>
+          </SelectField>
+          {payment !== "free" && <div className="rp-field">
+            <label className="rp-label" htmlFor={priceId}>{t("Price", "Prix")}</label>
+            <div className="rp-stage-inset"><input id={priceId} className="rp-input" inputMode="decimal" placeholder="60.00" value={price} disabled={busy} onChange={(e) => setPrice(e.target.value)} /><em>{currency}</em></div>
+          </div>}
         </div>
-        <label style={field}>{t("Location (optional)", "Lieu (facultatif)")}<input className="rp-input" maxLength={160} value={location} onChange={e => setLocation(e.target.value)} /></label>
-        <span className="rp-hint">{t("You set your hours and staff in Calendar.", "Vous réglez vos heures et votre personnel dans le calendrier.")}</span>
-        {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
+        {length === "other" && <TextField label={t("Length in minutes", "Durée en minutes")} inputMode="numeric" value={ownLength} disabled={busy} placeholder="50" onChange={(e) => setOwnLength(e.target.value)} />}
+        {more && <>
+          <div className="rp-stage-cols">
+            <SelectField label={t("When people pay", "Paiement")} value={payment} disabled={busy} onChange={(e) => setPayment(e.target.value as Payment)}>
+              <option value="atShop">{t("In person", "Sur place")}</option>
+              <option value="deposit">{t("Deposit when booking", "Acompte à la réservation")}</option>
+              <option value="full">{t("In full when booking", "En entier à la réservation")}</option>
+              <option value="free">{t("It’s free", "Gratuit")}</option>
+            </SelectField>
+            {payment === "deposit" && <div className="rp-field">
+              <label className="rp-label" htmlFor={depositId}>{t("Deposit", "Acompte")}</label>
+              <div className="rp-stage-inset"><input id={depositId} className="rp-input" inputMode="decimal" value={deposit} disabled={busy} onChange={(e) => setDeposit(e.target.value)} /><em>{currency}</em></div>
+            </div>}
+          </div>
+          <TextField label={t("Where it happens (optional)", "Lieu (facultatif)")} value={location} maxLength={160} disabled={busy} onChange={(e) => setLocation(e.target.value)} />
+        </>}
+        <div className="rp-stage-card">
+          <StageSwitch title={t("People can book online", "Réservation en ligne")} checked={online} disabled={busy} onChange={setOnline}
+            note={week ? hoursSentence(week, fr) : t("In the hours you set in Calendar.", "Selon les heures du calendrier.")}
+            action={week && !hoursOpen ? <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setHoursOpen(true)}>{t("Change", "Modifier")}</button> : null} />
+          {week && hoursOpen && <HoursEditor hours={week} french={fr} t={t} disabled={busy} onChange={setHours} />}
+        </div>
+        <p className="rp-stage-links">
+          {!more && <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setMore(true)}>{t("Take payment when they book", "Paiement à la réservation")}</button>}
+          <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
+          <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={toggle}>{fr ? "English" : "Français"}</button>
+        </p>
+        {error && <p role="alert" className="rp-stage-error">{error}</p>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
-      </fieldset>
-      <p className="rp-quick-service-links">
-        <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
-        <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={() => setFr(!fr)}>{fr ? "English" : "Français"}</button>
-      </p>
-      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save service", "Enregistrer le service"), busy, onClick: () => void add() }}
+      </form>
+      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save and continue", "Enregistrer et continuer"), busy, onClick: () => void add() }}
         later={later ? { ...later, label: t(later.label, "Plus tard"), disabled: later.disabled || busy } : null} />
-  </form>;
+    </StageFrame>
+  );
+}
+
+/** The days open, and one pair of times for all of them. */
+function HoursEditor({ hours, french, t, disabled, onChange }: {
+  hours: DayWindows[]; french: boolean; t: (en: string, fr: string) => string; disabled?: boolean; onChange: (hours: DayWindows[]) => void;
+}) {
+  const [days, setDays] = useState<number[]>(() => WEEK.filter((d) => hours[d]?.length));
+  const [times, setTimes] = useState(() => firstWindow(hours));
+  const put = (d: number[], w: { start: string; end: string }) => { setDays(d); setTimes(w); onChange(weekOf(d, w.start, w.end)); };
+  const locale = french ? "fr-CA" : "en-CA";
+  return (
+    <div className="rp-stage-hours">
+      <div className="rp-stage-days" role="group" aria-label={t("Days you are open", "Jours d’ouverture")}>
+        {WEEK.map((d) => (
+          <button key={d} type="button" className="rp-stage-pill" aria-pressed={days.includes(d)} aria-label={dayName(d, locale)} disabled={disabled}
+            onClick={() => put(days.includes(d) ? days.filter((x) => x !== d) : [...days, d], times)}>{dayName(d, locale, "short").replace(".", "")}</button>
+        ))}
+      </div>
+      <div className="rp-stage-cols" data-keep="">
+        <TextField label={t("Opens", "Ouverture")} type="time" value={times.start} disabled={disabled} onChange={(e) => put(days, { ...times, start: e.target.value })} />
+        <TextField label={t("Closes", "Fermeture")} type="time" value={times.end} disabled={disabled} onChange={(e) => put(days, { ...times, end: e.target.value })} />
+      </div>
+    </div>
+  );
 }

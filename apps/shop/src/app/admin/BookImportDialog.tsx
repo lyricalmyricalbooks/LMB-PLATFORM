@@ -5,7 +5,7 @@ import { Download, Upload } from "lucide-react";
 import { adminApi } from "./api";
 import { IMPORT_COLUMNS, parseCsv, type ImportField, type ImportPlan } from "./catalogImport";
 import { ImportPreviewRows, MAX_FILE_BYTES, noteWords } from "./importPreview";
-import { importRedirects, oldLinksMessage, planShopMove, SHAPE_WORDS, type ProductMove } from "./shopMove";
+import { oldLinksMessage, planShopMove, SHAPE_WORDS, type ProductMove } from "./shopMove";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { OldShopAddressForm } from "./OldShopAddressForm";
 import { readOldShopAddress } from "./oldShopApi";
@@ -20,19 +20,14 @@ import { FirstRows, SheetChoice } from "./SheetChoice";
 import { XLSX_TYPE, saveFile, toXlsx } from "./xlsxWriter";
 import { rememberColumns, rememberedColumns } from "./columnMemory";
 import { GoogleSheetLink } from "./GoogleSheetLink";
-import { runPool } from "./aiWriter";
+import { saveImport, type ImportResult, type LinkResult } from "./importRun";
 import { ImportTakeBack } from "./ImportTakeBack";
-import { rememberRun, runRecord, savedRuns, type ImportRun } from "./importUndo";
-import { friendlyError } from "./settingsLayout";
+import { savedRuns, type ImportRun } from "./importUndo";
 
-/** How many books are saved at once: quick for a big catalog, gentle on a slow connection. */
-const SAVE_AT_ONCE = 4;
 /** Columns only a book has: a shop that sells other things doesn't see them listed. */
 const BOOK_ONLY = new Set<ImportField>(["format", "isbn", "publisher", "publishDate", "pageCount", "edition", "language"]);
 
 
-type Result = { line: number; title: string; ok: boolean; message?: string };
-type LinkResult = { added: number; skipped: number; full: number; failed: boolean };
 
 
 /**
@@ -63,7 +58,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
   const [readNotes, setReadNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [results, setResults] = useState<Result[] | null>(null);
+  const [results, setResults] = useState<ImportResult[] | null>(null);
   // What this import saved, so it can be taken back; and the last import from an earlier visit.
   const [lastRun, setLastRun] = useState<ImportRun | null>(null);
   const [earlierRun, setEarlierRun] = useState<ImportRun | null>(() => savedRuns()[0] ?? null);
@@ -177,58 +172,16 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
   async function run() {
     setBusy(true); setProgress(0);
     if (plan?.unknownColumns?.length) rememberColumns(plan.unknownColumns, columns);
-    const byId = new Map(books.map(b => [b.id, b]));
-    const done: Result[] = [];
-    const made: { line: number; id: string; title: string }[] = [];
-    const changed: { id: string; title: string; patch: Record<string, any>; loaded: any }[] = [];
-    // Plan 3.2: each saved book's old shop addresses, so old product links keep working.
-    const linked: { oldPaths: string[]; bookId: string }[] = [];
-    // The first real product clears the example products, once for the whole file.
-    if (!onlyNew && work.some(r => r.action === "create")) await adminApi.clearExampleProducts().catch(() => {});
-    // A few at a time: a catalog of a couple of thousand saves in minutes, and a failure stops nothing else.
-    await runPool(work, SAVE_AT_ONCE, async (row) => {
-      try {
-        if (row.action === "create") {
-          const saved = await adminApi.createBook(row.patch, { quiet: true });
-          made.push({ line: row.line, id: saved.id, title: row.title });
-          if (oldPaths.has(row.line)) linked.push({ oldPaths: oldPaths.get(row.line)!, bookId: saved.id });
-        } else {
-          const loaded = byId.get(row.bookId);
-          await adminApi.updateBook(row.bookId!, { title: loaded?.title, ...row.patch }, loaded, { quiet: true });
-          changed.push({ id: row.bookId!, title: row.title, patch: row.patch, loaded });
-          if (oldPaths.has(row.line)) linked.push({ oldPaths: oldPaths.get(row.line)!, bookId: row.bookId! });
-        }
-        done.push({ line: row.line, title: row.title, ok: true });
-      } catch (err) {
-        done.push({ line: row.line, title: row.title, ok: false, message: friendlyError(err, "save it") });
-      }
-      setProgress(done.length);
+    const saved = await saveImport({
+      work, books, fileName, oldPaths, clearExamples: !onlyNew, onProgress: setProgress,
+      // Books that were already up to date still get their old links.
+      linkOnly: onlyNew ? [] : (plan?.rows || []).filter(r => r.action === "unchanged"),
     });
-    done.sort((a, b) => a.line - b.line);
-    made.sort((a, b) => a.line - b.line);
-    const created = made.map(m => m.id);
-    if (made.length || changed.length) await adminApi.recordAuditLog("catalog", `Imported ${fileName || "a file"}: ${made.length} added as drafts, ${changed.length} updated`).catch(() => {});
-    let addedLinks: string[] = [];
-    // Books that were already up to date still get their old links.
-    for (const row of plan?.rows || []) if (!onlyNew && row.action === "unchanged" && row.bookId && oldPaths.has(row.line)) linked.push({ oldPaths: oldPaths.get(row.line)!, bookId: row.bookId });
-    if (linked.length) {
-      try {
-        const next = importRedirects(await adminApi.getRedirects(), linked);
-        if (next.added.length) {
-          await adminApi.saveRedirects(next.items);
-          addedLinks = next.added.map(r => r.from);
-          await adminApi.recordAuditLog("catalog", `Old shop links: ${next.added.length} now lead to the imported books`).catch(() => {});
-        }
-        setLinks({ added: next.added.length, skipped: next.skipped.length - next.full, full: next.full, failed: false });
-      } catch {
-        setLinks({ added: 0, skipped: 0, full: 0, failed: true });
-      }
-    }
-    const record = runRecord(`run-${crypto.randomUUID()}`, new Date().toISOString(), fileName, made.map(({ id, title }) => ({ id, title })), changed, addedLinks);
-    if (record.created.length || record.updated.length) { rememberRun(record); setLastRun(record); setEarlierRun(null); }
-    setResults(done);
+    setLinks(saved.links);
+    if (saved.run) { setLastRun(saved.run); setEarlierRun(null); }
+    setResults(saved.results);
     setBusy(false);
-    onDone(created);
+    onDone(saved.created);
   }
 
   const failed = results?.filter(r => !r.ok) || [];

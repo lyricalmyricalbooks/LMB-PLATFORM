@@ -1,37 +1,58 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { adminApi } from "../api";
-import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, SecondaryButton, SectionCard, SelectField } from "../riso/components";
-import { PROFILE_STARTERS } from "../shippingProfileStarters";
-import { useShopSells } from "../shopWords";
 import { kindStarterParcels } from "../kindShippingStarters";
-import { LATER_LABEL, WizardActions } from "./WizardActions";
+import { HOME_SIGN, US_SHOP } from "../moneySign";
+import { LoadingState, SecondaryButton, SelectField } from "../riso/components";
+import { PROFILE_STARTERS } from "../shippingProfileStarters";
 import {
-  shipFromLine, shipFromProblems, shippingStarterFor, starterProfile, starterSummary, type ShippingMarker, type ShippingStarter,
+  editedPrices, shipFromLine, shipFromProblems, shippingStarterFor, starterProfile, USUAL_DAYS, type ShippingMarker, type ShippingStarter,
 } from "../shippingStage";
+import { useShopSells, useShopWords } from "../shopWords";
+import { friendlyError } from "../studio/friendlyError";
+import { typedPrice } from "./openerProducts";
+import { sampleOrder, useOpenerShop } from "./openerShop";
+import { StageFrame, StagePaper } from "./StageFrame";
+import { ScrollReveal, StageSwitch } from "./StageParts";
+import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
 
 // The starters this step offers, in the order Settings shows them. "copy" needs another profile, so it isn't here, and
 // "blank" isn't either: picking it hid this list, with no way back short of reloading.
 const CHOICES = PROFILE_STARTERS.filter(s => s.id !== "copy" && s.id !== "blank") as { id: ShippingStarter; label: string; desc: string }[];
+const TITLE = "What should delivery cost?";
+const FREE_OVER = 75;
+const HOME = US_SHOP ? "the United States" : "Canada";
+const CITY = US_SHOP ? "Chicago" : "Toronto";
+const money = (n: number) => `${HOME_SIGN}${n.toFixed(2)}`;
+const short = (n: number) => `${HOME_SIGN}${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 /**
- * Get started's shipping step (plan 17.11): where orders ship from (step 1's address) on one line, and the shipping
- * starter for the press's country to confirm. Confirming makes one shipping profile (the Settings starter). A shop that
- * already has shipping and a full address has nothing to decide here, so the step records itself and the run moves on;
- * a re-run never makes a second profile. `settings` is settings/website as the Overview read it.
+ * Get started's delivery step (plan 17.11; setup pages redesign, 22 December 2026): the usual price to each part of the
+ * world, ready to change, beside what a shopper is asked for. Saving makes one shipping profile (the Settings starter
+ * with these prices). A shop that already has shipping and a full address has nothing to decide here, so the step records
+ * itself and the run moves on; a re-run never makes a second profile. `settings` is settings/website as the Overview read it.
  */
-export function ShippingStage({ settings, onDone, onOpen }: {
+export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
   settings: any;
   onDone: (shipping: ShippingMarker) => Promise<void>;
   onOpen?: (tab: string) => void;
+  /** Goes back to the contact page, where the address is typed; Settings when the opener has no such page. */
+  onEditAddress?: () => void;
 }) {
   const sells = useShopSells();
+  const w = useShopWords();
+  const shop = useOpenerShop();
+  const freeId = useId();
   const location = settings?.location || {};
   const country = String(location.country || "");
-  const suggested = shippingStarterFor(country);
-  const [choice, setChoice] = useState<ShippingStarter>(suggested);
+  const [choice, setChoice] = useState<ShippingStarter>(() => shippingStarterFor(country));
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [free, setFree] = useState(true);
+  const [freeAt, setFreeAt] = useState(String(FREE_OVER));
+  const [freeOpen, setFreeOpen] = useState(false);
+  const [pickup, setPickup] = useState(false);
+  const [other, setOther] = useState(false);
   const [profiles, setProfiles] = useState<any[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,27 +93,59 @@ export function ShippingStage({ settings, onDone, onOpen }: {
     void finish({ skipped: true });
   }, [passes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const title = "Shipping";
   if (loadError) {
     return (
-      <SectionCard title={title} collapsible={false}>
-        <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>Your shipping couldn't be read. Check your connection.</p>
-        <SecondaryButton size="sm" style={{ marginTop: 12 }} onClick={load}>Try again</SecondaryButton>
-      </SectionCard>
+      <StageFrame title={TITLE}>
+        <p role="alert" className="rp-stage-error">Your shipping couldn't be read. Check your connection.</p>
+        <div style={{ marginTop: 16 }}><SecondaryButton onClick={load}>Try again</SecondaryButton></div>
+      </StageFrame>
     );
   }
-  if (profiles === null || (passes && !error)) return <SectionCard title={title} collapsible={false}><LoadingState label={passes ? "Your shipping is already set up…" : "Reading your shipping…"} /></SectionCard>;
-  const summary = choice === "blank" ? [] : starterSummary(choice, sells);
+  if (profiles === null || (passes && !error)) return <StageFrame title={TITLE}><LoadingState label={passes ? "Your shipping is already set up…" : "Reading your shipping…"} /></StageFrame>;
 
+  const editAddress = onEditAddress ?? (() => onOpen?.("general"));
+  const address = problems.length > 0 ? (
+    <div className="rp-stage-card" data-tone="todo">
+      <div className="rp-stage-row">
+        <span className="rp-stage-row-words" role="alert">{problems.map(p => <strong key={p}>{p}</strong>)}</span>
+        <SecondaryButton onClick={editAddress}>Add the address</SecondaryButton>
+      </div>
+    </div>
+  ) : null;
 
-  // Confirm: makes the starter's one profile, unless the shop already has shipping (then nothing new is made).
+  if (hasProfiles || choice === "blank") {
+    return (
+      <StageFrame title={hasProfiles ? "Your delivery prices are set" : TITLE}
+        sub={hasProfiles ? "You can change them any time in Shipping." : `Delivery from ${country || "your country"} starts empty. Add where you send to and what it costs in Shipping.`}>
+        <div className="rp-stage-fields">
+          {address}
+          {!hasProfiles && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</button></div>}
+          {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        </div>
+        <WizardActions primary={{ label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish({ skipped: true }) }} />
+      </StageFrame>
+    );
+  }
+
+  const rows = editedPrices(choice, sells);
+  const value = (key: string) => typed[key] ?? rows.find(r => r.key === key)!.first;
+  const shown = rows.filter(r => r.key !== "far");
+  const bad = shown.find(r => !(typedPrice(value(r.key)) >= 0));
+  const prices = Object.fromEntries(Object.entries(typed).filter(([k, v]) => rows.some(r => r.key === k) && typedPrice(v) >= 0).map(([k, v]) => [k, typedPrice(v)]));
+  const now = editedPrices(choice, sells, { prices });
+  const far = now.find(r => r.key === "far");
+  const freeAmount = typedPrice(freeAt);
+  const freeOver = free && freeAmount > 0 ? freeAmount : null;
+
+  // Saves the starter's one profile with these prices.
   const confirm = async () => {
     if (busy || problems.length) return;
-    if (hasProfiles || choice === "blank") return finish({ skipped: true });
+    if (bad) return setError(`Enter a price for ${bad.zone === "Rest of world" ? "everywhere else" : bad.zone}, or 0 for free.`);
+    if (free && !(freeAmount > 0)) { setFreeOpen(true); return setError("Say how much an order must come to before delivery is free, such as 75."); }
     setBusy(true); setError("");
     try {
       if (!made.current) {
-        const profile = starterProfile(choice, newId, sells);
+        const profile = starterProfile(choice, newId, sells, { prices, freeOver, pickup });
         if (profile) await adminApi.createShippingProfile(profile);
         made.current = true;
       }
@@ -107,51 +160,70 @@ export function ShippingStage({ settings, onDone, onOpen }: {
     await finish({ starter: choice });
   };
 
-  return (
-    <SectionCard title={title} description="Shoppers see the delivery price before they pay. You can change any price later in Settings." collapsible={false}>
-      <div style={{ display: "grid", gap: 16 }}>
-        <div className="rp-run-fact" aria-label="Ships from">
-          <span style={{ minWidth: 0 }}>
-            <span className="rp-run-fact-label">Ships from</span>
-            {problems.length
-              ? <ul role="alert" className="rp-hint" style={{ margin: 0, paddingLeft: 18, color: "var(--rp-danger)" }}>
-                  {problems.map(p => <li key={p}>{p}</li>)}
-                </ul>
-              : <span style={{ overflowWrap: "anywhere" }}>{line}</span>}
-          </span>
-          <SecondaryButton size="sm" onClick={() => onOpen?.("general")}>{problems.length ? "Add the address" : "Change"}</SecondaryButton>
-        </div>
+  const order = sampleOrder(shop);
+  const homePrice = Number(now[0].first);
+  const isFree = freeOver !== null && order.price >= freeOver;
+  const pays = isFree ? 0 : homePrice;
+  const words = (r: { restOfWorld: boolean }, i: number) => (i === 0 ? USUAL_DAYS.home : r.restOfWorld ? USUAL_DAYS.world : USUAL_DAYS.neighbour).words;
 
-        {!hasProfiles && choice === "blank" && (
-          <p className="rp-hint" style={{ margin: 0 }}>Shipping for {country || "your country"} starts empty. Add your zones and prices in Shipping.</p>
-        )}
-        {!hasProfiles && choice !== "blank" && (
-          <div style={{ display: "grid", gap: 12 }}>
-            <SelectField label="Starting shipping" value={choice} onChange={e => setChoice(e.target.value as ShippingStarter)}>
+  return (
+    <StageFrame title={TITLE} sub={w("We filled in usual prices for books. Change any of them.")} preview={{
+      tone: "sky",
+      body: (
+        <StagePaper title={`Delivery to ${CITY}`} lines={[[order.name, money(order.price)], ["Delivery", isFree ? "Free" : money(homePrice)]]} total={["Total", money(order.price + pays)]}>
+          <p data-box=""><span>Standard, {USUAL_DAYS.home.words}</span><b>{isFree ? "Free" : money(homePrice)}</b></p>
+          {pickup && <p data-box="" data-off=""><span>Pick up your order</span><b>Free</b></p>}
+          {freeOver !== null && !isFree && <>
+            <p>Add {money(freeOver - order.price)} more for free delivery.</p>
+            <i className="rp-stage-meter" aria-hidden="true"><i style={{ width: `${Math.round((order.price / freeOver) * 100)}%` }} /></i>
+          </>}
+        </StagePaper>
+      ),
+      strip: { title: "At checkout", note: isFree ? `${CITY} pays nothing for delivery` : `${CITY} pays ${money(homePrice)}` },
+    }}>
+      <form className="rp-stage-fields" noValidate onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
+        {address}
+        <div className="rp-stage-card" data-prices="">
+          {shown.map((r, i) => {
+            const zone = r.restOfWorld ? "Everywhere else" : r.zone;
+            return (
+              <label key={r.key} className="rp-stage-row">
+                <span className="rp-stage-row-words"><strong>{zone}</strong><small>{words(r, i)}{i === 0 && far ? `. ${far.zone} ${money(Number(far.first))}` : ""}</small></span>
+                <span className="rp-stage-inset"><em aria-hidden="true">{HOME_SIGN}</em><input className="rp-input" inputMode="decimal" aria-label={`Delivery to ${zone}`} value={value(r.key)} disabled={busy} aria-invalid={bad?.key === r.key || undefined}
+                  onChange={(e) => { setTyped({ ...typed, [r.key]: e.target.value }); setError(""); }}
+                  onBlur={() => { const n = typedPrice(value(r.key)); if (n >= 0) setTyped((was) => ({ ...was, [r.key]: n.toFixed(2) })); }} /></span>
+              </label>
+            );
+          })}
+          <StageSwitch title={`Free over ${freeAmount > 0 ? short(freeAmount) : `${HOME_SIGN}…`} in ${HOME}`} checked={free} disabled={busy} onChange={setFree}
+            note={w("Nudges people to add one more book.")}
+            action={free && !freeOpen ? <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setFreeOpen(true)}>Change</button> : null} />
+          {free && freeOpen && (
+            <label className="rp-stage-row" htmlFor={freeId}>
+              <span className="rp-stage-row-words">Free when an order comes to</span>
+              <span className="rp-stage-inset"><em aria-hidden="true">{HOME_SIGN}</em><input id={freeId} className="rp-input" inputMode="decimal" value={freeAt} disabled={busy} autoFocus onChange={(e) => { setFreeAt(e.target.value); setError(""); }} /></span>
+            </label>
+          )}
+        </div>
+        <div className="rp-stage-pills">
+          <button type="button" className="rp-stage-pill" aria-pressed={pickup} disabled={busy} onClick={() => setPickup(!pickup)}>{pickup ? "Pick-up added" : "Add pick-up"}</button>
+          <button type="button" className="rp-stage-pill" aria-expanded={other} disabled={busy} onClick={() => setOther(!other)}>Something else</button>
+        </div>
+        {other && (
+          <ScrollReveal>
+            <SelectField label="Where do you send to?" value={choice} disabled={busy} onChange={e => setChoice(e.target.value as ShippingStarter)}>
               {CHOICES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </SelectField>
-            <div style={{ overflowX: "auto" }}>
-            <table className="rp-run-prices" aria-label="Starting prices">
-              <thead><tr><th scope="col">Where</th><th scope="col" className="num">First item</th><th scope="col" className="num">Each extra</th></tr></thead>
-              <tbody>
-                {summary.map(z => <tr key={z.zone}><td>{z.zone}</td><td className="num">${z.first}</td><td className="num">${z.extra}</td></tr>)}
-              </tbody>
-            </table>
-            </div>
-          </div>
+            <p className="rp-stage-note" style={{ marginTop: 10 }}>Prices by weight, by postal code or from the carrier are in <button type="button" className="rp-link-btn" onClick={() => onOpen?.("shipping")}>Shipping</button>.</p>
+          </ScrollReveal>
         )}
-      </div>
-
-      {error && <p role="alert" className="rp-hint" style={{ margin: "14px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      {!hasProfiles && choice === "blank" && (
-        <div style={{ marginTop: 16 }}><SecondaryButton disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</SecondaryButton></div>
-      )}
+        {line && <p className="rp-stage-note" aria-label="Ships from">Sent from {line}. <button type="button" className="rp-link-btn" disabled={busy} onClick={editAddress}>Change</button></p>}
+        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        <button type="submit" hidden aria-hidden tabIndex={-1} />
+      </form>
       <WizardActions
-        primary={hasProfiles
-          ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish({ skipped: true }) }
-          : { label: busy ? "Saving…" : choice === "blank" ? "Continue" : "Set up this shipping", disabled: busy || problems.length > 0, onClick: () => void confirm() }}
-        later={!hasProfiles && choice !== "blank" ? { label: LATER_LABEL, disabled: busy, onClick: () => void finish({ skipped: true }) } : null}
-      />
-    </SectionCard>
+        primary={{ label: busy ? "Saving…" : "Use these prices", disabled: busy || problems.length > 0, onClick: () => void confirm() }}
+        later={{ label: LATER_LABEL, disabled: busy, onClick: () => void finish({ skipped: true }) }} />
+    </StageFrame>
   );
 }

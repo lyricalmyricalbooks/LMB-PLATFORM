@@ -6,7 +6,7 @@ import { bringHelp } from "../bringShop";
 import { startersForKind } from "../websiteChoice";
 
 const api = vi.hoisted(() => ({
-  getFirstWeek: vi.fn(), updateFirstWeek: vi.fn(async () => {}), updateSettings: vi.fn(async () => {}),
+  getFirstWeek: vi.fn(), updateFirstWeek: vi.fn(async () => {}), updateSettings: vi.fn(async () => {}), setReturnDays: vi.fn(async () => {}),
   getSetupHandover: vi.fn(async () => null as any), getSetupHandoverFile: vi.fn(async (_parts: number) => ""),
   getPublicSettings: vi.fn(async () => null), getShippingProfiles: vi.fn(async () => []),
 }));
@@ -46,8 +46,10 @@ const mount = async (props: any) => {
 };
 const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
 const text = () => document.body.textContent || "";
-const shortlisted = () => [...document.querySelectorAll("ul[aria-label='All websites'] [data-starter-card]")].map((li) => li.getAttribute("data-starter-card")!);
-const useOn = (id: string) => [...document.querySelectorAll(`[data-starter-card='${id}'] button`)].find((b) => b.textContent?.trim() === "Use this") as HTMLButtonElement;
+const shortlisted = () => [...document.querySelectorAll("[aria-label='Websites'] [data-look]")].map((li) => li.getAttribute("data-look")!);
+/** Picks a website, then presses the page's one main button. */
+const pick = (id: string) => act(() => (document.querySelector(`[data-look='${id}']`) as HTMLButtonElement).click());
+const useOn = (id: string) => { pick(id); return document.querySelector("[data-wizard-primary]") as HTMLButtonElement; };
 
 describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
   it("an existing shop (no setup document) sees neither", async () => {
@@ -59,7 +61,9 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
   it("a new shop sees Choose your website first, with the press's name and the full list of websites", async () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, sellingToday: "starting", publishes: "zines", plan: "both", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     await mount({});
-    expect(text()).toContain("Welcome to Moth Press. Choose your website");
+    expect(text()).toContain("Choose your website");
+    expect(text()).toContain("Moth Press, in ");
+    act(() => [...document.querySelectorAll("button")].find((b) => /^See all \d+ websites$/.test(b.textContent || ""))!.click());
     expect(text()).not.toContain("Set up your shop");
     expect(shortlisted()).toEqual(startersForKind("products"));
     expect(text()).not.toContain("Picked for you");
@@ -70,13 +74,14 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, sellingToday: "starting", publishes: "books", plan: "shop", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     await mount({});
     const id = shortlisted()[0];
-    await act(async () => { useOn(id).click(); });
+    const use = useOn(id);
+    await act(async () => { use.click(); });
     await settleChoice();
     expect(store.saveDraft).toHaveBeenCalledTimes(1);
     const [, draft, rev] = store.saveDraft.mock.calls[0] as any[];
     expect(rev).toBe(3);
     expect(draft.themeBase.id).toBe(id);
-    expect(api.updateFirstWeek).toHaveBeenCalledWith({ welcome: { theme: id, at: expect.any(String), firstRun: true } });
+    expect(api.updateFirstWeek).toHaveBeenCalledWith({ welcome: expect.objectContaining({ theme: id, at: expect.any(String), firstRun: true }) });
     expect(text()).toContain("Setup guide");
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
   });
@@ -91,9 +96,10 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
   it("the colours picked on a card come along into the draft", async () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, sellingToday: "starting", publishes: "clothing", plan: "shop", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     await mount({});
-    const night = [...document.querySelectorAll<HTMLButtonElement>("[data-starter-card='aurel-editorial'] [role=radio]")].find((b) => /Night/.test(b.textContent || ""))!;
+    const use = useOn("aurel-editorial");
+    const night = [...document.querySelectorAll<HTMLButtonElement>("[aria-label^='Colours of'] [role=radio]")].find((b) => /Night/.test(b.textContent || ""))!;
     await act(async () => { night.click(); });
-    await act(async () => { useOn("aurel-editorial").click(); });
+    await act(async () => { use.click(); });
     await settleChoice();
     const [, draft] = store.saveDraft.mock.calls[0] as any[];
     expect(draft.themeBase).toMatchObject({ id: "aurel-editorial", style: "night", name: "Aurel Night" });
@@ -112,7 +118,8 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, plan: "both", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     store.saveDraft.mockRejectedValueOnce(new Error("offline"));
     await mount({});
-    await act(async () => { useOn(shortlisted()[0]).click(); });
+    const use = useOn(shortlisted()[0]);
+    await act(async () => { use.click(); });
     await settleChoice();
     expect(document.querySelector("[role=alert]")).not.toBeNull();
     expect(api.updateFirstWeek).not.toHaveBeenCalledWith(expect.objectContaining({ welcome: expect.anything() }));
@@ -189,10 +196,10 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     await flush();
     expect(onSetWall).toHaveBeenCalledWith(false);
     // The moment it opens: the celebration with the shop's address, then Home.
-    expect(text()).toContain("Moth Press is open!");
-    expect(button("Visit your shop")).toBeDefined();
-    act(() => button("Continue to Home")!.click());
-    expect(text()).not.toContain("Moth Press is open!");
+    expect(text()).toContain("Your shop is open");
+    expect(document.querySelector("a.rp-stage-pill")?.textContent).toBe("Visit your shop");
+    act(() => button("Go to my Home")!.click());
+    expect(document.querySelector("[data-wizard-celebration]")).toBeNull();
   });
 
   it("opening from any other button (the top bar, Settings) celebrates on Home too", async () => {
@@ -201,7 +208,7 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     const { announceShopOpened } = await import("./firstStep");
     await act(async () => { announceShopOpened(); });
     await flush();
-    expect(text()).toContain("Moth Press is open!");
+    expect(text()).toContain("Your shop is open");
   });
 
   it("once open, the same card is Grow your shop, and putting it away writes growHidden", async () => {
@@ -253,7 +260,7 @@ describe("Get started, contact details after the look and the products (plan 17.
     expect(document.querySelector(".rp-wizard-rail [data-step=look]")?.getAttribute("data-state")).toBe("done");
     expect(document.querySelector(".rp-wizard-rail [data-step=bring]")?.getAttribute("data-state")).toBe("skipped");
     expect(text()).toContain("Open Moth Press");
-    expect(text()).toContain("We'll also fill in your shipping, returns, privacy and terms pages");
+    expect(text()).toContain("Written for you, in plain words.");
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
     expect((field("Brand name") as HTMLInputElement).value).toBe("Moth Press");
     expect((field("Country") as HTMLSelectElement).value).toBe("Canada");
@@ -273,7 +280,7 @@ describe("Get started, contact details after the look and the products (plan 17.
   it("saving writes the details to the shop, marks the step done, and then shows shipping", async () => {
     api.getFirstWeek.mockResolvedValue(READY_FOR_DETAILS);
     await mount({ waitForWelcome: false });
-    fill("Contact email", "hello@mothpress.example");
+    fill("Email", "hello@mothpress.example");
     fill("Street address", "12 Queen Street");
     fill("City", "Toronto");
     fill("Postal code", "M5H 2N2");
@@ -285,6 +292,9 @@ describe("Get started, contact details after the look and the products (plan 17.
       // The four policies opening needs come filled in with these details (move 4).
       policies: { shipping: expect.stringContaining("Moth Press"), returns: expect.any(String), privacy: expect.stringContaining("hello@mothpress.example"), terms: expect.any(String) },
     });
+    // Returns start on 30 days: the page's words and what Google is told are the same number.
+    expect(api.setReturnDays).toHaveBeenCalledWith(30);
+    expect((api.updateSettings.mock.calls[0] as any[])[0].policies.returns).toContain("30 days");
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ details: { at: expect.any(String) } });
     await waitFor(() => !!document.querySelector(".rp-wizard-rail [data-step=shipping][aria-current=step]"));
     expect(document.querySelector(".rp-wizard-rail [data-step=details]")?.getAttribute("data-state")).toBe("done");
@@ -295,7 +305,7 @@ describe("Get started, contact details after the look and the products (plan 17.
     api.getFirstWeek.mockResolvedValue(READY_FOR_DETAILS);
     api.updateSettings.mockRejectedValueOnce(new Error("offline"));
     await mount({ waitForWelcome: false });
-    fill("Contact email", "hello@mothpress.example");
+    fill("Email", "hello@mothpress.example");
     fill("Street address", "12 Queen Street");
     fill("City", "Toronto");
     fill("Postal code", "M5H 2N2");
@@ -307,36 +317,38 @@ describe("Get started, contact details after the look and the products (plan 17.
   });
 });
 
-const radio = (value: string) => document.querySelector(`input[type=radio][value="${value}"]`) as HTMLInputElement;
+const radio = (value: string) => document.querySelector(`[data-bring-from="${value}"]`) as HTMLButtonElement;
+const somethingElse = () => [...document.querySelectorAll("button")].find((b) => b.textContent === "Choose something else")!;
 
 describe("Get started, step 2: bring your shop with you (plan 17.3)", () => {
   const withDetails = { plan: "both", ...LOOKED };
 
-  it("after the look, a new shop starts on Add your first product and can switch to From a file or shop", async () => {
+  it("after the look, a new shop starts on Add your first product and can switch to Bring your whole shop", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
     expect(text()).toContain("Add your first book");
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
     expect(document.querySelector(".rp-wizard-rail [data-step=bring][aria-current=step]")).not.toBeNull();
-    await act(async () => { button("From a file or shop")!.click(); });
-    expect(text()).toContain("Where do you sell now?");
+    await act(async () => { button("Bring your whole shop")!.click(); });
+    expect(field("Your current shop address")).not.toBeNull();
   });
 
   it("choosing an answer shows its plain steps, and nothing is saved until the press asks for the import", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
-    await act(async () => { button("From a file or shop")!.click(); });
+    await act(async () => { button("Bring your whole shop")!.click(); });
+    await act(async () => { somethingElse().click(); });
     expect(text()).not.toContain(bringHelp("spreadsheet")[0]);
     await act(async () => { radio("spreadsheet").click(); });
     expect(text()).toContain(bringHelp("spreadsheet")[0]);
-    expect(text()).toContain("Nothing is saved until you press Import");
     expect(api.updateFirstWeek).not.toHaveBeenCalled();
   });
 
   it("starting fresh records the step as skipped, with the answer, and then shows contact details", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
-    await act(async () => { button("From a file or shop")!.click(); });
+    await act(async () => { button("Bring your whole shop")!.click(); });
+    await act(async () => { somethingElse().click(); });
     await act(async () => { radio("fairs").click(); });
     await act(async () => { button("Do this later")!.click(); });
     await flush();
@@ -369,7 +381,7 @@ describe("Choose your website as the wizard's step, with the press's first book 
     await mount({ books: [{ id: "b1", title: "Salt", photos: [{ url: "https://cdn.example/salt.jpg" }] }] });
     expect(document.querySelector(".rp-wizard-rail [data-step=look][aria-current=step]")).not.toBeNull();
     expect(document.querySelector(".rp-wizard-rail [data-step=offer]")?.getAttribute("data-state")).toBe("done");
-    expect(text()).toContain("Welcome to Moth Press. Choose your website");
+    expect(text()).toContain("Choose your website");
   });
 });
 
@@ -397,7 +409,7 @@ describe("What the press set up before its shop existed (code plan 18.9)", () =>
     await mount({ waitForWelcome: false });
     expect(text()).toContain("Your file from setup is here");
     expect(text()).toContain("my zines.csv, 1 book, kept on November 3");
-    expect(button("Choose a different file")).toBeTruthy();
+    expect(field("Your current shop address")).not.toBeNull();
     await act(async () => { button("Bring in my file")!.click(); });
     await waitFor(() => /Moth Zine/.test(text()));
     expect(api.getSetupHandoverFile).toHaveBeenCalledWith(2);
@@ -452,8 +464,8 @@ describe("What the press set up before its shop existed (code plan 18.9)", () =>
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, plan: "both", details: { at: "then" }, bring: { at: "then", skipped: true } });
     api.getSetupHandover.mockResolvedValue(kept);
     await mount({ waitForWelcome: false });
-    await waitFor(() => /website you chose/.test(text()));
-    expect(text()).toContain("Welcome to Moth Press. Here's the website you chose");
+    await waitFor(() => !!document.querySelector("[data-testid=website-chosen-older]"));
+    expect(text()).toContain("The website you chose. It goes on as it is.");
     // An older look chosen in setup can still be used as it is; the starters follow.
     expect(document.querySelector("[data-testid=website-chosen-older]")).not.toBeNull();
     expect(shortlisted().length).toBeGreaterThan(0);

@@ -79,11 +79,11 @@ export function PracticeBooking({ onEdit, t, locale }: { onEdit: () => void; t: 
       {values.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
     </select></label>;
   const editing = stage === "select";
-  return <section style={{ display: "grid", gap: 12 }} aria-label={t("Practice booking", "Réservation d’essai")}>
+  return <section className="rp-stage-card rp-stage-practice" aria-label={t("Practice booking", "Réservation d’essai")}>
     <strong>{t("Practice booking", "Réservation d’essai")}</strong>
     <p className="rp-hint" style={{ margin: 0 }}>{t(
-      "Try your saved hours and prices on an empty calendar. No time is reserved, no email is sent and no payment is taken.",
-      "Essayez vos horaires et tarifs sur un calendrier vide. Aucun créneau réservé, aucun courriel envoyé et aucun paiement prélevé."
+      "See what a client sees. Nothing is booked, sent or paid.",
+      "Voyez ce que voit votre clientèle. Rien n’est réservé, envoyé ni payé."
     )}</p>
     {editing && <div className="rp-card-actions">
       <SecondaryButton size="sm" disabled={loading} onClick={() => void load()}>
