@@ -2224,6 +2224,32 @@ let helperShown = false;
     const { shopHelperApi } = await import("../app/admin/shopHelper");
     let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "" };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
+    // Home › Ask for something answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
+    const { shopActionsApi } = await import("../app/admin/shopHelper");
+    const line = (product: string, field: string, label: string, from: unknown, to: unknown) => ({ product, productId: product, variantId: "", field, label, from, to });
+    const plan = (summary: string, over: object): any => ({ id: `c${summary.length}`, action: "", summary, status: "proposed", createdAt: "2026-12-22T15:00:00Z", appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
+    const sale = () => plan("Put 2 products on sale, 20% off", { changes: [
+      line("Cedar and smoke candle", "isOnSale", "On sale", false, true), line("Cedar and smoke candle", "salePrice", "Sale price", null, 19.2), line("Cedar and smoke candle", "saleEndsAt", "Sale ends", null, "2026-12-27"),
+      line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6), line("Fig leaf candle", "description", "Description", "A soft green candle.", "A soft green candle with fig leaf and a little milk. Poured by hand, forty hours of burning."),
+    ] });
+    let current = sale();
+    const past = [
+      plan("Changed the price of the Press shirt", { id: "p1", status: "done", appliedAt: "2026-12-21T12:00:00Z" }),
+      plan("Made the code WINTER10", { id: "p2", status: "undone", appliedAt: "2026-12-18T12:00:00Z" }),
+    ];
+    shopActionsApi.call = async (body) => {
+      await new Promise((done) => setTimeout(done, 600));
+      if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
+      if (body.op === "list") return { changes: past };
+      if (body.op === "ask") {
+        if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
+        current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
+        return { change: current };
+      }
+      if (body.op === "apply") return { change: (current = { ...current, status: "done" }) };
+      if (body.op === "undo") return { change: { ...(past.find((c) => c.id === body.id) || current), status: "undone" } };
+      return { change: { ...current, status: "dismissed" } };
+    };
     // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
     const { setAiTransport } = await import("../app/admin/aiWriter");
     const words: Record<string, object> = {

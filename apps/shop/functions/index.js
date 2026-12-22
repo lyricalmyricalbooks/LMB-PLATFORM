@@ -2063,6 +2063,22 @@ async function handleShopActions(req, res) {
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
     const status = shopHelper && await shopHelper.status();
     if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
+    if (op === "ask") {
+      const { buildAsk, readAnswer, shopForAsk, MAX_WORDS } = require("./shopAsk");
+      const words = String(req.body.words || "").trim();
+      if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
+      const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
+      if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
+      const read = readAnswer(answer.data);
+      if (!read.request) return void res.status(200).json({ say: read.say });
+      try {
+        return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
+      } catch (error) {
+        if (!(error instanceof require("./shopActions").Refused)) throw error;
+        return void res.status(200).json({ say: error.message });
+      }
+    }
     if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
     if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
     res.status(400).json({ error: "Unknown request." });
