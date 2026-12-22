@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
-vi.mock("../aiWriter", () => ({ askAi: (...a: unknown[]) => ai(...a) }));
+vi.mock("../aiWriter", async (real) => ({ ...(await real<typeof import("../aiWriter")>()), askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
 vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fileData: "AA" }), smallImage: vi.fn(), photoStart: vi.fn(), PRODUCT_TYPES_FOR_AI: () => [], MAX_PHOTOS: 4 }));
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
+import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -64,8 +64,8 @@ describe("the helper's conversation", () => {
   });
 
   it("makes a report only for plain asks, and leaves the rest to the helper", () => {
-    expect(["How was my week?", "What should I restock?", "which orders need me", "Plan a sale"].map(reportFor)).toEqual(["week", "restock", "orders", "sale"]);
-    for (const more of ["How was my week compared to last year?", "Restock the mug to 20", "Plan a sale on mugs", "start a sale"]) expect(reportFor(more)).toBeNull();
+    expect(["How was my week?", "What should I restock?", "which orders need me", "Plan a sale", "Improve my SEO", "get found on Google"].map(reportFor)).toEqual(["week", "restock", "orders", "sale", "seo", "seo"]);
+    for (const more of ["How was my week compared to last year?", "Restock the mug to 20", "Plan a sale on mugs", "start a sale", "Improve my SEO for the mug"]) expect(reportFor(more)).toBeNull();
   });
 
   it("answers a report from the shop's records without asking the AI", async () => {
@@ -86,6 +86,22 @@ describe("the helper's conversation", () => {
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask).toHaveBeenCalledWith({ op: "propose", request: expect.objectContaining({ action: "sale.start", productIds: ["p"], percentOff: 30 }) });
     expect(last().change).toEqual(change);
+  });
+
+  it("writes Google words as one change to say yes to, and moves on to other products next time", async () => {
+    const book = (id: string) => ({ id, title: `Mug ${id}`, slug: id, status: "published", retailPrice: 20, description: "A stoneware mug glazed in moss green and thrown by hand", photos: [{ url: "u", altText: "A green mug" }] });
+    data.books.mockResolvedValue([book("a")]); data.pages.mockResolvedValue([]); data.orders.mockResolvedValue([]); data.searched.mockResolvedValue(null);
+    data.settings.mockResolvedValue({ shopName: "Kiln" });
+    const metaDescription = "A hand-thrown stoneware mug in a moss green glaze, made in small batches for tea, coffee and slow mornings.";
+    ai.mockResolvedValue({ metaTitle: "Ignored: the title is fine", metaDescription });
+    ask.mockResolvedValueOnce({ change });
+    await improveSeo();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "product.update", items: [{ productId: "a", set: { metaDescription } }] } });
+    expect(last()).toMatchObject({ change, report: { title: "0 of 2 pages ready for Google" } });
+    await improveSeo();
+    expect(ai).toHaveBeenCalledTimes(1);
+    expect(last().change).toBeUndefined();
   });
 
   it("opens a spreadsheet to check, and reads a price list into one first", async () => {

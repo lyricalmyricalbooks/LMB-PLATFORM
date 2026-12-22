@@ -10,7 +10,7 @@ import { money } from "../overview/OverviewParts";
 import { shopDate } from "../../../shared/preorder";
 
 export type ReportRow = { title: string; detail?: string; figure?: string; /** A page, or `orders/<id>`. */ open?: string };
-export type ReportNext = { label: string; does: "restock" | "sale" | "orders" } | { label: string; open: string };
+export type ReportNext = { label: string; does: "restock" | "sale" | "orders" | "seo" } | { label: string; open: string };
 export type Report = { title: string; intro?: string; groups: { heading?: string; rows: ReportRow[] }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
 
 const SHOWN = 12;

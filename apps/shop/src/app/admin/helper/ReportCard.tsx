@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { Report } from "./reports";
 
 /** A ready-made report in the chat: short lines, the page each opens, and one or two next steps. */
-export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders") => void }) {
+export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo") => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = () => navigator.clipboard.writeText(report.copy!).then(() => setCopied("yes"), () => setCopied("no"));
   return (

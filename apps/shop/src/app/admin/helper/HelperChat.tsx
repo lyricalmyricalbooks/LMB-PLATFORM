@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Tag, Ticket } from "lucide-react";
+import { ArrowUp, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, PlanLines, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -17,7 +17,7 @@ import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
-export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | ReportKind };
+export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
 
 const BookImportDialog = lazy(() => import("../BookImportDialog").then((m) => ({ default: m.BookImportDialog })));
 export const SKILLS: Skill[] = [
@@ -25,6 +25,7 @@ export const SKILLS: Skill[] = [
   { icon: PackageCheck, label: "Orders that need me", does: "orders" },
   { icon: ShoppingBasket, label: "Restock list", does: "restock" },
   { icon: Tag, label: "Plan a sale", does: "sale" },
+  { icon: Search, label: "Get found on Google", does: "seo" },
   { icon: ImagePlus, label: "Add a product from photos", does: "photos" },
   { icon: FileSpreadsheet, label: "Add products from a price list", does: "file" },
   { icon: FileText, label: "Read a packing slip", does: "slip" },
@@ -273,6 +274,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
     else if (skill.does === "file") listInput.current?.click();
     else if (skill.does === "reply") void draftReply();
     else if (skill.does === "sale") void planSale();
+    else if (skill.does === "seo") void improveSeo();
     else if (skill.does) void showReport(skill.does);
     else { setWords(w(skill.start || "")); input.current?.focus(); }
   };
@@ -307,7 +309,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
-              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : showReport(does))} />}
+              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : does === "seo" ? improveSeo() : showReport(does))} />}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs" aria-label="Messages waiting">
