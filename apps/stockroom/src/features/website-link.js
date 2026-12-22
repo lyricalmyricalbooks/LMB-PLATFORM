@@ -55,6 +55,7 @@ import {
   promisedPreorders,
   rowKey,
   websiteQuietSince,
+  websiteVoidReason,
 } from '../lib/website-link.js';
 import {
   $,
@@ -580,7 +581,7 @@ function addWebsiteRow(bookId, row) {
   if (row.voided) {
     // Refunded with every copy back before it was ever brought in: kept as a
     // record, moves nothing, never sent to the sheet.
-    s.hist.unshift({ recordedAt: new Date().toISOString(), enteredBy: 'Website', voidedAt: Date.now(), ...row, voidedReason: 'Refunded on the website' });
+    s.hist.unshift({ recordedAt: new Date().toISOString(), enteredBy: 'Website', voidedAt: Date.now(), ...row, voidedReason: websiteVoidReason(row) });
     recomputeAfters(s, book);
     return;
   }
@@ -596,7 +597,8 @@ function applyRowPatch(s, book, h, patch) {
   if (voided === true && !h.voided) {
     // Void with the copies it had, so the reversal matches what was taken off.
     voidHistEntry(s, book, h);
-    Object.assign(h, rest, { voidedReason: 'Refunded on the website' });
+    Object.assign(h, rest);
+    h.voidedReason = websiteVoidReason(h);
     recomputeAfters(s, book);
     return;
   }

@@ -29,9 +29,10 @@ async function json(response, what) {
 }
 
 /**
- * The demo owner, as if they had signed in with Google once: the emulator's Google sign-in then offers this account,
- * and the account carries the Team "owner" role, which the shop's admin and the stockroom both accept. Returns the
- * owner's sign-in token (for the shop's own link) and whether the account was made now.
+ * The demo owner, as if they had signed in with Google once: the emulator's Google sign-in then offers this account.
+ * Both apps know the owner by the email on the shop's record, so no role is put on the sign-in: the server takes an
+ * owner's role off again (roles.js), which signed the owner out halfway through the sample orders. Returns the
+ * account's id and whether it was made now.
  */
 export async function ensureOwner(fetch) {
   const idToken = JSON.stringify({ sub: DEMO_OWNER.uid, email: DEMO_OWNER.email, email_verified: true, name: DEMO_OWNER.name });
@@ -48,7 +49,7 @@ export async function ensureOwner(fetch) {
   await json(await fetch(`${IDENTITY}/projects/${DEMO_PROJECT}/accounts:update`, {
     method: "POST",
     headers: { ...ADMIN, "Content-Type": "application/json" },
-    body: JSON.stringify({ localId: signIn.localId, emailVerified: true, customAttributes: JSON.stringify({ role: "owner" }) }),
+    body: JSON.stringify({ localId: signIn.localId, emailVerified: true }),
   }), "The sign-in emulator");
   return { uid: signIn.localId, created: Boolean(signIn.isNewUser) };
 }

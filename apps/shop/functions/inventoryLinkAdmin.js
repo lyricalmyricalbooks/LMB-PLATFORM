@@ -166,11 +166,13 @@ async function inventoryLinkAdmin(deps, body = {}, actor = "admin") {
       if (usedElsewhere) return { error: "That book in the stockroom is already matched to another product." };
       const links = { ...current, [bookId]: { ...(current[bookId] || {}), [variantId || "_"]: inventoryBookId } };
       const items = (state.appOnlyBooks?.items || []).filter(b => b.id !== inventoryBookId);
-      tx.update(ref, {
+      const patch = {
         links, linksSavedAt: now.toISOString(), linksSavedBy: actor,
         ...(state.startDay ? { relinkPending: true, relinkCursor: null } : {}),
         ...(state.appOnlyBooks ? { appOnlyBooks: { ...state.appOnlyBooks, items } } : {}),
-      });
+      };
+      // A shop's first match can come before the link has any record of its own.
+      if (snap.exists) tx.update(ref, patch); else tx.set(ref, patch);
       return { links };
     });
     if (result.error) return bad(result.error, 409);
