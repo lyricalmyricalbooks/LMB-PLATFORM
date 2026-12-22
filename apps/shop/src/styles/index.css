@@ -88,7 +88,8 @@
 .fm-split-photo { position: relative; overflow: hidden; min-height: 420px; background: var(--fm-split-photo-bg, var(--surface)); }
 .fm-split-photo > div:first-child { position: absolute; inset: 0; }
 .fm-split-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .5; }
-.fm-split-caption { position: absolute; left: 26px; bottom: 22px; display: flex; gap: 25px; font-size: 10px; line-height: 1.45; letter-spacing: .04em; text-transform: uppercase; white-space: pre-line; }
+/* The caption sits on the photo in the darker of the theme's two colours: a dark theme's cream words vanished on a pale photo. */
+.fm-split-caption { color: rgb(var(--photo-shade-rgb, var(--fg-rgb))); position: absolute; left: 26px; bottom: 22px; display: flex; gap: 25px; font-size: 10px; line-height: 1.45; letter-spacing: .04em; text-transform: uppercase; white-space: pre-line; }
 .fm-split-plus { position: absolute; right: 24px; bottom: 22px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--fm-split-accent); color: var(--btn-text, var(--bg-color)); transition: transform .25s; }
 .fm-split-plus:hover { transform: rotate(90deg) scale(1.06); }
 @media (max-width: 767px) {
@@ -141,7 +142,7 @@
 .fm-split-top .fm-split-copy > :not(.fm-split-caption, .fm-split-foot) { grid-column: 2; }
 .fm-split-top .fm-split-copy > .fm-split-foot { grid-column: 3; }
 .fm-split-top .fm-split-eyebrow { display: none; }
-.fm-split-top .fm-split-caption { position: static; flex-direction: column; gap: 6px; font-size: 11px; line-height: 1.5; letter-spacing: 0; text-transform: none; }
+.fm-split-top .fm-split-caption { color: inherit; position: static; flex-direction: column; gap: 6px; font-size: 11px; line-height: 1.5; letter-spacing: 0; text-transform: none; }
 .fm-split-top .fm-split-caption > span:first-child { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
 .fm-split-top .fm-split-title { margin: 0; font-size: var(--fm-split-title, clamp(44px, 4.6vw, 68px)); line-height: 1.02; letter-spacing: -.025em; }
 .fm-split-top .fm-split-foot, .fm-split-top .fm-split-foot-buttons { margin-top: 0; width: auto; }
@@ -218,14 +219,19 @@
 /* Slow Season starter sections (24 November 2026). Theme tokens only; a section's colour scheme or colour fields set
    its colours. */
 .fm-kicker { font-size: 10px; font-weight: 600; letter-spacing: .17em; text-transform: uppercase; }
-.fm-po { position: relative; overflow: hidden; min-height: max(560px, calc(100svh - 112px)); color: var(--bg-color); background: var(--accent); }
+.fm-po { position: relative; overflow: hidden; min-height: max(560px, calc(100svh - 112px)); color: var(--photo-ink, var(--bg-color)); background: var(--accent); }
 .fm-po-img { position: absolute; inset: 0; }
-.fm-po-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(var(--fg-rgb)) 0%, rgba(var(--fg-rgb), .28) 48%, rgba(var(--fg-rgb), .06) 100%); }
+.fm-po-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 0%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .7) 32%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .28) 56%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .06) 100%); }
 .fm-po-copy { position: relative; z-index: 2; max-width: 760px; padding: clamp(70px, 10vh, 130px) 6vw; }
 .fm-po-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: .17em; text-transform: uppercase; }
 .fm-po-title { margin: 34px 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); font-size: clamp(66px, 9.6vw, 150px); line-height: .8; letter-spacing: -.075em; text-transform: uppercase; color: inherit; }
 .fm-po-body { max-width: 455px; margin-bottom: 40px; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.5; }
 .fm-po-link, .fm-orbit-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 40px; width: min(100%, 310px); padding: 17px 0; border-bottom: 1px solid currentColor; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.fm-po-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.fm-po-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: var(--btn-radius, 0px); background: var(--photo-ink, #fff); color: rgb(var(--photo-shade-rgb, 0, 0, 0)); font-size: 16px; font-weight: 600; transition: opacity .2s; }
+.fm-po-btn:hover { opacity: .88; }
+.fm-po-btn-ghost { background: rgba(var(--photo-shade-rgb, 0, 0, 0), .35); color: var(--photo-ink, #fff); box-shadow: inset 0 0 0 1.5px currentColor; }
+.fm-po-solid .fm-po-eyebrow { font-size: 15px; letter-spacing: 0; text-transform: none; }
 .fm-po-caption { position: absolute; z-index: 2; left: 6vw; right: 6vw; bottom: 24px; display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
 .fm-po-cue { position: absolute; z-index: 3; right: 3vw; bottom: 58px; width: 54px; height: 54px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; opacity: .8; }
 .fm-bi-in { display: grid; grid-template-columns: 1fr 3fr; padding: 120px 6vw 105px; }
@@ -251,7 +257,10 @@
 .fm-orbit-title em { font-weight: 400; text-transform: none; }
 .fm-orbit-body { max-width: 510px; margin: 40px 0; line-height: 1.7; opacity: .82; }
 @media (max-width: 900px) {
-  .fm-po-copy { padding: 95px 24px; } .fm-po-caption { left: 24px; right: 24px; }
+  .fm-po-copy { padding: 95px 24px; }
+  /* On a phone the words run the full width, so the shade comes down from the top instead of in from the side. */
+  .fm-po-shade { background: linear-gradient(180deg, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 0%, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 62%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .05) 100%); }
+  .fm-po-caption { left: 24px; right: 24px; }
   .fm-bi-in, .fm-bi-row { grid-template-columns: 1fr; gap: 40px; } .fm-bi-in { padding: 85px 24px; }
   .fm-duo { grid-template-columns: 1fr; } .fm-duo-a, .fm-duo-b { min-height: 600px; padding: 26px; } .fm-duo-photo { width: min(66vw, 380px); }
   .fm-duo-num { left: 26px; top: 26px; } .fm-duo-detail { left: 26px; right: 26px; }

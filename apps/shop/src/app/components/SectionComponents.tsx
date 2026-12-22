@@ -563,6 +563,8 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
   // Words on a rounded card (2 December 2026, Salon option C): the words sit on a card in the page colour over the photo;
   // on phones the photo becomes a rounded picture with the words under it.
   const card = settings.wordsOnCard === true;
+  // Opening a home page, the banner's words are the page's one main heading (sectionRender `__mainHeading`).
+  const Title = settings.__mainHeading ? "h1" : "h2";
   const ink = card ? "" : "text-white";
   return (
     <section
@@ -595,9 +597,9 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
                 {settings.eyebrow}
               </p>
             )}
-            <h2 className={card ? "fm-banner-card-title" : "text-4xl font-black leading-none tracking-tight md:text-6xl"} style={hStyle(settings)} data-theme-field="title">
+            <Title className={card ? "fm-banner-card-title" : "text-4xl font-black leading-none tracking-tight md:text-6xl"} style={hStyle(settings)} data-theme-field="title">
               {settings.title ?? fb("ImageBannerSection.title")}
-            </h2>
+            </Title>
             {settings.body && <p className={card ? "fm-banner-card-body" : "mt-5 text-base leading-relaxed text-white/80 md:text-lg"} style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             {(settings.ctaText || settings.secondaryCtaText) && (
               <div className={`${card ? "fm-banner-card-btns " : ""}mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
@@ -1182,8 +1184,11 @@ const fitChars = (text: unknown) => ({ "--fit-chars": Math.max(1, ...String(text
 
 export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const shade = settings.shadeOpacity ?? 0.65;
+  // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
+  // clear first click, and room for a second one.
+  const buttons = settings.linkStyle === "buttons";
   return (
-    <section className="fm-po" style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
       {settings.imageUrl && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       <div className="fm-po-shade" style={{ opacity: shade }} />
       <div className="fm-po-copy" data-studio-spacing="" style={spacingStyle(settings)}>
@@ -1191,7 +1196,12 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
           {settings.eyebrow && <p className="fm-po-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}
           <h1 className="fm-po-title" style={{ ...fitChars(settings.title ?? fb("PhotoOpeningSection.title")), ...hStyle(settings) }} data-theme-field="title">{lines(settings.title ?? fb("PhotoOpeningSection.title"))}</h1>
           {settings.body && <p className="fm-po-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-          {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
+          {buttons ? (settings.ctaText || settings.secondaryCtaText) && (
+            <div className="fm-po-btns">
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-po-btn fm-po-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            </div>
+          ) : settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
         </AnimationContainer>
       </div>
       {(settings.captionLeft || settings.captionRight) && (
@@ -2990,7 +3000,8 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
 
   const currency = info?.currency || "CAD";
   const textAlign = aClass(settings);
-  const cols = Math.min(3, services.length);
+  // Three to a row; four make two rows of two, so the fourth never sits alone.
+  const cols = services.length === 4 ? 2 : Math.min(3, services.length);
   const more = (info?.services?.length || 0) > services.length;
   return (
     <section style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>

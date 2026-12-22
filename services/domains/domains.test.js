@@ -260,3 +260,25 @@ test("a remove or a main change stopped by a failed deploy is finished by the ne
   assert.equal((await registry.getProfile(SHOP)).siteUrl, "https://shop.mothpress.example");
   assert.equal(deploy.pagesShipped.length, 1);
 });
+
+test("the free address stands in for a broken one, and the shop's own comes back by itself", async () => {
+  const { service, registry, call, hosting } = await world();
+  await call("domains.add", { domain: "shop.mothpress.example" });
+  const at = "2026-10-28T12:00:00.000Z";
+  await registry.updateShop(SHOP, { mainDomain: "shop.mothpress.example", domains: [{ name: "shop.mothpress.example", state: "live", addedAt: at }] });
+  await assert.rejects(service.standIn(SHOP, "shop.mothpress.example"), (e) => e.status === 409 && /works/.test(e.message));
+  await registry.updateShop(SHOP, { domains: [{ name: "shop.mothpress.example", state: "waiting_dns", addedAt: at, brokeAt: at }] });
+  await assert.rejects(service.standIn(SHOP, "other.example"), (e) => e.status === 409);
+  const { own } = await service.standIn(SHOP, "shop.mothpress.example");
+  assert.equal(own, `${SHOP}.web.app`);
+  let row = await registry.getShop(SHOP);
+  assert.equal(row.mainDomain, null);
+  assert.equal(row.standInFor.domain, "shop.mothpress.example");
+  await assert.rejects(service.standIn(SHOP, "shop.mothpress.example"), (e) => e.status === 409, "twice changes nothing");
+  // Its own address works again: main once more, with nothing to press.
+  hosting.set(SHOP, "shop.mothpress.example", "live");
+  assert.equal((await service.check(SHOP, "shop.mothpress.example")).state, "live");
+  row = await registry.getShop(SHOP);
+  assert.equal(row.mainDomain, "shop.mothpress.example");
+  assert.equal(row.standInFor, null);
+});

@@ -13,11 +13,12 @@ on:
       - apps/shop/scripts/askTasks.mjs
       - apps/shop/scripts/ask-test.mjs
       - services/helper/config.js
+      - services/helper/models.js
       - .github/workflows/shop-helper-test.yml
   workflow_dispatch:
     inputs:
       model:
-        description: Another Google model to try (blank for the helper's own)
+        description: Another model to try (blank for the helper's own)
         required: false
 
 permissions:

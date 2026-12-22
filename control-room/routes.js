@@ -24,6 +24,8 @@
 //   POST /api/control/breaches/record  { foundOn, what, shops, people, reportedToCommissioner, peopleTold }
 //   POST /api/control/breaches/update  { id, reportedToCommissioner?, peopleTold?, note? }
 //   POST /api/control/newsletter/resume  { shopId, reason }: turn a paused newsletter back on
+//   POST /api/control/address-check { shopId, domain }: look at a shop's web address now
+//   POST /api/control/address-free  { shopId, domain }: use the shop's free address until its own works again
 //   POST /api/control/access-requests    { shopId }: the shop's support-access requests (19.6). "Make changes" is
 //                              act-as with mode "edit": without a requestId it asks the press; with an approved one
 //                              it makes the 30-minute staff sign-in, once
@@ -77,6 +79,8 @@ export function controlRoutes(room) {
     "GET /api/control/protection": (claims) => room.protection(claims),
     "POST /api/control/incidents/open": (claims, request) => room.openIncident(claims, body(request)),
     "POST /api/control/incidents/update": (claims, request) => room.updateIncident(claims, body(request)),
+    "POST /api/control/address-check": (claims, request) => room.checkAddress(claims, body(request)),
+    "POST /api/control/address-free": (claims, request) => room.useFreeAddress(claims, body(request)),
     "GET /api/control/domains-fleet": (claims) => room.domainsFleet(claims),
     "GET /api/control/backups": (claims) => room.backups(claims),
     "GET /api/control/deliverability": (claims) => room.deliverability(claims),

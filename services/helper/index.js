@@ -30,7 +30,10 @@ import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
 import { monthWords } from "../billing/runningCost.js";
 import { readHelperConfig } from "./config.js";
+import { googleModel } from "./models.js";
 import { BadRequest, cleanRequest } from "./request.js";
+
+export { googleModel };
 
 export const DEFAULT_LIMIT_CENTS = 500;
 export const MAX_LIMIT_CENTS = 10_000;
@@ -38,7 +41,9 @@ export const TRIAL_LIMIT_CENTS = 100;
 export const DEFAULT_CEILING_CENTS = 5_000;
 export const WARN_AT = 0.8;
 export const CEILING_RECORD = "helperSettings";
-const TIMEOUT_MS = 25_000;
+/** A shop's server waits 30 seconds, so the two models share a little less than that. */
+const FIRST_TIMEOUT_MS = 17_000;
+const BACKUP_TIMEOUT_MS = 10_000;
 /** A hold older than this belongs to a call that ended without being settled, so it no longer counts. */
 const HOLD_MS = 5 * 60_000;
 const SETTLE_TRIES = 3;
@@ -96,34 +101,40 @@ export function firestoreHelperStore(firestore) {
   };
 }
 
-/** The model on Google, asked as the platform's own server account. */
-export function googleModel({ fetch, token, projectId }) {
-  return async (model, body) => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetch(`https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw Object.assign(new Error(data?.error?.message || `Google answered ${res.status}`), { status: res.status });
-      return data;
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-}
-
 export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, now = () => new Date() } = {}) {
   if (!registry?.getShop) throw new Error("The shop helper needs the shop registry");
   if (!store?.getShop || !store?.update || !store?.listMonth) throw new Error("The shop helper needs its records");
   if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
   const config = readHelperConfig(env);
 
-  const costMicros = (inTokens, outTokens) => Math.ceil(inTokens * config.inMicros + outTokens * config.outMicros);
+  const costMicros = (model, inTokens, outTokens) => Math.ceil(inTokens * config.prices[model].in + outTokens * config.prices[model].out);
+  /** The models to try, first to last. PDFs go straight to the backup: the first one can't read them. */
+  const modelsFor = (clean) => [...new Set(clean.pdfs ? [config.backup] : [config.model, config.backup])];
+  /** The most the call could cost: every model it may try, each reading and writing all it can. */
+  const mostFor = (clean, reads) => modelsFor(clean).reduce((total, model) => total + costMicros(model, reads, clean.body.generationConfig.maxOutputTokens), 0);
+
+  /** Asks each model in turn until one answers: { data, failure, spent }. */
+  async function answer(clean, who) {
+    let data = null;
+    let failure = null;
+    let spent = 0;
+    const models = modelsFor(clean);
+    for (const [i, name] of models.entries()) {
+      try {
+        const got = await model(name, clean.body, { timeoutMs: i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
+        const used = got?.usageMetadata ?? {};
+        spent += costMicros(name, Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0));
+        data = got;
+        // An empty or cut-off answer is no use to a shop: the next model gets a try.
+        const first = got?.candidates?.[0];
+        if (first?.content?.parts?.some((part) => part.text) && first.finishReason !== "MAX_TOKENS") break;
+      } catch (error) {
+        failure = error;
+        console.error(`helper: ${name} didn't answer ${who}: ${error?.status ?? ""} ${error?.message ?? error}`);
+      }
+    }
+    return { data, failure: data ? null : failure, spent };
+  }
   /** A month's millionths of a US dollar in the shop's money, in cents. */
   const cents = (currency, micros) => Math.round((micros * (currency === "USD" ? 1 : config.usdCad)) / 10_000);
   const microsOf = (currency, amount) => Math.floor((amount * 10_000) / (currency === "USD" ? 1 : config.usdCad));
@@ -136,8 +147,9 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   const liveHolds = (record, id) => (record.holds ?? []).filter((h) => h.id !== id && now().getTime() - h.at < HOLD_MS);
   const held = (record) => liveHolds(record).reduce((total, h) => total + h.micros, 0);
   const isOpen = async (row) => config.on && !(paused && (await paused())) && (!offered || (await offered(row)) === true);
-  const settingsOf = (saved) => ({
-    on: saved?.on === true,
+  /** Off until the owner turns it on, except in a test shop (Julian, 22 December 2026), which starts on. */
+  const settingsOf = (saved, row) => ({
+    on: saved ? saved.on === true : row?.testShop === true,
     limitCents: Number.isInteger(saved?.limitCents) ? saved.limitCents : DEFAULT_LIMIT_CENTS,
   });
   const trialing = (row) => row?.billing?.status === "trialing";
@@ -155,7 +167,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function status(shopId, row) {
     if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
-    const settings = settingsOf(await store.getShop(shopId));
+    const settings = settingsOf(await store.getShop(shopId), row);
     const month = await store.getMonth(shopId, monthOf(now()));
     const currency = currencyOf(row);
     return {
@@ -167,7 +179,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function set(shopId, row, args) {
     if (!(await isOpen(row))) throw new SignupError(403, WORDS.unavailable);
-    const before = settingsOf(await store.getShop(shopId));
+    const before = settingsOf(await store.getShop(shopId), row);
     const next = { ...before };
     if (args.on !== undefined) next.on = args.on === true;
     if (args.limitCents !== undefined) {
@@ -180,7 +192,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
 
   async function ask(shopId, row, args) {
     if (!(await isOpen(row))) return no("unavailable");
-    const settings = settingsOf(await store.getShop(shopId));
+    const settings = settingsOf(await store.getShop(shopId), row);
     if (!settings.on) return no("off");
     const stopped = stopReason(row);
     if (stopped) return no(stopped);
@@ -195,7 +207,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     // The most it could cost: about three characters a token, a photo at most 20,000, a PDF everything the model can
     // read, and every word of the answer the request allows.
     const reads = clean.pdfs ? MAX_INPUT_TOKENS : Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000);
-    const hold = costMicros(reads, clean.body.generationConfig.maxOutputTokens);
+    const hold = mostFor(clean, reads);
     const limit = microsOf(currency, allowedCents(row, settings.limitCents));
     const ceiling = microsOf("CAD", await ceilingCents());
     const month = monthOf(now());
@@ -209,15 +221,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     });
     if (refusal) return no(refusal);
 
-    let data = null;
-    let failure = null;
-    try {
-      data = await model(config.model, clean.body);
-    } catch (error) {
-      failure = error;
-    }
-    const used = data?.usageMetadata ?? {};
-    const spent = data ? costMicros(Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0)) : 0;
+    const { data, failure, spent } = await answer(clean, `${shopId}'s request`);
     // Swap the hold for the real cost. Tried again if the records can't be written; a hold that is already gone means
     // an earlier try did land, so nothing is counted twice.
     const settle = () => store.update(shopId, month, (shop, all) => {
@@ -245,10 +249,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       await warn({ shopId, row, month, monthWords: monthWords(month), limitCents: allowedCents(row, settings.limitCents), currency })
         .catch((error) => console.error(`helper: the limit email for ${shopId} didn't go: ${error?.message ?? error}`));
     }
-    if (failure) {
-      console.error(`helper: the model refused ${shopId}'s request: ${failure.status ?? ""} ${failure.message}`);
-      return no("busy");
-    }
+    if (failure) return no("busy");
     return { ok: true, data: { candidates: data.candidates ?? [] } };
   }
 

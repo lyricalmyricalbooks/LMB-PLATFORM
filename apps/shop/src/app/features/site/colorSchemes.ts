@@ -216,6 +216,15 @@ export function schemeButtonColors(design: any, target: ElementSchemeTarget, own
   return { bg: cssValue(full.buttonBg), text: cssValue(full.buttonText) };
 }
 
+/**
+ * Words over a photo sit on a dark shade in every theme: the shade is the darker of the page and text colours, the words
+ * the lighter. Without this a dark theme drew dark words on a pale shade, unreadable over most photos.
+ */
+export function photoColours(text: string, background: string): { ink: string; shade: string } {
+  const light = (contrastRatio(text, "#000000") ?? 0) >= (contrastRatio(background, "#000000") ?? 0);
+  return light ? { ink: text, shade: background } : { ink: background, shade: text };
+}
+
 const triplet = (c: string) => { const rgb = parseColor(c); return rgb ? rgb.join(", ") : null; };
 // Scheme values come from the owner's design: keep them to one CSS value.
 const cssValue = (v: string) => String(v).replace(/[;{}<>\\]/g, "").trim();
@@ -235,6 +244,9 @@ export function schemeVars(scheme: Partial<ColorScheme>): string {
   ];
   // Triplets stay comma-separated so rgba(var(--x-rgb), a) is valid CSS.
   const rgb: [string, string][] = [["--fg-rgb", s.text], ["--surface-rgb", s.surface], ["--surface-2-rgb", s.surface], ["--muted-rgb", s.muted], ["--accent-rgb", s.accent], ["--border-rgb", s.border]];
+  const photo = photoColours(s.text, s.background);
+  decl.push(`--photo-ink:${v(photo.ink)}`);
+  rgb.push(["--photo-shade-rgb", photo.shade]);
   for (const [name, color] of rgb) { const t = triplet(color); if (t) decl.push(`${name}:${t}`); }
   return decl.join(";") + ";";
 }

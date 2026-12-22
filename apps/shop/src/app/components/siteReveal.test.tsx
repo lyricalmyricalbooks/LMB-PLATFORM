@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LazyMotion, domAnimation } from "motion/react";
 import { SectionList, siteRevealMode } from "./sectionRender";
+import { STARTER_SITES } from "../admin/lookGallery";
 import { THEME_LIBRARY } from "../admin/studio/themeLibrary";
 
 const sections = [
@@ -32,7 +33,7 @@ describe("Sections appear as you scroll", () => {
 
   it("is on in every starter", () => {
     const starters = THEME_LIBRARY.filter((t: any) => /^(juniper|aurel|starter)-/.test(t.id));
-    expect(starters).toHaveLength(9);
+    expect(starters).toHaveLength(STARTER_SITES.length);
     for (const t of starters as any[]) expect(t.global.sectionReveal, t.id).toBe("fade-zoom");
   });
 });

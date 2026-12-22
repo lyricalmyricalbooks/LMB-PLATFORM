@@ -241,8 +241,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Media")[0]);
     const card = document.querySelector("[data-media-id='m-riso-print']");
     expect(card?.textContent).toContain("riso-print.jpg");
-    expect(card?.textContent).toMatch(/Unused.*Over budget.*No description/);
-    await click(buttons(/^Over size budget/)[0]);
+    expect(card?.textContent).toMatch(/Unused.*Too large.*No description/);
+    await click(buttons(/^Too large/)[0]);
     expect(document.querySelector("[data-media-id='m-riso-print']")).not.toBeNull();
     await click(card!);
     expect(host.textContent).toContain("Not used anywhere yet");

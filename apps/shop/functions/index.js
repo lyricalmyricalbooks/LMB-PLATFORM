@@ -58,6 +58,7 @@ const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
 const { clearTestOrders } = require("./testOrders");
+const { phoneAlertActions } = require("./phoneAlerts");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -2149,6 +2150,7 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 
 // Handler tests replace sendEmail after loading index.js; this keeps the moved handlers on the current one.
 const lateSendEmail = (...args) => sendEmail(...args);
+const phoneAlerts = phoneAlertActions({ db, requireAdmin, ownerEmail: () => ADMIN_TO(), siteLink, money: chargedTotalFmt });
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
   orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
@@ -2502,6 +2504,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   bookkeeping: handleBookkeeping,
   social: handleSocial,
   practiceCheckout: handlePracticeCheckout,
+  phoneAlerts: phoneAlerts.handlePhoneAlerts,
   webhookHealth: handleWebhookHealth,
   giftCardAdmin: handleGiftCardAdmin,
   inventoryLink: handleInventoryLinkAdmin,
@@ -4156,6 +4159,8 @@ async function handleOrderUpdated(event) {
         console.error(`Could not email the shop about the failed refund on ${orderId}:`, err.message);
       }
     }
+    // A new paid order buzzes the phones that asked (phoneAlerts.js). A manual order already did when it was placed.
+    if (after.paymentStatus === "paid" && !["paid", "pending", "refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) await phoneAlerts.orderAlert(orderId, after);
     if (!after.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();
@@ -5001,6 +5006,7 @@ exports.onOrderCreated = onDocumentCreated(
     if (order.isTest === true) return;
     // A past order brought over from the old shop is history only (functions/orderImport.js): no email.
     if (order.source === "import") return;
+    if (order.paymentStatus === "pending") await phoneAlerts.orderAlert(orderId, order);
     if (!order.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();

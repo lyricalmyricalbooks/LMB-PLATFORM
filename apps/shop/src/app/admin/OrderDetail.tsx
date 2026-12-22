@@ -7,6 +7,8 @@ import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
 import { FulfillmentWorkbench } from "./FulfillmentWorkbench";
 import { LabelBuyer } from "./LabelBuyer";
+import { ScanBarcodeButton } from "./ScanBarcodeButton";
+import { cleanTracking } from "./barcodeScan";
 import { useLabelPurchase } from "./useLabelPurchase";
 import { CARRIERS, cleanTrackingLink, getTrackingUrl } from "../lib/tracking";
 import { PartShipmentDialog } from "./PartShipmentDialog";
@@ -1403,6 +1405,15 @@ export function OrderDetail({
             maxLength={100}
             placeholder="Enter the carrier tracking number"
           />
+          <div style={{ alignSelf: "flex-start" }}>
+            <ScanBarcodeButton
+              label="Scan the label instead"
+              title="Scan the shipping label"
+              description="Hold the label's long barcode inside the picture. The tracking number fills in by itself; check it before you send."
+              reads={{ formats: ["code_128"], clean: cleanTracking }}
+              onCode={setTrackingNumber}
+            />
+          </div>
           </>
           )}
           <TextField
