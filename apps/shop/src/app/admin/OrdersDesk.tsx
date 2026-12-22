@@ -429,6 +429,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             setOrders(patchOrdersCache(made) || [made]);
             openInStation(made.id);
           }} />
+        {showTest ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>{testToggle}</div> : null}
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
           <EmptyState

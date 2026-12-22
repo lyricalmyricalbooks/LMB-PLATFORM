@@ -49,6 +49,9 @@ async function clearTestOrders(db, { testShop = false, release = async () => {},
     deleted += 1;
     restocked += out.restocked;
     if (out.unpaid) await release(ref.id, out.items).catch(() => {});
+    // The shopper's retry claim would otherwise hand the next checkout this deleted order (guestOrders.js).
+    const claims = await db.collection("guest-order-claims").where("orderId", "==", ref.id).limit(BATCH).get();
+    await Promise.all(claims.docs.map(claim => claim.ref.delete()));
   }
   return { deleted, restocked, more: found.some(snap => snap.docs.length === BATCH) };
 }
