@@ -6,7 +6,7 @@ const RIVALS = /big cartel|shopify|squarespace|wix|etsy|woocommerce|bigcommerce|
 
 describe("bring your shop with you: the question and the plain steps (plan 17.3, 17.4)", () => {
   it("offers the six answers in order, with unique ids", () => {
-    expect(BRING_ANSWERS.map(a => a.id)).toEqual(["online", "marketplace", "fairs", "bookshops", "spreadsheet", "nowhere"]);
+    expect(BRING_ANSWERS.map(a => a.id)).toEqual(["online", "marketplace", "fairs", "bookshops", "spreadsheet", "nowhere", "other"]);
     expect(new Set(BRING_ANSWERS.map(a => a.id)).size).toBe(BRING_ANSWERS.length);
   });
 

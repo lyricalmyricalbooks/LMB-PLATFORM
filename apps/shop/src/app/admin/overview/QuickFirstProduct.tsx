@@ -3,9 +3,9 @@ import { ImagePlus } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadBookPhoto } from "../bookPhotoUpload";
 import { NEW_BOOK_DEFAULTS } from "../catalogImport";
-import { PrimaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { friendlyError } from "../studio/friendlyError";
+import { WizardActions, type WizardAction } from "./WizardActions";
 
 /**
  * Quick-publish form inside the onboarding wizard's Products step.
@@ -15,9 +15,12 @@ import { friendlyError } from "../studio/friendlyError";
 export function QuickFirstProduct({
   sells,
   onCreated,
+  later,
 }: {
   sells?: string | null;
   onCreated: (book: any) => void;
+  /** The opener's "Do this later", drawn beside the save button in its footer. */
+  later?: WizardAction | null;
 }) {
   const w = useShopWords();
   const isBook = w("book") === "book";
@@ -25,9 +28,11 @@ export function QuickFirstProduct({
   const priceId = useId();
   const photoId = useId();
   const descId = useId();
+  const stockId = useId();
 
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
+  const [stock, setStock] = useState("10");
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -41,8 +46,7 @@ export function QuickFirstProduct({
     setPreviewUrl(file ? URL.createObjectURL(file) : "");
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     if (busy) return;
     const cleanTitle = title.trim();
     const numericPrice = Number(price);
@@ -53,6 +57,11 @@ export function QuickFirstProduct({
     }
     if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       setError("Add a price above 0.");
+      return;
+    }
+    // Said out loud: a count the owner never saw would let the shop sell copies it doesn't have.
+    if (!/^\d{1,6}$/.test(stock.trim())) {
+      setError("Say how many you have to sell, such as 10.");
       return;
     }
     if (!photo) {
@@ -75,7 +84,7 @@ export function QuickFirstProduct({
         title: cleanTitle,
         retailPrice: Math.round(numericPrice * 100) / 100,
         description: cleanDesc,
-        stockLevel: 10,
+        stockLevel: Number(stock.trim()),
         status: "published",
         coverImage: uploaded.url,
         photos: [uploaded],
@@ -90,7 +99,7 @@ export function QuickFirstProduct({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rp-quick-product" noValidate>
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); void save(); }} className="rp-quick-product" noValidate>
       <div className="rp-quick-product-grid">
         <div className="rp-field">
           <label htmlFor={nameId}>{isBook ? "Book title" : "Product name"}</label>
@@ -115,6 +124,18 @@ export function QuickFirstProduct({
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="24.00"
+            disabled={busy}
+          />
+        </div>
+        <div className="rp-field">
+          <label htmlFor={stockId}>In stock</label>
+          <input
+            id={stockId}
+            type="text"
+            inputMode="numeric"
+            className="rp-input"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
             disabled={busy}
           />
         </div>
@@ -160,11 +181,10 @@ export function QuickFirstProduct({
         </p>
       )}
 
-      <div>
-        <PrimaryButton type="submit" busy={busy} disabled={busy}>
-          {busy ? "Saving…" : isBook ? "Add and publish book" : "Add and publish product"}
-        </PrimaryButton>
-      </div>
+      {/* Enter still saves from any field: the visible button lives in the opener's footer, outside this form. */}
+      <button type="submit" hidden aria-hidden tabIndex={-1} />
+      <WizardActions primary={{ label: busy ? "Saving…" : isBook ? "Add and publish book" : "Add and publish product", busy, onClick: () => void save() }}
+        later={later ? { ...later, disabled: later.disabled || busy } : null} />
     </form>
   );
 }

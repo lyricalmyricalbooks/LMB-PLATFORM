@@ -86,7 +86,7 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
     expect(props.onOpen).toHaveBeenCalledWith("security");
   });
 
-  it("names the common blockers in plain words, with Go to step N buttons that stay in the opener", async () => {
+  it("names the common blockers in plain words, with a button for each that says what happens and stays in the opener", async () => {
     const onJumpStep = vi.fn();
     await mount({
       readiness: [
@@ -94,14 +94,16 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
         item({ id: "shipping", label: "No shipping profile exists", tab: "shipping", action: "Open Shipping" }),
       ],
       onJumpStep, platform: "stripe",
-      stepNumber: (s: string) => ({ payments: 4, shipping: 6 } as Record<string, number>)[s] ?? null,
     });
     expect(text()).toContain("Turn on card payments");
     expect(text()).toContain("Set your delivery prices");
     expect(text()).not.toContain("No payment method is enabled");
     expect(text()).toContain("2 things before shoppers can buy");
-    act(() => button("Go to step 6")!.click());
+    act(() => button("Set prices")!.click());
     expect(onJumpStep).toHaveBeenCalledWith("shipping");
+    // Only the first one is black: Open my shop is still waiting.
+    expect(button("Set up payments")!.className).not.toBe(button("Set prices")!.className);
+    expect(text()).not.toContain("Go to step");
   });
 
   it("jumps directly to the matching wizard step for wizard-covered blockers, and falls back to onOpen for others", async () => {
@@ -117,9 +119,9 @@ describe("Get started, step 8: the final check and open (plan 17.13)", () => {
       onOpen,
       platform: "stripe",
     });
-    act(() => button("Open Books")!.click());
+    act(() => button("Add a book")!.click());
     expect(onJumpStep).toHaveBeenCalledWith("bring");
-    act(() => button("Open Shipping")!.click());
+    act(() => button("Set prices")!.click());
     expect(onJumpStep).toHaveBeenCalledWith("shipping");
     act(() => button("Open Security")!.click());
     expect(onOpen).toHaveBeenCalledWith("security");
