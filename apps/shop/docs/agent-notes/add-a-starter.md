@@ -67,6 +67,8 @@ Aurel Night). Shops see them as swatches on the starter's card in Studio › The
   readable, and switches bands that flip to a light colour scheme (`scheme-inverse`) to `scheme-default`.
 - Add the same ids and names to the starter's `styles` in `control-room/starterSites.js` (its test compares them), so
   the owner can hide a style under Starter websites › Styles.
+- Add each style's header colour (not the notice bar's) to `PICTURES` in `control-room/shopPicture.js`, the starter's own
+  style first: the control room draws the shop's name on it. `shopPicture.test.js` fails until it is there.
 - The theme checks run every style (`STYLED_LOOKS`, id `starter/style`); fix the colour, never loosen a check.
 - Screenshot each style in Studio (pick the swatch, then Try this starter) at desktop and phone.
 
@@ -82,7 +84,7 @@ Aurel Night). Shops see them as swatches on the starter's card in Studio › The
 ## 5. Check
 - Tests: `starterDesign.test.ts`, `themeCheck.test.ts`, `themeReadability.test.tsx`, `templateCoverage.test.ts`,
   `themeFonts.test.ts`, `starterStyles.test.ts`, `neutralStarters.test.ts`, `sectionDesigns.test.ts`, `starterSamples.test.ts`, and root
-  `control-room/starterSites.test.js`.
+  `control-room/starterSites.test.js` and `control-room/shopPicture.test.js`.
 - Every starter on every shop type: `scripts/studio-e2e.mjs` reads `STARTER_SITES` and tries each one in Studio as a
   bookshop, a clothing shop and a salon (`?sells=`), at desktop and phone. It fails when the look is unstyled, the page
   scrolls sideways, a header button covers the shop name, or a non-book shop shows the books menu. A new starter is
