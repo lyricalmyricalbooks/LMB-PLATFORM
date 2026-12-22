@@ -250,7 +250,7 @@ export function readTillDay(day: string, storage: Pick<Storage, "getItem"> | und
 }
 
 export function writeTillDay(record: TillDay, storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage): boolean {
-  try { storage?.setItem(DAY_KEY, JSON.stringify(record)); if (storage) held.delete(record.day); return !!storage; } catch { return false; }
+  try { storage?.setItem(DAY_KEY, JSON.stringify(record)); if (storage) for (const day of held.keys()) { if (day <= record.day) held.delete(day); } return !!storage; } catch { return false; }
 }
 
 /** Saves a day that already took money: one the device refuses is held in memory and tried again. */
@@ -260,9 +260,11 @@ export function keepTillDay(record: TillDay, storage?: Pick<Storage, "setItem">)
   return saved;
 }
 
-/** Tries the held days again; true when nothing is left unsaved. */
+/** Tries the held days again; true when nothing is left unsaved. One key holds one day, so saving a day drops any
+ *  older held one: retrying it would overwrite the newer day. */
 export function retryTillDays(): boolean {
-  for (const record of [...held.values()]) writeTillDay(record);
+  const newest = [...held.keys()].sort().pop();
+  if (newest) writeTillDay(held.get(newest)!);
   return held.size === 0;
 }
 

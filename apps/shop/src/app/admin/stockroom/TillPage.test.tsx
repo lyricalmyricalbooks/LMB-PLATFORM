@@ -71,6 +71,15 @@ describe("till rules", () => {
     localStorage.clear();
   });
 
+  it("never lets an older held day overwrite a newer saved one", () => {
+    const full = { setItem: () => { throw new Error("quota"); } };
+    keepTillDay({ day: "2026-12-21", drawer: null, tips: { CAD: 100 } }, full);
+    writeTillDay({ day: "2026-12-22", drawer: null, tips: { CAD: 500 } });
+    expect(retryTillDays()).toBe(true);
+    expect(readTillDay("2026-12-22").tips).toEqual({ CAD: 500 });
+    localStorage.clear();
+  });
+
   it("keeps the queue on the device and says what is waiting", () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
